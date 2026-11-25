@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/index.ts`
 - Entry: declared
-- Generated At: 2026-11-25T02:53:39.500Z
+- Generated At: 2026-11-25T06:34:13.687Z
 
 ## Authored
 ### Purpose
@@ -56,7 +56,20 @@ Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../AI-Agent
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
-_No public symbols detected_
+#### `MountExplorerOptions` {#symbol-mountexploreroptions}
+- Type: interface
+- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L66)
+
+##### `MountExplorerOptions` — Summary
+Options for mounting an already-loaded Explorer bundle (for example from the single-file scanning page).
+
+#### `mountExplorerBundle` {#symbol-mountexplorerbundle}
+- Type: function
+- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L82)
+- Parameters: `bundle`: [`StaticExplorerData`](../shared/staticExplorerData.ts.mdmd.md#symbol-staticexplorerdata); `options`: [`MountExplorerOptions`](#symbol-mountexploreroptions)
+
+##### `mountExplorerBundle` — Summary
+Mounts the Explorer over an already-loaded bundle without fetching from the network.
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
@@ -144,6 +157,9 @@ _No public symbols detected_
 - [`graph-search.searchIndexOf`](./search/graph-search.ts.mdmd.md#symbol-searchindexof)
 - [`search-bar.SearchWords`](./search/search-bar.ts.mdmd.md#symbol-searchwords) (type-only)
 - [`search-bar.createSearchBar`](./search/search-bar.ts.mdmd.md#symbol-createsearchbar)
+- [`stored-scan.EmbeddedScanMeta`](./stored-scan.ts.mdmd.md#symbol-embeddedscanmeta) (type-only)
+- [`stored-scan.hydrateStoredScan`](./stored-scan.ts.mdmd.md#symbol-hydratestoredscan)
+- [`stored-scan.readEmbeddedScan`](./stored-scan.ts.mdmd.md#symbol-readembeddedscan)
 - [`types.DirectoryLayout`](./types.ts.mdmd.md#symbol-directorylayout) (type-only)
 - [`types.DiscoveryTarget`](./types.ts.mdmd.md#symbol-discoverytarget) (type-only)
 - [`types.ExplorerState`](./types.ts.mdmd.md#symbol-explorerstate) (type-only)

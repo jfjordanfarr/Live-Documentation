@@ -1,0 +1,112 @@
+# `packages/explorer/src/client/scanner-ui.ts`
+
+## Metadata
+- Layer: 4
+- Archetype: implementation
+- Code Path: `packages/explorer/src/client/scanner-ui.ts`
+- Generated At: 2026-11-25T06:34:13.930Z
+
+## Authored
+### Purpose
+Client UI and browser host (`FileHost` + lazy `GrammarHost` over inlined gzipped `.wasm` blocks) for the self-contained scanning HTML page. Implements the blank welcome screen (Pick Folder, Drop Folder, Choose Folder, Open `.fpk`), the three-column one-list leave-out screen powered by `leaveOutModel.ts`, live plain-English scan progress (`Listing Files...`, `Reading File Text...`, `Saving...`), the five trust-moment security guarantees, seamless Explorer handoff, and the Save Copy dialog (Filled HTML, Blank Scanner HTML, `.fpk`, `.gitignore`).
+
+### Notes
+Created on `day/2026-11-25` (Turn 4, Track 4; see `2026-11-25.1.record.md`). Uses zero Node builtins, zero emoji, and only Explorer palette tokens.
+
+## Generated
+<!-- LIVE-DOC:BEGIN Public Symbols -->
+### Public Symbols
+#### `ScannerUiState` {#symbol-scanneruistate}
+- Type: type
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L55)
+
+##### `ScannerUiState` — Summary
+High-level UI phase of the single-file scanning page.
+
+#### `OpenExplorerPayload` {#symbol-openexplorerpayload}
+- Type: interface
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L58)
+
+##### `OpenExplorerPayload` — Summary
+Result passed when the scanning page hands off a verified scan to the Explorer.
+
+#### `LiveDocsScannerHandle` {#symbol-livedocsscannerhandle}
+- Type: interface
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L68)
+
+##### `LiveDocsScannerHandle` — Summary
+Diagnostic handle exposed on `window.__liveDocsScanner` for browser verification.
+
+#### `ScannerControllerOptions` {#symbol-scannercontrolleroptions}
+- Type: interface
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L84)
+
+##### `ScannerControllerOptions` — Summary
+Configuration for {@link createScannerController}.
+
+#### `ScannerController` {#symbol-scannercontroller}
+- Type: interface
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L96)
+
+##### `ScannerController` — Summary
+Controller returned by {@link createScannerController}.
+
+#### `createPageGrammars` {#symbol-createpagegrammars}
+- Type: function
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L428)
+- Returns: [`GrammarHost`](../../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-grammarhost)
+
+##### `createPageGrammars` — Summary
+Lazily inflates gzipped base64 tree-sitter `.wasm` payloads embedded in `<script data-grammar="...">` blocks.
+
+#### `formatScanProgress` {#symbol-formatscanprogress}
+- Type: function
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L834)
+- Parameters: `event`: [`ScanProgressEvent`](../../../generator/src/generatorCore.ts.mdmd.md#symbol-scanprogressevent)
+
+##### `formatScanProgress` — Summary
+Formats a {@link ScanProgressEvent} in the owner's plain phrases.
+
+#### `createScannerController` {#symbol-createscannercontroller}
+- Type: function
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L898)
+- Returns: [`ScannerController`](#symbol-scannercontroller)
+- Parameters: `options`: [`ScannerControllerOptions`](#symbol-scannercontrolleroptions)
+
+##### `createScannerController` — Summary
+Creates the controller for the single-file browser scanning page, owning the Welcome screen, the one-list Leave-Out
+editor, live Scanning Progress, the Explorer sidebar Scan Bar, and the Save Copy modal.
+<!-- LIVE-DOC:END Public Symbols -->
+
+<!-- LIVE-DOC:BEGIN Dependencies -->
+### Dependencies
+- `@live-documentation/stored-form` - `LeftOut` (type-only)
+- [`liveDocumentationConfig.hasReader`](../../../engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-hasreader)
+- [`enginePath`](../../../engine/src/tooling/enginePath.ts.mdmd.md#symbol-enginepath)
+- [`leaveOutModel.KeptFolderNode`](../../../engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-keptfoldernode) (type-only)
+- [`leaveOutModel.LeaveOutEntry`](../../../engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-leaveoutentry) (type-only)
+- [`leaveOutModel.LeaveOutEvaluation`](../../../engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-leaveoutevaluation) (type-only)
+- [`leaveOutModel.LeaveOutLineGroup`](../../../engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-leaveoutlinegroup) (type-only)
+- [`leaveOutModel.LeaveOutSession`](../../../engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-leaveoutsession) (type-only)
+- [`leaveOutModel.LeaveOutSource`](../../../engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-leaveoutsource) (type-only)
+- [`leaveOutModel.OWN_OUTPUT`](../../../engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-own_output)
+- [`leaveOutModel.actingLineCount`](../../../engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-actinglinecount)
+- [`leaveOutModel.blocksOf`](../../../engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-blocksof)
+- [`leaveOutModel.byKind`](../../../engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-bykind)
+- [`leaveOutModel.createLeaveOutSession`](../../../engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-createleaveoutsession)
+- [`leaveOutModel.createMemoryLeaveOutSource`](../../../engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-creatememoryleaveoutsource)
+- [`leaveOutModel.filePattern`](../../../engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-filepattern)
+- [`leaveOutModel.folderPattern`](../../../engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-folderpattern)
+- [`sourceText.decodeSourceText`](../../../engine/src/tooling/sourceText.ts.mdmd.md#symbol-decodesourcetext)
+- [`workspaceFiles.FileHost`](../../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-filehost) (type-only)
+- [`workspaceFiles.FolderEntries`](../../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-folderentries) (type-only)
+- [`workspaceFiles.GrammarHost`](../../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-grammarhost) (type-only)
+- [`stored-scan.EmbeddedScanMeta`](./stored-scan.ts.mdmd.md#symbol-embeddedscanmeta) (type-only)
+- [`stored-scan.base64ToBytes`](./stored-scan.ts.mdmd.md#symbol-base64tobytes)
+- [`stored-scan.hydrateStoredScan`](./stored-scan.ts.mdmd.md#symbol-hydratestoredscan)
+- [`stored-scan.serializeSelfContainedHtml`](./stored-scan.ts.mdmd.md#symbol-serializeselfcontainedhtml)
+- [`StaticExplorerData`](../shared/staticExplorerData.ts.mdmd.md#symbol-staticexplorerdata) (type-only)
+- [`template.sidebar`](../shared/template.html.mdmd.md#symbol-sidebar)
+- [`generatorCore.ScanProgressEvent`](../../../generator/src/generatorCore.ts.mdmd.md#symbol-scanprogressevent) (type-only)
+- [`generatorCore.runLiveDocs`](../../../generator/src/generatorCore.ts.mdmd.md#symbol-runlivedocs)
+<!-- LIVE-DOC:END Dependencies -->

@@ -1,0 +1,178 @@
+import { expect, test } from "@playwright/test";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+import { copyFixture } from "../../scripts/oracle/fixture";
+
+/**
+ * End-to-end regressions for the self-contained single-file scanning HTML page
+ * (`dist/scanner/live-documentation-scanner.html`, built by `npm run live-docs:scanner` / `npm run e2e:bundles`).
+ *
+ * Every test opens the page directly from disk over `file://` with zero web server and proves:
+ * - Strict no-network CSP (`connect-src 'none'`, `'wasm-unsafe-eval'`, SHA-256 script hash) with zero console/page errors.
+ * - One-list leave-out editing updates kept/left-out counts live and governs what the scan reads.
+ * - Scanning runs in-browser with the owner's plain progress wording (`Listing Files...`, `Reading File Text...`,
+ *   `Saving...`), emits verified `@live-documentation/stored-form` bytes, and hydrates the full 2D & 3D Explorer.
+ * - Self-saved Filled HTML and Blank Scanner HTML preserve the exact same executable script SHA-256 CSP hash and
+ *   reopen cleanly on fresh `file://` tabs with honest provenance (`Scanned locally` -> `Opened from a saved file`).
+ * - A tampered `.fpk` binary is refused honestly without crashing.
+ */
+
+const REPO = path.resolve(__dirname, "..", "..");
+const SCANNER_HTML = path.join(REPO, "dist", "scanner", "live-documentation-scanner.html");
+const ESTATE_FIXTURE = path.join(REPO, "tests", "integration", "programs", "csharp", "estate");
+
+interface ScannerHandle {
+  state: string;
+  getLastScanBytes(): Uint8Array | null;
+  getLastScanMeta(): Record<string, unknown> | null;
+  serializeFilledHtml(): string;
+  serializeBlankHtml(): string;
+}
+
+declare global {
+  interface Window {
+    __liveDocsScanner?: ScannerHandle;
+  }
+}
+
+test.describe("self-contained scanning page on file://", () => {
+  test.beforeAll(() => {
+    if (!fs.existsSync(SCANNER_HTML)) {
+      throw new Error(`Missing ${SCANNER_HTML}. Run \`npm run live-docs:scanner\` or \`npm run e2e:bundles\`.`);
+    }
+  });
+
+  test("scans a folder on file:// with leave-out editing, hydrates 2D and 3D Explorer, and round-trips self-saved Filled and Blank HTML under identical CSP", async ({ context }) => {
+    test.setTimeout(90_000);
+    const copy = copyFixture(ESTATE_FIXTURE, "scanner-e2e-");
+    const tmpOut = fs.mkdtempSync(path.join(os.tmpdir(), "scanner-e2e-saved-"));
+    try {
+      const page = await context.newPage();
+      const errors: string[] = [];
+      page.on("console", msg => { if (msg.type() === "error") errors.push(`console:${msg.text()}`); });
+      page.on("pageerror", err => errors.push(`pageerror:${err.message}`));
+
+      await page.goto(pathToFileURL(SCANNER_HTML).href);
+      await expect(page.locator("#scanner-shell")).toBeVisible();
+      await expect(page.locator("#scanner-trust-statement")).toContainText("Everything happening now is happening on your machine.");
+      await expect(page.locator("#scanner-trust-statement")).toContainText("Your code is read as text, never built or run.");
+
+      const initialCsp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
+      expect(initialCsp).toContain("connect-src 'none'");
+      expect(initialCsp).toContain("'wasm-unsafe-eval'");
+      expect(initialCsp).toMatch(/script-src 'sha256-[A-Za-z0-9+/=]+'/u);
+
+      // Choose the copied fixture folder and verify the one-list leave-out screen.
+      await page.setInputFiles("#scanner-folder-input", copy);
+      await expect(page.locator("#scanner-leave-out")).toBeVisible({ timeout: 15_000 });
+      await expect(page.locator("#scanner-totals")).toContainText("will be read");
+      const totalsBefore = (await page.locator("#scanner-totals").textContent()) ?? "";
+
+      // Edit the list to exclude `Database/` and confirm counts update live.
+      await page.locator("#scanner-list").fill("Database/\n");
+      await expect(page.locator("#scanner-left-out")).toContainText("Database/");
+      await expect(page.locator("#scanner-totals")).not.toHaveText(totalsBefore);
+      await expect(page.locator("#scanner-totals")).toContainText("3 files left out");
+
+      // Observe the owner's plain progress headings as the scan runs.
+      await page.evaluate(() => {
+        const seen: string[] = [];
+        (window as unknown as { __seenProgress: string[] }).__seenProgress = seen;
+        const shell = document.querySelector("#scanner-shell");
+        if (!shell) return;
+        const record = (): void => {
+          const text = document.querySelector("#scanner-progress-heading")?.textContent?.trim();
+          if (text && seen.at(-1) !== text) seen.push(text);
+        };
+        new MutationObserver(record).observe(shell, { childList: true, characterData: true, subtree: true });
+      });
+
+      await page.locator("#scanner-start-scan").click();
+      await page.waitForFunction(() => window.__liveDocsScanner?.state === "explorer", undefined, { timeout: 60_000 });
+
+      const seenProgress = await page.evaluate(() => (window as unknown as { __seenProgress: string[] }).__seenProgress);
+      expect(seenProgress.some(text => text.startsWith("Listing Files..."))).toBe(true);
+      expect(seenProgress.some(text => text.startsWith("Reading File Text...") || text.startsWith("Saving..."))).toBe(true);
+
+      await expect(page.locator("#scanner-provenance-chip")).toHaveText("Scanned locally");
+      const scannedStats = (await page.locator("#stats-line").textContent())?.trim() ?? "";
+      expect(scannedStats).toContain("files");
+      // The 3 files under `Database/` were excluded by the one-list leave-out screen.
+      await expect(page.locator('#map-container [data-directory="Database"]')).toHaveCount(0);
+
+      // Verify Save Copy modal carries Trust Moment 4 and all 4 export options.
+      await page.locator("#scanner-save-copy-btn").click();
+      await expect(page.locator("#scanner-save-dialog")).toBeVisible();
+      await expect(page.locator("#scanner-save-trust")).toContainText("never full source code");
+      await expect(page.locator("#scanner-save-filled-html")).toBeVisible();
+      await expect(page.locator("#scanner-save-blank-html")).toBeVisible();
+      await expect(page.locator("#scanner-save-fpk")).toBeVisible();
+      await expect(page.locator("#scanner-save-gitignore")).toBeVisible();
+
+      // Self-save Filled HTML and reopen it in a fresh file:// tab.
+      const filledHtml = await page.evaluate(() => window.__liveDocsScanner!.serializeFilledHtml());
+      const filledFile = path.join(tmpOut, "estate-filled.html");
+      fs.writeFileSync(filledFile, filledHtml, "utf8");
+
+      const page2 = await context.newPage();
+      const errors2: string[] = [];
+      page2.on("console", msg => { if (msg.type() === "error") errors2.push(`console:${msg.text()}`); });
+      page2.on("pageerror", err => errors2.push(`pageerror:${err.message}`));
+      await page2.goto(pathToFileURL(filledFile).href);
+      await page2.waitForFunction(() => window.__liveDocsScanner?.state === "explorer", undefined, { timeout: 20_000 });
+
+      const filledCsp = await page2.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
+      expect(filledCsp).toBe(initialCsp);
+      await expect(page2.locator("#scanner-provenance-chip")).toHaveText("Opened from a saved file — facts verified");
+      await expect(page2.locator("#stats-line")).toHaveText(scannedStats);
+
+      // Verify 3D WebGL view also mounts cleanly on file://.
+      await page2.getByRole("button", { name: "3D", exact: true }).click();
+      await expect(page2.locator("#graph-svg canvas")).toHaveCount(1, { timeout: 15_000 });
+
+      // Self-save Blank Scanner HTML from the Filled copy and reopen it on a third fresh file:// tab.
+      const blankHtml = await page2.evaluate(() => window.__liveDocsScanner!.serializeBlankHtml());
+      const blankFile = path.join(tmpOut, "live-documentation-scanner-blank.html");
+      fs.writeFileSync(blankFile, blankHtml, "utf8");
+
+      const page3 = await context.newPage();
+      const errors3: string[] = [];
+      page3.on("console", msg => { if (msg.type() === "error") errors3.push(`console:${msg.text()}`); });
+      page3.on("pageerror", err => errors3.push(`pageerror:${err.message}`));
+      await page3.goto(pathToFileURL(blankFile).href);
+      await expect(page3.locator("#scanner-shell")).toBeVisible({ timeout: 10_000 });
+      expect(await page3.evaluate(() => window.__liveDocsScanner?.state)).toBe("welcome");
+      const blankCsp = await page3.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
+      expect(blankCsp).toBe(initialCsp);
+
+      expect(errors, "blank scanner page errors").toEqual([]);
+      expect(errors2, "reopened filled HTML errors").toEqual([]);
+      expect(errors3, "reopened blank HTML errors").toEqual([]);
+    } finally {
+      fs.rmSync(copy, { recursive: true, force: true });
+      fs.rmSync(tmpOut, { recursive: true, force: true });
+    }
+  });
+
+  test("refuses a tampered .fpk binary honestly on file:// without uncaught errors", async ({ page }) => {
+    const tmpOut = fs.mkdtempSync(path.join(os.tmpdir(), "scanner-e2e-bad-"));
+    try {
+      const badFpk = path.join(tmpOut, "tampered.fpk");
+      fs.writeFileSync(badFpk, Buffer.from("not-a-valid-stored-form-scan", "utf8"));
+      const pageErrors: string[] = [];
+      page.on("pageerror", err => pageErrors.push(err.message));
+
+      await page.goto(pathToFileURL(SCANNER_HTML).href);
+      await expect(page.locator("#scanner-shell")).toBeVisible();
+      await page.setInputFiles("#scanner-fpk-input", badFpk);
+
+      await expect(page.locator("#scanner-shell [role=\"alert\"]")).toContainText("could not be opened", { timeout: 10_000 });
+      expect(pageErrors).toEqual([]);
+    } finally {
+      fs.rmSync(tmpOut, { recursive: true, force: true });
+    }
+  });
+});

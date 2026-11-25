@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/live-docs/generate.ts`
 - Entry: command `live-docs:generate` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-11-22T07:12:57.722Z
+- Generated At: 2026-11-25T06:34:15.652Z
 
 ## Authored
 ### Purpose
@@ -28,6 +28,7 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- `node:fs/promises`
 - `node:path` - `path`
 - `node:process` - `process`
 - [`liveDocumentationConfig.DEFAULT_LIVE_DOCUMENTATION_CONFIG`](../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-default_live_documentation_config)
@@ -47,6 +48,7 @@ _No public symbols detected_
 - [`cli.runCommand`](./cli.ts.mdmd.md#symbol-runcommand)
 - [`cli.stackOf`](./cli.ts.mdmd.md#symbol-stackof)
 - [`cli.stackWanted`](./cli.ts.mdmd.md#symbol-stackwanted)
+- [`cli.typedPath`](./cli.ts.mdmd.md#symbol-typedpath)
 - [`cli.workspaceFolder`](./cli.ts.mdmd.md#symbol-workspacefolder)
 <!-- LIVE-DOC:END Dependencies -->
 

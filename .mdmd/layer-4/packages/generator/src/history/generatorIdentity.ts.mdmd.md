@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/generator/src/history/generatorIdentity.ts`
-- Generated At: 2026-11-21T03:17:02.483Z
+- Generated At: 2026-11-25T06:50:40.117Z
 
 ## Authored
 ### Purpose
@@ -28,7 +28,7 @@ The generator's half of the history's lens: its package version and, when it run
 ### Public Symbols
 #### `LOCK_ROOTS` {#symbol-lock_roots}
 - Type: const
-- Source: [source](../../../../../../packages/generator/src/history/generatorIdentity.ts#L82)
+- Source: [source](../../../../../../packages/generator/src/history/generatorIdentity.ts#L84)
 - Returns: `ReadonlyArray`
 
 ##### `LOCK_ROOTS` — Summary
@@ -38,7 +38,7 @@ cannot show them.
 
 #### `keyedLockEntries` {#symbol-keyedlockentries}
 - Type: function
-- Source: [source](../../../../../../packages/generator/src/history/generatorIdentity.ts#L146)
+- Source: [source](../../../../../../packages/generator/src/history/generatorIdentity.ts#L148)
 - Parameters: `roots`: `ReadonlyArray`
 
 ##### `keyedLockEntries` — Summary
@@ -61,7 +61,7 @@ naming the record.
 
 #### `installationDifference` {#symbol-installationdifference}
 - Type: function
-- Source: [source](../../../../../../packages/generator/src/history/generatorIdentity.ts#L217)
+- Source: [source](../../../../../../packages/generator/src/history/generatorIdentity.ts#L220)
 
 ##### `installationDifference` — Summary
 Where the installation differs from the lock in the entries the lens keys, as text for the key's modified half, or
@@ -83,7 +83,7 @@ trusted to be the lock's.
 
 #### `lockIdentity` {#symbol-lockidentity}
 - Type: function
-- Source: [source](../../../../../../packages/generator/src/history/generatorIdentity.ts#L265)
+- Source: [source](../../../../../../packages/generator/src/history/generatorIdentity.ts#L268)
 
 ##### `lockIdentity` — Summary
 The half of the key a lock gives: a hash of {@link keyedLockEntries} in the order of their places, so that a change
@@ -92,14 +92,14 @@ it as it was. An absent lock has an identity of its own.
 
 #### `HISTORY_FOLDERS` {#symbol-history_folders}
 - Type: const
-- Source: [source](../../../../../../packages/generator/src/history/generatorIdentity.ts#L272)
+- Source: [source](../../../../../../packages/generator/src/history/generatorIdentity.ts#L275)
 
 ##### `HISTORY_FOLDERS` — Summary
 The folders of the history's own modules, most of which read summaries and never make one.
 
 #### `SUMMARY_MODULES` {#symbol-summary_modules}
 - Type: const
-- Source: [source](../../../../../../packages/generator/src/history/generatorIdentity.ts#L279)
+- Source: [source](../../../../../../packages/generator/src/history/generatorIdentity.ts#L282)
 
 ##### `SUMMARY_MODULES` — Summary
 The modules of {@link HISTORY_FOLDERS} that decide what a summary says: those the summarizing process runs, and those
@@ -108,14 +108,14 @@ environment.
 
 #### `SUMMARY_ENTRIES` {#symbol-summary_entries}
 - Type: const
-- Source: [source](../../../../../../packages/generator/src/history/generatorIdentity.ts#L290)
+- Source: [source](../../../../../../packages/generator/src/history/generatorIdentity.ts#L293)
 
 ##### `SUMMARY_ENTRIES` — Summary
 The modules from which the guard reads what decides a summary: the summarizing process, and the command's side of it.
 
 #### `keysTheLens` {#symbol-keysthelens}
 - Type: function
-- Source: [source](../../../../../../packages/generator/src/history/generatorIdentity.ts#L296)
+- Source: [source](../../../../../../packages/generator/src/history/generatorIdentity.ts#L299)
 
 ##### `keysTheLens` — Summary
 Whether a file, by its repository-relative path, keys the lens: every file of the two packages but a test and the
@@ -123,7 +123,7 @@ TypeScript modules of the history folders that decide nothing of a summary, and 
 
 #### `generatorIdentity` {#symbol-generatoridentity}
 - Type: function
-- Source: [source](../../../../../../packages/generator/src/history/generatorIdentity.ts#L319)
+- Source: [source](../../../../../../packages/generator/src/history/generatorIdentity.ts#L322)
 
 ##### `generatorIdentity` — Summary
 The generator's package version and, when it runs from a checkout of this
@@ -137,7 +137,7 @@ scanned project's lock is never read.
 
 #### `readsSummaries` {#symbol-readssummaries}
 - Type: function
-- Source: [source](../../../../../../packages/generator/src/history/generatorIdentity.ts#L331)
+- Source: [source](../../../../../../packages/generator/src/history/generatorIdentity.ts#L334)
 
 ##### `readsSummaries` — Summary
 Whether a file, by its repository-relative path, is code the history command may run while it reads summaries into
@@ -147,7 +147,7 @@ reads summaries with), so that a module whose part in the reading nobody has wei
 
 #### `sequenceCodeIdentity` {#symbol-sequencecodeidentity}
 - Type: function
-- Source: [source](../../../../../../packages/generator/src/history/generatorIdentity.ts#L347)
+- Source: [source](../../../../../../packages/generator/src/history/generatorIdentity.ts#L350)
 
 ##### `sequenceCodeIdentity` — Summary
 The identity of the code that turns summaries into a sequence, as {@link generatorIdentity} is the identity of the
@@ -163,7 +163,7 @@ steps derived anew than those written.
 
 #### `checkoutOf` {#symbol-checkoutof}
 - Type: function
-- Source: [source](../../../../../../packages/generator/src/history/generatorIdentity.ts#L359)
+- Source: [source](../../../../../../packages/generator/src/history/generatorIdentity.ts#L362)
 
 ##### `checkoutOf` — Summary
 The keyed inputs of a checkout of this repository whose generator package stands at `packageRoot`, by the rule

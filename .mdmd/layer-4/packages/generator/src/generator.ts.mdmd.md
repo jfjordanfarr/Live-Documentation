@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/generator/src/generator.ts`
 - Entry: module of [`packages/generator/package.json`](../package.json.mdmd.md)
-- Generated At: 2026-11-24T10:31:40.714Z
+- Generated At: 2026-11-25T06:34:15.214Z
 
 ## Authored
 ### Purpose
@@ -34,23 +34,31 @@ Coordinates Live Documentation generation: analyzes source files, carries author
 ### Public Symbols
 #### `GenerateLiveDocsOptions` {#symbol-generatelivedocsoptions}
 - Type: type (type-only)
-- Source: [source](../../../../../packages/generator/src/generator.ts#L33)
+- Source: [source](../../../../../packages/generator/src/generator.ts#L36)
 
 #### `LiveDocGeneratorLogger` {#symbol-livedocgeneratorlogger}
 - Type: type (type-only)
-- Source: [source](../../../../../packages/generator/src/generator.ts#L33)
+- Source: [source](../../../../../packages/generator/src/generator.ts#L37)
 
 #### `LiveDocGeneratorResult` {#symbol-livedocgeneratorresult}
 - Type: type (type-only)
-- Source: [source](../../../../../packages/generator/src/generator.ts#L33)
+- Source: [source](../../../../../packages/generator/src/generator.ts#L38)
+
+#### `ScanProgressEvent` {#symbol-scanprogressevent}
+- Type: type (type-only)
+- Source: [source](../../../../../packages/generator/src/generator.ts#L39)
 
 #### `SourceReadings` {#symbol-sourcereadings}
 - Type: type (type-only)
-- Source: [source](../../../../../packages/generator/src/generator.ts#L33)
+- Source: [source](../../../../../packages/generator/src/generator.ts#L40)
+
+#### `StoredFormOutputOptions` {#symbol-storedformoutputoptions}
+- Type: type (type-only)
+- Source: [source](../../../../../packages/generator/src/generator.ts#L41)
 
 #### `generateLiveDocs` {#symbol-generatelivedocs}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/generator.ts#L57)
+- Source: [source](../../../../../packages/generator/src/generator.ts#L66)
 - Parameters: `options`: [`GenerateLiveDocsOptions`](./generatorCore.ts.mdmd.md#symbol-generatelivedocsoptions)
 
 ##### `generateLiveDocs` — Summary
@@ -94,7 +102,9 @@ scans (2026-11-24).
 - [`generatorCore.GenerateLiveDocsOptions`](./generatorCore.ts.mdmd.md#symbol-generatelivedocsoptions) (type-only)
 - [`generatorCore.LiveDocGeneratorLogger`](./generatorCore.ts.mdmd.md#symbol-livedocgeneratorlogger) (type-only)
 - [`generatorCore.LiveDocGeneratorResult`](./generatorCore.ts.mdmd.md#symbol-livedocgeneratorresult) (type-only)
+- [`generatorCore.ScanProgressEvent`](./generatorCore.ts.mdmd.md#symbol-scanprogressevent) (type-only)
 - [`generatorCore.SourceReadings`](./generatorCore.ts.mdmd.md#symbol-sourcereadings) (type-only)
+- [`generatorCore.StoredFormOutputOptions`](./generatorCore.ts.mdmd.md#symbol-storedformoutputoptions) (type-only)
 - [`generatorCore.runLiveDocs`](./generatorCore.ts.mdmd.md#symbol-runlivedocs)
 - [`generatorCore.scanMarkers`](./generatorCore.ts.mdmd.md#symbol-scanmarkers)
 <!-- LIVE-DOC:END Dependencies -->

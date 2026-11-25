@@ -139,6 +139,7 @@ function buildAll() {
   try {
     for (const bundle of SUITE_BUNDLES) runNpmScript(`Bundle: ${bundle.script}`, ["run", bundle.script]);
     runStep("Bundle: the scanning page", process.execPath, [path.join(repoRoot, "tests", "page-scan", "build-page.mjs"), "--out", SCANNING_PAGE]);
+    runNpmScript("Bundle: live-docs:scanner", ["run", "live-docs:scanner"]);
   } catch (error) {
     console.error(`\nThe suite's bundles could not be built: ${error instanceof Error ? error.message : String(error)}`);
     process.exit(1);

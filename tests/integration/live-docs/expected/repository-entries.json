@@ -31,7 +31,13 @@
     "packages/explorer/src/client/index.ts": [
       "declared"
     ],
+    "packages/explorer/src/client/scanner-entry.ts": [
+      "declared"
+    ],
     "packages/explorer/src/client/styles.css": [
+      "declared"
+    ],
+    "packages/explorer/src/client/styles/scanner.css": [
       "declared"
     ],
     "packages/explorer/src/client/tsconfig.json": [
@@ -55,6 +61,9 @@
     "packages/stored-form/src/storedForm.ts": [
       "module of packages/stored-form/package.json"
     ],
+    "packages/stored-form/tsconfig.cjs.json": [
+      "tooling"
+    ],
     "packages/stored-form/tsconfig.json": [
       "tooling"
     ],
@@ -77,6 +86,9 @@
     "scripts/live-docs/board.ts": [
       "command live-docs:board of package.json"
     ],
+    "scripts/live-docs/build-scanner.ts": [
+      "command live-docs:scanner of package.json"
+    ],
     "scripts/live-docs/find-orphans.ts": [
       "command live-docs:orphans of package.json"
     ],
@@ -88,6 +100,9 @@
     ],
     "scripts/live-docs/inspect.ts": [
       "command live-docs:inspect of package.json"
+    ],
+    "scripts/live-docs/leave-out.ts": [
+      "command live-docs:leave-out of package.json"
     ],
     "scripts/live-docs/lint.ts": [
       "command live-docs:lint of package.json"

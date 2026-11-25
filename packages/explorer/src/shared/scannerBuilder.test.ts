@@ -1,0 +1,151 @@
+import { createHash } from "node:crypto";
+import * as fs from "node:fs/promises";
+import { isBuiltin } from "node:module";
+import * as os from "node:os";
+import * as path from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { writeScan, type Scan } from "@live-documentation/stored-form";
+
+import { buildScannerHtml, SCANNER_GRAMMARS, scannerCspForHash, type BuildScannerHtmlResult } from "./scannerBuilder";
+
+const EXPECTED_GRAMMAR_KEYS = ["c-sharp", "cpp", "go", "java", "powershell", "python", "ruby", "runtime", "rust"];
+
+function makeSyntheticScan(): Scan {
+  return {
+    head: {
+      location: { root: ".live-documentation", baseLayer: "source", extension: ".md" },
+      scanner: "live-documentation 0.0.0",
+      leftOut: []
+    },
+    files: [
+      {
+        codePath: "src/index.ts",
+        layer: 4,
+        archetype: "implementation",
+        entries: [{ reason: "module" }],
+        generatedAt: "2026-11-25T00:00:00.000Z",
+        authored: "### Purpose\nSynthetic entry file.\n",
+        symbols: [
+          {
+            name: "greet",
+            slug: "symbol-greet",
+            kind: "function",
+            flags: [],
+            references: [],
+            sections: [{ title: "Summary", body: ["Greets the caller."] }],
+            documentation: []
+          }
+        ],
+        dependencies: []
+      }
+    ]
+  };
+}
+
+function extractExecutableScript(html: string): string {
+  const matches = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gu)];
+  if (matches.length !== 1) {
+    throw new Error(`Expected exactly 1 executable <script> block, found ${matches.length}.`);
+  }
+  return matches[0][1];
+}
+
+describe("buildScannerHtml", () => {
+  let tempDir: string;
+  let blankResult: BuildScannerHtmlResult;
+  let blankHtml: string;
+  let filledResult: BuildScannerHtmlResult;
+  let filledHtml: string;
+  let syntheticBytes: Uint8Array;
+
+  beforeAll(async () => {
+    tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "live-docs-scanner-builder-"));
+    const written = await writeScan(makeSyntheticScan());
+    if (!written.ok) {
+      throw new Error(`Synthetic writeScan failed: ${written.reason}`);
+    }
+    syntheticBytes = written.value;
+
+    blankResult = await buildScannerHtml({
+      outputFile: path.join(tempDir, "blank.html")
+    });
+    blankHtml = await fs.readFile(blankResult.outputFile, "utf8");
+
+    filledResult = await buildScannerHtml({
+      outputFile: path.join(tempDir, "filled.html"),
+      embedScan: {
+        bytes: syntheticBytes,
+        meta: {
+          folderName: "synthetic-project",
+          scannedAt: "2026-11-25T06:00:00.000Z",
+          scanner: "live-documentation 0.0.0",
+          source: "saved"
+        }
+      }
+    });
+    filledHtml = await fs.readFile(filledResult.outputFile, "utf8");
+  }, 90_000);
+
+  afterAll(async () => {
+    if (tempDir) {
+      await fs.rm(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  it("bundles with zero Node builtins imported by any module under packages/", () => {
+    const violations: string[] = [];
+    for (const [input, info] of Object.entries(blankResult.metafile.inputs)) {
+      if (!input.startsWith("packages/")) continue;
+      for (const imp of info.imports) {
+        const spec = imp.original ?? imp.path;
+        if (isBuiltin(spec)) {
+          violations.push(`${input} imports ${spec}`);
+        }
+      }
+    }
+    expect(violations).toEqual([]);
+    expect(Object.keys(blankResult.metafile.inputs).some((input) => input.startsWith("packages/engine/src/"))).toBe(true);
+    expect(Object.keys(blankResult.metafile.inputs).some((input) => input.startsWith("packages/generator/src/"))).toBe(true);
+    expect(Object.keys(blankResult.metafile.inputs).some((input) => input.startsWith("packages/explorer/src/client/"))).toBe(true);
+  });
+
+  it("emits the strict file:// CSP matching the exact SHA-256 hash of the executable <script>", () => {
+    const executable = extractExecutableScript(blankHtml);
+    const actualHash = createHash("sha256").update(executable, "utf8").digest("base64");
+    expect(actualHash).toBe(blankResult.scriptHash);
+
+    const cspMatch = /<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"\s*\/>/u.exec(blankHtml);
+    expect(cspMatch).not.toBeNull();
+    expect(cspMatch?.[1]).toBe(scannerCspForHash(actualHash));
+    expect(cspMatch?.[1]).toContain("connect-src 'none'");
+    expect(cspMatch?.[1]).toContain("'wasm-unsafe-eval'");
+    expect(cspMatch?.[1]).toContain("worker-src blob:");
+  });
+
+  it("inlines all 9 gzipped base64 tree-sitter grammar blocks", () => {
+    expect(SCANNER_GRAMMARS).toHaveLength(9);
+    expect(blankResult.grammarCount).toBe(9);
+    const foundKeys = [...blankHtml.matchAll(/<script type="application\/octet-stream" data-grammar="([^"]+)">([A-Za-z0-9+/=]+)<\/script>/gu)]
+      .map((match) => match[1])
+      .sort();
+    expect(foundKeys).toEqual(EXPECTED_GRAMMAR_KEYS);
+  });
+
+  it("embeds base64 .fpk bytes in pre-filled HTML while keeping the exact same executable <script> hash as blank HTML", () => {
+    expect(filledResult.scriptHash).toBe(blankResult.scriptHash);
+    expect(extractExecutableScript(filledHtml)).toBe(extractExecutableScript(blankHtml));
+
+    const dataMatch = /<script id="live-docs-stored-scan" type="application\/octet-stream">([\s\S]*?)<\/script>/u.exec(filledHtml);
+    expect(dataMatch?.[1]).toBe(Buffer.from(syntheticBytes).toString("base64"));
+
+    const metaMatch = /<script id="live-docs-scan-meta" type="application\/json">([\s\S]*?)<\/script>/u.exec(filledHtml);
+    expect(metaMatch).not.toBeNull();
+    const parsedMeta = JSON.parse(metaMatch![1]) as Record<string, unknown>;
+    expect(parsedMeta.folderName).toBe("synthetic-project");
+    expect(parsedMeta.source).toBe("saved");
+
+    const blankDataMatch = /<script id="live-docs-stored-scan" type="application\/octet-stream">([\s\S]*?)<\/script>/u.exec(blankHtml);
+    expect(blankDataMatch?.[1]).toBe("");
+  });
+});

@@ -27,19 +27,27 @@
  * ```
  */
 
+import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
 import {
     DEFAULT_LIVE_DOCUMENTATION_CONFIG,
-    normalizeLiveDocumentationConfig
+    type LiveDocumentationConfigInput,
+    normalizeLiveDocumentationConfig,
+    parseLiveDocumentationConfigBytes
 } from "@live-documentation/engine/config/liveDocumentationConfig";
+import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
+import { buildScannerHtml } from "@live-documentation/explorer/shared/scannerBuilder";
 import { buildStaticExplorer, type ExportedHistory } from "@live-documentation/explorer/shared/staticBuilder";
+import { graphOf, readScan } from "@live-documentation/stored-form";
 
 import { invocationFolder, optionValue, readConfiguration, runCommand, typedPath, UsageError, workspaceFolder } from "./cli";
 
 interface CliOptions {
     help: boolean;
     workspace?: string;
+    fromStoredForm?: string;
+    singleFile?: string;
     /** Where to write the site, as the person typed it; this checkout's `dist/explorer` when they name none. */
     outputDir?: string;
     prettyPrint: boolean;
@@ -61,6 +69,10 @@ function parseArgs(args: string[]): CliOptions {
             options.help = true;
         } else if (arg === "--workspace") {
             options.workspace = optionValue(args, ++i, arg);
+        } else if (arg === "--from-stored-form") {
+            options.fromStoredForm = optionValue(args, ++i, arg);
+        } else if (arg === "--single-file") {
+            options.singleFile = optionValue(args, ++i, arg);
         } else if (arg === "--output" || arg === "-o") {
             options.outputDir = optionValue(args, ++i, arg);
         } else if (arg === "--pretty" || arg === "-p") {
@@ -92,20 +104,22 @@ function usage(): string {
     return [
         "Usage: npm run live-docs:visualize -- [options]",
         "",
-        "Builds the Explorer, a static site, from the workspace's Live Docs.",
+        "Builds the Explorer, a static site, from the workspace's Live Docs or a stored-form scan.",
         "",
         "Options:",
-        "  --workspace <path>     The folder whose docs to read (default: the nearest folder, from the current",
-        "                         directory up, that holds a .live-docs.config.json; else the current directory).",
-        "  --config <file>        The configuration (default: the workspace's .live-docs.config.json",
-        "                         when it has one, else the shipped defaults).",
-        "  -o, --output <dir>     Where to write the site (default: dist/explorer in this checkout).",
-        "  --board <file>         A board to draw the World Map from, relative to the workspace; the",
-        "                         Explorer then opens on it (default: the configuration's \"board\", if any).",
-        "  --history <rule>       How much of the history to carry: none, all, since <date> or last <n>",
-        "                         (default: all of it when live-docs:history has written one).",
-        "  -p, --pretty           Indent the JSON data, for reading it.",
-        "  -h, --help             Print this help.",
+        "  --workspace <path>         The folder whose docs to read (default: the nearest folder, from the current",
+        "                             directory up, that holds a .live-docs.config.json; else the current directory).",
+        "  --from-stored-form <file>  Read the graph from a stored-form (.fpk) scan file instead of markdown docs.",
+        "  --single-file <file.html>  Write a self-contained single-file HTML Explorer (requires --from-stored-form).",
+        "  --config <file>            The configuration (default: the workspace's .live-docs.config.json",
+        "                             when it has one, else the shipped defaults).",
+        "  -o, --output <dir>         Where to write the site (default: dist/explorer in this checkout).",
+        "  --board <file>             A board to draw the World Map from, relative to the workspace; the",
+        "                             Explorer then opens on it (default: the configuration's \"board\", if any).",
+        "  --history <rule>           How much of the history to carry: none, all, since <date> or last <n>",
+        "                             (default: all of it when live-docs:history has written one).",
+        "  -p, --pretty               Indent the JSON data, for reading it.",
+        "  -h, --help                 Print this help.",
         "",
         "The site must be served: a page opened as a file cannot load its data. For example:",
         "  npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1"
@@ -132,6 +146,101 @@ async function main(): Promise<void> {
         console.log(usage());
         return;
     }
+
+    const outputDir = options.outputDir === undefined ? DEFAULT_OUTPUT : typedPath(options.outputDir);
+
+    if (options.singleFile !== undefined && options.fromStoredForm === undefined) {
+        throw new UsageError("--single-file requires --from-stored-form <file>.");
+    }
+
+    if (options.fromStoredForm !== undefined) {
+        const storedFormPath = typedPath(options.fromStoredForm);
+        let rawBytes: Buffer;
+        try {
+            rawBytes = await fs.readFile(storedFormPath);
+        } catch (error) {
+            throw new Error(
+                `cannot read stored form at ${storedFormPath}: ${error instanceof Error ? error.message : String(error)}`,
+                { cause: error }
+            );
+        }
+        const rawUint8 = new Uint8Array(rawBytes.buffer, rawBytes.byteOffset, rawBytes.byteLength);
+        const read = await readScan(rawUint8);
+        if (!read.ok) {
+            throw new Error(`cannot read stored form at ${storedFormPath}: ${read.reason}`);
+        }
+        if (options.singleFile !== undefined) {
+            const outputFile = typedPath(options.singleFile);
+            const built = await buildScannerHtml({
+                outputFile,
+                embedScan: {
+                    bytes: rawUint8,
+                    meta: {
+                        folderName: path.basename(storedFormPath, path.extname(storedFormPath)),
+                        scannedAt: new Date().toISOString(),
+                        scanner: read.value.head.scanner,
+                        source: "saved"
+                    }
+                }
+            });
+            console.log(`Wrote self-contained Explorer HTML: ${built.outputFile} (${formatBytes(built.sizeBytes)})`);
+            return;
+        }
+        const graph = graphOf(read.value) as unknown as LiveDocGraph;
+        const workspaceRoot = options.workspace !== undefined ? workspaceFolder(options.workspace) : undefined;
+        let configInput: LiveDocumentationConfigInput = {};
+        if (workspaceRoot !== undefined) {
+            configInput = await readConfiguration(workspaceRoot, options.configPath);
+        } else if (options.configPath !== undefined) {
+            const configFile = typedPath(options.configPath);
+            try {
+                configInput = parseLiveDocumentationConfigBytes(await fs.readFile(configFile));
+            } catch (error) {
+                throw new Error(
+                    `cannot read the configuration at ${configFile}: ${error instanceof Error ? error.message : String(error)}`,
+                    { cause: error }
+                );
+            }
+        }
+        const config = normalizeLiveDocumentationConfig({
+            ...DEFAULT_LIVE_DOCUMENTATION_CONFIG,
+            root: graph.root,
+            baseLayer: graph.baseLayer,
+            extension: graph.extension,
+            ...configInput
+        });
+        const boardPath = options.boardPath !== undefined && workspaceRoot === undefined
+            ? typedPath(options.boardPath)
+            : options.boardPath;
+
+        console.log("Building static explorer bundle...");
+        console.log(`  Stored form: ${storedFormPath}`);
+        if (workspaceRoot !== undefined) {
+            console.log(`  Workspace: ${workspaceRoot}`);
+        }
+        console.log(`  Output: ${outputDir}`);
+
+        const result = await buildStaticExplorer({
+            workspaceRoot,
+            graph,
+            outputDir,
+            config,
+            prettyPrint: options.prettyPrint,
+            boardPath,
+            history: options.history
+        });
+
+        console.log("\nStatic explorer build complete!");
+        console.log(`  Files: ${result.stats.fileCount}`);
+        console.log(`  Edges: ${result.stats.edgeCount}`);
+        console.log(`  Related markdown: ${result.stats.bundledMarkdownCount}`);
+        console.log(`  History: ${result.stats.historyCommits === undefined ? "none" : `${result.stats.historyCommits} commits`}`);
+        console.log(`  Written: ${formatBytes(result.stats.bundleSizeBytes)}`);
+        console.log("\nServe the folder to view it; a page opened as a file cannot load its data. For example:");
+        console.log(`  npx http-server ${typed(path.resolve(result.outputDir))} -a 127.0.0.1 -p 8766 -c-1`);
+        return;
+    }
+
     const workspaceRoot = workspaceFolder(options.workspace);
 
     const config = normalizeLiveDocumentationConfig({
@@ -141,7 +250,6 @@ async function main(): Promise<void> {
 
     console.log("Building static explorer bundle...");
     console.log(`  Workspace: ${workspaceRoot}`);
-    const outputDir = options.outputDir === undefined ? DEFAULT_OUTPUT : typedPath(options.outputDir);
     console.log(`  Output: ${outputDir}`);
 
     const result = await buildStaticExplorer({

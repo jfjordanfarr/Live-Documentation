@@ -1,0 +1,184 @@
+/**
+ * Stored-form hydration and self-contained HTML serialization for the Explorer and single-file scanning page.
+ *
+ * @remarks
+ * Pure browser-safe module: decodes base64 safely in chunks (never spreading large byte arrays onto the call stack),
+ * verifies embedded or opened `.fpk` scans via `@live-documentation/stored-form`'s `readScan` and derives their
+ * `LiveDocGraph` via `graphOf`, and clones the startup pristine DOM root to save filled or blank self-contained HTML
+ * copies whose executable `<script>` keeps the exact same SHA-256 CSP hash across generations.
+ *
+ * @module stored-scan
+ */
+
+import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
+import { graphOf, readScan, type Scan } from "@live-documentation/stored-form";
+
+import type { StaticExplorerData } from "../shared/staticExplorerData";
+import { ExplorerRefusal } from "./errors";
+
+/** Metadata stored alongside an embedded stored-form scan in `#live-docs-scan-meta`. */
+export interface EmbeddedScanMeta {
+  /** Display name of the scanned root folder. */
+  folderName?: string;
+  /** ISO timestamp when the scan was performed. */
+  scannedAt?: string;
+  /** One-list leave-out text used for the scan. */
+  leaveOutList?: string;
+  /** Whether the leave-out list matched names without regard to case. */
+  ignoreCase?: boolean;
+  /** Scanner identity recorded in the stored-form head. */
+  scanner?: string;
+  /** Provenance: freshly scanned in this session or opened from a saved file on disk. */
+  source?: "scanned" | "saved";
+}
+
+/** DOM id of the non-executable data block holding base64-encoded stored-form bytes. */
+export const STORED_SCAN_ELEMENT_ID = "live-docs-stored-scan";
+
+/** DOM id of the non-executable JSON block holding {@link EmbeddedScanMeta}. */
+export const SCAN_META_ELEMENT_ID = "live-docs-scan-meta";
+
+/**
+ * Chunk size for base64 encoding, chosen as a multiple of 3 bytes (30,720 bytes = 10,240 3-byte groups) so each
+ * non-final chunk encodes cleanly with no trailing `=` padding and stays far below JS argument/string limits.
+ */
+const BASE64_ENCODE_CHUNK = 3 * 10240;
+
+/** Pre-computed single-character lookup for each byte value (0..255) so encoding never spreads onto the call stack. */
+const BYTE_TO_CHAR: readonly string[] = Array.from({ length: 256 }, (_, i) => String.fromCharCode(i));
+
+/**
+ * Encodes raw bytes to standard base64 in fixed-size chunks without spreading onto the call stack.
+ */
+export function bytesToBase64(bytes: Uint8Array): string {
+  if (bytes.byteLength === 0) return "";
+  const parts: string[] = [];
+  for (let offset = 0; offset < bytes.byteLength; offset += BASE64_ENCODE_CHUNK) {
+    const end = Math.min(offset + BASE64_ENCODE_CHUNK, bytes.byteLength);
+    const chars = new Array<string>(end - offset);
+    for (let i = offset; i < end; i += 1) {
+      chars[i - offset] = BYTE_TO_CHAR[bytes[i]];
+    }
+    parts.push(btoa(chars.join("")));
+  }
+  return parts.join("");
+}
+
+/**
+ * Decodes standard base64 (ignoring ASCII whitespace) into a `Uint8Array` without using call-stack spreads.
+ */
+export function base64ToBytes(b64: string): Uint8Array {
+  const cleaned = b64.replace(/\s+/gu, "");
+  if (cleaned.length === 0) return new Uint8Array(0);
+  const binary = atob(cleaned);
+  const out = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    out[i] = binary.charCodeAt(i);
+  }
+  return out;
+}
+
+/**
+ * Verifies raw stored-form (`.fpk`) bytes with {@link readScan} and projects them to {@link StaticExplorerData} via
+ * {@link graphOf}. Throws {@link ExplorerRefusal} when the bytes are refused.
+ */
+export async function hydrateStoredScan(bytes: Uint8Array): Promise<{ data: StaticExplorerData; scan: Scan }> {
+  const read = await readScan(bytes);
+  if (!read.ok) {
+    throw new ExplorerRefusal(`The saved scan could not be opened: ${read.reason}`);
+  }
+  const graph = graphOf(read.value) as unknown as LiveDocGraph;
+  return {
+    data: { graph },
+    scan: read.value
+  };
+}
+
+/** Safely extracts recognized {@link EmbeddedScanMeta} fields from parsed JSON. */
+function parseEmbeddedMeta(raw: string | null | undefined): EmbeddedScanMeta {
+  const trimmed = raw?.trim();
+  if (!trimmed) return {};
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    const record = parsed as Record<string, unknown>;
+    const meta: EmbeddedScanMeta = {};
+    if (typeof record.folderName === "string") meta.folderName = record.folderName;
+    if (typeof record.scannedAt === "string") meta.scannedAt = record.scannedAt;
+    if (typeof record.leaveOutList === "string") meta.leaveOutList = record.leaveOutList;
+    if (typeof record.ignoreCase === "boolean") meta.ignoreCase = record.ignoreCase;
+    if (typeof record.scanner === "string") meta.scanner = record.scanner;
+    if (record.source === "scanned" || record.source === "saved") meta.source = record.source;
+    return meta;
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Reads an embedded stored-form scan and its metadata from `#live-docs-stored-scan` and `#live-docs-scan-meta`, or
+ * returns `null` when no embedded scan bytes are present.
+ */
+export function readEmbeddedScan(doc: Document = document): { bytes: Uint8Array; meta: EmbeddedScanMeta } | null {
+  const dataEl = doc.getElementById(STORED_SCAN_ELEMENT_ID);
+  const raw = dataEl?.textContent?.trim();
+  if (!raw) return null;
+  let bytes: Uint8Array;
+  try {
+    bytes = base64ToBytes(raw);
+  } catch {
+    throw new ExplorerRefusal("The saved scan could not be opened: the embedded data is not valid base64.");
+  }
+  const metaEl = doc.getElementById(SCAN_META_ELEMENT_ID);
+  const meta = parseEmbeddedMeta(metaEl?.textContent);
+  return { bytes, meta };
+}
+
+/** Serializes JSON safely for placement inside an HTML `<script type="application/json">` element. */
+function escapeJsonForScriptTag(value: unknown): string {
+  return JSON.stringify(value)
+    .replace(/<\//gu, "<\\/")
+    .replace(/<!--/gu, "<\\!--")
+    .replace(/\u2028/gu, "\\u2028")
+    .replace(/\u2029/gu, "\\u2029");
+}
+
+/**
+ * Produces a complete self-contained HTML document from the startup pristine root clone: populates `#live-docs-stored-scan`
+ * and `#live-docs-scan-meta` when saving a filled copy, or clears both when saving a blank scanner copy. Because the
+ * executable `<script>` text is never touched, every saved copy keeps the exact same SHA-256 CSP hash.
+ */
+export function serializeSelfContainedHtml(
+  pristineRoot: HTMLElement,
+  payload: { bytes: Uint8Array; meta: EmbeddedScanMeta } | null
+): string {
+  const clone = pristineRoot.cloneNode(true) as HTMLElement;
+  const doc = clone.ownerDocument;
+
+  let dataEl = clone.querySelector<HTMLElement>(`#${STORED_SCAN_ELEMENT_ID}`);
+  let metaEl = clone.querySelector<HTMLElement>(`#${SCAN_META_ELEMENT_ID}`);
+
+  const body = clone.querySelector("body") ?? clone;
+  if (!dataEl) {
+    dataEl = doc.createElement("script");
+    dataEl.id = STORED_SCAN_ELEMENT_ID;
+    dataEl.setAttribute("type", "application/octet-stream");
+    body.append(dataEl);
+  }
+  if (!metaEl) {
+    metaEl = doc.createElement("script");
+    metaEl.id = SCAN_META_ELEMENT_ID;
+    metaEl.setAttribute("type", "application/json");
+    body.append(metaEl);
+  }
+
+  if (payload) {
+    dataEl.textContent = bytesToBase64(payload.bytes);
+    metaEl.textContent = escapeJsonForScriptTag(payload.meta);
+  } else {
+    dataEl.textContent = "";
+    metaEl.textContent = "";
+  }
+
+  return `<!DOCTYPE html>\n${clone.outerHTML}`;
+}

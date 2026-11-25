@@ -4,7 +4,12 @@
   "extension": ".mdmd.md",
   "board": ".mdmd/layer-3/board.mdmd.md",
   "sampleRoots": ["tests/integration/programs", "tests/integration/fixtures"],
-  "entryPoints": ["packages/explorer/src/client/index.ts", "packages/explorer/src/client/styles.css"],
+  "entryPoints": [
+    "packages/explorer/src/client/index.ts",
+    "packages/explorer/src/client/scanner-entry.ts",
+    "packages/explorer/src/client/styles.css",
+    "packages/explorer/src/client/styles/scanner.css"
+  ],
   "exclude": ["AI-Agent-Workspace/**"],
   "bundleExclude": [
     "AI-Agent-Workspace/ChatHistory/**/!(*.SUMMARIZED).md",

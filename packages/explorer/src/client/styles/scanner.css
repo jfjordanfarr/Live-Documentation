@@ -1,0 +1,1068 @@
+/* Single-file browser scanning page styles.
+   Uses only Explorer's palette custom properties (client/palette.ts) so every colour stays within the verified palette
+   and switches cleanly with it; zero colour literals and zero disabled-tone text outside disabled controls. */
+
+body[data-scanner-mode="shell"] #sidebar,
+body[data-scanner-mode="shell"] #main,
+body[data-scanner-mode="shell"] .skip-link {
+    display: none;
+}
+
+body[data-scanner-mode="explorer"] #scanner-shell {
+    display: none;
+}
+
+.scanner-shell {
+    flex: 1;
+    width: 100%;
+    height: 100vh;
+    background: var(--ground-page);
+    color: var(--text-normal);
+    font: 13px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.scanner-shell *,
+.scanner-modal-backdrop * {
+    box-sizing: border-box;
+}
+
+.scanner-shell [hidden],
+.scanner-modal-backdrop[hidden],
+.scanner-modal-backdrop [hidden] {
+    display: none !important;
+}
+
+.scanner-icon {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex: none;
+}
+
+.scanner-icon--lg {
+    width: 20px;
+    height: 20px;
+}
+
+.scanner-hidden-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Shared buttons inside scanner shell, sidebar scan bar, and save modal */
+.scanner-btn {
+    font: inherit;
+    color: var(--text-normal);
+    background: var(--ground-control);
+    border: 1px solid var(--line-interactive);
+    border-radius: 6px;
+    padding: 6px 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    line-height: 1.3;
+    text-decoration: none;
+    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.scanner-btn:hover {
+    border-color: var(--line-hover);
+    color: var(--text-strong);
+    background: var(--ground-card-hover);
+}
+
+.scanner-btn:focus-visible,
+.scanner-drop-zone:focus-visible,
+.scanner-textarea:focus-visible,
+.scanner-checkbox input:focus-visible,
+.scanner-icon-btn:focus-visible {
+    outline: 2px solid var(--role-offers);
+    outline-offset: 2px;
+}
+
+.scanner-btn:disabled,
+.scanner-icon-btn:disabled {
+    color: var(--text-disabled);
+    border-color: var(--line-border);
+    cursor: default;
+    opacity: 0.7;
+}
+
+.scanner-btn--primary {
+    background: var(--role-offers);
+    border-color: var(--role-offers);
+    color: var(--text-on-selected);
+    font-weight: 600;
+}
+
+.scanner-btn--primary:hover {
+    background: var(--role-offers);
+    border-color: var(--text-strong);
+    color: var(--text-on-selected);
+}
+
+.scanner-btn--accent {
+    border-color: var(--role-offers);
+    color: var(--role-offers);
+    background: rgba(var(--role-offers-rgb), 0.1);
+}
+
+.scanner-btn--accent:hover {
+    background: rgba(var(--role-offers-rgb), 0.18);
+    border-color: var(--role-offers);
+    color: var(--text-strong);
+}
+
+.scanner-btn--ghost {
+    background: transparent;
+    border-color: var(--line-interactive);
+    color: var(--text-secondary);
+}
+
+.scanner-btn--ghost:hover {
+    background: var(--ground-card-hover);
+    border-color: var(--line-hover);
+    color: var(--text-strong);
+}
+
+.scanner-btn--sm {
+    padding: 4px 10px;
+    font-size: 12px;
+    gap: 6px;
+}
+
+.scanner-icon-btn {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-secondary);
+    border-radius: 5px;
+    padding: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.scanner-icon-btn:hover {
+    background: var(--ground-card-hover);
+    color: var(--text-strong);
+    border-color: var(--line-interactive);
+}
+
+.scanner-text-btn {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    color: var(--role-offers);
+    font: inherit;
+    padding: 4px 0;
+    cursor: pointer;
+    text-align: left;
+}
+
+.scanner-text-btn:hover {
+    text-decoration: underline;
+}
+
+/* Error alert inside scanner shell */
+.scanner-error-banner {
+    margin: 0 auto 16px;
+    width: min(720px, calc(100% - 32px));
+    padding: 12px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--signal-error);
+    background: rgba(var(--signal-error-rgb), 0.12);
+    color: var(--text-strong);
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.scanner-error-banner .scanner-icon {
+    color: var(--signal-error);
+    margin-top: 2px;
+}
+
+.scanner-error-text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   1. Welcome Screen (Trust Moments 1 & 2)
+   ───────────────────────────────────────────────────────────────────────── */
+
+.scanner-welcome {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 24px;
+}
+
+.scanner-welcome-card {
+    width: min(720px, 100%);
+    background: var(--ground-raised);
+    border: 1px solid var(--line-border);
+    border-radius: 12px;
+    padding: 32px;
+    box-shadow: 0 18px 48px rgba(var(--ground-shade-rgb), 0.42);
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.scanner-brand {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.scanner-title {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--text-strong);
+    letter-spacing: -0.01em;
+}
+
+.scanner-subtitle {
+    margin: 0;
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+.scanner-trust-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 8px;
+    background: var(--ground-card);
+    border: 1px solid var(--line-interactive);
+}
+
+.scanner-trust-box .scanner-icon {
+    color: var(--role-uses);
+    margin-top: 2px;
+}
+
+.scanner-trust-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.scanner-trust-lead {
+    margin: 0;
+    color: var(--text-strong);
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.scanner-trust-detail {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.scanner-drop-zone {
+    border: 2px dashed var(--line-interactive);
+    border-radius: 10px;
+    background: var(--ground-surface);
+    padding: 28px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 16px;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.scanner-drop-zone.is-dragover {
+    border-color: var(--role-offers);
+    background: rgba(var(--role-offers-rgb), 0.08);
+}
+
+.scanner-drop-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-strong);
+}
+
+.scanner-drop-heading .scanner-icon {
+    color: var(--role-offers);
+}
+
+.scanner-drop-hint {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-muted);
+    max-width: 48ch;
+}
+
+.scanner-actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.scanner-secondary-row {
+    padding-top: 16px;
+    border-top: 1px solid var(--line-border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.scanner-secondary-note {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   2. One-List Leave-Out Screen
+   ───────────────────────────────────────────────────────────────────────── */
+
+.scanner-leave-out {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    overflow: hidden;
+}
+
+.scanner-leave-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+    padding: 12px 20px;
+    background: var(--ground-raised);
+    border-bottom: 1px solid var(--line-border);
+}
+
+.scanner-leave-title-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px 14px;
+    min-width: 0;
+}
+
+.scanner-leave-folder {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-strong);
+    overflow-wrap: anywhere;
+}
+
+.scanner-totals {
+    margin: 0;
+    font-size: 13px;
+    color: var(--text-secondary);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.scanner-totals-strong {
+    color: var(--text-strong);
+    font-weight: 600;
+}
+
+.scanner-code-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--ground-deep);
+    border: 1px solid var(--signal-cue);
+    color: var(--signal-cue-text);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.scanner-leave-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.scanner-leave-main {
+    min-height: 0;
+    padding: 10px 20px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow: hidden;
+}
+
+/* Ignore files notice banner */
+.scanner-found-banner {
+    border: 1px solid var(--line-interactive);
+    border-radius: 8px;
+    background: var(--ground-card);
+    padding: 8px 12px;
+    flex: none;
+}
+
+.scanner-found-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+}
+
+.scanner-found-what {
+    flex: 1;
+    min-width: 200px;
+    color: var(--text-strong);
+    font-size: 13px;
+}
+
+.scanner-found-choices {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.scanner-found-files {
+    list-style: none;
+    margin: 8px 0 0 26px;
+    padding: 0;
+    max-height: 24vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.scanner-found-files li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+}
+
+.scanner-found-said {
+    margin: 6px 0 0 26px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+/* Three columns */
+.scanner-columns {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr) minmax(0, 0.9fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 20px;
+}
+
+.scanner-column {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--ground-surface);
+    border: 1px solid var(--line-border);
+    border-radius: 8px;
+    padding: 10px 12px;
+}
+
+.scanner-column-title {
+    margin: 0 0 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-strong);
+    flex: none;
+}
+
+.scanner-column-subhead {
+    margin: 10px 0 4px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+}
+
+.scanner-column-subhead:first-child {
+    margin-top: 0;
+}
+
+.scanner-column-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.scanner-list-column {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-right: 0;
+}
+
+.scanner-list-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 8px;
+    flex: none;
+}
+
+.scanner-menu-wrap {
+    position: relative;
+    display: inline-block;
+}
+
+.scanner-menu-list {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 4px);
+    left: 0;
+    min-width: 230px;
+    list-style: none;
+    margin: 0;
+    padding: 4px;
+    background: var(--ground-card);
+    border: 1px solid var(--line-interactive);
+    border-radius: 6px;
+    box-shadow: 0 8px 24px rgba(var(--ground-shade-rgb), 0.45);
+}
+
+.scanner-menu-list button {
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    color: var(--text-normal);
+    font: inherit;
+    padding: 7px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.scanner-menu-list button:hover,
+.scanner-menu-list button:focus-visible {
+    background: var(--ground-card-hover);
+    color: var(--text-strong);
+    outline: none;
+}
+
+.scanner-offers {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 8px;
+    flex: none;
+}
+
+.scanner-offers-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.scanner-offer-card {
+    width: 100%;
+    justify-content: flex-start;
+    text-align: left;
+    padding: 7px 10px;
+    border-color: var(--role-offers);
+    background: var(--ground-card);
+}
+
+.scanner-offer-card.is-taken {
+    border-color: var(--line-interactive);
+    background: var(--ground-surface);
+}
+
+.scanner-offer-card-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.scanner-offer-card-title {
+    color: var(--text-strong);
+    font-weight: 600;
+    font-size: 12px;
+}
+
+.scanner-offer-card-sub {
+    color: var(--text-muted);
+    font-size: 11px;
+}
+
+.scanner-notes {
+    list-style: none;
+    margin: 0 0 8px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: var(--ground-card);
+    border: 1px solid var(--line-border);
+    flex: none;
+    max-height: 120px;
+    overflow-y: auto;
+}
+
+.scanner-notes-item {
+    padding: 2px 0 2px 24px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.scanner-list-box {
+    display: flex;
+    flex: 1;
+    min-height: 140px;
+    border: 1px solid var(--line-interactive);
+    border-radius: 6px;
+    background: var(--ground-deep);
+    overflow: hidden;
+}
+
+.scanner-gutter {
+    margin: 0;
+    padding: 8px 6px 8px 8px;
+    min-width: 38px;
+    text-align: right;
+    color: var(--text-muted);
+    border-right: 1px solid var(--line-border);
+    overflow: hidden;
+    line-height: 1.55;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 12px;
+    user-select: none;
+}
+
+.scanner-textarea {
+    flex: 1;
+    min-width: 0;
+    resize: none;
+    color: var(--text-normal);
+    background: transparent;
+    border: 0;
+    padding: 8px;
+    line-height: 1.55;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 12px;
+    white-space: pre;
+    overflow: auto;
+}
+
+.scanner-checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    margin-top: 8px;
+    cursor: pointer;
+    flex: none;
+}
+
+/* Rows in Left Out and Will Be Read columns */
+.scanner-tree-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.scanner-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 2px 4px;
+    border-radius: 4px;
+}
+
+.scanner-row:hover {
+    background: var(--ground-card-hover);
+}
+
+.scanner-line-group {
+    border-bottom: 1px solid var(--line-border);
+    padding: 2px 0;
+}
+
+.scanner-row-grow {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: break-word;
+}
+
+.scanner-line-num {
+    color: var(--text-muted);
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 11px;
+    min-width: 24px;
+    text-align: right;
+    flex: none;
+}
+
+.scanner-code-path {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 12px;
+    color: var(--text-normal);
+}
+
+.scanner-code-path--read {
+    font-weight: 700;
+    color: var(--text-strong);
+}
+
+.scanner-block-title {
+    color: var(--text-strong);
+    font-weight: 600;
+}
+
+.scanner-kinds {
+    display: block;
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.scanner-kinds-code {
+    font-weight: 700;
+    color: var(--text-normal);
+}
+
+.scanner-counts {
+    color: var(--text-muted);
+    font-size: 12px;
+    white-space: nowrap;
+    flex: none;
+}
+
+.scanner-quiet {
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.scanner-members {
+    list-style: none;
+    margin: 0;
+    padding: 2px 0 6px 24px;
+}
+
+.scanner-twisty-space {
+    width: 24px;
+    flex: none;
+}
+
+.scanner-row-act {
+    color: var(--text-muted);
+}
+
+.scanner-row:hover .scanner-row-act,
+.scanner-row-act:focus-visible {
+    color: var(--role-offers);
+}
+
+.scanner-leave-footer {
+    padding: 6px 20px;
+    font-size: 11px;
+    color: var(--text-muted);
+    background: var(--ground-raised);
+    border-top: 1px solid var(--line-border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   3. Scanning & Opening Progress View
+   ───────────────────────────────────────────────────────────────────────── */
+
+.scanner-progress-view {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 24px;
+}
+
+.scanner-progress-card {
+    width: min(560px, 100%);
+    background: var(--ground-raised);
+    border: 1px solid var(--line-border);
+    border-radius: 12px;
+    padding: 28px 30px;
+    box-shadow: 0 18px 48px rgba(var(--ground-shade-rgb), 0.42);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.scanner-progress-heading {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-strong);
+}
+
+.scanner-progress-track {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--ground-deep);
+    overflow: hidden;
+    border: 1px solid var(--line-border);
+}
+
+.scanner-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--role-offers);
+    border-radius: 999px;
+    transition: width 0.12s linear;
+}
+
+.scanner-progress-fill.is-indeterminate {
+    width: 35%;
+    animation: scanner-progress-slide 1.4s ease-in-out infinite;
+}
+
+@keyframes scanner-progress-slide {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(310%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .scanner-progress-fill.is-indeterminate {
+        animation: none;
+        width: 100%;
+        opacity: 0.45;
+    }
+}
+
+.scanner-progress-file {
+    margin: 0;
+    min-height: 18px;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   4. Explorer Sidebar Scan Bar (Trust Moment 5)
+   ───────────────────────────────────────────────────────────────────────── */
+
+.scanner-explorer-bar {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line-border);
+    background: var(--ground-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.scanner-bar-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.scanner-bar-folder {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-strong);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.scanner-bar-count {
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    flex: none;
+}
+
+.scanner-bar-provenance {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    line-height: 1.35;
+    color: var(--text-secondary);
+    padding: 4px 8px;
+    border-radius: 5px;
+    background: var(--ground-card);
+    border: 1px solid var(--line-border);
+}
+
+.scanner-bar-provenance .scanner-icon {
+    width: 14px;
+    height: 14px;
+    color: var(--role-uses);
+}
+
+.scanner-bar-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.scanner-bar-actions .scanner-btn {
+    flex: 1;
+    min-width: 0;
+    padding: 5px 8px;
+    font-size: 12px;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   5. Save Copy Modal (Trust Moment 4)
+   ───────────────────────────────────────────────────────────────────────── */
+
+.scanner-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 2500;
+    background: rgba(var(--ground-shade-rgb), 0.65);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.scanner-modal {
+    width: min(520px, 100%);
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    background: var(--ground-raised);
+    border: 1px solid var(--line-interactive);
+    border-radius: 12px;
+    padding: 22px 24px;
+    box-shadow: 0 24px 64px rgba(var(--ground-shade-rgb), 0.55);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    color: var(--text-normal);
+}
+
+.scanner-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.scanner-modal-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text-strong);
+}
+
+.scanner-save-options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.scanner-save-option {
+    width: 100%;
+    justify-content: flex-start;
+    text-align: left;
+    padding: 10px 12px;
+    background: var(--ground-card);
+    border-color: var(--line-interactive);
+}
+
+.scanner-save-option:hover {
+    border-color: var(--role-offers);
+    background: var(--ground-card-hover);
+}
+
+.scanner-save-option .scanner-icon {
+    color: var(--role-offers);
+}
+
+.scanner-save-option-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.scanner-save-option-title {
+    font-weight: 600;
+    color: var(--text-strong);
+    font-size: 13px;
+}
+
+.scanner-save-option-desc {
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.scanner-modal-status {
+    margin: 0;
+    min-height: 18px;
+    font-size: 12px;
+    color: var(--role-uses);
+}
+
+/* Narrow viewports */
+@media (max-width: 900px) {
+    .scanner-columns {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto;
+        overflow-y: auto;
+    }
+    .scanner-leave-main {
+        overflow-y: auto;
+    }
+    .scanner-column {
+        min-height: 240px;
+    }
+    .scanner-welcome-card {
+        padding: 20px;
+    }
+}

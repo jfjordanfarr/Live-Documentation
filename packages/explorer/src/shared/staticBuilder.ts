@@ -23,7 +23,7 @@ import {
 } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { parseBoard } from "@live-documentation/engine/live-docs/board";
 import { LiveDocSyntaxError } from "@live-documentation/engine/live-docs/document";
-import { resolveDocLink } from "@live-documentation/engine/live-docs/graph";
+import { resolveDocLink, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { readEstateGraph, readLiveDocGraph } from "@live-documentation/engine/live-docs/graphFiles";
 import { HISTORY_DIRECTORY, HISTORY_FILE, HISTORY_FORMAT, type HistorySequence } from "@live-documentation/engine/live-docs/history/format";
 import { headOf } from "@live-documentation/engine/live-docs/history/sequence";
@@ -48,8 +48,11 @@ const withExplorerAssetsModule = async () => (await import("./buildAssets.js")).
 
 /** Options controlling a static Explorer build. */
 export interface BuildStaticExplorerOptions {
-    /** Workspace root directory. */
-    workspaceRoot: string;
+    /** Workspace root directory (optional when `graph` is provided directly, such as from a stored-form scan). */
+    workspaceRoot?: string;
+
+    /** Pre-derived Live Docs graph (for example decoded from a stored-form `.fpk` scan). When given, skips reading markdown Live Docs from disk. */
+    graph?: LiveDocGraph;
 
     /** Output directory for the static bundle. */
     outputDir: string;
@@ -105,38 +108,58 @@ export async function buildStaticExplorer(
 ): Promise<BuildStaticExplorerResult> {
     const {
         workspaceRoot,
+        graph: providedGraph,
         outputDir,
         config = normalizeLiveDocumentationConfig(DEFAULT_LIVE_DOCUMENTATION_CONFIG),
         prettyPrint = false,
-        boardPath = config.board,
+        boardPath = workspaceRoot ? config.board : undefined,
         history,
         logger = console
     } = options;
 
-    logger.log(`Building static explorer for ${workspaceRoot}...`);
+    if (!providedGraph && !workspaceRoot) {
+        throw new Error("buildStaticExplorer requires either workspaceRoot or graph.");
+    }
+
+    logger.log(workspaceRoot ? `Building static explorer for ${workspaceRoot}...` : "Building static explorer from graph...");
     await fs.mkdir(outputDir, { recursive: true });
 
     let board: StaticExplorerData["board"];
     if (boardPath) {
-        const absolute = path.resolve(workspaceRoot, boardPath);
-        const relative = path.relative(workspaceRoot, absolute).split(path.sep).join("/");
+        if (!workspaceRoot && !path.isAbsolute(boardPath)) {
+            throw new Error(`Cannot resolve relative board path "${boardPath}" without a workspaceRoot.`);
+        }
+        const absolute = workspaceRoot ? path.resolve(workspaceRoot, boardPath) : path.resolve(boardPath);
+        const relative = workspaceRoot
+            ? path.relative(workspaceRoot, absolute).split(path.sep).join("/")
+            : path.basename(absolute);
         board = { path: relative, text: await fs.readFile(absolute, "utf8") };
     }
 
-    logger.log("Reading the graph...");
-    const graph = await readGraph(workspaceRoot, config, board, logger);
+    let graph: LiveDocGraph;
+    if (providedGraph) {
+        graph = providedGraph;
+    } else {
+        logger.log("Reading the graph...");
+        graph = await readGraph(workspaceRoot!, config, board, logger);
+    }
     const files = Object.values(graph.files);
     const edgeCount = files.reduce((count, file) => count + file.outbound.length, 0);
     logger.log(`Graph: ${files.length} files, ${edgeCount} edges`);
 
     // The documents the docs' authored words link to, by the one rule the history reads at every past commit, and the
     // documents whose own links name each file, as the doc's `Cited By` section records them (2026-10-22).
-    logger.log("Reading the documents the docs link to and the documents that cite them...");
-    const links = files.flatMap(file => [
-        ...relatedDocsOf(file, graph, config.bundleExclude).map(targetPath => ({ sourceId: file.codePath, targetPath, direction: "cites" as const })),
-        ...(file.citedBy ?? []).map(entry => ({ sourceId: file.codePath, targetPath: resolveDocLink(file.docPath, entry.link) ?? entry.label, direction: "cited-by" as const }))
-    ]);
-    const { bundledMarkdown, bundledMarkdownTree, relatedDocLinks } = await bundleRelatedDocs({ links, workspaceRoot, logger });
+    let bundledMarkdown: Record<string, string> = {};
+    let bundledMarkdownTree: StaticExplorerData["bundledMarkdownTree"];
+    let relatedDocLinks: NonNullable<StaticExplorerData["relatedDocLinks"]> = [];
+    if (workspaceRoot) {
+        logger.log("Reading the documents the docs link to and the documents that cite them...");
+        const links = files.flatMap(file => [
+            ...relatedDocsOf(file, graph, config.bundleExclude).map(targetPath => ({ sourceId: file.codePath, targetPath, direction: "cites" as const })),
+            ...(file.citedBy ?? []).map(entry => ({ sourceId: file.codePath, targetPath: resolveDocLink(file.docPath, entry.link) ?? entry.label, direction: "cited-by" as const }))
+        ]);
+        ({ bundledMarkdown, bundledMarkdownTree, relatedDocLinks } = await bundleRelatedDocs({ links, workspaceRoot, logger }));
+    }
 
     const bundledMarkdownCount = Object.keys(bundledMarkdown).length;
     const staticData: StaticExplorerData = {
@@ -153,7 +176,16 @@ export async function buildStaticExplorer(
         staticData.sampleRoots = [...config.sampleRoots];
     }
 
-    const carried = await writeHistory(workspaceRoot, config, outputDir, history, logger);
+    let carried: HistorySequence | undefined;
+    if (workspaceRoot) {
+        carried = await writeHistory(workspaceRoot, config, outputDir, history, logger);
+    } else {
+        if (history !== undefined && history.rule !== "none") {
+            throw new Error("Cannot export history without a workspaceRoot.");
+        }
+        await fs.rm(path.join(outputDir, BUNDLED_WORDS_DIRECTORY), { recursive: true, force: true });
+        await fs.rm(path.join(outputDir, BUNDLED_HISTORY_FILE), { force: true });
+    }
     if (carried) {
         staticData.history = { file: BUNDLED_HISTORY_FILE, head: headOf(carried) };
     }

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/expected/repository-entries.json`
-- Generated At: 2026-11-22T05:01:01.386Z
+- Generated At: 2026-11-25T06:48:00.032Z
 
 ## Authored
 ### Purpose
@@ -52,7 +52,13 @@ The hand's reading of this repository's own entry points, with the reasons as th
 #### `entries:packages/explorer/src/client/index.ts` {#symbol-entriespackagesexplorersrcclientindexts}
 - Type: key
 
+#### `entries:packages/explorer/src/client/scanner-entry.ts` {#symbol-entriespackagesexplorersrcclientscanner-entryts}
+- Type: key
+
 #### `entries:packages/explorer/src/client/styles.css` {#symbol-entriespackagesexplorersrcclientstylescss}
+- Type: key
+
+#### `entries:packages/explorer/src/client/styles/scanner.css` {#symbol-entriespackagesexplorersrcclientstylesscannercss}
 - Type: key
 
 #### `entries:packages/explorer/src/client/tsconfig.json` {#symbol-entriespackagesexplorersrcclienttsconfigjson}
@@ -76,6 +82,9 @@ The hand's reading of this repository's own entry points, with the reasons as th
 #### `entries:packages/stored-form/src/storedForm.ts` {#symbol-entriespackagesstored-formsrcstoredformts}
 - Type: key
 
+#### `entries:packages/stored-form/tsconfig.cjs.json` {#symbol-entriespackagesstored-formtsconfigcjsjson}
+- Type: key
+
 #### `entries:packages/stored-form/tsconfig.json` {#symbol-entriespackagesstored-formtsconfigjson}
 - Type: key
 
@@ -97,6 +106,9 @@ The hand's reading of this repository's own entry points, with the reasons as th
 #### `entries:scripts/live-docs/board.ts` {#symbol-entriesscriptslive-docsboardts}
 - Type: key
 
+#### `entries:scripts/live-docs/build-scanner.ts` {#symbol-entriesscriptslive-docsbuild-scannerts}
+- Type: key
+
 #### `entries:scripts/live-docs/find-orphans.ts` {#symbol-entriesscriptslive-docsfind-orphansts}
 - Type: key
 
@@ -107,6 +119,9 @@ The hand's reading of this repository's own entry points, with the reasons as th
 - Type: key
 
 #### `entries:scripts/live-docs/inspect.ts` {#symbol-entriesscriptslive-docsinspectts}
+- Type: key
+
+#### `entries:scripts/live-docs/leave-out.ts` {#symbol-entriesscriptslive-docsleave-outts}
 - Type: key
 
 #### `entries:scripts/live-docs/lint.ts` {#symbol-entriesscriptslive-docslintts}

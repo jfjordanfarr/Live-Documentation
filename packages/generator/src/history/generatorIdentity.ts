@@ -66,7 +66,9 @@ import { historyGit } from "@live-documentation/engine/live-docs/history/git";
 const PACKAGE_ROOT = path.resolve(__dirname, "..", "..");
 
 // The folders whose code makes a summary, as they stand in a checkout of this repository.
-const GENERATOR_FOLDERS = ["packages/engine", "packages/generator"];
+const GENERATOR_FOLDERS = ["packages/engine", "packages/generator", "packages/stored-form"];
+// The two packages present in every lock of this repository (stored-form joined later and is reached through generator's link).
+const LOCK_STARTS = ["packages/engine", "packages/generator"];
 // The file outside them that decides what the summarizing process loads: its paths make it load the packages' sources.
 const GENERATOR_FILES = ["tsconfig.base.json"];
 // This repository's lock names the installed tool dependencies, including parser versions; a scanned project's lock is not ours.
@@ -145,10 +147,11 @@ interface LockEntry {
  */
 export function keyedLockEntries(
   packages: Readonly<Record<string, LockEntry>>,
-  starts: readonly string[] = GENERATOR_FOLDERS,
+  starts: readonly string[] = LOCK_STARTS,
   roots: ReadonlyArray<{ from: string; name: string }> = LOCK_ROOTS,
   record = false
 ): Map<string, Partial<Pick<LockEntry, (typeof KEYED_FIELDS)[number]>>> {
+  const allowedLinks = starts === LOCK_STARTS ? GENERATOR_FOLDERS : starts;
   const source = record ? INSTALLATION_RECORD : TOOL_DEPENDENCY_LOCK;
   const reached = new Map<string, Partial<Pick<LockEntry, (typeof KEYED_FIELDS)[number]>>>();
   const pending: string[] = [];
@@ -170,7 +173,7 @@ export function keyedLockEntries(
     if (entry.link === true && entry.resolved !== undefined) {
       // A linked folder's files are keyed only where the code half keys them; any other folder the lock would key by
       // its version alone, so it is refused rather than trusted (the review of 2026-11-20).
-      if (!starts.includes(entry.resolved)) throw new Error(`${source} links ${place} to ${entry.resolved}, a folder whose files the lens does not key; only ${starts.join(" and ")} may be linked`);
+      if (!allowedLinks.includes(entry.resolved)) throw new Error(`${source} links ${place} to ${entry.resolved}, a folder whose files the lens does not key; only ${allowedLinks.join(" and ")} may be linked`);
       if (packages[entry.resolved] === undefined) continue;
       pending.push(entry.resolved);
       continue;
@@ -218,7 +221,7 @@ export function installationDifference(lock: string | null, installed: string | 
   if (lock === null || installed === null) return null;
   const packages = packagesOf(lock, TOOL_DEPENDENCY_LOCK);
   const locked = keyedLockEntries(packages);
-  const present = keyedLockEntries(packagesOf(installed, INSTALLATION_RECORD), GENERATOR_FOLDERS, LOCK_ROOTS, true);
+  const present = keyedLockEntries(packagesOf(installed, INSTALLATION_RECORD), LOCK_STARTS, LOCK_ROOTS, true);
   const differing: Array<[string, unknown]> = [];
   for (const place of [...new Set([...locked.keys(), ...present.keys()])].sort()) {
     const want = locked.get(place);
@@ -300,7 +303,7 @@ export function keysTheLens(file: string): boolean {
   if (!GENERATOR_FOLDERS.some((folder) => file.startsWith(`${folder}/`))) {
     return false;
   }
-  if (file.endsWith(".test.ts")) {
+  if (file.endsWith(".test.ts") || file.startsWith("packages/stored-form/test/")) {
     return false;
   }
   return !HISTORY_FOLDERS.some((folder) => file.startsWith(folder)) || !file.endsWith(".ts") || SUMMARY_MODULES.includes(file);
@@ -329,7 +332,7 @@ export async function generatorIdentity(): Promise<GeneratorIdentity> {
  * reads summaries with), so that a module whose part in the reading nobody has weighed is counted rather than trusted.
  */
 export function readsSummaries(file: string): boolean {
-  return GENERATOR_FILES.includes(file) || (GENERATOR_FOLDERS.some((folder) => file.startsWith(`${folder}/`)) && !file.endsWith(".test.ts"));
+  return GENERATOR_FILES.includes(file) || (GENERATOR_FOLDERS.some((folder) => file.startsWith(`${folder}/`)) && !file.endsWith(".test.ts") && !file.startsWith("packages/stored-form/test/"));
 }
 
 /**

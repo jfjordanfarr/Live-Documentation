@@ -1,0 +1,2589 @@
+/**
+ * Browser-native single-file scanning UI: Welcome screen, one-list Leave-Out editor, live Scanning Progress view,
+ * Explorer sidebar Scan Bar, and Save Copy modal.
+ *
+ * @remarks
+ * Runs directly on `file://` with zero Node stand-ins and zero network requests:
+ * - Tree-sitter runtime & language grammars inflate lazily on first use from gzipped base64 `<script data-grammar>`
+ *   data blocks via `DecompressionStream("gzip")`.
+ * - Supports all three browser folder entry mechanisms (File System Access API `showDirectoryPicker`, drag-and-drop
+ *   with `getAsFileSystemHandle` + `webkitGetAsEntry` fallback, and `<input type="file" webkitdirectory>`) plus
+ *   opening a saved `.fpk` scan directly.
+ * - Drives leave-out selection from `@live-documentation/engine/tooling/leaveOutModel` (`createLeaveOutSession`),
+ *   runs `runLiveDocs` from `@live-documentation/generator/generatorCore` with `storedForm.skipMarkdownOutput: true`,
+ *   verifies the emitted bytes via `hydrateStoredScan`, and hands off to the Explorer.
+ *
+ * @module scanner-ui
+ */
+
+import { hasReader } from "@live-documentation/engine/config/liveDocumentationConfig";
+import enginePath from "@live-documentation/engine/tooling/enginePath";
+import {
+  actingLineCount,
+  blocksOf,
+  byKind,
+  createLeaveOutSession,
+  createMemoryLeaveOutSource,
+  filePattern,
+  folderPattern,
+  OWN_OUTPUT,
+  type KeptFolderNode,
+  type LeaveOutEntry,
+  type LeaveOutEvaluation,
+  type LeaveOutLineGroup,
+  type LeaveOutSession,
+  type LeaveOutSource
+} from "@live-documentation/engine/tooling/leaveOutModel";
+import { decodeSourceText } from "@live-documentation/engine/tooling/sourceText";
+import type { FileHost, FolderEntries, GrammarHost } from "@live-documentation/engine/tooling/workspaceFiles";
+import { runLiveDocs, type ScanProgressEvent } from "@live-documentation/generator/generatorCore";
+import type { LeftOut } from "@live-documentation/stored-form";
+
+import type { StaticExplorerData } from "../shared/staticExplorerData";
+import {
+  base64ToBytes,
+  hydrateStoredScan,
+  serializeSelfContainedHtml,
+  type EmbeddedScanMeta
+} from "./stored-scan";
+
+// ============================================================================
+// Public types
+// ============================================================================
+
+/** High-level UI phase of the single-file scanning page. */
+export type ScannerUiState = "welcome" | "leave-out" | "scanning" | "opening" | "explorer" | "error";
+
+/** Result passed when the scanning page hands off a verified scan to the Explorer. */
+export interface OpenExplorerPayload {
+  /** Hydrated Explorer bundle derived via `graphOf(readScan(bytes))`. */
+  data: StaticExplorerData;
+  /** Verified stored-form `.fpk` bytes. */
+  bytes: Uint8Array;
+  /** Scan metadata (folder name, timestamp, leave-out list, provenance). */
+  meta: EmbeddedScanMeta;
+}
+
+/** Diagnostic handle exposed on `window.__liveDocsScanner` for browser verification. */
+export interface LiveDocsScannerHandle {
+  /** Current scanning page phase. */
+  state: ScannerUiState;
+  /** Last scanned or opened `.fpk` bytes, or `null` before a scan opens. */
+  getLastScanBytes: () => Uint8Array | null;
+  /** Last scanned or opened scan metadata, or `null` before a scan opens. */
+  getLastScanMeta: () => EmbeddedScanMeta | null;
+  /** Hydrates raw `.fpk` bytes and mounts them directly into the Explorer. */
+  openFromFpkBytes: (bytes: Uint8Array, meta?: EmbeddedScanMeta) => Promise<void>;
+  /** Produces a filled self-contained HTML string for the active scan, or `null` when none is loaded. */
+  serializeFilledHtml: () => string | null;
+  /** Produces a blank self-contained scanner HTML string with empty scan blocks. */
+  serializeBlankHtml: () => string;
+}
+
+/** Configuration for {@link createScannerController}. */
+export interface ScannerControllerOptions {
+  /** Root container (`#scanner-shell`) that hosts Welcome, Leave-Out, and Progress screens. */
+  shell: HTMLElement;
+  /** Pristine clone of `document.documentElement` captured before any runtime DOM mutation. */
+  pristineRoot: HTMLElement;
+  /** Callback that mounts the hydrated Explorer bundle and reveals `#sidebar` + `#main`. */
+  onOpenExplorer: (payload: OpenExplorerPayload) => void;
+  /** Callback that cleanly resets back to a fresh scan session. */
+  onNewScan: () => void;
+}
+
+/** Controller returned by {@link createScannerController}. */
+export interface ScannerController {
+  /** Renders the blank Welcome screen (Trust Moments 1 & 2). */
+  showWelcome: (errorMessage?: string) => void;
+  /** Renders the Opening Saved Scan screen (Trust Moment 3). */
+  showOpeningSavedScan: () => void;
+  /** Hydrates `.fpk` bytes (showing Trust Moment 3 while verifying) and opens Explorer. */
+  openFromFpkBytes: (bytes: Uint8Array, meta?: EmbeddedScanMeta) => Promise<void>;
+  /** Mounts the Explorer sidebar Scan Bar & Save Copy modal for an active scan. */
+  attachExplorerBar: (payload: OpenExplorerPayload) => void;
+  /** Diagnostic handle suitable for attaching to `window.__liveDocsScanner`. */
+  handle: LiveDocsScannerHandle;
+}
+
+// ============================================================================
+// Narrow DOM interfaces for File System Access & webkitGetAsEntry
+// ============================================================================
+
+interface FileHandleLike {
+  readonly kind: "file";
+  readonly name: string;
+  getFile(): Promise<File>;
+}
+
+interface DirectoryHandleLike {
+  readonly kind: "directory";
+  readonly name: string;
+  entries(): AsyncIterableIterator<[string, FileHandleLike | DirectoryHandleLike]>;
+  getDirectoryHandle(name: string): Promise<DirectoryHandleLike>;
+  getFileHandle(name: string): Promise<FileHandleLike>;
+}
+
+interface DataTransferItemWithHandle extends DataTransferItem {
+  getAsFileSystemHandle?: () => Promise<FileHandleLike | DirectoryHandleLike | null>;
+}
+
+interface WebkitEntryLike {
+  readonly isFile: boolean;
+  readonly isDirectory: boolean;
+  readonly name: string;
+}
+
+interface WebkitFileEntryLike extends WebkitEntryLike {
+  readonly isFile: true;
+  file(success: (file: File) => void, error?: (err: unknown) => void): void;
+}
+
+interface WebkitDirectoryReaderLike {
+  readEntries(success: (entries: WebkitEntryLike[]) => void, error?: (err: unknown) => void): void;
+}
+
+interface WebkitDirectoryEntryLike extends WebkitEntryLike {
+  readonly isDirectory: true;
+  createReader(): WebkitDirectoryReaderLike;
+}
+
+interface WindowWithScannerApi extends Window {
+  showDirectoryPicker?: (options?: { mode?: "read" }) => Promise<DirectoryHandleLike>;
+  __liveDocsScanner?: LiveDocsScannerHandle;
+}
+
+// ============================================================================
+// Constants, trust copy (owner words), starting lists, and SVG icons
+// ============================================================================
+
+const WORKSPACE_ROOT = "/ws";
+const SCANNER_IDENTITY = "live-documentation 0.0.0";
+const LEAVE_OUT_LIST_STORAGE_KEY = "live-docs-scanner:leave-out-list";
+const LEAVE_OUT_CASE_STORAGE_KEY = "live-docs-scanner:leave-out-ignore-case";
+const VISUAL_STUDIO_HEADING = "Visual Studio's list (GitHub, CC0)";
+const PROPOSED_HEADING = "What the folders hold";
+const PAGE_SIZE = 50;
+
+const TRUST_LOCAL = "Everything happening now is happening on your machine.";
+const TRUST_READ_ONLY = "Your code is read as text, never built or run.";
+const TRUST_OPENING_SAVED = "Opening saved scan on your machine...";
+const TRUST_SAVE_COPY =
+  "A saved copy holds file paths, symbol names, documentation comments, and links \u2014 never full source code. Everything happens on your machine.";
+const PROVENANCE_SAVED = "Opened from a saved file \u2014 facts verified";
+const PROVENANCE_SCANNED = "Scanned locally";
+
+/**
+ * GitHub's CC0 Visual Studio `.gitignore` starting list, offered as an opt-in prefill for .NET / Visual Studio
+ * workspaces. Never applied automatically; only inserted when the person chooses it.
+ */
+const VISUAL_STUDIO_IGNORE = [
+  "# User-specific files",
+  "*.rsuser",
+  "*.suo",
+  "*.user",
+  "*.userosscache",
+  "*.sln.docstates",
+  "*.env",
+  "*.userprefs",
+  "",
+  "# Build results",
+  "[Dd]ebug/",
+  "[Dd]ebugPublic/",
+  "[Rr]elease/",
+  "[Rr]eleases/",
+  "x64/",
+  "x86/",
+  "[Ww][Ii][Nn]32/",
+  "[Aa][Rr][Mm]/",
+  "[Aa][Rr][Mm]64/",
+  "bld/",
+  "[Bb]in/",
+  "[Oo]bj/",
+  "[Oo]ut/",
+  "[Ll]og/",
+  "[Ll]ogs/",
+  "**/.vs/",
+  "[Tt]est[Rr]esult*/",
+  "[Bb]uild[Ll]og.*",
+  "*.trx",
+  "BenchmarkDotNet.Artifacts/",
+  "artifacts/",
+  ".artifacts/",
+  "*.ilk",
+  "*.meta",
+  "*.obj",
+  "*.idb",
+  "*.pch",
+  "*.pdb",
+  "*.pgc",
+  "*.pgd",
+  "*.rsp",
+  "!Directory.Build.rsp",
+  "*.sbr",
+  "*.tlb",
+  "*.tli",
+  "*.tlh",
+  "*.tmp",
+  "*.tmp_proj",
+  "*.log",
+  "*.tlog",
+  "*.vspscc",
+  "*.vssscc",
+  ".builds",
+  "*.pidb",
+  "*.svclog",
+  "*.scc",
+  "ipch/",
+  "*.aps",
+  "*.ncb",
+  "*.opendb",
+  "*.opensdf",
+  "*.sdf",
+  "*.cachefile",
+  "*.VC.db",
+  "$tf/",
+  "_ReSharper*/",
+  "*.[Rr]e[Ss]harper",
+  "*.DotSettings.user",
+  "coverage*.json",
+  "coverage*.xml",
+  "coverage*.info",
+  "*.coverage",
+  "*.coveragexml",
+  "publish/",
+  "*.nupkg",
+  "*.snupkg",
+  "**/[Pp]ackages/*",
+  "!**/[Pp]ackages/build/",
+  "*.nuget.props",
+  "*.nuget.targets",
+  "AppPackages/",
+  "BundleArtifacts/",
+  "ClientBin/",
+  "node_modules/",
+  "**/__pycache__/",
+  "*.pyc",
+  ".history/",
+  "*.vsix"
+].join("\n");
+
+const ICONS = {
+  shield: "M12 3l7 3v6c0 5-3.5 8-7 9-3.5-1-7-4-7-9V6l7-3z",
+  shieldCheck: "M12 3l7 3v6c0 5-3.5 8-7 9-3.5-1-7-4-7-9V6l7-3zM9.2 12.2l2 2 3.8-4",
+  folder: "M3 6h6l2 2h10v10H3z",
+  drop: "M12 4v11M7.5 10.5L12 15l4.5-4.5M4 19h16",
+  choose: "M4 5h16v14H4zM8 9h8M8 13h6",
+  file: "M6 3h8l4 4v14H6zM14 3v4h4",
+  scan: "M8 5l11 7-11 7z",
+  undo: "M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
+  redo: "M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3",
+  prefill: "M4 6h16M4 12h10M4 18h7M17 15v6M14 18h6",
+  copy: "M8 8h11v11H8zM5 16V5h11",
+  save: "M12 4v11M7 10l5 5 5-5M5 20h14",
+  load: "M12 20V9M7 14l5-5 5 5M5 4h14",
+  clear: "M6 6l12 12M18 6L6 18",
+  keep: "M12 5v14M5 12h14",
+  leave: "M5 12h14",
+  open: "M6 9l6 6 6-6",
+  closed: "M9 6l6 6-6 6",
+  tick: "M5 12l4 4 10-10",
+  code: "M8 7l-5 5 5 5M16 7l5 5-5 5",
+  alert: "M12 3L2 20h20L12 3zM12 9v5M12 17h.01",
+  refresh: "M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5"
+} as const;
+
+type IconName = keyof typeof ICONS;
+
+function svgIcon(name: IconName, large = false): SVGSVGElement {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.classList.add("scanner-icon");
+  if (large) svg.classList.add("scanner-icon--lg");
+  const pathEl = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  pathEl.setAttribute("d", ICONS[name]);
+  svg.append(pathEl);
+  return svg;
+}
+
+// ============================================================================
+// Pure helpers
+// ============================================================================
+
+const byCodeUnit = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+const countLabel = (n: number, one: string, many = `${one}s`): string =>
+  `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+
+const isCodeKind = (kind: string): boolean => kind.startsWith(".") && hasReader(`file${kind}`);
+
+function codeInKinds(kinds: ReadonlyMap<string, number>): number {
+  let total = 0;
+  for (const [kind, n] of kinds) {
+    if (isCodeKind(kind)) total += n;
+  }
+  return total;
+}
+
+function safeFileSlug(name: string | undefined): string {
+  const raw = (name ?? "live-docs").trim().replace(/\.fpk$/iu, "");
+  const cleaned = raw.replace(/[^A-Za-z0-9._-]+/gu, "-").replace(/^-+|-+$/gu, "");
+  return cleaned || "live-docs";
+}
+
+function triggerDownload(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  link.style.display = "none";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function yieldFrame(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  attrs: Record<string, string | boolean | undefined> = {},
+  ...children: Array<Node | string | null | undefined>
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (value === undefined || value === false) continue;
+    if (key === "text") node.textContent = String(value);
+    else node.setAttribute(key, value === true ? "" : String(value));
+  }
+  for (const child of children) {
+    if (child !== undefined && child !== null) node.append(child);
+  }
+  return node;
+}
+
+function breakableText(tag: "code" | "span", className: string, text: string): HTMLElement {
+  const node = el(tag, { class: className });
+  for (const part of text.split(/(?<=\/|\.(?=[A-Za-z]))/u)) {
+    if (node.childNodes.length > 0) node.append(document.createElement("wbr"));
+    node.append(part);
+  }
+  return node;
+}
+
+function loadRememberedList(): { list: string; ignoreCase: boolean } {
+  try {
+    const list = window.localStorage.getItem(LEAVE_OUT_LIST_STORAGE_KEY) ?? "";
+    const rawCase = window.localStorage.getItem(LEAVE_OUT_CASE_STORAGE_KEY);
+    return { list, ignoreCase: rawCase === null ? true : rawCase === "true" };
+  } catch {
+    return { list: "", ignoreCase: true };
+  }
+}
+
+function saveRememberedList(list: string, ignoreCase: boolean): void {
+  try {
+    window.localStorage.setItem(LEAVE_OUT_LIST_STORAGE_KEY, list);
+    window.localStorage.setItem(LEAVE_OUT_CASE_STORAGE_KEY, String(ignoreCase));
+  } catch {
+    // Opaque origins may forbid localStorage; leave-out still works for this session.
+  }
+}
+
+// ============================================================================
+// Browser GrammarHost & FileHost adapters (ZERO Node stand-ins)
+// ============================================================================
+
+const ERRNO = { ENOENT: -2, ENOTDIR: -20, EISDIR: -21 } as const;
+const ERR_DESCRIPTION = {
+  ENOENT: "no such file or directory",
+  ENOTDIR: "not a directory",
+  EISDIR: "illegal operation on a directory"
+} as const;
+
+type FsErrCode = keyof typeof ERRNO;
+
+function fsFailure(code: FsErrCode, syscall: string, target: string): Error {
+  return Object.assign(new Error(`${code}: ${ERR_DESCRIPTION[code]}, ${syscall} '${target}'`), {
+    errno: ERRNO[code],
+    code,
+    syscall,
+    path: target
+  });
+}
+
+function toWorkspaceRelative(absPath: string, syscall: string): string {
+  const resolved = enginePath.resolve(absPath);
+  if (resolved === WORKSPACE_ROOT) return "";
+  if (resolved.startsWith(`${WORKSPACE_ROOT}/`)) return resolved.slice(WORKSPACE_ROOT.length + 1);
+  throw fsFailure("ENOENT", syscall, absPath);
+}
+
+/**
+ * Lazily inflates gzipped base64 tree-sitter `.wasm` payloads embedded in `<script data-grammar="...">` blocks.
+ */
+export function createPageGrammars(doc: Document = document): GrammarHost {
+  const cache = new Map<string, Promise<Uint8Array>>();
+
+  const inflate = (key: string): Promise<Uint8Array> => {
+    const cached = cache.get(key);
+    if (cached) return cached;
+    const promise = (async (): Promise<Uint8Array> => {
+      const selector = `script[type="application/octet-stream"][data-grammar="${CSS.escape(key)}"]`;
+      const node = doc.querySelector<HTMLScriptElement>(selector);
+      const b64 = node?.textContent?.trim();
+      if (!b64) {
+        throw new Error(`The scanning page holds no WebAssembly payload for grammar "${key}".`);
+      }
+      const packed = base64ToBytes(b64);
+      const stream = new Blob([new Uint8Array(packed)])
+        .stream()
+        .pipeThrough(new DecompressionStream("gzip"));
+      return new Uint8Array(await new Response(stream).arrayBuffer());
+    })();
+    cache.set(key, promise);
+    return promise;
+  };
+
+  return {
+    runtime: () => inflate("runtime"),
+    grammar: (name: string) => inflate(name)
+  };
+}
+
+interface FolderAdapter {
+  label: string;
+  source: LeaveOutSource;
+  host: FileHost;
+}
+
+/** Wraps a `FileHost` so long synchronous/cached reads yield periodically for smooth browser progress repaints. */
+function withPeriodicYield(host: FileHost, everyMs = 36): FileHost {
+  let lastYield = performance.now();
+  const maybeYield = async (): Promise<void> => {
+    const now = performance.now();
+    if (now - lastYield >= everyMs) {
+      lastYield = now;
+      await yieldFrame();
+    }
+  };
+  return {
+    ...host,
+    async entries(folder: string): Promise<FolderEntries> {
+      await maybeYield();
+      return host.entries(folder);
+    },
+    async read(target: string): Promise<Uint8Array> {
+      await maybeYield();
+      return host.read(target);
+    },
+    async head(target: string, bytes: number): Promise<Uint8Array> {
+      await maybeYield();
+      return host.head(target, bytes);
+    }
+  };
+}
+
+/**
+ * Lazy `FileSystemDirectoryHandle` adapter (File System Access API `showDirectoryPicker` & modern drag-and-drop).
+ * Pruned directories are never opened or listed.
+ */
+function createDirectoryHandleAdapter(root: DirectoryHandleLike, grammars: GrammarHost): FolderAdapter {
+  const dirs = new Map<string, DirectoryHandleLike>([["", root]]);
+  const files = new Map<string, FileHandleLike>();
+
+  const resolveDir = async (relFolder: string, rawTarget: string): Promise<DirectoryHandleLike> => {
+    const cached = dirs.get(relFolder);
+    if (cached) return cached;
+    if (files.has(relFolder)) throw fsFailure("ENOTDIR", "scandir", rawTarget);
+    const parts = relFolder.split("/").filter(Boolean);
+    let current = root;
+    let prefix = "";
+    for (const part of parts) {
+      prefix = prefix ? `${prefix}/${part}` : part;
+      const hit = dirs.get(prefix);
+      if (hit) {
+        current = hit;
+        continue;
+      }
+      try {
+        current = await current.getDirectoryHandle(part);
+        dirs.set(prefix, current);
+      } catch (error) {
+        const name = error instanceof Error ? error.name : "";
+        if (name === "TypeMismatchError") throw fsFailure("ENOTDIR", "scandir", rawTarget);
+        throw fsFailure("ENOENT", "scandir", rawTarget);
+      }
+    }
+    return current;
+  };
+
+  const resolveFile = async (relFile: string, rawTarget: string): Promise<FileHandleLike> => {
+    const cached = files.get(relFile);
+    if (cached) return cached;
+    if (dirs.has(relFile)) throw fsFailure("EISDIR", "read", rawTarget);
+    const slash = relFile.lastIndexOf("/");
+    const parentRel = slash === -1 ? "" : relFile.slice(0, slash);
+    const fileName = slash === -1 ? relFile : relFile.slice(slash + 1);
+    const parent = await resolveDir(parentRel, rawTarget);
+    try {
+      const handle = await parent.getFileHandle(fileName);
+      files.set(relFile, handle);
+      return handle;
+    } catch (error) {
+      const name = error instanceof Error ? error.name : "";
+      if (name === "TypeMismatchError") throw fsFailure("EISDIR", "read", rawTarget);
+      throw fsFailure("ENOENT", "open", rawTarget);
+    }
+  };
+
+  const listDir = async (relFolder: string, rawTarget: string): Promise<FolderEntries> => {
+    const dir = await resolveDir(relFolder, rawTarget);
+    const fileNames: string[] = [];
+    const folderNames: string[] = [];
+    for await (const [name, handle] of dir.entries()) {
+      const childPath = relFolder ? `${relFolder}/${name}` : name;
+      if (handle.kind === "directory") {
+        dirs.set(childPath, handle);
+        folderNames.push(name);
+      } else {
+        files.set(childPath, handle);
+        fileNames.push(name);
+      }
+    }
+    fileNames.sort(byCodeUnit);
+    folderNames.sort(byCodeUnit);
+    return { files: fileNames, folders: folderNames };
+  };
+
+  const source: LeaveOutSource = {
+    label: root.name || "folder",
+    lazy: true,
+    async list(folder: string): Promise<LeaveOutEntry[]> {
+      const listed = await listDir(folder, folder ? `${WORKSPACE_ROOT}/${folder}` : WORKSPACE_ROOT);
+      const out: LeaveOutEntry[] = [];
+      for (const name of listed.folders) out.push({ name, kind: "folder" });
+      for (const name of listed.files) out.push({ name, kind: "file" });
+      return out;
+    },
+    async text(file: string): Promise<string | undefined> {
+      try {
+        const handle = await resolveFile(file, `${WORKSPACE_ROOT}/${file}`);
+        const blob = await handle.getFile();
+        const reading = decodeSourceText(new Uint8Array(await blob.arrayBuffer()));
+        return reading.encoding === "unread" ? undefined : reading.text;
+      } catch {
+        return undefined;
+      }
+    }
+  };
+
+  const host: FileHost = withPeriodicYield({
+    async entries(absFolder: string): Promise<FolderEntries> {
+      const rel = toWorkspaceRelative(absFolder, "scandir");
+      return listDir(rel, absFolder);
+    },
+    async read(absPath: string): Promise<Uint8Array> {
+      const rel = toWorkspaceRelative(absPath, "open");
+      if (!rel) throw fsFailure("EISDIR", "read", absPath);
+      const handle = await resolveFile(rel, absPath);
+      const blob = await handle.getFile();
+      return new Uint8Array(await blob.arrayBuffer());
+    },
+    async head(absPath: string, bytes: number): Promise<Uint8Array> {
+      const rel = toWorkspaceRelative(absPath, "open");
+      if (!rel) throw fsFailure("EISDIR", "read", absPath);
+      const handle = await resolveFile(rel, absPath);
+      const blob = await handle.getFile();
+      return new Uint8Array(await blob.slice(0, bytes).arrayBuffer());
+    },
+    grammars
+  });
+
+  return { label: root.name || "folder", source, host };
+}
+
+/**
+ * Lazy `webkitGetAsEntry()` directory adapter (fallback for drag-and-drop when `getAsFileSystemHandle` is absent).
+ * Loops `reader.readEntries` until an empty batch so Chromium directories with >100 entries are never truncated.
+ */
+function createWebkitDirectoryAdapter(rootEntry: WebkitDirectoryEntryLike, grammars: GrammarHost): FolderAdapter {
+  const dirs = new Map<string, WebkitDirectoryEntryLike>([["", rootEntry]]);
+  const files = new Map<string, WebkitFileEntryLike>();
+  const listedCache = new Map<string, FolderEntries>();
+
+  const readAllEntries = (dir: WebkitDirectoryEntryLike): Promise<WebkitEntryLike[]> =>
+    new Promise((resolve, reject) => {
+      const reader = dir.createReader();
+      const collected: WebkitEntryLike[] = [];
+      const readNext = (): void => {
+        reader.readEntries(
+          (batch) => {
+            if (batch.length === 0) {
+              resolve(collected);
+              return;
+            }
+            collected.push(...batch);
+            readNext();
+          },
+          (err) => reject(err instanceof Error ? err : new Error(String(err)))
+        );
+      };
+      readNext();
+    });
+
+  const readEntryFile = (entry: WebkitFileEntryLike): Promise<File> =>
+    new Promise((resolve, reject) => {
+      entry.file(resolve, (err) => reject(err instanceof Error ? err : new Error(String(err))));
+    });
+
+  const ensureListed = async (relFolder: string, rawTarget: string): Promise<FolderEntries> => {
+    const cached = listedCache.get(relFolder);
+    if (cached) return cached;
+    if (files.has(relFolder)) throw fsFailure("ENOTDIR", "scandir", rawTarget);
+    let dir = dirs.get(relFolder);
+    if (!dir && relFolder !== "") {
+      const parts = relFolder.split("/").filter(Boolean);
+      let prefix = "";
+      for (const part of parts) {
+        await ensureListed(prefix, rawTarget);
+        prefix = prefix ? `${prefix}/${part}` : part;
+      }
+      dir = dirs.get(relFolder);
+    }
+    if (!dir) {
+      throw fsFailure(files.has(relFolder) ? "ENOTDIR" : "ENOENT", "scandir", rawTarget);
+    }
+    const entries = await readAllEntries(dir);
+    const fileNames: string[] = [];
+    const folderNames: string[] = [];
+    for (const entry of entries) {
+      const childPath = relFolder ? `${relFolder}/${entry.name}` : entry.name;
+      if (entry.isDirectory) {
+        dirs.set(childPath, entry as WebkitDirectoryEntryLike);
+        folderNames.push(entry.name);
+      } else if (entry.isFile) {
+        files.set(childPath, entry as WebkitFileEntryLike);
+        fileNames.push(entry.name);
+      }
+    }
+    fileNames.sort(byCodeUnit);
+    folderNames.sort(byCodeUnit);
+    const result: FolderEntries = { files: fileNames, folders: folderNames };
+    listedCache.set(relFolder, result);
+    return result;
+  };
+
+  const resolveFileEntry = async (relFile: string, rawTarget: string): Promise<WebkitFileEntryLike> => {
+    const cached = files.get(relFile);
+    if (cached) return cached;
+    if (dirs.has(relFile)) throw fsFailure("EISDIR", "read", rawTarget);
+    const slash = relFile.lastIndexOf("/");
+    const parentRel = slash === -1 ? "" : relFile.slice(0, slash);
+    await ensureListed(parentRel, rawTarget);
+    const found = files.get(relFile);
+    if (!found) {
+      throw fsFailure(dirs.has(relFile) ? "EISDIR" : "ENOENT", "open", rawTarget);
+    }
+    return found;
+  };
+
+  const source: LeaveOutSource = {
+    label: rootEntry.name || "folder",
+    lazy: true,
+    async list(folder: string): Promise<LeaveOutEntry[]> {
+      const listed = await ensureListed(folder, folder ? `${WORKSPACE_ROOT}/${folder}` : WORKSPACE_ROOT);
+      const out: LeaveOutEntry[] = [];
+      for (const name of listed.folders) out.push({ name, kind: "folder" });
+      for (const name of listed.files) out.push({ name, kind: "file" });
+      return out;
+    },
+    async text(file: string): Promise<string | undefined> {
+      try {
+        const entry = await resolveFileEntry(file, `${WORKSPACE_ROOT}/${file}`);
+        const blob = await readEntryFile(entry);
+        const reading = decodeSourceText(new Uint8Array(await blob.arrayBuffer()));
+        return reading.encoding === "unread" ? undefined : reading.text;
+      } catch {
+        return undefined;
+      }
+    }
+  };
+
+  const host: FileHost = withPeriodicYield({
+    async entries(absFolder: string): Promise<FolderEntries> {
+      const rel = toWorkspaceRelative(absFolder, "scandir");
+      return ensureListed(rel, absFolder);
+    },
+    async read(absPath: string): Promise<Uint8Array> {
+      const rel = toWorkspaceRelative(absPath, "open");
+      if (!rel) throw fsFailure("EISDIR", "read", absPath);
+      const entry = await resolveFileEntry(rel, absPath);
+      const blob = await readEntryFile(entry);
+      return new Uint8Array(await blob.arrayBuffer());
+    },
+    async head(absPath: string, bytes: number): Promise<Uint8Array> {
+      const rel = toWorkspaceRelative(absPath, "open");
+      if (!rel) throw fsFailure("EISDIR", "read", absPath);
+      const entry = await resolveFileEntry(rel, absPath);
+      const blob = await readEntryFile(entry);
+      return new Uint8Array(await blob.slice(0, bytes).arrayBuffer());
+    },
+    grammars
+  });
+
+  return { label: rootEntry.name || "folder", source, host };
+}
+
+/**
+ * `<input type="file" webkitdirectory>` adapter: indexes paths up front from `webkitRelativePath` without eagerly
+ * loading file bytes into memory; reads bytes lazily on `host.read()` / `host.head()` and reads `.gitignore`/`.tfignore`
+ * lazily on `source.text()`.
+ */
+function createFileListAdapter(fileList: FileList | readonly File[], grammars: GrammarHost): FolderAdapter {
+  const fileMap = new Map<string, File>();
+  const children = new Map<string, { files: Set<string>; folders: Set<string> }>([
+    ["", { files: new Set(), folders: new Set() }]
+  ]);
+
+  const ensureFolder = (folder: string): { files: Set<string>; folders: Set<string> } => {
+    let bucket = children.get(folder);
+    if (bucket) return bucket;
+    bucket = { files: new Set(), folders: new Set() };
+    children.set(folder, bucket);
+    const slash = folder.lastIndexOf("/");
+    const parent = slash === -1 ? "" : folder.slice(0, slash);
+    const name = slash === -1 ? folder : folder.slice(slash + 1);
+    ensureFolder(parent).folders.add(name);
+    return bucket;
+  };
+
+  let label = "folder";
+  for (const file of Array.from(fileList)) {
+    const rawRel = (file.webkitRelativePath || file.name).replace(/\\/gu, "/");
+    const parts = rawRel.split("/").filter(Boolean);
+    if (parts.length === 0) continue;
+    let relPath: string;
+    if (parts.length > 1) {
+      label = parts[0];
+      relPath = parts.slice(1).join("/");
+    } else {
+      relPath = parts[0];
+    }
+    fileMap.set(relPath, file);
+    const slash = relPath.lastIndexOf("/");
+    const parent = slash === -1 ? "" : relPath.slice(0, slash);
+    const name = slash === -1 ? relPath : relPath.slice(slash + 1);
+    ensureFolder(parent).files.add(name);
+  }
+
+  const allFiles = [...fileMap.keys()].sort(byCodeUnit);
+  const baseSource = createMemoryLeaveOutSource(allFiles, { label, lazy: false });
+  const source: LeaveOutSource = {
+    ...baseSource,
+    async text(relFile: string): Promise<string | undefined> {
+      const file = fileMap.get(relFile);
+      if (!file) return undefined;
+      try {
+        return await file.text();
+      } catch {
+        return undefined;
+      }
+    }
+  };
+
+  const host: FileHost = withPeriodicYield({
+    async entries(absFolder: string): Promise<FolderEntries> {
+      const rel = toWorkspaceRelative(absFolder, "scandir");
+      if (fileMap.has(rel)) throw fsFailure("ENOTDIR", "scandir", absFolder);
+      const bucket = children.get(rel);
+      if (!bucket) throw fsFailure("ENOENT", "scandir", absFolder);
+      return Promise.resolve({
+        files: [...bucket.files].sort(byCodeUnit),
+        folders: [...bucket.folders].sort(byCodeUnit)
+      });
+    },
+    async read(absPath: string): Promise<Uint8Array> {
+      const rel = toWorkspaceRelative(absPath, "open");
+      if (!rel || children.has(rel)) throw fsFailure("EISDIR", "read", absPath);
+      const file = fileMap.get(rel);
+      if (!file) throw fsFailure("ENOENT", "open", absPath);
+      return new Uint8Array(await file.arrayBuffer());
+    },
+    async head(absPath: string, bytes: number): Promise<Uint8Array> {
+      const rel = toWorkspaceRelative(absPath, "open");
+      if (!rel || children.has(rel)) throw fsFailure("EISDIR", "read", absPath);
+      const file = fileMap.get(rel);
+      if (!file) throw fsFailure("ENOENT", "open", absPath);
+      return new Uint8Array(await file.slice(0, bytes).arrayBuffer());
+    },
+    grammars
+  });
+
+  return { label, source, host };
+}
+
+// ============================================================================
+// Progress formatting (exact owner wording)
+// ============================================================================
+
+/** Formats a {@link ScanProgressEvent} in the owner's plain phrases. */
+export function formatScanProgress(event: ScanProgressEvent): { heading: string; percent: number | null; detail: string } {
+  if (event.phase === "listing") {
+    return {
+      heading: `Listing Files... (${event.listed.toLocaleString("en-US")})`,
+      percent: null,
+      detail: ""
+    };
+  }
+  if (event.phase === "indexing") {
+    return {
+      heading: `Reading File Text... (${event.done.toLocaleString("en-US")}/${event.total.toLocaleString("en-US")})`,
+      percent: event.total > 0 ? Math.min(100, Math.round((event.done / event.total) * 100)) : null,
+      detail: "Indexing symbols..."
+    };
+  }
+  if (event.phase === "reading") {
+    return {
+      heading: `Reading File Text... (${event.done.toLocaleString("en-US")}/${event.total.toLocaleString("en-US")})`,
+      percent: event.total > 0 ? Math.min(100, Math.round((event.done / event.total) * 100)) : null,
+      detail: event.currentFile ?? ""
+    };
+  }
+  const pct = event.total > 0 ? Math.min(100, Math.round((event.done / event.total) * 100)) : null;
+  return {
+    heading: pct !== null ? `Saving... (${pct}%)` : "Saving...",
+    percent: pct,
+    detail: ""
+  };
+}
+
+function summarizeLeftOut(evaluation: LeaveOutEvaluation | undefined): LeftOut[] {
+  if (!evaluation) return [];
+  const entries: LeftOut[] = [];
+  for (const fixed of evaluation.fixed) {
+    const count = fixed.leftOut || fixed.folders.length;
+    if (count > 0) {
+      entries.push({
+        reason: fixed.fixed,
+        count,
+        detail: fixed.folders.map((folder) => `${folder.path}/`).join(", ") || fixed.fixed
+      });
+    }
+  }
+  const listFiles = evaluation.lines.reduce((sum, group) => sum + group.leftOut, 0);
+  const listFolders = evaluation.lines.reduce((sum, group) => sum + group.folders.length, 0);
+  const acting = actingLineCount(evaluation.list);
+  if (listFiles > 0 || listFolders > 0) {
+    entries.push({
+      reason: "leave-out list",
+      count: listFiles > 0 ? listFiles : listFolders,
+      detail: `${countLabel(acting, "pattern")} (${evaluation.ignoreCase ? "case-insensitive" : "case-sensitive"})`
+    });
+  }
+  return entries;
+}
+
+// ============================================================================
+// Controller
+// ============================================================================
+
+/**
+ * Creates the controller for the single-file browser scanning page, owning the Welcome screen, the one-list Leave-Out
+ * editor, live Scanning Progress, the Explorer sidebar Scan Bar, and the Save Copy modal.
+ */
+export function createScannerController(options: ScannerControllerOptions): ScannerController {
+  const { shell, pristineRoot, onOpenExplorer, onNewScan } = options;
+  const win = window as WindowWithScannerApi;
+  const grammars = createPageGrammars(document);
+
+  let uiState: ScannerUiState = "welcome";
+  let lastScanBytes: Uint8Array | null = null;
+  let lastScanMeta: EmbeddedScanMeta | null = null;
+  let activeAdapter: FolderAdapter | null = null;
+  let activeSession: LeaveOutSession | null = null;
+
+  const setState = (next: ScannerUiState): void => {
+    uiState = next;
+    handle.state = next;
+  };
+
+  // Shared hidden inputs for choosing a folder or opening a saved .fpk scan
+  const folderInput = el("input", {
+    id: "scanner-folder-input",
+    type: "file",
+    webkitdirectory: true,
+    class: "scanner-hidden-input",
+    "aria-label": "Choose a folder to scan"
+  });
+  const fpkInput = el("input", {
+    id: "scanner-fpk-input",
+    type: "file",
+    accept: ".fpk,application/octet-stream",
+    class: "scanner-hidden-input",
+    "aria-label": "Open a saved scan file (.fpk)"
+  });
+
+  folderInput.addEventListener("change", () => {
+    const files = folderInput.files;
+    if (files && files.length > 0) {
+      const adapter = createFileListAdapter(files, grammars);
+      folderInput.value = "";
+      enterLeaveOut(adapter);
+    }
+  });
+
+  fpkInput.addEventListener("change", () => {
+    const file = fpkInput.files?.[0];
+    fpkInput.value = "";
+    if (!file) return;
+    void (async () => {
+      try {
+        showOpeningSavedScan();
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        await openFromFpkBytes(bytes, {
+          folderName: file.name.replace(/\.fpk$/iu, ""),
+          source: "saved"
+        });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        showWelcome(message);
+      }
+    })();
+  });
+
+  // --------------------------------------------------------------------------
+  // Folder picking & drop handling
+  // --------------------------------------------------------------------------
+
+  async function pickFolderWithApi(): Promise<void> {
+    if (typeof win.showDirectoryPicker !== "function") return;
+    try {
+      const dirHandle = await win.showDirectoryPicker({ mode: "read" });
+      enterLeaveOut(createDirectoryHandleAdapter(dirHandle, grammars));
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      const message = error instanceof Error ? error.message : String(error);
+      showWelcome(`Could not open that folder: ${message}`);
+    }
+  }
+
+  async function handleDrop(event: DragEvent): Promise<void> {
+    event.preventDefault();
+    const dt = event.dataTransfer;
+    if (!dt) return;
+
+    const items = dt.items ? Array.from(dt.items) : [];
+    for (const rawItem of items) {
+      if (rawItem.kind !== "file") continue;
+      const item = rawItem as DataTransferItemWithHandle;
+
+      // Prefer modern lazy FileSystemHandle when available
+      if (typeof item.getAsFileSystemHandle === "function") {
+        try {
+          const fsHandle = await item.getAsFileSystemHandle();
+          if (fsHandle?.kind === "directory") {
+            enterLeaveOut(createDirectoryHandleAdapter(fsHandle, grammars));
+            return;
+          }
+          if (fsHandle?.kind === "file" && fsHandle.name.toLowerCase().endsWith(".fpk")) {
+            const file = await fsHandle.getFile();
+            await openFromFpkBytes(new Uint8Array(await file.arrayBuffer()), {
+              folderName: file.name.replace(/\.fpk$/iu, ""),
+              source: "saved"
+            });
+            return;
+          }
+        } catch {
+          // Fall back to webkitGetAsEntry below
+        }
+      }
+
+      if (typeof item.webkitGetAsEntry === "function") {
+        const entry = item.webkitGetAsEntry() as unknown as WebkitEntryLike | null;
+        if (entry?.isDirectory) {
+          enterLeaveOut(createWebkitDirectoryAdapter(entry as WebkitDirectoryEntryLike, grammars));
+          return;
+        }
+        if (entry?.isFile && entry.name.toLowerCase().endsWith(".fpk")) {
+          const file = item.getAsFile();
+          if (file) {
+            await openFromFpkBytes(new Uint8Array(await file.arrayBuffer()), {
+              folderName: file.name.replace(/\.fpk$/iu, ""),
+              source: "saved"
+            });
+            return;
+          }
+        }
+      }
+    }
+
+    // Plain file drop fallback for `.fpk`
+    const droppedFile = dt.files?.[0];
+    if (droppedFile && droppedFile.name.toLowerCase().endsWith(".fpk")) {
+      await openFromFpkBytes(new Uint8Array(await droppedFile.arrayBuffer()), {
+        folderName: droppedFile.name.replace(/\.fpk$/iu, ""),
+        source: "saved"
+      });
+      return;
+    }
+
+    showWelcome("Drop a folder to scan, or drop a saved .fpk scan file.");
+  }
+
+  // --------------------------------------------------------------------------
+  // 1. Welcome Screen (Trust Moments 1 & 2)
+  // --------------------------------------------------------------------------
+
+  function showWelcome(errorMessage?: string): void {
+    activeSession?.dispose();
+    activeSession = null;
+    activeAdapter = null;
+    document.body.dataset.scannerMode = "shell";
+    shell.hidden = false;
+    setState(errorMessage ? "error" : "welcome");
+
+    const hasPicker = typeof win.showDirectoryPicker === "function";
+
+    const errorBanner = errorMessage
+      ? el(
+          "div",
+          { class: "scanner-error-banner", role: "alert", id: "scanner-error" },
+          svgIcon("alert"),
+          el("div", { class: "scanner-error-text", text: errorMessage })
+        )
+      : null;
+
+    const pickButton = hasPicker
+      ? el(
+          "button",
+          { id: "scanner-pick-folder", type: "button", class: "scanner-btn scanner-btn--primary" },
+          svgIcon("folder"),
+          el("span", { text: "Pick Folder" })
+        )
+      : null;
+    pickButton?.addEventListener("click", () => {
+      void pickFolderWithApi();
+    });
+
+    const chooseButton = el(
+      "button",
+      {
+        id: "scanner-choose-folder",
+        type: "button",
+        class: hasPicker ? "scanner-btn" : "scanner-btn scanner-btn--primary"
+      },
+      svgIcon("choose"),
+      el("span", { text: "Choose Folder" })
+    );
+    chooseButton.addEventListener("click", () => folderInput.click());
+
+    const openSavedButton = el(
+      "button",
+      { id: "scanner-open-fpk", type: "button", class: "scanner-btn scanner-btn--ghost" },
+      svgIcon("file"),
+      el("span", { text: "Open Saved Scan (.fpk)" })
+    );
+    openSavedButton.addEventListener("click", () => fpkInput.click());
+
+    const dropZone = el(
+      "div",
+      {
+        id: "scanner-drop-zone",
+        class: "scanner-drop-zone",
+        tabindex: "0",
+        "aria-label": "Drop a folder here to scan, or choose one below"
+      },
+      el("div", { class: "scanner-drop-heading" }, svgIcon("drop", true), el("span", { text: "Drop Folder Here" })),
+      el("p", {
+        class: "scanner-drop-hint",
+        text: "Drag any project folder onto this area, or select one with the buttons below."
+      }),
+      el("div", { class: "scanner-actions-row" }, pickButton, chooseButton)
+    );
+
+    dropZone.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      dropZone.classList.add("is-dragover");
+    });
+    dropZone.addEventListener("dragleave", () => {
+      dropZone.classList.remove("is-dragover");
+    });
+    dropZone.addEventListener("drop", (event) => {
+      dropZone.classList.remove("is-dragover");
+      void handleDrop(event);
+    });
+
+    const trustBox = el(
+      "div",
+      { class: "scanner-trust-box", id: "scanner-trust-statement" },
+      svgIcon("shield", true),
+      el(
+        "div",
+        { class: "scanner-trust-copy" },
+        el("p", { class: "scanner-trust-lead", text: TRUST_LOCAL }),
+        el("p", { class: "scanner-trust-detail", text: TRUST_READ_ONLY })
+      )
+    );
+
+    const card = el(
+      "section",
+      { class: "scanner-welcome-card", "aria-labelledby": "scanner-welcome-heading" },
+      el(
+        "div",
+        { class: "scanner-brand" },
+        el("h1", { id: "scanner-welcome-heading", class: "scanner-title", text: "Live Documentation" }),
+        el("p", {
+          class: "scanner-subtitle",
+          text: "Map how your code connects \u2014 right in your browser."
+        })
+      ),
+      trustBox,
+      dropZone,
+      el(
+        "div",
+        { class: "scanner-secondary-row" },
+        el("p", {
+          class: "scanner-secondary-note",
+          text: "Already have a saved scan file?"
+        }),
+        openSavedButton
+      )
+    );
+
+    const welcomeWrap = el("div", { class: "scanner-welcome" }, el("div", {}, errorBanner, card));
+    shell.replaceChildren(folderInput, fpkInput, welcomeWrap);
+  }
+
+  // --------------------------------------------------------------------------
+  // 2. One-List Leave-Out Screen (createLeaveOutSession)
+  // --------------------------------------------------------------------------
+
+  function enterLeaveOut(adapter: FolderAdapter): void {
+    activeSession?.dispose();
+    activeAdapter = adapter;
+    document.body.dataset.scannerMode = "shell";
+    shell.hidden = false;
+    setState("leave-out");
+
+    const remembered = loadRememberedList();
+    const session = createLeaveOutSession({
+      source: adapter.source,
+      list: remembered.list,
+      ignoreCase: remembered.ignoreCase,
+      ownOutput: [OWN_OUTPUT]
+    });
+    activeSession = session;
+
+    const openedKeys = new Set<string>();
+    const closedBlocks = new Set<string>();
+    const shownCounts = new Map<string, number>();
+    const leftAsideIgnorePaths = new Set<string>();
+    let foundExpanded = false;
+    let offersKept = false;
+    let offersCache: {
+      proposed: { lines: number; files: number };
+      visualStudio: { lines: number; files: number };
+    } | null = null;
+    let writeTextarea = true;
+    let typingTimer: number | undefined;
+    let latestResult: LeaveOutEvaluation | undefined;
+
+    // Header elements
+    const folderHeading = el("h1", {
+      id: "scanner-folder-name",
+      class: "scanner-leave-folder",
+      text: adapter.label
+    });
+    const totalsEl = el("p", { id: "scanner-totals", class: "scanner-totals", role: "status" }, "Listing folders...");
+    const scanBtn = el(
+      "button",
+      { id: "scanner-start-scan", type: "button", class: "scanner-btn scanner-btn--primary" },
+      svgIcon("scan"),
+      el("span", { text: "Scan" })
+    );
+    const changeFolderBtn = el(
+      "button",
+      { id: "scanner-change-folder", type: "button", class: "scanner-btn scanner-btn--ghost" },
+      el("span", { text: "Choose another folder" })
+    );
+
+    // Ignore-file notice banner
+    const foundOpenBtn = el(
+      "button",
+      {
+        id: "scanner-found-open",
+        type: "button",
+        class: "scanner-icon-btn",
+        "aria-expanded": "false",
+        "aria-label": "Show discovered ignore files"
+      },
+      svgIcon("closed")
+    );
+    const foundWhat = el("span", { id: "scanner-found-what", class: "scanner-found-what" });
+    const foundChoices = el("span", { id: "scanner-found-choices", class: "scanner-found-choices" });
+    const foundFilesList = el("ul", { id: "scanner-found-files", class: "scanner-found-files", hidden: true });
+    const foundSaid = el("p", { id: "scanner-found-said", class: "scanner-found-said", hidden: true });
+    const foundBanner = el(
+      "div",
+      { id: "scanner-found", class: "scanner-found-banner", hidden: true },
+      el("div", { class: "scanner-found-row" }, foundOpenBtn, foundWhat, foundChoices),
+      foundFilesList,
+      foundSaid
+    );
+
+    // Column 1: Your List
+    const undoBtn = el(
+      "button",
+      {
+        id: "scanner-undo",
+        type: "button",
+        class: "scanner-icon-btn",
+        "aria-label": "Undo last list change (Ctrl+Z)",
+        title: "Undo (Ctrl+Z)",
+        disabled: true
+      },
+      svgIcon("undo")
+    );
+    const redoBtn = el(
+      "button",
+      {
+        id: "scanner-redo",
+        type: "button",
+        class: "scanner-icon-btn",
+        "aria-label": "Redo list change (Ctrl+Y)",
+        title: "Redo (Ctrl+Y)",
+        disabled: true
+      },
+      svgIcon("redo")
+    );
+    const prefillBtn = el(
+      "button",
+      {
+        id: "scanner-prefill",
+        type: "button",
+        class: "scanner-icon-btn",
+        "aria-haspopup": "true",
+        "aria-expanded": "false",
+        "aria-label": "Add a starting list",
+        title: "Add a starting list"
+      },
+      svgIcon("prefill")
+    );
+    const prefillWhatBtn = el("button", { type: "button", "data-prefill": "what-it-holds", text: "What these folders hold" });
+    const prefillVsBtn = el("button", { type: "button", "data-prefill": "visual-studio", text: "GitHub's Visual Studio list" });
+    const prefillMenu = el(
+      "ul",
+      { id: "scanner-prefill-menu", class: "scanner-menu-list", hidden: true },
+      el("li", {}, prefillWhatBtn),
+      el("li", {}, prefillVsBtn)
+    );
+    const copyBtn = el(
+      "button",
+      { id: "scanner-copy", type: "button", class: "scanner-icon-btn", "aria-label": "Copy leave-out list", title: "Copy list" },
+      svgIcon("copy")
+    );
+    const saveListBtn = el(
+      "button",
+      {
+        id: "scanner-save-list",
+        type: "button",
+        class: "scanner-icon-btn",
+        "aria-label": "Save leave-out list as .gitignore",
+        title: "Save .gitignore"
+      },
+      svgIcon("save")
+    );
+    const loadListInput = el("input", {
+      id: "scanner-load-list-input",
+      type: "file",
+      accept: ".txt,.gitignore,.tfignore,text/plain",
+      class: "scanner-hidden-input"
+    });
+    const loadListBtn = el(
+      "button",
+      {
+        id: "scanner-load-list",
+        type: "button",
+        class: "scanner-icon-btn",
+        "aria-label": "Load a leave-out list from a file",
+        title: "Load list"
+      },
+      svgIcon("load")
+    );
+    const clearBtn = el(
+      "button",
+      { id: "scanner-clear", type: "button", class: "scanner-icon-btn", "aria-label": "Clear leave-out list", title: "Clear list" },
+      svgIcon("clear")
+    );
+    const listStatus = el("span", { id: "scanner-list-status", class: "scanner-quiet", role: "status" });
+
+    const offersBox = el("div", { id: "scanner-offers", class: "scanner-offers", hidden: true });
+    const notesList = el("ul", { id: "scanner-notes", class: "scanner-notes", hidden: true });
+    const gutter = el("pre", { id: "scanner-gutter", class: "scanner-gutter", "aria-hidden": "true" }, "1");
+    const textarea = el("textarea", {
+      id: "scanner-list",
+      class: "scanner-textarea",
+      spellcheck: "false",
+      wrap: "off",
+      "aria-label": "Your leave-out list: one pattern per line, as in a .gitignore"
+    });
+    textarea.value = remembered.list;
+
+    const ignoreCaseInput = el("input", { id: "scanner-ignore-case", type: "checkbox" });
+    ignoreCaseInput.checked = remembered.ignoreCase;
+    const ignoreCaseLabel = el(
+      "label",
+      { class: "scanner-checkbox" },
+      ignoreCaseInput,
+      el("span", { text: "Names match without case" })
+    );
+
+    // Column 2 & Column 3
+    const leftOutList = el("ul", { id: "scanner-left-out", class: "scanner-tree-list" });
+    const willReadBox = el("div", { id: "scanner-will-read" });
+    const timingsText = el("span", { id: "scanner-timings" });
+
+    const syncGutter = (): void => {
+      const lines = textarea.value.split("\n").length;
+      if (gutter.dataset.lines !== String(lines)) {
+        gutter.textContent = Array.from({ length: lines }, (_, i) => String(i + 1)).join("\n");
+        gutter.dataset.lines = String(lines);
+      }
+      gutter.scrollTop = textarea.scrollTop;
+    };
+
+    const flushTyping = (): void => {
+      if (typingTimer !== undefined) {
+        window.clearTimeout(typingTimer);
+        typingTimer = undefined;
+      }
+      const current = session.getState().list;
+      if (textarea.value !== current) {
+        session.setList(textarea.value);
+        saveRememberedList(textarea.value, session.getState().ignoreCase);
+      }
+    };
+
+    const evaluateAndRender = async (): Promise<void> => {
+      const snap = session.getState();
+      saveRememberedList(snap.list, snap.ignoreCase);
+      const evaluation = await session.evaluate({
+        onProgress: ({ foldersListed }) => {
+          if (!latestResult) {
+            totalsEl.textContent = `Listing Files... (${foldersListed.toLocaleString("en-US")} folders)`;
+          }
+        }
+      });
+      if (evaluation.superseded) return;
+      latestResult = evaluation;
+      renderLeaveOut(evaluation);
+    };
+
+    const commitSessionEdit = (edit: () => void, fromTyping = false): void => {
+      if (!fromTyping) flushTyping();
+      edit();
+      if (!fromTyping) writeTextarea = true;
+      offersCache = null;
+      void evaluateAndRender();
+    };
+
+    const renderCodeBadge = (count: number): HTMLElement | null => {
+      if (count <= 0) return null;
+      const label = `${count.toLocaleString("en-US")} look like your own code`;
+      return el(
+        "span",
+        {
+          class: "scanner-code-badge",
+          title: `Leaves out ${countLabel(count, "file")} a reader would read, outside build output and packages`,
+          "aria-label": label
+        },
+        svgIcon("code"),
+        el("span", { text: label })
+      );
+    };
+
+    const renderKinds = (kinds: ReadonlyMap<string, number>): HTMLElement | null => {
+      if (kinds.size === 0) return null;
+      const sorted = [...kinds].sort((a, b) => b[1] - a[1]);
+      const codeKinds = sorted.filter(([kind]) => isCodeKind(kind));
+      const top = [...codeKinds, ...sorted.filter(([kind]) => !isCodeKind(kind)).slice(0, Math.max(1, 4 - codeKinds.length))];
+      const span = el("span", { class: "scanner-kinds" });
+      top.forEach(([kind, n], index) => {
+        if (index > 0) span.append(" \u00b7 ");
+        span.append(el("span", { class: isCodeKind(kind) ? "scanner-kinds-code" : undefined, text: `${kind} ${n.toLocaleString("en-US")}` }));
+      });
+      return span;
+    };
+
+    const renderOpener = (key: string, label: string, open: boolean, onToggle: () => void): HTMLButtonElement => {
+      const btn = el(
+        "button",
+        {
+          type: "button",
+          class: "scanner-icon-btn",
+          "aria-expanded": String(open),
+          "aria-label": `${open ? "Collapse" : "Expand"} ${label}`
+        },
+        svgIcon(open ? "open" : "closed")
+      );
+      btn.addEventListener("click", onToggle);
+      return btn;
+    };
+
+    const renderPaged = (container: HTMLUListElement, key: string, rows: HTMLLIElement[], redraw: () => void, initial = PAGE_SIZE): void => {
+      const shown = shownCounts.get(key) ?? initial;
+      container.append(...rows.slice(0, shown));
+      if (rows.length > shown) {
+        const remaining = rows.length - shown;
+        const step = Math.min(PAGE_SIZE, remaining);
+        const moreBtn = el("button", {
+          type: "button",
+          class: "scanner-text-btn",
+          text: `${remaining.toLocaleString("en-US")} more not shown \u2014 show ${step}`
+        });
+        moreBtn.addEventListener("click", () => {
+          shownCounts.set(key, shown + PAGE_SIZE);
+          redraw();
+        });
+        container.append(el("li", {}, moreBtn));
+      }
+    };
+
+    const renderFoundNotice = (result: LeaveOutEvaluation): void => {
+      if (result.found.length === 0) {
+        foundBanner.hidden = true;
+        return;
+      }
+      foundBanner.hidden = false;
+      const snap = session.getState();
+      const kinds = ([".gitignore", ".tfignore"] as const)
+        .map((kind) => [kind, result.found.filter((file) => file.kind === kind).length] as const)
+        .filter(([, n]) => n > 0);
+      const filesText = kinds.map(([kind, n]) => countLabel(n, `${kind} file`)).join(" and ");
+
+      const statusText =
+        snap.foundChoice === "use"
+          ? `Using rules from ${filesText}`
+          : snap.foundChoice === "add"
+            ? `Added rules from ${filesText}`
+            : snap.foundChoice === "ignore"
+              ? `Ignored ${filesText}`
+              : `Found ${filesText} in this folder`;
+      foundWhat.textContent = statusText;
+
+      const selectedPaths = (): string[] =>
+        result.found.filter((file) => !leftAsideIgnorePaths.has(file.path)).map((file) => file.path);
+
+      const useBtn = el("button", {
+        type: "button",
+        class: "scanner-btn scanner-btn--sm scanner-btn--accent",
+        "data-ignore-action": "use",
+        text: "Use"
+      });
+      useBtn.addEventListener("click", () =>
+        commitSessionEdit(() => {
+          session.applyIgnoreFiles("use", { paths: selectedPaths() });
+          foundExpanded = false;
+        })
+      );
+
+      const addBtn = el("button", {
+        type: "button",
+        class: "scanner-btn scanner-btn--sm",
+        "data-ignore-action": "add",
+        text: "Add"
+      });
+      addBtn.addEventListener("click", () =>
+        commitSessionEdit(() => {
+          session.applyIgnoreFiles("add", { paths: selectedPaths() });
+          foundExpanded = false;
+        })
+      );
+
+      const ignoreBtn = el("button", {
+        type: "button",
+        class: "scanner-btn scanner-btn--sm scanner-btn--ghost",
+        "data-ignore-action": "ignore",
+        text: "Ignore"
+      });
+      ignoreBtn.addEventListener("click", () =>
+        commitSessionEdit(() => {
+          session.applyIgnoreFiles("ignore");
+          foundExpanded = false;
+        })
+      );
+
+      foundChoices.replaceChildren(useBtn, addBtn, ignoreBtn);
+      foundOpenBtn.setAttribute("aria-expanded", String(foundExpanded));
+      foundOpenBtn.setAttribute("aria-label", foundExpanded ? "Hide discovered ignore files" : "Show discovered ignore files");
+      foundOpenBtn.replaceChildren(svgIcon(foundExpanded ? "open" : "closed"));
+      foundFilesList.hidden = !foundExpanded;
+
+      foundFilesList.replaceChildren(
+        ...result.found.map((file) => {
+          const cb = el("input", { type: "checkbox", "aria-label": `Include ${file.path}` });
+          cb.checked = !leftAsideIgnorePaths.has(file.path);
+          cb.addEventListener("change", () => {
+            if (cb.checked) leftAsideIgnorePaths.delete(file.path);
+            else leftAsideIgnorePaths.add(file.path);
+          });
+          const lines = actingLineCount(file.text);
+          return el(
+            "li",
+            {},
+            cb,
+            el("code", { class: "scanner-code-path", text: file.path }),
+            el("span", { class: "scanner-quiet", text: countLabel(lines, "line") })
+          );
+        })
+      );
+
+      const diffs = snap.foundDifferences;
+      foundSaid.hidden = diffs.length === 0;
+      foundSaid.textContent = diffs.join(" ");
+    };
+
+    const inListHeading = (heading: string): boolean =>
+      session.getState().list.split("\n").some((line) => line.trim() === `### ${heading}`);
+
+    const renderOffers = (): void => {
+      const snap = session.getState();
+      const empty = actingLineCount(snap.list) === 0;
+      if (empty) offersKept = true;
+      offersBox.hidden = !offersKept;
+      if (!offersKept) return;
+
+      if (!offersCache) {
+        const proposed = session.proposeStartingLines();
+        const proposedPreview = session.previewList(proposed.text);
+        const vsPreview = session.previewList(VISUAL_STUDIO_IGNORE);
+        offersCache = {
+          proposed: { lines: proposed.actingCount, files: proposedPreview.leftOutFiles },
+          visualStudio: { lines: vsPreview.actingLines, files: vsPreview.leftOutFiles }
+        };
+      }
+
+      const makeOfferCard = (title: string, heading: string, summary: string, onPick: () => void): HTMLButtonElement => {
+        const taken = inListHeading(heading);
+        const btn = el(
+          "button",
+          {
+            type: "button",
+            class: `scanner-btn scanner-offer-card${taken ? " is-taken" : ""}`,
+            disabled: taken
+          },
+          svgIcon(taken ? "tick" : "prefill"),
+          el(
+            "span",
+            { class: "scanner-offer-card-text" },
+            el("span", { class: "scanner-offer-card-title", text: title }),
+            el("span", { class: "scanner-offer-card-sub", text: taken ? "In your list" : summary })
+          )
+        );
+        btn.addEventListener("click", onPick);
+        return btn;
+      };
+
+      const dismissBtn = empty
+        ? null
+        : el(
+            "button",
+            { type: "button", class: "scanner-icon-btn", "aria-label": "Hide starting lists", title: "Hide starting lists" },
+            svgIcon("clear")
+          );
+      dismissBtn?.addEventListener("click", () => {
+        offersKept = false;
+        renderOffers();
+      });
+
+      const cache = offersCache;
+      offersBox.replaceChildren(
+        el(
+          "div",
+          { class: "scanner-offers-head" },
+          el("span", {
+            class: "scanner-quiet",
+            text: empty ? "Your list is empty. Start from a suggestion:" : "Starting lists"
+          }),
+          dismissBtn
+        ),
+        makeOfferCard(
+          "What these folders hold",
+          PROPOSED_HEADING,
+          `${countLabel(cache.proposed.lines, "line")} \u00b7 ${countLabel(cache.proposed.files, "file")} left out`,
+          () => commitSessionEdit(() => { session.applyProposals(PROPOSED_HEADING); })
+        ),
+        makeOfferCard(
+          "GitHub's Visual Studio list",
+          VISUAL_STUDIO_HEADING,
+          `${countLabel(cache.visualStudio.lines, "line")} \u00b7 ${countLabel(cache.visualStudio.files, "file")} left out`,
+          () => commitSessionEdit(() => { session.addBlock(VISUAL_STUDIO_HEADING, VISUAL_STUDIO_IGNORE.split("\n")); })
+        )
+      );
+    };
+
+    const renderNotes = (result: LeaveOutEvaluation): void => {
+      notesList.hidden = result.notes.length === 0;
+      if (result.notes.length === 0) return;
+      const open = openedKeys.has("notes");
+      const head = el(
+        "li",
+        { class: "scanner-row" },
+        renderOpener("notes", "negation notes", open, () => {
+          if (open) openedKeys.delete("notes");
+          else openedKeys.add("notes");
+          renderNotes(result);
+        }),
+        el("span", {
+          class: "scanner-row-grow scanner-quiet",
+          text: `${countLabel(result.notes.length, "! line")} cannot keep what ${result.notes.length === 1 ? "it names" : "they name"}: a parent folder is left out whole`
+        })
+      );
+      const items = open
+        ? result.notes.map((note) =>
+            el(
+              "li",
+              { class: "scanner-notes-item" },
+              el("span", { class: "scanner-line-num", text: String(note.number) }),
+              " ",
+              el("code", { class: "scanner-code-path", text: note.text }),
+              el("span", {
+                class: "scanner-quiet",
+                text: ` \u00b7 ${note.folders[0]}/${note.folders.length > 1 ? ` and ${countLabel(note.folders.length - 1, "more folder")}` : ""}`
+              })
+            )
+          )
+        : [];
+      notesList.replaceChildren(head, ...items);
+    };
+
+    const renderLineGroup = (group: LeaveOutLineGroup, redraw: () => void): HTMLLIElement => {
+      const key = `line:${group.line.number}`;
+      const open = openedKeys.has(key);
+      const countsText = [
+        group.folders.length ? countLabel(group.folders.length, "folder") : "",
+        group.leftOut ? countLabel(group.leftOut, "file") : "",
+        group.folders.some((f) => f.files === null) ? "not looked inside" : ""
+      ]
+        .filter(Boolean)
+        .join(" \u00b7 ");
+
+      const removeBtn = el(
+        "button",
+        {
+          type: "button",
+          class: "scanner-icon-btn scanner-row-act",
+          "aria-label": `Remove rule on line ${group.line.number}: ${group.line.text}`,
+          title: `Remove rule (line ${group.line.number})`
+        },
+        svgIcon("clear")
+      );
+      removeBtn.addEventListener("click", () =>
+        commitSessionEdit(() => {
+          session.removeLines(group.line.number);
+        })
+      );
+
+      const row = el(
+        "li",
+        {},
+        el(
+          "div",
+          { class: "scanner-row" },
+          renderOpener(key, `line ${group.line.number}`, open, () => {
+            if (open) openedKeys.delete(key);
+            else openedKeys.add(key);
+            redraw();
+          }),
+          el("span", { class: "scanner-line-num", text: String(group.line.number) }),
+          el("span", { class: "scanner-row-grow" }, breakableText("code", "scanner-code-path", group.line.text), renderKinds(group.kinds)),
+          renderCodeBadge(group.restCode),
+          el("span", { class: "scanner-counts", text: countsText }),
+          removeBtn
+        )
+      );
+
+      if (open) {
+        const restSet = new Set(group.restCodeFiles);
+        const members = [
+          ...group.folders.map((folder) => ({
+            path: folder.path,
+            isFolder: true,
+            files: folder.files,
+            restCode: folder.restCode
+          })),
+          ...group.files.map((file) => ({
+            path: file,
+            isFolder: false,
+            files: null as number | null,
+            restCode: restSet.has(file) ? 1 : 0
+          }))
+        ].sort((a, b) => b.restCode - a.restCode);
+
+        const inner = el("ul", { class: "scanner-members" });
+        const memberRows = members.map((member) => {
+          const display = member.isFolder ? `${member.path}/` : member.path;
+          const keepBtn = el(
+            "button",
+            {
+              type: "button",
+              class: "scanner-icon-btn scanner-row-act",
+              "aria-label": `Keep ${display}`,
+              title: `Keep ${display}`
+            },
+            svgIcon("keep")
+          );
+          keepBtn.addEventListener("click", () =>
+            commitSessionEdit(() => {
+              session.addYours([`!${member.isFolder ? folderPattern(member.path) : filePattern(member.path)}`]);
+            })
+          );
+          const countDesc = member.isFolder
+            ? member.files === null
+              ? "not looked inside"
+              : countLabel(member.files, "file")
+            : "";
+          return el(
+            "li",
+            { class: "scanner-row" },
+            el("span", { class: "scanner-row-grow" }, breakableText("code", "scanner-code-path", display)),
+            renderCodeBadge(member.restCode),
+            el("span", { class: "scanner-counts", text: countDesc }),
+            keepBtn
+          );
+        });
+        renderPaged(inner, key, memberRows, redraw);
+        row.append(inner);
+      }
+
+      return row;
+    };
+
+    const renderLeftOutColumn = (result: LeaveOutEvaluation): void => {
+      const redraw = (): void => renderLeftOutColumn(result);
+      leftOutList.replaceChildren();
+
+      for (const fixedGroup of result.fixed) {
+        const fixedTitle =
+          fixedGroup.fixed === "version control" ? "Version control's own folder" : "Live Documentation's own output";
+        const countsText = [
+          fixedGroup.folders.length ? countLabel(fixedGroup.folders.length, "folder") : "",
+          fixedGroup.leftOut ? countLabel(fixedGroup.leftOut, "file") : "",
+          fixedGroup.folders.some((f) => f.files === null) ? "not looked inside" : ""
+        ]
+          .filter(Boolean)
+          .join(" \u00b7 ");
+        leftOutList.append(
+          el(
+            "li",
+            { class: "scanner-line-group" },
+            el(
+              "div",
+              { class: "scanner-row" },
+              el("span", { class: "scanner-twisty-space" }),
+              el("span", { class: "scanner-row-grow", text: fixedTitle }),
+              el("span", { class: "scanner-counts", text: countsText }),
+              el("span", { class: "scanner-quiet", text: "always" })
+            )
+          )
+        );
+      }
+
+      const blocks = blocksOf(result.list)
+        .map((block) => {
+          const lines = result.lines
+            .filter((group) => group.line.number >= block.first && group.line.number <= block.last)
+            .sort(
+              (a, b) =>
+                b.restCode - a.restCode
+                || codeInKinds(b.kinds) - codeInKinds(a.kinds)
+                || b.leftOut - a.leftOut
+                || b.folders.length - a.folders.length
+            );
+          const kinds = new Map<string, number>();
+          for (const group of lines) {
+            for (const [kind, n] of group.kinds) kinds.set(kind, (kinds.get(kind) ?? 0) + n);
+          }
+          return {
+            ...block,
+            lines,
+            kinds,
+            restCode: lines.reduce((sum, g) => sum + g.restCode, 0),
+            leftOut: lines.reduce((sum, g) => sum + g.leftOut, 0),
+            folders: lines.flatMap((g) => g.folders)
+          };
+        })
+        .filter((block) => block.lines.length > 0)
+        .sort((a, b) => b.leftOut - a.leftOut || b.folders.length - a.folders.length);
+
+      for (const block of blocks) {
+        const key = `block:${block.first}`;
+        const open = !closedBlocks.has(key);
+        const title = block.title || (blocks.length === 1 ? "Your list" : "Lines above the first heading");
+        const countsText = [
+          block.folders.length ? countLabel(block.folders.length, "folder") : "",
+          block.leftOut ? countLabel(block.leftOut, "file") : ""
+        ]
+          .filter(Boolean)
+          .join(" \u00b7 ");
+
+        const removeBlockBtn = el(
+          "button",
+          {
+            type: "button",
+            class: "scanner-icon-btn scanner-row-act",
+            "aria-label": `Remove block ${title} (lines ${block.first} to ${block.last})`,
+            title: `Remove block (lines ${block.first}\u2013${block.last})`
+          },
+          svgIcon("clear")
+        );
+        removeBlockBtn.addEventListener("click", () =>
+          commitSessionEdit(() => {
+            session.removeLines(block.first, block.last);
+          })
+        );
+
+        const blockItem = el(
+          "li",
+          { class: "scanner-line-group" },
+          el(
+            "div",
+            { class: "scanner-row" },
+            renderOpener(key, title, open, () => {
+              if (open) closedBlocks.add(key);
+              else closedBlocks.delete(key);
+              redraw();
+            }),
+            el("span", { class: "scanner-row-grow" }, el("span", { class: "scanner-block-title", text: title }), renderKinds(block.kinds)),
+            renderCodeBadge(block.restCode),
+            el("span", { class: "scanner-counts", text: countsText }),
+            removeBlockBtn
+          )
+        );
+
+        if (open) {
+          const inner = el("ul", { class: "scanner-members" });
+          renderPaged(
+            inner,
+            key,
+            block.lines.map((lineGroup) => renderLineGroup(lineGroup, redraw)),
+            redraw
+          );
+          blockItem.append(inner);
+        }
+        leftOutList.append(blockItem);
+      }
+
+      const written = actingLineCount(result.list);
+      const deciding = result.lines.length;
+      if (written > deciding) {
+        const unused = written - deciding;
+        leftOutList.append(
+          el("li", {
+            class: "scanner-row scanner-quiet",
+            text: `${countLabel(unused, "other line")} in your list ${unused === 1 ? "leaves" : "leave"} out nothing here`
+          })
+        );
+      }
+      if (written === 0 && result.fixed.length === 0) {
+        leftOutList.append(el("li", { class: "scanner-row scanner-quiet", text: "Nothing is left out." }));
+      }
+    };
+
+    const renderWillReadColumn = (result: LeaveOutEvaluation): void => {
+      const redraw = (): void => renderWillReadColumn(result);
+      const folderRows = (node: KeptFolderNode, depth: number): HTMLLIElement[] =>
+        node.folders
+          .filter((child) => child.filesKept > 0)
+          .map((child) => {
+            const key = `read:${child.path}`;
+            const open = openedKeys.has(key);
+            const hasSubfolders = child.folders.some((grand) => grand.filesKept > 0);
+            const leaveBtn = el(
+              "button",
+              {
+                type: "button",
+                class: "scanner-icon-btn scanner-row-act",
+                "aria-label": `Leave out ${child.path}/`,
+                title: `Leave out ${child.path}/`
+              },
+              svgIcon("leave")
+            );
+            leaveBtn.addEventListener("click", () =>
+              commitSessionEdit(() => {
+                session.addYours([folderPattern(child.path)]);
+              })
+            );
+
+            const item = el(
+              "li",
+              {},
+              el(
+                "div",
+                { class: "scanner-row" },
+                hasSubfolders
+                  ? renderOpener(key, child.path, open, () => {
+                      if (open) openedKeys.delete(key);
+                      else openedKeys.add(key);
+                      redraw();
+                    })
+                  : el("span", { class: "scanner-twisty-space" }),
+                breakableText("span", "scanner-row-grow", depth === 0 ? child.name : `${child.name}/`),
+                el("span", { class: "scanner-counts", text: child.filesKept.toLocaleString("en-US") }),
+                leaveBtn
+              )
+            );
+            if (hasSubfolders && open) {
+              const inner = el("ul", { class: "scanner-members" });
+              renderPaged(inner, key, folderRows(child, depth + 1), redraw);
+              item.append(inner);
+            }
+            return item;
+          });
+
+      const foldersUl = el("ul", { class: "scanner-tree-list" });
+      const topRows = folderRows(result.root, 0);
+      if (result.root.looseKept > 0) {
+        topRows.push(
+          el(
+            "li",
+            { class: "scanner-row" },
+            el("span", { class: "scanner-twisty-space" }),
+            el("span", { class: "scanner-row-grow scanner-quiet", text: "At the top folder" }),
+            el("span", { class: "scanner-counts", text: result.root.looseKept.toLocaleString("en-US") })
+          )
+        );
+      }
+      renderPaged(foldersUl, "read-root", topRows, redraw);
+
+      const kindsUl = el("ul", { class: "scanner-tree-list" });
+      const kindRows = byKind(result.kept).map(([kind, n]) => {
+        const leaveKindBtn = kind.startsWith(".")
+          ? el(
+              "button",
+              {
+                type: "button",
+                class: "scanner-icon-btn scanner-row-act",
+                "aria-label": `Leave out every ${kind} file`,
+                title: `Leave out *${kind}`
+              },
+              svgIcon("leave")
+            )
+          : el("span", { class: "scanner-twisty-space" });
+        if (leaveKindBtn instanceof HTMLButtonElement) {
+          leaveKindBtn.addEventListener("click", () =>
+            commitSessionEdit(() => {
+              session.addYours([`*${kind.replace(/[\\*?[\]]/gu, (c) => `\\${c}`)}`]);
+            })
+          );
+        }
+        return el(
+          "li",
+          { class: "scanner-row" },
+          el("span", {
+            class: `scanner-row-grow scanner-code-path${isCodeKind(kind) ? " scanner-code-path--read" : ""}`,
+            text: kind
+          }),
+          el("span", { class: "scanner-counts", text: n.toLocaleString("en-US") }),
+          leaveKindBtn
+        );
+      });
+      renderPaged(kindsUl, "read-kinds", kindRows, redraw, 12);
+
+      willReadBox.replaceChildren(
+        el("h3", { class: "scanner-column-subhead", text: "By folder" }),
+        foldersUl,
+        el("h3", { class: "scanner-column-subhead", text: "By kind" }),
+        kindsUl
+      );
+    };
+
+    const renderLeaveOut = (result: LeaveOutEvaluation): void => {
+      const snap = session.getState();
+      const t = result.totals;
+
+      const totalParts: Array<string | Node | null> = [
+        el("span", { class: "scanner-totals-strong", text: `${countLabel(t.read, "file")} will be read` }),
+        ` \u00b7 ${countLabel(t.leftOutFiles, "file")} left out`,
+        adapter.source.lazy && t.notLookedInside > 0
+          ? ` \u00b7 ${countLabel(t.notLookedInside, "folder")} not looked inside`
+          : null,
+        renderCodeBadge(t.restCode)
+      ];
+      totalsEl.replaceChildren(...totalParts.filter((part): part is string | Node => part !== null));
+
+      undoBtn.disabled = !snap.canUndo;
+      redoBtn.disabled = !snap.canRedo;
+      ignoreCaseInput.checked = snap.ignoreCase;
+
+      if (writeTextarea) {
+        writeTextarea = false;
+        if (textarea.value !== snap.list) textarea.value = snap.list;
+      }
+      syncGutter();
+
+      renderFoundNotice(result);
+      renderOffers();
+      renderNotes(result);
+      renderLeftOutColumn(result);
+      renderWillReadColumn(result);
+
+      timingsText.textContent = `${adapter.source.lazy ? "Walked lazily" : "Listed by browser"} \u00b7 ${countLabel(result.timings.listings, "folder listing")} \u00b7 ${Math.round(result.timings.totalMs)} ms`;
+    };
+
+    // Wire events
+    foundOpenBtn.addEventListener("click", () => {
+      foundExpanded = !foundExpanded;
+      if (latestResult) renderFoundNotice(latestResult);
+    });
+
+    textarea.addEventListener("input", () => {
+      syncGutter();
+      if (typingTimer !== undefined) window.clearTimeout(typingTimer);
+      typingTimer = window.setTimeout(() => {
+        typingTimer = undefined;
+        commitSessionEdit(() => {
+          session.setList(textarea.value);
+        }, true);
+      }, 300);
+    });
+    textarea.addEventListener("scroll", () => {
+      gutter.scrollTop = textarea.scrollTop;
+    });
+    textarea.addEventListener("keydown", (event) => {
+      if (!(event.ctrlKey || event.metaKey)) return;
+      const key = event.key.toLowerCase();
+      if (key === "z" && !event.shiftKey) {
+        event.preventDefault();
+        commitSessionEdit(() => { session.undo(); });
+      } else if (key === "y" || (key === "z" && event.shiftKey)) {
+        event.preventDefault();
+        commitSessionEdit(() => { session.redo(); });
+      }
+    });
+
+    undoBtn.addEventListener("click", () => commitSessionEdit(() => { session.undo(); }));
+    redoBtn.addEventListener("click", () => commitSessionEdit(() => { session.redo(); }));
+    ignoreCaseInput.addEventListener("change", () =>
+      commitSessionEdit(() => {
+        session.setIgnoreCase(ignoreCaseInput.checked);
+      })
+    );
+    clearBtn.addEventListener("click", () => commitSessionEdit(() => { session.clear(); }));
+
+    prefillBtn.addEventListener("click", () => {
+      const opening = prefillMenu.hidden;
+      prefillMenu.hidden = !opening;
+      prefillBtn.setAttribute("aria-expanded", String(opening));
+    });
+    prefillWhatBtn.addEventListener("click", () => {
+      prefillMenu.hidden = true;
+      prefillBtn.setAttribute("aria-expanded", "false");
+      commitSessionEdit(() => { session.applyProposals(PROPOSED_HEADING); });
+    });
+    prefillVsBtn.addEventListener("click", () => {
+      prefillMenu.hidden = true;
+      prefillBtn.setAttribute("aria-expanded", "false");
+      commitSessionEdit(() => { session.addBlock(VISUAL_STUDIO_HEADING, VISUAL_STUDIO_IGNORE.split("\n")); });
+    });
+
+    copyBtn.addEventListener("click", () => {
+      flushTyping();
+      const text = session.getState().list;
+      void (async () => {
+        try {
+          await navigator.clipboard.writeText(text);
+          listStatus.textContent = "Copied";
+        } catch {
+          textarea.select();
+          listStatus.textContent = "Selected \u2014 press Ctrl+C";
+        }
+      })();
+    });
+
+    saveListBtn.addEventListener("click", () => {
+      flushTyping();
+      const text = session.getState().list;
+      triggerDownload(new Blob([text], { type: "text/plain;charset=utf-8" }), `${safeFileSlug(adapter.label)}-leave-out.gitignore`);
+      listStatus.textContent = "Saved";
+    });
+
+    loadListBtn.addEventListener("click", () => loadListInput.click());
+    loadListInput.addEventListener("change", () => {
+      const file = loadListInput.files?.[0];
+      loadListInput.value = "";
+      if (!file) return;
+      void (async () => {
+        const text = await file.text();
+        commitSessionEdit(() => { session.setList(text); });
+        listStatus.textContent = `Loaded ${file.name}`;
+      })();
+    });
+
+    changeFolderBtn.addEventListener("click", () => {
+      showWelcome();
+    });
+
+    scanBtn.addEventListener("click", () => {
+      flushTyping();
+      const snap = session.getState();
+      void runScanWorkflow(adapter, snap.list, snap.ignoreCase, latestResult);
+    });
+
+    const layout = el(
+      "div",
+      { class: "scanner-leave-out", id: "scanner-leave-out" },
+      el(
+        "header",
+        { class: "scanner-leave-header" },
+        el("div", { class: "scanner-leave-title-group" }, folderHeading, totalsEl),
+        el("div", { class: "scanner-leave-actions" }, changeFolderBtn, scanBtn)
+      ),
+      el(
+        "div",
+        { class: "scanner-leave-main" },
+        foundBanner,
+        el(
+          "div",
+          { class: "scanner-columns" },
+          el(
+            "section",
+            { class: "scanner-column", "aria-label": "Your List" },
+            el("h2", { class: "scanner-column-title", text: "Your List" }),
+            el(
+              "div",
+              { class: "scanner-column-body scanner-list-column" },
+              el(
+                "div",
+                { class: "scanner-list-tools" },
+                undoBtn,
+                redoBtn,
+                el("span", { class: "scanner-menu-wrap" }, prefillBtn, prefillMenu),
+                copyBtn,
+                saveListBtn,
+                loadListBtn,
+                loadListInput,
+                clearBtn,
+                listStatus
+              ),
+              offersBox,
+              notesList,
+              el("div", { class: "scanner-list-box" }, gutter, textarea),
+              ignoreCaseLabel
+            )
+          ),
+          el(
+            "section",
+            { class: "scanner-column", "aria-label": "Left Out" },
+            el("h2", { class: "scanner-column-title", text: "Left Out" }),
+            el("div", { class: "scanner-column-body" }, leftOutList)
+          ),
+          el(
+            "section",
+            { class: "scanner-column", "aria-label": "Will Be Read" },
+            el("h2", { class: "scanner-column-title", text: "Will Be Read" }),
+            el("div", { class: "scanner-column-body" }, willReadBox)
+          )
+        )
+      ),
+      el(
+        "footer",
+        { class: "scanner-leave-footer" },
+        el("span", { text: `${TRUST_LOCAL} ${TRUST_READ_ONLY}` }),
+        timingsText
+      )
+    );
+
+    shell.replaceChildren(folderInput, fpkInput, layout);
+    syncGutter();
+    void evaluateAndRender();
+  }
+
+  // --------------------------------------------------------------------------
+  // 3. Scanning & Opening Progress Views
+  // --------------------------------------------------------------------------
+
+  function mountProgressView(initialHeading: string, subtitle?: string): {
+    update: (heading: string, percent: number | null, detail?: string) => void;
+  } {
+    document.body.dataset.scannerMode = "shell";
+    shell.hidden = false;
+
+    const headingEl = el("h1", {
+      id: "scanner-progress-heading",
+      class: "scanner-progress-heading",
+      role: "status",
+      "aria-live": "polite",
+      text: initialHeading
+    });
+    const fillEl = el("div", { class: "scanner-progress-fill is-indeterminate" });
+    const trackEl = el("div", { class: "scanner-progress-track", "aria-hidden": "true" }, fillEl);
+    const fileEl = el("p", { id: "scanner-progress-file", class: "scanner-progress-file", text: subtitle ?? "" });
+
+    const trustBox = el(
+      "div",
+      { class: "scanner-trust-box" },
+      svgIcon("shield", true),
+      el(
+        "div",
+        { class: "scanner-trust-copy" },
+        el("p", { class: "scanner-trust-lead", text: TRUST_LOCAL }),
+        el("p", { class: "scanner-trust-detail", text: TRUST_READ_ONLY })
+      )
+    );
+
+    const view = el(
+      "div",
+      { class: "scanner-progress-view", id: "scanner-progress-view" },
+      el("section", { class: "scanner-progress-card", "aria-labelledby": "scanner-progress-heading" }, headingEl, trackEl, fileEl, trustBox)
+    );
+    shell.replaceChildren(folderInput, fpkInput, view);
+
+    return {
+      update(heading: string, percent: number | null, detail = ""): void {
+        headingEl.textContent = heading;
+        fileEl.textContent = detail;
+        if (percent === null) {
+          fillEl.classList.add("is-indeterminate");
+          fillEl.style.width = "";
+        } else {
+          fillEl.classList.remove("is-indeterminate");
+          fillEl.style.width = `${Math.max(0, Math.min(100, percent))}%`;
+        }
+      }
+    };
+  }
+
+  function showOpeningSavedScan(): void {
+    setState("opening");
+    mountProgressView(TRUST_OPENING_SAVED);
+  }
+
+  async function runScanWorkflow(
+    adapter: FolderAdapter,
+    list: string,
+    ignoreCase: boolean,
+    evaluation: LeaveOutEvaluation | undefined
+  ): Promise<void> {
+    activeSession?.dispose();
+    activeSession = null;
+    setState("scanning");
+
+    const progressUi = mountProgressView("Listing Files... (0)");
+    await yieldFrame();
+
+    let lastPhase = "";
+    let lastPaint = 0;
+
+    try {
+      const leftOut = summarizeLeftOut(evaluation);
+      const result = await runLiveDocs({
+        workspaceRoot: WORKSPACE_ROOT,
+        host: adapter.host,
+        leaveOut: { list, ignoreCase, ownOutput: [OWN_OUTPUT] },
+        storedForm: {
+          scanner: SCANNER_IDENTITY,
+          leftOut,
+          skipMarkdownOutput: true
+        },
+        logger: {
+          info: () => undefined,
+          warn: () => undefined,
+          error: () => undefined
+        },
+        onProgress: (event) => {
+          const now = performance.now();
+          if (event.phase === lastPhase && now - lastPaint < 48) return;
+          lastPhase = event.phase;
+          lastPaint = now;
+          const formatted = formatScanProgress(event);
+          progressUi.update(formatted.heading, formatted.percent, formatted.detail);
+        }
+      });
+
+      if (!result.storedFormBytes) {
+        throw new Error("The scan finished without producing stored-form facts.");
+      }
+
+      progressUi.update("Saving... (100%)", 100);
+      await yieldFrame();
+
+      const { data } = await hydrateStoredScan(result.storedFormBytes);
+      const meta: EmbeddedScanMeta = {
+        folderName: adapter.label,
+        scannedAt: new Date().toISOString(),
+        leaveOutList: list,
+        ignoreCase,
+        scanner: SCANNER_IDENTITY,
+        source: "scanned"
+      };
+      openExplorerWith({ data, bytes: result.storedFormBytes, meta });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      showWelcome(`Scan could not be completed: ${message}`);
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // 4. Explorer Handoff, Sidebar Scan Bar (Trust Moment 5), & Save Modal (Trust Moment 4)
+  // --------------------------------------------------------------------------
+
+  function openExplorerWith(payload: OpenExplorerPayload): void {
+    lastScanBytes = payload.bytes;
+    lastScanMeta = payload.meta;
+    document.body.dataset.scannerMode = "explorer";
+    shell.hidden = true;
+    setState("explorer");
+    attachExplorerBar(payload);
+    onOpenExplorer(payload);
+  }
+
+  async function openFromFpkBytes(bytes: Uint8Array, meta: EmbeddedScanMeta = {}): Promise<void> {
+    showOpeningSavedScan();
+    await yieldFrame();
+    const { data, scan } = await hydrateStoredScan(bytes);
+    const mergedMeta: EmbeddedScanMeta = {
+      source: "saved",
+      scanner: scan.head.scanner,
+      ...meta
+    };
+    openExplorerWith({ data, bytes, meta: mergedMeta });
+  }
+
+  function openSaveCopyModal(payload: OpenExplorerPayload, opener: HTMLElement): void {
+    document.getElementById("scanner-save-backdrop")?.remove();
+
+    const statusEl = el("p", { id: "scanner-save-status", class: "scanner-modal-status", role: "status", "aria-live": "polite" });
+    const slug = safeFileSlug(payload.meta.folderName);
+
+    const closeModal = (): void => {
+      document.removeEventListener("keydown", onKeyDown);
+      backdrop.remove();
+      opener.focus({ preventScroll: true });
+    };
+
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeModal();
+      }
+    };
+
+    const closeBtn = el(
+      "button",
+      { id: "scanner-save-close", type: "button", class: "scanner-icon-btn", "aria-label": "Close Save Copy dialog" },
+      svgIcon("clear")
+    );
+    closeBtn.addEventListener("click", closeModal);
+
+    const makeOption = (
+      id: string,
+      iconName: IconName,
+      title: string,
+      description: string,
+      onClick: () => void
+    ): HTMLButtonElement => {
+      const btn = el(
+        "button",
+        { id, type: "button", class: "scanner-btn scanner-save-option" },
+        svgIcon(iconName, true),
+        el(
+          "span",
+          { class: "scanner-save-option-copy" },
+          el("span", { class: "scanner-save-option-title", text: title }),
+          el("span", { class: "scanner-save-option-desc", text: description })
+        )
+      );
+      btn.addEventListener("click", onClick);
+      return btn;
+    };
+
+    const saveFilledBtn = makeOption(
+      "scanner-save-filled-html",
+      "save",
+      "Save Filled HTML",
+      `Self-contained interactive Explorer for ${payload.meta.folderName ?? "this scan"} (${slug}-live-docs.html)`,
+      () => {
+        const html = serializeSelfContainedHtml(pristineRoot, {
+          bytes: payload.bytes,
+          meta: { ...payload.meta, source: "saved" }
+        });
+        const fileName = `${slug}-live-docs.html`;
+        triggerDownload(new Blob([html], { type: "text/html;charset=utf-8" }), fileName);
+        statusEl.textContent = `Saved ${fileName}`;
+      }
+    );
+
+    const saveBlankBtn = makeOption(
+      "scanner-save-blank-html",
+      "folder",
+      "Save Blank Scanner HTML",
+      "Empty scanning page with no scan data (live-documentation-scanner.html)",
+      () => {
+        const html = serializeSelfContainedHtml(pristineRoot, null);
+        const fileName = "live-documentation-scanner.html";
+        triggerDownload(new Blob([html], { type: "text/html;charset=utf-8" }), fileName);
+        statusEl.textContent = `Saved ${fileName}`;
+      }
+    );
+
+    const saveFpkBtn = makeOption(
+      "scanner-save-fpk",
+      "file",
+      "Save Stored Scan (.fpk)",
+      `Compact binary scan facts (${slug}.fpk)`,
+      () => {
+        const fileName = `${slug}.fpk`;
+        triggerDownload(new Blob([new Uint8Array(payload.bytes)], { type: "application/octet-stream" }), fileName);
+        statusEl.textContent = `Saved ${fileName}`;
+      }
+    );
+
+    const saveGitignoreBtn = makeOption(
+      "scanner-save-gitignore",
+      "copy",
+      "Save Leave-Out List (.gitignore)",
+      `Pattern list used for this scan (${slug}-leave-out.gitignore)`,
+      () => {
+        const fileName = `${slug}-leave-out.gitignore`;
+        triggerDownload(new Blob([payload.meta.leaveOutList ?? ""], { type: "text/plain;charset=utf-8" }), fileName);
+        statusEl.textContent = `Saved ${fileName}`;
+      }
+    );
+
+    const trustNotice = el(
+      "div",
+      { class: "scanner-trust-box", id: "scanner-save-trust" },
+      svgIcon("shieldCheck", true),
+      el("div", { class: "scanner-trust-copy" }, el("p", { class: "scanner-trust-detail", text: TRUST_SAVE_COPY }))
+    );
+
+    const dialog = el(
+      "div",
+      {
+        id: "scanner-save-dialog",
+        class: "scanner-modal",
+        role: "dialog",
+        "aria-modal": "true",
+        "aria-labelledby": "scanner-save-title"
+      },
+      el(
+        "div",
+        { class: "scanner-modal-header" },
+        el("h2", { id: "scanner-save-title", class: "scanner-modal-title", text: "Save Copy" }),
+        closeBtn
+      ),
+      trustNotice,
+      el("div", { class: "scanner-save-options" }, saveFilledBtn, saveBlankBtn, saveFpkBtn, saveGitignoreBtn),
+      statusEl
+    );
+
+    const backdrop = el("div", { id: "scanner-save-backdrop", class: "scanner-modal-backdrop" }, dialog);
+    backdrop.addEventListener("click", (event) => {
+      if (event.target === backdrop) closeModal();
+    });
+
+    document.addEventListener("keydown", onKeyDown);
+    document.body.append(backdrop);
+    saveFilledBtn.focus({ preventScroll: true });
+  }
+
+  function attachExplorerBar(payload: OpenExplorerPayload): void {
+    const sidebar = document.getElementById("sidebar");
+    if (!sidebar) return;
+    document.getElementById("scanner-explorer-bar")?.remove();
+
+    const fileCount = Object.keys(payload.data.graph.files).length;
+    const isSaved = payload.meta.source === "saved";
+    const folderLabel = payload.meta.folderName || "Scanned folder";
+
+    const saveCopyBtn = el(
+      "button",
+      {
+        id: "scanner-save-copy-btn",
+        type: "button",
+        class: "scanner-btn scanner-btn--accent",
+        title: "Save a self-contained HTML copy, stored scan (.fpk), or leave-out list"
+      },
+      svgIcon("save"),
+      el("span", { text: "Save Copy" })
+    );
+    saveCopyBtn.addEventListener("click", () => openSaveCopyModal(payload, saveCopyBtn));
+
+    const newScanBtn = el(
+      "button",
+      {
+        id: "scanner-new-scan-btn",
+        type: "button",
+        class: "scanner-btn scanner-btn--ghost",
+        title: "Scan another folder or open another saved scan"
+      },
+      svgIcon("refresh"),
+      el("span", { text: "New Scan" })
+    );
+    newScanBtn.addEventListener("click", () => {
+      onNewScan();
+    });
+
+    const provenanceChip = el(
+      "div",
+      {
+        id: "scanner-provenance-chip",
+        class: "scanner-bar-provenance",
+        "data-provenance": isSaved ? "saved" : "scanned"
+      },
+      svgIcon(isSaved ? "shieldCheck" : "shield"),
+      el("span", { text: isSaved ? PROVENANCE_SAVED : PROVENANCE_SCANNED })
+    );
+
+    const bar = el(
+      "section",
+      {
+        id: "scanner-explorer-bar",
+        class: "sidebar-section scanner-explorer-bar",
+        "aria-label": "Scan controls"
+      },
+      el(
+        "div",
+        { class: "scanner-bar-head" },
+        el("span", { class: "scanner-bar-folder", title: folderLabel, text: folderLabel }),
+        el("span", { class: "scanner-bar-count", text: countLabel(fileCount, "file") })
+      ),
+      provenanceChip,
+      el("div", { class: "scanner-bar-actions" }, saveCopyBtn, newScanBtn)
+    );
+
+    const header = sidebar.querySelector(".sidebar-header");
+    if (header) header.after(bar);
+    else sidebar.prepend(bar);
+  }
+
+  const handle: LiveDocsScannerHandle = {
+    state: uiState,
+    getLastScanBytes: () => lastScanBytes,
+    getLastScanMeta: () => lastScanMeta,
+    openFromFpkBytes,
+    serializeFilledHtml: () => {
+      if (!lastScanBytes || !lastScanMeta) return null;
+      return serializeSelfContainedHtml(pristineRoot, {
+        bytes: lastScanBytes,
+        meta: { ...lastScanMeta, source: "saved" }
+      });
+    },
+    serializeBlankHtml: () => serializeSelfContainedHtml(pristineRoot, null)
+  };
+
+  void activeAdapter;
+
+  return {
+    showWelcome,
+    showOpeningSavedScan,
+    openFromFpkBytes,
+    attachExplorerBar,
+    handle
+  };
+}

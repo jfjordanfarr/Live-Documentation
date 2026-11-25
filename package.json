@@ -48,6 +48,8 @@
     "slopcop:symbols": "tsx --tsconfig ./tsconfig.base.json scripts/slopcop/check-symbols.ts",
     "livedocs": "tsx --tsconfig ./tsconfig.base.json scripts/live-docs/run-all.ts",
     "live-docs:generate": "tsx --tsconfig ./tsconfig.base.json scripts/live-docs/generate.ts",
+    "live-docs:leave-out": "tsx --tsconfig ./tsconfig.base.json scripts/live-docs/leave-out.ts",
+    "live-docs:scanner": "tsx --tsconfig ./tsconfig.base.json scripts/live-docs/build-scanner.ts",
     "live-docs:lint": "tsx --tsconfig ./tsconfig.base.json scripts/live-docs/lint.ts",
     "live-docs:inspect": "tsx --tsconfig ./tsconfig.base.json scripts/live-docs/inspect.ts",
     "live-docs:history": "tsx --tsconfig ./tsconfig.base.json scripts/live-docs/history.ts",

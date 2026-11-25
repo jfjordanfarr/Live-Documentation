@@ -1,0 +1,315 @@
+import { createHash } from "node:crypto";
+import { describe, expect, it } from "vitest";
+
+import { graphOf, writeScan, type Scan } from "@live-documentation/stored-form";
+
+import { ExplorerRefusal } from "./errors";
+import {
+  base64ToBytes,
+  bytesToBase64,
+  hydrateStoredScan,
+  readEmbeddedScan,
+  SCAN_META_ELEMENT_ID,
+  serializeSelfContainedHtml,
+  STORED_SCAN_ELEMENT_ID,
+  type EmbeddedScanMeta
+} from "./stored-scan";
+
+function makeSampleScan(): Scan {
+  return {
+    head: {
+      location: { root: ".live-documentation", baseLayer: "source", extension: ".md" },
+      scanner: "live-documentation 0.0.0",
+      leftOut: [{ reason: "version control", count: 1, detail: ".git/" }]
+    },
+    files: [
+      {
+        codePath: "src/app.ts",
+        layer: 4,
+        archetype: "implementation",
+        entries: [{ reason: "module" }],
+        generatedAt: "2026-11-25T00:00:00.000Z",
+        authored: "### Purpose\nApp entry.\n",
+        symbols: [
+          {
+            name: "startApp",
+            slug: "symbol-startapp",
+            kind: "function",
+            flags: [],
+            references: [
+              { role: "Returns", types: [{ name: "Config", link: "./config.ts.md#symbol-config" }] }
+            ],
+            sections: [{ title: "Summary", body: ["Starts the application."] }],
+            documentation: []
+          }
+        ],
+        dependencies: [
+          { label: "./config", link: "./config.ts.md", symbols: ["loadConfig"], qualifiers: [] }
+        ]
+      },
+      {
+        codePath: "src/config.ts",
+        layer: 4,
+        archetype: "implementation",
+        entries: [],
+        generatedAt: "2026-11-25T00:00:00.000Z",
+        authored: "### Purpose\nConfiguration loader.\n",
+        symbols: [
+          {
+            name: "Config",
+            slug: "symbol-config",
+            kind: "interface",
+            flags: [],
+            references: [],
+            sections: [],
+            documentation: []
+          },
+          {
+            name: "loadConfig",
+            slug: "symbol-loadconfig",
+            kind: "function",
+            flags: [],
+            references: [],
+            sections: [],
+            documentation: []
+          }
+        ],
+        dependencies: []
+      }
+    ]
+  };
+}
+
+/** Minimal pure-JS DOM fixture exercising cloneNode, querySelector, getElementById, and raw-<script> outerHTML. */
+interface MiniElement {
+  tagName: string;
+  id: string;
+  attrs: Map<string, string>;
+  textContent: string;
+  children: MiniElement[];
+  ownerDocument: MiniDocument;
+  setAttribute(name: string, value: string): void;
+  append(...nodes: MiniElement[]): void;
+  querySelector(selector: string): MiniElement | null;
+  cloneNode(deep?: boolean): MiniElement;
+  readonly outerHTML: string;
+}
+
+interface MiniDocument {
+  documentElement: MiniElement;
+  getElementById(id: string): MiniElement | null;
+  createElement(tag: string): MiniElement;
+}
+
+function createMiniDocument(executableScript: string, initialData = "", initialMeta = ""): MiniDocument {
+  const doc: MiniDocument = {
+    documentElement: null as unknown as MiniElement,
+    getElementById(id: string): MiniElement | null {
+      return doc.documentElement.querySelector(`#${id}`);
+    },
+    createElement(tag: string): MiniElement {
+      return makeNode(tag);
+    }
+  };
+
+  function makeNode(tag: string, attrs: Record<string, string> = {}, textContent = "", children: MiniElement[] = []): MiniElement {
+    const attrMap = new Map<string, string>(Object.entries(attrs));
+    const node: MiniElement = {
+      tagName: tag.toLowerCase(),
+      get id(): string {
+        return attrMap.get("id") ?? "";
+      },
+      set id(value: string) {
+        attrMap.set("id", value);
+      },
+      attrs: attrMap,
+      textContent,
+      children,
+      ownerDocument: doc,
+      setAttribute(name: string, value: string): void {
+        attrMap.set(name, value);
+      },
+      append(...nodes: MiniElement[]): void {
+        children.push(...nodes);
+      },
+      querySelector(selector: string): MiniElement | null {
+        const matches = (candidate: MiniElement): boolean => {
+          if (selector.startsWith("#")) return candidate.id === selector.slice(1);
+          return candidate.tagName === selector.toLowerCase();
+        };
+        const walk = (current: MiniElement): MiniElement | null => {
+          for (const child of current.children) {
+            if (matches(child)) return child;
+            const nested = walk(child);
+            if (nested) return nested;
+          }
+          return null;
+        };
+        return walk(node);
+      },
+      cloneNode(deep = false): MiniElement {
+        return makeNode(
+          node.tagName,
+          Object.fromEntries(node.attrs),
+          node.textContent,
+          deep ? node.children.map((child) => child.cloneNode(true)) : []
+        );
+      },
+      get outerHTML(): string {
+        const attrStr = [...node.attrs.entries()].map(([k, v]) => ` ${k}="${v}"`).join("");
+        const inner = node.children.length > 0 ? node.children.map((child) => child.outerHTML).join("") : node.textContent;
+        return `<${node.tagName}${attrStr}>${inner}</${node.tagName}>`;
+      }
+    };
+    return node;
+  }
+
+  const head = makeNode("head", {}, "", [makeNode("title", {}, "Live Documentation")]);
+  const body = makeNode("body", { "data-scanner-page": "true" }, "", [
+    makeNode("div", { id: "scanner-shell" }),
+    makeNode("script", { id: STORED_SCAN_ELEMENT_ID, type: "application/octet-stream" }, initialData),
+    makeNode("script", { id: SCAN_META_ELEMENT_ID, type: "application/json" }, initialMeta),
+    makeNode("script", {}, executableScript)
+  ]);
+  doc.documentElement = makeNode("html", { lang: "en" }, "", [head, body]);
+  return doc;
+}
+
+describe("stored-scan base64 codec", () => {
+  it("round-trips empty, short, and >200 KB buffers safely without overflowing the call stack", () => {
+    for (const length of [0, 1, 2, 3, 4, 30_719, 30_720, 30_721, 262_147]) {
+      const input = new Uint8Array(length);
+      for (let i = 0; i < length; i += 1) {
+        input[i] = (i * 31 + 17) & 0xff;
+      }
+      const encoded = bytesToBase64(input);
+      expect(encoded).toBe(Buffer.from(input).toString("base64"));
+      const decoded = base64ToBytes(encoded);
+      expect(decoded).toEqual(input);
+    }
+  });
+
+  it("ignores surrounding and embedded whitespace when decoding base64", () => {
+    const sample = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    const b64 = bytesToBase64(sample);
+    const spaced = `  \n ${b64.slice(0, 4)}\n  ${b64.slice(4)} \t `;
+    expect(base64ToBytes(spaced)).toEqual(sample);
+  });
+});
+
+describe("hydrateStoredScan", () => {
+  it("verifies a valid .fpk payload and derives StaticExplorerData matching graphOf", async () => {
+    const scan = makeSampleScan();
+    const written = await writeScan(scan);
+    expect(written.ok).toBe(true);
+    if (!written.ok) return;
+
+    const hydrated = await hydrateStoredScan(written.value);
+    const expectedGraph = graphOf(scan);
+    expect(hydrated.data.graph.root).toBe(expectedGraph.root);
+    expect(hydrated.data.graph.baseLayer).toBe(expectedGraph.baseLayer);
+    expect(hydrated.data.graph.extension).toBe(expectedGraph.extension);
+    expect(Object.keys(hydrated.data.graph.files).sort()).toEqual(["src/app.ts", "src/config.ts"]);
+    expect(hydrated.data.graph.files["src/app.ts"].outbound).toEqual(["src/config.ts"]);
+    expect(hydrated.data.graph.files["src/config.ts"].inbound).toEqual(["src/app.ts"]);
+    expect(hydrated.scan.head.scanner).toBe("live-documentation 0.0.0");
+  });
+
+  it("throws ExplorerRefusal when the stored-form bytes are tampered or truncated", async () => {
+    const written = await writeScan(makeSampleScan());
+    expect(written.ok).toBe(true);
+    if (!written.ok) return;
+
+    const tampered = new Uint8Array(written.value);
+    tampered[tampered.length - 12] ^= 0xff;
+    await expect(hydrateStoredScan(tampered)).rejects.toThrow(ExplorerRefusal);
+    await expect(hydrateStoredScan(tampered)).rejects.toThrow(/The saved scan could not be opened:/);
+
+    const truncated = written.value.subarray(0, 16);
+    await expect(hydrateStoredScan(truncated)).rejects.toThrow(ExplorerRefusal);
+  });
+});
+
+describe("readEmbeddedScan and serializeSelfContainedHtml", () => {
+  it("returns null when #live-docs-stored-scan is empty and parses bytes + metadata when populated", () => {
+    const emptyDoc = createMiniDocument("console.log('ok');");
+    expect(readEmbeddedScan(emptyDoc as unknown as Document)).toBeNull();
+
+    const payload = new Uint8Array([0x89, 0x46, 0x50, 0x4b, 1, 2, 3, 4]);
+    const meta: EmbeddedScanMeta = {
+      folderName: "demo-repo",
+      scannedAt: "2026-11-25T06:00:00.000Z",
+      leaveOutList: "dist/\n",
+      ignoreCase: true,
+      scanner: "live-documentation 0.0.0",
+      source: "saved"
+    };
+    const filledDoc = createMiniDocument(
+      "console.log('ok');",
+      bytesToBase64(payload),
+      JSON.stringify(meta)
+    );
+    const read = readEmbeddedScan(filledDoc as unknown as Document);
+    expect(read).not.toBeNull();
+    expect(read?.bytes).toEqual(payload);
+    expect(read?.meta).toEqual(meta);
+  });
+
+  it("produces Filled and Blank HTML whose executable <script> SHA-256 hash is byte-for-byte identical", async () => {
+    const executableScript = `(()=>{const msg="hello & <world>";window.__boot=msg;})();`;
+    const originalHash = createHash("sha256").update(executableScript, "utf8").digest("base64");
+    const doc = createMiniDocument(executableScript);
+    const pristineRoot = doc.documentElement.cloneNode(true) as unknown as HTMLElement;
+
+    const written = await writeScan(makeSampleScan());
+    expect(written.ok).toBe(true);
+    if (!written.ok) return;
+
+    const trickyMeta: EmbeddedScanMeta = {
+      folderName: "repo</script><script>alert(1)</script>",
+      scannedAt: "2026-11-25T06:15:00.000Z",
+      leaveOutList: "node_modules/\n",
+      ignoreCase: true,
+      source: "saved"
+    };
+
+    const filledHtml = serializeSelfContainedHtml(pristineRoot, {
+      bytes: written.value,
+      meta: trickyMeta
+    });
+    const blankHtml = serializeSelfContainedHtml(pristineRoot, null);
+
+    expect(filledHtml.startsWith("<!DOCTYPE html>\n")).toBe(true);
+    expect(blankHtml.startsWith("<!DOCTYPE html>\n")).toBe(true);
+
+    // Metadata script tag escaping prevents premature </script> closure
+    expect(filledHtml).not.toContain("repo</script><script>");
+    expect(filledHtml).toContain("repo<\\/script><script>alert(1)<\\/script>");
+
+    // Extract the lone executable <script> (appearing after the non-executable #live-docs-scan-meta block)
+    const extractExecutable = (html: string): string => {
+      const metaTagEnd = html.indexOf(`id="${SCAN_META_ELEMENT_ID}"`);
+      expect(metaTagEnd).toBeGreaterThan(-1);
+      const afterMeta = html.slice(html.indexOf("</script>", metaTagEnd) + "</script>".length);
+      const matches = [...afterMeta.matchAll(/<script>([\s\S]*?)<\/script>/gu)];
+      expect(matches).toHaveLength(1);
+      return matches[0][1];
+    };
+
+    const filledScript = extractExecutable(filledHtml);
+    const blankScript = extractExecutable(blankHtml);
+    expect(filledScript).toBe(executableScript);
+    expect(blankScript).toBe(executableScript);
+
+    const filledHash = createHash("sha256").update(filledScript, "utf8").digest("base64");
+    const blankHash = createHash("sha256").update(blankScript, "utf8").digest("base64");
+    expect(filledHash).toBe(originalHash);
+    expect(blankHash).toBe(originalHash);
+
+    // Embedded base64 payload present in filled HTML and cleared in blank HTML
+    const filledDataMatch = /<script id="live-docs-stored-scan" type="application\/octet-stream">([\s\S]*?)<\/script>/u.exec(filledHtml);
+    expect(filledDataMatch?.[1]).toBe(bytesToBase64(written.value));
+    const blankDataMatch = /<script id="live-docs-stored-scan" type="application\/octet-stream">([\s\S]*?)<\/script>/u.exec(blankHtml);
+    expect(blankDataMatch?.[1]).toBe("");
+  });
+});

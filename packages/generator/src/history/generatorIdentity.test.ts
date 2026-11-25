@@ -19,6 +19,8 @@ function resolveImport(from: string, specifier: string): string | undefined {
   let base: string;
   if (specifier.startsWith(".")) {
     base = path.posix.join(path.posix.dirname(from), specifier);
+  } else if (specifier === "@live-documentation/stored-form") {
+    base = "packages/stored-form/src/storedForm";
   } else {
     const aliased = /^@live-documentation\/(engine|generator|explorer)\/(.+)$/u.exec(specifier);
     if (!aliased) return undefined;

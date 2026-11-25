@@ -27,10 +27,19 @@ import {
   type GenerateLiveDocsOptions,
   type LiveDocGeneratorLogger,
   type LiveDocGeneratorResult,
-  type SourceReadings
+  type ScanProgressEvent,
+  type SourceReadings,
+  type StoredFormOutputOptions
 } from "./generatorCore";
 
-export type { GenerateLiveDocsOptions, LiveDocGeneratorLogger, LiveDocGeneratorResult, SourceReadings };
+export type {
+  GenerateLiveDocsOptions,
+  LiveDocGeneratorLogger,
+  LiveDocGeneratorResult,
+  ScanProgressEvent,
+  SourceReadings,
+  StoredFormOutputOptions
+};
 
 /**
  * Entry point for the Live Documentation generation pipeline on Node.
@@ -60,12 +69,13 @@ export async function generateLiveDocs(
   registerNodeDiskFallback();
   const workspaceRoot = path.resolve(options.workspaceRoot);
   const baseHost = options.host ?? NODE_FILE_HOST;
+  const skipMarkdownOutput = options.storedForm?.skipMarkdownOutput === true;
   const host: FileHost = {
     ...baseHost,
     grammars: baseHost.grammars ?? NODE_GRAMMAR_HOST,
     git: options.host && "git" in options.host ? options.host.git : NODE_GIT_HOST,
     scansAbove: options.host && "scansAbove" in options.host ? options.host.scansAbove : nodeScansAbove,
-    output: baseHost.output ?? createNodeOutputSink(baseHost)
+    output: skipMarkdownOutput ? baseHost.output : (baseHost.output ?? createNodeOutputSink(baseHost))
   };
   return runLiveDocs({ ...options, workspaceRoot, host, analyze: analyzeSourceFile });
 }

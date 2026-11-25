@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import * as fs from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 
@@ -13,7 +14,7 @@ import { machineFailure } from "@live-documentation/engine/live-docs/processMark
 import { compareText } from "@live-documentation/engine/tooling/compareText";
 
 import { generateLiveDocs } from "../../packages/generator/src/generator";
-import { gitIgnoresUnasked, invocationFolder, optionValue, packageVersion, readConfiguration, runCommand, stackOf, stackWanted, UsageError, workspaceFolder } from "./cli";
+import { gitIgnoresUnasked, invocationFolder, optionValue, packageVersion, readConfiguration, runCommand, stackOf, stackWanted, typedPath, UsageError, workspaceFolder } from "./cli";
 
 interface ParsedArgs {
   help: boolean;
@@ -25,6 +26,11 @@ interface ParsedArgs {
   globs: string[];
   include: string[];
   configPath?: string;
+  leaveOutFile?: string;
+  ignoreCaseFlag: boolean;
+  caseSensitiveFlag: boolean;
+  storedFormFile?: string;
+  storedFormOnly: boolean;
   dryRun: boolean;
   check: boolean;
   changedOnly: boolean;
@@ -40,6 +46,9 @@ function parseArgs(argv: string[]): ParsedArgs {
     version: false,
     globs: [],
     include: [],
+    ignoreCaseFlag: false,
+    caseSensitiveFlag: false,
+    storedFormOnly: false,
     dryRun: false,
     check: false,
     changedOnly: false,
@@ -97,6 +106,31 @@ function parseArgs(argv: string[]): ParsedArgs {
         break;
       }
 
+      case "--leave-out": {
+        parsed.leaveOutFile = optionValue(argv, ++index, current);
+        break;
+      }
+
+      case "--ignore-case": {
+        parsed.ignoreCaseFlag = true;
+        break;
+      }
+
+      case "--case-sensitive": {
+        parsed.caseSensitiveFlag = true;
+        break;
+      }
+
+      case "--stored-form": {
+        parsed.storedFormFile = optionValue(argv, ++index, current);
+        break;
+      }
+
+      case "--stored-form-only": {
+        parsed.storedFormOnly = true;
+        break;
+      }
+
       case "--dry-run": {
         parsed.dryRun = true;
         break;
@@ -131,6 +165,15 @@ function parseArgs(argv: string[]): ParsedArgs {
     }
   }
 
+  if (!parsed.help && !parsed.version) {
+    if (parsed.ignoreCaseFlag && parsed.caseSensitiveFlag) {
+      throw new UsageError("Use either --ignore-case or --case-sensitive, not both.");
+    }
+    if (parsed.storedFormOnly && parsed.storedFormFile === undefined) {
+      throw new UsageError("--stored-form-only requires --stored-form <file>.");
+    }
+  }
+
   return parsed;
 }
 
@@ -148,6 +191,11 @@ function usage(): string {
     `  --glob <pattern>          Which files receive docs, in place of the configuration's glob (can\n` +
     `                            repeat); an argument that is not an option is taken as one too.\n` +
     `  --include <pattern>       Write only this file or glob, resolved against the whole workspace (can repeat).\n` +
+    `  --leave-out <file>        Read a one-list leave-out file (.gitignore syntax), bypassing git ignore rules.\n` +
+    `  --ignore-case             Match --leave-out pattern names without regard to case.\n` +
+    `  --case-sensitive          Match --leave-out pattern names with regard to case (default).\n` +
+    `  --stored-form <file>      Also write the compact binary stored form (.fpk) to <file>.\n` +
+    `  --stored-form-only        With --stored-form <file>, write only the stored form and skip markdown docs.\n` +
     `  --dry-run                 Report what would change; write nothing.\n` +
     `  --check                   Exit 1 when docs would be created, changed or deleted; write nothing.\n` +
     `  --changed                 Only the files git reports as changed.\n` +
@@ -157,7 +205,8 @@ function usage(): string {
     `\nExamples:\n` +
     `  npm run live-docs:generate\n` +
     `  npm run live-docs:generate -- --dry-run --changed\n` +
-    `  npm run live-docs:generate -- --include "scripts/live-docs/*.ts" --dry-run`;
+    `  npm run live-docs:generate -- --include "scripts/live-docs/*.ts" --dry-run\n` +
+    `  npm run live-docs:generate -- --leave-out .live-docs-leave-out --stored-form scan.fpk --stored-form-only`;
 }
 
 /**
@@ -193,6 +242,16 @@ function listed(paths: readonly string[]): string {
   return paths.length > 10 ? `${shown}, +${paths.length - 10} more` : shown;
 }
 
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function normalizeRelativeFolder(folder: string): string {
+  return folder.replace(/\\/gu, "/").replace(/^(?:\.\/|\/)+/u, "").replace(/\/+$/u, "");
+}
+
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
 
@@ -211,12 +270,14 @@ async function main(): Promise<void> {
   if (args.workspace === undefined && workspaceRoot !== invocationFolder()) {
     console.log(`[live-docs] Mapping ${workspaceRoot}, the nearest folder above ${invocationFolder()} that holds a .live-docs.config.json.`);
   }
-  const ignores = gitIgnoresUnasked(workspaceRoot);
-  if (ignores !== undefined) {
-    if ("warning" in ignores) {
-      console.warn(`[live-docs] ${ignores.warning}`);
-    } else {
-      console.log(`[live-docs] ${ignores.note}`);
+  if (args.leaveOutFile === undefined) {
+    const ignores = gitIgnoresUnasked(workspaceRoot);
+    if (ignores !== undefined) {
+      if ("warning" in ignores) {
+        console.warn(`[live-docs] ${ignores.warning}`);
+      } else {
+        console.log(`[live-docs] ${ignores.note}`);
+      }
     }
   }
 
@@ -244,6 +305,33 @@ async function main(): Promise<void> {
     ...configInput
   });
 
+  let leaveOutOption: { list: string; ignoreCase: boolean; ownOutput: string[] } | undefined;
+  if (args.leaveOutFile !== undefined) {
+    const leaveOutPath = typedPath(args.leaveOutFile);
+    let list: string;
+    try {
+      list = await fs.readFile(leaveOutPath, "utf8");
+    } catch (error) {
+      throw new Error(
+        `cannot read leave-out list at ${leaveOutPath}: ${error instanceof Error ? error.message : String(error)}`,
+        { cause: error }
+      );
+    }
+    const ownOutputFolder = normalizeRelativeFolder(normalizedConfig.root);
+    leaveOutOption = {
+      list,
+      ignoreCase: args.ignoreCaseFlag,
+      ownOutput: ownOutputFolder ? [ownOutputFolder] : []
+    };
+  }
+
+  const storedFormOption = args.storedFormFile !== undefined
+    ? {
+        scanner: `live-documentation ${await packageVersion("generator")}`,
+        skipMarkdownOutput: args.storedFormOnly
+      }
+    : undefined;
+
   const includePatterns = args.include
     .map((entry) => entry.trim())
     .filter(Boolean)
@@ -260,8 +348,22 @@ async function main(): Promise<void> {
     config: normalizedConfig,
     dryRun: args.dryRun || args.check,
     changedOnly: args.changedOnly,
-    include: includePatterns
+    include: includePatterns,
+    ...(leaveOutOption !== undefined ? { leaveOut: leaveOutOption } : {}),
+    ...(storedFormOption !== undefined ? { storedForm: storedFormOption } : {})
   });
+
+  if (args.storedFormFile !== undefined && layer4Result.storedFormBytes !== undefined) {
+    const storedFormPath = typedPath(args.storedFormFile);
+    const sizeText = formatBytes(layer4Result.storedFormBytes.byteLength);
+    if (args.dryRun || args.check) {
+      console.log(`[live-docs] Would write stored form to ${storedFormPath} (${sizeText}).`);
+    } else {
+      await fs.mkdir(path.dirname(storedFormPath), { recursive: true });
+      await fs.writeFile(storedFormPath, layer4Result.storedFormBytes);
+      console.log(`[live-docs] Wrote stored form to ${storedFormPath} (${sizeText}).`);
+    }
+  }
 
   const layer4Counts = layer4Result.files.reduce<ChangeCounts>(
     (acc, record) => {
@@ -282,7 +384,7 @@ async function main(): Promise<void> {
   const MAX_LISTED = 10;
   const verb = args.dryRun || args.check ? "Would create" : "Created";
 
-  if (createdLayer4Docs.length > 0) {
+  if (!args.storedFormOnly && createdLayer4Docs.length > 0) {
     const listed = createdLayer4Docs
       .slice(0, MAX_LISTED)
       .map((record) => record.docPath ?? record.sourcePath);

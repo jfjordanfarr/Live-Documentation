@@ -43,6 +43,7 @@ import { placeOf } from "./persistence/place";
 import { chooseReading, readingFiles, releaseReading } from "./reading-state";
 import { searchIndexOf, type SearchHit } from "./search/graph-search";
 import { createSearchBar, type SearchWords } from "./search/search-bar";
+import { hydrateStoredScan, readEmbeddedScan, type EmbeddedScanMeta } from "./stored-scan";
 import type { DirectoryLayout, DiscoveryTarget, ExplorerState, InspectionTarget, LocalMapPerspective, PathDestination, SpatialLayout, ViewName } from "./types";
 import { defaultSpatialLayout } from "./views/forceGraphScope";
 import { createForceGraphView } from "./views/forceGraphView";
@@ -61,7 +62,48 @@ import { createWorldMapView, heldFiles, type OpenedThing } from "./views/worldMa
 
 attachGlobalErrorHandler();
 
-void bootstrapExplorer();
+/** Options for mounting an already-loaded Explorer bundle (for example from the single-file scanning page). */
+export interface MountExplorerOptions {
+  /** Stored-form bytes and metadata accompanying a hydrated scan. */
+  scan?: { bytes: Uint8Array; meta: EmbeddedScanMeta };
+  /** Callback invoked when the reader asks to start a new scan. */
+  onNewScan?: () => void;
+  /** When true, ignores remembered localStorage navigation from earlier sessions so a fresh scan opens cleanly. */
+  freshNavigation?: boolean;
+}
+
+if (document.body?.dataset.scannerPage !== "true") {
+  void bootstrapExplorer();
+}
+
+/**
+ * Mounts the Explorer over an already-loaded bundle without fetching from the network.
+ */
+export function mountExplorerBundle(bundle: StaticExplorerData, options?: MountExplorerOptions): void {
+  try {
+    let snapshot = readUrlState();
+    const navigation = parseInitialState();
+    if (navigation.hasUrlState) {
+      snapshot = { ...snapshot, openDirectories: navigation.openDirectories };
+    } else if (!options?.freshNavigation) {
+      const saved = readPersistedNav();
+      snapshot = {
+        ...snapshot,
+        selectedNodeId: saved?.nodeId ?? null,
+        inspection: saved?.inspection,
+        discovery: saved?.discovery,
+        reading: saved?.reading,
+        openDirectories: new Set(saved?.openDirectories ?? [])
+      };
+    }
+    document.getElementById("explorer-loading")?.remove();
+    document.getElementById("explorer-refusal")?.remove();
+    startExplorer(bundle, snapshot, undefined, options);
+  } catch (error) {
+    document.getElementById("explorer-loading")?.remove();
+    reportFatalExplorerError(error);
+  }
+}
 
 /**
  * Bootstrap the explorer from the bundle the static builder wrote.
@@ -132,9 +174,14 @@ async function loadHistory(file: string): Promise<HistorySequence> {
 }
 
 /**
- * Loads the bundle: from the path named by `?data=` on the page's own site, or from `explorer-data.json` beside the page.
+ * Loads the bundle: from an embedded stored scan when present, or from the path named by `?data=` on the page's own
+ * site, or from `explorer-data.json` beside the page.
  */
 async function loadExplorerData(): Promise<StaticExplorerData> {
+  const embedded = readEmbeddedScan(document);
+  if (embedded) {
+    return (await hydrateStoredScan(embedded.bytes)).data;
+  }
   // A browser lets a page opened as a file read nothing beside it, so the data cannot load: say so, not "Loading..." forever.
   if (window.location.protocol === "file:") {
     throw new ExplorerRefusal(OPENED_AS_FILE);
@@ -153,7 +200,7 @@ async function loadExplorerData(): Promise<StaticExplorerData> {
   return bundle as StaticExplorerData;
 }
 
-function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnapshot, preloadedHistory?: HistorySequence): void {
+function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnapshot, preloadedHistory?: HistorySequence, mountOptions?: MountExplorerOptions): void {
   const graphData = explorerGraphOf(bundle.graph);
   const files = bundle.graph.files;
   const { bundledMarkdown, bundledMarkdownTree, relatedDocLinks } = bundle;
@@ -173,7 +220,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   const persistedUi = readPersistedUi();
   const initialUi = applyPersistedUi(defaults, persistedUi);
 
-  const savedNav = readPersistedNav();
+  const savedNav = mountOptions?.freshNavigation ? null : readPersistedNav();
   const persistedNav = initialState.hasUrlState ? null : savedNav;
   // Whether this browser draws the 3D map (2026-11-21, views/webgl-support.ts): where it does not, every request for 3D
   // shows its subject in 2D, and the 3D control and Tuning's 3D layout say why. The browser is asked only when 3D is
@@ -1831,7 +1878,12 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   // Record the actual initial subject and reader before arming history, including plain and remembered entry links.
   persistExploration();
   // Back and Forward: a move to another place is an entry, and landing on one shows the place its address names.
-  startHistory({ placeOf, restore: restoreFromUrl });
+  // Opaque file:// origins may refuse History API mutations in strict browsers; degrade cleanly without crashing.
+  try {
+    startHistory({ placeOf, restore: restoreFromUrl });
+  } catch {
+    // History API unavailable on this origin.
+  }
   const backButton = document.getElementById("history-back");
   const forwardButton = document.getElementById("history-forward");
   const readerBack = requireElement<HTMLButtonElement>("reader-back");
@@ -1890,7 +1942,15 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     const perspective = perspectiveShown(place.perspective ?? state.perspective, threeDOffered);
     // An entry that names 3D where 3D cannot be drawn is rewritten to say the 2D it shows, as a first address is, on both
     // ways out below; the history turns the write into a rewrite of the entry.
-    const rewriteRefused = (): void => { if (view === "map" && place.perspective !== null && perspective !== place.perspective) writeUrlState(explorationSnapshot()); };
+    const rewriteRefused = (): void => {
+      if (view === "map" && place.perspective !== null && perspective !== place.perspective) {
+        try {
+          writeUrlState(explorationSnapshot());
+        } catch {
+          // History API unavailable on this origin.
+        }
+      }
+    };
     const exploration = scrubSnapshot({ ...requested, openDirectories: place.openDirectories }, nodesById, bundledMarkdown, directory => historyControl.hasDirectory(directory));
     const nextTuning = applyLayoutSettings(state.tuning, exploration.layout);
     const nextFilters = new URLSearchParams(window.location.search).has("s")
@@ -2275,7 +2335,11 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     syncPerspectiveControls();
     syncInspectionActions();
     schedulePersistNav();
-    writeUrlState(explorationSnapshot());
+    try {
+      writeUrlState(explorationSnapshot());
+    } catch {
+      // History API unavailable on this origin (for example strict file:// contexts).
+    }
   }
 
   /**
