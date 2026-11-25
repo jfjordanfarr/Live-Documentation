@@ -34,7 +34,7 @@
     "packages/stored-form"
   ],
   "scripts": {
-    "build": "npm run build -w packages/stored-form && npm run build -w packages/engine && npm run build -w packages/explorer && npm run build -w packages/generator",
+    "build": "npm run build -w packages/stored-form && npm run build -w packages/engine && npm run build -w packages/generator && npm run build -w packages/explorer",
     "lint": "eslint .",
     "test:unit": "vitest run --project unit --project unit-serial",
     "test:integration": "vitest run --project integration",

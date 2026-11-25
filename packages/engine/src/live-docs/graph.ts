@@ -299,7 +299,8 @@ export interface LinkTarget {
 export function linkTarget(docPath: string, link: string, location: DocLocation): LinkTarget | undefined {
   const fragment = link.split("#", 2)[1];
   const resolved = resolveDocLink(docPath, link);
-  const prefix = `${normalizePath(location.root)}/${normalizePath(location.baseLayer)}/`;
+  const folders = [normalizePath(location.root), normalizePath(location.baseLayer)].filter((segment) => segment !== "");
+  const prefix = folders.length > 0 ? `${folders.join("/")}/` : "";
   if (resolved === undefined || !resolved.startsWith(prefix)) {
     return undefined;
   }
@@ -307,7 +308,11 @@ export function linkTarget(docPath: string, link: string, location: DocLocation)
   if (!rest.toLowerCase().endsWith(location.extension.toLowerCase())) {
     return undefined;
   }
-  return { docPath: resolved, codePath: rest.slice(0, -location.extension.length), anchor: fragment || undefined };
+  const codePath = rest.slice(0, rest.length - location.extension.length);
+  if (codePath === "") {
+    return undefined;
+  }
+  return { docPath: resolved, codePath, anchor: fragment || undefined };
 }
 
 /**

@@ -1,0 +1,355 @@
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+
+import { normalizeLiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
+import { LINKS_SECTION, type LiveDoc } from "@live-documentation/engine/live-docs/document";
+import { readLiveDocGraphWithHost } from "@live-documentation/engine/live-docs/graphFilesCore";
+import enginePath from "@live-documentation/engine/tooling/enginePath";
+import { NODE_GRAMMAR_HOST } from "@live-documentation/engine/tooling/nodeGrammars";
+import { NODE_FILE_HOST } from "@live-documentation/engine/tooling/nodeHost";
+import type { FileHost, OutputSink } from "@live-documentation/engine/tooling/workspaceFiles";
+import { comparePaths, graphOf, readScan, type ScanHead } from "@live-documentation/stored-form";
+
+import { runLiveDocs, type ScanProgressEvent } from "./generatorCore";
+import { createStoredFormCollector, liveDocToStoredFile, sanitizeStoredLink } from "./storedFormSink";
+
+const REPO_ROOT = path.resolve(__dirname, "..", "..", "..");
+const ESTATE_ROOT = path.join(REPO_ROOT, "tests", "integration", "programs", "csharp", "estate");
+
+const LOCATION = { root: ".live-documentation", baseLayer: "source", extension: ".md" };
+
+function createMemoryOutputSink(): OutputSink {
+  const written = new Map<string, string>();
+  const byCodeUnit = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+  return {
+    async readText(absPath: string) {
+      return written.get(enginePath.resolve(absPath));
+    },
+    async writeText(absPath: string, content: string) {
+      written.set(enginePath.resolve(absPath), content);
+    },
+    async removeFile(absPath: string) {
+      written.delete(enginePath.resolve(absPath));
+    },
+    async hasDirectory(absPath: string) {
+      const prefix = `${enginePath.resolve(absPath)}/`;
+      for (const file of written.keys()) {
+        if (file.startsWith(prefix)) return true;
+      }
+      return false;
+    },
+    async listFiles(baseLayerRoot: string, extension: string) {
+      const prefix = `${enginePath.resolve(baseLayerRoot)}/`;
+      const out: string[] = [];
+      for (const file of written.keys()) {
+        if (file.startsWith(prefix) && file.endsWith(extension)) out.push(file);
+      }
+      return out.sort(byCodeUnit);
+    }
+  };
+}
+
+describe("sanitizeStoredLink", () => {
+  it("keeps valid relative links and omits empty, absolute, backslash, bidi, or URI-scheme links", () => {
+    expect(sanitizeStoredLink("b.ts.md#widget")).toBe("b.ts.md#widget");
+    expect(sanitizeStoredLink("../package.json.md")).toBe("../package.json.md");
+    expect(sanitizeStoredLink("#symbol-main")).toBe("#symbol-main");
+    expect(sanitizeStoredLink("sub/a:b.ts.md")).toBe("sub/a:b.ts.md");
+    expect(sanitizeStoredLink("./a:b.ts.md")).toBe("./a:b.ts.md");
+
+    for (const bad of [
+      undefined,
+      "",
+      "/etc/passwd",
+      "\\server\\share",
+      "a\\b.md",
+      "C:/Users/foo.ts",
+      "c:foo",
+      "https://example.com/docs",
+      "http://localhost:8080",
+      "file:///etc/passwd",
+      "javascript:alert(1)",
+      "data:text/plain;base64,SGk=",
+      "a\u0000b.md",
+      "a\u202eb.md"
+    ]) {
+      expect(sanitizeStoredLink(bad), String(bad)).toBeUndefined();
+    }
+  });
+});
+
+describe("liveDocToStoredFile & createStoredFormCollector", () => {
+  it("maps rich LiveDoc facts faithfully, extracts Links documentation references, and sanitizes invalid links", async () => {
+    const docA: LiveDoc = {
+      codePath: "src/a.ts",
+      layer: 4,
+      archetype: "implementation",
+      entries: [
+        { reason: "program", symbol: { name: "main", link: "#main" } },
+        { reason: "command", command: "build", declarer: { label: "package.json", link: "../package.json.md" } },
+        { reason: "declared" }
+      ],
+      generatedAt: "2026-11-25T00:00:00.000Z",
+      authored: "### Purpose\nEntry point.",
+      symbols: [
+        {
+          name: "main",
+          slug: "main",
+          kind: "function",
+          flags: ["default"],
+          source: { path: "../../src/a.ts", line: 10 },
+          references: [
+            { role: "Returns", types: [{ name: "Widget", link: "b.ts.md#widget", promise: true }] },
+            {
+              role: "Parameters",
+              parameters: [
+                { name: "items", types: [{ name: "Item", link: "b.ts.md#item", array: true }, { name: "string" }] }
+              ]
+            },
+            { role: "Extends", types: [{ name: "Base", link: "https://evil.example/base" }] },
+            { role: "Implements", types: [{ name: "IRunnable", link: "b.ts.md#irunnable" }] },
+            { role: "Constraints", types: [{ name: "TKey", link: "" }] }
+          ],
+          sections: [
+            { title: "Summary", body: ["Runs the app."] },
+            {
+              title: LINKS_SECTION,
+              body: [
+                "- [`Widget`](b.ts.md#widget)",
+                "- [`BadArg`](b.ts.md#badarg) (exception) — when input is null",
+                "- `UnresolvedRef`",
+                "- [External Docs](https://example.com)",
+                "- [`WebScheme`](https://example.com/x)"
+              ]
+            }
+          ]
+        }
+      ],
+      dependencies: [
+        { label: "src/b.ts", link: "b.ts.md", qualifiers: ["type-only"] },
+        { label: "external-pkg", symbols: ["foo"], qualifiers: [] },
+        { label: "bad-scheme", link: "javascript:alert(1)", qualifiers: [] },
+        { label: "bad-slash", link: "/abs/path.md", qualifiers: [] },
+        { label: "bad-backslash", link: "dir\\file.md", qualifiers: [] }
+      ],
+      citedBy: [
+        { label: "README.md", link: "../../README.md" },
+        { label: "bad-cite", link: "file:///etc/passwd" }
+      ],
+      reExports: [
+        { name: "Widget", slug: "widget-reexport", from: { label: "src/b.ts", link: "b.ts.md" }, flags: ["type-only"] },
+        { name: "BadFrom", from: { label: "evil", link: "data:text/html,x" }, flags: [] }
+      ]
+    };
+
+    const docB: LiveDoc = {
+      codePath: "src/b.ts",
+      layer: 4,
+      archetype: "implementation",
+      entries: [],
+      authored: "### Purpose\nWidget.",
+      symbols: [
+        {
+          name: "Widget",
+          slug: "widget",
+          kind: "class",
+          flags: [],
+          references: [],
+          sections: []
+        }
+      ],
+      dependencies: []
+    };
+
+    const storedA = liveDocToStoredFile(docA, ".live-documentation/source/src/a.ts.md", LOCATION);
+    expect(storedA.codePath).toBe("src/a.ts");
+    expect(storedA.symbols[0].documentation).toEqual([
+      { name: "Widget", link: "b.ts.md#widget" },
+      { name: "BadArg", element: "exception", link: "b.ts.md#badarg" },
+      { name: "UnresolvedRef" },
+      { name: "WebScheme" }
+    ]);
+    // Invalid links were cleanly omitted while preserving labels/qualifiers.
+    expect(storedA.dependencies.find((d) => d.label === "bad-scheme")?.link).toBeUndefined();
+    expect(storedA.dependencies.find((d) => d.label === "bad-slash")?.link).toBeUndefined();
+    expect(storedA.dependencies.find((d) => d.label === "bad-backslash")?.link).toBeUndefined();
+    expect(storedA.citedBy).toEqual([{ label: "README.md", link: "../../README.md" }]);
+    expect(storedA.reExports?.[1].from).toBeUndefined();
+    expect(storedA.symbols[0].references[2]).toEqual({ role: "Extends", types: [{ name: "Base" }] });
+    expect(storedA.symbols[0].references[4]).toEqual({ role: "Constraints", types: [{ name: "TKey" }] });
+
+    const head: ScanHead = {
+      location: LOCATION,
+      scanner: "live-documentation 0.0.0",
+      leftOut: [{ reason: "pattern list", count: 5, detail: "node_modules/" }]
+    };
+    const collector = createStoredFormCollector(head);
+    // Add out of order; collector must sort by comparePaths.
+    collector.add(docB);
+    collector.add(docA);
+    expect(collector.size()).toBe(2);
+
+    const progress: Array<[number, number]> = [];
+    const chunks: Uint8Array[] = [];
+    const finished = await collector.finish({
+      onProgress: (done, total) => progress.push([done, total]),
+      onBytes: (chunk) => {
+        chunks.push(chunk);
+      }
+    });
+
+    expect(progress).toEqual([[1, 2], [2, 2]]);
+    expect(chunks.reduce((sum, c) => sum + c.length, 0)).toBe(finished.bytes.length);
+
+    const decoded = await readScan(finished.bytes);
+    expect(decoded.ok).toBe(true);
+    if (!decoded.ok) throw new Error(decoded.reason);
+    const graph = graphOf(decoded.value);
+    expect(graph.files["src/a.ts"].outbound).toEqual(["src/b.ts"]);
+    expect(graph.files["src/b.ts"].inbound).toEqual(["src/a.ts"]);
+    expect(graph.files["src/b.ts"].documentedBy).toEqual(["src/a.ts"]);
+    expect(graph.files["src/a.ts"].documentation).toEqual([
+      { label: "Widget", link: "b.ts.md#widget", to: "src/b.ts", toSymbol: "widget", from: "main" },
+      { label: "BadArg", element: "exception", link: "b.ts.md#badarg", to: "src/b.ts", toSymbol: "badarg", from: "main" }
+    ]);
+  });
+
+  it("sorts non-BMP filenames in canonical UTF-8 comparePaths order rather than UTF-16 order", async () => {
+    const head: ScanHead = { location: LOCATION, scanner: "live-documentation 0.0.0", leftOut: [] };
+    const collector = createStoredFormCollector(head);
+
+    // U+1F600 (UTF-16 surrogate 0xD83D) sorts BEFORE U+E000 in UTF-16, but AFTER U+E000 and U+FF00 in UTF-8!
+    const paths = ["src/😀.ts", "src/\uFF00.ts", "src/\uE000.ts", "src/a.ts"];
+    expect("src/😀.ts" < "src/\uE000.ts").toBe(true);
+    expect(comparePaths("src/\uE000.ts", "src/😀.ts")).toBeLessThan(0);
+
+    for (const codePath of paths) {
+      collector.add({
+        codePath,
+        layer: 4,
+        entries: [],
+        authored: "### Purpose\nTest.",
+        symbols: [],
+        dependencies: []
+      });
+    }
+
+    const finished = await collector.finish();
+    const decoded = await readScan(finished.bytes);
+    expect(decoded.ok).toBe(true);
+    if (!decoded.ok) throw new Error(decoded.reason);
+    expect(decoded.value.files.map((f) => f.codePath)).toEqual([
+      "src/a.ts",
+      "src/\uE000.ts",
+      "src/\uFF00.ts",
+      "src/😀.ts"
+    ]);
+  });
+});
+
+describe("runLiveDocs with storedForm + live progress on the estate fixture", () => {
+  it("produces stored-form bytes whose graph matches markdown Live Docs identically and emits live progress", async () => {
+    const fixedNow = (): Date => new Date("2026-11-25T00:00:00.000Z");
+    const config = normalizeLiveDocumentationConfig({
+      root: ".live-documentation",
+      baseLayer: "source",
+      extension: ".md",
+      exclude: ["expected/**"]
+    });
+    const silentLogger = { info: () => undefined, warn: () => undefined, error: () => undefined };
+
+    // 1. Run structured-fact storedForm scan WITHOUT host.output (just like the browser scanning page).
+    const events: ScanProgressEvent[] = [];
+    const hostWithoutOutput: FileHost = {
+      read: NODE_FILE_HOST.read,
+      head: NODE_FILE_HOST.head,
+      entries: NODE_FILE_HOST.entries,
+      grammars: NODE_GRAMMAR_HOST
+    };
+    const storedRun = await runLiveDocs({
+      workspaceRoot: ESTATE_ROOT,
+      config,
+      host: hostWithoutOutput,
+      now: fixedNow,
+      logger: silentLogger,
+      storedForm: {
+        scanner: "live-documentation 0.0.0",
+        skipMarkdownOutput: true
+      },
+      onProgress: (event) => events.push(event)
+    });
+
+    expect(storedRun.failed).toEqual([]);
+    expect(storedRun.processed).toBeGreaterThan(20);
+    expect(storedRun.storedFormBytes).toBeInstanceOf(Uint8Array);
+    expect(storedRun.storedFormBytes!.byteLength).toBeGreaterThan(100);
+
+    // 2. Verify live progress events fired across listing, indexing, reading, and writing monotonically.
+    const listing = events.filter((e): e is Extract<ScanProgressEvent, { phase: "listing" }> => e.phase === "listing");
+    const indexing = events.filter((e): e is Extract<ScanProgressEvent, { phase: "indexing" }> => e.phase === "indexing");
+    const reading = events.filter((e): e is Extract<ScanProgressEvent, { phase: "reading" }> => e.phase === "reading");
+    const writing = events.filter((e): e is Extract<ScanProgressEvent, { phase: "writing" }> => e.phase === "writing");
+
+    expect(listing.length).toBeGreaterThan(0);
+    expect(listing[listing.length - 1].listed).toBeGreaterThanOrEqual(storedRun.processed);
+    for (let i = 1; i < listing.length; i += 1) {
+      expect(listing[i].listed).toBeGreaterThanOrEqual(listing[i - 1].listed);
+    }
+
+    expect(indexing.length).toBe(storedRun.processed);
+    expect(indexing[indexing.length - 1]).toEqual({ phase: "indexing", done: storedRun.processed, total: storedRun.processed });
+
+    expect(reading.length).toBe(storedRun.processed);
+    expect(reading[0].done).toBe(1);
+    expect(reading[reading.length - 1].done).toBe(storedRun.processed);
+    expect(reading[reading.length - 1].total).toBe(storedRun.processed);
+    for (let i = 1; i < reading.length; i += 1) {
+      expect(reading[i].done).toBe(reading[i - 1].done + 1);
+    }
+
+    expect(writing.length).toBe(storedRun.processed);
+    expect(writing[writing.length - 1]).toEqual({ phase: "writing", done: storedRun.processed, total: storedRun.processed });
+
+    // 3. Decode stored-form bytes and derive graph.
+    const decoded = await readScan(storedRun.storedFormBytes!);
+    expect(decoded.ok).toBe(true);
+    if (!decoded.ok) throw new Error(decoded.reason);
+    const storedGraph = graphOf(decoded.value);
+
+    // 4. Run standard markdown Live Docs generation into an in-memory OutputSink and derive its graph.
+    const output = createMemoryOutputSink();
+    const markdownRun = await runLiveDocs({
+      workspaceRoot: ESTATE_ROOT,
+      config,
+      host: { ...hostWithoutOutput, output },
+      now: fixedNow,
+      logger: silentLogger
+    });
+    expect(markdownRun.failed).toEqual([]);
+    const markdownGraph = await readLiveDocGraphWithHost({ workspaceRoot: ESTATE_ROOT, config, output });
+
+    // 5. Assert 1:1 graph fidelity between storedFormBytes and markdown Live Docs.
+    const storedKeys = Object.keys(storedGraph.files).sort();
+    const markdownKeys = Object.keys(markdownGraph.files).sort();
+    expect(storedKeys).toEqual(markdownKeys);
+
+    for (const key of markdownKeys) {
+      const sf = storedGraph.files[key];
+      const mf = markdownGraph.files[key];
+      expect(sf.codePath, key).toBe(mf.codePath);
+      expect(sf.docPath, key).toBe(mf.docPath);
+      expect(sf.layer, key).toBe(mf.layer);
+      expect(sf.archetype, key).toBe(mf.archetype);
+      expect(sf.entries, key).toEqual(mf.entries);
+      expect(sf.outbound, key).toEqual(mf.outbound);
+      expect(sf.inbound, key).toEqual(mf.inbound);
+      expect(sf.documentedBy, key).toEqual(mf.documentedBy);
+      expect(sf.documentation, key).toEqual(mf.documentation);
+      expect(sf.edges, key).toEqual(mf.edges);
+      expect(sf.symbols, key).toEqual(mf.symbols);
+      expect(sf.dependencies, key).toEqual(mf.dependencies);
+      expect(sf.citedBy, key).toEqual(mf.citedBy);
+      expect(sf.reExports, key).toEqual(mf.reExports);
+    }
+  }, 60_000);
+});

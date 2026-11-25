@@ -3,7 +3,7 @@ import path from "node:path";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
-import { bytesOfText, CHUNK, comparePaths, createWriter, graphOf, openScan, readScan, resumeFrom, scanOfText, SIGNATURE, textOf, textOfScan, writeScan, type Scan, type StoredFile } from "../src/storedForm";
+import { bytesOfText, CHUNK, comparePaths, createWriter, graphOf, linkNames, openScan, readScan, resumeFrom, scanOfText, SIGNATURE, textOf, textOfScan, writeScan, type Scan, type StoredFile } from "../src/storedForm";
 import { everyFact, random, seededScan } from "./testScans";
 
 async function bytesOf(scan: Scan): Promise<Uint8Array> {
@@ -155,7 +155,7 @@ describe("the stored form", () => {
     // A string set down twice: the first string again, at the end of the section.
     const first = frames[strings].raw.subarray(0, 1 + frames[strings].raw[0]);
     const twice = frames.map((f, i) => (i === strings ? { ...f, count: f.count + 1, raw: Buffer.concat([f.raw, first]) } : f));
-    expect(await refusal(await framed(twice))).toMatch(/set down twice|not met/u);
+    expect(await refusal(await framed(twice))).toMatch(/is set down twice$/u);
     // A string never named.
     const unnamed = frames.map((f, i) => (i === strings ? { ...f, count: f.count + 1, raw: Buffer.concat([f.raw, Buffer.from([3, 0x7a, 0x7a, 0x7a])]) } : f));
     expect(await refusal(await framed(unnamed))).toMatch(/not met/u);
@@ -163,10 +163,10 @@ describe("the stored form", () => {
     const records = at(3);
     const long = frames.map((f, i) => (i === records ? { ...f, raw: Buffer.concat([Buffer.from([0x80, 0x00]), f.raw.subarray(1)]) } : f));
     expect(await refusal(await framed(long))).toMatch(/longer than it needs/u);
-    // Wires that are not those the links name.
+    // Wires that are not those the links name (syntactically valid wire list: every file claims 0 wires).
     const wires = at(5);
-    const lying = frames.map((f, i) => (i === wires ? { ...f, raw: Buffer.concat([Buffer.from([1, frames[wires].count - 1]), f.raw.subarray(1)]) } : f));
-    expect(await refusal(await framed(lying))).toMatch(/wires|after its last fact|names file/u);
+    const lying = frames.map((f, i) => (i === wires ? { ...f, raw: new Uint8Array(f.count) } : f));
+    expect(await refusal(await framed(lying))).toMatch(/^the wires of .* are not those its links name$/u);
     // A character cut between two strings: `é` is C3 A9, the first string ending in C3 and the next beginning A9.
     // Joined, the two would decode; each alone is not UTF-8. And a byte that is never UTF-8, FF.
     const split = frames.map((f, i) => (i === strings ? { ...f, count: f.count + 2, raw: Buffer.concat([f.raw, Buffer.from([2, 0x61, 0xc3, 1, 0xa9])]) } : f));
@@ -392,5 +392,182 @@ describe("the documentation a file's symbols name", () => {
     const text = textOfScan(scan);
     expect(text).toContain('"documentation":[{"name":"Widget","link":"b.ts.mdmd.md#widget"},');
     expect(scanOfText(text).ok).toBe(true);
+  });
+});
+
+describe("every check proved by its own refusal", () => {
+  const head = everyFact().head;
+  const emptyFile = (codePath: string, more: Partial<StoredFile> = {}): StoredFile => ({
+    codePath,
+    layer: 4,
+    entries: [],
+    authored: "",
+    symbols: [],
+    dependencies: [],
+    ...more
+  });
+  const encodedText = (s: string): Uint8Array => {
+    const b = Buffer.from(s, "utf8");
+    const len: number[] = [];
+    let n = b.length;
+    while (n >= 0x80) {
+      len.push((n & 0x7f) | 0x80);
+      n = Math.floor(n / 128);
+    }
+    len.push(n);
+    return Buffer.concat([Buffer.from(len), b]);
+  };
+  const headRaw = (root = ".mdmd", baseLayer = "layer-4", extension = ".mdmd.md"): Uint8Array =>
+    Buffer.concat([Buffer.from([1]), encodedText(root), encodedText(baseLayer), encodedText(extension), encodedText("t"), Buffer.from([0])]);
+  const oneFileFrames = (strings: string[], record: number[], codePath = "a"): { kind: number; count: number; raw: Uint8Array }[] => [
+    { kind: 1, count: 0, raw: headRaw() },
+    { kind: 2, count: strings.length, raw: Buffer.concat(strings.map(encodedText)) },
+    { kind: 3, count: 1, raw: Uint8Array.from(record) },
+    { kind: 4, count: 1, raw: Buffer.concat([Buffer.from([0]), encodedText(codePath)]) },
+    { kind: 5, count: 1, raw: Uint8Array.from([0]) },
+    { kind: 6, count: 0, raw: new Uint8Array(32) }
+  ];
+
+  it("1. refuses strings numbered out of first-met order (1, 0, 1) where every string is met by the end", async () => {
+    // strings = ["b", "a"]; record names path=1 ("a"), authored=0 ("b"), dep.label=1 ("a").
+    // Without the `id > this.met` check, met would advance 0 -> 1 -> 2 and accept the file out of order.
+    const frames = oneFileFrames(["b", "a"], [1, 4, 0, 0, 0, 0, 1, 1, 0, 0], "a");
+    expect(await refusal(await framed(frames))).toMatch(/^a string numbered 1 where the next new one is 0$/u);
+  });
+
+  it("2. refuses an end frame whose own hash is valid but whose 32 bytes do not name the sections before it", async () => {
+    const valid = framesOf(await bytesOf({ head, files: [emptyFile("a")] }));
+    const parts: Uint8Array[] = [SIGNATURE];
+    for (const [i, f] of valid.entries()) {
+      const raw = f.kind === 6 ? new Uint8Array(32) : f.raw; // all-zero content name, valid own hash
+      const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", raw));
+      const stored = deflateRawSync(raw);
+      const header = Buffer.alloc(13);
+      header[0] = f.kind;
+      header.writeUInt32LE(f.kind === 6 ? valid.length - 1 : f.count, 1);
+      header.writeUInt32LE(raw.length, 5);
+      header.writeUInt32LE(stored.length, 9);
+      parts.push(header, hash, stored);
+      if (i === valid.length - 1) expect(f.kind).toBe(6);
+    }
+    expect(await refusal(Buffer.concat(parts))).toMatch(/^the end does not name the sections before it$/u);
+  });
+
+  it("3. refuses an out-of-range EntryReason byte", async () => {
+    // path=0, layer=4, fileMark=0, entries=1, reason=6 (out of 0..5), entryMark=0, authored=1, symbols=0, deps=0
+    const frames = oneFileFrames(["a", ""], [0, 4, 0, 1, 6, 0, 1, 0, 0]);
+    expect(await refusal(await framed(frames))).toMatch(/^the facts of "a": an entry's reason is not one the layout names$/u);
+  });
+
+  it("4. refuses an out-of-range ReferenceRole byte", async () => {
+    // path=0, layer=4, fileMark=0, entries=0, authored=1, symbols=1: name=2, symMark=0, kind=3, flags=0, refs=1: role=5 (out of 0..4), types=0, sections=0, docs=0, deps=0
+    const frames = oneFileFrames(["a", "", "f", "function"], [0, 4, 0, 0, 1, 1, 2, 0, 3, 0, 1, 5, 0, 0, 0, 0]);
+    expect(await refusal(await framed(frames))).toMatch(/^the facts of "a": a reference's role is not one the layout names$/u);
+  });
+
+  it("5 & 6. refuses the removed target (bit 1) and anchor (bit 2) mark bits on dependencies, types and documentation references", async () => {
+    // Dependency with bit 1 (0b10) or bit 2 (0b100) set without bit 0
+    for (const bit of [0b10, 0b100]) {
+      const depFrames = oneFileFrames(["a", ""], [0, 4, 0, 0, 1, 0, 1, 0, bit, 0]);
+      expect(await refusal(await framed(depFrames)), `dep bit ${bit}`).toMatch(/^the facts of "a": a dependency sets a mark the layout does not define$/u);
+      // Type in Returns reference with bit 1 or bit 2 set
+      const typeFrames = oneFileFrames(["a", "", "f", "fn"], [0, 4, 0, 0, 1, 1, 2, 0, 3, 0, 1, 0, 1, 0, bit, 0, 0, 0]);
+      expect(await refusal(await framed(typeFrames)), `type bit ${bit}`).toMatch(/^the facts of "a": a type sets a mark the layout does not define$/u);
+      // Documentation reference with bit 1 or bit 2 set
+      const docFrames = oneFileFrames(["a", "", "f", "fn"], [0, 4, 0, 0, 1, 1, 2, 0, 3, 0, 0, 0, 1, 0, bit, 0]);
+      expect(await refusal(await framed(docFrames)), `doc bit ${bit}`).toMatch(/^the facts of "a": a documentation reference sets a mark the layout does not define$/u);
+    }
+  });
+
+  it("7. refuses an entry with symbol.link (bit 1) set without symbol (bit 0)", async () => {
+    // path=0, layer=4, fileMark=0, entries=1, reason=4 (tooling), entryMark=0b10, authored=1, symbols=0, deps=0
+    const frames = oneFileFrames(["a", ""], [0, 4, 0, 1, 4, 0b10, 1, 0, 0]);
+    expect(await refusal(await framed(frames))).toMatch(/^the facts of "a": an entry's symbol link without its symbol$/u);
+  });
+
+  it("8. refuses U+0000 in a path in writer, text form and binary reader", async () => {
+    const nulPath = "src/a\u0000b.ts";
+    const written = await writeScan({ head, files: [emptyFile(nulPath)] });
+    expect(written.ok ? "wrote" : written.reason).toMatch(/^a path "src\/a\\u0000b\.ts" is not a relative path$/u);
+    const parsed = scanOfText(textOfScan({ head, files: [emptyFile(nulPath)] }));
+    expect(parsed.ok ? "read" : parsed.reason).toMatch(/a path "src\/a\\u0000b\.ts" is not a relative path/u);
+    const frames = oneFileFrames([nulPath, ""], [0, 4, 0, 0, 1, 0, 0], nulPath);
+    expect(await refusal(await framed(frames))).toMatch(/^a path "src\/a\\u0000b\.ts" is not a relative path$/u);
+  });
+
+  it("9. refuses a 5-byte varint past 2^32 - 1 and a 6-byte varint", async () => {
+    // 0x80 0x80 0x80 0x80 0x10 = 2^32 = 4294967296 > MAX_U32 (shortest 5-byte form)
+    const past32 = oneFileFrames(["a", ""], [0, 0x80, 0x80, 0x80, 0x80, 0x10, 0, 0, 1, 0, 0]);
+    expect(await refusal(await framed(past32))).toMatch(/^the facts of "a": a section of records holds a number past 2\^32 - 1$/u);
+    // 6-byte varint (5 continuation bytes before terminating byte)
+    const sixBytes = oneFileFrames(["a", ""], [0, 0x80, 0x80, 0x80, 0x80, 0x80, 0x01, 0, 0, 1, 0, 0]);
+    expect(await refusal(await framed(sixBytes))).toMatch(/^the facts of "a": a section of records holds a number longer than five bytes$/u);
+  });
+
+  it("10. refuses a binary file whose total raw length passes the whole-file inflation bound", async () => {
+    // 2.4 MiB of a short repeating string: compresses ~700x (under deflate's 1032x limit, well over 64x + 1 MiB).
+    const big = "0123456789abcdef".repeat(150_000);
+    const frames = oneFileFrames(["a", big], [0, 4, 0, 0, 1, 0, 0]);
+    expect(await refusal(await framed(frames))).toMatch(/^the sections declare \d+ bytes in all from a file of \d+, past \d+$/u);
+  });
+
+  it("11. refuses in the writer at finish when the finished file would break the inflation bound", async () => {
+    const written = await writeScan({ head, files: [emptyFile("a", { authored: "a".repeat(2 * 1024 * 1024) })] });
+    expect(written.ok ? "wrote" : written.reason).toMatch(/^these facts inflate to \d+ bytes from \d+, past what a reader accepts$/u);
+  });
+
+  it("12. refuses in textOf when the text export passes the bound, while readScan still accepts the file", async () => {
+    const sym = { name: "", kind: "", flags: [], references: [], sections: [], documentation: [] };
+    const bytes = await bytesOf({ head, files: [emptyFile("a".repeat(1024), { symbols: Array.from({ length: 20_000 }, () => sym) })] });
+    expect((await readScan(bytes)).ok).toBe(true);
+    const text = await textOf(bytes);
+    expect(text.ok ? "text" : text.reason).toMatch(/^the text of this file is longer than \d+ bytes, the most a reader writes for a file of its size; the file itself is valid$/u);
+  });
+
+  it("13. refuses a duplicate string when both copies are met in order", async () => {
+    // strings = ["a", "a"]; path=0 ("a"), authored=1 ("a"): without seen.has(s), both strings would be met and accepted.
+    const frames = oneFileFrames(["a", "a"], [0, 4, 0, 0, 1, 0, 0], "a");
+    expect(await refusal(await framed(frames))).toMatch(/^the string "a" is set down twice$/u);
+  });
+
+  it("14. refuses mismatched wires on a syntactically valid wires section", async () => {
+    const frames = framesOf(await bytesOf({ head, files: [emptyFile("a"), emptyFile("b")] }));
+    // File 0 has no links, yet wires claims file 0 -> file 1 (valid index < 2 and !== 0) and file 1 -> none.
+    const lying = frames.map((f) => (f.kind === 5 ? { ...f, raw: Uint8Array.from([1, 1, 0]) } : f));
+    expect(await refusal(await framed(lying))).toMatch(/^the wires of "a" are not those its links name$/u);
+  });
+
+  it("15. refuses all twelve Unicode bidirectional control characters in paths, links and location fields", async () => {
+    const bidiControls = ["\u061C", "\u200E", "\u200F", "\u202A", "\u202B", "\u202C", "\u202D", "\u202E", "\u2066", "\u2067", "\u2068", "\u2069"];
+    for (const bidi of bidiControls) {
+      const code = `U+${bidi.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")}`;
+      const badPath = `src/${bidi}gnp.exe`;
+      const badLink = `b.ts.mdmd.md#${bidi}widget`;
+      // Paths: writer, text, binary
+      expect((await writeScan({ head, files: [emptyFile(badPath)] })).ok, `path write ${code}`).toBe(false);
+      expect(scanOfText(textOfScan({ head, files: [emptyFile(badPath)] })).ok, `path text ${code}`).toBe(false);
+      expect(await refusal(await framed(oneFileFrames([badPath, ""], [0, 4, 0, 0, 1, 0, 0], badPath))), `path binary ${code}`).toMatch(/is not a relative path/u);
+      // Links: writer, text, binary
+      const withLink = { head, files: [emptyFile("a", { dependencies: [{ label: "b", link: badLink, qualifiers: [] }] })] };
+      expect((await writeScan(withLink)).ok, `link write ${code}`).toBe(false);
+      expect(scanOfText(textOfScan(withLink)).ok, `link text ${code}`).toBe(false);
+      const linkFrames = oneFileFrames(["a", "", "b", badLink], [0, 4, 0, 0, 1, 0, 1, 2, 1, 3, 0]);
+      expect(await refusal(await framed(linkFrames)), `link binary ${code}`).toMatch(/holds a NUL or bidirectional control/u);
+      // Location fields: root, baseLayer, extension (writer + binary)
+      expect((await writeScan({ head: { ...head, location: { root: `r${bidi}`, baseLayer: "l", extension: ".md" } }, files: [] })).ok, `root write ${code}`).toBe(false);
+      expect((await writeScan({ head: { ...head, location: { root: "r", baseLayer: `l${bidi}`, extension: ".md" } }, files: [] })).ok, `baseLayer write ${code}`).toBe(false);
+      expect((await writeScan({ head: { ...head, location: { root: "r", baseLayer: "l", extension: `.md${bidi}` } }, files: [] })).ok, `ext write ${code}`).toBe(false);
+      const badExtFrames = oneFileFrames(["a", ""], [0, 4, 0, 0, 1, 0, 0]).map((f) => (f.kind === 1 ? { ...f, raw: headRaw(".mdmd", "layer-4", `.md${bidi}`) } : f));
+      expect(await refusal(await framed(badExtFrames)), `ext binary ${code}`).toMatch(/extension holds a slash, a backslash, a colon, a NUL or a bidirectional control/u);
+    }
+  });
+
+  it("resolves linkNames cleanly with empty folders, empty extension and empty fragments", () => {
+    expect(linkNames({ root: "", baseLayer: "", extension: ".md" }, "src/a.ts", "b.ts.md#sym")).toEqual({ target: "src/b.ts", anchor: "sym" });
+    expect(linkNames({ root: ".mdmd", baseLayer: "", extension: ".md" }, "src/a.ts", "b.ts.md")).toEqual({ target: "src/b.ts" });
+    expect(linkNames({ root: ".mdmd", baseLayer: "layer-4", extension: "" }, "src/a.ts", "b.ts#sym")).toEqual({ target: "src/b.ts", anchor: "sym" });
+    expect(linkNames({ root: ".mdmd", baseLayer: "layer-4", extension: ".md" }, "src/a.ts", "b.ts.md#")).toEqual({ target: "src/b.ts" });
+    expect(linkNames({ root: ".mdmd", baseLayer: "layer-4", extension: ".md" }, "src/a.ts", "b.ts.md##sym")).toEqual({ target: "src/b.ts" });
+    expect(linkNames({ root: ".mdmd", baseLayer: "layer-4", extension: ".md" }, "src/a.ts", "")).toBeUndefined();
   });
 });

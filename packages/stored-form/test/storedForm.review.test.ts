@@ -1,7 +1,6 @@
-// The stored form's review of 2026-11-22: each case is one finding, built as the file or the text that shows it, and
-// fails today for the reason its name states. A case for a finding against the specification's text, where the module
-// is not at fault, states the rule and is skipped with the reason in its name. The review's record, with the probes
-// that measured each finding at larger sizes, is
+// The stored form's review of 2026-11-22: each case is one finding, built as the file or the text that showed it.
+// Every finding is now resolved and every case holds, including the four specification and security findings un-skipped
+// on 2026-11-25. The review's record, with the probes that measured each finding at larger sizes, is
 // AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Probes/stored-form-review/README.md.
 import { createHash } from "node:crypto";
 import { setFlagsFromString } from "node:v8";
@@ -125,7 +124,7 @@ describe("the review: a reader's cost is bounded by the file it is handed", () =
       // walking the 4,096 letters the paths share.
       const prefix = "p".repeat(4096);
       const paths = Array.from({ length: 200 }, (_, i) => `${prefix}/${String(i).padStart(3, "0")}`);
-      const dependencies = paths.map((target) => ({ label: "x", link: "x", target, qualifiers: [] }));
+      const dependencies = paths.map((_, i) => ({ label: "x", link: `${String(i).padStart(3, "0")}.mdmd.md`, qualifiers: [] }));
       const bytes = await within({ head, files: paths.map((p) => file(p, { dependencies })) });
       const read = await timed(() => readScan(bytes));
       if (!read.value.ok) throw new Error(read.value.reason);
@@ -199,7 +198,7 @@ describe("the review: one set of facts, one text", () => {
 describe("the review: the graph", () => {
   // A path is any string section 2.4 allows; `__proto__` is one. `graphOf` keys its files in a plain object, where
   // setting `__proto__` sets the object's prototype instead of a member.
-  const scan: Scan = { head, files: [file("__proto__", { dependencies: [{ label: "a", link: "a.ts.mdmd.md", target: "a", qualifiers: [] }] }), file("a")] };
+  const scan: Scan = { head, files: [file("__proto__", { dependencies: [{ label: "a", link: "a.mdmd.md", qualifiers: [] }] }), file("a")] };
 
   it("gives the whole graph every file the view gives: a file named __proto__ is in the view and missing from the whole graph", async () => {
     const read = await readScan(await bytesOf(scan));
@@ -230,43 +229,95 @@ describe("the review: what the specification says against what it accepts", () =
     120_000
   );
 
-  it.skip("[text, skipped: the module and the engine make this edge; the mend is section 5's sentence 'The links that make edges, in order: each dependency with a link'] every dependency makes an edge, and one with no link has no link and no `to`", () => {
+  it("every dependency makes an edge, and one with no link has no link and no `to`", () => {
     const graph = graphOf({ head, files: [file("a", { dependencies: [{ label: "node:fs", qualifiers: [] }] })] });
     expect(graph.files.a.edges).toEqual([{ kind: "import", label: "node:fs" }]);
   });
 
-  it.skip("[text, skipped: section 2.4's rule lists only `/`, `\\`, a drive and `file:`, and the module keeps that rule; the mend is the text's, one way or the other] a link may not name an absolute place: `https://`, `javascript:` and `data:` are refused", async () => {
-    for (const link of ["https://example.com/x", "javascript:alert(1)", "data:text/html,x"]) {
-      expect((await writeScan({ head, files: [file("a", { dependencies: [{ label: "x", link, qualifiers: [] }] })] })).ok, link).toBe(false);
+  it("a link may not be empty, hold NUL or bidirectional controls, or name an absolute place or scheme: `https://`, `javascript:`, `data:`, empty and NUL are refused", async () => {
+    for (const link of ["https://example.com/x", "http://example.com/x", "javascript:alert(1)", "data:text/html,x", "file:///etc/passwd", "C:foo", "", "a\u0000b", "b.ts.mdmd.md#\u202Ewidget"]) {
+      expect((await writeScan({ head, files: [file("a", { dependencies: [{ label: "x", link, qualifiers: [] }] })] })).ok, JSON.stringify(link)).toBe(false);
     }
+    // Also refused when crafted directly in binary bytes.
+    const valid = await bytesOf({ head, files: [file("a", { dependencies: [{ label: "x", link: "https-example", qualifiers: [] }] })] });
+    const frames = framesOf(valid);
+    const badStrings = Buffer.from(frames[1].raw);
+    const offset = badStrings.indexOf(Buffer.from("https-example"));
+    badStrings[offset + 5] = 0x3a; // "https:example"
+    const crafted = framed(frames.map((f, i) => (i === 1 ? { ...f, raw: badStrings } : f)));
+    const read = await readScan(crafted);
+    expect(read.ok ? "read" : read.reason).toMatch(/names an absolute place or scheme/u);
   });
 
-  it.skip("[text, skipped: section 9 leaves these to the export, and names only some of them] a location and paths whose documents land on the scanned files or outside the folder are refused: an empty location puts `src/a.ts`'s document on `src/a.ts`; an extension `:x` puts it in an alternate data stream of the source on NTFS; `a\\..\\..\\x` climbs out on Windows", async () => {
+  it("a location and paths whose documents land on the scanned files, name an NTFS stream, hold a backslash or hold bidirectional controls are refused", async () => {
     const plain: ScanHead = { ...head, location: { root: "", baseLayer: "", extension: "" } };
     expect((await writeScan({ head: plain, files: [file("src/a.ts")] })).ok).toBe(false);
     expect((await writeScan({ head: { ...head, location: { root: "", baseLayer: "", extension: ":x" } }, files: [file("src/a.ts")] })).ok).toBe(false);
     expect((await writeScan({ head, files: [file("a\\..\\..\\x")] })).ok).toBe(false);
+    expect((await writeScan({ head, files: [file("src/\u202Egnp.exe")] })).ok).toBe(false);
+    expect((await writeScan({ head: { ...head, location: { root: "a\u202Eb", baseLayer: "", extension: ".md" } }, files: [file("src/a.ts")] })).ok).toBe(false);
+    expect((await writeScan({ head: { ...head, location: { root: ".mdmd", baseLayer: "l\u20664", extension: ".md" } }, files: [file("src/a.ts")] })).ok).toBe(false);
+    expect((await writeScan({ head: { ...head, location: { root: ".mdmd", baseLayer: "layer-4", extension: ".md\u200F" } }, files: [file("src/a.ts")] })).ok).toBe(false);
+    // Also refused when crafted directly in binary bytes.
+    const valid = await bytesOf({ head, files: [file("a/b/c")] });
+    const frames = framesOf(valid);
+    const emptyHead = Buffer.from([1, 0, 0, 0, 1, 0x73, 0]);
+    expect((await readScan(framed(frames.map((f, i) => (i === 0 ? { ...f, raw: emptyHead } : f))))).ok).toBe(false);
+    const adsHead = Buffer.from([1, 0, 0, 2, 0x3a, 0x78, 1, 0x73, 0]);
+    expect((await readScan(framed(frames.map((f, i) => (i === 0 ? { ...f, raw: adsHead } : f))))).ok).toBe(false);
+    const backslashPaths = Buffer.from(frames[3].raw);
+    backslashPaths[backslashPaths.indexOf(0x2f)] = 0x5c; // "a\b/c"
+    const backslashStrings = Buffer.from(frames[1].raw);
+    backslashStrings[backslashStrings.indexOf(0x2f)] = 0x5c;
+    expect((await readScan(framed(frames.map((f, i) => (i === 1 ? { ...f, raw: backslashStrings } : i === 3 ? { ...f, raw: backslashPaths } : f))))).ok).toBe(false);
   });
 
-  it.skip("[remark, skipped: the specification declines this check (sections 4.3 and 12)] what a person reads and what the graph draws agree: a dependency labelled `./b` whose link opens b's document, and a documentation line naming `Widget` on b, here both land on c in the graph", async () => {
+  it("what a person reads and what the graph draws agree: links derive their targets solely by the link rule, and separate stored targets or anchors are refused in binary and text", async () => {
     const b = "src/b.ts";
     const c = "src/c.ts";
-    const hostile: Scan = {
+    // Even if an untyped caller attaches a lying `target: c`, the layout stores only `link` and derives targets from it.
+    const scan: Scan = {
       head,
       files: [
         file("src/a.ts", {
-          dependencies: [{ label: "./b", link: "b.ts.mdmd.md", target: c, qualifiers: [] }],
-          symbols: [{ ...emptySymbol, name: "main", kind: "function", sections: [{ title: "Links", body: ["- [`Widget`](b.ts.mdmd.md#widget)"] }], documentation: [{ name: "Widget", link: "b.ts.mdmd.md#widget", target: c, anchor: "widget" }] }]
+          dependencies: [{ label: "./b", link: "b.ts.mdmd.md", target: c, qualifiers: [] } as unknown as StoredFile["dependencies"][number]],
+          symbols: [
+            {
+              ...emptySymbol,
+              name: "main",
+              kind: "function",
+              sections: [{ title: "Links", body: ["- [`Widget`](b.ts.mdmd.md#widget)"] }],
+              documentation: [{ name: "Widget", link: "b.ts.mdmd.md#widget", target: c, anchor: "widget" } as unknown as StoredSymbol["documentation"][number]]
+            }
+          ]
         }),
         file(b),
         file(c)
       ]
     };
-    const read = await readScan(await bytesOf(hostile));
+    const bytes = await bytesOf(scan);
+    const read = await readScan(bytes);
     if (!read.ok) throw new Error(read.reason);
     const graph = graphOf(read.value);
     expect(graph.files[b].inbound).toEqual(["src/a.ts"]);
     expect(graph.files[b].documentedBy).toEqual(["src/a.ts"]);
+    expect(graph.files[c].inbound).toEqual([]);
+    expect(graph.files[c].documentedBy).toBeUndefined();
+    // Crafting binary bytes that set the removed target (bit 1) or anchor (bit 2) mark bits is refused.
+    const baseFrames = framesOf(await bytesOf({ head, files: [file("a", { dependencies: [{ label: "x", link: "b.mdmd.md", qualifiers: [] }] })] }));
+    const depRecord = Buffer.from(baseFrames[2].raw);
+    // Record layout: path(0), layer(4), fileMark(0), entries(0), authored(1), symbols(0), deps(1), label(2), depMark(1), link(3), qualifiers(0)
+    const depMarkIndex = 8;
+    expect(depRecord[depMarkIndex]).toBe(1);
+    depRecord[depMarkIndex] = 0b11; // link + removed target bit
+    const badBinary = await readScan(framed(baseFrames.map((f, i) => (i === 2 ? { ...f, raw: depRecord } : f))));
+    expect(badBinary.ok ? "read" : badBinary.reason).toMatch(/a dependency sets a mark the layout does not define/u);
+    // Crafting text that supplies a lying `"target"` field is refused.
+    const text = textOfScan(scan);
+    const lyingText = text.replace('"link":"b.ts.mdmd.md","qualifiers":[]', '"link":"b.ts.mdmd.md","target":"src/c.ts","qualifiers":[]');
+    expect(lyingText).not.toBe(text);
+    const badText = scanOfText(lyingText);
+    expect(badText.ok ? "read" : badText.reason).toMatch(/is not written as the text form writes it/u);
   });
 });
 

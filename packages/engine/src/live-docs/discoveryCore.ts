@@ -65,6 +65,8 @@ export interface DiscoverWithHostOptions {
    * told of the files that lie in no repository, where the rule for no git is the rule.
    */
   warn?: (message: string) => void;
+  /** Optional progress callback notified with the cumulative count of listed files as folders are walked. */
+  onListed?: (count: number) => void;
 }
 
 /** Options for discovering target source files and workspace documents (Node defaults `host` when omitted). */
@@ -241,7 +243,8 @@ export async function discoverWorkspaceTargetFilesWithHost(options: DiscoverWith
     host: options.host,
     reads: options.reads,
     leaveOutInput: options.leaveOut,
-    warn: options.warn
+    warn: options.warn,
+    onListed: options.onListed
   });
   if (!options.changedOnly) {
     return { files: kept.map((entry) => entry.absolute), isLeftOut };
@@ -313,8 +316,23 @@ async function walkedAndKept(args: {
   reads: WorkspaceReads | undefined;
   leaveOutInput: LeaveOutInput | undefined;
   warn?: (message: string) => void;
+  onListed?: (count: number) => void;
 }): Promise<{ kept: WalkedFile[]; isLeftOut: (relativePath: string) => boolean }> {
-  const { workspaceRoot, patterns, neverWalkedFolder, considers, neverDocumented, config, host, reads, leaveOutInput, warn } = args;
+  const { workspaceRoot, patterns, neverWalkedFolder, considers, neverDocumented, config, host, reads, leaveOutInput, warn, onListed } = args;
+
+  const hostWithListingProgress = (): FileHost => {
+    if (!onListed) return host;
+    let listed = 0;
+    return {
+      ...host,
+      entries: async (folder) => {
+        const result = await host.entries(folder);
+        listed += result.files.length;
+        onListed(listed);
+        return result;
+      }
+    };
+  };
 
   // Explicit leave-out list path (the owner's one list): bypasses git completely and prunes folders before listing.
   if (leaveOutInput !== undefined) {
@@ -326,7 +344,7 @@ async function walkedAndKept(args: {
       folder !== "" && config.exclude.some((pattern) => [`${folder}/\0`, `${folder}/\0/\0`].every((probe) => matchesPathPattern(probe, pattern, ignoreCase)));
     const found = await walkWorkspace({
       workspaceRoot,
-      host,
+      host: hostWithListingProgress(),
       patterns,
       shouldEnter: (relative) => {
         if (relative === "") return true;
@@ -357,7 +375,7 @@ async function walkedAndKept(args: {
 
   const doWalk = (unread: ReadonlySet<string> | undefined) => walkWorkspace({
     workspaceRoot,
-    host,
+    host: hostWithListingProgress(),
     patterns,
     shouldEnter: (relative) => {
       if (unread?.has(relative)) return false;
@@ -515,6 +533,7 @@ export async function buildWorkspaceIndexes(options: {
   liveDocsRoot: string;
   docExtension: string;
   fileIndex?: WorkspaceFileIndex;
+  onProgress?: (done: number, total: number) => void;
 }): Promise<WorkspaceIndexes> {
   const index: WorkspaceSymbolIndex = new Map();
   const entries: WorkspaceEntryIndex = new Map();
@@ -528,6 +547,12 @@ export async function buildWorkspaceIndexes(options: {
     existing.push(location);
     index.set(name, existing);
   };
+
+  const total = options.targetFiles.length;
+  let done = 0;
+  if (total === 0) {
+    options.onProgress?.(0, 0);
+  }
 
   for (const absolutePath of options.targetFiles) {
     const sourcePath = normalizeWorkspacePath(
@@ -589,6 +614,8 @@ export async function buildWorkspaceIndexes(options: {
       }
     } catch (error) {
       unmapped.set(absolutePath, error);
+      done += 1;
+      options.onProgress?.(done, total);
       continue;
     }
 
@@ -637,6 +664,9 @@ export async function buildWorkspaceIndexes(options: {
       register(entry.name, { liveDocPath, sourcePath, anchor: slug, kind: entry.kind, isReExport: true,
         ...(entry.sourceModulePath ? { reExport: { sourcePath: entry.sourceModulePath, exportedName: entry.name } } : {}) });
     }
+
+    done += 1;
+    options.onProgress?.(done, total);
   }
 
   // A script that creates a `test…` procedure in a schema some script of the workspace makes a tSQLt test class holds

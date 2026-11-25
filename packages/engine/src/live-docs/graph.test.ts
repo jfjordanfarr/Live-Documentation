@@ -86,6 +86,22 @@ describe("deriveLiveDocGraph", () => {
   it("refuses two docs for one code path", () => {
     expect(() => deriveLiveDocGraph([types, { ...types, docPath: "elsewhere.md" }], location)).toThrow("two docs describe src/types.ts");
   });
+
+  it("handles files named __proto__, constructor, toString and hasOwnProperty without colliding with Object.prototype", () => {
+    const names = ["__proto__", "constructor", "hasOwnProperty", "toString"];
+    const docs = names.map((name, i) => {
+      const next = names[(i + 1) % names.length];
+      return doc(name, { dependencies: [{ label: next, link: `./${next}${location.extension}`, qualifiers: [] }] });
+    });
+    const protoGraph = deriveLiveDocGraph(docs, location);
+    expect(Object.getPrototypeOf(protoGraph.files)).toBeNull();
+    expect(Object.keys(protoGraph.files)).toEqual(names);
+    for (const [i, name] of names.entries()) {
+      expect(protoGraph.files[name].outbound, name).toEqual([names[(i + 1) % names.length]]);
+      expect(protoGraph.files[name].inbound, name).toEqual([names[(i + names.length - 1) % names.length]]);
+    }
+    expect((protoGraph.files as Record<string, unknown>).valueOf).toBeUndefined();
+  });
 });
 
 describe("an author's documentation reference in the graph", () => {
@@ -152,6 +168,33 @@ describe("linkTarget", () => {
 
   it("matches the extension without regard to case, as the workspace mount does", () => {
     expect(linkTarget(from, "../Types.ts.MD", location)?.codePath).toBe("src/Types.ts");
+  });
+
+  it("resolves links cleanly when extension is empty or location folders are empty", () => {
+    const noExt = { root: ".live-documentation", baseLayer: "source", extension: "" };
+    const noExtFrom = ".live-documentation/source/src/graph/walk.ts";
+    expect(linkTarget(noExtFrom, "../types.ts#symbol-widget", noExt)).toEqual({
+      docPath: ".live-documentation/source/src/types.ts",
+      codePath: "src/types.ts",
+      anchor: "symbol-widget"
+    });
+    expect(linkTarget(noExtFrom, "#symbol-edge", noExt)).toEqual({
+      docPath: noExtFrom,
+      codePath: "src/graph/walk.ts",
+      anchor: "symbol-edge"
+    });
+    const noFolders = { root: "", baseLayer: "", extension: ".md" };
+    expect(linkTarget("src/graph/walk.ts.md", "../types.ts.md#w", noFolders)).toEqual({
+      docPath: "src/types.ts.md",
+      codePath: "src/types.ts",
+      anchor: "w"
+    });
+    const rootOnly = { root: ".live-documentation", baseLayer: "", extension: ".md" };
+    expect(linkTarget(".live-documentation/src/graph/walk.ts.md", "../types.ts.md", rootOnly)).toEqual({
+      docPath: ".live-documentation/src/types.ts.md",
+      codePath: "src/types.ts",
+      anchor: undefined
+    });
   });
 });
 

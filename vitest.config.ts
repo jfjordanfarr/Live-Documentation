@@ -4,6 +4,7 @@ import { defaultExclude, defineConfig } from "vitest/config";
 const engineSrc = path.resolve(__dirname, "packages/engine/src");
 const explorerSrc = path.resolve(__dirname, "packages/explorer/src");
 const generatorSrc = path.resolve(__dirname, "packages/generator/src");
+const storedFormSrc = path.resolve(__dirname, "packages/stored-form/src/storedForm.ts");
 
 // Suites measured to miss the unchanged five-second deadline under parallel load: numerical oracle comparisons and
 // full-history replay work. They run in `unit-serial`, alone after every other file; all cases remain.
@@ -47,6 +48,10 @@ export default defineConfig({
       {
         find: /^@live-documentation\/generator\/(.+)$/u,
         replacement: `${withTrailingSeparator(generatorSrc)}$1`
+      },
+      {
+        find: /^@live-documentation\/stored-form$/u,
+        replacement: storedFormSrc
       }
     ]
   },

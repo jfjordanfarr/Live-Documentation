@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/stored-form/test/storedForm.test.ts`
-- Generated At: 2026-11-22T07:12:57.290Z
+- Generated At: 2026-11-25T06:09:17.455Z
 
 ## Authored
 ### Purpose
@@ -34,6 +34,7 @@ _No public symbols detected_
 - [`storedForm.comparePaths`](../src/storedForm.ts.mdmd.md#symbol-comparepaths)
 - [`storedForm.createWriter`](../src/storedForm.ts.mdmd.md#symbol-createwriter)
 - [`storedForm.graphOf`](../src/storedForm.ts.mdmd.md#symbol-graphof)
+- [`storedForm.linkNames`](../src/storedForm.ts.mdmd.md#symbol-linknames)
 - [`storedForm.openScan`](../src/storedForm.ts.mdmd.md#symbol-openscan)
 - [`storedForm.readScan`](../src/storedForm.ts.mdmd.md#symbol-readscan)
 - [`storedForm.resumeFrom`](../src/storedForm.ts.mdmd.md#symbol-resumefrom)

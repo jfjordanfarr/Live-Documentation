@@ -152,12 +152,15 @@ describe("refusals the blind readers made", () => {
 describe("the extension", () => {
   const scan = (extension: string): Scan => ({ ...everyFact(), head: { ...everyFact().head, location: { ...everyFact().head.location, extension } } });
 
-  it("holds no slash, backslash or NUL: a writer refuses them, and so does a reader", async () => {
-    for (const extension of ["/x", "\\x", ".md\u0000"]) {
+  it("holds no slash, backslash, colon, NUL or bidirectional control, and a location may not be all empty: writer and reader both refuse them", async () => {
+    for (const extension of ["/x", "\\x", ":x", ".md\u0000", ".md\u202E"]) {
       expect(() => createWriter(scan(extension).head), JSON.stringify(extension)).toThrow(/extension/u);
       const frames = await base();
       expect((await readScan(await framed(change(frames, 1, () => ({ raw: head(".mdmd", "layer-4", extension) }))))).ok, JSON.stringify(extension)).toBe(false);
     }
+    expect(() => createWriter({ ...everyFact().head, location: { root: "", baseLayer: "", extension: "" } })).toThrow(/location is empty/u);
+    const frames = await base();
+    expect((await readScan(await framed(change(frames, 1, () => ({ raw: head("", "", "") }))))).ok).toBe(false);
     expect((await writeScan(scan(""))).ok).toBe(true);
     expect((await writeScan(scan(".mdmd.md"))).ok).toBe(true);
   });

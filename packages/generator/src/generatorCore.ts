@@ -67,6 +67,31 @@ import { normalizeWorkspacePath, toWorkspaceRelativePath } from "@live-documenta
 import { readSourceReading, type SourceTextReading } from "@live-documentation/engine/tooling/sourceText";
 import { type FileHost, type OutputSink, type WorkspaceReads, workspaceReads } from "@live-documentation/engine/tooling/workspaceFiles";
 import { workspaceListing } from "@live-documentation/engine/tooling/workspaceListing";
+import type { LeftOut } from "@live-documentation/stored-form";
+
+import { createStoredFormCollector } from "./storedFormSink";
+
+/** Live progress event emitted during {@link runLiveDocs} across listing, indexing, reading/analyzing, and writing. */
+export type ScanProgressEvent =
+  | { phase: "listing"; listed: number }
+  | { phase: "indexing"; done: number; total: number }
+  | { phase: "reading"; done: number; total: number; currentFile?: string }
+  | { phase: "writing"; done: number; total: number };
+
+/** Options for emitting structured scan facts in the compact binary stored form (`@live-documentation/stored-form`). */
+export interface StoredFormOutputOptions {
+  /** Scanner identity recorded in the stored-form head (for example `"live-documentation 0.0.0"`). */
+  scanner: string;
+  /** Optional summary of files/folders left out by the scan, recorded in the stored-form head. */
+  leftOut?: LeftOut[];
+  /**
+   * When true, skips reading/writing markdown Live Docs, pruning stale markdown docs, and writing `index.json`
+   * through `host.output` (allowing `host.output` to be omitted entirely, as in the browser scanning page).
+   */
+  skipMarkdownOutput?: boolean;
+  /** Optional streaming callback handed each framed chunk of stored-form bytes as the writer emits it. */
+  onBytes?: (bytes: Uint8Array) => void | Promise<void>;
+}
 
 /** Options for the Node-defaulted generator entry point (`generateLiveDocs`). */
 export interface GenerateLiveDocsOptions {
@@ -93,6 +118,15 @@ export interface GenerateLiveDocsOptions {
    * filtering directly on the host listing, bypassing git ignore rules.
    */
   leaveOut?: LeaveOutInput;
+  /** Optional live progress callback across listing, indexing, reading/analyzing, and writing phases. */
+  onProgress?: (event: ScanProgressEvent) => void;
+  /**
+   * Optional structured-fact stored-form output (`@live-documentation/stored-form`). When provided, every mapped
+   * file's structured `LiveDoc` facts are written into the compact binary format returned on `storedFormBytes`.
+   */
+  storedForm?: StoredFormOutputOptions;
+  /** Optional per-document hook called with each mapped file's structured `LiveDoc` and workspace-relative `docPath`. */
+  onDocument?: (doc: LiveDoc, docPath: string) => void | Promise<void>;
 }
 
 /** Options for {@link runLiveDocs}: requires an explicit {@link FileHost} and pulls in no Node defaults. */
@@ -134,6 +168,8 @@ export interface LiveDocGeneratorResult {
   readings: SourceReadings;
   /** What the readers said they left undrawn, a reason at a time in the order first met, each subject as `<source path>: <subject>`. */
   notices: Array<{ reason: string; subjects: string[] }>;
+  /** Compact binary stored-form bytes produced when `options.storedForm` is provided. */
+  storedFormBytes?: Uint8Array;
 }
 
 /** The files the one reading step read as UTF-16 or as Windows-1252, and those it did not read as text, by source path. */
@@ -185,14 +221,26 @@ export async function runLiveDocs(
 
   const includeSet = new Set<string>((options.include ?? []).map((entry) => normalizeWorkspacePath(entry)));
   const host = options.host;
+  const skipMarkdownOutput = options.storedForm?.skipMarkdownOutput === true;
   const output = host.output;
-  if (!output) {
+  if (!skipMarkdownOutput && !output) {
     throw new Error(`Cannot run Live Documentation in ${workspaceRoot}: host.output is required.`);
   }
   if (host.grammars) {
     setGrammarHost(host.grammars);
   }
   const reads = workspaceReads(host, BINARY_SNIFF_BYTES);
+  const collector = options.storedForm
+    ? createStoredFormCollector({
+        location: {
+          root: normalizeStoredFolder(normalizedConfig.root),
+          baseLayer: normalizeStoredFolder(normalizedConfig.baseLayer),
+          extension: normalizedConfig.extension
+        },
+        scanner: options.storedForm.scanner,
+        leftOut: options.storedForm.leftOut ?? []
+      })
+    : undefined;
 
   // A scan never lies inside another scan: say so when this one would, either way round, and write the docs all the
   // same, for the generator warns and the estate reader refuses (the World Map's first ticket, 2026-10-09). A host
@@ -218,7 +266,8 @@ export async function runLiveDocs(
     host,
     reads,
     leaveOut: options.leaveOut,
-    warn: (message) => logger.warn(message)
+    warn: (message) => logger.warn(message),
+    onListed: options.onProgress ? (listed) => options.onProgress?.({ phase: "listing", listed }) : undefined
   });
   const includedFiles = includeSet.size > 0
     ? await discoverTargetFilesWithHost({ workspaceRoot, config: normalizedConfig, include: includeSet, changedOnly: false, host, reads, leaveOut: options.leaveOut, warn: (message) => logger.warn(message) })
@@ -266,7 +315,8 @@ export async function runLiveDocs(
     workspaceRoot,
     liveDocsRoot,
     docExtension: normalizedConfig.extension,
-    fileIndex
+    fileIndex,
+    onProgress: options.onProgress ? (done, total) => options.onProgress?.({ phase: "indexing", done, total }) : undefined
   });
   gathered.tests = tests;
   logger.info(`Built symbol index with ${symbolIndex.size} unique symbol names and an entry index with ${entryIndex.size} declared files`);
@@ -301,6 +351,12 @@ export async function runLiveDocs(
   );
   const docExtension = normalizedConfig.extension;
 
+  const totalTargets = targetFiles.length;
+  let processedTargets = 0;
+  if (totalTargets === 0) {
+    options.onProgress?.({ phase: "reading", done: 0, total: 0 });
+  }
+
   for (const absoluteSourcePath of targetFiles) {
     const relativeSourcePath = toWorkspaceRelativePath(absoluteSourcePath, workspaceRoot);
 
@@ -312,6 +368,8 @@ export async function runLiveDocs(
         change: "skipped"
       });
       skipped += 1;
+      processedTargets += 1;
+      options.onProgress?.({ phase: "reading", done: processedTargets, total: totalTargets, currentFile: absoluteSourcePath });
       continue;
     }
 
@@ -342,8 +400,9 @@ export async function runLiveDocs(
         normalizedSourcePath,
         docExtension
       );
-      const existingContent = await output.readText(docPaths.absolute);
-      const existing = readExisting(existingContent, noReaderHandles(normalizedSourcePath) ? UNREAD_AUTHORED_BLOCK : DEFAULT_AUTHORED_BLOCK);
+      const defaultAuthored = noReaderHandles(normalizedSourcePath) ? UNREAD_AUTHORED_BLOCK : DEFAULT_AUTHORED_BLOCK;
+      const existingContent = !skipMarkdownOutput && output ? await output.readText(docPaths.absolute) : undefined;
+      const existing = readExisting(existingContent, defaultAuthored);
       const timestampNow = now().toISOString();
       const initialGeneratedAt = existing.generatedAt ?? timestampNow;
 
@@ -360,67 +419,84 @@ export async function runLiveDocs(
         config: normalizedConfig
       });
 
-      const renderDocument = (generatedAt: string): string =>
-        renderLiveDoc({
-          codePath: normalizedSourcePath,
-          layer: 4,
-          archetype,
-          generatedAt,
-          authored: existing.authored,
-          ...generated
-        });
-
-      let rendered = renderDocument(initialGeneratedAt);
-      let change = classifyChange(existingContent, rendered);
-
-      if (change !== "unchanged" && existing.generatedAt) {
-        if (timestampNow !== initialGeneratedAt) {
-          rendered = renderDocument(timestampNow);
-          change = classifyChange(existingContent, rendered);
-        }
-      }
-
-      // Read back by the grammar's own reader before it is written: a doc the reader refuses would stop every later read.
-      try {
-        parseLiveDoc(rendered);
-      } catch (error) {
-        throw error instanceof LiveDocSyntaxError ? new Error(`Live Documentation wrote a doc for it that its own reader refuses: ${error.message}`, { cause: error }) : error;
-      }
-
-      results.push({
-        sourcePath: normalizedSourcePath,
-        docPath: docPaths.relative,
-        change
+      const buildDoc = (generatedAt: string): LiveDoc => ({
+        codePath: normalizedSourcePath,
+        layer: 4,
+        archetype,
+        generatedAt,
+        authored: existing.authored,
+        ...generated
       });
 
-      if (change === "unchanged") {
-        skipped += 1;
-        continue;
-      }
-
-      if (options.dryRun) {
+      if (skipMarkdownOutput) {
+        const doc = buildDoc(initialGeneratedAt);
+        await options.onDocument?.(doc, docPaths.relative);
+        collector?.add(doc, docPaths.relative);
+        results.push({
+          sourcePath: normalizedSourcePath,
+          docPath: docPaths.relative,
+          change: "created"
+        });
         written += 1;
-        continue;
-      }
+      } else {
+        let doc = buildDoc(initialGeneratedAt);
+        let rendered = renderLiveDoc(doc);
+        let change = classifyChange(existingContent, rendered);
 
-      await output.writeText(docPaths.absolute, rendered);
-      written += 1;
+        if (change !== "unchanged" && existing.generatedAt) {
+          if (timestampNow !== initialGeneratedAt) {
+            doc = buildDoc(timestampNow);
+            rendered = renderLiveDoc(doc);
+            change = classifyChange(existingContent, rendered);
+          }
+        }
+
+        // Read back by the grammar's own reader before it is written: a doc the reader refuses would stop every later read.
+        try {
+          parseLiveDoc(rendered);
+        } catch (error) {
+          throw error instanceof LiveDocSyntaxError ? new Error(`Live Documentation wrote a doc for it that its own reader refuses: ${error.message}`, { cause: error }) : error;
+        }
+
+        await options.onDocument?.(doc, docPaths.relative);
+        collector?.add(doc, docPaths.relative);
+
+        results.push({
+          sourcePath: normalizedSourcePath,
+          docPath: docPaths.relative,
+          change
+        });
+
+        if (change === "unchanged") {
+          skipped += 1;
+        } else if (options.dryRun) {
+          written += 1;
+        } else {
+          await output!.writeText(docPaths.absolute, rendered);
+          written += 1;
+        }
+      }
     } catch (error) {
       // Whatever was thrown, a stack run short among it, a process that lives across generations may have read the file
       // where a fresh one would not, or the other way round (`processMark.ts`).
       markProcess("unmapped");
       failed.push({ sourcePath: normalizedSourcePath, reason: error instanceof Error ? error.message : String(error), error });
-      const docAbsolutePath = resolveLiveDocPaths(workspaceRoot, normalizedConfig, normalizedSourcePath, docExtension).absolute;
-      // Where no stale doc is kept for its words (the history's scratch tree), no doc written on another day stands in
-      // for a file this run could not map; a person's workspace keeps it, for its words, and the command says so.
-      if (options.keepAuthoredStaleDocs === false && !options.dryRun) await removeDocOfUnmapped(docAbsolutePath, output);
-      else await removeRefusedDoc(docAbsolutePath, options.dryRun ?? false, output);
+      if (!skipMarkdownOutput && output) {
+        const docAbsolutePath = resolveLiveDocPaths(workspaceRoot, normalizedConfig, normalizedSourcePath, docExtension).absolute;
+        // Where no stale doc is kept for its words (the history's scratch tree), no doc written on another day stands in
+        // for a file this run could not map; a person's workspace keeps it, for its words, and the command says so.
+        if (options.keepAuthoredStaleDocs === false && !options.dryRun) await removeDocOfUnmapped(docAbsolutePath, output);
+        else await removeRefusedDoc(docAbsolutePath, options.dryRun ?? false, output);
+      }
+    } finally {
+      processedTargets += 1;
+      options.onProgress?.({ phase: "reading", done: processedTargets, total: totalTargets, currentFile: normalizedSourcePath });
     }
   }
 
   let deletedFiles: string[] = [];
   const shouldPrune = includeSet.size === 0;
-  if (shouldPrune) {
+  if (!skipMarkdownOutput && output && shouldPrune) {
     deletedFiles = await pruneStaleLiveDocs({
       workspaceRoot,
       config: normalizedConfig,
@@ -434,9 +510,20 @@ export async function runLiveDocs(
   }
 
   let index: string | undefined;
-  if (!options.dryRun) {
+  if (!skipMarkdownOutput && output && !options.dryRun) {
     index = await writeLiveDocGraphWithHost(await readLiveDocGraphWithHost({ workspaceRoot, config: normalizedConfig, output }), workspaceRoot, output);
     logger.info(`Wrote the graph index to ${index}`);
+  }
+
+  let storedFormBytes: Uint8Array | undefined;
+  if (collector) {
+    const finished = await collector.finish({
+      onProgress: options.onProgress ? (done, total) => options.onProgress?.({ phase: "writing", done, total }) : undefined,
+      onBytes: options.storedForm?.onBytes
+    });
+    storedFormBytes = finished.bytes;
+  } else if (!skipMarkdownOutput && !options.dryRun) {
+    options.onProgress?.({ phase: "writing", done: 1, total: 1 });
   }
 
   return {
@@ -449,8 +536,18 @@ export async function runLiveDocs(
     index,
     failed,
     readings,
-    notices: [...notices].map(([reason, subjects]) => ({ reason, subjects }))
+    notices: [...notices].map(([reason, subjects]) => ({ reason, subjects })),
+    ...(storedFormBytes !== undefined ? { storedFormBytes } : {})
   };
+}
+
+/** Normalizes a config folder path (`root` or `baseLayer`) to the plain relative folder shape required by `stored-form`. */
+function normalizeStoredFolder(folder: string): string {
+  return folder
+    .replace(/\\/gu, "/")
+    .split("/")
+    .filter((segment) => segment !== "" && segment !== ".")
+    .join("/");
 }
 
 /** Counts which rule read a file's text: the files read as UTF-16 or as Windows-1252, and those not read as text at all. */

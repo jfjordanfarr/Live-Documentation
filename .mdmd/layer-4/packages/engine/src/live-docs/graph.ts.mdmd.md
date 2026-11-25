@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/graph.ts`
-- Generated At: 2026-11-22T07:12:52.934Z
+- Generated At: 2026-11-25T06:09:15.241Z
 
 ## Authored
 ### Purpose
@@ -145,7 +145,7 @@ The target, or undefined when the link leaves the docs or does not name a Live D
 
 #### `resolveDocLink` {#symbol-resolvedoclink}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L323)
+- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L328)
 
 ##### `resolveDocLink` — Summary
 Resolves a doc-relative link to the workspace-relative path it names, without its fragment: undefined for an

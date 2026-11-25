@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/generator/src/generatorCore.ts`
-- Generated At: 2026-11-24T10:31:40.732Z
+- Generated At: 2026-11-25T06:09:17.258Z
 
 ## Authored
 ### Purpose
@@ -17,30 +17,44 @@ Runs the complete Live Documentation generation pipeline (`runLiveDocs`) over an
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
+#### `ScanProgressEvent` {#symbol-scanprogressevent}
+- Type: type
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L75)
+
+##### `ScanProgressEvent` — Summary
+Live progress event emitted during {@link runLiveDocs} across listing, indexing, reading/analyzing, and writing.
+
+#### `StoredFormOutputOptions` {#symbol-storedformoutputoptions}
+- Type: interface
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L82)
+
+##### `StoredFormOutputOptions` — Summary
+Options for emitting structured scan facts in the compact binary stored form (`@live-documentation/stored-form`).
+
 #### `GenerateLiveDocsOptions` {#symbol-generatelivedocsoptions}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L72)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L97)
 
 ##### `GenerateLiveDocsOptions` — Summary
 Options for the Node-defaulted generator entry point (`generateLiveDocs`).
 
 #### `RunLiveDocsOptions` {#symbol-runlivedocsoptions}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L99)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L133)
 
 ##### `RunLiveDocsOptions` — Summary
 Options for {@link runLiveDocs}: requires an explicit {@link FileHost} and pulls in no Node defaults.
 
 #### `LiveDocGeneratorLogger` {#symbol-livedocgeneratorlogger}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L107)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L141)
 
 ##### `LiveDocGeneratorLogger` — Summary
 Logger interface accepted by the Live Documentation generator.
 
 #### `LiveDocGeneratorResult` {#symbol-livedocgeneratorresult}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L119)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L153)
 
 ##### `LiveDocGeneratorResult` — Summary
 Summary returned by {@link runLiveDocs} and `generateLiveDocs` after processing all target files.
@@ -50,28 +64,28 @@ the `files` array gives per-file detail for dry-run previews and CI checks.
 
 #### `SourceReadings` {#symbol-sourcereadings}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L140)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L176)
 
 ##### `SourceReadings` — Summary
 The files the one reading step read as UTF-16 or as Windows-1252, and those it did not read as text, by source path.
 
 #### `LiveDocWriteKind` {#symbol-livedocwritekind}
 - Type: type
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L147)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L183)
 
 ##### `LiveDocWriteKind` — Summary
 How a target file's Live Doc changed during a run.
 
 #### `LiveDocWriteRecord` {#symbol-livedocwriterecord}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L150)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L186)
 
 ##### `LiveDocWriteRecord` — Summary
 Per-file outcome record emitted by the generator.
 
 #### `scanMarkers` {#symbol-scanmarkers}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L163)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L199)
 
 ##### `scanMarkers` — Summary
 What makes a folder a scan of its own, by names alone: a docs root (`<root>/<baseLayer>`) or a configuration file of
@@ -79,7 +93,7 @@ this tool in it, named once for the search above the workspace and the search be
 
 #### `runLiveDocs` {#symbol-runlivedocs}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L177)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L213)
 - Parameters: `options`: [`RunLiveDocsOptions`](#symbol-runlivedocsoptions)
 
 ##### `runLiveDocs` — Summary
@@ -89,6 +103,7 @@ public symbols and dependencies, renders deterministic markdown docs, prunes sta
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- `@live-documentation/stored-form` - `LeftOut` (type-only)
 - [`LiveDocumentationConfig`](../../engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationconfig) (type-only)
 - [`liveDocumentationConfig.hasReader`](../../engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-hasreader)
 - [`liveDocumentationConfig.noReaderHandles`](../../engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-noreaderhandles)
@@ -140,6 +155,7 @@ public symbols and dependencies, renders deterministic markdown docs, prunes sta
 - [`workspaceFiles.WorkspaceReads`](../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-workspacereads-interface) (type-only)
 - [`workspaceFiles.workspaceReads`](../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-workspacereads-function)
 - [`workspaceListing`](../../engine/src/tooling/workspaceListing.ts.mdmd.md#symbol-workspacelisting-function)
+- [`storedFormSink.createStoredFormCollector`](./storedFormSink.ts.mdmd.md#symbol-createstoredformcollector)
 <!-- LIVE-DOC:END Dependencies -->
 
 <!-- LIVE-DOC:BEGIN Cited By -->

@@ -436,11 +436,32 @@ function checkText(s: unknown, what: string): string {
   return s;
 }
 
+function isAsciiLetter(c: number): boolean {
+  return (c >= 0x41 && c <= 0x5a) || (c >= 0x61 && c <= 0x7a);
+}
+
+/** True when a code unit is a Unicode bidirectional control (U+061C, U+200E, U+200F, U+202A..U+202E, U+2066..U+2069). */
+function isBidiControl(c: number): boolean {
+  return c === 0x061c || c === 0x200e || c === 0x200f || (c >= 0x202a && c <= 0x202e) || (c >= 0x2066 && c <= 0x2069);
+}
+
+/** True when a string begins with a URI scheme or Windows drive: an ASCII letter, then ASCII letters, digits, `+`, `-`, `.`, then `:`. */
+function hasScheme(s: string): boolean {
+  if (s.length < 2 || !isAsciiLetter(s.charCodeAt(0))) return false;
+  for (let i = 1; i < s.length; i += 1) {
+    const c = s.charCodeAt(i);
+    if (c === 0x3a) return true;
+    if (isAsciiLetter(c) || (c >= 0x30 && c <= 0x39) || c === 0x2b || c === 0x2d || c === 0x2e) continue;
+    return false;
+  }
+  return false;
+}
+
 /** True when a string names a place outside the scanned folder: an absolute path, a drive, a share or a file URL. */
 function isAbsolute(s: string): boolean {
   const c0 = s.charCodeAt(0);
   if (c0 === 0x2f || c0 === 0x5c) return true;
-  if (s.charCodeAt(1) === 0x3a && ((c0 >= 0x41 && c0 <= 0x5a) || (c0 >= 0x61 && c0 <= 0x7a))) return true;
+  if (s.charCodeAt(1) === 0x3a && isAsciiLetter(c0)) return true;
   // `x | 0x20` folds only the ASCII capital to its small letter for these letters, and leaves `:` as it is.
   return s.length >= 5 && (c0 | 0x20) === 0x66 && (s.charCodeAt(1) | 0x20) === 0x69 && (s.charCodeAt(2) | 0x20) === 0x6c && (s.charCodeAt(3) | 0x20) === 0x65 && s.charCodeAt(4) === 0x3a;
 }
@@ -448,11 +469,11 @@ function isAbsolute(s: string): boolean {
 function checkPath(s: unknown, what: string): string {
   const path = checkText(s, what);
   if (path === "" || isAbsolute(path)) refuse(`${what} ${JSON.stringify(path)} is not a relative path`);
-  // One pass: each segment, from just after a slash to the next, must be neither empty, `.` nor `..`.
+  // One pass: no NUL, backslash or bidirectional control, and each segment must be neither empty, `.` nor `..`.
   let start = 0;
   for (let i = 0; i <= path.length; i += 1) {
     const c = i < path.length ? path.charCodeAt(i) : 0x2f;
-    if (c === 0) refuse(`${what} ${JSON.stringify(path)} is not a relative path`);
+    if (c === 0 || c === 0x5c || isBidiControl(c)) refuse(`${what} ${JSON.stringify(path)} is not a relative path`);
     if (c !== 0x2f) continue;
     const n = i - start;
     if (n === 0 || (n === 1 && path.charCodeAt(start) === 0x2e) || (n === 2 && path.charCodeAt(start) === 0x2e && path.charCodeAt(start + 1) === 0x2e)) {
@@ -465,7 +486,13 @@ function checkPath(s: unknown, what: string): string {
 
 function checkLink(s: unknown, what: string): string {
   const link = checkText(s, what);
-  if (isAbsolute(link)) refuse(`${what} ${JSON.stringify(link)} names an absolute place`);
+  if (link === "") refuse(`${what} is empty`);
+  const c0 = link.charCodeAt(0);
+  if (c0 === 0x2f || c0 === 0x5c || hasScheme(link)) refuse(`${what} ${JSON.stringify(link)} names an absolute place or scheme`);
+  for (let i = 0; i < link.length; i += 1) {
+    const c = link.charCodeAt(i);
+    if (c === 0 || isBidiControl(c)) refuse(`${what} ${JSON.stringify(link)} holds a NUL or bidirectional control`);
+  }
   return link;
 }
 
@@ -834,6 +861,7 @@ class Decoding implements Codec {
  * (`linkTarget`), written again here so that the stored form holds a link and never a second copy of what it names.
  */
 export function linkNames(location: Location, codePath: string, link: string): { target: string; anchor?: string } | undefined {
+  if (link === "") return undefined;
   const docPath = docPathOf(location, codePath);
   // The fragment is the link's text after its first `#`, up to a second `#` or the end, as written.
   const fragment = link.split("#", 2)[1];
@@ -845,11 +873,13 @@ export function linkNames(location: Location, codePath: string, link: string): {
   const slash = docPath.lastIndexOf("/");
   const resolved = path ? normalizedPath(`${slash === -1 ? "." : docPath.slice(0, slash)}/${path}`) : docPath;
   if (resolved.startsWith("../") || resolved.startsWith("/")) return undefined;
-  const prefix = `${normalizedPath(location.root)}/${normalizedPath(location.baseLayer)}/`;
+  const folders = [normalizedPath(location.root), normalizedPath(location.baseLayer)].filter((segment) => segment !== "");
+  const prefix = folders.length > 0 ? `${folders.join("/")}/` : "";
   if (!resolved.startsWith(prefix)) return undefined;
   const rest = resolved.slice(prefix.length);
   if (!rest.toLowerCase().endsWith(location.extension.toLowerCase())) return undefined;
   const target = rest.slice(0, rest.length - location.extension.length);
+  if (target === "") return undefined;
   return fragment ? { target, anchor: fragment } : { target };
 }
 
@@ -927,24 +957,36 @@ function outboundOf(file: StoredFile, index: Map<string, number>, names: Names):
 // ============================================================================
 
 /**
- * The extension ends every document path, so it holds nothing a path could not: no `/` or `\`, which would put the
- * document in another folder on one system or another, and no NUL, which no file system's names hold.
+ * The extension ends every document path, so it holds nothing that could put the document in another folder,
+ * name an NTFS alternate data stream, carry a NUL, or spoof display order with bidirectional controls.
  */
 function checkExtension(extension: string): void {
   for (let i = 0; i < extension.length; i += 1) {
     const c = extension.charCodeAt(i);
-    if (c === 0x2f || c === 0x5c || c === 0) refuse("the location's extension holds a slash, a backslash or a NUL");
+    if (c === 0x2f || c === 0x5c || c === 0x3a || c === 0 || isBidiControl(c)) {
+      refuse("the location's extension holds a slash, a backslash, a colon, a NUL or a bidirectional control");
+    }
   }
+}
+
+function checkLocation(location: Location | undefined): Location {
+  const root = checkFolder(location?.root, "the location's root");
+  const baseLayer = checkFolder(location?.baseLayer, "the location's base layer");
+  const extension = checkText(location?.extension, "the location's extension");
+  checkExtension(extension);
+  if (root === "" && baseLayer === "" && extension === "") {
+    refuse("the location is empty: its documents would land on the scanned files");
+  }
+  return { root, baseLayer, extension };
 }
 
 function headBytes(head: ScanHead): Uint8Array {
   const out = new Out();
   out.byte(LAYOUT_VERSION);
-  out.text(checkFolder(head.location?.root, "the location's root"));
-  out.text(checkFolder(head.location?.baseLayer, "the location's base layer"));
-  const extension = checkText(head.location?.extension, "the location's extension");
-  checkExtension(extension);
-  out.text(extension);
+  const location = checkLocation(head.location);
+  out.text(location.root);
+  out.text(location.baseLayer);
+  out.text(location.extension);
   out.text(checkText(head.scanner, "the scanner"));
   if (!Array.isArray(head.leftOut)) refuse("what was left out is not a list");
   out.varint(head.leftOut.length);
@@ -960,10 +1002,10 @@ function readHead(raw: Uint8Array): ScanHead {
   const input = new In(raw, "the head");
   const version = input.byte();
   if (version !== LAYOUT_VERSION) refuse(`the layout's version is ${version}; this reader reads ${LAYOUT_VERSION}`);
-  const root = checkFolder(input.text(), "the location's root");
-  const baseLayer = checkFolder(input.text(), "the location's base layer");
-  const extension = checkText(input.text(), "the location's extension");
-  checkExtension(extension);
+  const root = input.text();
+  const baseLayer = input.text();
+  const extension = input.text();
+  const location = checkLocation({ root, baseLayer, extension });
   const scanner = checkText(input.text(), "the scanner");
   const leftOut: LeftOut[] = [];
   const n = input.count(3);
@@ -971,7 +1013,7 @@ function readHead(raw: Uint8Array): ScanHead {
     leftOut.push({ reason: checkText(input.text(), "a reason"), count: input.varint(), detail: checkText(input.text(), "a detail") });
   }
   input.end();
-  return { location: { root, baseLayer, extension }, scanner, leftOut };
+  return { location, scanner, leftOut };
 }
 
 function stringsBytes(strings: string[]): Uint8Array {
@@ -1280,7 +1322,7 @@ export function createWriter(head: ScanHead, options: { onBytes?: (bytes: Uint8A
         finished = true;
       });
       const bytes = concat([SIGNATURE, ...frames]);
-      const raw = hop(bytes).frames.reduce((n, f) => n + f.rawLength, 0);
+      const raw = frames.reduce((n, f) => n + u32At(f, 5), 0);
       if (raw > inflationBound(bytes.length)) refuse(`these facts inflate to ${raw} bytes from ${bytes.length}, past what a reader accepts`);
       return bytes;
     }

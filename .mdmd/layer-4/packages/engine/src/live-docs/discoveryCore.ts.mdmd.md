@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/discoveryCore.ts`
-- Generated At: 2026-11-24T10:31:38.527Z
+- Generated At: 2026-11-25T06:09:15.182Z
 
 ## Authored
 ### Purpose
@@ -26,21 +26,21 @@ Options for discovering target source files and workspace documents through an e
 
 #### `DiscoverOptions` {#symbol-discoveroptions}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L71)
+- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L73)
 
 ##### `DiscoverOptions` — Summary
 Options for discovering target source files and workspace documents (Node defaults `host` when omitted).
 
 #### `DiscoveredTargets` {#symbol-discoveredtargets}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L77)
+- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L79)
 
 ##### `DiscoveredTargets` — Summary
 Result of {@link discoverWorkspaceTargetFilesWithHost}: the kept files and a predicate answering whether a path was left out.
 
 #### `docsRootWithin` {#symbol-docsrootwithin}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L218)
+- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L220)
 - Parameters: `config`: [`LiveDocumentationConfig`](../config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationconfig)
 
 ##### `docsRootWithin` — Summary
@@ -51,7 +51,7 @@ itself, or somewhere outside it.
 
 #### `discoverWorkspaceTargetFilesWithHost` {#symbol-discoverworkspacetargetfileswithhost}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L231)
+- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L233)
 - Parameters: `options`: [`DiscoverWithHostOptions`](#symbol-discoverwithhostoptions)
 
 ##### `discoverWorkspaceTargetFilesWithHost` — Summary
@@ -61,7 +61,7 @@ explicit `options.leaveOut` list.
 
 #### `discoverTargetFilesWithHost` {#symbol-discovertargetfileswithhost}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L263)
+- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L266)
 - Parameters: `options`: [`DiscoverWithHostOptions`](#symbol-discoverwithhostoptions)
 
 ##### `discoverTargetFilesWithHost` — Summary
@@ -70,7 +70,7 @@ returning only the sorted absolute paths.
 
 #### `discoverDocumentsWithHost` {#symbol-discoverdocumentswithhost}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L273)
+- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L276)
 
 ##### `discoverDocumentsWithHost` — Summary
 Discovers the workspace's prose documents ({@link isDocument}) using an explicit {@link FileHost},
@@ -81,7 +81,7 @@ Workspace-relative paths with forward slashes, sorted.
 
 #### `inWorkspaceOrder` {#symbol-inworkspaceorder}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L412)
+- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L430)
 - Returns: `T`[]
 - Parameters: `files`: `T`[]
 
@@ -93,14 +93,14 @@ the one in which files register their symbols, so it must not depend on the plat
 
 #### `WorkspaceIndexes` {#symbol-workspaceindexes}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L466)
+- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L484)
 
 ##### `WorkspaceIndexes` — Summary
 The indexes the first pass builds: the symbols every file publishes, the files manifests declare as entries, and what readers say exists for the tests.
 
 #### `buildWorkspaceIndexes` {#symbol-buildworkspaceindexes}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L512)
+- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L530)
 
 ##### `buildWorkspaceIndexes` — Summary
 Builds the workspace-wide indexes for cross-Live-Doc resolution in one pass

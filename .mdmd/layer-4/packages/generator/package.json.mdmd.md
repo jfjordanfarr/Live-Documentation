@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/generator/package.json`
 - Entry: tooling
-- Generated At: 2026-11-21T03:17:02.285Z
+- Generated At: 2026-11-25T06:09:17.212Z
 
 ## Authored
 ### Purpose
@@ -26,4 +26,5 @@ The manifest of the generator package: one entry, `generator.ts`, that analyses 
 ### Dependencies
 - `glob@^14.0.6`
 - [`package.@live-documentation/engine`](../engine/package.json.mdmd.md#symbol-live-documentationengine)
+- [`package.@live-documentation/stored-form`](../stored-form/package.json.mdmd.md#symbol-live-documentationstored-form)
 <!-- LIVE-DOC:END Dependencies -->

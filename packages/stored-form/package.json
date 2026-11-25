@@ -16,12 +16,18 @@
   ],
   "exports": {
     ".": {
-      "types": "./dist/storedForm.d.ts",
-      "default": "./dist/storedForm.js"
+      "import": {
+        "types": "./dist/storedForm.d.ts",
+        "default": "./dist/storedForm.js"
+      },
+      "require": {
+        "types": "./dist/cjs/storedForm.d.ts",
+        "default": "./dist/cjs/storedForm.js"
+      }
     },
     "./package.json": "./package.json"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json"
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.cjs.json && node -e \"require('node:fs').writeFileSync('dist/cjs/package.json', '{\\\"type\\\":\\\"commonjs\\\"}\\n')\""
   }
 }

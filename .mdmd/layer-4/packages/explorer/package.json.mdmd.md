@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/package.json`
 - Entry: tooling
-- Generated At: 2026-11-19T21:10:12.787Z
+- Generated At: 2026-11-25T06:09:15.642Z
 
 ## Authored
 ### Purpose
@@ -30,5 +30,6 @@ Three.js is a direct runtime dependency for camera projection; its matching type
 - `jszip@^3.10.1`
 - `lz-string@^1.5.0`
 - [`package.@live-documentation/engine`](../engine/package.json.mdmd.md#symbol-live-documentationengine)
+- [`package.@live-documentation/stored-form`](../stored-form/package.json.mdmd.md#symbol-live-documentationstored-form)
 - `three@^0.186.1`
 <!-- LIVE-DOC:END Dependencies -->
