@@ -128,6 +128,32 @@
 .force-graph-label[data-lit="true"] { opacity: 1; color: var(--scene-label-text); border-color: var(--scene-chip-line); }
 .force-graph-label[data-kind="directory"][data-lit="true"] { color: var(--scene-directory-label); border-color: var(--scene-directory-label); }
 .force-graph-label[data-hovered="true"] { opacity: 1; color: var(--scene-chip-text); background: var(--ground-surface); border-color: var(--state-selected); }
+.force-graph-focus[data-hover-role]:not([hidden]),
+.force-graph-label[data-hover-role]:not([hidden]) {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+.force-graph-focus[data-hover-role]::before,
+.force-graph-label[data-hover-role]::before {
+    content: "";
+    flex: 0 0 auto;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+}
+.force-graph-focus[data-hover-role="offers"]::before,
+.force-graph-label[data-hover-role="offers"]::before {
+    background: var(--role-offers);
+}
+.force-graph-focus[data-hover-role="uses"]::before,
+.force-graph-label[data-hover-role="uses"]::before {
+    background: var(--role-uses);
+}
+.force-graph-focus[data-hover-role="both"]::before,
+.force-graph-label[data-hover-role="both"]::before {
+    background: linear-gradient(90deg, var(--role-offers) 50%, var(--role-uses) 50%);
+}
 .force-graph-focus[aria-pressed="true"], .force-graph-label[aria-pressed="true"] { border-color: var(--state-selected); }
 .force-graph-focus[hidden], .force-graph-label[hidden] { display: none; }
 

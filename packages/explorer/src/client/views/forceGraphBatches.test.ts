@@ -538,3 +538,112 @@ describe("screen-space wire culling", () => {
     expect(screenWireIntersectsFrustum(diagonal, 100, viewport)).toBe(true);
   });
 });
+
+describe("Track 2 3D clarity: hierarchical bundling, directional taper, shell dissolution and aerial fog (2026-11-25)", () => {
+  interface RichNode extends Node { directory: string; exempt?: boolean }
+  interface RichLink { source: RichNode; target: RichNode; width: number; color: string; visible: boolean; arrow: number; taper?: number; bundle?: number }
+  const rnode = (id: string, directory: string, x: number, y: number, z: number, radius = 4, exempt = false): RichNode => ({
+    id, directory, x, y, z, radius, color: "#0091ff", publicSymbols: [], exempt
+  });
+  const rlink = (source: RichNode, target: RichNode, extra: Partial<RichLink> = {}): RichLink => ({
+    source, target, width: 4, color: "rgba(255, 255, 255, 0.4)", visible: true, arrow: 0, ...extra
+  });
+  const setupRich = () => {
+    const scene = new Scene(), camera = new PerspectiveCamera(60, 1, .1, 20000);
+    camera.position.z = 1000; camera.updateMatrixWorld();
+    const buffers = createSpatialBuffers<RichNode, RichLink>(scene, {
+      radius: n => n.radius, nodeColor: n => n.color, linkColor: l => l.color,
+      linkWidth: l => l.width, linkVisible: l => l.visible, arrowLength: l => l.arrow,
+      ring: n => n.ring ?? null, nodeDirectory: n => n.directory, fogExempt: n => Boolean(n.exempt),
+      linkTaper: l => l.taper ?? 0, linkBundleStrength: l => l.bundle ?? 0
+    });
+    return { scene, camera, buffers, draw: (nodes = 0, wires = 1) => buffers.update(camera, 1000, 1000, nodes, wires, new Vector3()) };
+  };
+
+  it("uploads curve attributes for cross-directory wires, leaves same-directory wires straight, culls by curve arc and picks along the curve", () => {
+    const { buffers, camera, draw } = setupRich();
+    // Two sibling folders at y = -100, plus a sibling anchor pulling their LCA centroid up toward y = +200.
+    const a1 = rnode("a/1", "p/a", -150, -100, 0);
+    const a2 = rnode("a/2", "p/a", -150, -50, 0);
+    const b1 = rnode("b/1", "p/b", 150, -100, 0);
+    const pull1 = rnode("c/1", "p/c", 0, 500, 0);
+    const pull2 = rnode("c/2", "p/c", 0, 500, 0);
+    const sameDir = rlink(a1, a2, { bundle: 0.6 });
+    const crossDir = rlink(a1, b1, { bundle: 0.6 });
+    buffers.setData({ nodes: [a1, a2, b1, pull1, pull2], links: [sameDir, crossDir] });
+    draw();
+
+    const sameEntry = buffers.lines.entries[0], crossEntry = buffers.lines.entries[1];
+    const strengths = buffers.lines.mesh.geometry.getAttribute("spatialCurveStrength");
+    const mids = buffers.lines.mesh.geometry.getAttribute("spatialCurveMid");
+    expect(strengths.getX(sameEntry.slot)).toBe(0);
+    expect(strengths.getX(crossEntry.slot)).toBeCloseTo(0.6, 5);
+    // LCA `p` centroid is y = (-100 - 50 - 100 + 500 + 500) / 5 = 150 -> offset from chordMid (-100) is 250 > 0.65 * 292 = 189.8 (clamped).
+    expect(mids.getY(crossEntry.slot)).toBeGreaterThan(50);
+
+    // Evaluate the exact t = 0.5 point on the bowed curve (midX is pulled toward LCA x = -30, midY toward y > 50).
+    const midX = 0 + 0.6 * (mids.getX(crossEntry.slot) - 0);
+    const midY = -100 + 0.6 * (mids.getY(crossEntry.slot) - (-100));
+    const onCurve = new Vector3(midX, midY, 0).project(camera);
+    const onChord = new Vector3(0, -100, 0).project(camera);
+    const ray = new Raycaster();
+    ray.setFromCamera(new Vector2(onCurve.x, onCurve.y), camera);
+    expect(buffers.pickLink(ray, camera)).toBe(crossDir);
+    ray.setFromCamera(new Vector2(onChord.x, onChord.y), camera);
+    expect(buffers.pickLink(ray, camera)).toBeUndefined();
+
+    // Even if both endpoints sit just outside the bottom of the viewport, a wire whose arc bows upward into view is NOT culled.
+    a1.y = -620; b1.y = -620; pull1.y = 600; pull2.y = 600;
+    a1.x = -300; b1.x = 300;
+    draw();
+    expect(crossEntry.slot).toBeLessThan(buffers.lines.mesh.count);
+    buffers.dispose();
+  });
+
+  it("uploads directional taper and reflects wider Offers vs narrower Uses ends in wire picking", () => {
+    const { buffers, camera, draw } = setupRich();
+    // Base width = 10 px at depth 1000: Offers end = 14.5 px (radius 7.25 px), Uses end = 5.5 px (radius 2.75 px).
+    const a = rnode("a", "d", -200, 0, 0, 4);
+    const b = rnode("b", "d", 200, 0, 0, 4);
+    const wire = rlink(a, b, { width: 10, taper: 1 });
+    buffers.setData({ nodes: [a, b], links: [wire] });
+    draw();
+    expect(buffers.lines.mesh.geometry.getAttribute("spatialTaper").getX(buffers.lines.entries[0].slot)).toBe(1);
+    const nearOffers = new Vector3(-160, 0, 0).project(camera);
+    const nearUses = new Vector3(160, 0, 0).project(camera);
+    // Offset 5 px vertically (NDC = 10 / 1000 = 0.01): inside Offers radius (~7 px), outside Uses radius (~3 px).
+    const ray = new Raycaster();
+    ray.setFromCamera(new Vector2(nearOffers.x, nearOffers.y + 0.01), camera);
+    expect(buffers.pickLink(ray, camera)).toBe(wire);
+    ray.setFromCamera(new Vector2(nearUses.x, nearUses.y + 0.01), camera);
+    expect(buffers.pickLink(ray, camera)).toBeUndefined();
+    buffers.dispose();
+  });
+
+  it("uploads aerial fog exemption on nodes and camera-proximity dissolution on outer skins", () => {
+    const { buffers, camera, draw } = setupRich();
+    const subject = rnode("subject", "d", 0, 0, 0, 4, true);
+    const background = rnode("bg", "d", 200, 0, 0, 4, false);
+    const hull = wrapperHull({ seed: "subject", members: [{ id: "a", x: -40, y: 0, z: 0, radius: 4 }, { id: "b", x: 40, y: 0, z: 0, radius: 4 }] }, 6);
+    buffers.setData({ nodes: [subject, background], links: [] });
+    buffers.setWrappers(["subject"], () => hull, "skin");
+    buffers.styleWrappers({ alpha: () => 1, scale: () => 1, hovered: null, popping: new Set() });
+
+    camera.position.set(0, 0, 1000); camera.updateMatrixWorld();
+    draw();
+    const exemptAttr = buffers.nodes.mesh.geometry.getAttribute("spatialFogExempt");
+    expect(exemptAttr.getX(buffers.nodes.entries[0].slot)).toBe(1);
+    expect(exemptAttr.getX(buffers.nodes.entries[1].slot)).toBe(0);
+    expect(buffers.wrappers.geometry.getAttribute("wrapperDissolve").getX(0)).toBe(0);
+
+    // Move camera inside 1.35 * radius (halfway through 1.8r -> 0.9r dissolve ramp) and inside 0.8 * radius (fully dissolved center).
+    camera.position.set(0, 0, 1.35 * hull.radius); camera.updateMatrixWorld();
+    draw();
+    expect(buffers.wrappers.geometry.getAttribute("wrapperDissolve").getX(0)).toBeCloseTo(0.5, 4);
+
+    camera.position.set(0, 0, 0.8 * hull.radius); camera.updateMatrixWorld();
+    draw();
+    expect(buffers.wrappers.geometry.getAttribute("wrapperDissolve").getX(0)).toBe(1);
+    buffers.dispose();
+  });
+});

@@ -699,7 +699,7 @@ test("following, pins that cannot all be framed leave the oldest out, always fra
 async function visitStep(browser: Browser, step: StepFraming, cutCounted: CutCounted = "off") {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, step, cutCounted } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, directoryLayout: "flow", step, cutCounted } } })
   });
   const page = await context.newPage();
   await page.goto(`/?view=local&node=${encodeURIComponent(SUBJECT)}`);
@@ -757,7 +757,7 @@ test("Step, With Its Lines: Data opened inside the estate's PaymentService is fr
   test.setTimeout(120_000);
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, step: "lines" } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, directoryLayout: "flow", step: "lines" } } })
   });
   const page = await context.newPage();
   await page.goto(ESTATE);
@@ -846,7 +846,7 @@ test("a link carries Step: a fresh browser opens the link's choice", async ({ br
 test("a folder chosen in the search stands whole in the frame, not centred on its name with the window's upper half empty", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, directoryLayout: "flow" } } })
   });
   const page = await context.newPage();
   await page.goto(ESTATE);
@@ -869,7 +869,7 @@ test("a folder chosen in the search that no frame holds is entered at its label 
   test.setTimeout(120_000);
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, directoryLayout: "flow" } } })
   });
   const page = await context.newPage();
   await page.goto(`/?view=local&mode=2d&node=${encodeURIComponent(SUBJECT)}`);

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/controller.ts`
-- Generated At: 2026-11-25T02:53:40.438Z
+- Generated At: 2026-11-25T03:35:22.354Z
 
 ## Authored
 ### Purpose
@@ -74,7 +74,7 @@ Since 2026-11-15 ([Turn 1 of the November 15 record](../../../../../../../../AI-
 ### Public Symbols
 #### `LocalViewController` {#symbol-localviewcontroller}
 - Type: class
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/controller.ts#L97)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/controller.ts#L107)
 - Implements: [`LocalViewApi`](./types.ts.mdmd.md#symbol-localviewapi)
 
 ##### `LocalViewController` — Summary
@@ -129,6 +129,7 @@ Coordinates the native Local Map, independent exploration pins and explicit FROM
 - [`card-reading.ReadingTarget`](./card-reading.ts.mdmd.md#symbol-readingtarget) (type-only)
 - [`connections.clearConnections`](./connections.ts.mdmd.md#symbol-clearconnections)
 - [`connections.drawConnections`](./connections.ts.mdmd.md#symbol-drawconnections)
+- [`connections.refreshDirectoryConduits`](./connections.ts.mdmd.md#symbol-refreshdirectoryconduits)
 - [`cut-signs.CutCard`](./cut-signs.ts.mdmd.md#symbol-cutcard) (type-only)
 - [`cut-signs.CutSigns`](./cut-signs.ts.mdmd.md#symbol-cutsigns) (type-only)
 - [`cut-signs.createCutSigns`](./cut-signs.ts.mdmd.md#symbol-createcutsigns)
@@ -138,6 +139,12 @@ Coordinates the native Local Map, independent exploration pins and explicit FROM
 - [`edge-signs.EdgeSigns`](./edge-signs.ts.mdmd.md#symbol-edgesigns) (type-only)
 - [`edge-signs.FramePlace`](./edge-signs.ts.mdmd.md#symbol-frameplace) (type-only)
 - [`edge-signs.createEdgeSigns`](./edge-signs.ts.mdmd.md#symbol-createedgesigns)
+- [`exit-portals.ExitPortal`](./exit-portals.ts.mdmd.md#symbol-exitportal) (type-only)
+- [`exit-portals.ExitPortals`](./exit-portals.ts.mdmd.md#symbol-exitportals) (type-only)
+- [`exit-portals.FocusedWireEndpoint`](./exit-portals.ts.mdmd.md#symbol-focusedwireendpoint) (type-only)
+- [`exit-portals.PortalRect`](./exit-portals.ts.mdmd.md#symbol-portalrect) (type-only)
+- [`exit-portals.computeExitPortals`](./exit-portals.ts.mdmd.md#symbol-computeexitportals)
+- [`exit-portals.createExitPortals`](./exit-portals.ts.mdmd.md#symbol-createexitportals)
 - [`ladder-steps.LOOK_BANDS`](./ladder-steps.ts.mdmd.md#symbol-look_bands)
 - [`ladder-steps.LOOK_SCALES`](./ladder-steps.ts.mdmd.md#symbol-look_scales)
 - [`ladder-steps.LadderBand`](./ladder-steps.ts.mdmd.md#symbol-ladderband-type) (type-only)
@@ -197,6 +204,8 @@ Coordinates the native Local Map, independent exploration pins and explicit FROM
 - [`symbol-highlight.applySymbolHighlight`](./symbol-highlight.ts.mdmd.md#symbol-applysymbolhighlight)
 - [`symbol-highlight.clearSymbolHighlightDOM`](./symbol-highlight.ts.mdmd.md#symbol-clearsymbolhighlightdom)
 - [`symbol-highlight.computeSymbolHighlight`](./symbol-highlight.ts.mdmd.md#symbol-computesymbolhighlight)
+- [`symbol-highlight.onHighlightChange`](./symbol-highlight.ts.mdmd.md#symbol-onhighlightchange)
+- [`symbol-highlight.syncWireFlowPulses`](./symbol-highlight.ts.mdmd.md#symbol-syncwireflowpulses)
 - [`types.ColumnRole`](./types.ts.mdmd.md#symbol-columnrole) (type-only)
 - [`types.LocalExplorationFrame`](./types.ts.mdmd.md#symbol-localexplorationframe) (type-only)
 - [`types.LocalSubgraph`](./types.ts.mdmd.md#symbol-localsubgraph) (type-only)

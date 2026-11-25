@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/layout-presets.ts`
-- Generated At: 2026-11-25T02:53:39.519Z
+- Generated At: 2026-11-25T03:35:21.389Z
 
 ## Authored
 ### Purpose
@@ -123,7 +123,7 @@ absence reads as Shown.
 
 #### `layoutSettingsOf` {#symbol-layoutsettingsof}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L137)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L139)
 - Returns: [`LayoutSettings`](#symbol-layoutsettings)
 - Parameters: `tuning`: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig)
 
@@ -132,7 +132,7 @@ Snapshot the controls that affect packing and spatial encodings, independent of 
 
 #### `applyLayoutSettings` {#symbol-applylayoutsettings}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L152)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L154)
 - Returns: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig)
 - Parameters: `tuning`: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig); `settings`: [`LayoutSettings`](#symbol-layoutsettings)
 
@@ -176,6 +176,7 @@ picture). So a link made with the defaults shows them in a browser whose own tun
 - [`types.UNCONNECTED_ROWS`](./types.ts.mdmd.md#symbol-unconnected_rows)
 - [`types.WAY_DOWNS`](./types.ts.mdmd.md#symbol-way_downs)
 - [`types.WIRE_ANSWERS`](./types.ts.mdmd.md#symbol-wire_answers)
+- [`types.WIRE_ROUTINGS`](./types.ts.mdmd.md#symbol-wire_routings)
 - [`types.ZOOM_LOOKS`](./types.ts.mdmd.md#symbol-zoom_looks)
 - [`camera-intent.ARRIVAL_REST_S`](./views/localView/camera-intent.ts.mdmd.md#symbol-arrival_rest_s)
 <!-- LIVE-DOC:END Dependencies -->

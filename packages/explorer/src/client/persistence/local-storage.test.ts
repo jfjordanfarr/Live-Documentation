@@ -121,6 +121,15 @@ describe("persisted 3D discovery defaults", () => {
     expect(restoreTuning("forceGraph", '{"structureLines":"on-demand"}').forceGraph.structureLines).toBe("on-demand");
     expect(restoreTuning("forceGraph", '{"structureLines":"none"}').forceGraph.structureLines).toBe("none");
   });
+
+  it("defaults settleHold to 0.02 and wireRouting to bundled while preserving explicit choices (2026-11-25)", () => {
+    const defaults = getDefaultTuning();
+    expect(defaults.forceGraph.settleHold).toBe(0.02);
+    expect(defaults.forceGraph.wireRouting).toBe("bundled");
+    expect(restoreTuning("forceGraph", '{"settleHold":0}').forceGraph.settleHold).toBe(0);
+    expect(restoreTuning("forceGraph", '{"wireRouting":"straight"}').forceGraph.wireRouting).toBe("straight");
+    expect(restoreTuning("forceGraph", '{"wireRouting":"unknown"}').forceGraph.wireRouting).toBe("bundled");
+  });
 });
 
 describe("saving only what a person changed (2026-10-22)", () => {

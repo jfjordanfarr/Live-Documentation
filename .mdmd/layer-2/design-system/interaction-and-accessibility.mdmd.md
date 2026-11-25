@@ -339,7 +339,7 @@ These are stated so a builder does not mistake them for accidents. Each is in [t
 
 **Rule: the name contains the words drawn on the control** (*label in name*).
 - Why: WCAG 2.2 SC 2.5.3 Label in Name (level A): a speech user says what they see.
-- Status: holds for cards ("Open scripts", "+21 connections outside this view", and the 4-case symbol disclosure pills in `views/localView/unconnected-symbols.ts`, checked by `unconnected-symbols.test.ts` since 2026-11-25) and, since 2026-11-19, for the pin tray's "Clear all", named "Clear all pins" (`panels/pin-tray.ts`; it was "Clear exploration pins"). Checked by `tests/e2e/shell-accessibility.spec.ts` ("a small control keeps 24 by 24 px to press, and a name holds the words a person sees").
+- Status: holds for cards ("Open scripts", "+21 connections outside this view", the 4-case symbol disclosure pills in `views/localView/unconnected-symbols.ts`, checked by `unconnected-symbols.test.ts` since 2026-11-25, and off-screen exit portals in `views/localView/exit-portals.ts`, checked by `exit-portals.test.ts` since 2026-11-25) and, since 2026-11-19, for the pin tray's "Clear all", named "Clear all pins" (`panels/pin-tray.ts`; it was "Clear exploration pins"). Checked by `tests/e2e/shell-accessibility.spec.ts` ("a small control keeps 24 by 24 px to press, and a name holds the words a person sees").
 
 **Rule: a description is given by `aria-describedby` pointing at text in the page.**
 - Why: `aria-description` is in the ARIA 1.3 draft, not in the ARIA 1.2 recommendation, and screen readers support it unevenly.
@@ -418,7 +418,7 @@ Counted in the client source and the template on 2026-11-18: 236 `aria-` attribu
 - Where (holds): `views/perspectiveTransition.ts:90`, `:188`; `views/localView/controller.ts:1497`; `views/localView/branch-renderer.ts:435`; `views/localView/pan-zoom.ts:247`; `views/forceGraphView.ts` (6 places); CSS in `styles/shell.css:215`, `:451`, `styles/graph.css:121`, `styles/local.css:325`, `styles/reading.css:637`, `styles/world.css:153`.
 - The one fade in its place: the 2D picture mirrored (`views/localView/mirror-motion.ts`) changes behind a fade out and in, with no travel, checked by `tests/e2e/local-map-mirror.spec.ts` ("reduced motion takes the cut whatever the lever says").
 - Checked by: 11 cases across `tests/e2e/backward-cue.spec.ts`, `force-graph-focus.spec.ts`, `force-graph-building.spec.ts`, `local-map-motion.spec.ts` and four more.
-- Status: holds. The World Map's camera, turning, top-down and up, and the walkthrough, arrives at once since 2026-11-19 (`views/worldMap/controller.ts:1129-1131`), checked by `world-map.spec.ts` ("under reduced motion the camera arrives at once …"); before, it eased regardless.
+- Status: holds. The World Map's camera, turning, top-down and up, and the walkthrough, arrives at once since 2026-11-19 (`views/worldMap/controller.ts:1129-1131`), checked by `world-map.spec.ts` ("under reduced motion the camera arrives at once …"); before, it eased regardless. On 2026-11-25, gentle focused `Offers → Uses` wire flow pulses in 2D (`styles/local.css`, `.wire-flow-pulse`, drawn only on active paths, hovered/focused neighborhoods, and hovered amber cycle back-routes with zero idle overlays) stop and hide under `prefers-reduced-motion: reduce`, and clicking an off-screen exit portal (`views/localView/exit-portals.ts`) cuts straight to the partner under reduced motion.
 
 ---
 

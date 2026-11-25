@@ -496,8 +496,8 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
   let nodes: N[] = [];
   let motion: SpatialMotion | null = null;
   let builtFor: readonly string[] = [];
-  /** `settled`: whether the Settle Hold has taken hold since the last wake or rebuild. */
-  let quiet = 0, still = false, holding = false, settled = false;
+  /** `settled`: whether the Settle Hold has taken hold since the last wake or membership change; `settledHold`: its added tether strength. */
+  let quiet = 0, still = false, holding = false, settled = false, settledHold = 0;
   let revision = 0, evaluations = 0;
   /** The spheres of a part held to one evaluation, sized as every part was before 2026-11-19; and of a part that may reach further. */
   let part = Infinity, reach = Infinity;
@@ -523,7 +523,7 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
     const anchor = Float64Array.from(nodes.flatMap((node, i) => kept.get(node.id)?.anchor ?? places[i]));
     kept.clear();
     builtFor = nodes.map(node => node.id);
-    const next = new SpatialMotion(field, positions, MOTION, velocity, anchor);
+    const next = new SpatialMotion(field, positions, MOTION, velocity, anchor, field.settings.tether + settledHold);
     if (!holding) next.release();
     return next;
   };
@@ -643,6 +643,7 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
     if (!settled && hold > 0 && holding && entered && calm && !fixed.size) {
       motion.settleHere(hold);
       settled = true;
+      settledHold = hold;
     }
     if (still) return;
     quiet = holding && !fixed.size && tick.moveMax <= STILL_FRACTION * diagonal ? quiet + 1 : 0;
@@ -652,9 +653,9 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
     }
   }) as unknown as MotionForce<N>;
   Object.assign(force, {
-    initialize: (next: N[]): void => { keep(); motion = null; nodes = next; arrived = true; settled = false; source.onNodes?.(next); },
-    wake: (start: MotionStart = "hold"): void => { still = false; quiet = 0; begin = start; settled = false; },
-    invalidate: (): void => { keep(); motion = null; settled = false; },
+    initialize: (next: N[]): void => { keep(); motion = null; nodes = next; arrived = true; settled = false; settledHold = 0; source.onNodes?.(next); },
+    wake: (start: MotionStart = "hold"): void => { still = false; quiet = 0; begin = start; settled = false; settledHold = 0; },
+    invalidate: (): void => { keep(); motion = null; },
     stir: (): void => { still = false; quiet = 0; }
   });
   Object.defineProperty(force, "still", { get: () => still });

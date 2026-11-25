@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphView.ts`
-- Generated At: 2026-11-25T02:53:40.081Z
+- Generated At: 2026-11-25T03:35:21.969Z
 
 ## Authored
 ### Purpose
@@ -99,14 +99,14 @@ Since 2026-11-22, a trial (Tuning's Scan Growth, off by default): `setArrived` h
 ### Public Symbols
 #### `ForceGraphLink` {#symbol-forcegraphlink}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L117)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L118)
 
 ##### `ForceGraphLink` — Summary
 A link in the Force Graph between two nodes.
 
 #### `ForceGraphNode` {#symbol-forcegraphnode}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L130)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L131)
 - Returns: [`SpatialGraphNode`](./forceGraphData.ts.mdmd.md#symbol-spatialgraphnode)
 
 ##### `ForceGraphNode` — Summary
@@ -114,28 +114,28 @@ A node in the Force Graph, extending the payload with optional archetype.
 
 #### `ForceGraphData` {#symbol-forcegraphdata}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L139)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L140)
 
 ##### `ForceGraphData` — Summary
 Complete data structure for the Force Graph view.
 
 #### `ForceGraphViewOptions` {#symbol-forcegraphviewoptions}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L150)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L151)
 
 ##### `ForceGraphViewOptions` — Summary
 Options passed to the Force Graph view factory.
 
 #### `ForceGraphViewApi` {#symbol-forcegraphviewapi}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L181)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L182)
 
 ##### `ForceGraphViewApi` — Summary
 Public API surface of the Force Graph view.
 
 #### `createForceGraphView` {#symbol-createforcegraphview}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L227)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L228)
 - Returns: [`ForceGraphViewApi`](#symbol-forcegraphviewapi)
 - Parameters: `options`: [`ForceGraphViewOptions`](#symbol-forcegraphviewoptions)
 
@@ -181,6 +181,8 @@ Creates the Force Graph (3D) view for the Live Docs Explorer.
 - [`forceGraphBuilding.buildingPhase`](./forceGraphBuilding.ts.mdmd.md#symbol-buildingphase)
 - [`forceGraphBuilding.nextBuilding`](./forceGraphBuilding.ts.mdmd.md#symbol-nextbuilding)
 - [`forceGraphBuilding.nodePointer`](./forceGraphBuilding.ts.mdmd.md#symbol-nodepointer)
+- [`forceGraphBundles.BUNDLE_STRENGTH`](./forceGraphBundles.ts.mdmd.md#symbol-bundle_strength)
+- [`forceGraphBundles.nodeDirectoryOf`](./forceGraphBundles.ts.mdmd.md#symbol-nodedirectoryof)
 - [`forceGraphCamera.CameraPoint`](./forceGraphCamera.ts.mdmd.md#symbol-camerapoint) (type-only)
 - [`forceGraphCamera.cornerPanelInsets`](./forceGraphCamera.ts.mdmd.md#symbol-cornerpanelinsets)
 - [`forceGraphCamera.focusedCameraPosition`](./forceGraphCamera.ts.mdmd.md#symbol-focusedcameraposition)

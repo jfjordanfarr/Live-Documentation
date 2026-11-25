@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/measurer.ts`
-- Generated At: 2026-11-24T01:00:16.234Z
+- Generated At: 2026-11-25T05:01:03.508Z
 
 ## Authored
 ### Purpose
@@ -51,7 +51,7 @@ Every card's view under an exploration, as `dressCards` would dress it.
 
 #### `capturedMeasurer` {#symbol-capturedmeasurer}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/measurer.ts#L116)
+- Source: [source](../../../../scripts/layout-lab/measurer.ts#L143)
 - Returns: [`SceneMeasurer`](../../packages/explorer/src/client/views/localView/branch-scene.ts.mdmd.md#symbol-scenemeasurer)
 - Parameters: `capture`: [`Capture`](./capture.ts.mdmd.md#symbol-capture); `branches`: [`BranchGraph`](../../packages/explorer/src/client/views/localView/branches.ts.mdmd.md#symbol-branchgraph); `options`: [`MeasurerOptions`](#symbol-measureroptions)
 
@@ -71,6 +71,7 @@ A measurer over the capture for one exploration.
 - [`returning-connections.connectionCount`](../../packages/explorer/src/client/views/localView/returning-connections.ts.mdmd.md#symbol-connectioncount)
 - [`returning-connections.returningConnections`](../../packages/explorer/src/client/views/localView/returning-connections.ts.mdmd.md#symbol-returningconnections-function)
 - [`types.LocalEdge`](../../packages/explorer/src/client/views/localView/types.ts.mdmd.md#symbol-localedge) (type-only)
+- [`unconnected-symbols.symbolDisclosurePlan`](../../packages/explorer/src/client/views/localView/unconnected-symbols.ts.mdmd.md#symbol-symboldisclosureplan-function)
 - [`unconnected-symbols.unconnectedRow`](../../packages/explorer/src/client/views/localView/unconnected-symbols.ts.mdmd.md#symbol-unconnectedrow-function)
 - [`word-seams.countOf`](../../packages/explorer/src/client/views/localView/word-seams.ts.mdmd.md#symbol-countof)
 - [`pin-state.PinSet`](../../packages/explorer/src/client/views/pin-state.ts.mdmd.md#symbol-pinset) (type-only)

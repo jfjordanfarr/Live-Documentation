@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/force-graph-observation.ts`
-- Generated At: 2026-11-23T02:16:52.757Z
+- Generated At: 2026-11-25T03:35:23.785Z
 
 ## Authored
 ### Purpose
@@ -38,7 +38,7 @@ Observe the actual buffers submitted to Three; no predicted layout or shader for
 
 #### `renderedPieces` {#symbol-renderedpieces}
 - Type: function
-- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L95)
+- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L112)
 - Parameters: `page`: `Page`
 
 ##### `renderedPieces` — Summary
@@ -46,7 +46,7 @@ Memberships actually submitted, including pieces painted for a single frame.
 
 #### `engineActivity` {#symbol-engineactivity}
 - Type: function
-- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L100)
+- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L117)
 - Parameters: `page`: `Page`
 
 ##### `engineActivity` — Summary
@@ -54,7 +54,7 @@ Actual draws and the container's busy/settled transitions, not animation-callbac
 
 #### `cameToRest` {#symbol-cametorest}
 - Type: function
-- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L119)
+- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L136)
 - Parameters: `page`: `Page`
 
 ##### `cameToRest` — Summary
@@ -71,7 +71,7 @@ line to the test's output, which the gate's `list` reporter prints.
 
 #### `expectActionsOf` {#symbol-expectactionsof}
 - Type: function
-- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L146)
+- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L163)
 - Parameters: `page`: `Page`
 
 ##### `expectActionsOf` — Summary
@@ -84,7 +84,7 @@ the ones offered is waited for until the case's time runs out, and the failure t
 
 #### `caseClock` {#symbol-caseclock}
 - Type: function
-- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L166)
+- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L183)
 
 ##### `caseClock` — Summary
 A case's own clock, kept as a soft expectation at its end: the case's alarm on performance, apart from its hard
@@ -93,7 +93,7 @@ at the case's end.
 
 #### `markRenderedLinks` {#symbol-markrenderedlinks}
 - Type: function
-- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L176)
+- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L193)
 - Parameters: `page`: `Page`
 
 ##### `markRenderedLinks` — Summary
@@ -101,7 +101,7 @@ Mark stable wire-to-buffer bindings so updates can prove they retained surviving
 
 #### `markedRenderedLinks` {#symbol-markedrenderedlinks}
 - Type: function
-- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L189)
+- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L206)
 - Parameters: `page`: `Page`
 
 ##### `markedRenderedLinks` — Summary
@@ -109,7 +109,7 @@ Surviving wires retain both their binding and GPU batch, including across histor
 
 #### `renderedNodes` {#symbol-renderednodes}
 - Type: function
-- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L206)
+- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L223)
 - Parameters: `page`: `Page`
 
 ##### `renderedNodes` — Summary
@@ -117,7 +117,7 @@ Read identity from the picking index and geometry/alpha/positions from the actua
 
 #### `renderedLinks` {#symbol-renderedlinks}
 - Type: function
-- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L239)
+- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L256)
 - Parameters: `page`: `Page`
 
 ##### `renderedLinks` — Summary
@@ -128,14 +128,14 @@ was withdrawn with the gradient, 2026-10-31).
 
 #### `referenceWire` {#symbol-referencewire}
 - Type: const
-- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L275)
+- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L308)
 
 ##### `referenceWire` — Summary
 Whether a wire is a documented reference between two files, rather than containment or a document's citation.
 
 #### `clearStroke` {#symbol-clearstroke}
 - Type: function
-- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L282)
+- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L315)
 - Parameters: `page`: `Page`
 
 ##### `clearStroke` — Summary
@@ -145,14 +145,14 @@ control, since a sphere or a label under the pointer takes the hover instead.
 
 #### `RayReading` {#symbol-rayreading}
 - Type: interface
-- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L296)
+- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L329)
 
 ##### `RayReading` — Summary
 What a ray through a point of the 3D map meets, nearest first, along the ray in the picture's units.
 
 #### `rayAt` {#symbol-rayat}
 - Type: function
-- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L313)
+- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L346)
 - Parameters: `page`: `Page`; `points`: `ReadonlyArray`
 
 ##### `rayAt` — Summary
@@ -163,7 +163,7 @@ the picker does there (`AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-2
 
 #### `renderedBodyCarriers` {#symbol-renderedbodycarriers}
 - Type: function
-- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L375)
+- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L408)
 - Parameters: `page`: `Page`
 
 ##### `renderedBodyCarriers` — Summary

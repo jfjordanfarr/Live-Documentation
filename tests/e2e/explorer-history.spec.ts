@@ -54,9 +54,11 @@ test.describe("Back and Forward", () => {
     await localMapSettled(page);
     const folderUrl = page.url();
 
-    const pin = page.locator(`.node-card[data-id="${FIXTURE_FILE}"]`).getByRole("button", { name: "Pin liveDocumentationConfig.ts", exact: true });
-    await panIntoView(page, pin);
-    await pin.click();
+    const card = page.locator(`.node-card[data-id="${FIXTURE_FILE}"]`);
+    const more = card.getByRole("button", { name: "More actions for liveDocumentationConfig.ts", exact: true });
+    await panIntoView(page, more);
+    await more.click();
+    await page.getByRole("menuitem", { name: "Pin file", exact: true }).click();
     await expect(page.locator(".pin-tray-toggle")).toHaveText("3 pins");
     expect(currentSnapshot(page).inspection, "an explicit pin does not create an evidence-history step").toBeNull();
     await page.getByRole("button", { name: "Show pins", exact: true }).click();

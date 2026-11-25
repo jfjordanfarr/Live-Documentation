@@ -25,7 +25,7 @@ async function visit(browser: Browser, { reads, ...localMap }: { wireAnswers?: W
   // The way the picture reads is a choice of Appearance since the mirror's button (2026-11-22): it is stored there,
   // not among the Local Map's levers, where this visit first wrote it and the product no longer looks.
   await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, ...localMap }, ...(reads ? { appearance: { reads } } : {}) } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, directoryLayout: "flow", ...localMap }, ...(reads ? { appearance: { reads } } : {}) } })
   });
   const page = await context.newPage();
   await page.goto(ESTATE);

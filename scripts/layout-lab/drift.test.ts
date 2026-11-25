@@ -45,7 +45,7 @@ describe("the drift measure", () => {
   });
 
   it("eases each change at the update energy: placement alone takes no tick and moves no unchanged sphere, a tenth eases more gently and so for longer, to much the same rest", () => {
-    const tuning = { ...getDefaultTuning().forceGraph, gravity: 0.05, chargeRange: 0 };
+    const tuning = { ...getDefaultTuning().forceGraph, gravity: 0.05, chargeRange: 0, settleHold: 0 };
     const full = measureDrift(graph, everything, tests, { ...tuning, updateEnergy: 1 }, "connections", 2, 20_000);
     const tenth = measureDrift(graph, everything, tests, { ...tuning, updateEnergy: 0.1 }, "connections", 2, 20_000);
     const placement = measureDrift(graph, everything, tests, { ...tuning, updateEnergy: 0 }, "connections", 2, 20_000);
@@ -80,8 +80,9 @@ describe("the drift measure", () => {
   });
 
   it("finds the clusters drifting apart under the forces as they were, and held by gravity", () => {
-    // The drift of 2026-10-17 was measured under the full reheat the page made of every change; the energy stays at one here.
-    const tuning = { ...getDefaultTuning().forceGraph, updateEnergy: 1 };
+    // The drift of 2026-10-17 was measured under the full reheat the page made of every change, before gravity or
+    // Settle Hold (2026-11-25) held positions; the energy stays at one and settleHold at zero here.
+    const tuning = { ...getDefaultTuning().forceGraph, updateEnergy: 1, settleHold: 0 };
     const lax = measureDrift(graph, everything, tests, { ...tuning, gravity: 0, chargeRange: 0 }, "connections", 5, 20_000);
     const held = measureDrift(graph, everything, tests, { ...tuning, gravity: 0.05, chargeRange: 0 }, "connections", 5, 20_000);
     expect(lax.toggled).toBe(2);

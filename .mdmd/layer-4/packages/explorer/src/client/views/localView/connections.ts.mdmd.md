@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/connections.ts`
-- Generated At: 2026-11-24T11:19:16.794Z
+- Generated At: 2026-11-25T03:35:22.301Z
 
 ## Authored
 ### Purpose
@@ -44,7 +44,7 @@ Since 2026-11-19 ([Turn 23 of the November 18 record](../../../../../../../../AI
 ### Public Symbols
 #### `ConnectionsContext` {#symbol-connectionscontext}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L23)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L34)
 
 ##### `ConnectionsContext` — Summary
 Ambient context required by {@link drawConnections} to measure DOM
@@ -52,7 +52,7 @@ anchors, read explorer state, and emit SVG paths.
 
 #### `drawConnections` {#symbol-drawconnections}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L86)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L105)
 - Parameters: `context`: [`ConnectionsContext`](#symbol-connectionscontext)
 
 ##### `drawConnections` — Summary
@@ -69,9 +69,18 @@ its left-to-right order: the returning references, as the cards' feet count them
 whose route doubles back. The 3D button lights for that number (2026-11-15; until then only the doubling wires
 counted, and the cycles' returns, the ordinary case, never lit it).
 
+#### `refreshDirectoryConduits` {#symbol-refreshdirectoryconduits}
+- Type: function
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L135)
+- Parameters: `context`: [`ConnectionsContext`](#symbol-connectionscontext)
+
+##### `refreshDirectoryConduits` — Summary
+Updates only the closed-directory macro conduits and their flow pulses (e.g. when hovering or
+focusing a closed directory box) without re-measuring or redrawing file-to-file wires.
+
 #### `drawsReference` {#symbol-drawsreference}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L112)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L164)
 - Parameters: `_unnamed_`: [`ConnectionsContext`](#symbol-connectionscontext); `edge`: [`LocalEdge`](./types.ts.mdmd.md#symbol-localedge)
 
 ##### `drawsReference` — Summary
@@ -81,7 +90,7 @@ and with files only (2026-11-15). The card's foot asks it before the picture is 
 
 #### `clearConnections` {#symbol-clearconnections}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L153)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L221)
 - Parameters: `runtime`: [`LocalViewRuntime`](./runtime.ts.mdmd.md#symbol-localviewruntime)
 
 ##### `clearConnections` — Summary
@@ -109,6 +118,13 @@ Takes every wire off the overlay and forgets the layer; the next drawing makes a
 - [`branch-routing.threadedRoute`](./branch-routing.ts.mdmd.md#symbol-threadedroute)
 - [`branches.BranchGraph`](./branches.ts.mdmd.md#symbol-branchgraph) (type-only)
 - [`branches.edgeKey`](./branches.ts.mdmd.md#symbol-edgekey)
+- [`directory-conduits.ConduitEndpointKind`](./directory-conduits.ts.mdmd.md#symbol-conduitendpointkind) (type-only)
+- [`directory-conduits.computeDirectoryConduits`](./directory-conduits.ts.mdmd.md#symbol-computedirectoryconduits)
+- [`directory-conduits.conduitDescription`](./directory-conduits.ts.mdmd.md#symbol-conduitdescription)
+- [`directory-conduits.conduitKey`](./directory-conduits.ts.mdmd.md#symbol-conduitkey)
+- [`directory-conduits.conduitRoute`](./directory-conduits.ts.mdmd.md#symbol-conduitroute)
+- [`directory-conduits.conduitStrokeWidth`](./directory-conduits.ts.mdmd.md#symbol-conduitstrokewidth)
+- [`directory-conduits.visibleDirectoryConduits`](./directory-conduits.ts.mdmd.md#symbol-visibledirectoryconduits)
 - [`directory-flow.isPairLine`](./directory-flow.ts.mdmd.md#symbol-ispairline)
 - [`directory-flow.linksOf`](./directory-flow.ts.mdmd.md#symbol-linksof)
 - [`overview-files.OVERVIEW_FILES_ATTRIBUTE`](./overview-files.ts.mdmd.md#symbol-overview_files_attribute)
@@ -124,8 +140,11 @@ Takes every wire off the overlay and forgets the layer; the next drawing makes a
 - [`returning-connections.returningConnections`](./returning-connections.ts.mdmd.md#symbol-returningconnections-function)
 - [`runtime.LocalViewRuntime`](./runtime.ts.mdmd.md#symbol-localviewruntime) (type-only)
 - [`runtime.WireLayer`](./runtime.ts.mdmd.md#symbol-wirelayer) (type-only)
+- [`state.PathResult`](./state.ts.mdmd.md#symbol-pathresult) (type-only)
 - [`symbol-highlight.attendConnections`](./symbol-highlight.ts.mdmd.md#symbol-attendconnections)
+- [`symbol-highlight.registerWireRoute`](./symbol-highlight.ts.mdmd.md#symbol-registerwireroute)
 - [`symbol-highlight.releaseConnections`](./symbol-highlight.ts.mdmd.md#symbol-releaseconnections)
+- [`symbol-highlight.syncWireFlowPulses`](./symbol-highlight.ts.mdmd.md#symbol-syncwireflowpulses)
 - [`types.ColumnRole`](./types.ts.mdmd.md#symbol-columnrole) (type-only)
 - [`types.LayoutExtents`](./types.ts.mdmd.md#symbol-layoutextents) (type-only)
 - [`types.LocalEdge`](./types.ts.mdmd.md#symbol-localedge) (type-only)
@@ -142,6 +161,8 @@ Takes every wire off the overlay and forgets the layer; the next drawing makes a
 - [`wire-words.runWords`](./wire-words.ts.mdmd.md#symbol-runwords)
 - [`wire-words.wireWords`](./wire-words.ts.mdmd.md#symbol-wirewords-function)
 - [`symbolAnchors.normalizeSymbolIdentifier`](../symbolAnchors.ts.mdmd.md#symbol-normalizesymbolidentifier)
+- [`types.ExplorerGraphPayload`](../../../shared/types.ts.mdmd.md#symbol-explorergraphpayload) (type-only)
+- [`types.ExplorerNodePayload`](../../../shared/types.ts.mdmd.md#symbol-explorernodepayload) (type-only)
 <!-- LIVE-DOC:END Dependencies -->
 
 <!-- LIVE-DOC:BEGIN Cited By -->

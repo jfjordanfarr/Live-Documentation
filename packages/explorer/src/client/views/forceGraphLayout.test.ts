@@ -146,7 +146,7 @@ describe("spatial layout grammar", () => {
     // without it the tenth/twentieth cycles are 1.75/2.26, still growing. Keep its forces and thresholds together, the
     // exact repulsion it was measured with included.
     const historical = { ...tuning, linkGap: 60, charge: 60, collisionGap: 5, coupling: 1, nodeSize: 4, symbolScale: 1,
-      gravity: .01, componentSeparation: 0, chargeRange: 0, approximation: 0, linkStrength: .25, updateEnergy: 1, tether: .01, citedByPull: 1 };
+      gravity: .01, componentSeparation: 0, chargeRange: 0, approximation: 0, linkStrength: .25, updateEnergy: 1, tether: .01, settleHold: 0, citedByPull: 1 };
     const held = growth(historical);
     expect(held[19]).toBeLessThan(1.1);
     expect(Math.abs(held[19] / held[9] - 1)).toBeLessThan(0.05);
@@ -543,9 +543,64 @@ describe("the easing: one motion through a conservative field, until the spheres
     expect(glides.nodes).toHaveLength(41);
     // Measured when written: 305 ticks gliding, 156 held.
     expect(held.ticks).toBeLessThan(0.7 * glides.ticks);
-    // At zero the lever changes nothing: the default is the picture as it was.
-    expect(easeSpatialLayout(carried, wires, { ...tuning, hops: 2 }, "connections", { start: "hold", reveal: { asked: new Set(["seed"]) } })).toEqual(glides);
-    expect(tuning.settleHold).toBe(0);
+    // Since 2026-11-25, Settle Hold defaults to 0.02 so overdamped repulsive transverse modes settle cleanly above critical damping.
+    expect(tuning.settleHold).toBe(0.02);
+    expect(easeSpatialLayout(carried, wires, { ...tuning, hops: 2 }, "connections", { start: "hold", reveal: { asked: new Set(["seed"]) } })).toEqual(held);
+  });
+
+  it("engages Settle Hold 0.02 with zero initial force discontinuity and settles a dense repulsive cluster well under 1,000 substeps (2026-11-25)", () => {
+    // 1. Verify exact zero initial force discontinuity when `settleHere(0.02)` engages on moved spheres.
+    const pair = [node("a", 2), node("b", 2)];
+    const pairField = spatialFieldOf(pair, [{ source: "a", target: "b", count: 1 }], tuning, "connections");
+    const initialPos = Float64Array.from([-50, 0, 0, 50, 0, 0]);
+    const pairMotion = new SpatialMotion(pairField, initialPos.slice(), { step: 0.5, drag: 0.2 });
+    pairMotion.anchorHere();
+    // Move spheres away from their anchors so tether is actively pulling before settleHere engages.
+    pairMotion.positions[0] = -80; pairMotion.positions[3] = 95;
+    pairMotion.refresh();
+    const forceBefore = new Float64Array(6);
+    pairField.forces(pairMotion.positions, forceBefore, pairMotion.anchor, pairField.settings.tether);
+    pairMotion.settleHere(0.02);
+    const forceAfter = new Float64Array(6);
+    pairField.forces(pairMotion.positions, forceAfter, pairMotion.anchor, pairField.settings.tether + 0.02);
+    for (let k = 0; k < 6; k++) expect(forceAfter[k]).toBeCloseTo(forceBefore[k], 12);
+    // Subsequent displacement is resisted harder (by the additional 0.02 stiffness).
+    const shifted = pairMotion.positions.slice();
+    shifted[0] -= 10;
+    const forceShiftedPlain = new Float64Array(6), forceShiftedHeld = new Float64Array(6);
+    pairField.forces(shifted, forceShiftedPlain, initialPos, pairField.settings.tether);
+    pairField.forces(shifted, forceShiftedHeld, pairMotion.anchor, pairField.settings.tether + 0.02);
+    expect(forceShiftedHeld[0] - forceShiftedPlain[0]).toBeCloseTo(0.02 * 10, 12);
+
+    // 2. Dense repulsive cluster grown from a seed settles well under 1,000 substeps at settleHold = 0.02.
+    const denseNodes: SpatialNode[] = [node("hub", 5), ...Array.from({ length: 80 }, (_, i) => node(`m-${i}`, i % 6))];
+    const denseLinks: SpatialLink[] = Array.from({ length: 80 }, (_, i) => [
+      { source: "hub", target: `m-${i}`, count: 1 },
+      ...(i < 40 ? [{ source: `m-${i}`, target: `m-${(i + 13) % 80}`, count: 1 }] : [])
+    ]).flat();
+    const runSubsteps = (settleHold: number, maxTicks = 1500): { still: boolean; evaluations: number } => {
+      const cloned = denseNodes.map((n, i) => {
+        if (i === 0) return { ...n, x: 0, y: 0, z: 0 };
+        const h = 1 - 2 * (i - 0.5) / 80, ring = Math.sqrt(Math.max(0, 1 - h * h)), turn = i * 2.39996;
+        return { ...n, x: 110 * ring * Math.cos(turn), y: 110 * h, z: 110 * ring * Math.sin(turn) };
+      });
+      const sim = forceSimulation(cloned, 3).stop();
+      const m = motionForce<SpatialNode>({
+        tuning: () => ({ ...tuning, settleHold }),
+        layout: () => "connections",
+        links: () => denseLinks,
+        strength: () => 1
+      });
+      m.wake("hold");
+      sim.force("motion", m);
+      for (let tick = 0; tick < maxTicks && !m.still; tick++) sim.tick();
+      return { still: m.still, evaluations: m.evaluations };
+    };
+    const heldRun = runSubsteps(0.02);
+    const glideRun = runSubsteps(0);
+    expect(heldRun.still).toBe(true);
+    expect(heldRun.evaluations).toBeLessThan(1000);
+    expect(heldRun.evaluations).toBeLessThan(glideRun.evaluations);
   });
 
   it("comes to rest headlessly, the same way every time, and stays put when eased again from there", () => {

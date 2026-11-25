@@ -143,6 +143,13 @@ export interface CardConstants {
   testsGap: number;
   directoryMarginTop: number;
   disclosureMarginTop: number;
+  /** Font key of `.local-disclosure` buttons, captured even on cards whose only disclosure is a multi-pill group (2026-11-25). */
+  disclosureFont?: string;
+  /** Horizontal padding (left + right) of a symbol disclosure pill button. */
+  disclosurePillPad?: number;
+  /** Column and row gaps inside `.local-symbol-disclosures`. */
+  disclosureGapX?: number;
+  disclosureGapY?: number;
   /** The Internals row's dot stands this far below the row's top edge of its box, and its placeholder on the other side is this tall with its margin. */
   internalsDotMarginTop: number;
   placeholderHeight: number;
@@ -244,7 +251,7 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
     const fonts: Record<string, { font: string; letterSpacing: number; lineHeight: number; glyphs: Record<string, number> }> = {};
     const calibrated = new Set<string>();
     const canvas = document.createElement("canvas").getContext("2d")!;
-    const GLYPHS = " +0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const GLYPHS = " \u00a0+\u2212-0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
     const fontOf = (element: Element): string => {
       const style = getComputedStyle(element);
       const font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
@@ -408,12 +415,13 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
     // the ordinary card/text measurements: per-card append/read/remove cycles invalidate the whole scene's styles.
     const probeReadings = new Map<HTMLElement, {
       dotHeight: number; testsStyle: CSSStyleDeclaration; badgeStyle: CSSStyleDeclaration;
-      disclosureStyle: CSSStyleDeclaration; metaStyle: CSSStyleDeclaration;
+      disclosureStyle: CSSStyleDeclaration; disclosureFont: string; disclosurePillPad: number;
+      disclosureGroupStyle: CSSStyleDeclaration; metaStyle: CSSStyleDeclaration;
       internalsDot: CSSStyleDeclaration; placeholder: CSSStyleDeclaration;
     }>();
     const probes: HTMLElement[] = [];
-    const probeOf = (className: string, parent: HTMLElement): HTMLElement => {
-      const element = document.createElement("div");
+    const probeOf = (className: string, parent: HTMLElement, tag = "div"): HTMLElement => {
+      const element = document.createElement(tag);
       element.className = className;
       element.style.visibility = "hidden";
       parent.append(element);
@@ -423,7 +431,7 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
     const styleOf = (element: HTMLElement): CSSStyleDeclaration => {
       const style = getComputedStyle(element);
       // Copy the scalar values: the live style object would outlast the probe's measurement phase.
-      return Object.fromEntries(["marginTop", "marginBottom", "gap", "columnGap", "rowGap", "height", "paddingBottom"]
+      return Object.fromEntries(["marginTop", "marginBottom", "gap", "columnGap", "rowGap", "height", "paddingBottom", "paddingLeft", "paddingRight"]
         .map(key => [key, style[key as keyof CSSStyleDeclaration] as string])) as unknown as CSSStyleDeclaration;
     };
     try {
@@ -433,16 +441,22 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
         const symbols = card.querySelector<HTMLElement>(":scope > .node-symbols")!;
         const grid = symbols.querySelector<HTMLElement>(":scope > .symbol-grid")!;
         return [{ card, dot: probeOf("symbol-anchor dot inbound", grid), tests: probeOf("node-tests", card),
-          badge: probeOf("type-badge", card), disclosure: probeOf("local-disclosure", card),
+          badge: probeOf("type-badge", card), disclosure: probeOf("local-disclosure", card, "button"),
+          disclosureGroup: probeOf("local-symbol-disclosures", card),
           meta: probeOf("node-meta", symbols),
           internals: probeOf("symbol-anchor dot inbound internals-anchor", grid),
           placeholder: probeOf("symbol-anchor-placeholder", grid) }];
       });
-      for (const probe of staged) probeReadings.set(probe.card, {
-        dotHeight: unit(probe.dot.getBoundingClientRect().height / scale), testsStyle: styleOf(probe.tests),
-        badgeStyle: styleOf(probe.badge), disclosureStyle: styleOf(probe.disclosure), metaStyle: styleOf(probe.meta),
-        internalsDot: styleOf(probe.internals), placeholder: styleOf(probe.placeholder)
-      });
+      for (const probe of staged) {
+        const disclosureStyle = styleOf(probe.disclosure);
+        probeReadings.set(probe.card, {
+          dotHeight: unit(probe.dot.getBoundingClientRect().height / scale), testsStyle: styleOf(probe.tests),
+          badgeStyle: styleOf(probe.badge), disclosureStyle, disclosureFont: fontOf(probe.disclosure),
+          disclosurePillPad: px(disclosureStyle.paddingLeft) + px(disclosureStyle.paddingRight),
+          disclosureGroupStyle: styleOf(probe.disclosureGroup), metaStyle: styleOf(probe.meta),
+          internalsDot: styleOf(probe.internals), placeholder: styleOf(probe.placeholder)
+        });
+      }
     } finally {
       for (const probe of probes) probe.remove();
     }
@@ -519,7 +533,7 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
       });
       {
         // A dot of the stylesheet's size, from a probe rather than this card's first dot, which may be collapsed to nothing.
-        const { dotHeight, testsStyle, badgeStyle, disclosureStyle, metaStyle, internalsDot, placeholder } = probeReadings.get(card)!;
+        const { dotHeight, testsStyle, badgeStyle, disclosureStyle, disclosureFont, disclosurePillPad, disclosureGroupStyle, metaStyle, internalsDot, placeholder } = probeReadings.get(card)!;
         const gridStyle = getComputedStyle(grid);
         const titleStyle = getComputedStyle(title);
         constants = {
@@ -540,7 +554,11 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
           testsMarginBottom: px(testsStyle.marginBottom),
           testsGap: px(testsStyle.gap || testsStyle.columnGap),
           directoryMarginTop: px(getComputedStyle(directory).marginTop),
-          disclosureMarginTop: px(disclosureStyle.marginTop)
+          disclosureMarginTop: px(disclosureStyle.marginTop),
+          disclosureFont,
+          disclosurePillPad,
+          disclosureGapX: px(disclosureGroupStyle.columnGap),
+          disclosureGapY: px(disclosureGroupStyle.rowGap)
         };
       }
       const chip = (element: Element): ChipCapture => chipBoxes.get(element)!;
@@ -620,7 +638,7 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
         meta: meta ? prepared(meta) : null,
         rows,
         tests: tests ? { label: chip(tests.querySelector(".node-tests__label")!), chips: [...tests.querySelectorAll(".node-tests__item, .node-tests__more")].map(chip) } : null,
-        notes: [...card.querySelectorAll<HTMLElement>(":scope > .local-disclosure")].map(note => prepared(note)),
+        notes: [...card.querySelectorAll<HTMLElement>(":scope > .local-disclosure:not([data-symbol-disclosure])")].map(note => prepared(note)),
         pinInboundX: (centreX(shownDot("inbound")) ?? cardLeft + edge + dotHalf) - cardLeft,
         pinOutboundX: cardRight - (centreX(shownDot("outbound")) ?? cardRight - edge - sideColumn + dotHalf),
         hubX: cardRight - (centreX(hub) ?? cardRight),

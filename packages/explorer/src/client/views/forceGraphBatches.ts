@@ -1,10 +1,10 @@
-import { BufferAttribute, BufferGeometry, Color, ConeGeometry, DoubleSide, DynamicDrawUsage, FrontSide, Frustum, InstancedBufferAttribute, InstancedMesh, Material, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, Quaternion, RingGeometry, ShaderMaterial, Sphere, SphereGeometry, Vector2, Vector3, Vector4, type Camera, type Intersection, type Raycaster, type Scene, type WebGLRenderer } from "three";
+import { BufferAttribute, BufferGeometry, Color, ConeGeometry, DoubleSide, DynamicDrawUsage, Float32BufferAttribute, FrontSide, Frustum, InstancedBufferAttribute, InstancedMesh, Material, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, Quaternion, RingGeometry, ShaderMaterial, Sphere, SphereGeometry, Vector2, Vector3, Vector4, type Camera, type Intersection, type Raycaster, type Scene, type WebGLRenderer } from "three";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
-import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 
 import { activePalette, marblesDrawn, unitChannels } from "../palette";
 import { CHANGED_RIM_FRAGMENT, containedSpherePrimitive, ContainedSphereMaterial } from "./containedSphere";
 import { MARBLE_COLOUR, MARBLE_FRAGMENT_PARS, MARBLE_SHINE, MARBLE_VERTEX, MARBLE_VERTEX_PARS, type Marble } from "./forceGraphAppearance";
+import { bezierControlPoint, buildDirectorySkeleton, CURVE_SEGMENTS, evalSpatialCurve, updateDirectoryCentroids, wireTaperMultiplier, writeBundleControlPoint, type DirectorySkeleton } from "./forceGraphBundles";
 import type { Placed, SpatialNode } from "./forceGraphLayout";
 import { clipSpatialWireDepth, pickSpatialWire, spatialSizeScale } from "./forceGraphSizing";
 import { mergeWrappers, wrapperAt, type GroupWrappers, type WrapperGeometry, type WrapperHull } from "./forceGraphWrappers";
@@ -44,6 +44,12 @@ export interface SpatialDrawBatch<T> {
   marbles?: Float64Array;
   /** Whether each sphere carries the history change rim (2026-11-24), in membership order; present on sphere batches. */
   changed?: Uint8Array;
+  /** Whether each sphere is exempt from distant aerial-perspective depth fog (2026-11-25), in membership order. */
+  fogExempt?: Uint8Array;
+  /** Directional taper along each wire (`-1 | 0 | +1`), in membership order; present on link batches (2026-11-25). */
+  taper?: Float32Array;
+  /** Requested hierarchical edge-bundling strength `β ∈ [0, 1]` per wire, in membership order (2026-11-25). */
+  bundleStrength?: Float32Array;
 }
 
 /** The values a marble carries to its sphere's shaders, after its glass's three channels: its two shares, its seed, and one for a marble. */
@@ -69,6 +75,17 @@ export interface SpatialDrawStyle<N, L> {
   marble?: (node: N) => Marble | null;
   /** Whether a sphere wears the history change rim in `history.changed` (2026-11-24). */
   changed?: (node: N) => boolean;
+  /** Whether a sphere stays at full colour and contrast regardless of camera depth (2026-11-25). */
+  fogExempt?: (node: N) => boolean;
+  /**
+   * Directional width taper along a wire (2026-11-25): `+1` widens `t=0` (`Offers`) to `1.45×` and narrows `t=1` (`Uses`)
+   * to `0.55×`; `-1` reverses the taper so `t=1` (`Offers`) is `1.45×`; `0` draws uniform width.
+   */
+  linkTaper?: (link: L) => number;
+  /** Hierarchical edge-bundling strength `β ∈ [0, 1]` for a wire; `0` draws straight (2026-11-25). */
+  linkBundleStrength?: (link: L) => number;
+  /** Directory path of a node for hierarchical edge bundling (2026-11-25). */
+  nodeDirectory?: (node: N) => string;
   /**
    * Whether a node is drawn as a sphere (every node, unless said): a directory shell is drawn as its wrapper alone
    * (2026-11-05), its radius kept for its wires, which end at its body rather than at a sphere drawn under the zoom's resistance.
@@ -131,31 +148,45 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   // The spheres' linear-light uniforms shared by every sphere material (marbles' two roles and the history change rim),
   // converted from sRGB by Three's `Color.set` and updated from the palette in force (`recolour`).
   const sphereColours = { uMarbleOffers: { value: new Color() }, uMarbleUses: { value: new Color() }, uChanged: { value: new Color() } };
+  // Aerial-perspective depth fog uniforms for free spheres (`nodes`, 2026-11-25): blends distant non-exempt spheres
+  // gently toward `scene.ground` so foreground subjects stand out from background clutter.
+  const fogUniforms = { uSceneGround: { value: new Color() }, uFogNear: { value: 900 }, uFogFar: { value: 2850 } };
   const paintSpheres = (): void => {
-    const { role, history } = activePalette();
+    const { role, history, scene: scenePalette } = activePalette();
     sphereColours.uMarbleOffers.value.set(role.offers);
     sphereColours.uMarbleUses.value.set(role.uses);
     sphereColours.uChanged.value.set(history.changed);
+    fogUniforms.uSceneGround.value.set(scenePalette.ground);
   };
   paintSpheres();
   /**
    * A transparent instanced material whose alpha each instance carries; a lit one that `marbled` may draw its spheres as
    * marbles (2026-11-17) and draws the history change rim in `uChanged` (2026-11-24), the marble pattern standing in the
-   * unit sphere the geometry's positions describe.
+   * unit sphere the geometry's positions describe. When `fogged`, distant non-exempt spheres gently recede toward
+   * `uSceneGround` for aerial-perspective depth cues (2026-11-25).
    */
-  const alphaMaterial = (lit = true, marbled = false): MeshLambertMaterial | MeshBasicMaterial => {
+  const alphaMaterial = (lit = true, marbled = false, fogged = false): MeshLambertMaterial | MeshBasicMaterial => {
     const material = lit ? new MeshLambertMaterial({ transparent: true }) : new MeshBasicMaterial({ transparent: true, depthWrite: false });
     material.onBeforeCompile = shader => {
-      shader.vertexShader = shader.vertexShader.replace("#include <common>", `#include <common>\nattribute float spatialOpacity;\nvarying float vSpatialOpacity;${marbled ? `\nattribute float spatialChanged;\nvarying float vChanged;${MARBLE_VERTEX_PARS}\n${MARBLE_LOCAL_PARS}` : ""}`)
-        .replace("#include <begin_vertex>", `#include <begin_vertex>\nvSpatialOpacity = spatialOpacity;${marbled ? `\nvChanged = spatialChanged;${MARBLE_VERTEX}\n#ifdef MARBLES\nvMarbleLocal = position;\n#endif` : ""}`);
-      shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>\nvarying float vSpatialOpacity;${marbled ? `\nuniform vec3 uChanged;\nvarying float vChanged;${MARBLE_FRAGMENT_PARS}\n${MARBLE_LOCAL_PARS}\n#define MARBLE_LOCAL normalize(vMarbleLocal)` : ""}`)
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", `#include <common>\nattribute float spatialOpacity;\nvarying float vSpatialOpacity;${marbled ? `\nattribute float spatialChanged;\nvarying float vChanged;${MARBLE_VERTEX_PARS}\n${MARBLE_LOCAL_PARS}` : ""}${fogged ? "\nattribute float spatialFogExempt;\nvarying float vFogExempt;\nvarying float vViewDepth;" : ""}`)
+        .replace("#include <begin_vertex>", `#include <begin_vertex>\nvSpatialOpacity = spatialOpacity;${marbled ? `\nvChanged = spatialChanged;${MARBLE_VERTEX}\n#ifdef MARBLES\nvMarbleLocal = position;\n#endif` : ""}${fogged ? "\nvFogExempt = spatialFogExempt;" : ""}`);
+      if (fogged) {
+        shader.vertexShader = shader.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\nvViewDepth = -mvPosition.z;");
+      }
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", `#include <common>\nvarying float vSpatialOpacity;${marbled ? `\nuniform vec3 uChanged;\nvarying float vChanged;${MARBLE_FRAGMENT_PARS}\n${MARBLE_LOCAL_PARS}\n#define MARBLE_LOCAL normalize(vMarbleLocal)` : ""}${fogged ? "\nuniform vec3 uSceneGround;\nuniform float uFogNear;\nuniform float uFogFar;\nvarying float vFogExempt;\nvarying float vViewDepth;" : ""}`)
         .replace("#include <color_fragment>", `#include <color_fragment>\ndiffuseColor.a *= vSpatialOpacity;${marbled ? MARBLE_COLOUR : ""}`);
-      if (marbled) {
-        shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `${MARBLE_SHINE}${CHANGED_RIM_FRAGMENT}\n#include <opaque_fragment>`);
-        Object.assign(shader.uniforms, sphereColours);
+      const fogFragment = fogged
+        ? "\nfloat fogFactor = (1.0 - vFogExempt) * clamp((vViewDepth - uFogNear) / max(1.0, uFogFar - uFogNear), 0.0, 1.0) * 0.36;\noutgoingLight = mix(outgoingLight, uSceneGround, fogFactor);"
+        : "";
+      if (marbled || fogged) {
+        shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `${marbled ? `${MARBLE_SHINE}${CHANGED_RIM_FRAGMENT}` : ""}${fogFragment}\n#include <opaque_fragment>`);
+        if (marbled) Object.assign(shader.uniforms, sphereColours);
+        if (fogged) Object.assign(shader.uniforms, fogUniforms);
       }
     };
-    material.customProgramCacheKey = () => `spatial-instance-alpha-${lit ? "lit" : "flat"}${marbled ? "-marbled-rim" : ""}`;
+    material.customProgramCacheKey = () => `spatial-instance-alpha-${lit ? "lit" : "flat"}${marbled ? "-marbled-rim" : ""}${fogged ? "-fog" : ""}`;
     return material;
   };
   /** A marbled mesh's two instance attributes beside its colour: each marble's glass, and its veins (`MARBLE_VALUES`). */
@@ -182,17 +213,27 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     mesh.instanceMatrix = new InstancedBufferAttribute(matrices, 16).setUsage(DynamicDrawUsage);
     mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(3 * batch.capacity), 3).setUsage(DynamicDrawUsage);
     mesh.geometry.setAttribute("spatialOpacity", new InstancedBufferAttribute(new Float32Array(batch.capacity), 1).setUsage(DynamicDrawUsage));
-    if (mesh.material instanceof LineMaterial) mesh.geometry.setAttribute("spatialWidth", new InstancedBufferAttribute(new Float32Array(batch.capacity), 1).setUsage(DynamicDrawUsage));
+    if (mesh.material instanceof LineMaterial) {
+      mesh.geometry.setAttribute("spatialWidth", new InstancedBufferAttribute(new Float32Array(batch.capacity), 1).setUsage(DynamicDrawUsage));
+      mesh.geometry.setAttribute("spatialCurveMid", new InstancedBufferAttribute(new Float32Array(3 * batch.capacity), 3).setUsage(DynamicDrawUsage));
+      mesh.geometry.setAttribute("spatialCurveStrength", new InstancedBufferAttribute(new Float32Array(batch.capacity), 1).setUsage(DynamicDrawUsage));
+      mesh.geometry.setAttribute("spatialTaper", new InstancedBufferAttribute(new Float32Array(batch.capacity), 1).setUsage(DynamicDrawUsage));
+      batch.taper = new Float32Array(batch.capacity);
+      batch.bundleStrength = new Float32Array(batch.capacity);
+    }
     if (batch.marbles) { marbleAttributes(mesh.geometry, batch.capacity); batch.marbles = new Float64Array(MARBLE_VALUES * batch.capacity); }
     if (batch.changed) { mesh.geometry.setAttribute("spatialChanged", new InstancedBufferAttribute(new Float32Array(batch.capacity), 1).setUsage(DynamicDrawUsage)); batch.changed = new Uint8Array(batch.capacity); }
+    if (batch.fogExempt) { mesh.geometry.setAttribute("spatialFogExempt", new InstancedBufferAttribute(new Float32Array(batch.capacity), 1).setUsage(DynamicDrawUsage)); batch.fogExempt = new Uint8Array(batch.capacity); }
     batch.depths = new Float64Array(batch.capacity); batch.serials = new Float64Array(batch.capacity);
     batch.appearance = new Float64Array(5 * batch.capacity); batch.enabled = new Uint8Array(batch.capacity);
   };
-  const make = <T>(kind: string, geometry: BufferGeometry, material: MeshLambertMaterial | MeshBasicMaterial | LineMaterial, renderOrder = 0, marbled = false): SpatialDrawBatch<T> => {
+  const make = <T>(kind: string, geometry: BufferGeometry, material: MeshLambertMaterial | MeshBasicMaterial | LineMaterial, renderOrder = 0, marbled = false, fogged = false): SpatialDrawBatch<T> => {
     const mesh = new InstancedMesh(geometry, material, 1);
     mesh.name = `Spatial ${kind}`; mesh.count = 0; mesh.frustumCulled = false; mesh.renderOrder = renderOrder;
     const batch: SpatialDrawBatch<T> = { mesh, entries: [], ordered: [], visible: [], unseen: [], depths: new Float64Array(),
-      serials: new Float64Array(), appearance: new Float64Array(), enabled: new Uint8Array(), capacity: 0, ...(marbled ? { marbles: new Float64Array(), changed: new Uint8Array() } : null) };
+      serials: new Float64Array(), appearance: new Float64Array(), enabled: new Uint8Array(), capacity: 0,
+      ...(marbled ? { marbles: new Float64Array(), changed: new Uint8Array() } : null),
+      ...(fogged ? { fogExempt: new Uint8Array() } : null) };
     mesh.userData.spatialBatch = { kind, entries: batch.entries };
     mesh.raycast = () => {};
     scene.add(mesh);
@@ -206,9 +247,9 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   // front of a wire covers it by its own alpha, so a faded sphere lets the wire show through instead of cutting a hole
   // in it, and a sphere behind a wire stays behind it (2026-10-30; before, the spheres were drawn first and every
   // sphere, faded or not, cut the wires behind it).
-  const nodes = make<N>("nodes", new SphereGeometry(1, 12, 12), alphaMaterial(true, true), 10, true);
+  const nodes = make<N>("nodes", new SphereGeometry(1, 12, 12), alphaMaterial(true, true, true), 10, true, true);
   const lineSource = new MeshLambertMaterial({ transparent: true, depthWrite: true });
-  const lines = make<L>("links", new BufferGeometry().copy(new LineSegmentsGeometry()), screenWireMaterial(lineSource), 0);
+  const lines = make<L>("links", createWireRibbonGeometry(), screenWireMaterial(lineSource), 0);
   lineSource.dispose();
   const arrows = make<L>("arrows", new ConeGeometry(.25, 1, 8).translate(0, .5, 0).rotateX(Math.PI / 2), alphaMaterial(), 10);
   // A ring around a sphere that has more behind it (the owner's choice of 2026-11-02): flat, turned to the camera, unlit
@@ -223,8 +264,11 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   let positions = new Float64Array(), clips = new Float64Array(), drawnRadii = new Float64Array(), nodeSeen = new Uint8Array();
   const billboard = new Quaternion();
   let lineEnds = new Uint32Array(), arrowEnds = new Uint32Array(), lineBounds = new Float64Array(), lineTrims = new Float64Array();
-  const matrix = new Matrix4(), projection = new Matrix4(), rotation = new Matrix4();
-  const clipStart = new Vector4(), clipEnd = new Vector4(), bounds: number[] = [];
+  let lineCurveMid = new Float64Array(), lineCurveStrength = new Float32Array();
+  let skeleton: DirectorySkeleton = buildDirectorySkeleton([], [], 0);
+  let hasNodeDirectory = false;
+  const matrix = new Matrix4(), projection = new Matrix4(), rotation = new Matrix4(), segMatrix = new Matrix4();
+  const clipStart = new Vector4(), clipEnd = new Vector4(), clipTrimA = new Vector4(), clipTrimB = new Vector4(), clipControl = new Vector4(), bounds: number[] = [];
   const frustum = new Frustum(), sphere = new Sphere(), point = new Vector3(), end = new Vector3(), scale = new Vector3(), quaternion = new Quaternion();
   const viewport = new Vector2(), up = new Vector3(0, 1, 0);
   const pickProxy = new Mesh(nodes.mesh.geometry, nodes.mesh.material);
@@ -319,16 +363,24 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     };
     read(nodes, style.nodeColor, style.radius, style.sphere ?? (() => true), .75);
     // A marble's glass and veins, in linear light as the instance colour is; a plain sphere's all zero.
-    const marbles = nodes.marbles!, changed = nodes.changed!;
+    const marbles = nodes.marbles!, changed = nodes.changed!, fogExempt = nodes.fogExempt!;
     for (let i = 0; i < nodes.entries.length; i++) {
-      changed[i] = style.changed?.(nodes.entries[i].data) ? 1 : 0;
-      const marble = style.marble?.(nodes.entries[i].data) ?? null, at = MARBLE_VALUES * i;
+      const node = nodes.entries[i].data;
+      changed[i] = style.changed?.(node) ? 1 : 0;
+      fogExempt[i] = style.fogExempt?.(node) ? 1 : 0;
+      const marble = style.marble?.(node) ?? null, at = MARBLE_VALUES * i;
       if (!marble) { marbles.fill(0, at, at + MARBLE_VALUES); continue; }
       const glass = colorOf(marble.glass).color;
       marbles[at] = glass.r; marbles[at + 1] = glass.g; marbles[at + 2] = glass.b;
       marbles[at + 3] = marble.offers; marbles[at + 4] = marble.uses; marbles[at + 5] = marble.seed; marbles[at + 6] = 1;
     }
     read(lines, style.linkColor, link => Math.ceil(style.linkWidth(link) * 10) / 10, style.linkVisible, 1);
+    const tapers = lines.taper!, bundleStrengths = lines.bundleStrength!;
+    for (let i = 0; i < lines.entries.length; i++) {
+      const link = lines.entries[i].data;
+      tapers[i] = style.linkTaper?.(link) ?? 0;
+      bundleStrengths[i] = style.linkBundleStrength?.(link) ?? 0;
+    }
     read(arrows, style.linkColor, style.arrowLength, style.linkVisible, 3);
     // A ring takes its sphere's radius, read above, and its own colour and alpha; no colour, no ring.
     for (let i = 0; i < rings.entries.length; i++) {
@@ -353,7 +405,13 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       positions = new Float64Array(nodes.capacity * 3); clips = new Float64Array(nodes.capacity * 4); drawnRadii = new Float64Array(nodes.capacity);
       nodeSeen = new Uint8Array(nodes.capacity);
     }
-    if (lineEnds.length < lines.capacity * 2) { lineEnds = new Uint32Array(lines.capacity * 2); lineBounds = new Float64Array(lines.capacity * 4); lineTrims = new Float64Array(lines.capacity * 2); }
+    if (lineEnds.length < lines.capacity * 2) {
+      lineEnds = new Uint32Array(lines.capacity * 2);
+      lineBounds = new Float64Array(lines.capacity * 4);
+      lineTrims = new Float64Array(lines.capacity * 2);
+      lineCurveMid = new Float64Array(lines.capacity * 3);
+      lineCurveStrength = new Float32Array(lines.capacity);
+    }
     if (arrowEnds.length < arrows.capacity * 2) arrowEnds = new Uint32Array(arrows.capacity * 2);
     const bind = (entries: SpatialDrawEntry<L>[], ends: Uint32Array): void => {
       for (let i = 0; i < entries.length; i++) {
@@ -363,7 +421,12 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
         ends[2 * i] = a; ends[2 * i + 1] = b;
       }
     };
-    bind(lines.entries, lineEnds); bind(arrows.entries, arrowEnds); appearanceDirty = true;
+    bind(lines.entries, lineEnds); bind(arrows.entries, arrowEnds);
+    hasNodeDirectory = Boolean(style.nodeDirectory);
+    skeleton = hasNodeDirectory
+      ? buildDirectorySkeleton(data.nodes.map(style.nodeDirectory!), lineEnds, lines.entries.length)
+      : buildDirectorySkeleton([], [], 0);
+    appearanceDirty = true;
   };
   const depthOf = (x: number, y: number, z: number): number => {
     const e = projection.elements;
@@ -379,9 +442,12 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     for (const index of unseen) ordered[i++] = index;
   };
   const upload = <T>(batch: SpatialDrawBatch<T>, write: (array: InstancedBufferAttribute["array"], offset: number, index: number) => void): void => {
-    const { mesh, ordered, appearance } = batch, opacity = mesh.geometry.getAttribute("spatialOpacity"), width = mesh.geometry.getAttribute("spatialWidth"), changedAttr = mesh.geometry.getAttribute("spatialChanged");
+    const { mesh, ordered, appearance } = batch, opacity = mesh.geometry.getAttribute("spatialOpacity"), width = mesh.geometry.getAttribute("spatialWidth"), changedAttr = mesh.geometry.getAttribute("spatialChanged"), fogExemptAttr = mesh.geometry.getAttribute("spatialFogExempt");
+    const curveMidAttr = mesh.geometry.getAttribute("spatialCurveMid"), curveStrengthAttr = mesh.geometry.getAttribute("spatialCurveStrength"), taperAttr = mesh.geometry.getAttribute("spatialTaper");
     if (!batch.entries.length) { mesh.count = 0; return; }
     const matrices = mesh.instanceMatrix.array, colors = mesh.instanceColor!.array, alphas = opacity.array, widths = width?.array, marbles = batch.marbles, changed = batch.changed, changedValues = changedAttr?.array;
+    const fogExempt = batch.fogExempt, fogExemptValues = fogExemptAttr?.array;
+    const curveMids = curveMidAttr?.array, curveStrengths = curveStrengthAttr?.array, tapers = batch.taper, taperValues = taperAttr?.array;
     for (let slot = 0; slot < ordered.length; slot++) {
       const index = ordered[slot], at = index * 5, c = slot * 3;
       batch.entries[index].slot = slot;
@@ -391,14 +457,28 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       if (widths) widths[slot] = appearance[at + 4];
       if (marbles) writeMarble(mesh.geometry, slot, marbles, MARBLE_VALUES * index);
       if (changedValues && changed) changedValues[slot] = changed[index];
+      if (fogExemptValues && fogExempt) fogExemptValues[slot] = fogExempt[index];
+      if (curveMids && curveStrengths) {
+        const m = index * 3;
+        curveMids[c] = lineCurveMid[m]; curveMids[c + 1] = lineCurveMid[m + 1]; curveMids[c + 2] = lineCurveMid[m + 2];
+        curveStrengths[slot] = lineCurveStrength[index];
+      }
+      if (taperValues && tapers) taperValues[slot] = tapers[index];
     }
     mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor!.needsUpdate = true; opacity.needsUpdate = true;
     if (width) width.needsUpdate = true;
     if (marbles) markMarbles(mesh.geometry);
     if (changedAttr) changedAttr.needsUpdate = true;
+    if (fogExemptAttr) fogExemptAttr.needsUpdate = true;
+    if (curveMidAttr) curveMidAttr.needsUpdate = true;
+    if (curveStrengthAttr) curveStrengthAttr.needsUpdate = true;
+    if (taperAttr) taperAttr.needsUpdate = true;
   };
   const update = (camera: Camera, width: number, height: number, nodeResistance: number, wireResistance: number, target: Vector3): void => {
     refreshStyle(); viewport.set(width, height);
+    const camDist = Math.max(10, camera.position.distanceTo(target));
+    fogUniforms.uFogNear.value = camDist * 0.9;
+    fogUniforms.uFogFar.value = camDist * 2.85;
     projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     frustum.setFromProjectionMatrix(projection, camera.coordinateSystem, camera.reversedDepth);
     const pixelScale = Math.abs(camera.projectionMatrix.elements[5]) * height / 2;
@@ -419,17 +499,49 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       nodeSeen[i] = Number(seen);
       (seen && nodes.enabled[i] ? nodes.visible : nodes.unseen).push(i);
     }
+    let anyBundled = false;
+    if (hasNodeDirectory && lines.bundleStrength) {
+      for (let i = 0; i < lines.entries.length; i++) {
+        if (lines.enabled[i] && lines.bundleStrength[i] > 0) { anyBundled = true; break; }
+      }
+    }
+    if (anyBundled) updateDirectoryCentroids(skeleton, positions, nodes.entries.length);
     for (const i of lines.ordered) {
       const a = lineEnds[2 * i], b = lineEnds[2 * i + 1];
       clipStart.fromArray(clips, a * 4); clipEnd.fromArray(clips, b * 4);
-      lines.depths[i] = (clipStart.z + clipEnd.z) / (clipStart.w + clipEnd.w);
       // The wire runs from the drawn surface of one sphere to the other's (2026-10-30): it neither pierces its own
       // spheres nor is cut by them, and two spheres that touch or overlap have no wire between them to draw.
       const pa = a * 3, pb = b * 3;
-      const length = Math.hypot(positions[pb] - positions[pa], positions[pb + 1] - positions[pa + 1], positions[pb + 2] - positions[pa + 2]);
+      const dx = positions[pb] - positions[pa], dy = positions[pb + 1] - positions[pa + 1], dz = positions[pb + 2] - positions[pa + 2];
+      const length = Math.hypot(dx, dy, dz);
       const apart = length > drawnRadii[a] + drawnRadii[b];
-      lineTrims[2 * i] = apart ? drawnRadii[a] / length : 0; lineTrims[2 * i + 1] = apart ? 1 - drawnRadii[b] / length : 0;
-      const visible = lines.enabled[i] && apart && screenWireEndpointsInFrustum(clipStart, clipEnd, lines.appearance[i * 5 + 4] * wireScale, viewport, pixelScale, bounds);
+      const from = apart ? drawnRadii[a] / length : 0, to = apart ? 1 - drawnRadii[b] / length : 0;
+      lineTrims[2 * i] = from; lineTrims[2 * i + 1] = to;
+      const desiredStrength = anyBundled && lines.enabled[i] && apart ? (lines.bundleStrength?.[i] ?? 0) : 0;
+      let effectiveStrength = 0;
+      const ax = positions[pa] + dx * from, ay = positions[pa + 1] + dy * from, az = positions[pa + 2] + dz * from;
+      const bx = positions[pa] + dx * to, by = positions[pa + 1] + dy * to, bz = positions[pa + 2] + dz * to;
+      if (desiredStrength > 0 && writeBundleControlPoint(skeleton, i, ax, ay, az, bx, by, bz, lineCurveMid, i * 3)) {
+        effectiveStrength = desiredStrength;
+      } else {
+        lineCurveMid[i * 3] = 0.5 * (ax + bx);
+        lineCurveMid[i * 3 + 1] = 0.5 * (ay + by);
+        lineCurveMid[i * 3 + 2] = 0.5 * (az + bz);
+      }
+      lineCurveStrength[i] = effectiveStrength;
+      const maxWidth = lines.appearance[i * 5 + 4] * wireScale * ((lines.taper?.[i] ?? 0) !== 0 ? 1.45 : 1);
+      let visible: boolean;
+      if (effectiveStrength > 0) {
+        clipTrimA.lerpVectors(clipStart, clipEnd, from);
+        clipTrimB.lerpVectors(clipStart, clipEnd, to);
+        const q = bezierControlPoint(ax, ay, az, bx, by, bz, lineCurveMid[i * 3], lineCurveMid[i * 3 + 1], lineCurveMid[i * 3 + 2], effectiveStrength);
+        clipControl.set(q.x, q.y, q.z, 1).applyMatrix4(projection);
+        lines.depths[i] = (clipTrimA.z + 2 * clipControl.z + clipTrimB.z) / (clipTrimA.w + 2 * clipControl.w + clipTrimB.w);
+        visible = Boolean(lines.enabled[i]) && apart && screenCurveInFrustum(clipTrimA, clipControl, clipTrimB, maxWidth, viewport, pixelScale, bounds);
+      } else {
+        lines.depths[i] = (clipStart.z + clipEnd.z) / (clipStart.w + clipEnd.w);
+        visible = Boolean(lines.enabled[i]) && apart && screenWireEndpointsInFrustum(clipStart, clipEnd, maxWidth, viewport, pixelScale, bounds);
+      }
       if (visible) lineBounds.set(bounds, i * 4);
       (visible ? lines.visible : lines.unseen).push(i);
     }
@@ -494,11 +606,15 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     wrapperDrawn = mergeWrappers(ordered, wrapperHullOf, placeOf, wrapperStyle.scale);
     const geometry = wrappers.geometry, count = wrapperDrawn.groups.length;
     // A skin's opacity is its node's, at the share the step of the history leaves it, and it is lit where it carries a change.
-    const alphas = new Float32Array(count), lit = new Float32Array(count);
+    // Outer skins dissolve their center haze smoothly as the camera approaches (`1.8r -> 0.9r`), preserving a crisp rim (2026-11-25).
+    const alphas = new Float32Array(count), lit = new Float32Array(count), dissolve = new Float32Array(count);
     const skinAlpha = (seed: string): number => wrapperStyle.alpha(seed) * skinOf(seed).alpha;
     for (const range of wrapperDrawn.ranges) {
       alphas.fill(skinAlpha(range.seed), range.vertexStart, range.vertexStart + range.vertexCount);
       if (skinOf(range.seed).lit) lit.fill(1, range.vertexStart, range.vertexStart + range.vertexCount);
+      const r = range.radius, dist = distance.get(range.seed) ?? Infinity;
+      const t = r > 0 ? Math.max(0, Math.min(1, (1.8 * r - dist) / (0.9 * r))) : 0;
+      dissolve.fill(t * t * (3 - 2 * t), range.vertexStart, range.vertexStart + range.vertexCount);
     }
     const attribute = (name: string, array: Float32Array, size: number): void => {
       const current = geometry.getAttribute(name) as BufferAttribute | undefined;
@@ -506,7 +622,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       else geometry.setAttribute(name, new BufferAttribute(array, size).setUsage(DynamicDrawUsage));
     };
     attribute("position", wrapperDrawn.positions, 3); attribute("normal", wrapperDrawn.normals, 3); attribute("wrapperLocal", wrapperDrawn.local, 3);
-    attribute("wrapperGroup", wrapperDrawn.groups, 1); attribute("wrapperAlpha", alphas, 1); attribute("wrapperLit", lit, 1);
+    attribute("wrapperGroup", wrapperDrawn.groups, 1); attribute("wrapperAlpha", alphas, 1); attribute("wrapperLit", lit, 1); attribute("wrapperDissolve", dissolve, 1);
     const index = geometry.getIndex();
     if (index && index.array.length === wrapperDrawn.indices.length) { (index.array as Uint32Array).set(wrapperDrawn.indices); index.needsUpdate = true; }
     else geometry.setIndex(new BufferAttribute(wrapperDrawn.indices, 1).setUsage(DynamicDrawUsage));
@@ -631,7 +747,26 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       const i = lines.visible[slot], at = i * 4;
       if (x < lineBounds[at] || x > lineBounds[at + 1] || y < lineBounds[at + 2] || y > lineBounds[at + 3]) continue;
       lines.mesh.getMatrixAt(slot, matrix);
-      const hit = pickSpatialWire(matrix, camera, viewport, lines.appearance[i * 5 + 4] * wireScale, raycaster.ray);
+      const baseWidth = lines.appearance[i * 5 + 4] * wireScale;
+      const strength = lineCurveStrength[i];
+      const taper = lines.taper?.[i] ?? 0;
+      let hit: { distance: number } | null = null;
+      if (strength > 0 || taper !== 0) {
+        const p0 = { x: matrix.elements[12], y: matrix.elements[13], z: matrix.elements[14] };
+        const p1 = { x: p0.x + matrix.elements[8], y: p0.y + matrix.elements[9], z: p0.z + matrix.elements[10] };
+        const mid = { x: lineCurveMid[i * 3], y: lineCurveMid[i * 3 + 1], z: lineCurveMid[i * 3 + 2] };
+        let prev = p0;
+        for (let seg = 0; seg < CURVE_SEGMENTS; seg++) {
+          const next = evalSpatialCurve(p0, p1, mid, strength, (seg + 1) / CURVE_SEGMENTS);
+          const segWidth = baseWidth * wireTaperMultiplier(taper, (seg + 0.5) / CURVE_SEGMENTS);
+          segMatrix.set(1, 0, next.x - prev.x, prev.x, 0, 1, next.y - prev.y, prev.y, 0, 0, next.z - prev.z, prev.z, 0, 0, 0, 1);
+          const segHit = pickSpatialWire(segMatrix, camera, viewport, segWidth, raycaster.ray);
+          if (segHit && (!hit || segHit.distance < hit.distance)) hit = segHit;
+          prev = next;
+        }
+      } else {
+        hit = pickSpatialWire(matrix, camera, viewport, baseWidth, raycaster.ray);
+      }
       if (hit && hit.distance < nearest && hit.distance >= raycaster.near && hit.distance <= raycaster.far) { picked = lines.entries[i].data; nearest = hit.distance; }
     }
     return picked;
@@ -738,6 +873,88 @@ export function drawSpatialGraphOnChange(camera: Camera, renderer: WebGLRenderer
 }
 
 
+/** Precomputed quadratic Bernstein weights along `CURVE_SEGMENTS` polyline stations for frustum culling. */
+const CURVE_WEIGHTS: ReadonlyArray<readonly [number, number, number]> = Array.from({ length: CURVE_SEGMENTS + 1 }, (_, k) => {
+  const t = k / CURVE_SEGMENTS, u = 1 - t;
+  return [u * u, 2 * u * t, t * t] as const;
+});
+
+const curveSegStart = new Vector4(), curveSegEnd = new Vector4(), curveSegBounds: number[] = [0, 0, 0, 0];
+
+/**
+ * Test a quadratic Bézier curve (given clip-space endpoints and control point `Q`) against the frustum across its
+ * `CURVE_SEGMENTS` polyline chords, returning the union screen-space NDC bounding box of all visible chords.
+ */
+function screenCurveInFrustum(clipP0: Vector4, clipQ: Vector4, clipP1: Vector4, width: number, viewport: Vector2, pixelScale: number, bounds?: number[]): boolean {
+  let anyVisible = false;
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (let seg = 0; seg < CURVE_SEGMENTS; seg++) {
+    const [a0, a1, a2] = CURVE_WEIGHTS[seg];
+    const [b0, b1, b2] = CURVE_WEIGHTS[seg + 1];
+    curveSegStart.set(
+      a0 * clipP0.x + a1 * clipQ.x + a2 * clipP1.x,
+      a0 * clipP0.y + a1 * clipQ.y + a2 * clipP1.y,
+      a0 * clipP0.z + a1 * clipQ.z + a2 * clipP1.z,
+      a0 * clipP0.w + a1 * clipQ.w + a2 * clipP1.w
+    );
+    curveSegEnd.set(
+      b0 * clipP0.x + b1 * clipQ.x + b2 * clipP1.x,
+      b0 * clipP0.y + b1 * clipQ.y + b2 * clipP1.y,
+      b0 * clipP0.z + b1 * clipQ.z + b2 * clipP1.z,
+      b0 * clipP0.w + b1 * clipQ.w + b2 * clipP1.w
+    );
+    if (!screenWireEndpointsInFrustum(curveSegStart, curveSegEnd, width, viewport, pixelScale, curveSegBounds)) continue;
+    anyVisible = true;
+    if (curveSegBounds[0] < minX) minX = curveSegBounds[0];
+    if (curveSegBounds[1] > maxX) maxX = curveSegBounds[1];
+    if (curveSegBounds[2] < minY) minY = curveSegBounds[2];
+    if (curveSegBounds[3] > maxY) maxY = curveSegBounds[3];
+  }
+  if (anyVisible && bounds) {
+    bounds[0] = minX; bounds[1] = maxX; bounds[2] = minY; bounds[3] = maxY;
+  }
+  return anyVisible;
+}
+
+/**
+ * Bake a single-instance screen-space wire ribbon geometry with `segments` body quads and two round end-caps.
+ * Every interior station shares identical tangent normals between adjacent quads (zero cracks, zero alpha overdraw).
+ */
+function createWireRibbonGeometry(segments = CURVE_SEGMENTS): BufferGeometry {
+  const quadCount = segments + 2;
+  const positions = new Float32Array(quadCount * 4 * 3);
+  const uvs = new Float32Array(quadCount * 4 * 2);
+  const wireSegment = new Float32Array(quadCount * 4 * 2);
+  const indices = new Uint16Array(quadCount * 6);
+  let v = 0, idx = 0;
+  const pushQuad = (highY: number, lowY: number, uvHigh: number, uvLow: number, tA: number, tB: number): void => {
+    const base = v;
+    const verts: ReadonlyArray<readonly [number, number, number]> = [
+      [-1, highY, uvHigh], [1, highY, uvHigh], [-1, lowY, uvLow], [1, lowY, uvLow]
+    ];
+    for (const [x, y, uvY] of verts) {
+      positions[v * 3] = x; positions[v * 3 + 1] = y; positions[v * 3 + 2] = 0;
+      uvs[v * 2] = x; uvs[v * 2 + 1] = uvY;
+      wireSegment[v * 2] = tA; wireSegment[v * 2 + 1] = tB;
+      v++;
+    }
+    indices[idx++] = base; indices[idx++] = base + 2; indices[idx++] = base + 1;
+    indices[idx++] = base + 2; indices[idx++] = base + 3; indices[idx++] = base + 1;
+  };
+  // Start round cap at t = 0.
+  pushQuad(0, -1, -1, -2, 0, 1 / segments);
+  // Continuous non-overlapping ribbon quads along t ∈ [0, 1].
+  for (let s = 0; s < segments; s++) pushQuad(1, 0, 0, 0, s / segments, (s + 1) / segments);
+  // End round cap at t = 1.
+  pushQuad(2, 1, 2, 1, (segments - 1) / segments, 1);
+  const geometry = new BufferGeometry();
+  geometry.setIndex(new BufferAttribute(indices, 1));
+  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+  geometry.setAttribute("wireSegment", new Float32BufferAttribute(wireSegment, 2));
+  return geometry;
+}
+
 /** Clip a unit wire's axis in homogeneous coordinates, projecting its compensated world width and round caps. */
 export function screenWireIntersectsFrustum(clipMatrix: Matrix4, width: number, viewport: Vector2, pixelScale = 1, bounds?: number[]): boolean {
   const start = new Vector4(0, 0, 0, 1).applyMatrix4(clipMatrix);
@@ -820,6 +1037,7 @@ function wrapperShader(instanced: boolean): ShaderMaterial {
       varying float vInner;
       varying float vVeil;
       varying float vLit;
+      varying float vDissolve;
       void main() {
         vec4 view = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
         vNormal = normalize(normalMatrix * mat3(instanceMatrix) * normal);
@@ -830,11 +1048,13 @@ function wrapperShader(instanced: boolean): ShaderMaterial {
         vInner = 1.0;
         vVeil = spatialVeil;
         vLit = spatialLit;
+        vDissolve = 0.0;
         gl_Position = projectionMatrix * view;
       }` : `
       attribute float wrapperAlpha;
       attribute float wrapperGroup;
       attribute float wrapperLit;
+      attribute float wrapperDissolve;
       attribute vec3 wrapperLocal;
       uniform float uHover;
       varying vec3 vNormal;
@@ -845,11 +1065,13 @@ function wrapperShader(instanced: boolean): ShaderMaterial {
       varying float vInner;
       varying float vVeil;
       varying float vLit;
+      varying float vDissolve;
       void main() {
         vec4 view = modelViewMatrix * vec4(position, 1.0);
         vInner = 0.0;
         vVeil = 0.0;
         vLit = wrapperLit;
+        vDissolve = wrapperDissolve;
         vNormal = normalize(normalMatrix * normal);
         vView = normalize(-view.xyz);
         vLocal = wrapperLocal;
@@ -873,6 +1095,7 @@ function wrapperShader(instanced: boolean): ShaderMaterial {
       varying float vInner;
       varying float vVeil;
       varying float vLit;
+      varying float vDissolve;
       void main() {
         vec3 n = normalize(vNormal);
         if (!gl_FrontFacing) n = -n;
@@ -885,11 +1108,15 @@ function wrapperShader(instanced: boolean): ShaderMaterial {
           float diffuse = 0.55 + 0.45 * max(dot(n, light), 0.0);
           float shine = pow(max(dot(reflect(-light, n), v), 0.0), 40.0);
           color = uSkin * diffuse + uSkinShine * shine;
-          // Faint face-on, so that the spheres within read through two and three skins (2026-11-06, second round); an
-          // inner bubble is a rim alone, and a veiled one, whose files are not drawn, a milky fill that never reads as few.
-          alpha = vInner > 0.5
-            ? mix(0.015 + 0.3 * pow(1.0 - facing, 3.0), 0.42 + 0.2 * pow(1.0 - facing, 2.0), vVeil)
-            : 0.05 + 0.22 * pow(1.0 - facing, 2.0) + 0.25 * shine;
+          // Inner bubbles stay crisp rims, veiled balls stay honestly milky; outer skins stay clear-centred Fresnel pods
+          // whose back faces attenuate haze and whose centre dissolves cleanly as the camera enters (1.8r -> 0.9r, 2026-11-25).
+          if (vInner > 0.5) {
+            alpha = mix(0.015 + 0.3 * pow(1.0 - facing, 3.0), 0.42 + 0.2 * pow(1.0 - facing, 2.0), vVeil);
+          } else {
+            float outerFace = 0.018 * (1.0 - vDissolve) + 0.16 * shine * (1.0 - 0.7 * vDissolve);
+            float outerRim = 0.24 * pow(1.0 - facing, 2.5);
+            alpha = gl_FrontFacing ? (outerFace + outerRim) : (0.22 * outerFace + 0.35 * outerRim);
+          }
         } else {
           // The probe's mist over a group drawn 1.8 units across: the same two or so swells span every wrapper.
           vec3 p = vLocal * 0.9;
@@ -914,50 +1141,152 @@ function wrapperShader(instanced: boolean): ShaderMaterial {
   });
 }
 
-/** Use Three's near-plane-safe, round-capped wide-line shader with our batched transforms, widths, colours and alpha. */
+/**
+ * Near-plane-safe, round-capped multi-segment screen-space ribbon shader with per-instance quadratic Bézier bundling
+ * (`spatialCurveMid`, `spatialCurveStrength`), directional width taper (`spatialTaper`), colours and alpha (2026-11-25).
+ */
 function screenWireMaterial(source: MeshLambertMaterial): LineMaterial {
   const material = new LineMaterial();
   material.uniforms.spatialWidthScale = { value: 1 };
   // Copy the base material's blending/depth/clipping rules without replacing the line shader or its uniforms.
   Material.prototype.copy.call(material, source);
   material.vertexColors = false; // RGB comes from the instance attribute, not the line addon's endpoint colours.
-  material.vertexShader = material.vertexShader
-    .replace("uniform float linewidth;", "attribute float spatialWidth;\nattribute float spatialOpacity;\nuniform float spatialWidthScale;\nvarying float vSpatialOpacity;\nvarying vec3 vSpatialColor;\n#define linewidth spatialWidth")
-    .replace("void main() {", "void main() {\nvSpatialOpacity = spatialOpacity;\nvSpatialColor = instanceColor;")
-    .replace("modelViewMatrix * vec4( instanceStart, 1.0 )", "modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)")
-    .replace("modelViewMatrix * vec4( instanceEnd, 1.0 )", "modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 1.0, 1.0)")
-    // Match CPU clipping before calculating endpoint widths. Three's camera-plane trim alone leaves
-    // endpoints between the camera and near plane, whose widths distort the visible tapered segment.
-    .replace(/\/\/ special case for perspective projection[\s\S]*?\/\/ ndc space/, `
-      vec4 originalStart = start;
-      vec4 clipStart = projectionMatrix * start;
-      vec4 clipEnd = projectionMatrix * end;
+  material.vertexShader = `
+    #include <common>
+    #include <color_pars_vertex>
+    #include <fog_pars_vertex>
+    #include <logdepthbuf_pars_vertex>
+    #include <clipping_planes_pars_vertex>
+
+    attribute float spatialWidth;
+    attribute float spatialOpacity;
+    attribute vec3 spatialCurveMid;
+    attribute float spatialCurveStrength;
+    attribute float spatialTaper;
+    attribute vec2 wireSegment;
+
+    uniform float spatialWidthScale;
+    uniform vec2 resolution;
+
+    varying vec2 vUv;
+    varying float vSpatialOpacity;
+    varying vec3 vSpatialColor;
+
+    vec3 evalBezier(vec3 a, vec3 ctrl, vec3 b, float t) {
+      float u = 1.0 - t;
+      return u * u * a + 2.0 * u * t * ctrl + t * t * b;
+    }
+
+    vec2 clipDepthInterval(vec4 clipA, vec4 clipB) {
       float low = 0.0, high = 1.0;
       for (int plane = 0; plane < 2; plane++) {
         float planeSign = plane == 0 ? -1.0 : 1.0;
-        float a = clipStart.w + planeSign * clipStart.z;
-        float b = clipEnd.w + planeSign * clipEnd.z;
-        if (a < 0.0 && b < 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+        float a = clipA.w + planeSign * clipA.z;
+        float b = clipB.w + planeSign * clipB.z;
+        if (a < 0.0 && b < 0.0) return vec2(2.0, -1.0);
         if (a < 0.0) low = max(low, a / (a - b));
         else if (b < 0.0) high = min(high, a / (a - b));
       }
-      if (low > high) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-      start = mix(originalStart, end, low);
-      end = mix(originalStart, end, high);
-      clipStart = projectionMatrix * start;
-      clipEnd = projectionMatrix * end;
-      if (clipStart.w <= 0.0 || clipEnd.w <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-      // ndc space`)
-    // The two semicircular caps otherwise retain different radii and depths on an end-on segment.
-    .replace("// direction", `
-      if (length((ndcEnd.xy - ndcStart.xy) * vec2(aspect, 1.0)) <= 0.000001) {
-        if (start.z >= end.z) { end = start; clipEnd = clipStart; ndcEnd = ndcStart; }
-        else { start = end; clipStart = clipEnd; ndcStart = ndcEnd; }
+      return vec2(low, high);
+    }
+
+    void main() {
+      vSpatialOpacity = spatialOpacity;
+      vSpatialColor = instanceColor;
+      vUv = uv;
+
+      float aspect = resolution.x / resolution.y;
+      vec4 p0 = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+      vec4 p1 = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 1.0, 1.0);
+      float isEnd = position.y >= 0.5 ? 1.0 : 0.0;
+      float curved = spatialCurveStrength > 0.0001 && length(p1.xyz - p0.xyz) > 0.0001 ? spatialCurveStrength : 0.0;
+
+      vec4 clip;
+      vec4 mvPosition;
+      vec2 dir;
+      float tOrig;
+
+      if (curved <= 0.0) {
+        vec4 clipStart = projectionMatrix * p0;
+        vec4 clipEnd = projectionMatrix * p1;
+        vec2 interval = clipDepthInterval(clipStart, clipEnd);
+        if (interval.x > interval.y) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+        vec4 start = mix(p0, p1, interval.x);
+        vec4 end = mix(p0, p1, interval.y);
+        clipStart = projectionMatrix * start;
+        clipEnd = projectionMatrix * end;
+        if (clipStart.w <= 0.0 || clipEnd.w <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+        vec3 ndcStart = clipStart.xyz / clipStart.w;
+        vec3 ndcEnd = clipEnd.xyz / clipEnd.w;
+        // An end-on segment keeps the nearer endpoint's round cap regardless of directed edge storage.
+        if (length((ndcEnd.xy - ndcStart.xy) * vec2(aspect, 1.0)) <= 0.000001) {
+          if (start.z >= end.z) { end = start; clipEnd = clipStart; ndcEnd = ndcStart; }
+          else { start = end; clipStart = clipEnd; ndcStart = ndcEnd; }
+        }
+        float t = mix(wireSegment.x, wireSegment.y, isEnd);
+        mvPosition = mix(start, end, t);
+        clip = mix(clipStart, clipEnd, t);
+        tOrig = mix(interval.x, interval.y, t);
+        dir = ndcEnd.xy - ndcStart.xy;
+      } else {
+        vec4 midView4 = modelViewMatrix * vec4(spatialCurveMid, 1.0);
+        vec3 chordMid = 0.5 * (p0.xyz + p1.xyz);
+        vec3 ctrlView = chordMid + 2.0 * curved * (midView4.xyz - chordMid);
+        vec4 aView = vec4(evalBezier(p0.xyz, ctrlView, p1.xyz, wireSegment.x), 1.0);
+        vec4 bView = vec4(evalBezier(p0.xyz, ctrlView, p1.xyz, wireSegment.y), 1.0);
+        vec4 clipA = projectionMatrix * aView;
+        vec4 clipB = projectionMatrix * bView;
+        vec2 interval = clipDepthInterval(clipA, clipB);
+        if (interval.x > interval.y) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+        if (interval.x > 0.0 || interval.y < 1.0) {
+          vec4 cA = mix(aView, bView, interval.x);
+          vec4 cB = mix(aView, bView, interval.y);
+          clipA = projectionMatrix * cA;
+          clipB = projectionMatrix * cB;
+          if (clipA.w <= 0.0 || clipB.w <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+          mvPosition = isEnd > 0.5 ? cB : cA;
+          clip = isEnd > 0.5 ? clipB : clipA;
+          tOrig = mix(wireSegment.x, wireSegment.y, isEnd > 0.5 ? interval.y : interval.x);
+          dir = (clipB.xy / clipB.w) - (clipA.xy / clipA.w);
+        } else {
+          if (clipA.w <= 0.0 || clipB.w <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+          float t = isEnd > 0.5 ? wireSegment.y : wireSegment.x;
+          mvPosition = isEnd > 0.5 ? bView : aView;
+          clip = isEnd > 0.5 ? clipB : clipA;
+          tOrig = t;
+          vec3 dView = 2.0 * (1.0 - t) * (ctrlView - p0.xyz) + 2.0 * t * (p1.xyz - ctrlView);
+          vec4 dClip = projectionMatrix * vec4(dView, 0.0);
+          dir = dClip.xy * clip.w - clip.xy * dClip.w;
+          if (length(dir * vec2(aspect, 1.0)) <= 0.000001) {
+            dir = (clipB.xy / clipB.w) - (clipA.xy / clipA.w);
+          }
+        }
       }
-      // direction`)
-    .replace("offset *= linewidth;", "float pixelScale = abs(projectionMatrix[1][1]) * resolution.y / (2.0 * max(0.000001, abs(position.y < 0.5 ? clipStart.w : clipEnd.w)));\noffset *= linewidth * spatialWidthScale * pixelScale;")
-    // A wire viewed exactly end-on still has a finite round cap.
-    .replace("dir = normalize( dir );", "dir = length(dir) > 0.000001 ? normalize(dir) : vec2(1.0, 0.0);");
+
+      dir.x *= aspect;
+      dir = length(dir) > 0.000001 ? normalize(dir) : vec2(1.0, 0.0);
+      vec2 offset = vec2(dir.y, -dir.x);
+      dir.x /= aspect;
+      offset.x /= aspect;
+
+      if (position.x < 0.0) offset *= -1.0;
+      if (position.y < 0.0) offset += -dir;
+      else if (position.y > 1.0) offset += dir;
+
+      float taperScale = 1.0 + spatialTaper * (0.60 - 1.20 * tOrig);
+      float pixelScale = abs(projectionMatrix[1][1]) * resolution.y / (2.0 * max(0.000001, abs(clip.w)));
+      offset *= spatialWidth * taperScale * spatialWidthScale * pixelScale;
+      offset /= resolution.y;
+      offset *= clip.w;
+      clip.xy += offset;
+
+      gl_Position = clip;
+
+      #include <logdepthbuf_vertex>
+      #include <clipping_planes_vertex>
+      #include <fog_vertex>
+    }
+  `;
   material.fragmentShader = material.fragmentShader
     .replace("#include <color_fragment>", "")
     .replace("uniform float opacity;", "uniform float opacity;\nvarying float vSpatialOpacity;\nvarying vec3 vSpatialColor;")

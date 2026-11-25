@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/runtime.ts`
-- Generated At: 2026-11-19T21:10:17.052Z
+- Generated At: 2026-11-25T03:35:22.581Z
 
 ## Authored
 ### Purpose
@@ -56,14 +56,14 @@ cleared (2026-10-16).
 
 #### `DragPosition` {#symbol-dragposition}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/runtime.ts#L48)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/runtime.ts#L55)
 
 ##### `DragPosition` — Summary
 Ephemeral pointer position captured during drag interactions.
 
 #### `LocalViewRuntime` {#symbol-localviewruntime}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/runtime.ts#L59)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/runtime.ts#L66)
 
 ##### `LocalViewRuntime` — Summary
 Mutable runtime bag for the Local Map view, holding references to
@@ -72,7 +72,7 @@ current anchor registry. Created by {@link createRuntime}.
 
 #### `createRuntime` {#symbol-createruntime}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/runtime.ts#L91)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/runtime.ts#L98)
 - Returns: [`LocalViewRuntime`](#symbol-localviewruntime)
 - Parameters: `viewport`: `HTMLDivElement`; `container`: `HTMLDivElement`; `overlay`: `HTMLDivElement`
 
@@ -83,7 +83,7 @@ starts empty.
 
 #### `registerAnchor` {#symbol-registeranchor}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/runtime.ts#L126)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/runtime.ts#L133)
 - Parameters: `registry`: [`AnchorRegistry`](#symbol-anchorregistry); `columnRole`: [`ColumnRole`](./types.ts.mdmd.md#symbol-columnrole)
 
 ##### `registerAnchor` — Summary
@@ -95,7 +95,7 @@ by either original or canonical symbol name.
 
 #### `getAnchor` {#symbol-getanchor}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/runtime.ts#L155)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/runtime.ts#L162)
 - Parameters: `registry`: [`AnchorRegistry`](#symbol-anchorregistry); `columnRole`: [`ColumnRole`](./types.ts.mdmd.md#symbol-columnrole)
 
 ##### `getAnchor` — Summary
@@ -109,7 +109,7 @@ Look-up priority:
 
 #### `clearAnchorRegistry` {#symbol-clearanchorregistry}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/runtime.ts#L189)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/runtime.ts#L196)
 - Parameters: `registry`: [`AnchorRegistry`](#symbol-anchorregistry)
 
 ##### `clearAnchorRegistry` — Summary

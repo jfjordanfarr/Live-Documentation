@@ -427,7 +427,16 @@ span.local-disclosure { cursor: default; }
 /* The bounds reach beyond the shape, over a sibling's cards where the membranes step past one another, so the element lets the pointer through and its cards and the parts of its label's line take it back (the label's own box is the strip across the membrane, which stays the map's). */
 .local-directory-band > .local-column { pointer-events: auto; }
 .local-membrane { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.local-membrane-shape { fill: rgba(var(--ground-sheen-rgb), 0.011765); stroke: var(--line-membrane); stroke-width: 1px; stroke-linejoin: round; }
+.local-membrane-shape { fill: rgba(var(--ground-sheen-rgb), 0.012); stroke: var(--line-membrane); stroke-width: 1px; stroke-linejoin: round; }
+/* Nested folder depth tonal stepping (2026-11-25): subtle alpha lift per nesting level while keeping every
+   membrane's fill strictly a trace (< 0.05 alpha) and preserving var(--line-membrane) stroke contrast. */
+.local-directory-band[data-depth="0"] > .local-membrane > .local-membrane-shape { fill: rgba(var(--ground-sheen-rgb), 0.012); }
+.local-directory-band[data-depth="1"] > .local-membrane > .local-membrane-shape { fill: rgba(var(--ground-sheen-rgb), 0.022); }
+.local-directory-band[data-depth="2"] > .local-membrane > .local-membrane-shape { fill: rgba(var(--ground-sheen-rgb), 0.032); }
+.local-directory-band[data-depth="3"] > .local-membrane > .local-membrane-shape,
+.local-directory-band[data-depth="4"] > .local-membrane > .local-membrane-shape { fill: rgba(var(--ground-sheen-rgb), 0.042); }
+/* Crisp top-left corner bracket drawn on nested directory membranes (depth >= 1) as a quiet structural depth cue. */
+.local-membrane-corner { fill: none; stroke: var(--line-membrane); stroke-opacity: 0.72; stroke-width: 1.5px; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 /* A step's newcomer (2026-11-19, camera-intent.ts): what a press inside the map brought, a file's card or an opened
    directory's membrane, has its outline drawn in the colour of what is active, held through the camera's pan (350 ms),
    then fading to its own look by about a second, so that the eye finds it where the pan ends. A fade only, no motion,
@@ -627,10 +636,14 @@ span.local-disclosure { cursor: default; }
 #map-container:is(.history-dims, .history-glows) .node-directory { display: none; }
 /* Accessible dimming for globally unconnected rows (.branch-symbol-unconnected) and non-joined rows on unpinned
    cards (.branch-symbol-muted) (2026-11-25): uses WCAG AA text color (--text-card-unconnected, falling back to
-   --text-panel-muted) rather than opacity: 0.5, lifting to --text-card-symbol-name on hover/focus-within; globally
-   unconnected rows also quiet their unwired anchor dots and drop the whole-file pin outline unless pinned by name. */
-#map-container.local-map-host .node-card .symbol-row:is(.branch-symbol-unconnected, .branch-symbol-muted) :is(.symbol-label, .local-reading-block, .local-row-kept) {
+   --text-panel-muted) rather than opacity: 0.5, lifting to --text-card-symbol-name on hover/focus-within; their
+   prose/kept lines step one tone quieter (--text-subtle, >= 4.5:1 AA) so symbol names always lead their prose.
+   Globally unconnected rows also quiet their unwired anchor dots and drop the whole-file pin outline unless pinned. */
+#map-container.local-map-host .node-card .symbol-row:is(.branch-symbol-unconnected, .branch-symbol-muted) .symbol-label {
     color: var(--text-card-unconnected, var(--text-panel-muted));
+}
+#map-container.local-map-host .node-card .symbol-row:is(.branch-symbol-unconnected, .branch-symbol-muted) :is(.local-reading-block, .local-row-kept) {
+    color: var(--text-subtle);
 }
 #map-container.local-map-host .node-card .symbol-row:is(.branch-symbol-unconnected, .branch-symbol-muted) .symbol-label-wrapper:is(:hover, :focus-within) .symbol-label {
     color: var(--text-card-symbol-name);
@@ -766,6 +779,125 @@ body.zoom-controls-active #view-map { height: calc(100% - 70px - var(--history-r
 .map-cut-sign[data-edge="right"] { right: 8px; top: 50%; transform: translateY(-50%); }
 .map-cut-sign[data-edge="top"] { top: 8px; left: 50%; transform: translateX(-50%); }
 .map-cut-sign[data-edge="bottom"] { bottom: 8px; left: 50%; transform: translateX(-50%); }
+
+/* Gentle focused Offers -> Uses directional wire flow pulses (2026-11-25): rendered only on actively focused
+   wires (active path, hovered/focused symbol or card neighborhood, hovered amber cycle back-route, lit folder
+   conduit) as lightweight sibling overlays so .connection-path keeps its resting opacity (0.7) and filter: none. */
+.wire-flow-pulse {
+    fill: none;
+    stroke: rgba(var(--ground-sheen-rgb), 0.72);
+    stroke-width: 1.6px;
+    stroke-dasharray: 7 29;
+    stroke-linecap: round;
+    pointer-events: none;
+    animation: local-wire-flow 1.8s linear infinite;
+}
+.wire-flow-pulse--gathered,
+.wire-flow-pulse--path {
+    stroke-width: 2.2px;
+}
+.wire-flow-pulse--back {
+    stroke: var(--signal-cue-text);
+    stroke-width: 1.9px;
+}
+.wire-flow-pulse--conduit {
+    stroke: rgba(var(--ground-sheen-rgb), 0.65);
+    stroke-width: 1.8px;
+}
+@keyframes local-wire-flow {
+    from { stroke-dashoffset: 36; }
+    to { stroke-dashoffset: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .wire-flow-pulse {
+        animation: none;
+        opacity: 0;
+    }
+}
+
+/* Aggregated closed-directory macro conduits (2026-11-25): dashed translucent bands distinct from file-to-file
+   wires (.directory-conduit, never .connection-path), quiet at rest in Flow, calm (0 drawn) at rest in Folder
+   Grid, and brightened with directional flow when hovering or focusing a closed directory box. */
+.directory-conduit {
+    fill: none;
+    stroke-dasharray: 5 5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.24;
+    pointer-events: none;
+    transition: opacity 0.15s ease-out;
+}
+.directory-conduits-layer.conduit-hover-active .directory-conduit:not(.conduit-lit) {
+    opacity: 0.12;
+}
+.directory-conduit.conduit-lit {
+    opacity: 0.78;
+}
+:is(.symbol-hover-active, .flow-hover:not(.symbol-hover-active)) .directory-conduit:not(.conduit-lit) {
+    opacity: var(--hover-dim-connections, 0.1);
+}
+
+/* Off-screen directional exit portals / Halo pips (2026-11-25): clickable border pills projecting off-screen
+   connected partners of actively focused wires; zero elements at rest, clear of .map-cut-sign pills. */
+.map-exit-portals {
+    position: absolute;
+    z-index: 31;
+    pointer-events: none;
+}
+.map-exit-portals[hidden] { display: none; }
+.map-exit-portal {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 26px;
+    padding: 3px 8px;
+    border: 1px solid var(--line-border);
+    border-radius: 13px;
+    background: var(--ground-deep);
+    color: var(--text-normal);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(var(--ground-shade-rgb), 0.32);
+    cursor: pointer;
+    pointer-events: auto;
+    transition: border-color 0.12s ease-out, color 0.12s ease-out, background-color 0.12s ease-out;
+}
+.map-exit-portal:hover {
+    border-color: var(--state-selected);
+    color: var(--state-selected);
+}
+.map-exit-portal:focus-visible {
+    outline: 2px solid var(--state-selected);
+    outline-offset: 2px;
+}
+.map-exit-portal[data-edge="left"] { transform: translate(0, -50%); }
+.map-exit-portal[data-edge="right"] { transform: translate(-100%, -50%); }
+.map-exit-portal[data-edge="top"] { transform: translate(-50%, 0); }
+.map-exit-portal[data-edge="bottom"] { transform: translate(-50%, -100%); }
+.map-exit-portal__chevron { flex: 0 0 auto; color: var(--text-panel-muted); }
+.map-exit-portal:hover .map-exit-portal__chevron { color: var(--state-selected); }
+.map-exit-portal__dot {
+    flex: 0 0 6px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+}
+.map-exit-portal__dot--offers { background: var(--role-offers); }
+.map-exit-portal__dot--uses { background: var(--role-uses); }
+.map-exit-portal__name {
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.map-exit-portal__more {
+    flex: 0 0 auto;
+    color: var(--text-panel-muted);
+    font-weight: 600;
+}
 
 .perspective-transition { position: fixed; z-index: 104; overflow: hidden; pointer-events: auto; }
 /* The source of a change of perspective, held as it stands over the destination while that draws its first frame

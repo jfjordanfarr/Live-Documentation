@@ -45,6 +45,8 @@ export interface BranchStage {
   wrappers: Map<string, HTMLElement>;
   boxes: Map<string, HTMLElement>;
   shapes: Map<string, SVGPathElement>;
+  /** Subtle top-left corner depth accents drawn on nested directory membranes (`depth >= 1`). */
+  corners: Map<string, SVGPathElement>;
   labels: Map<string, HTMLElement>;
   /** What each drawn directory's label says of it, from the exploration drawn: its state and what it hides. */
   disclosures: Map<string, DirectoryDisclosure>;
@@ -156,7 +158,7 @@ interface Search {
 
 /** A stage for a root that holds nothing yet. */
 export function createStage(root: HTMLElement): BranchStage {
-  return { root, wrappers: new Map(), boxes: new Map(), shapes: new Map(), labels: new Map(), disclosures: new Map(), pose: null, move: null, search: null, flowShapes: new Map(), rowsPicture: null };
+  return { root, wrappers: new Map(), boxes: new Map(), shapes: new Map(), corners: new Map(), labels: new Map(), disclosures: new Map(), pose: null, move: null, search: null, flowShapes: new Map(), rowsPicture: null };
 }
 
 /** Ends whatever move the stage runs, where it stands, and its search; the stage's elements are the caller's to remove. */
@@ -338,7 +340,7 @@ function rowPresentation(controller: LocalViewController, exploration: Explorati
     const expandedUnconnected = isU && level === "all";
     // Globally unconnected rows stay visibly dimmer than connected rows whenever shown under Folded (expanded) or
     // Dimmed, unless the person specifically asked for that symbol (pinned by name, inspected, or explicitly read).
-    const dimmedUnconnected = globallyUnconnected && choice !== "shown" && !asked;
+    const dimmedUnconnected = !hidden && globallyUnconnected && choice !== "shown" && !asked;
     // Non-joined connected rows on unpinned non-expanded cards stay subordinate to wired rows; explicitly expanded
     // connected rows stand inside primary .node-symbols at full connected brightness.
     const muted = !dimmedUnconnected && !controller.isPinned(id, "*") && !read && !joined && level === "collapsed";
@@ -1075,9 +1077,13 @@ function showScene(controller: LocalViewController, stage: BranchStage, scene: S
           const shape = document.createElementNS(SVG_NS, "path");
           shape.classList.add("local-membrane-shape");
           shape.dataset.directory = box.directory;
-          svg.append(shape);
+          const corner = document.createElementNS(SVG_NS, "path");
+          corner.classList.add("local-membrane-corner");
+          corner.setAttribute("aria-hidden", "true");
+          svg.append(shape, corner);
           element.append(svg, labelFor(controller, stage, box.directory));
           stage.shapes.set(key, shape);
+          stage.corners.set(key, corner);
           if (previous) entering.push(element);
         }
       }
@@ -1089,6 +1095,7 @@ function showScene(controller: LocalViewController, stage: BranchStage, scene: S
     if (keptBoxes.has(key)) continue;
     stage.boxes.delete(key);
     stage.shapes.delete(key);
+    stage.corners.delete(key);
     leaving.push(element);
   }
   const drawn = new Set(scene.boxes.filter(box => box.kind === "directory").map(box => box.directory));
@@ -1107,8 +1114,8 @@ function showScene(controller: LocalViewController, stage: BranchStage, scene: S
     const host = hostElement(hostOf(item.box));
     if (wrapper.parentElement !== host) host.append(wrapper);
   }
-  // A drawn directory publishes its segments and the inset that keeps its members clear of their edges, a lane where its
-  // slots came to rest, for the router and the tests.
+  // A drawn directory publishes its segments, nesting depth and the inset that keeps its members clear of their edges,
+  // a lane where its slots came to rest, for the router, depth tonal stepping and the tests.
   for (const box of scene.boxes) {
     const element = elements.get(box);
     if (!element) continue;
@@ -1116,6 +1123,13 @@ function showScene(controller: LocalViewController, stage: BranchStage, scene: S
     else {
       element.dataset.segments = box.segments.map(segment => `${segment.column}:${segment.left}:${segment.top}:${segment.right}:${segment.bottom}`).join(";");
       element.dataset.inset = String(box.inset);
+      if (box.kind === "directory") {
+        let depth = 0;
+        for (let ancestor = box.parent; ancestor; ancestor = ancestor.parent) {
+          if (ancestor.kind === "directory") depth++;
+        }
+        element.dataset.depth = String(Math.min(depth, 4));
+      }
     }
   }
 
@@ -1157,6 +1171,20 @@ function applyPose(stage: BranchStage, pose: Pose, bandPadding: number): void {
     Object.assign(element.style, { left: `${box.left - at.left}px`, width: `${box.right - box.left}px`, top: `${box.top - at.top}px`, height: `${Math.max(0, box.bottom - box.top)}px` });
     if (box.kind !== "directory") continue;
     stage.shapes.get(box.key)?.setAttribute("d", membranePath(box.segments.map(segment => ({ left: segment.left - box.left, right: segment.right - box.left, top: segment.top - box.top, bottom: segment.bottom - box.top })), bandPadding));
+    const corner = stage.corners.get(box.key);
+    if (corner) {
+      const depth = Number(element.dataset.depth ?? "0");
+      if (depth >= 1 && box.segments.length) {
+        const first = box.segments[0];
+        const x = first.left - box.left;
+        const y = first.top - box.top;
+        const r = Math.max(2, Math.min(bandPadding, 10, (first.right - first.left) / 4, (first.bottom - first.top) / 4));
+        const arm = Math.min(r + 7, (first.right - first.left) / 2, (first.bottom - first.top) / 2);
+        corner.setAttribute("d", `M ${x} ${y + arm} L ${x} ${y + r} Q ${x} ${y} ${x + r} ${y} L ${x + arm} ${y}`);
+      } else {
+        corner.removeAttribute("d");
+      }
+    }
     const label = stage.labels.get(box.directory);
     if (label && box.segments.length) {
       label.style.top = `${box.segments[0].top - box.top + box.inset}px`;

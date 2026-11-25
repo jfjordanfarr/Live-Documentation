@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/symbol-highlight.ts`
-- Generated At: 2026-11-19T21:10:17.131Z
+- Generated At: 2026-11-25T03:35:22.611Z
 
 ## Authored
 ### Purpose
@@ -42,9 +42,36 @@ when a symbol is hovered or pinned.
 This is a pure function that performs all the computation without
 touching the DOM, making it testable.
 
+#### `registerWireRoute` {#symbol-registerwireroute}
+- Type: function
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/symbol-highlight.ts#L162)
+- Parameters: `path`: `SVGPathElement`
+
+##### `registerWireRoute` — Summary
+Records a wire's clean base route so directional flow pulses never trace chevron appendages.
+
+#### `onHighlightChange` {#symbol-onhighlightchange}
+- Type: function
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/symbol-highlight.ts#L167)
+
+##### `onHighlightChange` — Summary
+Subscribes a single listener on `overlay` to be notified whenever symbol/wire highlight changes.
+
+#### `syncWireFlowPulses` {#symbol-syncwireflowpulses}
+- Type: function
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/symbol-highlight.ts#L179)
+
+##### `syncWireFlowPulses` — Summary
+Reconciles lightweight `<path class="wire-flow-pulse">` directional pulse overlays inside
+`.wire-flow-pulses` strictly for actively focused wires (hovered/focused symbol or wire
+neighborhood, hovered Flow card neighborhood, active explicit path, or lit folder conduit).
+
+At rest (no hover and no active path), `.wire-flow-pulses` holds zero elements (0% idle CPU)
+and `.connection-path` elements keep their exact resting opacity (`0.7`) and `filter: none`.
+
 #### `applySymbolHighlight` {#symbol-applysymbolhighlight}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/symbol-highlight.ts#L157)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/symbol-highlight.ts#L252)
 - Parameters: `highlight`: [`SymbolHighlightResult`](#symbol-symbolhighlightresult)
 
 ##### `applySymbolHighlight` — Summary
@@ -53,7 +80,7 @@ This is the side-effectful part of symbol highlighting.
 
 #### `connectionsHighlight` {#symbol-connectionshighlight}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/symbol-highlight.ts#L185)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/symbol-highlight.ts#L282)
 - Returns: [`SymbolHighlightResult`](#symbol-symbolhighlightresult)
 
 ##### `connectionsHighlight` — Summary
@@ -63,7 +90,7 @@ at both ends of each link it carries. So the two laces are seen to be one connec
 
 #### `lightConnections` {#symbol-lightconnections}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/symbol-highlight.ts#L199)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/symbol-highlight.ts#L296)
 
 ##### `lightConnections` — Summary
 Keeps the given connections and fades the rest, as a row's hover does, by the fades the picture's render set; the
@@ -71,7 +98,7 @@ pointer or the keyboard on a lace or a foot (2026-11-19). Nothing is moved or ad
 
 #### `attendConnections` {#symbol-attendconnections}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/symbol-highlight.ts#L214)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/symbol-highlight.ts#L313)
 
 ##### `attendConnections` — Summary
 Lets the pointer or the keyboard on an element keep whole connections, a returning lace's or a card's foot on its
@@ -80,7 +107,7 @@ did not make, such as a row's hover begun as the element lost the keyboard's foc
 
 #### `releaseConnections` {#symbol-releaseconnections}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/symbol-highlight.ts#L228)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/symbol-highlight.ts#L327)
 
 ##### `releaseConnections` — Summary
 Puts out a highlight of whole connections, if one stands: when its element leaves the page under the pointer or the
@@ -89,7 +116,7 @@ returns), as when the pointer or the focus leaves it.
 
 #### `clearSymbolHighlightDOM` {#symbol-clearsymbolhighlightdom}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/symbol-highlight.ts#L294)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/symbol-highlight.ts#L393)
 
 ##### `clearSymbolHighlightDOM` — Summary
 Clears all symbol highlighting from the DOM.

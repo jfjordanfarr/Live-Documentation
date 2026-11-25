@@ -150,6 +150,101 @@ export function computeSymbolHighlight(
   };
 }
 
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+/** Clean routed SVG `d` strings (prior to Direction Marks chevron appendages), keyed per wire path. */
+const wireBaseRoutes = new WeakMap<SVGPathElement, string>();
+
+/** Optional per-overlay listeners notified whenever highlight state changes (e.g. exit portals). */
+const highlightListeners = new WeakMap<HTMLElement, () => void>();
+
+/** Records a wire's clean base route so directional flow pulses never trace chevron appendages. */
+export function registerWireRoute(path: SVGPathElement, baseD: string): void {
+  wireBaseRoutes.set(path, baseD);
+}
+
+/** Subscribes a single listener on `overlay` to be notified whenever symbol/wire highlight changes. */
+export function onHighlightChange(overlay: HTMLElement, listener: () => void): void {
+  highlightListeners.set(overlay, listener);
+}
+
+/**
+ * Reconciles lightweight `<path class="wire-flow-pulse">` directional pulse overlays inside
+ * `.wire-flow-pulses` strictly for actively focused wires (hovered/focused symbol or wire
+ * neighborhood, hovered Flow card neighborhood, active explicit path, or lit folder conduit).
+ *
+ * At rest (no hover and no active path), `.wire-flow-pulses` holds zero elements (0% idle CPU)
+ * and `.connection-path` elements keep their exact resting opacity (`0.7`) and `filter: none`.
+ */
+export function syncWireFlowPulses(overlay: HTMLElement): void {
+  const group = overlay.querySelector<SVGGElement>(".wire-flow-pulses");
+  if (!group) return;
+
+  const focused: SVGPathElement[] = [];
+  if (overlay.classList.contains("symbol-hover-active")) {
+    overlay.querySelectorAll<SVGPathElement>(
+      "path.connection-path.connection-highlighted:not(.bundle-run):not(.self-loop)"
+    ).forEach(path => focused.push(path));
+  } else if (overlay.classList.contains("flow-hover")) {
+    overlay.querySelectorAll<SVGPathElement>(
+      "path.connection-path.flow-lit:not(.bundle-run):not(.self-loop):not(.back-route)"
+    ).forEach(path => focused.push(path));
+  } else if (overlay.classList.contains("path-active")) {
+    overlay.querySelectorAll<SVGPathElement>(
+      "path.connection-path[data-path-wire='true']:not(.bundle-run):not(.self-loop):not(.back-route)"
+    ).forEach(path => focused.push(path));
+  }
+
+  overlay.querySelectorAll<SVGPathElement>(
+    ".directory-conduits-layer .directory-conduit.conduit-lit"
+  ).forEach(path => focused.push(path));
+
+  if (!focused.length) {
+    if (group.childNodes.length) group.replaceChildren();
+    return;
+  }
+
+  const existing = new Map<string, SVGPathElement>();
+  for (const child of group.querySelectorAll<SVGPathElement>(":scope > .wire-flow-pulse")) {
+    const key = child.dataset.pulseKey;
+    if (key) existing.set(key, child);
+  }
+
+  const kept = new Set<string>();
+  for (let index = 0; index < focused.length; index++) {
+    const source = focused[index];
+    const d = wireBaseRoutes.get(source) ?? source.getAttribute("d") ?? "";
+    if (!d) continue;
+    const key = source.dataset.connectionKey ?? source.dataset.conduitKey ?? `pulse-${index}`;
+    kept.add(key);
+
+    let pulse = existing.get(key);
+    if (!pulse) {
+      pulse = document.createElementNS(SVG_NS, "path");
+      pulse.classList.add("wire-flow-pulse");
+      pulse.dataset.pulseKey = key;
+      pulse.setAttribute("aria-hidden", "true");
+      group.appendChild(pulse);
+    }
+
+    if (pulse.getAttribute("d") !== d) pulse.setAttribute("d", d);
+    const isBack = source.classList.contains("back-route") || source.classList.contains("doubling");
+    const isGathered = source.classList.contains("gathered");
+    const isPath = source.dataset.pathWire === "true";
+    const isConduit = source.classList.contains("directory-conduit");
+    pulse.classList.toggle("wire-flow-pulse--back", isBack);
+    pulse.classList.toggle("wire-flow-pulse--gathered", isGathered);
+    pulse.classList.toggle("wire-flow-pulse--path", isPath);
+    pulse.classList.toggle("wire-flow-pulse--conduit", isConduit);
+    if (source.style.strokeOpacity) pulse.style.strokeOpacity = source.style.strokeOpacity;
+    else pulse.style.removeProperty("stroke-opacity");
+  }
+
+  for (const [key, pulse] of existing) {
+    if (!kept.has(key)) pulse.remove();
+  }
+}
+
 /**
  * Applies the computed highlight result to the DOM.
  * This is the side-effectful part of symbol highlighting.
@@ -175,6 +270,8 @@ export function applySymbolHighlight(
     drawConnections();
   }
   markConnections(overlay, highlight.relatedEdges);
+  syncWireFlowPulses(overlay);
+  highlightListeners.get(overlay)?.();
 }
 
 /**
@@ -197,13 +294,15 @@ export function connectionsHighlight(edges: readonly LocalSubgraphLink[]): Symbo
  * pointer or the keyboard on a lace or a foot (2026-11-19). Nothing is moved or added.
  */
 export function lightConnections(container: HTMLElement, overlay: HTMLElement, edges: readonly LocalSubgraphLink[]): void {
-  clearSymbolHighlightDOM(container, overlay, () => {});
+  clearHighlightInternal(container, overlay, () => {}, undefined, false);
   const highlight = connectionsHighlight(edges);
   markHighlight(container, overlay, highlight, "");
   markConnections(overlay, highlight.relatedEdges);
   // The cards the connections join stay as they are and every other card fades, as a card's hover in Flow fades them:
   // a lace says nothing of its far card, which the eye finds by the cards left standing (local.css).
   container.classList.add("connections-lit");
+  syncWireFlowPulses(overlay);
+  highlightListeners.get(overlay)?.();
 }
 
 /**
@@ -297,6 +396,16 @@ export function clearSymbolHighlightDOM(
   drawConnections: () => void,
   reapplyCentering?: () => void
 ): void {
+  clearHighlightInternal(container, overlay, drawConnections, reapplyCentering, true);
+}
+
+function clearHighlightInternal(
+  container: HTMLElement,
+  overlay: HTMLElement,
+  drawConnections: () => void,
+  reapplyCentering: (() => void) | undefined,
+  notify: boolean
+): void {
   const hadCollapsed = container.querySelector(".symbol-collapsed") !== null;
 
   // A wire answer's mark goes with the highlight it marked (wire-answers.ts), whoever clears it.
@@ -321,5 +430,9 @@ export function clearSymbolHighlightDOM(
   if (hadCollapsed) {
     reapplyCentering?.();
     drawConnections();
+  }
+  if (notify) {
+    syncWireFlowPulses(overlay);
+    highlightListeners.get(overlay)?.();
   }
 }

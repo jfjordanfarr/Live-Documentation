@@ -165,6 +165,10 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   linkVisibility(read: (link: L) => boolean): this { this.options.style.linkVisible = read; this.invalidateAppearance(); return this; }
   /** Replace the base wire-width accessor; zoom compensation remains separate. */
   linkWidth(read: (link: L) => number): this { this.options.style.linkWidth = read; this.invalidateAppearance(); return this; }
+  /** Replace the directional wire-taper accessor (`-1 | 0 | +1`, 2026-11-25). */
+  linkTaper(read: (link: L) => number): this { this.options.style.linkTaper = read; this.invalidateAppearance(); return this; }
+  /** Replace the hierarchical edge-bundling strength accessor (`0..1`, 2026-11-25). */
+  linkBundleStrength(read: (link: L) => number): this { this.options.style.linkBundleStrength = read; this.invalidateAppearance(); return this; }
   /** Replace physical node radii used for drawing; layout is owned by the view. */
   nodeRadius(read: (node: N) => number): this { this.options.style.radius = read; this.invalidateAppearance(); return this; }
   /** Replace the rule for the ring around a sphere that has more behind it: its colour, or null for none (2026-11-02). */
@@ -173,6 +177,8 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   nodeMarble(read: (node: N) => Marble | null): this { this.options.style.marble = read; this.invalidateAppearance(); return this; }
   /** Replace the rule for whether a sphere wears the history change rim (2026-11-24). */
   nodeChanged(read: (node: N) => boolean): this { this.options.style.changed = read; this.invalidateAppearance(); return this; }
+  /** Replace the rule for whether a sphere stays exempt from distant aerial-perspective depth fog (2026-11-25). */
+  nodeFogExempt(read: (node: N) => boolean): this { this.options.style.fogExempt = read; this.invalidateAppearance(); return this; }
   /**
    * Wrap these nodes in their hulls, drawn in the look given, none when off (2026-11-05): a wrapped group's seed or a
    * directory shell, each at its node's place, or at the place given for one bursting after its node left the picture;

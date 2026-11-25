@@ -17,11 +17,19 @@ import type { BranchGraph } from "./branches";
 import { ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, ARRIVAL_LOOK_LEAD_MS, arrivalLookChange, FILES_FLOOR_RATIO, framingTravel, keepFrame, smoothZoom, arrivalEndedBy, arrivalEndFrame, arrivalPose, arrivalReleased, arrivalRestStartsAgain, easeInOutCubic, framingEaseMs, pinsFrame, poseBetween, revealPan, sameCamera, STEP_FLOOR_RATIO, cutPan, stepLinesFrame, stepWholeFrame, STEP_MARK_MS, unionOf, type FramingTarget, type PinsFraming } from "./camera-intent";
 import type { CardContext } from "./card-factory";
 import { CardReading, type ReadingTarget } from "./card-reading";
-import { clearConnections, drawConnections } from "./connections";
+import { clearConnections, drawConnections, refreshDirectoryConduits } from "./connections";
 import { createCutSigns, type CutCard, type CutSigns } from "./cut-signs";
 import { flowNeighbours } from "./directory-flow";
 import { NO_OPEN_DIRECTORIES, type OpenDirectories } from "./directory-state";
 import { createEdgeSigns, type EdgeSigns, type FramePlace } from "./edge-signs";
+import {
+  computeExitPortals,
+  createExitPortals,
+  type ExitPortal,
+  type ExitPortals,
+  type FocusedWireEndpoint,
+  type PortalRect
+} from "./exit-portals";
 import { ladderBand, ladderScales, ladderStep, LOOK_BANDS, LOOK_SCALES, zoomLook, type LadderBand, type ZoomLook } from "./ladder-steps";
 import {
   computeLayoutExtents,
@@ -73,7 +81,9 @@ import {
 import {
   computeSymbolHighlight,
   applySymbolHighlight,
-  clearSymbolHighlightDOM
+  clearSymbolHighlightDOM,
+  onHighlightChange,
+  syncWireFlowPulses
 } from "./symbol-highlight";
 import type {
   ColumnRole,
@@ -139,10 +149,17 @@ export class LocalViewController implements LocalViewApi {
   readonly expandedCards = new Map<string, StoredExpansionLevel>();
   /** The card under the pointer or holding the keyboard's focus while opened directories stand in flow order; null otherwise. */
   private flowHover: string | null = null;
+  /** The closed directory box under the pointer or holding the keyboard's focus (reveals macro conduits); null otherwise. */
+  private closedDirectoryHover: string | null = null;
+  /** Cached visual-layer endpoints for currently focused wires so pan/zoom updates exit portals without DOM thrashing. */
+  private portalWires: readonly FocusedWireEndpoint[] = [];
+  /** Source currently feeding off-screen exit portals ("none" at rest for O(1) camera-frame cost). */
+  private portalSource: "none" | "path" | "hover" = "none";
   /** Whether the camera moves to Fit's frame, which already holds the picture with its rows: files only then holds nothing. */
   private fitFraming = false;
   /** Where the pointer last stood over the map, in the page's pixels; null once it has left. */
   private pointerAt: { x: number; y: number } | null = null;
+  private lastPointerType = "mouse";
   /** Stable card text and temporary attention, with deliberate choices owned by the application. */
   readonly reading: CardReading | null;
   /** A reading change holds the card's name through its move; under hover anchoring the pointer re-anchors only once that move has ended. */
@@ -433,6 +450,8 @@ export class LocalViewController implements LocalViewApi {
   /** The fades at the frame's edges that say the picture continues past them. */
   private readonly edgeSigns: EdgeSigns;
   private readonly cutSigns: CutSigns;
+  /** Clickable border portals projecting off-screen partners of actively focused wires (0 at rest). */
+  private readonly exitPortals: ExitPortals;
   /** The Wire Answers trial (2026-11-21): a wire's words beside it, on a rest, a press or the keyboard's focus. */
   private readonly wireAnswers: WireAnswers;
   /** The width of a wire's band last written, in the map's units: twelve of the screen's pixels at the camera's scale. */
@@ -561,6 +580,8 @@ export class LocalViewController implements LocalViewApi {
       const frame = this.frameRect();
       this.easeFollowing(cutPan(cards, edge, this.mapTransform, frame), frame);
     });
+    this.exitPortals = createExitPortals(this.viewport, portal => this.navigateToExitPortal(portal));
+    onHighlightChange(this.overlay, () => this.refreshExitPortals(this.lastPointerType !== "touch"));
     this.wireAnswers = new WireAnswers({
       view: this.viewport,
       layer: () => this.container.parentElement,
@@ -706,6 +727,7 @@ export class LocalViewController implements LocalViewApi {
     this.layerObserver?.disconnect();
     this.layerObserver = null;
     this.disposeItemEvents();
+    this.exitPortals.dispose();
     this.dropStage();
   }
 
@@ -781,6 +803,7 @@ export class LocalViewController implements LocalViewApi {
 
     this.currentSubgraph = null;
     this.branches = null;
+    this.closedDirectoryHover = null;
     this.container.classList.remove("symbol-hover-active");
     this.overlay.classList.remove("symbol-hover-active");
     this.clearAnchors();
@@ -797,6 +820,9 @@ export class LocalViewController implements LocalViewApi {
 
     if (!graphData.nodes.length) {
       clearConnections(this.runtime);
+      this.portalWires = [];
+      this.portalSource = "none";
+      this.exitPortals.clear();
       this.options.onBackwardConnections?.(0);
       this.options.onUnshownConnections?.(0);
       this.container.innerHTML = '<div class="empty-hint" tabindex="-1" role="status">No files in this graph.</div>';
@@ -880,9 +906,17 @@ export class LocalViewController implements LocalViewApi {
     const card = target instanceof Element && this.container.contains(target) ? target.closest<HTMLElement>(".node-card") : null;
     const id = this.branches?.flow || this.container.hasAttribute(OVERVIEW_FILES_ATTRIBUTE) || this.structureGridHoverActive()
       ? card?.dataset.id ?? null : null;
-    if (id === this.flowHover) return;
-    this.flowHover = id;
-    this.applyFlowHover();
+    if (id !== this.flowHover) {
+      this.flowHover = id;
+      this.applyFlowHover();
+    }
+    const closedBox = target instanceof Element && this.container.contains(target)
+      ? target.closest<HTMLElement>(".local-directory-closed[data-directory]") : null;
+    const closedDir = !this.getActivePath() ? closedBox?.dataset.directory ?? null : null;
+    if (closedDir !== this.closedDirectoryHover) {
+      this.closedDirectoryHover = closedDir;
+      this.refreshClosedDirectoryConduits();
+    }
   };
 
   /**
@@ -906,20 +940,37 @@ export class LocalViewController implements LocalViewApi {
       path.classList.toggle("flow-lit", on && (path.dataset.sourceId === id || path.dataset.targetId === id));
     }
     for (const card of this.container.querySelectorAll<HTMLElement>(".node-card")) card.classList.toggle("flow-lit", lit !== null && lit.has(card.dataset.id ?? ""));
+    syncWireFlowPulses(this.overlay);
+    this.refreshExitPortals(this.lastPointerType !== "touch");
+  }
+
+  /** Shared context passed to `drawConnections` and targeted conduit refreshes. */
+  private connectionsContext() {
+    return {
+      runtime: this.runtime,
+      state: this.options.state,
+      svgNamespace: this.svgNamespace,
+      getAnchor: (nodeId: string, columnRole: ColumnRole, direction: "inbound" | "outbound", symbol?: string) => this.getAnchor(nodeId, columnRole, direction, symbol),
+      measureLayoutExtents: () => this.measureLayoutExtents(),
+      branches: this.branches ?? undefined,
+      activePath: this.getActivePath(),
+      graph: this.graph,
+      includeNode: (node: ExplorerNodePayload) => this.shouldIncludeNode(node),
+      hoveredClosedDirectory: this.closedDirectoryHover
+    };
+  }
+
+  /** Fast closed-directory conduit refresh on closed-box hover/focus without re-measuring file wires. */
+  private refreshClosedDirectoryConduits(): void {
+    if (this.mirrorMotion?.holdsWires || !this.isShown()) return;
+    refreshDirectoryConduits(this.connectionsContext());
   }
 
   /** Redraws all SVG connection lines between symbol anchors in the current subgraph. */
   drawConnections(): void {
     // While the picture's plane turns, a measurement of the page is not the layout's: the wires wait for its rest.
     if (this.mirrorMotion?.holdsWires) return;
-    const backward = drawConnections({
-      runtime: this.runtime,
-      state: this.options.state,
-      svgNamespace: this.svgNamespace,
-      getAnchor: (nodeId, columnRole, direction, symbol) => this.getAnchor(nodeId, columnRole, direction, symbol),
-      measureLayoutExtents: () => this.measureLayoutExtents(),
-      branches: this.branches ?? undefined
-    });
+    const backward = drawConnections(this.connectionsContext());
     // A transient crossing during rearrangement is not a reason to leave 2D, nor a move a reason to let the cue go out and
     // light again: the frames of a move report nothing, and its final frame reports the picture it arrived at (2026-11-15).
     if (!this.stage?.move) {
@@ -927,7 +978,239 @@ export class LocalViewController implements LocalViewApi {
       this.options.onUnshownConnections?.(this.branches?.unshownConnections ?? 0);
     }
     if (this.flowHover) this.applyFlowHover();
+    else syncWireFlowPulses(this.overlay);
     this.wireAnswers.redrawn();
+    this.refreshExitPortals(false);
+  }
+
+  /**
+   * Collects actively focused wire endpoints in visual unscaled layer coordinates (already reflecting
+   * mirroring) so off-screen partners can be projected onto border exit portals.
+   */
+  private collectFocusedPortalWires(): { source: "none" | "path" | "hover"; wires: FocusedWireEndpoint[] } {
+    const branches = this.branches;
+    if (!branches) return { source: "none", wires: [] };
+
+    const viewRect = this.viewport.getBoundingClientRect();
+    const place = this.framePlace();
+    const originX = viewRect.left + place.left;
+    const originY = viewRect.top + place.top;
+    const { x: tx, y: ty, k } = this.mapTransform;
+    const scale = k || 1;
+
+    const cardBoundsCache = new Map<string, Bounds | null>();
+    const boundsOf = (id: string): Bounds | null => {
+      if (cardBoundsCache.has(id)) return cardBoundsCache.get(id)!;
+      const card = this.container.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(id)}"]`);
+      if (!card) { cardBoundsCache.set(id, null); return null; }
+      const rect = card.getBoundingClientRect();
+      if (!rect.width && !rect.height) { cardBoundsCache.set(id, null); return null; }
+      const left = (rect.left - originX - tx) / scale;
+      const top = (rect.top - originY - ty) / scale;
+      const width = rect.width / scale;
+      const height = rect.height / scale;
+      const bounds: Bounds = { left, top, right: left + width, bottom: top + height, width, height };
+      cardBoundsCache.set(id, bounds);
+      return bounds;
+    };
+
+    const centerOf = (bounds: Bounds): { x: number; y: number } => ({
+      x: bounds.left + bounds.width / 2,
+      y: bounds.top + bounds.height / 2
+    });
+    const names = new Map(branches.subgraph.nodes.map(node => [node.id, node.name] as const));
+    const nameOf = (id: string): string => names.get(id) ?? this.options.nodesById.get(id)?.name ?? id.split("/").pop() ?? id;
+
+    const wires: FocusedWireEndpoint[] = [];
+    const pushPair = (providerId: string, consumerId: string, onlyFromId?: string): void => {
+      if (!providerId || !consumerId || providerId === consumerId) return;
+      const providerBounds = boundsOf(providerId);
+      const consumerBounds = boundsOf(consumerId);
+      if (!providerBounds || !consumerBounds) return;
+      const providerCenter = centerOf(providerBounds);
+      const consumerCenter = centerOf(consumerBounds);
+      if (!onlyFromId || onlyFromId === providerId) {
+        wires.push({
+          from: providerCenter,
+          to: consumerCenter,
+          role: "uses",
+          partnerId: consumerId,
+          partnerName: nameOf(consumerId),
+          partnerBounds: consumerBounds,
+          originBounds: providerBounds
+        });
+      }
+      if (!onlyFromId || onlyFromId === consumerId) {
+        wires.push({
+          from: consumerCenter,
+          to: providerCenter,
+          role: "offers",
+          partnerId: providerId,
+          partnerName: nameOf(providerId),
+          partnerBounds: providerBounds,
+          originBounds: consumerBounds
+        });
+      }
+    };
+
+    // 1. Symbol / returning-lace / Wire-Answers highlight
+    if (this.overlay.classList.contains("symbol-hover-active")) {
+      const seen = new Set<string>();
+      this.overlay.querySelectorAll<SVGElement>(".connection-path.connection-highlighted:not(.bundle-run):not(.self-loop)").forEach(path => {
+        const consumerId = path.dataset.sourceId;
+        const providerId = path.dataset.targetId;
+        if (!consumerId || !providerId || consumerId === providerId) return;
+        const pairKey = `${providerId}\0${consumerId}`;
+        if (seen.has(pairKey)) return;
+        seen.add(pairKey);
+        pushPair(providerId, consumerId);
+      });
+      return { source: wires.length ? "hover" : "none", wires };
+    }
+
+    // 2. Flow / Structure card hover or keyboard focus
+    if (this.overlay.classList.contains("flow-hover") && this.flowHover) {
+      const focusedId = this.flowHover;
+      const seen = new Set<string>();
+      const hoverLinks = branches.unshownPairs.length
+        ? [...branches.subgraph.links, ...branches.unshownPairs]
+        : branches.subgraph.links;
+      for (const edge of hoverLinks) {
+        if (edge.sourceId !== focusedId && edge.targetId !== focusedId) continue;
+        const pairKey = `${edge.targetId}\0${edge.sourceId}`;
+        if (seen.has(pairKey)) continue;
+        seen.add(pairKey);
+        pushPair(edge.targetId, edge.sourceId, focusedId);
+      }
+      return { source: wires.length ? "hover" : "none", wires };
+    }
+
+    // 3. Explicit FROM/TO active path
+    const activePath = this.getActivePath();
+    if (activePath && activePath.nodeIds.length >= 2) {
+      const adjacent = new Set<string>();
+      for (let i = 0; i < activePath.nodeIds.length - 1; i++) {
+        adjacent.add(`${activePath.nodeIds[i]}\0${activePath.nodeIds[i + 1]}`);
+        adjacent.add(`${activePath.nodeIds[i + 1]}\0${activePath.nodeIds[i]}`);
+      }
+      const seen = new Set<string>();
+      for (const edge of branches.subgraph.links) {
+        if (!adjacent.has(`${edge.sourceId}\0${edge.targetId}`)) continue;
+        const pairKey = `${edge.targetId}\0${edge.sourceId}`;
+        if (seen.has(pairKey)) continue;
+        seen.add(pairKey);
+        pushPair(edge.targetId, edge.sourceId);
+      }
+      return { source: wires.length ? "path" : "none", wires };
+    }
+
+    return { source: "none", wires: [] };
+  }
+
+  /** Rebuilds focused wire candidates and projects off-screen border portals. */
+  private refreshExitPortals(allowSticky: boolean): void {
+    if (!this.isShown() || !this.branches || this.isDragging) {
+      this.portalSource = "none";
+      this.portalWires = [];
+      this.exitPortals.clear();
+      return;
+    }
+    const { source, wires } = this.collectFocusedPortalWires();
+    // A finger has no hover: touch-compatibility `mouseenter` after a tap must never spawn ephemeral hover portals
+    // (which would otherwise land over the tapped card near the viewport border). Explicit path portals still render.
+    if (source === "hover" && this.lastPointerType === "touch") {
+      this.portalSource = "none";
+      this.portalWires = [];
+      this.exitPortals.clear();
+      return;
+    }
+    this.portalSource = source;
+    this.portalWires = wires;
+    if (source === "none") {
+      this.exitPortals.update([], this.framePlace(), { sticky: allowSticky });
+      return;
+    }
+    this.projectExitPortals();
+  }
+
+  /** Cheaply re-projects cached exit-portal rays on camera pan/zoom (O(1) no-op at rest). */
+  private updateExitPortalsForCamera(): void {
+    if (this.portalSource === "none") return;
+    if (!this.isShown() || this.isDragging) {
+      this.exitPortals.clear();
+      return;
+    }
+    this.projectExitPortals();
+  }
+
+  /** Projects `this.portalWires` onto the current frame borders while clearing visible `.map-cut-sign` pills. */
+  private projectExitPortals(): void {
+    const place = this.framePlace();
+    const viewRect = this.viewport.getBoundingClientRect();
+    const originX = viewRect.left + place.left;
+    const originY = viewRect.top + place.top;
+    const obstacles: PortalRect[] = [];
+    for (const sign of this.cutSigns.element.querySelectorAll<HTMLElement>(".map-cut-sign:not([hidden])")) {
+      const rect = sign.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        obstacles.push({
+          left: rect.left - originX,
+          top: rect.top - originY,
+          right: rect.right - originX,
+          bottom: rect.bottom - originY
+        });
+      }
+    }
+    const pointer = this.pointerAt
+      ? { x: this.pointerAt.x - originX, y: this.pointerAt.y - originY }
+      : null;
+    const portals = computeExitPortals({
+      frame: place,
+      transform: this.mapTransform,
+      mirrored: false,
+      wires: this.portalWires,
+      obstacles,
+      pointer
+    });
+    this.exitPortals.update(portals, place, { sticky: false });
+  }
+
+  /** Smoothly pans to bring the off-screen partner card named by an exit portal cleanly into view. */
+  private navigateToExitPortal(portal: ExitPortal): void {
+    this.endArrivalByHand();
+    this.setFollowing(false);
+    this.exitPortals.clear();
+    const card = this.container.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(portal.partnerId)}"]`);
+    let bounds = portal.partnerBounds;
+    if (card) {
+      const viewRect = this.viewport.getBoundingClientRect();
+      const place = this.framePlace();
+      const rect = card.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        const scale = this.mapTransform.k || 1;
+        const left = (rect.left - (viewRect.left + place.left) - this.mapTransform.x) / scale;
+        const top = (rect.top - (viewRect.top + place.top) - this.mapTransform.y) / scale;
+        const width = rect.width / scale;
+        const height = rect.height / scale;
+        bounds = { left, top, right: left + width, bottom: top + height, width, height };
+      }
+    }
+    const frame = this.frameRect();
+    const { horizontal, vertical } = framePadding(frame);
+    const k = this.mapTransform.k;
+    const next: MapTransform = {
+      x: bounds.width * k > frame.width - 2 * horizontal
+        ? horizontal - bounds.left * k
+        : frame.width / 2 - (bounds.left + bounds.width / 2) * k,
+      y: bounds.height * k > frame.height - 2 * vertical
+        ? vertical - bounds.top * k
+        : frame.height / 2 - (bounds.top + bounds.height / 2) * k,
+      k
+    };
+    this.mapHasInitialFit = true;
+    this.mapUserAdjusted = true;
+    this.easeFollowing(next, frame);
+    if (card) this.markNewcomer(card);
   }
 
   /** Applies or removes the `selected` / `local-focus` CSS classes on node cards to reflect the current selection. */
@@ -2008,6 +2291,7 @@ export class LocalViewController implements LocalViewApi {
     }
     this.edgeSigns.update(this.contentRoot ? this.contentBounds : null, this.mapTransform, this.framePlace());
     this.sayCut();
+    this.updateExitPortalsForCamera();
     this.answerWires();
     if (!this.runtime.mapAnimationTarget && !this.stage?.move && !this.isArrivalEasing()) this.stage?.search?.resume();
     // From this frame's own scale, not the animation's destination: the owner saw the fonts "jump up in size before
@@ -2803,17 +3087,34 @@ export class LocalViewController implements LocalViewApi {
    * keeps the browser's own scrolling and zooming off it.
    */
   private bindPointerEvents(): void {
-    // Where the pointer stands, for the element files only at the overview holds still (2026-11-13).
-    this.viewport.addEventListener("pointermove", event => { this.pointerAt = { x: event.clientX, y: event.clientY }; });
-    this.viewport.addEventListener("pointerleave", () => { this.pointerAt = null; });
+    // Where the pointer stands, for the element files only at the overview holds still (2026-11-13) and for keeping
+    // newly spawned exit portals clear of the active pointer (2026-11-25). Capture phase ensures `pointerAt` updates
+    // before any child's `mouseenter`/`pointerover` fires `highlightSymbolConnections` -> `refreshExitPortals`.
+    const trackPointer = (event: PointerEvent): void => {
+      this.pointerAt = { x: event.clientX, y: event.clientY };
+      this.lastPointerType = event.pointerType;
+    };
+    this.viewport.addEventListener("pointermove", trackPointer, { capture: true, passive: true });
+    this.viewport.addEventListener("pointerover", trackPointer, { capture: true, passive: true });
+    this.viewport.addEventListener("pointerleave", event => {
+      if (event.pointerType !== "touch") this.pointerAt = null;
+    });
+    this.viewport.addEventListener("keydown", () => {
+      this.lastPointerType = "keyboard";
+    }, { capture: true, passive: true });
     this.viewport.addEventListener("pointerdown", event => {
+      trackPointer(event);
+      const target = event.target as HTMLElement | null;
+      if (!target?.closest?.(".map-exit-portals")) {
+        // Any press or tap outside the exit-portal pills clears sticky portals at once so a subsequent tap never hits a ghost pill.
+        this.exitPortals.clear();
+      }
       // Mouse presses on cards preserve text selection. Touch can pan from prose after movement, while commands
       // keep their native activation; neither a command nor a mouse's other button starts a drag.
       // A drag marks the camera as the person's own, after which no render re-fits
       // it; toolbar clicks used to do that too, which left Clear unable to bring
       // the subject back into the frame (measured 3,846 px off, 2026-10-01).
       if (event.pointerType === "mouse" && event.button !== 0) return;
-      const target = event.target as HTMLElement | null;
       if (target?.closest?.(".pathfind-toolbar, button, [role=button], input, select, textarea, a")
         || (event.pointerType !== "touch" && target?.closest?.(".node-card"))) {
         return;
@@ -2844,6 +3145,7 @@ export class LocalViewController implements LocalViewApi {
   /** A movement, rather than a tap on readable prose, takes ownership of the camera. */
   private beginCameraGesture(): void {
     this.endArrivalByHand();
+    if (this.portalSource === "none") this.exitPortals.clear();
     this.stepNewcomer = null;
     this.fitFraming = false;
     this.directoryArrivalPending = false;

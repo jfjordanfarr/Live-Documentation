@@ -587,12 +587,12 @@ export class SpatialMotion {
    */
   evaluated = 0;
 
-  constructor(readonly field: SpatialField, readonly positions: Float64Array, readonly settings: MotionSettings, velocity?: Float64Array, anchor?: Float64Array) {
+  constructor(readonly field: SpatialField, readonly positions: Float64Array, readonly settings: MotionSettings, velocity?: Float64Array, anchor?: Float64Array, tether = field.settings.tether) {
     if (!(settings.step > 0 && Number.isFinite(settings.step) && settings.drag >= 0 && Number.isFinite(settings.drag))) throw new Error("The motion needs a positive step and a nonnegative drag.");
     if (positions.length !== 3 * field.count) throw new Error("Positions must hold three numbers per sphere.");
     this.velocity = velocity ?? new Float64Array(positions.length);
     this.anchor = anchor ?? Float64Array.from(positions);
-    this.tether = field.settings.tether;
+    this.tether = tether;
     if (this.velocity.length !== positions.length || this.anchor.length !== positions.length) throw new Error("Velocities and anchors must hold three numbers per sphere.");
     if (!this.velocity.every(Number.isFinite)) throw new Error("The spatial motion needs finite velocities.");
     this.force = new Float64Array(positions.length);

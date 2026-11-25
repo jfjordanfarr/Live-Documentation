@@ -143,8 +143,7 @@ export function evaluate(capture: Capture, graph: ExplorerGraphPayload, run: Sco
   const center = byId.get(retainedSubject(run));
   if (!center) throw new Error(`The bundle has no file ${JSON.stringify(retainedSubject(run))}.`);
   const pins = scopePins(run);
-  const unconnected = capture.unconnected && capture.unconnected !== "shown"
-    ? { choice: capture.unconnected, alone: unconnectedSymbols(graph) } : undefined;
+  const unconnected = { choice: capture.unconnected ?? "shown" as UnconnectedRows, alone: unconnectedSymbols(graph) };
   const explore = (orders?: ReadonlyMap<string, readonly string[]>): Exploration => exploreBranches(center, graph, pins, includeNode(pins, retainedSubject(run), capture.filters), {
     symbolOrder: config.symbolOrder,
     ranking: { pull: config.rankingPull, tie: config.rankingTie, orders },

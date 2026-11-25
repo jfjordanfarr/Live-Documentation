@@ -402,4 +402,20 @@ describe("shared packing preferences", () => {
       expect(applyLayoutSettings(chosen, undefined).forceGraph.structureLines).toBe(mode);
     }
   });
+
+  it("carries Wire Routing only at straight, and reads its absence as bundled (default since 2026-11-25)", () => {
+    const bundled = getDefaultTuning();
+    expect(bundled.forceGraph.wireRouting).toBe("bundled");
+    expect(layoutSettingsOf(bundled).forceGraph).not.toHaveProperty("wireRouting");
+    expect(readLayoutSettings({ forceGraph: { wireRouting: "bundled" } })).toBeUndefined();
+    expect(readLayoutSettings({ forceGraph: { wireRouting: "curved" } })).toBeUndefined();
+
+    const straight = getDefaultTuning();
+    straight.forceGraph.wireRouting = "straight";
+    const carried = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", layout: layoutSettingsOf(straight) }));
+    expect(carried.layout?.forceGraph?.wireRouting).toBe("straight");
+    expect(applyLayoutSettings(getDefaultTuning(), carried.layout).forceGraph.wireRouting).toBe("straight");
+    expect(applyLayoutSettings(straight, layoutSettingsOf(bundled)).forceGraph.wireRouting).toBe("bundled");
+    expect(applyLayoutSettings(straight, undefined).forceGraph.wireRouting).toBe("straight");
+  });
 });

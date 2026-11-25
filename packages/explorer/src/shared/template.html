@@ -508,8 +508,8 @@
               <output id="tuning-force-tether-value">0.02</output>
             </label>
             <label class="tuning-slider">
-              <span>Settle Hold</span><input type="range" id="tuning-force-settle-hold" min="0" max="0.1" step="0.001" value="0" />
-              <output id="tuning-force-settle-hold-value">0</output>
+              <span>Settle Hold</span><input type="range" id="tuning-force-settle-hold" min="0" max="0.1" step="0.001" value="0.02" />
+              <output id="tuning-force-settle-hold-value">0.02</output>
             </label>
             <label class="tuning-slider">
               <span>Citing Pull</span><input type="range" id="tuning-force-cited-by-pull" min="0" max="1" step="0.05" value="1" />
@@ -575,6 +575,13 @@
                 <option value="hover-file" selected>Hover + Path</option>
                 <option value="on-demand">On Demand</option>
                 <option value="none">None (Pure Tree)</option>
+              </select>
+            </label>
+            <label class="tuning-slider">
+              <span>Wire Routing</span>
+              <select id="tuning-force-wire-routing">
+                <option value="bundled" selected>Bundled</option>
+                <option value="straight">Straight</option>
               </select>
             </label>
           </details>

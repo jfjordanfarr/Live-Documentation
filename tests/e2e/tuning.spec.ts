@@ -49,7 +49,8 @@ test("every tuning control explains what changing it does, as its tooltip and it
   // Unconnected joined it on 2026-11-23 (what a whole file's card does with the rows nothing connects to, a trial).
   // Drag left the 3D forces the same day: the owner chose Swings, which every drag now does.
   // Flow Ancestors (2D layout) and Structure Lines (3D appearance) joined on 2026-11-24 for the Flow & Directory trial.
-  await expect(controls).toHaveCount(85);
+  // Wire Routing (3D appearance: Bundled / Straight) joined on 2026-11-25 for Track 2 hierarchical edge bundling.
+  await expect(controls).toHaveCount(86);
   const facts = await controls.evaluateAll(elements => elements.map(element => {
     const describedBy = element.getAttribute("aria-describedby") ?? "";
     const description = document.getElementById(describedBy);

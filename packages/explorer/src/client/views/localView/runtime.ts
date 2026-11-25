@@ -38,10 +38,17 @@ export function buildRegistryKey(columnRole: ColumnRole, nodeId: string): string
 export interface WireLayer {
   svg: SVGSVGElement;
   defs: SVGDefsElement;
+  /** Macro closed-directory conduits painted beneath file-to-file wires. */
+  conduitsGroup: SVGGElement;
+  /** Lightweight directional flow pulses painted over actively focused wires (0 elements at rest). */
+  pulsesGroup: SVGGElement;
   elements: Map<string, SVGElement>;
+  conduitElements: Map<string, SVGPathElement>;
   gradients: Map<string, SVGLinearGradientElement>;
   /** How many gradients the layer has made, for their ids, which must be unique in the page. */
   gradientsMade: number;
+  /** Number of file-to-file wires drawn on the last pass, so conduit-only refreshes preserve overlay visibility. */
+  fileWiresDrawn: number;
 }
 
 /** Ephemeral pointer position captured during drag interactions. */

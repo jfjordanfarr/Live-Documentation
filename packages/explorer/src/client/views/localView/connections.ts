@@ -1,15 +1,26 @@
+import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../../shared/types";
 import { syncLocalGatheredLegend } from "../../panels/spatial-legend";
 import type { BezierTuning, DirectionMarks, ExplorerState, LocalMapTuning, MapReads } from "../../types";
 import { computeSelfLoopStubs, DEFAULT_SELF_LOOP_PARAMS, type LaceEdges, type SelfLoopParams } from "../connection-geometry";
 import { normalizeSymbolIdentifier } from "../symbolAnchors";
 import { curveTo, LANE_MARGIN, routeBacktracks, threadedRoute, type Clearance, type Passage, type RoutePiece } from "./branch-routing";
 import { edgeKey, type BranchGraph } from "./branches";
+import {
+  computeDirectoryConduits,
+  conduitDescription,
+  conduitKey,
+  conduitRoute,
+  conduitStrokeWidth,
+  visibleDirectoryConduits,
+  type ConduitEndpointKind
+} from "./directory-conduits";
 import { isPairLine, linksOf } from "./directory-flow";
 import { OVERVIEW_FILES_ATTRIBUTE, OVERVIEW_LINES_ATTRIBUTE } from "./overview-files";
 import { effectiveReads, isMirrored, shownSpan, spanInLayout, type LayoutSpan } from "./reading-direction";
 import { returningConnections, returnRoute, type LaidBox, type ReturningConnections } from "./returning-connections";
 import type { LocalViewRuntime, WireLayer } from "./runtime";
-import { attendConnections, releaseConnections } from "./symbol-highlight";
+import type { PathResult } from "./state";
+import { attendConnections, registerWireRoute, releaseConnections, syncWireFlowPulses } from "./symbol-highlight";
 import type { ColumnRole, LayoutExtents, LocalEdge } from "./types";
 import { setAnswer, type WireAnswer } from "./wire-answers";
 import { gatheredCount, gatheredDescription, gatheredWidth, gatherWires, NODE_HUB, ownWires, wireDescription } from "./wire-gathering";
@@ -27,6 +38,14 @@ export interface ConnectionsContext {
   svgNamespace: string;
   getAnchor: (nodeId: string, columnRole: ColumnRole, direction: "inbound" | "outbound", symbol?: string) => HTMLElement | null;
   measureLayoutExtents: () => LayoutExtents | null;
+  /** Active FROM/TO path, used to focus directional flow pulses on consecutive path steps. */
+  activePath?: PathResult | null;
+  /** Full graph payload for aggregating closed-directory macro conduits. */
+  graph?: ExplorerGraphPayload;
+  /** Active display-filter predicate so macro conduits respect hidden tests/assets. */
+  includeNode?: (node: ExplorerNodePayload) => boolean;
+  /** Currently hovered or keyboard-focused closed directory box path, or null. */
+  hoveredClosedDirectory?: string | null;
 }
 
 interface AnchorMeasurement {
@@ -86,7 +105,8 @@ function cardEdgesOf(provider: AnchorMeasurement, consumer: AnchorMeasurement, b
 export function drawConnections(context: ConnectionsContext): number {
   const layer = layerOf(context.runtime, context.svgNamespace);
   const seen = new Set<string>();
-  const { drawn, doubling } = context.branches ? drawBranchConnections(context, layer, seen) : { drawn: 0, doubling: 0 };
+  const pathPairs = activePathPairs(context.activePath);
+  const { drawn, doubling } = context.branches ? drawBranchConnections(context, layer, seen, pathPairs) : { drawn: 0, doubling: 0 };
   for (const [key, element] of layer.elements) {
     if (seen.has(key)) continue;
     // A returning lace that leaves under the pointer or the focus puts out the connection it lit.
@@ -96,12 +116,44 @@ export function drawConnections(context: ConnectionsContext): number {
     layer.gradients.get(key)?.remove();
     layer.gradients.delete(key);
   }
+  layer.fileWiresDrawn = drawn;
+  const conduitsDrawn = drawDirectoryConduitsInLayer(context, layer);
   const backward = (context.branches ? settledReturning(context, context.branches).total : 0) + doubling;
-  context.runtime.overlay.dataset.active = String(drawn > 0);
+  context.runtime.overlay.classList.toggle("path-active", pathPairs !== null);
+  context.runtime.overlay.dataset.active = String(drawn > 0 || conduitsDrawn > 0);
   syncLocalGatheredLegend();
   context.runtime.overlay.dataset.backwardConnections = String(backward);
   context.runtime.overlay.dataset.unshownConnections = String(context.branches?.unshownConnections ?? 0);
+  syncWireFlowPulses(context.runtime.overlay);
   return backward;
+}
+
+/**
+ * Updates only the closed-directory macro conduits and their flow pulses (e.g. when hovering or
+ * focusing a closed directory box) without re-measuring or redrawing file-to-file wires.
+ */
+export function refreshDirectoryConduits(context: ConnectionsContext): void {
+  const existing = context.runtime.wires;
+  if (!existing || existing.svg.parentNode !== context.runtime.overlay) {
+    drawConnections(context);
+    return;
+  }
+  const conduitsDrawn = drawDirectoryConduitsInLayer(context, existing);
+  context.runtime.overlay.dataset.active = String(existing.fileWiresDrawn > 0 || conduitsDrawn > 0);
+  syncWireFlowPulses(context.runtime.overlay);
+}
+
+/** Directed pairs of consecutive hops in an active FROM/TO path, or null outside path mode. */
+function activePathPairs(path: PathResult | null | undefined): Set<string> | null {
+  if (!path || path.nodeIds.length < 2) return null;
+  const pairs = new Set<string>();
+  for (let i = 0; i < path.nodeIds.length - 1; i++) {
+    const a = path.nodeIds[i];
+    const b = path.nodeIds[i + 1];
+    pairs.add(`${a}\0${b}`);
+    pairs.add(`${b}\0${a}`);
+  }
+  return pairs;
 }
 
 /**
@@ -143,15 +195,32 @@ function layerOf(runtime: LocalViewRuntime, svgNamespace: string): WireLayer {
   svg.style.position = "absolute";
   svg.style.pointerEvents = "none";
   const defs = document.createElementNS(svgNamespace, "defs") as SVGDefsElement;
-  svg.appendChild(defs);
+  const conduitsGroup = document.createElementNS(svgNamespace, "g") as SVGGElement;
+  conduitsGroup.classList.add("directory-conduits-layer");
+  conduitsGroup.setAttribute("aria-hidden", "true");
+  const pulsesGroup = document.createElementNS(svgNamespace, "g") as SVGGElement;
+  pulsesGroup.classList.add("wire-flow-pulses");
+  pulsesGroup.setAttribute("aria-hidden", "true");
+  svg.append(defs, conduitsGroup, pulsesGroup);
   runtime.overlay.replaceChildren(svg);
-  runtime.wires = { svg, defs, elements: new Map(), gradients: new Map(), gradientsMade: 0 };
+  runtime.wires = {
+    svg,
+    defs,
+    conduitsGroup,
+    pulsesGroup,
+    elements: new Map(),
+    conduitElements: new Map(),
+    gradients: new Map(),
+    gradientsMade: 0,
+    fileWiresDrawn: 0
+  };
   return runtime.wires;
 }
 
 /** Takes every wire off the overlay and forgets the layer; the next drawing makes a new one. */
 export function clearConnections(runtime: LocalViewRuntime): void {
   runtime.overlay.replaceChildren();
+  runtime.overlay.classList.remove("path-active");
   runtime.overlay.dataset.active = "false";
   syncLocalGatheredLegend();
   runtime.overlay.dataset.backwardConnections = "0";
@@ -160,16 +229,17 @@ export function clearConnections(runtime: LocalViewRuntime): void {
 }
 
 /**
- * The element a key names, made by `create` when the key is new and placed after the others, or beneath them all when
- * `beneath`; an element the layer has keeps its place and whatever classes a hover gave it.
+ * The element a key names, made by `create` when the key is new and placed before the pulse layer, or beneath all
+ * file wires (after the macro-conduits group) when `beneath`; an element the layer has keeps its place and whatever
+ * classes a hover gave it.
  */
 function elementFor<T extends SVGElement>(layer: WireLayer, seen: Set<string>, key: string, create: () => T, beneath = false): T {
   let element = layer.elements.get(key) as T | undefined;
   if (!element) {
     element = create();
     element.dataset.connectionKey = key;
-    if (beneath) layer.svg.insertBefore(element, layer.defs.nextSibling);
-    else layer.svg.appendChild(element);
+    if (beneath) layer.svg.insertBefore(element, layer.conduitsGroup.nextSibling);
+    else layer.svg.insertBefore(element, layer.pulsesGroup);
     layer.elements.set(key, element);
   }
   seen.add(key);
@@ -285,7 +355,8 @@ function drawWire(
   routedPath?: string,
   extraClass?: string,
   presence = 1,
-  doubling = false
+  doubling = false,
+  pathWire = false
 ): string {
   const key = JSON.stringify([edgeKey(edge), extraClass ?? "wire"]);
   const gradientId = gradientFor(layer, key, source, target, svgNamespace);
@@ -302,9 +373,13 @@ function drawWire(
     made.dataset.targetId = edge.targetId;
     return made;
   });
-  path.setAttribute("d", routedPath ?? `M ${source.x} ${source.y} ${curveTo(source, target, tuning)}`);
+  const baseD = routedPath ?? `M ${source.x} ${source.y} ${curveTo(source, target, tuning)}`;
+  path.setAttribute("d", baseD);
+  registerWireRoute(path, baseD);
   path.style.strokeOpacity = String(presence);
   path.classList.toggle("doubling", doubling);
+  if (pathWire) path.dataset.pathWire = "true";
+  else delete path.dataset.pathWire;
   return gradientId;
 }
 
@@ -480,7 +555,12 @@ function attendReturning(lace: SVGElement, runtime: LocalViewRuntime, svgNamespa
  * many wires it drew and, as `doubling`, the references of the forward wires whose drawn route still reads backward,
  * the rare stray the 3D button counts beside the returning references (2026-11-02).
  */
-function drawBranchConnections(context: ConnectionsContext, layer: WireLayer, seen: Set<string>): { drawn: number; doubling: number } {
+function drawBranchConnections(
+  context: ConnectionsContext,
+  layer: WireLayer,
+  seen: Set<string>,
+  pathPairs: ReadonlySet<string> | null
+): { drawn: number; doubling: number } {
   const { runtime, branches, state } = context;
   if (!branches) return { drawn: 0, doubling: 0 };
   const extents = context.measureLayoutExtents();
@@ -565,7 +645,7 @@ function drawBranchConnections(context: ConnectionsContext, layer: WireLayer, se
   const answering = state.tuning.localMap.wireAnswers === "on", marks = state.tuning.localMap.directionMarks ?? "none";
   // The pairs' lines stand for the length of the move back in from files only (2026-11-13), as at the overview.
   if (runtime.container.dataset.lod === "overview" || runtime.container.hasAttribute(OVERVIEW_LINES_ATTRIBUTE)) {
-    const overview = drawOverviewWires(context, layer, seen, measure, bounds, columnOf, wireEnds, threadFor, routeFor, laceRanks, shape, nameOf, boxes, answering, marks);
+    const overview = drawOverviewWires(context, layer, seen, measure, bounds, columnOf, wireEnds, threadFor, routeFor, laceRanks, shape, nameOf, boxes, answering, marks, pathPairs);
     markHubs(runtime.container, hubsEnding);
     return overview;
   }
@@ -591,10 +671,11 @@ function drawBranchConnections(context: ConnectionsContext, layer: WireLayer, se
     }
     const key = edgeKey(edge);
     const line = isPairLine(edge);
+    const onActivePath = pathPairs !== null && pathPairs.has(`${edge.sourceId}\0${edge.targetId}`);
     if (branches.back.has(key)) {
       const returning = { name: wireDescription(edge, nameOf), carries: [edge], runtime };
       drawLaces(layer, seen, from, to, cardEdgesOf(provider, consumer, bounds), edge, context.svgNamespace, shape, laceRanks, presence, returning);
-      drawWire(layer, seen, from, to, "outbound", edge, context.svgNamespace, state.tuning.bezier, returnRoute(from, to, boxes), "back-route", presence);
+      drawWire(layer, seen, from, to, "outbound", edge, context.svgNamespace, state.tuning.bezier, returnRoute(from, to, boxes), "back-route", presence, false, onActivePath);
       if (line) {
         for (const role of ["provider", "consumer"]) layer.elements.get(JSON.stringify([key, role]))?.classList.add("gathered");
         dressLine(edge, "back-route");
@@ -605,7 +686,7 @@ function drawBranchConnections(context: ConnectionsContext, layer: WireLayer, se
     const routed = routeFor(key, a, b, from, to);
     const doubles = presence >= 1 && routeBacktracks(routed.pieces, state.tuning.bezier);
     if (doubles) doubling += linksOf(edge);
-    const gradientId = drawWire(layer, seen, from, to, "outbound", edge, context.svgNamespace, state.tuning.bezier, routed.d, line ? "gathered" : undefined, presence, doubles);
+    const gradientId = drawWire(layer, seen, from, to, "outbound", edge, context.svgNamespace, state.tuning.bezier, routed.d, line ? "gathered" : undefined, presence, doubles, onActivePath);
     if (line) dressLine(edge, "gathered");
     attendWire(layer, seen, JSON.stringify([key, line ? "gathered" : "wire"]), { providerId: edge.targetId, consumerId: edge.sourceId, from, to },
       answering ? { words: wireWords([edge], nameOf), carries: [edge] } : null, marks, context.svgNamespace);
@@ -661,7 +742,8 @@ function drawOverviewWires(
   nameOf: (nodeId: string) => string,
   boxes: readonly LaidBox[],
   answering: boolean,
-  marks: DirectionMarks
+  marks: DirectionMarks,
+  pathPairs: ReadonlySet<string> | null
 ): { drawn: number; doubling: number } {
   const { branches, state, svgNamespace, runtime } = context;
   if (!branches) return { drawn: 0, doubling: 0 };
@@ -700,10 +782,11 @@ function drawOverviewWires(
     const gathered: LocalEdge = { sourceId: wire.consumerId, targetId: wire.providerId, sourceSymbol: NODE_HUB, targetSymbol: NODE_HUB, kind: wire.members[0].kind, direction: "outbound" };
     let path: SVGPathElement | undefined;
     const description = gatheredDescription(wire, nameOf);
+    const onActivePath = pathPairs !== null && pathPairs.has(`${wire.consumerId}\0${wire.providerId}`);
     if (wire.back) {
       drawLaces(layer, seen, from, to, cardEdgesOf(provider, consumer, bounds), gathered, svgNamespace, shape, laceRanks, presence, { name: description, carries: wire.members, runtime });
       for (const role of ["provider", "consumer"]) layer.elements.get(JSON.stringify([edgeKey(gathered), role]))?.classList.add("gathered");
-      drawWire(layer, seen, from, to, "outbound", gathered, svgNamespace, state.tuning.bezier, returnRoute(from, to, boxes), "back-route", presence);
+      drawWire(layer, seen, from, to, "outbound", gathered, svgNamespace, state.tuning.bezier, returnRoute(from, to, boxes), "back-route", presence, false, onActivePath);
       path = layer.elements.get(JSON.stringify([edgeKey(gathered), "back-route"])) as SVGPathElement | undefined;
     } else {
       const a = columnOf.get(wire.providerId)!, b = columnOf.get(wire.consumerId)!;
@@ -711,7 +794,7 @@ function drawOverviewWires(
       const routed = wire.members.map(member => threadFor(edgeKey(member), a, b, from, to)).find(Boolean) ?? routeFor(edgeKey(wire.members[0]), a, b, from, to);
       const doubles = presence >= 1 && routeBacktracks(routed.pieces, state.tuning.bezier);
       if (doubles) doubling += gatheredCount(wire);
-      drawWire(layer, seen, from, to, "outbound", gathered, svgNamespace, state.tuning.bezier, routed.d, "gathered", presence, doubles);
+      drawWire(layer, seen, from, to, "outbound", gathered, svgNamespace, state.tuning.bezier, routed.d, "gathered", presence, doubles, onActivePath);
       path = layer.elements.get(JSON.stringify([edgeKey(gathered), "gathered"])) as SVGPathElement | undefined;
     }
     dressGathered(path, gatheredCount(wire), description, wire.back || !answering);
@@ -742,11 +825,194 @@ function drawOverviewWires(
       continue;
     }
     const a = columnOf.get(edge.targetId)!, b = columnOf.get(edge.sourceId)!;
-    drawWire(layer, seen, from, to, "outbound", edge, svgNamespace, state.tuning.bezier, routeFor(edgeKey(edge), a, b, from, to).d, "own", presence);
+    const onActivePath = pathPairs !== null && pathPairs.has(`${edge.sourceId}\0${edge.targetId}`);
+    drawWire(layer, seen, from, to, "outbound", edge, svgNamespace, state.tuning.bezier, routeFor(edgeKey(edge), a, b, from, to).d, "own", presence, false, onActivePath);
     attendWire(layer, seen, JSON.stringify([edgeKey(edge), "own"]), { providerId: edge.targetId, consumerId: edge.sourceId, from, to },
       answering ? { words: wireWords([edge], nameOf), carries: [edge] } : null, marks, svgNamespace);
   }
   return { drawn, doubling };
+}
+
+/** Cached node lookup per graph so closed-directory conduit aggregation checks display filters in O(1). */
+const graphNodesById = new WeakMap<ExplorerGraphPayload, Map<string, ExplorerNodePayload>>();
+
+function nodesByIdOf(graph: ExplorerGraphPayload): Map<string, ExplorerNodePayload> {
+  let map = graphNodesById.get(graph);
+  if (!map) {
+    map = new Map(graph.nodes.map(node => [node.id, node] as const));
+    graphNodesById.set(graph, map);
+  }
+  return map;
+}
+
+/** Removes all rendered closed-directory conduits and their gradients from the layer. */
+function clearDirectoryConduits(layer: WireLayer): void {
+  layer.conduitsGroup.classList.remove("conduit-hover-active");
+  if (!layer.conduitElements.size) return;
+  for (const [key, element] of layer.conduitElements) {
+    element.remove();
+    layer.conduitElements.delete(key);
+    layer.gradients.get(key)?.remove();
+    layer.gradients.delete(key);
+  }
+}
+
+/**
+ * Renders aggregated closed-directory conduits into `<g class="directory-conduits-layer">` beneath
+ * file wires using class `.directory-conduit` (never `.connection-path`), honoring Flow vs Folder
+ * Grid visibility rules and mirrored layouts automatically.
+ */
+function drawDirectoryConduitsInLayer(context: ConnectionsContext, layer: WireLayer): number {
+  const { runtime, state, graph, svgNamespace, activePath } = context;
+  const hoveredDir = context.hoveredClosedDirectory ?? null;
+  if (!graph || activePath) {
+    clearDirectoryConduits(layer);
+    return 0;
+  }
+
+  const mode = state.tuning.localMap.directoryLayout === "grid" ? "grid" : "flow";
+  // Folder Grid stays 100% calm at rest (0 conduits drawn) until a closed directory box is hovered/focused.
+  if (mode === "grid" && !hoveredDir) {
+    clearDirectoryConduits(layer);
+    return 0;
+  }
+
+  const closedBoxes = new Map<string, HTMLElement>();
+  runtime.container.querySelectorAll<HTMLElement>(".local-directory-closed[data-directory]").forEach(el => {
+    const dir = el.dataset.directory;
+    if (dir) closedBoxes.set(dir, el);
+  });
+  if (!closedBoxes.size) {
+    clearDirectoryConduits(layer);
+    return 0;
+  }
+
+  const openCards = new Map<string, HTMLElement>();
+  runtime.container.querySelectorAll<HTMLElement>(".node-card[data-id]").forEach(el => {
+    const id = el.dataset.id;
+    if (id) openCards.set(id, el);
+  });
+
+  const nodesById = nodesByIdOf(graph);
+  const includeNode = context.includeNode
+    ? (id: string): boolean => {
+      const node = nodesById.get(id);
+      return node ? context.includeNode!(node) : true;
+    }
+    : undefined;
+
+  const allConduits = computeDirectoryConduits(
+    graph.links,
+    [...closedBoxes.keys()],
+    new Set(openCards.keys()),
+    { includeNode }
+  );
+  const { shown, litKeys } = visibleDirectoryConduits(allConduits, mode, hoveredDir);
+  if (!shown.length) {
+    clearDirectoryConduits(layer);
+    return 0;
+  }
+
+  const extents = context.measureLayoutExtents();
+  if (!extents) {
+    clearDirectoryConduits(layer);
+    return 0;
+  }
+  const reading = pictureReading(runtime, effectiveReads(state));
+  const measure = createAnchorMeasurer(runtime.container, runtime.mapTransform.k || 1, reading);
+  const shownExtents = shownSpan({ start: extents.content.left, end: extents.content.right }, reading.axisInLayer, reading.mirrored);
+  const bounds = { ...extents.content, left: shownExtents.left, right: shownExtents.right };
+  runtime.overlay.style.transformOrigin = reading.mirrored ? `${reading.axisInLayer}px 0` : "";
+  placeOverlay(layer, bounds);
+
+  const shownPairKeys = new Set(shown.map(c => `${c.fromKind}:${c.fromId}->${c.toKind}:${c.toId}`));
+  const labelOf = (kind: ConduitEndpointKind, id: string): string => {
+    if (kind === "file") return nodesById.get(id)?.name ?? id.split("/").pop() ?? id;
+    return id.split("/").pop() ?? id;
+  };
+
+  const rectByEntity = new Map<string, { rect: { left: number; top: number; right: number; bottom: number }; presence: number }>();
+  const measureEntity = (kind: ConduitEndpointKind, id: string, el: HTMLElement): void => {
+    const m = measure(el);
+    if (!m) return;
+    rectByEntity.set(`${kind}:${id}`, {
+      rect: { left: m.leftX - bounds.left, right: m.rightX - bounds.left, top: m.topY - bounds.top, bottom: m.bottomY - bounds.top },
+      presence: m.presence
+    });
+  };
+  closedBoxes.forEach((el, dir) => measureEntity("dir", dir, el));
+  openCards.forEach((el, id) => measureEntity("file", id, el));
+
+  const labelObstacles: Array<{ left: number; top: number; right: number; bottom: number }> = [];
+  runtime.container.querySelectorAll<HTMLElement>(".local-directory-label").forEach(el => {
+    const m = measure(el);
+    if (m) labelObstacles.push({ left: m.leftX - bounds.left, right: m.rightX - bounds.left, top: m.topY - bounds.top, bottom: m.bottomY - bounds.top });
+  });
+
+  const seen = new Set<string>();
+  let drawn = 0;
+  let archSlot = 0;
+
+  for (const conduit of shown) {
+    const fromEntityKey = `${conduit.fromKind}:${conduit.fromId}`;
+    const toEntityKey = `${conduit.toKind}:${conduit.toId}`;
+    const fromInfo = rectByEntity.get(fromEntityKey);
+    const toInfo = rectByEntity.get(toEntityKey);
+    if (!fromInfo || !toInfo) continue;
+
+    const obstacles: Array<{ left: number; top: number; right: number; bottom: number }> = [...labelObstacles];
+    for (const [entityKey, info] of rectByEntity) {
+      if (entityKey !== fromEntityKey && entityKey !== toEntityKey) obstacles.push(info.rect);
+    }
+
+    const reverseKey = `${conduit.toKind}:${conduit.toId}->${conduit.fromKind}:${conduit.fromId}`;
+    const routed = conduitRoute(fromInfo.rect, toInfo.rect, state.tuning.bezier, {
+      bidirectional: shownPairKeys.has(reverseKey),
+      stackOffset: archSlot,
+      obstacles
+    });
+    if (routed.arched) archSlot++;
+
+    const key = conduitKey(conduit);
+    seen.add(key);
+    const gradientId = gradientFor(layer, key, routed.from, routed.to, svgNamespace);
+    let path = layer.conduitElements.get(key);
+    if (!path) {
+      path = document.createElementNS(svgNamespace, "path") as SVGPathElement;
+      path.classList.add("directory-conduit");
+      path.dataset.conduitKey = key;
+      path.setAttribute("stroke", `url(#${gradientId})`);
+      path.appendChild(document.createElementNS(svgNamespace, "title"));
+      layer.conduitsGroup.appendChild(path);
+      layer.conduitElements.set(key, path);
+    }
+
+    path.setAttribute("d", routed.d);
+    registerWireRoute(path, routed.d);
+    path.style.strokeWidth = `${conduitStrokeWidth(conduit.count).toFixed(2)}px`;
+    const presence = Math.min(fromInfo.presence, toInfo.presence);
+    path.style.strokeOpacity = String(presence);
+    path.dataset.references = String(conduit.count);
+    path.dataset.filePairs = String(conduit.filePairs);
+    path.classList.toggle("conduit-lit", litKeys.has(key));
+    const description = conduitDescription(conduit, labelOf);
+    if (path.getAttribute("aria-label") !== description) {
+      path.setAttribute("aria-label", description);
+      const title = path.querySelector("title");
+      if (title) title.textContent = description;
+    }
+    drawn++;
+  }
+
+  for (const [key, element] of layer.conduitElements) {
+    if (seen.has(key)) continue;
+    element.remove();
+    layer.conduitElements.delete(key);
+    layer.gradients.get(key)?.remove();
+    layer.gradients.delete(key);
+  }
+  layer.conduitsGroup.classList.toggle("conduit-hover-active", litKeys.size > 0);
+  return drawn;
 }
 
 /**

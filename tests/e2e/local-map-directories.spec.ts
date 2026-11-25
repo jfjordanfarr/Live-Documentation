@@ -385,7 +385,12 @@ const flowPicture = (page: Page) => page.evaluate(() => {
     provider: path.dataset.targetId ?? "", consumer: path.dataset.sourceId ?? "", links: Number(path.dataset.references), returns: path.classList.contains("back-route"),
     name: path.getAttribute("aria-label") ?? ""
   }));
-  return { items, lines, elements: document.querySelectorAll("#map-container *, #map-connections *").length };
+  return {
+    items,
+    lines,
+    elements: document.querySelectorAll("#map-container *, #map-connections *:not(.wire-flow-pulse)").length,
+    pulses: document.querySelectorAll("#map-connections .wire-flow-pulse").length
+  };
 });
 
 test("with Opened Directory at Flow, a directory's files stand in the order of use, one line joins each pair, and a card counts only what is not drawn", async ({ page }) => {
@@ -486,10 +491,11 @@ test("with Opened Directory at Flow, a card's hover or focus lights its lines an
       else expect(each.opacity, each.id).toBeLessThan(0.8);
     }
     for (const value of lit.boxes) expect(value).toBeLessThan(0.8);
-    // Nothing is added, a return's route included, and nothing moves.
+    // Nothing is added to layout (a return's route included) and nothing moves; only focused flow pulses animate along kept wires.
     expect(lit.routes).toBe(0);
     const during = await flowPicture(page);
     expect(during.elements).toBe(before.elements);
+    expect(during.pulses).toBe(own.length);
     expect(during.items).toEqual(before.items);
   };
   const expectRest = async (): Promise<void> => {

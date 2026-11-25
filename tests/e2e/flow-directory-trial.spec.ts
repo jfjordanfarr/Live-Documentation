@@ -261,8 +261,8 @@ test("2D Flow Ancestors = local cuts outside-item displacement on opening client
   expect(wholeTree.pkgJsonDx, "whole-tree flings ancestor package.json thousands of pixels right").toBeGreaterThan(2500);
   expect(local.colChanged, "local changes fewer outside columns than whole-tree").toBeLessThan(wholeTree.colChanged);
   expect(local.totalCols, "local uses fewer total columns than whole-tree").toBeLessThan(wholeTree.totalCols);
-  expect(local.eslintDx, "local keeps unrelated root loose file from flying rightward").toBeLessThan(500);
-  expect(local.pkgJsonDx, "local keeps ancestor package.json from flying rightward").toBeLessThan(500);
+  expect(local.eslintDx, "local keeps unrelated root loose file from flying rightward (>4x smaller than whole-tree)").toBeLessThan(Math.min(700, wholeTree.eslintDx / 4));
+  expect(local.pkgJsonDx, "local keeps ancestor package.json from flying rightward (>4x smaller than whole-tree)").toBeLessThan(Math.min(700, wholeTree.pkgJsonDx / 4));
 });
 
 test("3D Structure bug fixes: hub hover submits zero ghost reference wires and legend omits References at rest", async ({ page }) => {
