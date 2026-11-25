@@ -203,6 +203,7 @@ export class LocalViewController implements LocalViewApi {
       showTests: this.options.state.filters.showTests,
       symbolOrder: this.options.state.tuning.localMap.symbolOrder,
       testBacking: this.moment ? [] : this.options.testCoverage.get(node.id) ?? [],
+      docBacking: this.moment ? [] : this.options.docCoverage?.get(node.id) ?? [],
       isPinned: symbol => this.isPinned(node.id, symbol),
       isDirectlyPinned: symbol => this.pins.entries.some(pin => pin.nodeId === node.id && pin.symbol === symbol)
     }),

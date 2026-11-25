@@ -112,7 +112,7 @@ There is no primitive tier (no `blue-500`). That is deliberate: a primitive tier
 
 **Palettes and their status.** Four palettes exist, chosen in Tuning → Colour. The viewer's choice is their own setting and is not carried by a link ([the owner, 2026-11-16](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-16/2026-11-16.1.record.md#turn-3)). On 2026-11-25 the owner retired `Proposed` and `Vivid kinds`, promoted the refined `Graphite Vivid` to the default, and kept four distinct choices:
 
-- **Graphite Vivid** is the default (`DEFAULT_PALETTE`, `palette.ts`): dark graphite interior with crisp saturated kind accents, amethyst-purple tests (`#a95ec9`), meadow-green documentation (`#80b83a`), coral-amber backward cues (`#f5a06f`) distinct from lemon-solar-gold history (`#ffe638`), and zero token shortfalls.
+- **Graphite Vivid** is the default (`DEFAULT_PALETTE`, `palette.ts`): dark graphite interior with crisp saturated kind accents, meadow-green tests (`#80b83a`) and green test-backed 2D halos (`hasTests`), amethyst-purple documentation (`#a95ec9`) and purple documented 2D halos (`hasDocs`, combinable cleanly with green `test-backed` via top-purple / bottom-green split halos), coral-amber backward cues (`#f5a06f`) distinct from lemon-solar-gold history (`#ffe638`), and zero token shortfalls.
 - **Moonlit Ink** is a deep blue-black obsidian palette with ice-periwinkle implementation and luminous amethyst tests.
 - **Slate Structure** is a cool blue-slate twilight palette with distinct structural grounds across both 2D and 3D.
 - **Today** preserves the pre-pass palette, upgraded on 2026-11-25 to pass every contrast and perceptual separation floor (`shortfalls(TODAY) === []`).
@@ -276,7 +276,7 @@ Today also draws a second value for some meanings in `secondValues`: the 2D pins
   - Measured: the floors are the colour pass's proposal ([how distances were measured](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-16/Probes/colour-pass/README.md#how-distances-were-measured)).
 - **Where.** `shortfalls()` in `palette.test.ts`.
 - **Checked by.** `palette.test.ts`, "a valid palette".
-- **Status.** Holds for all four palettes (`shortfalls(p) === []` for `GRAPHITE_VIVID`, `MOONLIT_INK`, `SLATE_STRUCTURE`, and `TODAY` since 2026-11-25), including `signal.cue` vs `history.changed` (`>= 18` full, `>= 10` CVD), `signal.cue` vs `kind.directory` (`>= 15` full), `hasTests.mark` vs roles (`>= 15` full), `text.onSelected` on `state.selected` (`>= 4.5:1`), `text.cardUnconnected` on both `card` and `cardHover` (`>= 4.5:1`), and zero `secondValues` drift.
+- **Status.** Holds for all four palettes (`shortfalls(p) === []` for `GRAPHITE_VIVID`, `MOONLIT_INK`, `SLATE_STRUCTURE`, and `TODAY` since 2026-11-25), including `signal.cue` vs `history.changed` (`>= 18` full, `>= 10` CVD), `signal.cue` vs `kind.directory` (`>= 15` full), `hasTests.mark` and `hasDocs.mark` vs roles and vs each other (`>= 15` full, `>= 8` CVD), `text.onSelected` on `state.selected` (`>= 4.5:1`), `text.cardUnconnected` on both `card` and `cardHover` (`>= 4.5:1`), and zero `secondValues` drift.
 
 **Rule: the interface wears no data colour (neutral chrome).**
 

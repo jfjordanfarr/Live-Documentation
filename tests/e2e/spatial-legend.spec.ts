@@ -154,7 +154,7 @@ test("the Local Map shows the matching legend and lends neither key to another v
   // The rows the 2D map's arrival shows: the estate's encasing Portal handle draws blue Implementation cells under
   // Cells under name, so Implementation stands in the kinds row; the gathered wires' key, "References", is drawn only
   // at the overview band (2026-11-06), whose wires it explains, and local-map-overview.spec.ts holds it there.
-  await expect(page.locator("#local-legend .legend-word:visible")).toHaveText(["Offers", "Uses", "Test-backed", "Implementation"]);
+  await expect(page.locator("#local-legend .legend-word:visible")).toHaveText(["Offers", "Uses", "Test-backed", "Documented", "Implementation"]);
   await expect(page.locator("#local-legend .legend-row--gathered")).toBeHidden();
   await expect(page.locator("#spatial-legend")).toBeHidden();
   for (const view of ["sources", "world"]) {
@@ -221,8 +221,8 @@ test("each row of the 2D key is a sample and two words at most at every look, it
     await expect(page.locator("#local-legend-kinds")).toBeVisible({ visible: kinds.length > 0 });
     if (look === "reading") expect(kinds.length, "this directory's closed directories hold files of more than one kind").toBeGreaterThan(1);
   }
-  expect(shown.reading, "the two roles are one row, and the wires' width is the overview's").toEqual(["Offers", "Uses", "Test-backed"]);
-  expect(shown.overview).toEqual(["Offers", "Uses", "Test-backed", "References"]);
+  expect(shown.reading, "the two roles are one row, and the wires' width is the overview's").toEqual(["Offers", "Uses", "Test-backed", "Documented"]);
+  expect(shown.overview).toEqual(["Offers", "Uses", "Test-backed", "Documented", "References"]);
   // The roles' row is a drawing between its two words: what offers, a wire, what uses.
   const roles = page.locator("#local-legend .legend-row--roles");
   await expect(roles).toHaveAccessibleDescription(/^A wire runs from what one file offers, in blue, to the file that uses it, in green\./u);
@@ -243,7 +243,7 @@ test("the 2D key has no kinds row where the cells are one grey or a closed direc
     else await expect(page.locator("#map-container .local-cell")).toHaveCount(0);
     expect(await kindsDrawn(page), "no cell is drawn in a kind's colour").toEqual([]);
     await expect(page.locator("#local-legend-kinds")).toBeHidden();
-    await expect(page.locator("#local-legend .legend-word:visible")).toHaveText(["Offers", "Uses", "Test-backed"]);
+    await expect(page.locator("#local-legend .legend-word:visible")).toHaveText(["Offers", "Uses", "Test-backed", "Documented"]);
     await context.close();
   }
 });

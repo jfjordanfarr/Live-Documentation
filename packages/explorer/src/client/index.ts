@@ -10,7 +10,7 @@ import { createDetailPanel, type DetailPanelAction } from "./detailPanel";
 import { applyMarbles, applyPalette, giveFocus, requireElement, setActiveView, settleViews, syncDetailDrawerState } from "./dom";
 import { downloadDocs, downloadFactsJson, type DownloadBundleType, type DownloadFormat } from "./download";
 import { attachGlobalErrorHandler, ExplorerRefusal, OPENED_AS_FILE, reportFatalExplorerError } from "./errors";
-import { buildTestCoverageMap, resolveLinkEndpoint, getInputById } from "./graph-helpers";
+import { buildDocCoverageMap, buildTestCoverageMap, resolveLinkEndpoint, getInputById } from "./graph-helpers";
 import { historicalDirectories, historicalNode } from "./history/file-identity";
 import { createHistoryControl, isHistorySequence } from "./history/history-control";
 import type { HistoryMoment } from "./history/moment";
@@ -355,6 +355,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   // Use imported resolveLinkEndpoint and inferDefaultEntryNodeId from extracted modules
 
   const testCoverage = buildTestCoverageMap(graphData, resolveLinkEndpoint, nodesById);
+  const docCoverage = buildDocCoverageMap(relatedDocLinks);
 
   const filterToggleTests = getInputById("filter-toggle-tests");
   const filterToggleAssets = getInputById("filter-toggle-assets");
@@ -442,6 +443,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       }
     },
     testCoverage,
+    docCoverage,
     nodesById
   });
 

@@ -252,7 +252,7 @@ test("the one file of a directory beyond the hops stands as itself, dimmed like 
   await page.mouse.move(2, 2);
   const nodes = await renderedNodes(page);
   for (const id of expected.lone) expect(nodes.some(node => node.id === id), `${id} is drawn`).toBe(true);
-  // As dim as a sphere of the last hop shown, and dimmer than the pin.
+  // Dimmer than both the pinned subject and its direct 1-hop partners, sitting at the quiet beyond-hop frontier alpha (0.36 * 0.94, 2026-11-25).
   const pinned = nodes.find(node => node.id === pin)!;
   const graph = await loadGraph(page, "/");
   const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], "connections");
@@ -261,7 +261,8 @@ test("the one file of a directory beyond the hops stands as itself, dimmed like 
   for (const id of expected.lone) {
     const lone = nodes.find(node => node.id === id)!;
     expect(lone.opacity, `${id} is dimmed`).toBeLessThan(pinned.opacity);
-    expect(lone.opacity, `${id} is as dim as the frontier`).toBeCloseTo(frontier.opacity, 3);
+    expect(lone.opacity, `${id} is at or below direct-hop salience`).toBeLessThanOrEqual(frontier.opacity + 1e-3);
+    expect(lone.opacity, `${id} sits at the beyond-hop frontier alpha`).toBeCloseTo(0.36 * 0.94, 3);
     expect(lone.ring, `${id} wears no ring`).toBe(false);
   }
   // A press on one, aimed where the pointer names it, pins it.
@@ -352,14 +353,14 @@ async function portalShell(page: Page): Promise<{ portal: ShellPicture["shells"]
   return { portal, releases: [...files, ...shells], files, balloons: shells.length };
 }
 
-test("a shell is as bright as a shown file, and its skin shows within it every file it holds, in its bubbles, apart", async ({ page }) => {
+test("a frontier shell calms behind an asked pin while its skin shows within it every file it holds, in its bubbles, apart", async ({ page }) => {
   const { portal, balloons } = await portalShell(page);
-  // Nothing has the attention: the skin is as opaque as a shown sphere, not dimmed as a hop beyond, and so is its name.
+  // With a subject pinned (askedAbout.size > 0, 2026-11-25), a beyond-hop frontier shell steps back to 0.38 with a
+  // contextual label so the active 1-hop neighbourhood leads, while keeping all interior units packed inside the skin.
   const skin = (await skinOf(page, portal.id))!;
-  expect(skin.alpha).toBe(1);
+  expect(skin.alpha).toBeCloseTo(0.38, 2);
   const label = page.locator(`.force-graph-label[data-node-id="${portal.id}"]`);
-  await expect(label).toHaveAttribute("data-context", "false");
-  expect(await label.evaluate(element => getComputedStyle(element).opacity)).toBe("1");
+  await expect(label).toHaveAttribute("data-context", "true");
   await expect(label).toHaveText(`Portal · ${portal.files.length}`);
   // From the leaves (2026-11-06, second round): as many spheres within the skin as its name counts, every one of its files,
   // each subdirectory's bubble one level in, and the bubbles inside the skin and apart from each other.

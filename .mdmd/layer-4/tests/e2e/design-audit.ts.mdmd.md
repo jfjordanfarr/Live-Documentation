@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/design-audit.ts`
-- Generated At: 2026-11-22T15:54:52.189Z
+- Generated At: 2026-11-25T16:48:29.372Z
 
 ## Authored
 ### Purpose
@@ -84,7 +84,7 @@ cut-offs it keeps at none (`still-picture.ts`, `scoreText`). One copy, so the tw
 
 #### `textBoxes` {#symbol-textboxes}
 - Type: function
-- Source: [source](../../../../tests/e2e/design-audit.ts#L145)
+- Source: [source](../../../../tests/e2e/design-audit.ts#L147)
 - Parameters: `page`: `Page`
 
 ##### `textBoxes` — Summary
@@ -100,7 +100,7 @@ carries it.
 
 #### `outlines` {#symbol-outlines}
 - Type: function
-- Source: [source](../../../../tests/e2e/design-audit.ts#L203)
+- Source: [source](../../../../tests/e2e/design-audit.ts#L205)
 - Parameters: `page`: `Page`
 
 ##### `outlines` — Summary
@@ -109,7 +109,7 @@ attribute on it or its nearest ancestor that carries it. Polygons faded below a 
 
 #### `textOverShapes` {#symbol-textovershapes}
 - Type: function
-- Source: [source](../../../../tests/e2e/design-audit.ts#L242)
+- Source: [source](../../../../tests/e2e/design-audit.ts#L244)
 - Returns: [`Strike`](#symbol-strike)[]
 - Parameters: `boxes`: [`TextBox`](#symbol-textbox)[]; `shapes`: [`Outline`](#symbol-outline)[]
 
@@ -120,7 +120,7 @@ for each text and each owner, however many of the owner's polygons meet it; a te
 
 #### `overlapsAmong` {#symbol-overlapsamong}
 - Type: function
-- Source: [source](../../../../tests/e2e/design-audit.ts#L311)
+- Source: [source](../../../../tests/e2e/design-audit.ts#L313)
 - Returns: [`Overlap`](#symbol-overlap)[]
 - Parameters: `boxes`: [`TextBox`](#symbol-textbox)[]
 
@@ -129,7 +129,7 @@ Every pair of boxes that intersect by more than the tolerance on both axes.
 
 #### `truncations` {#symbol-truncations}
 - Type: function
-- Source: [source](../../../../tests/e2e/design-audit.ts#L333)
+- Source: [source](../../../../tests/e2e/design-audit.ts#L335)
 - Parameters: `page`: `Page`
 
 ##### `truncations` — Summary
@@ -140,7 +140,7 @@ navigation frames, so panning or scrolling content out of them does not turn tha
 
 #### `describeFaults` {#symbol-describefaults}
 - Type: function
-- Source: [source](../../../../tests/e2e/design-audit.ts#L488)
+- Source: [source](../../../../tests/e2e/design-audit.ts#L490)
 - Parameters: `overlaps`: [`Overlap`](#symbol-overlap)[]; `cut`: [`Truncation`](#symbol-truncation)[]; `strikes`: [`Strike`](#symbol-strike)[]
 
 ##### `describeFaults` — Summary

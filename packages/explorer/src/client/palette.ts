@@ -128,6 +128,13 @@ export interface Palette {
     textMuted: Colour;
     label: Colour;
   };
+  /** A 2D card whose file hand-authored documentation cites or links to: its halo and border, and complementary text tints. */
+  hasDocs: {
+    mark: Colour;
+    text: Colour;
+    textMuted: Colour;
+    label: Colour;
+  };
   /** A file the commit shown changed. */
   history: {
     changed: Colour;
@@ -242,8 +249,8 @@ const PLAIN_TYPE_REF: Palette["typeRef"] = {
 /**
  * The classic Explorer look, upgraded (2026-11-25) to a fully valid OKLab/CVD semantic palette: dark charcoal 2D
  * grounds, midnight-navy 3D space, blue-chrome selection with WCAG-compliant dark ink, classic blue implementation,
- * emerald test, purple document, violet test-backed halo, solar gold history changes, coral-amber cue, and zero
- * `secondValues` drift.
+ * emerald test and test-backed halo, purple document and documented halo, solar gold history changes, coral-amber cue,
+ * and zero `secondValues` drift.
  */
 export const TODAY: Palette = {
   ground: {
@@ -262,7 +269,8 @@ export const TODAY: Palette = {
     implementation: "#0084f5", test: "#46c320", asset: "#f24886", document: "#b395d7", directory: "#c66a08", other: "#888888",
     oneGrey: "#b9c1cc", oneGreyRim: "#e4e9ef"
   },
-  hasTests: { mark: "#8a5cff", text: "#e7e5ff", textMuted: "#cbc8f8", label: "#a59fe0" },
+  hasTests: { mark: "#46c320", text: "#e4fae0", textMuted: "#c0edb8", label: "#96dc8a" },
+  hasDocs: { mark: "#b395d7", text: "#f3ecfc", textMuted: "#dfd0f2", label: "#cbb2ea" },
   history: { changed: "#ffe638" },
   signal: { cue: "#f5a06f", cueText: "#fad0b6", error: "#ff8888", pathFound: "#8bd49a" },
   link: { file: "#7dd3fc", fileHover: "#a5f3fc", prose: "#9ed2fa", symbol: "#f0abfc", code: "#e8a0ff" },
@@ -298,23 +306,24 @@ export const TODAY: Palette = {
 
 /**
  * The default palette (promoted 2026-11-25, OKLab/CVD & marble verified): neutral graphite grounds in 2D and 3D,
- * silver skins and quiet chrome, electric-blue implementation, RPG "Epic Item" amethyst-purple test and test-backed
- * card halo, calm meadow-green document, warm burnt-orange directory, lemon-solar-gold history changes, and coral-amber
- * returning-connection cue.
+ * silver skins and quiet chrome, electric-blue implementation, warm meadow-green test and test-backed card halo
+ * (distinct from implementation blue at small 3D dot sizes), amethyst-purple document and documented card halo,
+ * warm burnt-orange directory, lemon-solar-gold history changes, and coral-amber returning-connection cue.
  */
 export const GRAPHITE_VIVID: Palette = {
   ...TODAY,
   text: { ...TODAY.text, onSelected: "#111318" },
   state: { selected: "#c9ced8", selectedHover: "#aab1bd" },
   role: { offers: "#5ed6f7", uses: "#50f2a8" },
-  kind: { ...TODAY.kind, implementation: "#008dfe", test: "#a95ec9", asset: "#fe4986", document: "#80b83a", directory: "#c66a08" },
-  hasTests: { mark: "#a95ec9", text: "#f2e8fa", textMuted: "#dcc6ee", label: "#c8a3e6" },
+  kind: { ...TODAY.kind, implementation: "#008dfe", test: "#80b83a", asset: "#fe4986", document: "#a95ec9", directory: "#c66a08" },
+  hasTests: { mark: "#80b83a", text: "#edf7df", textMuted: "#d4e8ba", label: "#b2d684" },
+  hasDocs: { mark: "#a95ec9", text: "#f2e8fa", textMuted: "#dcc6ee", label: "#c8a3e6" },
   history: { changed: "#ffe638" },
   signal: { ...TODAY.signal, cue: "#f5a06f", cueText: "#fad0b6" },
   typeRef: PLAIN_TYPE_REF,
   scene: {
     ...TODAY.scene,
-    ground: "#0c0d10", citedBy: "#c4df9e", unmatchedWire: "#a3a9b3", skin: "#b4bcc8", skinShine: "#5a6070",
+    ground: "#0c0d10", citedBy: "#d9c5f0", unmatchedWire: "#a3a9b3", skin: "#b4bcc8", skinShine: "#5a6070",
     cloud: "#a5adb8", hoverRim: "#e6eaf0", keySample: "#aeb4be", labelGround: "#0a0b0e", labelLine: "#4a4f59",
     directoryLabel: "#eab27a", directoryLabelLine: "#6a4a26", travellingName: "#15171b"
   },
@@ -324,7 +333,7 @@ export const GRAPHITE_VIVID: Palette = {
   },
   secondValues: {
     offersPin: "#5ed6f7", usesPin: "#50f2a8", selectedRing: "#c9ced8", sourcesHover: "#aab1bd",
-    testLabel: "#a95ec9", implementationLabelTint: "#008dfe", testLabelTint: "#a95ec9", assetLabelTint: "#fe4986",
+    testLabel: "#80b83a", implementationLabelTint: "#008dfe", testLabelTint: "#80b83a", assetLabelTint: "#fe4986",
     errorWash: "#ff8888", pathFoundWash: "#8bd49a", worldLightPressed: "#d7e7f2",
     worldLightWireOffers: "#046aac", worldLightWireUses: "#008e60", worldDarkWireOffers: "#5ed6f7", worldDarkWireUses: "#50f2a8"
   }
@@ -348,6 +357,7 @@ export const MOONLIT_INK: Palette = {
   role: { offers: "#01aafd", uses: "#64e9a4" },
   kind: { ...TODAY.kind, implementation: "#a8d2ff", test: "#b686c9", asset: "#de4282", document: "#fef4e1", directory: "#c66905" },
   hasTests: { mark: "#b686c9", text: "#f3ebfc", textMuted: "#dfd0f2", label: "#cab0e8" },
+  hasDocs: { mark: "#fef4e1", text: "#fef9ef", textMuted: "#ede2cc", label: "#d9c8a8" },
   history: { changed: "#ffe438" },
   signal: { ...TODAY.signal, cue: "#f78b7e", cueText: "#fad0be" },
   typeRef: PLAIN_TYPE_REF,
@@ -390,6 +400,7 @@ export const SLATE_STRUCTURE: Palette = {
   role: { offers: "#7cd9ff", uses: "#46fdb6" },
   kind: { ...TODAY.kind, implementation: "#6082fe", test: "#6fb120", asset: "#dc5679", document: "#f7aa7c", directory: "#8fa2b1" },
   hasTests: { mark: "#6fb120", text: "#eff9dc", textMuted: "#d4e8b0", label: "#b3d778" },
+  hasDocs: { mark: "#f7aa7c", text: "#fef1e8", textMuted: "#f5d7c4", label: "#f0be9e" },
   history: { changed: "#ffe848" },
   signal: { ...TODAY.signal, cue: "#f49772", cueText: "#fad0be" },
   typeRef: PLAIN_TYPE_REF,

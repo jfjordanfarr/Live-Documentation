@@ -19,10 +19,12 @@ const run: ScopeRun = { bundle: "repository", base: "/", scopeName: "example", s
 
 it("reports documented multiplicity, actual radius and the same preferred spacing as the page, with its filters", () => {
   const before = JSON.stringify(graph);
-  const report = spatialReport(graph, run, getDefaultTuning().forceGraph, 400, { showTests: false, showAssets: false });
+  const tuning = getDefaultTuning().forceGraph;
+  const report = spatialReport(graph, run, tuning, 400, { showTests: false, showAssets: false });
   expect(report.nodes.map(file => [file.id, file.radius])).toEqual([["a", 8], ["b", 4]]);
   expect(report.links).toHaveLength(1);
-  expect(report.links[0]).toMatchObject({ source: "a", target: "b", references: 4, preferredDistance: 32 });
+  const expectedPreferred = 8 + 4 + Math.max(tuning.collisionGap, tuning.linkGap / (1 + tuning.coupling * Math.log2(4)));
+  expect(report.links[0]).toMatchObject({ source: "a", target: "b", references: 4, preferredDistance: expectedPreferred });
   expect(report.nodes.every(file => [file.x, file.y, file.z].every(Number.isFinite))).toBe(true);
   expect(JSON.stringify(graph)).toBe(before);
 });

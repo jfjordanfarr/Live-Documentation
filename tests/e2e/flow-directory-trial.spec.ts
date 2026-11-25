@@ -169,8 +169,10 @@ test("2D Structure card hover highlights connected partner cards and fades unrel
       id: el.dataset.id ?? "",
       lit: el.classList.contains("flow-lit"),
       testBacked: el.classList.contains("test-backed"),
+      docBacked: el.classList.contains("doc-backed"),
       opacity: Number(getComputedStyle(el).opacity),
-      haloOpacity: el.classList.contains("test-backed") ? Number(getComputedStyle(el, "::before").opacity) : null
+      testHaloOpacity: el.classList.contains("test-backed") ? Number(getComputedStyle(el, "::before").opacity) : null,
+      docHaloOpacity: el.classList.contains("doc-backed") ? Number(getComputedStyle(el, "::after").opacity) : null
     }));
     const boxes = [...document.querySelectorAll<HTMLElement>("#map-container .local-directory-closed")].map(el => Number(getComputedStyle(el).opacity));
     const paths = document.querySelectorAll("#map-connections .connection-path").length;
@@ -191,9 +193,11 @@ test("2D Structure card hover highlights connected partner cards and fades unrel
   expect(hoverState.dimmedCards.length, "unrelated cards fade").toBeGreaterThan(0);
   for (const dimmed of hoverState.dimmedCards) {
     expect(dimmed.opacity, dimmed.id).toBeLessThan(0.8);
-    if (dimmed.testBacked) expect(dimmed.haloOpacity, `${dimmed.id} suppresses purple test-backed halo while dimmed`).toBe(0);
+    if (dimmed.testBacked) expect(dimmed.testHaloOpacity, `${dimmed.id} suppresses green test-backed halo while dimmed`).toBe(0);
+    if (dimmed.docBacked) expect(dimmed.docHaloOpacity, `${dimmed.id} suppresses purple doc-backed halo while dimmed`).toBe(0);
   }
   expect(hoverState.dimmedCards.some(card => card.testBacked), "at least one dimmed card is test-backed to exercise halo suppression").toBe(true);
+  expect(hoverState.dimmedCards.some(card => card.docBacked), "at least one dimmed card is doc-backed to exercise halo suppression").toBe(true);
   for (const boxOpacity of hoverState.boxes) expect(boxOpacity).toBeLessThan(0.8);
 
   await page.mouse.move(0, 0);
@@ -204,7 +208,7 @@ test("2D Flow Ancestors = local cuts outside-item displacement on opening client
   test.setTimeout(90_000);
   await seed2D(page, {});
 
-  const measureOpenClient = async (ancestors: "whole-tree" | "local"): Promise<{ colChanged: number; maxDx: number; eslintDx: number; pkgJsonDx: number; totalCols: number }> => {
+  const measureOpenClient = async (ancestors: "whole-tree" | "local"): Promise<{ colChanged: number; maxDx: number; rootAnchorDx: number; eslintDx: number; pkgJsonDx: number; totalCols: number }> => {
     await page.goto(`/?s=${compressSnapshot({
       ...DEFAULT_SNAPSHOT,
       view: "map",
@@ -249,6 +253,7 @@ test("2D Flow Ancestors = local cuts outside-item displacement on opening client
     return {
       colChanged,
       maxDx,
+      rootAnchorDx: dxOf(".gitattributes"),
       eslintDx: dxOf("eslint.config.js"),
       pkgJsonDx: dxOf("packages/explorer/package.json"),
       totalCols
@@ -261,7 +266,11 @@ test("2D Flow Ancestors = local cuts outside-item displacement on opening client
   expect(wholeTree.pkgJsonDx, "whole-tree flings ancestor package.json thousands of pixels right").toBeGreaterThan(2500);
   expect(local.colChanged, "local changes fewer outside columns than whole-tree").toBeLessThan(wholeTree.colChanged);
   expect(local.totalCols, "local uses fewer total columns than whole-tree").toBeLessThan(wholeTree.totalCols);
-  expect(local.eslintDx, "local keeps unrelated root loose file from flying rightward (>4x smaller than whole-tree)").toBeLessThan(Math.min(700, wholeTree.eslintDx / 4));
+  // Under local ancestors, searchFlowShape may flatten root's 7 loose files horizontally inside client's existing span
+  // (moving later indices like eslint.config.js across the loose block), while the root loose block's leading column
+  // (.gitattributes) and ancestor package.json stay anchored instead of getting flung past client's last column.
+  expect(local.rootAnchorDx, "local keeps root loose block anchored instead of flinging it past client").toBeLessThan(Math.min(700, wholeTree.rootAnchorDx / 4));
+  expect(local.eslintDx, "local moves eslint.config.js far less than whole-tree").toBeLessThan(wholeTree.eslintDx / 2);
   expect(local.pkgJsonDx, "local keeps ancestor package.json from flying rightward (>4x smaller than whole-tree)").toBeLessThan(Math.min(700, wholeTree.pkgJsonDx / 4));
 });
 

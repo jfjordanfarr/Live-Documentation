@@ -257,7 +257,11 @@ test.describe("names beside visible rings", () => {
     expect(ringed.length, "with the wrappers Off the frontier wears its rings").toBeGreaterThan(0);
     const centre = { x: ringed.reduce((sum, node) => sum + node.x, 0) / ringed.length, y: ringed.reduce((sum, node) => sum + node.y, 0) / ringed.length };
     await page.mouse.move(centre.x, centre.y);
-    for (let step = 0; step < 4; step++) await page.mouse.wheel(0, -200);
+    for (let step = 0; step < 10; step++) {
+      await page.mouse.wheel(0, -200);
+      await page.waitForTimeout(150);
+      if (await page.locator(".force-graph-label:not([hidden])").count() > 0) break;
+    }
     await settled();
     await checkRings("wrappers-off", "off");
   });

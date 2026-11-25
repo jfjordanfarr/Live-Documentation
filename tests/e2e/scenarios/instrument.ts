@@ -115,7 +115,7 @@ async function readExtras(page: Page): Promise<Extras> {
     };
     const subject = "#map-container .node-card.local-focus";
     const shape = document.querySelector<SVGPathElement>("#map-container .local-membrane-shape");
-    const plainCard = document.querySelector<HTMLElement>("#map-container .node-card:not(.test-backed):not(.selected)");
+    const plainCard = document.querySelector<HTMLElement>("#map-container .node-card:not(.test-backed):not(.doc-backed):not(.selected)");
     const band = shape?.closest(".local-directory-band");
     /** Whether an element is drawn: it has a box, and neither it nor an ancestor hides it or fades it out. */
     const shown = (element: Element): boolean => {

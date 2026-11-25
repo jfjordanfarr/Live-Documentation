@@ -61,8 +61,8 @@ describe("direct spatial buffers", () => {
     }
     const color = new Color(); mesh.getColorAt(entries[0].slot, color);
     expect(color.r).toBeCloseTo(new Color("#123456").r, 7);
-    expect(mesh.geometry.getAttribute("spatialOpacity").getX(entries[0].slot)).toBeCloseTo(.15, 7);
-    expect(mesh.geometry.getAttribute("spatialOpacity").getX(entries[1].slot)).toBe(.75);
+    expect(mesh.geometry.getAttribute("spatialOpacity").getX(entries[0].slot)).toBeCloseTo(0.2 * 0.94, 7);
+    expect(mesh.geometry.getAttribute("spatialOpacity").getX(entries[1].slot)).toBeCloseTo(0.94, 7);
     buffers.dispose(); expect(scene.children).toHaveLength(0);
   });
 
@@ -399,7 +399,7 @@ describe("what a shell's skin shows within it (2026-11-06)", () => {
     expect(mesh(buffers, "Spatial shell balloons").visible).toBe(false);
     buffers.setWrappers(["shell:s"], () => hull, "skin", undefined, () => units);
     buffers.styleWrappers({ alpha: () => .8, scale: () => 1, hovered: null, popping: new Set() }); draw();
-    expect(shown(buffers, "Spatial shell files")).toEqual([{ seed: "shell:s", id: "s/own.ts", kind: "file", x: 110, y: 0, z: 0, radius: 4, alpha: .75 * .8, veiled: false, lit: false }]);
+    expect(shown(buffers, "Spatial shell files")).toEqual([{ seed: "shell:s", id: "s/own.ts", kind: "file", x: 110, y: 0, z: 0, radius: 4, alpha: .82 * .8, veiled: false, lit: false }]);
     expect(shown(buffers, "Spatial shell balloons")).toEqual([{ seed: "shell:s", id: "s/sub", kind: "directory", x: 85, y: 0, z: 0, radius: 12, alpha: .8, veiled: false, lit: false }]);
     const files = mesh(buffers, "Spatial shell files"), matrix = new Matrix4(), color = new Color();
     files.getMatrixAt(0, matrix); files.getColorAt(0, color);
@@ -436,7 +436,7 @@ describe("what a shell's skin shows within it (2026-11-06)", () => {
     const files = mesh(buffers, "Spatial shell files"), balloons = mesh(buffers, "Spatial shell balloons"), color = new Color();
     files.getColorAt(0, color);
     expect([color.r, color.g, color.b]).toEqual([1, 1, 1]);
-    expect(files.geometry.getAttribute("spatialOpacity").getX(0)).toBeCloseTo(.75 * .8, 6);
+    expect(files.geometry.getAttribute("spatialOpacity").getX(0)).toBeCloseTo(.82 * .8, 6);
     expect(balloons.geometry.getAttribute("spatialLit").getX(0)).toBe(1);
     expect(balloons.geometry.getAttribute("spatialOpacity").getX(0)).toBeCloseTo(.8, 6);
     const skinLit = buffers.wrappers.geometry.getAttribute("wrapperLit"), skinAlpha = buffers.wrappers.geometry.getAttribute("wrapperAlpha");
@@ -450,7 +450,7 @@ describe("what a shell's skin shows within it (2026-11-06)", () => {
     const dimmed: SpatialWrapperUnit[] = [{ ...units[0], color: "rgba(255, 102, 0, 0.200)" }, { ...units[1], lit: false, alpha: .2 }];
     buffers.setWrappers(["shell:s"], () => hull, "skin", undefined, () => dimmed);
     buffers.styleWrappers({ alpha: () => .8, scale: () => 1, hovered: null, popping: new Set(), skin: () => ({ lit: false, alpha: .2 }) }); draw();
-    expect(files.geometry.getAttribute("spatialOpacity").getX(0)).toBeCloseTo(.75 * .2 * .8, 6);
+    expect(files.geometry.getAttribute("spatialOpacity").getX(0)).toBeCloseTo(.82 * .2 * .8, 6);
     expect(balloons.geometry.getAttribute("spatialLit").getX(0)).toBe(0);
     expect(balloons.geometry.getAttribute("spatialOpacity").getX(0)).toBeCloseTo(.2 * .8, 6);
     const skinAfter = buffers.wrappers.geometry.getAttribute("wrapperAlpha"), litAfter = buffers.wrappers.geometry.getAttribute("wrapperLit");
@@ -539,91 +539,97 @@ describe("screen-space wire culling", () => {
   });
 });
 
-describe("Track 2 3D clarity: hierarchical bundling, directional taper, shell dissolution and aerial fog (2026-11-25)", () => {
-  interface RichNode extends Node { directory: string; exempt?: boolean }
-  interface RichLink { source: RichNode; target: RichNode; width: number; color: string; visible: boolean; arrow: number; taper?: number; bundle?: number }
-  const rnode = (id: string, directory: string, x: number, y: number, z: number, radius = 4, exempt = false): RichNode => ({
-    id, directory, x, y, z, radius, color: "#0091ff", publicSymbols: [], exempt
+describe("3D straight wires, solid occlusion, dynamic cluster-calibrated depth fog, and shell dissolution (2026-11-25)", () => {
+  interface RichNode extends Node { exempt?: boolean; shellFiles?: number }
+  interface RichLink { source: RichNode; target: RichNode; width: number; color: string; visible: boolean; arrow: number; fogExempt?: boolean }
+  const rnode = (id: string, x: number, y: number, z: number, radius = 4, exempt = false, shellFiles?: number): RichNode => ({
+    id, x, y, z, radius, color: "#0091ff", publicSymbols: [], exempt, ...(shellFiles !== undefined ? { shellFiles } : null)
   });
   const rlink = (source: RichNode, target: RichNode, extra: Partial<RichLink> = {}): RichLink => ({
     source, target, width: 4, color: "rgba(255, 255, 255, 0.4)", visible: true, arrow: 0, ...extra
   });
-  const setupRich = () => {
+  const setupRich = (sphere?: (node: RichNode) => boolean) => {
     const scene = new Scene(), camera = new PerspectiveCamera(60, 1, .1, 20000);
     camera.position.z = 1000; camera.updateMatrixWorld();
     const buffers = createSpatialBuffers<RichNode, RichLink>(scene, {
       radius: n => n.radius, nodeColor: n => n.color, linkColor: l => l.color,
       linkWidth: l => l.width, linkVisible: l => l.visible, arrowLength: l => l.arrow,
-      ring: n => n.ring ?? null, nodeDirectory: n => n.directory, fogExempt: n => Boolean(n.exempt),
-      linkTaper: l => l.taper ?? 0, linkBundleStrength: l => l.bundle ?? 0
+      ring: n => n.ring ?? null, fogExempt: n => Boolean(n.exempt), linkFogExempt: l => Boolean(l.fogExempt),
+      sphere
     });
     return { scene, camera, buffers, draw: (nodes = 0, wires = 1) => buffers.update(camera, 1000, 1000, nodes, wires, new Vector3()) };
   };
 
-  it("uploads curve attributes for cross-directory wires, leaves same-directory wires straight, culls by curve arc and picks along the curve", () => {
+  it("uses single-quad straight round-capped wire geometry with crisp straight culling and picking and no curve/taper attributes", () => {
     const { buffers, camera, draw } = setupRich();
-    // Two sibling folders at y = -100, plus a sibling anchor pulling their LCA centroid up toward y = +200.
-    const a1 = rnode("a/1", "p/a", -150, -100, 0);
-    const a2 = rnode("a/2", "p/a", -150, -50, 0);
-    const b1 = rnode("b/1", "p/b", 150, -100, 0);
-    const pull1 = rnode("c/1", "p/c", 0, 500, 0);
-    const pull2 = rnode("c/2", "p/c", 0, 500, 0);
-    const sameDir = rlink(a1, a2, { bundle: 0.6 });
-    const crossDir = rlink(a1, b1, { bundle: 0.6 });
-    buffers.setData({ nodes: [a1, a2, b1, pull1, pull2], links: [sameDir, crossDir] });
+    const a = rnode("a", -150, -100, 0);
+    const b = rnode("b", 150, -100, 0);
+    const wire = rlink(a, b, { width: 6, fogExempt: true });
+    buffers.setData({ nodes: [a, b], links: [wire] });
     draw();
 
-    const sameEntry = buffers.lines.entries[0], crossEntry = buffers.lines.entries[1];
-    const strengths = buffers.lines.mesh.geometry.getAttribute("spatialCurveStrength");
-    const mids = buffers.lines.mesh.geometry.getAttribute("spatialCurveMid");
-    expect(strengths.getX(sameEntry.slot)).toBe(0);
-    expect(strengths.getX(crossEntry.slot)).toBeCloseTo(0.6, 5);
-    // LCA `p` centroid is y = (-100 - 50 - 100 + 500 + 500) / 5 = 150 -> offset from chordMid (-100) is 250 > 0.65 * 292 = 189.8 (clamped).
-    expect(mids.getY(crossEntry.slot)).toBeGreaterThan(50);
+    const geom = buffers.lines.mesh.geometry;
+    // LineSegmentsGeometry: 3 quads (1 body + 2 round caps) = 6 triangles = 18 indices.
+    expect(geom.index!.count).toBe(18);
+    expect(geom.getAttribute("spatialCurveMid")).toBeUndefined();
+    expect(geom.getAttribute("spatialCurveStrength")).toBeUndefined();
+    expect(geom.getAttribute("spatialTaper")).toBeUndefined();
 
-    // Evaluate the exact t = 0.5 point on the bowed curve (midX is pulled toward LCA x = -30, midY toward y > 50).
-    const midX = 0 + 0.6 * (mids.getX(crossEntry.slot) - 0);
-    const midY = -100 + 0.6 * (mids.getY(crossEntry.slot) - (-100));
-    const onCurve = new Vector3(midX, midY, 0).project(camera);
+    // Picking hits the straight chord midpoint and rejects off-chord points.
     const onChord = new Vector3(0, -100, 0).project(camera);
+    const offChord = new Vector3(0, 0, 0).project(camera);
     const ray = new Raycaster();
-    ray.setFromCamera(new Vector2(onCurve.x, onCurve.y), camera);
-    expect(buffers.pickLink(ray, camera)).toBe(crossDir);
     ray.setFromCamera(new Vector2(onChord.x, onChord.y), camera);
+    expect(buffers.pickLink(ray, camera)).toBe(wire);
+    ray.setFromCamera(new Vector2(offChord.x, offChord.y), camera);
     expect(buffers.pickLink(ray, camera)).toBeUndefined();
 
-    // Even if both endpoints sit just outside the bottom of the viewport, a wire whose arc bows upward into view is NOT culled.
-    a1.y = -620; b1.y = -620; pull1.y = 600; pull2.y = 600;
-    a1.x = -300; b1.x = 300;
+    // Straight wire whose endpoints both sit outside the bottom of the viewport is culled.
+    a.y = -700; b.y = -700;
     draw();
-    expect(crossEntry.slot).toBeLessThan(buffers.lines.mesh.count);
+    expect(buffers.lines.mesh.count).toBe(0);
     buffers.dispose();
   });
 
-  it("uploads directional taper and reflects wider Offers vs narrower Uses ends in wire picking", () => {
-    const { buffers, camera, draw } = setupRich();
-    // Base width = 10 px at depth 1000: Offers end = 14.5 px (radius 7.25 px), Uses end = 5.5 px (radius 2.75 px).
-    const a = rnode("a", "d", -200, 0, 0, 4);
-    const b = rnode("b", "d", 200, 0, 0, 4);
-    const wire = rlink(a, b, { width: 10, taper: 1 });
-    buffers.setData({ nodes: [a, b], links: [wire] });
+  it("calibrates dynamic depth fog uniforms to visible non-shell cluster depth, falls back to shells or camera distance, and populates spatialFogExempt on wires", () => {
+    const { buffers, camera, draw } = setupRich(node => node.shellFiles === undefined);
+    const front = rnode("front", 0, 0, 300, 4, true);   // viewDepth = 700
+    const back = rnode("back", 0, 0, -100, 4, false);   // viewDepth = 1100
+    const farShell = rnode("shell:far", 0, 0, -500, 20, false, 12); // viewDepth = 1500 (excluded while non-shell visible)
+    const exemptWire = rlink(front, back, { fogExempt: true });
+    const foggedWire = rlink(back, farShell, { fogExempt: false });
+    buffers.setData({ nodes: [front, back, farShell], links: [exemptWire, foggedWire] });
     draw();
-    expect(buffers.lines.mesh.geometry.getAttribute("spatialTaper").getX(buffers.lines.entries[0].slot)).toBe(1);
-    const nearOffers = new Vector3(-160, 0, 0).project(camera);
-    const nearUses = new Vector3(160, 0, 0).project(camera);
-    // Offset 5 px vertically (NDC = 10 / 1000 = 0.01): inside Offers radius (~7 px), outside Uses radius (~3 px).
-    const ray = new Raycaster();
-    ray.setFromCamera(new Vector2(nearOffers.x, nearOffers.y + 0.01), camera);
-    expect(buffers.pickLink(ray, camera)).toBe(wire);
-    ray.setFromCamera(new Vector2(nearUses.x, nearUses.y + 0.01), camera);
-    expect(buffers.pickLink(ray, camera)).toBeUndefined();
+
+    const wireUniforms = (buffers.lines.mesh.material as unknown as { uniforms: Record<string, { value: number }> }).uniforms;
+    // Visible non-shell depths: min=700, max=1100, span=400 -> near=700+48=748, far=1100+32=1132.
+    expect(wireUniforms.uFogNear.value).toBeCloseTo(748, 4);
+    expect(wireUniforms.uFogFar.value).toBeCloseTo(1132, 4);
+
+    // Wire fog exemption attribute matches `linkFogExempt`.
+    const wireExempt = buffers.lines.mesh.geometry.getAttribute("spatialFogExempt");
+    expect(wireExempt.getX(buffers.lines.entries[0].slot)).toBe(1);
+    expect(wireExempt.getX(buffers.lines.entries[1].slot)).toBe(0);
+
+    // Move non-shell spheres outside the frustum so only the shell remains visible: falls back to shell depth (1500, span clamped to 80).
+    front.x = 10000; back.x = 10000;
+    draw();
+    expect(wireUniforms.uFogNear.value).toBeCloseTo(1500 + 0.12 * 80, 4);
+    expect(wireUniforms.uFogFar.value).toBeCloseTo(1500 + 1.08 * 80, 4);
+
+    // Move shell offscreen too: falls back to [camDist * 0.7, camDist * 1.4] = [700, 1400], span = 700.
+    farShell.x = 10000;
+    camera.position.set(0, 0, 1000); camera.updateMatrixWorld();
+    draw();
+    expect(wireUniforms.uFogNear.value).toBeCloseTo(700 + 0.12 * 700, 4);
+    expect(wireUniforms.uFogFar.value).toBeCloseTo(1400 + 0.08 * 700, 4);
     buffers.dispose();
   });
 
   it("uploads aerial fog exemption on nodes and camera-proximity dissolution on outer skins", () => {
     const { buffers, camera, draw } = setupRich();
-    const subject = rnode("subject", "d", 0, 0, 0, 4, true);
-    const background = rnode("bg", "d", 200, 0, 0, 4, false);
+    const subject = rnode("subject", 0, 0, 0, 4, true);
+    const background = rnode("bg", 200, 0, 0, 4, false);
     const hull = wrapperHull({ seed: "subject", members: [{ id: "a", x: -40, y: 0, z: 0, radius: 4 }, { id: "b", x: 40, y: 0, z: 0, radius: 4 }] }, 6);
     buffers.setData({ nodes: [subject, background], links: [] });
     buffers.setWrappers(["subject"], () => hull, "skin");

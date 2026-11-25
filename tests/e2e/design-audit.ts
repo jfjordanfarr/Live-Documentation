@@ -111,8 +111,10 @@ export async function farLookNames(page: Page): Promise<FarLookName[]> {
       const past = Math.round(Math.max(...drawn.map(rect => Math.max(rect.right - box.right, box.left - rect.left))) * 10) / 10;
       const written = row.classList.contains("local-name-cut");
       const cutAcross = text.scrollWidth > text.clientWidth + 1, cutDown = text.scrollHeight > text.clientHeight + 1;
+      // Blink (Chrome 149+) computes `display: -webkit-box` with `-webkit-line-clamp` to `"flow-root"`; accept both.
+      const clampedBox = style.webkitLineClamp !== "none" && (style.display === "-webkit-box" || style.display === "flow-root");
       const ellipsis = written ? (text.dataset.nameCut ?? "").includes("…")
-        : cutDown ? style.webkitLineClamp !== "none" && style.display === "-webkit-box" && clipsDown
+        : cutDown ? clampedBox && clipsDown
         : style.textOverflow === "ellipsis" && style.whiteSpace === "nowrap" && clipsAcross;
       const whole = (text.textContent ?? "").trim(), title = label.getAttribute("title");
       const fault = past > 0.5 ? `runs ${past} px past its button`
@@ -396,7 +398,7 @@ export async function truncations(page: Page, selectors: string[]): Promise<Trun
         // browser gives the ellipsis a fragment of its own, lying over the fragment of the text it replaces.
         const drawsEllipsis = (element: Element, style: CSSStyleDeclaration): boolean =>
           (style.textOverflow === "ellipsis" && style.whiteSpace === "nowrap" && overflowMode(style.overflowX) === "cut" && element.scrollWidth > element.clientWidth + 1)
-          || (style.webkitLineClamp !== "none" && style.display === "-webkit-box" && overflowMode(style.overflowY) === "cut" && element.scrollHeight > element.clientHeight + 1);
+          || (style.webkitLineClamp !== "none" && (style.display === "-webkit-box" || style.display === "flow-root") && overflowMode(style.overflowY) === "cut" && element.scrollHeight > element.clientHeight + 1);
         const nodeDrawsEllipsis = drawsEllipsis(node, getComputedStyle(node));
         const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
         for (let textNode = walker.nextNode(); textNode; textNode = walker.nextNode()) {

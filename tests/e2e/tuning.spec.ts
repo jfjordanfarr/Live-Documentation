@@ -49,8 +49,8 @@ test("every tuning control explains what changing it does, as its tooltip and it
   // Unconnected joined it on 2026-11-23 (what a whole file's card does with the rows nothing connects to, a trial).
   // Drag left the 3D forces the same day: the owner chose Swings, which every drag now does.
   // Flow Ancestors (2D layout) and Structure Lines (3D appearance) joined on 2026-11-24 for the Flow & Directory trial.
-  // Wire Routing (3D appearance: Bundled / Straight) joined on 2026-11-25 for Track 2 hierarchical edge bundling.
-  await expect(controls).toHaveCount(86);
+  // Wire Routing left on 2026-11-25 when curved 3D bundling was removed in favour of straight wires and occlusion.
+  await expect(controls).toHaveCount(85);
   const facts = await controls.evaluateAll(elements => elements.map(element => {
     const describedBy = element.getAttribute("aria-describedby") ?? "";
     const description = document.getElementById(describedBy);
@@ -111,8 +111,8 @@ test("the 3D levers stand in discovery, forces, spacing and appearance, and a le
   await expect(gravity).toHaveAccessibleDescription(/drawn to the centre/);
   await gravity.focus();
   await page.keyboard.press("ArrowRight");
-  await expect(gravity).toHaveValue("0.03");
-  await expect(page.locator("#tuning-force-gravity-value")).toHaveText("0.03");
+  await expect(gravity).toHaveValue("0.02");
+  await expect(page.locator("#tuning-force-gravity-value")).toHaveText("0.02");
 });
 
 /**

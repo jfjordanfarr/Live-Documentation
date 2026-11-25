@@ -32,8 +32,8 @@ describe("tuning help", () => {
     // Unconnected on 2026-11-23 beside it, the trial of what a whole file's card does with the rows nothing connects to;
     // Drag left the same day, the owner having chosen Swings, which every drag now does.
     // Flow Ancestors (2D Layout) and Structure Lines (3D Layout -> Appearance) joined on 2026-11-24 for the Flow & Directory trial.
-    // Wire Routing (3D Layout -> Appearance) joined on 2026-11-25 for hierarchical 3D edge bundling.
-    expect(ids.length).toBe(86);
+    // Wire Routing left on 2026-11-25 when curved 3D bundling was removed in favour of straight wires and occlusion.
+    expect(ids.length).toBe(85);
     expect(Object.keys(TUNING_HELP).sort()).toEqual([...ids].sort());
   });
 
@@ -89,7 +89,7 @@ describe("the template's initial tuning values", () => {
   it("equal the defaults in getDefaultTuning for every control", () => {
     const defaults = getDefaultTuning();
     const ids = templateControlIds();
-    expect(ids.length).toBe(86);
+    expect(ids.length).toBe(85);
     for (const id of ids) {
       const { group, key } = settingOf(id, defaults);
       const expected = (defaults[group] as unknown as Record<string, unknown>)[key];

@@ -107,7 +107,6 @@ export const TUNING_HELP: Readonly<Record<string, string>> = {
   "tuning-force-name-at":             "How large a sphere draws before its name appears; what you asked about and the hovered sphere are always named.",
   "tuning-force-wire-zoom-resistance": "Resist zoom at the centre of your view: 0 follows zoom, 1 holds width there; rotation keeps world proportions.",
   "tuning-force-structure-lines":     "In 3D Structure, when file reference lines draw across the directory tree: on hover and path, on demand, or never.",
-  "tuning-force-wire-routing":        "Bundles cross-directory reference wires along directory centroids, or draws every wire straight.",
 
   // History: the scrubber (history/tick-model.ts, history/history-control.ts).
   "tuning-history-axis":              "Lays the scrubber's steps out by date, where a quiet stretch shows as a gap, or evenly by step.",

@@ -8,7 +8,7 @@
 import { applyMarbles, applyPalette } from "../dom";
 import { layoutSettingsOf } from "../layout-presets";
 import { DEFAULT_PALETTE, isPaletteName } from "../palette";
-import { ARRIVAL_WAITS, ARRIVALS, CUT_COUNTED, DIRECTION_MARKS, FLOW_ANCESTORS, MIRROR_TURNS, STRUCTURE_LINES, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, WIRE_ROUTINGS, FRAMINGS, STEPS, CHANGE_EMPHASES, CLOSED_CELL_COLOURS, CLOSED_DIRECTORY_LOOKS, CLOSED_DIRECTORY_SHAPES, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, GROUP_WRAPPERS, BEYOND_HOPS, SCAN_GROWTHS, SCAN_PACES, FRAME_CHOICES, HIDDEN_FILES_LOOKS, MARBLE_CHOICES, OVERVIEW_FILES, type ExplorerState, type FrameChoice } from "../types";
+import { ARRIVAL_WAITS, ARRIVALS, CUT_COUNTED, DIRECTION_MARKS, FLOW_ANCESTORS, MIRROR_TURNS, STRUCTURE_LINES, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, FRAMINGS, STEPS, CHANGE_EMPHASES, CLOSED_CELL_COLOURS, CLOSED_DIRECTORY_LOOKS, CLOSED_DIRECTORY_SHAPES, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, GROUP_WRAPPERS, BEYOND_HOPS, SCAN_GROWTHS, SCAN_PACES, FRAME_CHOICES, HIDDEN_FILES_LOOKS, MARBLE_CHOICES, OVERVIEW_FILES, type ExplorerState, type FrameChoice } from "../types";
 import { TUNING_HELP, tuningHelpId } from "./tuning-levers";
 import { initTuningReset } from "./tuning-reset";
 
@@ -131,7 +131,6 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
   const scanGrowthSelect = document.getElementById("tuning-force-scan-growth") as HTMLSelectElement | null;
   const scanPaceSelect = document.getElementById("tuning-force-scan-pace") as HTMLSelectElement | null;
   const structureLinesSelect = document.getElementById("tuning-force-structure-lines") as HTMLSelectElement | null;
-  const wireRoutingSelect = document.getElementById("tuning-force-wire-routing") as HTMLSelectElement | null;
 
   const wireSlider = (input: HTMLInputElement | null, outputId: string, setter: (v: number) => void): void => {
     if (!input) return;
@@ -262,7 +261,6 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
     if (scanGrowthSelect) scanGrowthSelect.value = state.tuning.forceGraph.scanGrowth;
     if (scanPaceSelect) scanPaceSelect.value = state.tuning.forceGraph.scanPace;
     if (structureLinesSelect) structureLinesSelect.value = state.tuning.forceGraph.structureLines;
-    if (wireRoutingSelect) wireRoutingSelect.value = state.tuning.forceGraph.wireRouting;
 
     // Set CSS custom properties on document root so they cascade to both views
     document.documentElement.style.setProperty("--local-column-gap", `${state.tuning.localMap.columnGap}px`);
@@ -595,14 +593,6 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
   if (structureLinesSelect) {
     structureLinesSelect.addEventListener("change", () => {
       state.tuning.forceGraph.structureLines = STRUCTURE_LINES.find(choice => choice === structureLinesSelect.value) ?? STRUCTURE_LINES[0];
-      onTuningChange();
-      if (state.view === "map" && state.perspective === "3d") onRender();
-    });
-  }
-  // How cross-directory 3D reference wires route (2026-11-25): updates wire geometry without reheating physics.
-  if (wireRoutingSelect) {
-    wireRoutingSelect.addEventListener("change", () => {
-      state.tuning.forceGraph.wireRouting = WIRE_ROUTINGS.find(choice => choice === wireRoutingSelect.value) ?? WIRE_ROUTINGS[0];
       onTuningChange();
       if (state.view === "map" && state.perspective === "3d") onRender();
     });

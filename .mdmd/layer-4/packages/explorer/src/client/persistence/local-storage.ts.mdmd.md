@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/persistence/local-storage.ts`
-- Generated At: 2026-11-25T03:35:21.559Z
+- Generated At: 2026-11-25T15:22:12.831Z
 
 ## Authored
 ### Purpose
@@ -250,7 +250,6 @@ Inspecting a different file never replaces the remembered subject.
 - [`types.ViewName`](../types.ts.mdmd.md#symbol-viewname) (type-only)
 - [`types.WAY_DOWNS`](../types.ts.mdmd.md#symbol-way_downs)
 - [`types.WIRE_ANSWERS`](../types.ts.mdmd.md#symbol-wire_answers)
-- [`types.WIRE_ROUTINGS`](../types.ts.mdmd.md#symbol-wire_routings)
 - [`camera-intent.ARRIVAL_REST_S`](../views/localView/camera-intent.ts.mdmd.md#symbol-arrival_rest_s)
 - [`cycle-order.DEFAULT_RETURN_COST`](../views/localView/cycle-order.ts.mdmd.md#symbol-default_return_cost)
 <!-- LIVE-DOC:END Dependencies -->

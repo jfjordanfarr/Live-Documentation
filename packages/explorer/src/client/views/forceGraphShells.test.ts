@@ -581,10 +581,10 @@ describe("the structure layout's bubbles (2026-11-07, the bag of cells)", () => 
     expect([...releaseOf(packages, place).bodies.keys()].sort()).toEqual(["shell:packages/cli", "shell:packages/explorer"]);
   });
 
-  // The packing of a bubble of the structure layout to the last digit, as this round built it (2026-11-07): what changes
-  // it changes every picture of the bag of cells.
+  // The packing of a bubble of the structure layout to the last digit, as this round built it (2026-11-07, at
+  // collisionGap 5): what changes the packing algorithm changes every picture of the bag of cells.
   it("packs the bubble of packages exactly as this round did", () => {
-    const shape = bodyShape(directoryNodeId("packages"), filesOf("packages"), tuning, undefined, "packages");
+    const shape = bodyShape(directoryNodeId("packages"), filesOf("packages"), { ...tuning, collisionGap: 5 }, undefined, "packages");
     expect(shape.radius).toBe(47.975410505491055);
     expect(shape.members.find(member => member.id === "packages/cli/e.ts"))
       .toEqual({ id: "packages/cli/e.ts", x: 6.681185644246753, y: 37.34275147404498, z: 0.0006963861667658722, radius: 5.039684199579493 });

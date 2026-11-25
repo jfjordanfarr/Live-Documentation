@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/template.html`
-- Generated At: 2026-11-25T03:35:22.896Z
+- Generated At: 2026-11-25T15:22:14.246Z
 
 ## Authored
 ### Purpose
@@ -412,9 +412,6 @@ Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../AI-Agent
 - Type: variable
 
 #### `tuning-force-update-energy-value` {#symbol-tuning-force-update-energy-value}
-- Type: variable
-
-#### `tuning-force-wire-routing` {#symbol-tuning-force-wire-routing}
 - Type: variable
 
 #### `tuning-force-wire-zoom-resistance` {#symbol-tuning-force-wire-zoom-resistance}

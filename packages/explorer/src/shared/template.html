@@ -73,10 +73,16 @@
           <span class="legend-word">Uses</span>
         </div>
         <div class="legend-row" role="listitem"
-          title="A card in this border and halo: tests use the file, and the card names them."
-          aria-description="A card in this border and halo: tests use the file, and the card names them.">
+          title="A card in this green border and halo: tests use the file, and the card names them."
+          aria-description="A card in this green border and halo: tests use the file, and the card names them.">
           <span class="legend-shadow" aria-hidden="true"></span>
           <span class="legend-word">Test-backed</span>
+        </div>
+        <div class="legend-row" role="listitem"
+          title="A card in this purple border and halo: hand-authored documentation cites or is linked from this file."
+          aria-description="A card in this purple border and halo: hand-authored documentation cites or is linked from this file.">
+          <span class="legend-shadow legend-shadow--doc" aria-hidden="true"></span>
+          <span class="legend-word">Documented</span>
         </div>
         <div class="legend-row legend-row--gathered" role="listitem"
           title="Width: the number of references between two files."
@@ -488,16 +494,16 @@
           <details class="tuning-subsection" open>
             <summary class="subsection-label">Forces</summary>
             <label class="tuning-slider">
-              <span>Repulsion</span><input type="range" id="tuning-force-charge" min="0" max="300" step="5" value="60" />
-              <output id="tuning-force-charge-value">60</output>
+              <span>Repulsion</span><input type="range" id="tuning-force-charge" min="0" max="300" step="5" value="160" />
+              <output id="tuning-force-charge-value">160</output>
             </label>
             <label class="tuning-slider">
-              <span>Spring Strength</span><input type="range" id="tuning-force-link-strength" min="0" max="2" step="0.05" value="0.5" />
-              <output id="tuning-force-link-strength-value">0.5</output>
+              <span>Spring Strength</span><input type="range" id="tuning-force-link-strength" min="0" max="2" step="0.05" value="0.3" />
+              <output id="tuning-force-link-strength-value">0.3</output>
             </label>
             <label class="tuning-slider">
-              <span>Gravity</span><input type="range" id="tuning-force-gravity" min="0" max="0.3" step="0.005" value="0.025" />
-              <output id="tuning-force-gravity-value">0.025</output>
+              <span>Gravity</span><input type="range" id="tuning-force-gravity" min="0" max="0.3" step="0.005" value="0.015" />
+              <output id="tuning-force-gravity-value">0.015</output>
             </label>
             <label class="tuning-slider">
               <span>Group Separation</span><input type="range" id="tuning-force-component-separation" min="0" max="0.95" step="0.05" value="0.2" />
@@ -531,16 +537,16 @@
           <details class="tuning-subsection" open>
             <summary class="subsection-label">Spacing</summary>
             <label class="tuning-slider">
-              <span>Link Gap</span><input type="range" id="tuning-force-link-gap" min="8" max="200" step="2" value="60" />
-              <output id="tuning-force-link-gap-value">60</output>
+              <span>Link Gap</span><input type="range" id="tuning-force-link-gap" min="8" max="200" step="2" value="110" />
+              <output id="tuning-force-link-gap-value">110</output>
             </label>
             <label class="tuning-slider">
-              <span>Coupling</span><input type="range" id="tuning-force-coupling" min="0" max="3" step="0.1" value="1" />
-              <output id="tuning-force-coupling-value">1</output>
+              <span>Coupling</span><input type="range" id="tuning-force-coupling" min="0" max="3" step="0.1" value="1.6" />
+              <output id="tuning-force-coupling-value">1.6</output>
             </label>
             <label class="tuning-slider">
-              <span>Clearance</span><input type="range" id="tuning-force-collision-gap" min="0" max="20" step="0.5" value="5" />
-              <output id="tuning-force-collision-gap-value">5</output>
+              <span>Clearance</span><input type="range" id="tuning-force-collision-gap" min="0" max="20" step="0.5" value="8" />
+              <output id="tuning-force-collision-gap-value">8</output>
             </label>
           </details>
           <details class="tuning-subsection" open>
@@ -575,13 +581,6 @@
                 <option value="hover-file" selected>Hover + Path</option>
                 <option value="on-demand">On Demand</option>
                 <option value="none">None (Pure Tree)</option>
-              </select>
-            </label>
-            <label class="tuning-slider">
-              <span>Wire Routing</span>
-              <select id="tuning-force-wire-routing">
-                <option value="bundled" selected>Bundled</option>
-                <option value="straight">Straight</option>
               </select>
             </label>
           </details>

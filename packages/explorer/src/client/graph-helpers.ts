@@ -5,12 +5,13 @@
  * including test coverage mapping and DOM helpers.
  */
 
+import type { RelatedDocLink } from "../shared/staticExplorerData";
 import type {
   ExplorerGraphPayload,
   ExplorerLinkPayload,
   ExplorerNodePayload
 } from "../shared/types";
-import type { TestCoverageMap } from "./types";
+import type { DocCoverageMap, TestCoverageMap } from "./types";
 
 /**
  * Get an input element by ID, returning null if not found or not an input.
@@ -67,6 +68,37 @@ export function buildTestCoverageMap(
       bucket.push(testNode);
     }
   });
+
+  return coverage;
+}
+
+/**
+ * Build a map of source file IDs to their linked hand-authored documentation entries.
+ *
+ * Collects every unique `{ path, direction }` from `relatedDocLinks` (both `"cites"` and `"cited-by"`),
+ * symmetric with {@link buildTestCoverageMap} for 2D Documented card halos.
+ */
+export function buildDocCoverageMap(
+  relatedDocLinks: readonly RelatedDocLink[] | undefined
+): DocCoverageMap {
+  const coverage: DocCoverageMap = new Map();
+  if (!relatedDocLinks || relatedDocLinks.length === 0) {
+    return coverage;
+  }
+
+  for (const link of relatedDocLinks) {
+    if (!link.sourceId || !link.targetPath) {
+      continue;
+    }
+    let bucket = coverage.get(link.sourceId);
+    if (!bucket) {
+      bucket = [];
+      coverage.set(link.sourceId, bucket);
+    }
+    if (!bucket.some(existing => existing.path === link.targetPath && existing.direction === link.direction)) {
+      bucket.push({ path: link.targetPath, direction: link.direction });
+    }
+  }
 
   return coverage;
 }

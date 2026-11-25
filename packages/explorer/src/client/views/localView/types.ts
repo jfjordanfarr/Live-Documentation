@@ -6,7 +6,7 @@ import type {
 } from "../../../shared/types";
 import type { HistoryChanges, HistoryMoment } from "../../history/moment";
 import type { ReaderLinkContext } from "../../reader-links";
-import type { ExplorerState, InspectionTarget, TestCoverageMap } from "../../types";
+import type { DocCoverageMap, ExplorerState, InspectionTarget, TestCoverageMap } from "../../types";
 import type { LocalMapState, PathResult, StateStore } from "./state";
 
 /**
@@ -47,6 +47,8 @@ export interface LocalViewOptions {
   /** The pins the following camera's frame leaves out changed, for the pin tray's quiet sign. */
   onFramingLeftOut?: () => void;
   testCoverage: TestCoverageMap;
+  /** Map from source file path → linked/citing hand-authored documentation entries, for 2D Documented card halos (2026-11-25). */
+  docCoverage?: DocCoverageMap;
   /** The box of whatever covers part of the map's frame, the open reader, so that a fit keeps the picture out from under it; null when nothing does. */
   obstruction?: () => DOMRect | null;
   /** Persistent controls along the bottom of the canvas; their top bounds the usable reading frame. */

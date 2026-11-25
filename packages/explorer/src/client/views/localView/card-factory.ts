@@ -11,7 +11,7 @@
 import type { ExplorerNodePayload, ExplorerPublicSymbol, ExplorerTypeReference } from "../../../shared/types";
 import { setSeamedText } from "../../dom";
 import { MASK_FADE, MASK_KEEP } from "../../palette";
-import type { ClosedCellColour, ClosedDirectoryLook, ClosedDirectoryShape, SymbolOrder } from "../../types";
+import type { ClosedCellColour, ClosedDirectoryLook, ClosedDirectoryShape, DocBackingEntry, SymbolOrder } from "../../types";
 import { spatialKindOf } from "../forceGraphAppearance";
 import { compareSymbolNames, type ClosedDirectory, type HiddenContents } from "./branches";
 import { cellField, CELLS, fieldBands, lineMarks, SHAPE_CORNER, stackEdges, tabOutline, type Cell, type CellField, type ClosedContents, type Rect, type Skin } from "./closed-looks";
@@ -31,6 +31,7 @@ export interface CardPresentation {
   showTests: boolean;
   symbolOrder: SymbolOrder;
   testBacking: readonly ExplorerNodePayload[];
+  docBacking: readonly DocBackingEntry[];
   /** Pressed state is read at construction; a press itself goes through the live action below. */
   isPinned(symbol: string): boolean;
   isDirectlyPinned(symbol: string): boolean;
@@ -239,7 +240,8 @@ export function createNodeCard(
 
   card.appendChild(createSymbolSection(context, presentation, node, columnRole));
 
-  if ((node.archetype || "").toLowerCase() !== "test" && presentation.showTests) {
+  const archetype = (node.archetype || "").toLowerCase();
+  if (archetype !== "test" && presentation.showTests) {
     const backing = presentation.testBacking;
     if (backing && backing.length > 0) {
       card.classList.add("test-backed");
@@ -265,6 +267,16 @@ export function createNodeCard(
       const coverageTitle = backing.map(test => test.codeRelativePath).join("\n");
       card.title = `${card.title}\nTest coverage:\n${coverageTitle}`;
       card.appendChild(coverage);
+    }
+  }
+
+  if (archetype !== "related-doc" && archetype !== "document") {
+    const docs = presentation.docBacking;
+    if (docs && docs.length > 0) {
+      card.classList.add("doc-backed");
+      card.dataset.docCount = String(docs.length);
+      const docTitle = [...new Set(docs.map(doc => doc.path))].join("\n");
+      card.title = `${card.title}\nDocumentation:\n${docTitle}`;
     }
   }
 

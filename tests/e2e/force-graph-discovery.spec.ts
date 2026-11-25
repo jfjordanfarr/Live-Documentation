@@ -21,7 +21,7 @@ import { loadGraph } from "./still-picture";
  */
 test.use({ viewport: { width: 1280, height: 800 } });
 
-const FULL = 0.75, FRONTIER = 0.3;
+const FULL = 0.94, FRONTIER_STRUCTURE = 0.4 * FULL, FRONTIER_CONNECTIONS = 0.36 * FULL;
 
 const entry = (extra: Partial<typeof DEFAULT_SNAPSHOT> = {}): string => `/?s=${compressSnapshot({
   ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "connections", layout: { forceGraph: { groupWrappers: "off", hops: 2 } }, filters: { showTests: true, showAssets: false }, ...extra
@@ -121,18 +121,52 @@ test("with nothing asked about, the connections layout starts at the archipelago
   const grown = await expected(page, "connections", new Set([seed.id]));
   const after = await shown(page);
   expect([...after.ids].sort(), "the pinned seed's hops, and the other seeds").toEqual([...grown.scope.hops.keys()].sort());
-  for (const [id, hop] of grown.scope.hops) expect(after.alpha.get(id), `${id} at hop ${hop}`).toBeCloseTo(dimmed(hop, 2) ? FRONTIER : FULL, 2);
+  const wires = await renderedLinks(page);
+  // Salience-tiered sphere opacity at rest (2026-11-25): the pinned seed stands in full (0.94), hop-2 frontier and
+  // unreached seeds dim (< 0.40), and direct hop-1 partners sit >= 0.25 with strong partners brighter than weak leaves.
+  const directRefs = new Map<string, { refs: number; mutual: boolean }>();
+  for (const wire of wires) {
+    if (wire.source !== seed.id && wire.target !== seed.id) continue;
+    const other = wire.source === seed.id ? wire.target : wire.source;
+    const prev = directRefs.get(other);
+    directRefs.set(other, { refs: (prev?.refs ?? 0) + wire.count, mutual: (wire.forward > 0 && wire.backward > 0) || Boolean(prev?.mutual) });
+  }
+  const strongAlphas: number[] = [], weakAlphas: number[] = [];
+  for (const [id, hop] of grown.scope.hops) {
+    const alpha = after.alpha.get(id)!;
+    if (hop === 0) expect(alpha, `${id} at hop 0`).toBeCloseTo(FULL, 2);
+    else if (dimmed(hop, 2)) {
+      expect(alpha, `${id} at frontier hop ${hop}`).toBeLessThan(0.4);
+      expect(alpha, `${id} at frontier hop ${hop}`).toBeCloseTo(FRONTIER_CONNECTIONS, 2);
+    } else {
+      expect(alpha, `${id} at direct hop 1`).toBeGreaterThanOrEqual(0.25);
+      expect(alpha, `${id} at direct hop 1`).toBeLessThanOrEqual(FULL + 0.01);
+      const info = directRefs.get(id);
+      if (info) {
+        if (info.refs >= 4 || info.mutual) strongAlphas.push(alpha);
+        else if (info.refs === 1) weakAlphas.push(alpha);
+      }
+    }
+  }
+  if (strongAlphas.length && weakAlphas.length) {
+    expect(Math.min(...strongAlphas), "strong direct partners stand brighter than weak 1-ref leaves").toBeGreaterThan(Math.max(...weakAlphas));
+  }
   // Grown, the rings move to where there is more now: a frontier sphere with connections beyond, another group's seed
   // with a group behind it, and none on a sphere whose connections are all on screen.
   for (const node of await renderedNodes(page)) expect(node.ring, `${node.id}: a ring only where the picture leaves connections out`).toBe((grown.scope.beyond.get(node.id) ?? 0) > 0);
   expect(grown.scope.groups.size, "every other group stands by its seed").toBe(asked.size - 1);
   expect(after.counts).toEqual({ shown: grown.scope.hops.size, total: files, groups, alone });
   await expect(page.locator("#spatial-legend .legend-row").filter({ hasText: /^Beyond$/ })).toBeVisible();
-  // A wire to the frontier is dimmed with it; a wire among the full spheres is not.
-  const wires = await renderedLinks(page);
+  // Unpinned peer-to-peer chords are hidden at rest; direct wires touching the pinned seed stay visible and brighter than frontier wires.
   const frontier = (id: string): boolean => dimmed(grown.scope.hops.get(id) ?? 0, 2);
-  expect(wires.some(wire => (frontier(wire.source) || frontier(wire.target)) && wire.opacity < 0.2), "a wire to the frontier is dimmed").toBe(true);
-  expect(wires.filter(wire => !frontier(wire.source) && !frontier(wire.target)).every(wire => wire.opacity > 0.25), "the wires among the full spheres are drawn whole").toBe(true);
+  const visibleWires = wires.filter(wire => wire.visible);
+  const peerChords = wires.filter(wire => wire.source !== seed.id && wire.target !== seed.id);
+  expect(visibleWires.length, "direct wires touching the pinned seed are visible").toBeGreaterThan(0);
+  expect(visibleWires.every(wire => wire.source === seed.id || wire.target === seed.id), "unpinned peer-to-peer chords are hidden at rest").toBe(true);
+  expect(peerChords.length, "the 2-hop graph holds peer/frontier chords").toBeGreaterThan(0);
+  expect(peerChords.every(wire => !wire.visible), "peer/frontier chords stay hidden at rest").toBe(true);
+  expect(visibleWires.every(wire => wire.opacity >= 0.12), "direct wires touching the pinned seed stay legible").toBe(true);
+  expect(peerChords.every(wire => wire.opacity <= 0.13), "frontier/peer chords sit strictly dimmer than direct wires").toBe(true);
   // A frontier sphere's name says how many of its connections the picture leaves out.
   const beyond = [...grown.scope.beyond.entries()].filter(([id]) => frontier(id));
   expect(beyond.length, "the frontier has connections beyond it").toBeGreaterThan(0);
@@ -166,7 +200,16 @@ test("a pin is asked about: its hops are the picture, the hops lever narrows it,
   const narrowed = await shown(page);
   expect([...narrowed.ids].sort(), "one hop around the pin").toEqual([...one.scope.hops.keys()].sort());
   expect(narrowed.counts.shown).toBeLessThan(pinned.counts.shown);
-  for (const [id, hop] of one.scope.hops) expect(narrowed.alpha.get(id), `${id} at hop ${hop}`).toBeCloseTo(dimmed(hop, 1) ? FRONTIER : FULL, 2);
+  for (const [id, hop] of one.scope.hops) {
+    const alpha = narrowed.alpha.get(id)!;
+    if (hop === 0) expect(alpha, `${id} at hop 0`).toBeCloseTo(FULL, 2);
+    else if (hop === 1) {
+      expect(alpha, `${id} at direct hop 1`).toBeGreaterThanOrEqual(0.25);
+      expect(alpha, `${id} at direct hop 1`).toBeLessThanOrEqual(FULL + 0.01);
+    } else {
+      expect(alpha, `${id} unreached seed at hop ${hop}`).toBeCloseTo(FRONTIER_CONNECTIONS, 2);
+    }
+  }
   await expect(page.locator("#tuning-force-hops")).toHaveValue("1");
 
   // The structure layout, with nothing asked about, starts at the scan root: its children in full, their children dimmed.
@@ -178,7 +221,7 @@ test("a pin is asked about: its hops are the picture, the hops lever narrows it,
   expect([...root.ids].sort(), "the root, its children and their children").toEqual([...tree.scope.hops.keys()].sort());
   expect(root.alpha.get("directory:")).toBeCloseTo(FULL, 2);
   expect(root.alpha.get("directory:packages")).toBeCloseTo(FULL, 2);
-  expect(root.alpha.get("directory:packages/explorer")).toBeCloseTo(FRONTIER, 2);
+  expect(root.alpha.get("directory:packages/explorer")).toBeCloseTo(FRONTIER_STRUCTURE, 2);
   expect(root.counts.shown, "the root's own files are shown; the rest are not").toBeLessThan(40);
 });
 
@@ -194,7 +237,7 @@ test("discovery survives closing and sharing the reader; an open directory is sh
   const around = await expected(page, "connections", new Set([pin]));
   const frontierFile = [...around.scope.hops].filter(([id, hop]) => hop === 2 && (around.scope.beyond.get(id) ?? 0) > 0).map(([id]) => id).sort()[0];
   expect(frontierFile, "the pin's frontier has a file with more beyond it").toBeDefined();
-  expect(before.alpha.get(frontierFile), "the file stands at the frontier before it is inspected").toBeCloseTo(FRONTIER, 2);
+  expect(before.alpha.get(frontierFile), "the file stands at the frontier before it is inspected").toBeCloseTo(FRONTIER_CONNECTIONS, 2);
   await page.goto(entry({ pinSet: { entries: [{ nodeId: pin, symbol: "*" }] }, inspection: { kind: "file", nodeId: frontierFile } }));
   await settled(page);
   const grown = await shown(page);

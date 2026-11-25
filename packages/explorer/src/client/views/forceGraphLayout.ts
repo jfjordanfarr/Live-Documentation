@@ -130,7 +130,12 @@ export function spatialNodeRadius(node: SpatialNode, tuning: ForceGraphTuning): 
 export function spatialLinkDistance(link: SpatialLink, tuning: ForceGraphTuning): number {
   if (typeof link.source === "string" || typeof link.target === "string") throw new Error("Spatial link endpoints must be resolved before measuring distance.");
   if (link.rest !== undefined && Number.isFinite(link.rest) && link.rest > 0) return link.rest;
-  const gap = Math.max(tuning.collisionGap, tuning.linkGap / (1 + tuning.coupling * Math.log2(Math.max(1, link.count))));
+  // A directory shell aggregates many hidden files beyond the hops: keep it orbiting outside the active neighbourhood
+  // instead of letting its summed wire count collapse the shell onto the pinned core (2026-11-25).
+  const isShellLink = link.source.shellFiles !== undefined || link.target.shellFiles !== undefined;
+  const gap = isShellLink
+    ? Math.max(tuning.collisionGap, tuning.linkGap * 1.35)
+    : Math.max(tuning.collisionGap, tuning.linkGap / (1 + tuning.coupling * Math.log2(Math.max(1, link.count))));
   return spatialNodeRadius(link.source, tuning) + spatialNodeRadius(link.target, tuning) + gap;
 }
 
@@ -318,9 +323,10 @@ export function placeNewSpheres<N extends PlaceableNode>(nodes: readonly N[], li
 }
 
 /**
- * The strength of each spring: one over the smaller of the two ends' pulling-link counts, times `linkStrength`.
- * This retains D3's spring normalization, not its unequal division of motion between endpoints. A hub-to-leaf
- * spring keeps full strength because the leaf has degree one. Counts come from pulling links, once per set.
+ * The strength of each spring: count-weighted, sub-linear degree-normalized pull times `linkStrength` (2026-11-25).
+ * Pure `1 / min(degA, degB)` starved high-degree architectural partners relative to 1-reference leaves, inverting radial
+ * layout; weighting by `1 + 0.8 * log2(count)` over `min(degA, degB)^0.65` pulls multi-reference partners inward while
+ * letting single-reference leaves float outward cleanly. Counts come from pulling links, once per set.
  */
 export function springStrength<N extends SpatialNode, L extends SpatialLink<N>>(multiplier: number): (edge: L, index: number, links: L[]) => number {
   let counted: readonly L[] | null = null;
@@ -334,7 +340,11 @@ export function springStrength<N extends SpatialNode, L extends SpatialLink<N>>(
         degrees.set(link.target, (degrees.get(link.target) ?? 0) + 1);
       }
     }
-    return multiplier / Math.min(degrees.get(edge.source) ?? 1, degrees.get(edge.target) ?? 1);
+    const minDegree = Math.min(degrees.get(edge.source) ?? 1, degrees.get(edge.target) ?? 1);
+    const isShellEdge = (typeof edge.source !== "string" && edge.source.shellFiles !== undefined)
+      || (typeof edge.target !== "string" && edge.target.shellFiles !== undefined);
+    const countFactor = isShellEdge ? 0.55 : 1 + 0.8 * Math.log2(Math.max(1, edge.count ?? 1));
+    return multiplier * countFactor / Math.pow(minDegree, 0.65);
   };
 }
 

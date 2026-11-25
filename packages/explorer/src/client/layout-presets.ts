@@ -1,4 +1,4 @@
-import { ARRIVAL_WAITS, ARRIVALS, CUT_COUNTED, DIRECTION_MARKS, FLOW_ANCESTORS, MIRROR_TURNS, STRUCTURE_LINES, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, WIRE_ROUTINGS, FRAMINGS, STEPS, BEYOND_HOPS, SCAN_GROWTHS, SCAN_PACES, CLOSED_CELL_COLOURS, CLOSED_DIRECTORY_LOOKS, CLOSED_DIRECTORY_SHAPES, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, GROUP_WRAPPERS, HIDDEN_FILES_LOOKS, OVERVIEW_FILES, ZOOM_LOOKS, type ForceGraphTuning, type LocalMapTuning, type TuningConfig } from "./types";
+import { ARRIVAL_WAITS, ARRIVALS, CUT_COUNTED, DIRECTION_MARKS, FLOW_ANCESTORS, MIRROR_TURNS, STRUCTURE_LINES, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, FRAMINGS, STEPS, BEYOND_HOPS, SCAN_GROWTHS, SCAN_PACES, CLOSED_CELL_COLOURS, CLOSED_DIRECTORY_LOOKS, CLOSED_DIRECTORY_SHAPES, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, GROUP_WRAPPERS, HIDDEN_FILES_LOOKS, OVERVIEW_FILES, ZOOM_LOOKS, type ForceGraphTuning, type LocalMapTuning, type TuningConfig } from "./types";
 import { ARRIVAL_REST_S } from "./views/localView/camera-intent";
 
 /** One packing preference interpreted by both Local Map representations. */
@@ -32,11 +32,11 @@ export const LAYOUT_RANGES = {
 export const LAYOUT_PRESETS: Readonly<Record<LayoutPreset, { localMap: FlatPacking; forceGraph: SpatialPacking }>> = {
   compact: {
     localMap: { columnGap: 72, itemGap: 16, bandGap: 20, heightCost: 12, widthCost: 12, membraneEvenness: 1, membraneSimplicity: 100, rowLevelness: 0.25 },
-    forceGraph: { linkGap: 32, charge: 30, collisionGap: 2 }
+    forceGraph: { linkGap: 56, charge: 75, collisionGap: 4 }
   },
   relaxed: {
     localMap: { columnGap: 100, itemGap: 24, bandGap: 28, heightCost: 5, widthCost: 5, membraneEvenness: 2, membraneSimplicity: 200, rowLevelness: 2 },
-    forceGraph: { linkGap: 60, charge: 60, collisionGap: 5 }
+    forceGraph: { linkGap: 110, charge: 160, collisionGap: 8 }
   }
 };
 
@@ -125,11 +125,9 @@ export function readLayoutSettings(value: unknown): LayoutSettings | undefined {
     const scanGrowth = SCAN_GROWTHS.slice(1).find(choice => choice === (input as Record<string, unknown>).scanGrowth);
     const scanPace = SCAN_PACES.slice(1).find(choice => choice === (input as Record<string, unknown>).scanPace);
     const structureLines = STRUCTURE_LINES.slice(1).find(choice => choice === (input as Record<string, unknown>).structureLines);
-    const wireRouting = WIRE_ROUTINGS.slice(1).find(choice => choice === (input as Record<string, unknown>).wireRouting);
-    if (Object.keys(numbers).length || groupWrappers || beyondHops || scanGrowth || scanPace || structureLines || wireRouting) {
+    if (Object.keys(numbers).length || groupWrappers || beyondHops || scanGrowth || scanPace || structureLines) {
       result.forceGraph = { ...numbers, ...(groupWrappers ? { groupWrappers } : null), ...(beyondHops ? { beyondHops } : null),
-        ...(scanGrowth ? { scanGrowth } : null), ...(scanPace ? { scanPace } : null), ...(structureLines ? { structureLines } : null),
-        ...(wireRouting ? { wireRouting } : null) };
+        ...(scanGrowth ? { scanGrowth } : null), ...(scanPace ? { scanPace } : null), ...(structureLines ? { structureLines } : null) };
     }
   }
   return Object.keys(result).length ? result : undefined;
@@ -160,8 +158,7 @@ export function applyLayoutSettings(tuning: TuningConfig, settings: LayoutSettin
   // Beyond the Hops (2026-11-18, default next-step since 2026-11-24): only non-default values are written.
   // The scan trial likewise (2026-11-22): only an order and the slower pace are written, and their absence reads as off, as measured.
   // Structure Lines likewise (2026-11-24, default hover-file / Hover + Path since 2026-11-25): only on-demand or none is written, and its absence reads as hover-file.
-  // Wire Routing likewise (2026-11-25, default bundled): only straight is written, and its absence reads as bundled.
-  const beyond = settings?.forceGraph ? { beyondHops: BEYOND_HOPS[0], scanGrowth: SCAN_GROWTHS[0], scanPace: SCAN_PACES[0], structureLines: STRUCTURE_LINES[0], wireRouting: WIRE_ROUTINGS[0] } : null;
+  const beyond = settings?.forceGraph ? { beyondHops: BEYOND_HOPS[0], scanGrowth: SCAN_GROWTHS[0], scanPace: SCAN_PACES[0], structureLines: STRUCTURE_LINES[0] } : null;
   return { ...tuning, localMap: { ...tuning.localMap, ...directory, ...looks, ...closed, ...descriptions, ...settings?.localMap },
     forceGraph: { ...tuning.forceGraph, ...beyond, ...settings?.forceGraph } };
 }

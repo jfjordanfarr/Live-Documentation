@@ -45,24 +45,21 @@ export async function observeGraph(page: Page): Promise<void> {
       const matrix = wire.matrixWorld.clone(), originalMatrix = matrix.clone(); wire.getMatrixAt(0, originalMatrix);
       const color = wire.instanceColor!, oldColor = Array.from(color.array.slice(0, 3));
       const width = wire.geometry.getAttribute("spatialWidth"), opacity = wire.geometry.getAttribute("spatialOpacity");
-      const curveStrength = wire.geometry.getAttribute("spatialCurveStrength");
-      const taper = wire.geometry.getAttribute("spatialTaper");
+      const fogExempt = wire.geometry.getAttribute("spatialFogExempt");
       const saved = {
         count: wire.count,
         width: width.getX(0),
         opacity: opacity.getX(0),
-        curveStrength: curveStrength ? curveStrength.getX(0) : 0,
-        taper: taper ? taper.getX(0) : 0
+        fogExempt: fogExempt ? fogExempt.getX(0) : 0
       };
       wire.getMatrixAt(entry.slot, matrix); wire.setMatrixAt(0, matrix);
       color.setXYZ(0, color.getX(entry.slot), color.getY(entry.slot), color.getZ(entry.slot));
       width.setX(0, width.getX(entry.slot)); opacity.setX(0, opacity.getX(entry.slot));
-      if (curveStrength) curveStrength.setX(0, 0);
-      if (taper) taper.setX(0, 0);
+      // Keep the isolated test wire exempt from dynamic cluster fog so depth-width pixel probes measure pure geometry.
+      if (fogExempt) fogExempt.setX(0, 1);
       const changed = (): void => {
         wire.instanceMatrix.needsUpdate = true; color.needsUpdate = true; width.needsUpdate = true; opacity.needsUpdate = true;
-        if (curveStrength) curveStrength.needsUpdate = true;
-        if (taper) taper.needsUpdate = true;
+        if (fogExempt) fogExempt.needsUpdate = true;
       };
       for (const { mesh } of objects) mesh.visible = mesh === wire;
       wire.count = 1; changed();
@@ -72,8 +69,7 @@ export async function observeGraph(page: Page): Promise<void> {
       }, restore(): void {
         wire.setMatrixAt(0, originalMatrix); color.setXYZ(0, oldColor[0], oldColor[1], oldColor[2]);
         width.setX(0, saved.width); opacity.setX(0, saved.opacity);
-        if (curveStrength) curveStrength.setX(0, saved.curveStrength);
-        if (taper) taper.setX(0, saved.taper);
+        if (fogExempt) fogExempt.setX(0, saved.fogExempt);
         wire.count = saved.count;
         for (const { mesh, visible } of objects) mesh.visible = visible;
         changed();
@@ -260,13 +256,10 @@ export async function renderedLinks(page: Page) {
     type Point = { x: number; y: number; z: number };
     const links: Array<{ source: string; target: string; kind: string; count: number; forward: number; backward: number; visible: boolean;
       start: Point; end: Point; screen: { start: { x: number; y: number }; end: { x: number; y: number }; middle: { x: number; y: number } };
-      length: number; width: number; opacity: number; color: [number, number, number]; curveStrength: number; taper: number }> = [];
+      length: number; width: number; opacity: number; color: [number, number, number] }> = [];
     observed.scene.traverse(object => {
       const mesh = object as DrawMesh, batch = mesh.userData.spatialBatch;
       if (batch?.kind !== "links") return;
-      const curveMidAttr = mesh.geometry.getAttribute("spatialCurveMid");
-      const curveStrengthAttr = mesh.geometry.getAttribute("spatialCurveStrength");
-      const taperAttr = mesh.geometry.getAttribute("spatialTaper");
       for (const entry of batch.entries) {
         const data = entry.data, drawn = inspected.drawnInstance!(mesh, entry), material = mesh.material;
         const width = !Array.isArray(material) && "resolution" in material
@@ -277,24 +270,13 @@ export async function renderedLinks(page: Page) {
           const projected = p.clone().project(observed.camera);
           return { x: rect.left + (projected.x + 1) * rect.width / 2, y: rect.top + (1 - projected.y) * rect.height / 2 };
         };
-        const strength = curveStrengthAttr ? curveStrengthAttr.getX(entry.slot) : 0;
         const midWorld = p0.clone().add(p1).multiplyScalar(0.5);
-        if (curveMidAttr && strength > 0) {
-          // Matches `evalSpatialCurve(..., 0.5)` / GPU ribbon shader: Q = chordMid + 2*strength*(curveMid - chordMid),
-          // so B(0.5) = mix(chordMid, curveMid, strength).
-          midWorld.set(
-            midWorld.x + (curveMidAttr.getX(entry.slot) - midWorld.x) * strength,
-            midWorld.y + (curveMidAttr.getY(entry.slot) - midWorld.y) * strength,
-            midWorld.z + (curveMidAttr.getZ(entry.slot) - midWorld.z) * strength
-          );
-        }
         links.push({ source: typeof data.source === "string" ? data.source : data.source!.id,
           target: typeof data.target === "string" ? data.target : data.target!.id, kind: data.kind ?? "", count: data.count ?? 0,
           forward: data.forward ?? 0, backward: data.backward ?? 0,
           visible: drawn.visible, start: point(p0), end: point(p1), screen: { start: project(p0), end: project(p1), middle: project(midWorld) },
           length: p0.distanceTo(p1), width,
-          opacity: drawn.opacity, color: [mesh.instanceColor!.getX(entry.slot), mesh.instanceColor!.getY(entry.slot), mesh.instanceColor!.getZ(entry.slot)],
-          curveStrength: strength, taper: taperAttr ? taperAttr.getX(entry.slot) : 0 });
+          opacity: drawn.opacity, color: [mesh.instanceColor!.getX(entry.slot), mesh.instanceColor!.getY(entry.slot), mesh.instanceColor!.getZ(entry.slot)] });
       }
     });
     return links;

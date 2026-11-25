@@ -133,7 +133,7 @@ test("an opened directory's outline can be seen against the map, is no stronger 
     const shape = document.querySelector<SVGPathElement>("#map-container .local-membrane-shape")!;
     const layers: string[] = [];
     for (let layer: Element | null = shape.closest(".local-directory-band"); layer; layer = layer.parentElement) layers.unshift(getComputedStyle(layer).backgroundColor);
-    const card = document.querySelector<HTMLElement>("#map-container .node-card:not(.test-backed):not(.selected)")!;
+    const card = document.querySelector<HTMLElement>("#map-container .node-card:not(.test-backed):not(.doc-backed):not(.selected)")!;
     const style = getComputedStyle(shape);
     return { outline: style.stroke, fill: style.fill, border: getComputedStyle(card).borderTopColor, layers };
   });
@@ -169,10 +169,30 @@ test("each sample of the 2D legend is drawn as the mark it names", async ({ page
       sample: sample("#local-legend .legend-swatch"),
       dots: { offers: box(style("#map-container .symbol-anchor.dot.outbound:not(.internals-anchor)")), uses: box(style("#map-container .symbol-anchor.dot.inbound:not(.internals-anchor)")) },
       dotSamples: { offers: box(style("#local-legend .legend-symbol--outbound")), uses: box(style("#local-legend .legend-symbol--inbound")) },
-      card: { background: style("#map-container .node-card.test-backed").backgroundColor, border: style("#map-container .node-card.test-backed").borderTopColor,
-        haloBackground: style("#map-container .node-card.test-backed", "::before").backgroundColor, haloBorder: style("#map-container .node-card.test-backed", "::before").borderTopColor },
-      cardSample: { background: style("#local-legend .legend-shadow", "::after").backgroundColor, border: style("#local-legend .legend-shadow", "::after").borderTopColor,
-        haloBackground: style("#local-legend .legend-shadow").backgroundColor, haloBorder: style("#local-legend .legend-shadow").borderTopColor }
+      card: {
+        background: style("#map-container .node-card.test-backed:not(.doc-backed)").backgroundColor,
+        border: style("#map-container .node-card.test-backed:not(.doc-backed)").borderTopColor,
+        haloBackground: style("#map-container .node-card.test-backed:not(.doc-backed)", "::before").backgroundColor,
+        haloBorder: style("#map-container .node-card.test-backed:not(.doc-backed)", "::before").borderTopColor
+      },
+      cardSample: {
+        background: style("#local-legend .legend-shadow:not(.legend-shadow--doc)", "::after").backgroundColor,
+        border: style("#local-legend .legend-shadow:not(.legend-shadow--doc)", "::after").borderTopColor,
+        haloBackground: style("#local-legend .legend-shadow:not(.legend-shadow--doc)").backgroundColor,
+        haloBorder: style("#local-legend .legend-shadow:not(.legend-shadow--doc)").borderTopColor
+      },
+      docCard: {
+        background: style("#map-container .node-card.doc-backed:not(.test-backed)").backgroundColor,
+        border: style("#map-container .node-card.doc-backed:not(.test-backed)").borderTopColor,
+        haloBackground: style("#map-container .node-card.doc-backed:not(.test-backed)", "::after").backgroundColor,
+        haloBorder: style("#map-container .node-card.doc-backed:not(.test-backed)", "::after").borderTopColor
+      },
+      docSample: {
+        background: style("#local-legend .legend-shadow--doc", "::after").backgroundColor,
+        border: style("#local-legend .legend-shadow--doc", "::after").borderTopColor,
+        haloBackground: style("#local-legend .legend-shadow--doc").backgroundColor,
+        haloBorder: style("#local-legend .legend-shadow--doc").borderTopColor
+      }
     };
   });
   // A wire's two ends: the gradient's first and last colours, at a wire's own opacity, glowing only if a wire does.
@@ -182,5 +202,7 @@ test("each sample of the 2D legend is drawn as the mark it names", async ({ page
   expect.soft(read.sample.glow !== "none", "the wire glows only if a wire does").toBe(read.wire.glows);
   expect.soft(Math.abs(read.sample.height - read.wire.width), "the wire is as thick as a wire, to half a pixel").toBeLessThanOrEqual(0.5);
   for (const end of ["offers", "uses"] as const) expect.soft(read.dotSamples[end], `the ${end} dot`).toEqual(read.dots[end]);
-  expect.soft(read.cardSample, "a test-backed card: the card in its border, inside its halo").toEqual(read.card);
+  expect.soft(read.cardSample, "a test-backed card: the card in its border, inside its green halo").toEqual(read.card);
+  expect.soft(read.docSample, "a documented card: the card in its border, inside its purple halo").toEqual(read.docCard);
+  expect.soft(read.docSample.haloBorder, "documented and test-backed legend halos use distinct colours").not.toBe(read.cardSample.haloBorder);
 });

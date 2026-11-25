@@ -165,10 +165,8 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   linkVisibility(read: (link: L) => boolean): this { this.options.style.linkVisible = read; this.invalidateAppearance(); return this; }
   /** Replace the base wire-width accessor; zoom compensation remains separate. */
   linkWidth(read: (link: L) => number): this { this.options.style.linkWidth = read; this.invalidateAppearance(); return this; }
-  /** Replace the directional wire-taper accessor (`-1 | 0 | +1`, 2026-11-25). */
-  linkTaper(read: (link: L) => number): this { this.options.style.linkTaper = read; this.invalidateAppearance(); return this; }
-  /** Replace the hierarchical edge-bundling strength accessor (`0..1`, 2026-11-25). */
-  linkBundleStrength(read: (link: L) => number): this { this.options.style.linkBundleStrength = read; this.invalidateAppearance(); return this; }
+  /** Replace the rule for whether a wire stays exempt from distant aerial-perspective depth fog (2026-11-25). */
+  linkFogExempt(read: (link: L) => boolean): this { this.options.style.linkFogExempt = read; this.invalidateAppearance(); return this; }
   /** Replace physical node radii used for drawing; layout is owned by the view. */
   nodeRadius(read: (node: N) => number): this { this.options.style.radius = read; this.invalidateAppearance(); return this; }
   /** Replace the rule for the ring around a sphere that has more behind it: its colour, or null for none (2026-11-02). */

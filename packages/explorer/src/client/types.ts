@@ -455,12 +455,6 @@ export type StructureLines = "on-demand" | "hover-file" | "none";
 /** Every Structure Lines choice, in the order the control offers them; the first, hover-file (Hover + Path), is the default since 2026-11-25. */
 export const STRUCTURE_LINES: readonly StructureLines[] = ["hover-file", "on-demand", "none"];
 
-/** How cross-directory 3D reference wires route: hierarchically bundled along directory centroids, or straight (2026-11-25). */
-export type WireRouting = "bundled" | "straight";
-
-/** Every Wire Routing choice, in the order the control offers them; the first, bundled, is the default since 2026-11-25. */
-export const WIRE_ROUTINGS: readonly WireRouting[] = ["bundled", "straight"];
-
 /** How a closed directory's box is drawn in the 2D map: a skin with cells, the plain box, or a stack. */
 export type ClosedDirectoryLook = "cells" | "box" | "stack";
 
@@ -740,8 +734,6 @@ export interface ForceGraphTuning {
   scanPace: ScanPace;
   /** When 3D Structure draws file-to-file reference lines across the directory tree (`StructureLines`, 2026-11-24). */
   structureLines: StructureLines;
-  /** How cross-directory 3D reference wires route: hierarchically bundled along directory centroids, or straight (`WireRouting`, 2026-11-25). */
-  wireRouting: WireRouting;
 }
 
 /** The end of a path a person asked for: a file, perhaps one symbol of it, or a directory. The path starts at the newest pin (2026-10-14). */
@@ -799,3 +791,12 @@ export interface ExplorerState {
 
 /** Map from implementation file path → covering test node(s). */
 export type TestCoverageMap = Map<string, ExplorerNodePayload[]>;
+
+/** A hand-authored document linked to or citing a source file, for 2D Documented card halos (2026-11-25). */
+export interface DocBackingEntry {
+  path: string;
+  direction: "cites" | "cited-by";
+}
+
+/** Map from source file path → related/citing document entries. */
+export type DocCoverageMap = Map<string, DocBackingEntry[]>;

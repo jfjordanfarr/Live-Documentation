@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/graph-helpers.ts`
-- Generated At: 2026-11-19T21:10:12.960Z
+- Generated At: 2026-11-25T15:22:12.529Z
 
 ## Authored
 ### Purpose
@@ -18,14 +18,14 @@ Extracted from client/index.ts during Dev Day 50 (12/19). These helpers are cons
 ### Public Symbols
 #### `getInputById` {#symbol-getinputbyid}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L18)
+- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L19)
 
 ##### `getInputById` — Summary
 Get an input element by ID, returning null if not found or not an input.
 
 #### `buildTestCoverageMap` {#symbol-buildtestcoveragemap}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L29)
+- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L30)
 - Returns: [`TestCoverageMap`](./types.ts.mdmd.md#symbol-testcoveragemap)
 - Parameters: `graphData`: [`ExplorerGraphPayload`](../shared/types.ts.mdmd.md#symbol-explorergraphpayload); `_unnamed_`: [`ExplorerLinkPayload`](../shared/types.ts.mdmd.md#symbol-explorerlinkpayload)
 
@@ -35,9 +35,20 @@ Build a map of implementation node IDs to their covering test nodes.
 A test "covers" an implementation if there's a link from test → implementation.
 This allows showing test coverage badges on non-test nodes.
 
+#### `buildDocCoverageMap` {#symbol-builddoccoveragemap}
+- Type: function
+- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L81)
+- Returns: [`DocCoverageMap`](./types.ts.mdmd.md#symbol-doccoveragemap)
+
+##### `buildDocCoverageMap` — Summary
+Build a map of source file IDs to their linked hand-authored documentation entries.
+
+Collects every unique `{ path, direction }` from `relatedDocLinks` (both `"cites"` and `"cited-by"`),
+symmetric with {@link buildTestCoverageMap} for 2D Documented card halos.
+
 #### `resolveLinkEndpoint` {#symbol-resolvelinkendpoint}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L78)
+- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L110)
 
 ##### `resolveLinkEndpoint` — Summary
 Resolve a link endpoint to its node ID string.
@@ -45,7 +56,7 @@ Handles both string IDs and object references.
 
 #### `escapeHtml` {#symbol-escapehtml}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L94)
+- Source: [source](../../../../../../packages/explorer/src/client/graph-helpers.ts#L126)
 
 ##### `escapeHtml` — Summary
 Escape HTML special characters for safe rendering.
@@ -53,7 +64,9 @@ Escape HTML special characters for safe rendering.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`types.DocCoverageMap`](./types.ts.mdmd.md#symbol-doccoveragemap) (type-only)
 - [`types.TestCoverageMap`](./types.ts.mdmd.md#symbol-testcoveragemap) (type-only)
+- [`staticExplorerData.RelatedDocLink`](../shared/staticExplorerData.ts.mdmd.md#symbol-relateddoclink) (type-only)
 - [`types.ExplorerGraphPayload`](../shared/types.ts.mdmd.md#symbol-explorergraphpayload) (type-only)
 - [`types.ExplorerLinkPayload`](../shared/types.ts.mdmd.md#symbol-explorerlinkpayload) (type-only)
 - [`types.ExplorerNodePayload`](../shared/types.ts.mdmd.md#symbol-explorernodepayload) (type-only)

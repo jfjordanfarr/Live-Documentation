@@ -128,7 +128,7 @@ test("a commit's changed file wears the history rim immediately while keeping it
   expect(changed.marble, "the glowing file keeps its marble").toBe(true);
   expect(unchanged.marble, "the unchanged file is a marble").toBe(true);
   const nodes = await renderedNodes(page);
-  expect(nodes.find(node => node.id === "src/engine/util.ts")!.opacity, "under glow the rest are not dimmed").toBeCloseTo(0.75, 2);
+  expect(nodes.find(node => node.id === "src/engine/util.ts")!.opacity, "under glow the rest are not dimmed").toBeCloseTo(0.94, 2);
   await expect(page.locator("#tuning-history-change-emphasis")).toHaveValue("glow");
 });
 
@@ -146,7 +146,7 @@ for (const mode of ["glow", "dim"] as const) for (const rate of [1, 0.5]) {
     };
     await page.goto(entry(at));
     await settled(page);
-    const backgroundAlpha = mode === "glow" ? 0.75 : 0.15;
+    const backgroundAlpha = mode === "glow" ? 0.94 : 0.2 * 0.94;
     const appearance = async () => {
       const [mainSphere, utilSphere, nodes] = await Promise.all([drawnSphere(page, main), drawnSphere(page, util), renderedNodes(page)]);
       return { mainColour: mainSphere.colour, mainMarble: mainSphere.marble, mainChanged: mainSphere.changed,
@@ -159,7 +159,7 @@ for (const mode of ["glow", "dim"] as const) for (const rate of [1, 0.5]) {
     expect(first.utilColour, "the unchanged file keeps its own colour").toEqual(own.at[util]);
     expect([first.mainChanged, first.utilChanged]).toEqual([mode === "glow", false]);
     expect([first.mainMarble, first.utilMarble]).toEqual([true, true]);
-    expect(first.mainAlpha).toBeCloseTo(0.75, 5);
+    expect(first.mainAlpha).toBeCloseTo(0.94, 5);
     expect(first.utilAlpha).toBeCloseTo(backgroundAlpha, 5);
     await page.getByLabel("Playback speed").selectOption(String(rate));
     await page.getByRole("button", { name: "Play", exact: true }).click();
@@ -177,7 +177,7 @@ for (const mode of ["glow", "dim"] as const) for (const rate of [1, 0.5]) {
       await expect.poll(async () => (await drawnSphere(page, util)).changed).toBe(true);
     } else {
       await expect.poll(async () => (await renderedNodes(page)).find(node => node.id === main)!.opacity).toBeCloseTo(backgroundAlpha, 5);
-      await expect.poll(async () => (await renderedNodes(page)).find(node => node.id === util)!.opacity).toBeCloseTo(0.75, 5);
+      await expect.poll(async () => (await renderedNodes(page)).find(node => node.id === util)!.opacity).toBeCloseTo(0.94, 5);
     }
     const stepped = await appearance();
     expect(stepped.mainColour).toEqual(own.next[main]);
@@ -185,17 +185,17 @@ for (const mode of ["glow", "dim"] as const) for (const rate of [1, 0.5]) {
     expect([stepped.mainChanged, stepped.utilChanged]).toEqual([false, mode === "glow"]);
     expect([stepped.mainMarble, stepped.utilMarble]).toEqual([true, true]);
     expect(stepped.mainAlpha).toBeCloseTo(backgroundAlpha, 5);
-    expect(stepped.utilAlpha).toBeCloseTo(0.75, 5);
+    expect(stepped.utilAlpha).toBeCloseTo(0.94, 5);
     // The final commit still has an event, although it uses today's graph. Closing history ends the emphasis.
     await page.locator(".history-track").press("End");
     await expect.poll(async () => (await drawnSphere(page, model)).changed).toBe(mode === "glow");
     await expect.poll(() => drawnColour(page, model)).toEqual(own.last[model]);
-    await expect.poll(async () => (await renderedNodes(page)).find(node => node.id === model)!.opacity).toBeCloseTo(0.75, 5);
+    await expect.poll(async () => (await renderedNodes(page)).find(node => node.id === model)!.opacity).toBeCloseTo(0.94, 5);
     await page.getByRole("button", { name: "History", exact: true }).click();
     await expect.poll(async () => (await drawnSphere(page, model)).changed).toBe(false);
     await expect.poll(() => drawnColour(page, model)).toEqual(own.today[model]);
     expect((await drawnSphere(page, model)).marble, "today the file is a marble").toBe(true);
-    await expect.poll(async () => (await renderedNodes(page)).find(node => node.id === util)!.opacity).toBeCloseTo(0.75, 5);
+    await expect.poll(async () => (await renderedNodes(page)).find(node => node.id === util)!.opacity).toBeCloseTo(0.94, 5);
   });
 }
 
@@ -208,8 +208,8 @@ test("with the rest dimmed, the changed file keeps its alpha; closing history re
   await settled(page);
   const nodes = await renderedNodes(page);
   const alpha = (id: string): number => nodes.find(node => node.id === id)!.opacity;
-  expect(alpha("src/app/main.ts")).toBeCloseTo(0.75, 2);
-  expect(alpha("src/engine/util.ts")).toBeCloseTo(0.15, 2);
+  expect(alpha("src/app/main.ts")).toBeCloseTo(0.94, 2);
+  expect(alpha("src/engine/util.ts")).toBeCloseTo(0.2 * 0.94, 2);
   const changed = await drawnSphere(page, "src/app/main.ts"), unchanged = await drawnSphere(page, "src/engine/util.ts");
   expect(changed.colour, "under dim the changed file keeps its own colour").toEqual(own["src/app/main.ts"]);
   expect(unchanged.colour, "and the dimmed file its own").toEqual(own["src/engine/util.ts"]);
@@ -218,7 +218,7 @@ test("with the rest dimmed, the changed file keeps its alpha; closing history re
   // Today, with the history closed, nothing is a step's change.
   await page.getByRole("button", { name: "History" }).click();
   await settled(page);
-  expect((await renderedNodes(page)).every(node => Math.abs(node.opacity - 0.75) < 0.01 || Math.abs(node.opacity - 0.3) < 0.01), "today's picture has no emphasis").toBe(true);
+  expect((await renderedNodes(page)).every(node => Math.abs(node.opacity - 0.94) < 0.01 || Math.abs(node.opacity - 0.4 * 0.94) < 0.01), "today's picture has no emphasis").toBe(true);
 });
 
 /**
@@ -253,7 +253,7 @@ for (const mode of ["dim", "both"] as const) {
     await drawn(page);
     const nodes = await renderedNodes(page);
     const opacity = (id: string): number => nodes.find(node => node.id === id)!.opacity;
-    expect(opacity(util), "the pinned file is not dimmed").toBeCloseTo(0.75, 5);
+    expect(opacity(util), "the pinned file is not dimmed").toBeCloseTo(0.94, 5);
     expect(await drawnColour(page, util), "and keeps its own colour").toEqual(own.at);
     expect((await drawnSphere(page, util)).marble, "and its marble").toBe(true);
     expect((await drawnSphere(page, util)).changed, "and wears no rim before it changes").toBe(false);
@@ -269,7 +269,7 @@ for (const mode of ["dim", "both"] as const) {
     // main.ts stands a hop from the pin, at the frontier, whose own alpha the step then takes to a fifth.
     await expect.poll(async () => (await renderedNodes(page)).find(node => node.id === main)?.opacity, "main.ts, unchanged now, dims").toBeLessThan(0.2);
     expect(changedAlpha, "and was brighter while the step had changed it").toBeGreaterThan(0.2);
-    expect((await renderedNodes(page)).find(node => node.id === util)!.opacity).toBeCloseTo(0.75, 5);
+    expect((await renderedNodes(page)).find(node => node.id === util)!.opacity).toBeCloseTo(0.94, 5);
   });
 }
 
@@ -358,9 +358,9 @@ test.describe("inside the wrappers", () => {
     expect([main.lit, util.lit], "only the changed dot wears the rim").toEqual([1, 0]);
     // Both changed and unchanged dots keep their marbles; the rim sits over the glass and veins.
     expect([main.marble, util.marble]).toEqual([true, true]);
-    // At the spheres' alpha; under glow the rest are not dimmed.
-    expect(main.alpha).toBeCloseTo(0.75, 5);
-    expect(util.alpha).toBeCloseTo(0.75, 5);
+    // At the interior cells' base alpha (0.82); under glow the rest are not dimmed.
+    expect(main.alpha).toBeCloseTo(0.82, 5);
+    expect(util.alpha).toBeCloseTo(0.82, 5);
     // The open balloon holding the lit dot is not lit itself, nor the skin around it: the dot says where.
     expect(unit(first.balloons, "src/app").lit).toBe(0);
     expect(unit(first.balloons, "src/engine").lit).toBe(0);
@@ -411,8 +411,8 @@ test.describe("inside the wrappers", () => {
     await bubblesDrawn(page, dots, ["directory:src"]);
     const drawn = await drawnBubbles(page);
     const main = unit(drawn.files, "src/app/main.ts"), util = unit(drawn.files, "src/engine/util.ts");
-    expect(main.alpha).toBeCloseTo(0.75, 5);
-    expect(util.alpha).toBeCloseTo(0.15, 5);
+    expect(main.alpha).toBeCloseTo(0.82, 5);
+    expect(util.alpha).toBeCloseTo(0.2 * 0.82, 5);
     expect(main.color, "under dim the changed file keeps its own colour").toEqual(own["src/app/main.ts"]);
     expect(util.color, "and the dimmed file its own").toEqual(own["src/engine/util.ts"]);
     expect([main.lit, util.lit], "under dim nothing wears the rim").toEqual([0, 0]);
@@ -422,9 +422,9 @@ test.describe("inside the wrappers", () => {
     expect(skin(drawn.skins, "directory:src").alpha).toBeCloseTo(1, 5);
     expect([...drawn.balloons, ...drawn.skins].every(item => item.lit === 0), "dim lights nothing").toBe(true);
     await page.locator(".history-track").press("ArrowRight");
-    await expect.poll(async () => unit((await drawnBubbles(page)).files, "src/app/main.ts").alpha).toBeCloseTo(0.15, 5);
+    await expect.poll(async () => unit((await drawnBubbles(page)).files, "src/app/main.ts").alpha).toBeCloseTo(0.2 * 0.82, 5);
     const next = await drawnBubbles(page);
-    expect(unit(next.files, "src/engine/util.ts").alpha).toBeCloseTo(0.75, 5);
+    expect(unit(next.files, "src/engine/util.ts").alpha).toBeCloseTo(0.82, 5);
     expect(unit(next.balloons, "src/app").alpha).toBeCloseTo(0.2, 5);
     expect(unit(next.balloons, "src/engine").alpha).toBeCloseTo(1, 5);
     // A skin holding no change of the step dims with the unchanged: lib at "Call the view a screen", which renamed a file in src.
@@ -432,7 +432,7 @@ test.describe("inside the wrappers", () => {
     await bubblesDrawn(page, ["lib/big.ts", "lib/legacy.ts"], ["directory:lib", "directory:src"]);
     const renamed = await drawnBubbles(page);
     expect(skin(renamed.skins, "directory:lib").alpha).toBeCloseTo(0.2, 5);
-    expect(unit(renamed.files, "lib/big.ts").alpha).toBeCloseTo(0.15, 5);
+    expect(unit(renamed.files, "lib/big.ts").alpha).toBeCloseTo(0.2 * 0.82, 5);
     expect(skin(renamed.skins, "directory:src").alpha).toBeCloseTo(1, 5);
   });
 
@@ -444,7 +444,7 @@ test.describe("inside the wrappers", () => {
     const drawn = await drawnBubbles(page);
     expect(drawn.files.length).toBe(6);
     expect(drawn.files.every(file => file.lit === 0)).toBe(true);
-    expect(drawn.files.every(file => Math.abs(file.alpha - 0.75) < 1e-6)).toBe(true);
+    expect(drawn.files.every(file => Math.abs(file.alpha - 0.82) < 1e-6)).toBe(true);
     expect(drawn.balloons.every(balloon => balloon.lit === 0 && Math.abs(balloon.alpha - 1) < 1e-6)).toBe(true);
     expect(drawn.skins.every(item => item.lit === 0 && Math.abs(item.alpha - 1) < 1e-6)).toBe(true);
   });

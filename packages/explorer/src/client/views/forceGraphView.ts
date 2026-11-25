@@ -69,7 +69,6 @@ import type { ExplorerState } from "../types";
 import { marbleCounts, marbleOf, marbleTint, spatialNodeStyle, type Marble, type MarbleCounts } from "./forceGraphAppearance";
 import { SPATIAL_RING_OUTER_RADIUS, type SpatialWrapperUnit } from "./forceGraphBatches";
 import { buildingPhase, nextBuilding, nodePointer, NOT_BUILDING, type Building } from "./forceGraphBuilding";
-import { BUNDLE_STRENGTH, nodeDirectoryOf } from "./forceGraphBundles";
 import { cornerPanelInsets, focusedCameraPosition, frameCameraSpheres, screenAnchorTranslation, wheelZoomCamera, type CameraPoint } from "./forceGraphCamera";
 import { directoryNodeId, labelNamesOf, spatialGraphOf, type SpatialGraphData, type SpatialGraphNode, type SpatialLinkKind } from "./forceGraphData";
 import { bodyChanges, deletionHomes, emphasizedSkin, emphasizedSphere, emphasizedUnits, emphasizedWireAlpha, glows, pairKey, rimmed } from "./forceGraphEmphasis";
@@ -863,7 +862,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const centered = !fittingScope && focusedDirectory === null && subject && Number.isFinite(subject.x)
         ? { x: subject.x!, y: subject.y!, z: subject.z! } : undefined;
       const framing = camera instanceof PerspectiveCamera
-        ? frameCameraSpheres(camera, spheres, { width: instance.width(), height: instance.height(), insets }, 60, centered) : null;
+        ? frameCameraSpheres(camera, spheres, { width: instance.width(), height: instance.height(), insets }, 36, centered) : null;
       if (framing) {
         if (!focusMotion) focusMotion = { started: now, camera: { ...instance.cameraPosition() },
           target: { x: controls.target.x, y: controls.target.y, z: controls.target.z } };
@@ -995,7 +994,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       label.dataset.priority = String(priority);
       label.dataset.hovered = String(isHovered);
       label.dataset.lit = String(isHovered || isPartner);
-      label.dataset.context = String(isHovered || isPartner ? false : isFadedByHover || atFrontier(node.id));
+      const isFrontierShell = node.shellFiles !== undefined && askedAbout.size > 0;
+      const isCoreLandmark = priority <= 4 && node.shellFiles === undefined;
+      label.dataset.context = String(isHovered || isPartner ? false : isFadedByHover || isFrontierShell || (!isCoreLandmark && atFrontier(node.id)));
       const hoverRole = isPartner ? (hoverPartnerRoles.get(node.id) ?? "") : "";
       if ((label.dataset.hoverRole ?? "") !== hoverRole) {
         if (hoverRole) label.dataset.hoverRole = hoverRole;
@@ -1412,8 +1413,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   function framingIds(): Set<string> {
     const data = forceGraphInstance?.graphData();
     if (!data) return new Set();
-    if (pathScope.length) return new Set(pathScope);
     if (fittingScope) return new Set(data.nodes.map(node => node.id));
+    if (pathScope.length) return new Set(pathScope);
     if (focusedDirectory !== null) return new Set(data.nodes.filter(node =>
       under(node.directoryPath ?? node.codeRelativePath, directoryAt(focusedDirectory!))).map(node => node.id));
     if (focusedId) {
@@ -1875,13 +1876,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     /** Build the field again when the forces' settings changed; unfold at full strength for a change of the forces alone, since a membership change is fed at the update energy instead. */
     const updateForces = (reheat: boolean): void => {
       const instance = forceGraphInstance!;
-      const { updateEnergy, settleHold, linkWidth, nodeZoomResistance, wireZoomResistance, groupWrappers, shellDepth, scanGrowth, scanPace, structureLines, wireRouting, ...forces } = state.tuning.forceGraph;
+      const { updateEnergy, settleHold, linkWidth, nodeZoomResistance, wireZoomResistance, groupWrappers, shellDepth, scanGrowth, scanPace, structureLines, ...forces } = state.tuning.forceGraph;
       // The energy feeds the next membership change and the Settle Hold the next settle; neither changes a force.
       void updateEnergy; void settleHold;
       // The scan trial feeds the picture what it shows; it changes no force.
       void scanGrowth; void scanPace;
-      // Structure Lines and Wire Routing control wire visibility and curved bundling without altering physics.
-      void structureLines; void wireRouting;
+      // Structure Lines controls wire visibility in 3D Structure without altering physics.
+      void structureLines;
       // What is wrapped changes what is shown, which the membership carries; a wrapper's room is its seed's clearance.
       void groupWrappers; void shellDepth;
       void nodeZoomResistance; void wireZoomResistance; // Appearance does not change the layout's physical sizes.
@@ -2042,24 +2043,70 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     for (const link of graphLinks) {
       if (link.kind === "containment" && asked.has(resolveLinkEndpoint(link.target))) directoryRoots.add(resolveLinkEndpoint(link.source));
     }
+    const isReferenceLink = (link: ForceGraphLink): boolean =>
+      link.kind !== "containment" && link.kind !== "related-doc" && link.kind !== "cited-by";
+    // Precompute direct-partner salience around `askedAbout` in 3D Connections so strong multi-reference partners
+    // lead visually over weak 1-reference leaves and large hubs surface up to five core architectural landmarks (2026-11-25).
+    const directSalience = new Map<string, { refs: number; mutual: boolean }>();
+    if (state.spatialLayout === "connections" && askedAbout.size > 0) {
+      for (const link of graphLinks) {
+        if (!isReferenceLink(link)) continue;
+        const a = resolveLinkEndpoint(link.source), b = resolveLinkEndpoint(link.target);
+        if (shells.has(a) || shells.has(b)) continue;
+        const aAsked = askedAbout.has(a), bAsked = askedAbout.has(b);
+        if (aAsked === bAsked) continue;
+        const other = aAsked ? b : a;
+        const prev = directSalience.get(other);
+        const mutual = (link.forward > 0 && link.backward > 0) || Boolean(prev?.mutual);
+        directSalience.set(other, { refs: (prev?.refs ?? 0) + link.count, mutual });
+      }
+    }
+    const coreLandmarks = new Set<string>();
+    if (state.spatialLayout === "connections" && askedAbout.size > 0 && !path?.length && directSalience.size >= 10) {
+      const ranked = [...directSalience.entries()]
+        .filter(([id, info]) => {
+          if (info.refs < 4) return false;
+          const node = liveNodes.get(id);
+          if (!node || !isFile(node)) return false;
+          return (node.archetype || "").toLowerCase() !== "test";
+        })
+        .sort(([idA, a], [idB, b]) =>
+          b.refs - a.refs
+          || symbolCountOf(liveNodes.get(idB)!) - symbolCountOf(liveNodes.get(idA)!)
+          || idA.localeCompare(idB)
+        );
+      for (const [id] of ranked.slice(0, 5)) coreLandmarks.add(id);
+    }
     // Names at rest only beside what was asked about: the pins, the inspected file, a path's ends and, in the tree, the
     // root and the directories opened (2026-11-02, the owner: "we don't draw a node's name (unless hovered over) until
-    // _the very last second_"); a path's inner files and a step's changed files keep their names where they fit; the
-    // rest, the archipelago's seeds and every landmark among them, are named only on approach, at the tuning's size.
+    // _the very last second_"); a path's inner files and a step's changed files keep their names where they fit; large
+    // hubs (>= 10 direct partners) surface up to 5 strongest non-test partners at priority 4; the rest, the archipelago's
+    // seeds and every landmark among them, are named only on approach, at the tuning's size.
     labelPriorities = new Map(graphNodes.map(node => [node.id,
       pins.entries.some(pin => pin.nodeId === node.id) || node.id === inspected || !hasQuestion && asked.has(node.id) && state.spatialLayout === "structure"
         || node.id === path?.[0] || node.id === path?.[path.length - 1] ? 1
       : state.tuning.history.changeEmphasis !== "none" && changedNames.has(node.id) ? 2
       : node.directoryPath !== undefined ? directoryRoots.has(node.id) ? 1 : 5
       : path?.includes(node.id) ? 3
+      : coreLandmarks.has(node.id) ? 4
       : 5]));
     for (const [id, label] of nameLabels) if (!present.has(id)) { label.remove(); nameLabels.delete(id); labelSizes.delete(label); }
     const rootOverview = directories.includes("");
     const pathPairs = new Set(path?.slice(1).map((id, index) => JSON.stringify([id, path[index]].sort())));
-    const isReferenceLink = (link: ForceGraphLink): boolean =>
-      link.kind !== "containment" && link.kind !== "related-doc" && link.kind !== "cited-by";
     const isReferenceVisible = (link: ForceGraphLink, hovered: string | null, hoveredDirectory: string | undefined): boolean => {
-      if (state.spatialLayout !== "structure" || link.kind === "containment") return true;
+      if (state.spatialLayout !== "structure") {
+        // In 3D Connections with an asked subject/pin, hide unpinned peer-to-peer file chords at rest to eliminate
+        // background cobwebs; hovering any sphere or asking a path immediately reveals its wires (2026-11-25).
+        if (isReferenceLink(link) && askedAbout.size > 0 && !path?.length) {
+          const a = resolveLinkEndpoint(link.source), b = resolveLinkEndpoint(link.target);
+          const touchesAsked = askedAbout.has(a) || askedAbout.has(b);
+          const touchesHovered = Boolean(hovered && (a === hovered || b === hovered));
+          const touchesShell = shells.has(a) || shells.has(b);
+          if (!touchesAsked && !touchesHovered && !touchesShell) return false;
+        }
+        return true;
+      }
+      if (link.kind === "containment") return true;
       // Hovering a directory hub highlights its subtree's containment without enabling zero-alpha ghost reference wires (2026-11-24).
       if (hoveredDirectory !== undefined) return false;
       const a = resolveLinkEndpoint(link.source), b = resolveLinkEndpoint(link.target);
@@ -2123,7 +2170,6 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       // shows only what was asked about and its hops, and the last hop shown is dimmed as the frontier.
       const hovered = hoveredId;
       const structureLines = state.tuning.forceGraph.structureLines;
-      const wireRouting = state.tuning.forceGraph.wireRouting;
       // The hover isolates a file and its connections; a drawn path isolates its files; otherwise nothing is faded.
       const attention = hovered ? new Set([hovered]) : path?.length ? new Set(path) : null;
       const hoveredNode = hovered ? nodeCache.get(hovered) : undefined;
@@ -2180,7 +2226,6 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         directoryAttention ?? null,
         state.spatialLayout,
         structureLines,
-        wireRouting,
         opaqueReferences,
         rootOverview,
         frontierHop,
@@ -2196,16 +2241,37 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       pictureChanged();
       drawLegend();
       const frontier = atFrontier;
-      // A wrapper takes its seed's attention: faded for the hover; dimmed as another group, though less than a sphere, since a veil
-      // already starts faint and at a sphere's 0.4 the unreached groups' wrappers all but vanished (2026-11-05).
-      attentionAlpha = id => attention ? (attention.has(id) ? 1 : 0.2) : frontier(id) ? 0.6 : 1;
+      // A wrapper takes its seed's attention: faded for hover/path isolation; frontier directory shells calm down behind
+      // an asked subject's active 1-hop neighbourhood (0.38) while jumping to 1.0 on hover or on the unpinned archipelago (2026-11-25).
+      attentionAlpha = id => attention ? (attention.has(id) ? 1 : 0.14) : (askedAbout.size > 0 && shells.has(id)) ? 0.38 : frontier(id) ? 0.6 : 1;
       styleWrappers();
       forceGraphInstance?.nodeColor((node: ForceGraphNode) => {
         const color = fileLook(node.id, node.archetype).color;
-        // Faded for the hover, with the hovered file and its connections whole even at the frontier; dimmed as the
-        // frontier otherwise; and under the history's emphasis glowing or dimmed by the step, save that what was asked
-        // about is never dimmed by it (2026-11-19).
-        const alpha = attention ? (attention.has(node.id) ? 1 : 0.2) : frontier(node.id) ? 0.4 : 1;
+        // Faded for hover or path isolation (0.14 for non-attended clutter); at rest in 3D Connections with an asked
+        // subject/pin, salience-tier direct partners so spheres always read brighter than their wires (0.95 strong,
+        // 0.76 medium, 0.56/0.50 weak 1-ref leaves) and dim hop-2+ frontier to 0.36; under history emphasis keep asked
+        // subjects un-dimmed (2026-11-19, 2026-11-25).
+        let alpha: number;
+        if (attention) {
+          alpha = attention.has(node.id) ? 1 : 0.14;
+        } else if (state.spatialLayout === "connections" && askedAbout.size > 0) {
+          if (askedAbout.has(node.id) || members.has(node.id)) {
+            alpha = 1;
+          } else {
+            const salience = directSalience.get(node.id);
+            if (salience) {
+              alpha = salience.refs >= 4 || salience.mutual ? 0.95
+                : salience.refs >= 2 ? 0.76
+                : (node.archetype || "").toLowerCase() === "test" ? 0.50 : 0.56;
+            } else if (released.has(node.id)) {
+              alpha = 1;
+            } else {
+              alpha = frontier(node.id) ? 0.36 : 0.56;
+            }
+          }
+        } else {
+          alpha = frontier(node.id) ? 0.4 : 1;
+        }
         if (emphasis === "none") return alpha === 1 ? color : emphasizedSphere(color, alpha, false, "none");
         return emphasizedSphere(color, alpha, changedNodes.has(node.id), emphasis, askedAbout.has(node.id));
       });
@@ -2243,38 +2309,39 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         if (link.kind === "cited-by") return rgba(scene.citedBy, !visible ? 0.06 : dimmed ? 0.2 : 0.55);
         if (onPath) return rgba(scene.wire, 0.9);
         if (state.spatialLayout === "structure") return rgba(scene.wire, !visible ? 0 : hovered ? 0.32 : 0.5);
-        // Local wires at .3, the whole-root web at .16, the hovered file's at .5, a wire to the frontier at .12, so the few
-        // wires a person is reading stand out. Every reference wire is white: the colour that ran along it from the file
-        // that uses to the file that offers (2026-10-30) was withdrawn on 2026-10-31 at the owner's eye, and the hover's
-        // words carry the direction. Under the history's emphasis a wire the step added or changed glows in `history.changed`.
-        const alpha = !visible ? 0.025 : hovered ? 0.5 : dimmed ? 0.12 : rootOverview ? 0.16 : 0.3;
+        // In 3D Connections, salience-grade direct reference wires touching asked subjects by reference count (0.22..0.56),
+        // keep shell attachments quiet (0.28 direct / 0.10 frontier), keep whole-root/unpinned overviews at 0.14 (depth-fogged),
+        // and reveal any hovered sphere's wires at 0.50 (2026-11-25). Under history emphasis changed wires glow in `history.changed`.
+        let alpha: number;
+        if (!visible) {
+          alpha = 0.025;
+        } else if (hovered) {
+          alpha = 0.5;
+        } else if (askedAbout.size === 0) {
+          alpha = 0.14;
+        } else {
+          const a = resolveLinkEndpoint(link.source), b = resolveLinkEndpoint(link.target);
+          const touchesAsked = askedAbout.has(a) || askedAbout.has(b);
+          if (shells.has(a) || shells.has(b)) {
+            alpha = touchesAsked ? 0.18 : 0.08;
+          } else if (touchesAsked) {
+            alpha = Math.min(0.46, 0.13 + 0.10 * Math.log2(Math.max(1, link.count)));
+          } else {
+            alpha = dimmed ? 0.08 : 0.12;
+          }
+        }
         return rgba(changed && glows(emphasis) ? history.changed : scene.wire, emphasis === "none" ? alpha : emphasizedWireAlpha(alpha, changed, emphasis).toFixed(3));
       });
       // A common scale for every wire; reference counts retain their relative weight while camera motion and spring
       // stretch change no base width, and a path's wires are twice as wide. Zoom resistance controls the projection.
       forceGraphInstance?.linkWidth((link: ForceGraphLink) => state.tuning.forceGraph.linkWidth * (regard(link).onPath ? 2 : 1)
         * (link.kind === "related-doc" || link.kind === "cited-by" ? 0.5 : link.kind === "containment" ? 1 : Math.min(3, 1 + 0.375 * Math.log2(Math.max(1, link.count)))));
-      // Directional taper on unidirectional active-path and hovered-file incident reference wires (2026-11-25):
-      // wider (1.45×) at the offering end, narrower (0.55×) at the using end. `forward` = source uses target (target offers -> -1);
-      // `backward` = target uses source (source offers -> +1). Bidirectional, containment and resting wires stay uniform (0).
-      forceGraphInstance?.linkTaper((link: ForceGraphLink) => {
-        if (!isReferenceLink(link)) return 0;
+      // Hovered wires, active path wires, and strong direct reference wires (`count >= 4`) touching asked subjects stay exempt from depth fog (2026-11-25).
+      forceGraphInstance?.linkFogExempt((link: ForceGraphLink) => {
         const a = resolveLinkEndpoint(link.source), b = resolveLinkEndpoint(link.target);
-        const onPath = !!path?.length && pathPairs.has(JSON.stringify([a, b].sort()));
-        const hoveredIncident = hoveredFile && (a === hovered || b === hovered);
-        if (!onPath && !hoveredIncident) return 0;
-        if (link.forward > 0 && link.backward === 0) return -1;
-        if (link.backward > 0 && link.forward === 0) return 1;
-        return 0;
-      });
-      // Hierarchical edge bundling (2026-11-25): cross-directory background reference wires bundle cleanly at 0.60,
-      // while active paths, hovered 1-stars, containment spokes, same-directory wires and Straight routing stay straight.
-      forceGraphInstance?.linkBundleStrength((link: ForceGraphLink) => {
-        if (wireRouting !== "bundled" || !isReferenceLink(link)) return 0;
-        const a = resolveLinkEndpoint(link.source), b = resolveLinkEndpoint(link.target);
-        if (path?.length && pathPairs.has(JSON.stringify([a, b].sort()))) return 0;
-        if (hovered && (a === hovered || b === hovered)) return 0;
-        return BUNDLE_STRENGTH;
+        if (path?.length && pathPairs.has(JSON.stringify([a, b].sort()))) return true;
+        if (hovered && (a === hovered || b === hovered)) return true;
+        return isReferenceLink(link) && link.count >= 4 && (askedAbout.has(a) || askedAbout.has(b));
       });
       forceGraphInstance?.linkVisibility((link: ForceGraphLink) => isReferenceVisible(link, hovered, hoveredDirectory));
     };
@@ -2322,11 +2389,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         marble: node => fileLook(node.id, node.archetype).marble,
         changed: () => false,
         fogExempt: () => false,
-        nodeDirectory: nodeDirectoryOf,
-        linkColor: () => rgba(activePalette().scene.wire, 0.16),
+        linkColor: () => rgba(activePalette().scene.wire, 0.14),
         linkWidth: () => state.tuning.forceGraph.linkWidth,
-        linkTaper: () => 0,
-        linkBundleStrength: () => 0,
+        linkFogExempt: () => false,
         linkVisible: () => true,
         arrowLength: link => link.kind === "related-doc" || link.kind === "cited-by" ? 4 : 0,
         ring: () => null,

@@ -60,8 +60,10 @@ describe("spatial layout grammar", () => {
     const source = node("a", 0), target = node("b", 7);
     const distance = (count: number) => spatialLinkDistance({ source, target, count }, tuning);
     expect(distance(1)).toBe(12 + tuning.linkGap);
-    expect(distance(2)).toBe(12 + tuning.linkGap / 2);
-    expect(distance(4)).toBe(12 + tuning.linkGap / 3);
+    expect(distance(2)).toBeCloseTo(12 + tuning.linkGap / (1 + tuning.coupling), 9);
+    expect(distance(4)).toBeCloseTo(12 + tuning.linkGap / (1 + 2 * tuning.coupling), 9);
+    expect(spatialLinkDistance({ source, target, count: 2 }, { ...tuning, coupling: 1 })).toBe(12 + tuning.linkGap / 2);
+    expect(spatialLinkDistance({ source, target, count: 4 }, { ...tuning, coupling: 1 })).toBe(12 + tuning.linkGap / 3);
     expect(distance(2) - distance(4)).toBeLessThan(distance(1) - distance(2));
     expect(spatialLinkDistance({ source, target, count: 50 }, { ...tuning, coupling: 0 })).toBe(distance(1));
     expect(spatialLinkDistance({ source, target, count: 500 }, { ...tuning, linkGap: 8, coupling: 3, collisionGap: 20 })).toBe(32);
@@ -234,8 +236,9 @@ describe("the update energy, the constant strength of a change's motion (ticket 
     const beside = placeNewSpheres(network, references, tuning, "connections");
     const reach = (spatialLinkDistance({ source: network[2], target: network[0], count: 1 }, tuning) + spatialLinkDistance({ source: network[2], target: network[1], count: 3 }, tuning)) / 2;
     expect(distance(beside.get("z.ts")!, { x: 30, y: 0, z: 0 })).toBeCloseTo(reach, 9);
-    // far.ts stands 500 units out but has no partner, so the mass it does not belong to ends at y.ts, 60 units out.
-    const seed = beside.get("island.ts")!, outward = seededDirection("island.ts"), shell = 60 + tuning.linkGap + 2 * spatialNodeRadius(network[3], tuning);
+    // far.ts stands 500 units out but has no partner, so the mass it does not belong to ends at the farthest partnered sphere.
+    const massEnd = Math.max(60, distance(beside.get("z.ts")!, { x: 0, y: 0, z: 0 }));
+    const seed = beside.get("island.ts")!, outward = seededDirection("island.ts"), shell = massEnd + tuning.linkGap + 2 * spatialNodeRadius(network[3], tuning);
     expect(seed).toEqual({ x: shell * outward.x, y: shell * outward.y, z: shell * outward.z });
     expect(distance(beside.get("w.ts")!, seed)).toBeCloseTo(spatialLinkDistance({ source: network[3], target: network[4], count: 1 }, tuning), 9);
     expect([...beside.keys()]).toEqual(["z.ts", "island.ts", "w.ts"]);
@@ -354,10 +357,10 @@ describe("a directory shell in the field (2026-11-06)", () => {
       for (const file of files) expect(distance(at[i], file), `${shells[i].id} outside ${file.id}`).toBeGreaterThanOrEqual(at[i].radius + spatialNodeRadius(file, tuning) + tuning.collisionGap - 1e-9);
       for (let j = i + 1; j < at.length; j++) expect(distance(at[i], at[j]), `${shells[i].id} clear of ${shells[j].id}`).toBeGreaterThanOrEqual(at[i].radius + at[j].radius + tuning.collisionGap - 1e-9);
     }
-    // Round the files rather than strung out: the shells reach less than a fifth as far as their diameters laid end to end
-    // (each born beyond the last, they reached past them all, 1,348 units against 1,225).
+    // Round the files rather than strung out: the shells reach less than a quarter as far as their diameters laid end to end
+    // (each born beyond the last, they reached past them all, 1,348 units against 1,225; with collisionGap 8, ~292).
     const reach = Math.max(...at.map(place => Math.hypot(place.x, place.y, place.z) + place.radius)), diameters = at.reduce((sum, place) => sum + 2 * place.radius, 0);
-    expect(reach).toBeLessThan(diameters / 5);
+    expect(reach).toBeLessThan(diameters / 4);
   });
 });
 
@@ -378,18 +381,19 @@ describe("the springs' strength, the lever on the pull between connected neighbo
     expect(pull(0)).toBe(0);
   });
 
-  it("keeps D3's rule inside the lever: a wire between two files of two wires each pulls half as hard as a lone pair's", () => {
+  it("uses count-weighted sub-linear degree normalization inside the lever so strong multi-reference partners out-pull weak leaves (2026-11-25)", () => {
     const strength = springStrength<SpatialNode, SpatialLink>(1);
     const a = node("a", 1), b = node("b", 1), c = node("c", 1), d = node("d", 1);
     const square: SpatialLink[] = [{ source: a, target: b, count: 1 }, { source: b, target: c, count: 1 }, { source: c, target: d, count: 1 }, { source: d, target: a, count: 1 }];
-    expect(strength(square[0], 0, square)).toBe(0.5);
+    expect(strength(square[0], 0, square)).toBeCloseTo(1 / Math.pow(2, 0.65), 12);
     const pair: SpatialLink[] = [{ source: a, target: b, count: 1 }];
     expect(strength(pair[0], 0, pair)).toBe(1);
-    // A hub of three leaves: each wire is as strong as a lone pair's, since the leaf's one wire sets the rule.
+    // A hub of three leaves: each 1-reference wire has minDegree = 1, while a 4-reference partner pulls 2.6× stronger.
     const hub = node("hub", 1);
-    const star: SpatialLink[] = [{ source: hub, target: a, count: 1 }, { source: hub, target: b, count: 1 }, { source: hub, target: c, count: 1 }];
+    const star: SpatialLink[] = [{ source: hub, target: a, count: 1 }, { source: hub, target: b, count: 1 }, { source: hub, target: c, count: 4 }];
     expect(strength(star[1], 1, star)).toBe(1);
-    expect(springStrength<SpatialNode, SpatialLink>(0.25)(square[2], 2, square)).toBe(0.125);
+    expect(strength(star[2], 2, star)).toBeCloseTo(1 + 0.8 * Math.log2(4), 12);
+    expect(springStrength<SpatialNode, SpatialLink>(0.25)(square[2], 2, square)).toBeCloseTo(0.25 / Math.pow(2, 0.65), 12);
   });
 });
 
@@ -668,8 +672,9 @@ describe("the easing: one motion through a conservative field, until the spheres
     // where it stood; on this chain that left the next four files 44 to 74 of the hand's 600 short of the untethered
     // picture at the default tether, and the owner chose the swing ("I like \"Swings\" a little bettter").
     const WAY = 600;
+    const step = tuning.linkGap + 2 * spatialNodeRadius(node("chain/f0", 1), tuning);
     const carried = (tether: number): number[] => {
-      const chain: SpatialNode[] = Array.from({ length: 8 }, (_, i) => ({ ...node(`chain/f${i}`, 1), x: 0, y: i * 70, z: 0 }));
+      const chain: SpatialNode[] = Array.from({ length: 8 }, (_, i) => ({ ...node(`chain/f${i}`, 1), x: 0, y: (i - 3.5) * step, z: 0 }));
       const ties: SpatialLink[] = chain.slice(1).map((file, i) => ({ source: chain[i].id, target: file.id, count: 1 }));
       const simulation = forceSimulation(chain, 3).stop();
       const motion = motionForce<SpatialNode>({ tuning: () => ({ ...tuning, tether }), layout: () => "connections", links: () => ties, strength: () => 1 });

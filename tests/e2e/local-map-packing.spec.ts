@@ -57,7 +57,7 @@ for (const [base, subject] of [["/", generator], ["/samples/estate/", "Contracts
     const coupling = page.locator("#tuning-force-coupling");
     await expect(coupling).toBeVisible();
     await coupling.focus(); await page.keyboard.press("ArrowRight");
-    await expect(coupling).toHaveValue("1.1");
+    await expect(coupling).toHaveValue("1.7");
     await page.locator("#tuning-force-node-size").focus(); await page.keyboard.press("ArrowRight");
     await page.getByRole("slider", { name: /Wire Thickness/ }).focus(); await page.keyboard.press("ArrowRight");
     await page.getByRole("slider", { name: /Node Zoom Resistance/ }).focus(); await page.keyboard.press("ArrowRight");
@@ -66,7 +66,7 @@ for (const [base, subject] of [["/", generator], ["/samples/estate/", "Contracts
     await setSlider(page, "tuning-item-gap", LAYOUT_PRESETS.relaxed.localMap.itemGap);
     await setSlider(page, "tuning-column-gap", LAYOUT_PRESETS.relaxed.localMap.columnGap);
     await setSlider(page, "tuning-force-link-gap", LAYOUT_PRESETS.relaxed.forceGraph.linkGap);
-    await expect(coupling).toHaveValue("1.1");
+    await expect(coupling).toHaveValue("1.7");
     await expect(page.locator("#tuning-force-node-size")).toHaveValue("4.25");
     await expect(page.locator("#tuning-force-link-width")).toHaveValue("1.6");
     await expect(page.locator("#tuning-force-node-zoom-resistance")).toHaveValue("0.35");
@@ -81,7 +81,7 @@ for (const [base, subject] of [["/", generator], ["/samples/estate/", "Contracts
     // to show the same cards, each only when it is not its default (Zoom Looks since its default became the three
     // looks, 2026-11-13): here none.
     expect(settings.localMap).toEqual({ ...LAYOUT_PRESETS.relaxed.localMap, returnCost: DEFAULT_RETURN_COST });
-    expect(settings.forceGraph).toMatchObject({ ...LAYOUT_PRESETS.relaxed.forceGraph, coupling: 1.1, nodeSize: 4.25, symbolScale: 1, linkWidth: 1.6, nodeZoomResistance: 0.35, wireZoomResistance: 0.95 });
+    expect(settings.forceGraph).toMatchObject({ ...LAYOUT_PRESETS.relaxed.forceGraph, coupling: 1.7, nodeSize: 4.25, symbolScale: 1, linkWidth: 1.6, nodeZoomResistance: 0.35, wireZoomResistance: 0.95 });
     const shared = page.url();
     // A share must stand on its own. Close the publisher before starting the
     // recipient instead of running two unnecessary WebGL simulations at once.
@@ -95,7 +95,7 @@ for (const [base, subject] of [["/", generator], ["/samples/estate/", "Contracts
       expect(JSON.parse((await fresh.locator("#graph-svg").getAttribute("data-layout-settings"))!)).toEqual(settings.forceGraph);
       await fresh.getByRole("button", { name: "2D", exact: true }).click();
       await localMapSettled(fresh);
-      await expect(fresh.locator("#tuning-force-coupling")).toHaveValue("1.1");
+      await expect(fresh.locator("#tuning-force-coupling")).toHaveValue("1.7");
       await expect(fresh.locator("#tuning-force-link-width")).toHaveValue("1.6");
       await expect(fresh.locator("#tuning-force-node-zoom-resistance")).toHaveValue("0.35");
       await expect(fresh.locator("#tuning-force-wire-zoom-resistance")).toHaveValue("0.95");

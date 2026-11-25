@@ -29,6 +29,9 @@ describe("the palette", () => {
     expect(names.get("--world-dark-tints-blue")).toBe(GRAPHITE_VIVID.world.dark.tints.blue);
     expect(names.get("--second-values-offers-pin")).toBe(GRAPHITE_VIVID.secondValues.offersPin);
     expect(names.get("--signal-cue-rgb")).toBe(channels(GRAPHITE_VIVID.signal.cue).join(", "));
+    expect(names.get("--has-tests-mark")).toBe(GRAPHITE_VIVID.hasTests.mark);
+    expect(names.get("--has-docs-mark")).toBe(GRAPHITE_VIVID.hasDocs.mark);
+    expect(names.get("--has-docs-mark-rgb")).toBe(channels(GRAPHITE_VIVID.hasDocs.mark).join(", "));
   });
 
   it("puts a palette in force by name, and the default for a name it does not have", () => {
@@ -135,7 +138,7 @@ function shortfalls(palette: Palette): string[] {
     }
   };
   // The colours that identify. `kind.other` is left out on purpose: nothing produces it today.
-  const { role, kind, hasTests, history, signal, state, ground, scene, text, world, secondValues } = palette;
+  const { role, kind, hasTests, hasDocs, history, signal, state, ground, scene, text, world, secondValues } = palette;
   const identities = { offers: role.offers, uses: role.uses, implementation: kind.implementation, test: kind.test, asset: kind.asset, document: kind.document, directory: kind.directory, changed: history.changed };
   pairs(identities);
   stands(identities, { "the page": ground.page, "a card": ground.card, "the 3D ground": scene.ground }, 3);
@@ -153,10 +156,25 @@ function shortfalls(palette: Palette): string[] {
   stands({ "signal.cue": signal.cue }, { "deep ground": ground.deep, "a surface": ground.surface, "a card": ground.card }, 3);
   stands({ "signal.cueText": signal.cueText }, { "deep ground": ground.deep }, 4.5);
 
-  // Test-backed card mark stands out from card/surface and apart from offering/using wires.
-  stands({ "hasTests.mark": hasTests.mark }, { "a card": ground.card, "a surface": ground.surface }, 3);
+  // Test-backed and Documented card marks stand out from card/surface, apart from offering/using wires, and apart from each other.
+  stands({ "hasTests.mark": hasTests.mark, "hasDocs.mark": hasDocs.mark }, { "a card": ground.card, "a surface": ground.surface }, 3);
   if (apart(hasTests.mark, role.uses, "full") < 15) found.push(`hasTests.mark and uses are ${apart(hasTests.mark, role.uses, "full").toFixed(1)} apart`);
   if (apart(hasTests.mark, role.offers, "full") < 15) found.push(`hasTests.mark and offers are ${apart(hasTests.mark, role.offers, "full").toFixed(1)} apart`);
+  if (apart(hasDocs.mark, role.uses, "full") < 15) found.push(`hasDocs.mark and uses are ${apart(hasDocs.mark, role.uses, "full").toFixed(1)} apart`);
+  if (apart(hasDocs.mark, role.offers, "full") < 15) found.push(`hasDocs.mark and offers are ${apart(hasDocs.mark, role.offers, "full").toFixed(1)} apart`);
+  pairs({ "hasTests.mark": hasTests.mark, "hasDocs.mark": hasDocs.mark });
+  stands(
+    {
+      "hasTests.text": hasTests.text,
+      "hasTests.textMuted": hasTests.textMuted,
+      "hasTests.label": hasTests.label,
+      "hasDocs.text": hasDocs.text,
+      "hasDocs.textMuted": hasDocs.textMuted,
+      "hasDocs.label": hasDocs.label
+    },
+    { "a card": ground.card },
+    4.5
+  );
 
   // Words on a card, unconnected symbol text on card and card hover, and text on selected chrome.
   const words = { strong: text.strong, normal: text.normal, secondary: text.secondary, muted: text.muted, subtle: text.subtle, panelMuted: text.panelMuted, panelSubtle: text.panelSubtle, cardFileName: text.cardFileName, cardSymbolName: text.cardSymbolName, cardProse: text.cardProse, cardUnconnected: text.cardUnconnected };
@@ -208,10 +226,17 @@ describe("a valid palette", () => {
     }
   });
 
-  it("gives Graphite vivid its Epic-Item purple test-backed glow and meadow-green documents", () => {
-    expect(GRAPHITE_VIVID.hasTests.mark).toBe(GRAPHITE_VIVID.kind.test);
-    expect(apart(GRAPHITE_VIVID.hasTests.mark, GRAPHITE_VIVID.role.uses, "full")).toBeGreaterThan(30);
-    expect(apart(GRAPHITE_VIVID.kind.document, GRAPHITE_VIVID.kind.test, "full")).toBeGreaterThan(25);
+  it("gives Graphite vivid its meadow-green test-backed glow and amethyst-purple documented glow", () => {
+    expect(GRAPHITE_VIVID.kind.test).toBe("#80b83a");
+    expect(GRAPHITE_VIVID.kind.document).toBe("#a95ec9");
+    expect(GRAPHITE_VIVID.scene.citedBy).toBe("#d9c5f0");
+    expect(apart(GRAPHITE_VIVID.hasTests.mark, GRAPHITE_VIVID.role.uses, "full")).toBeGreaterThanOrEqual(15);
+    expect(apart(GRAPHITE_VIVID.hasDocs.mark, GRAPHITE_VIVID.role.uses, "full")).toBeGreaterThan(30);
+    expect(apart(GRAPHITE_VIVID.kind.document, GRAPHITE_VIVID.kind.test, "full")).toBeGreaterThan(30);
+    for (const [name, palette] of Object.entries(PALETTES)) {
+      expect(palette.hasTests.mark, `${name} hasTests.mark matches kind.test`).toBe(palette.kind.test);
+      expect(palette.hasDocs.mark, `${name} hasDocs.mark matches kind.document`).toBe(palette.kind.document);
+    }
   });
 });
 
@@ -307,8 +332,8 @@ describe("the marble", () => {
       return found;
     };
     expect(astray(MARBLE_VEINS.tinted)).toEqual([]);
-    // Why the tinted share is lower, as measured: held as quiet glass is, a test full of both veins reads as implementation.
-    expect(astray(MARBLE_VEINS.together / 2)).toContain("test at 0.45 and 0.45 reads as implementation");
+    // Why the tinted share is lower, as measured: held as quiet glass is, a document full of both veins reads as implementation.
+    expect(astray(MARBLE_VEINS.together / 2)).toContain("document at 0.45 and 0.45 reads as implementation");
   });
 
   it("is compiled into a shader only while marbles are drawn: every chunk stands whole inside one guard", () => {

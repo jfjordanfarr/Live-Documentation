@@ -403,19 +403,14 @@ describe("shared packing preferences", () => {
     }
   });
 
-  it("carries Wire Routing only at straight, and reads its absence as bundled (default since 2026-11-25)", () => {
-    const bundled = getDefaultTuning();
-    expect(bundled.forceGraph.wireRouting).toBe("bundled");
-    expect(layoutSettingsOf(bundled).forceGraph).not.toHaveProperty("wireRouting");
-    expect(readLayoutSettings({ forceGraph: { wireRouting: "bundled" } })).toBeUndefined();
-    expect(readLayoutSettings({ forceGraph: { wireRouting: "curved" } })).toBeUndefined();
-
-    const straight = getDefaultTuning();
-    straight.forceGraph.wireRouting = "straight";
-    const carried = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", layout: layoutSettingsOf(straight) }));
-    expect(carried.layout?.forceGraph?.wireRouting).toBe("straight");
-    expect(applyLayoutSettings(getDefaultTuning(), carried.layout).forceGraph.wireRouting).toBe("straight");
-    expect(applyLayoutSettings(straight, layoutSettingsOf(bundled)).forceGraph.wireRouting).toBe("bundled");
-    expect(applyLayoutSettings(straight, undefined).forceGraph.wireRouting).toBe("straight");
+  it("harmlessly ignores legacy Wire Routing values in links and settings now that 3D wires are always straight (2026-11-25)", () => {
+    const base = snapshotToPayload({ ...DEFAULT_SNAPSHOT, perspective: "3d" });
+    for (const wireRouting of ["bundled", "straight", "curved"]) {
+      const opened = payloadToSnapshot({ ...base, l: { forceGraph: { wireRouting, gravity: 0.1 } } as CompressedPayload["l"] });
+      expect(opened.perspective, wireRouting).toBe("3d");
+      expect(opened.layout, wireRouting).toEqual({ forceGraph: { gravity: 0.1 } });
+      expect(applyLayoutSettings(getDefaultTuning(), opened.layout).forceGraph, wireRouting).toEqual({ ...getDefaultTuning().forceGraph, gravity: 0.1 });
+      expect(readLayoutSettings({ forceGraph: { wireRouting } }), wireRouting).toBeUndefined();
+    }
   });
 });

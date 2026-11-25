@@ -482,9 +482,22 @@ test("a second directory click withdraws discovery without retaining its subtree
   await page.goto(`/samples/estate/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "structure", layout: { forceGraph: { groupWrappers: "off" } } })}`);
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
   // A hub not asked about is named at rest only when it draws large enough (2026-11-02): hovering it names it.
-  const hub = (await renderedNodes(page)).find(node => node.id === "directory:Contracts")!;
-  await page.mouse.move(hub.x, hub.y);
+  // If the 3D star places Contracts behind Scan root or its label pill along the initial +Z ray, orbit slightly to expose it.
   const label = page.locator('.force-graph-label[data-node-id="directory:Contracts"]');
+  let hub = (await renderedNodes(page)).find(node => node.id === "directory:Contracts")!;
+  await page.mouse.move(hub.x, hub.y);
+  await page.waitForTimeout(250);
+  if (await label.isHidden()) {
+    const canvas = (await page.locator("#graph-svg canvas").boundingBox())!;
+    const cx = canvas.x + canvas.width * 0.25, cy = canvas.y + canvas.height * 0.5;
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx + 160, cy - 50, { steps: 12 });
+    await page.mouse.up();
+    await page.waitForTimeout(300);
+    hub = (await renderedNodes(page)).find(node => node.id === "directory:Contracts")!;
+    await page.mouse.move(hub.x, hub.y);
+  }
   await label.click();
   expect(currentSnapshot(page).discovery).toEqual({ kind: "directory", directory: "Contracts" });
   expect(currentSnapshot(page).openDirectories.size).toBe(0);

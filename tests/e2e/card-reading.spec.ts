@@ -196,9 +196,14 @@ test("inspection from More, the symbol menu and a pin after a tap keep the click
 });
 
 test("reversing zoom during disclosure keeps the same reachable frame as settled zoom", async ({ page }) => {
+  await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
+    key: PERSISTED_UI_KEY,
+    value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, cardText: "grow" } } })
+  });
   await page.setViewportSize({ width: 900, height: 700 });
   const endpoints: Array<{ x: number; y: number; camera: number[] }> = [];
   for (const rapid of [true, false]) {
+    await page.mouse.move(2, 2);
     await page.goto(url({ selectedNodeId: payment }));
     const subject = card(page, payment);
     await subject.waitFor();

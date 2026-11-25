@@ -90,7 +90,7 @@
     border-color: var(--has-tests-border);
 }
 
-/* Test-backed shadow rendered via ::before pseudo-element */
+/* Test-backed outer halo rendered via ::before pseudo-element */
 .node-card.test-backed::before {
     content: "";
     position: absolute;
@@ -102,6 +102,50 @@
     box-shadow: 0 12px 24px var(--has-tests-glow);
     z-index: -1;
     transition: opacity 0.15s ease-out;
+}
+
+.node-card.doc-backed {
+    border-color: var(--has-docs-border);
+}
+
+/* Documented outer halo rendered via ::after pseudo-element */
+.node-card.doc-backed::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+    border-radius: 10px;
+    background: var(--has-docs-wash);
+    border: 1px solid var(--has-docs-border);
+    pointer-events: none;
+    box-shadow: 0 12px 24px var(--has-docs-glow);
+    z-index: -1;
+    transition: opacity 0.15s ease-out;
+}
+
+/* Both test-backed AND documented (2026-11-25): split cleanly across the same inset: -8px footprint so ::before and
+   ::after never paint solidly over one another into muddy olive. Top half wears the Documented halo (::after, glowing
+   upward); bottom half wears the Test-backed halo (::before, wrapping around .node-tests and glowing downward). */
+.node-card.test-backed.doc-backed {
+    border-top-color: var(--has-docs-border);
+    border-right-color: var(--has-tests-border);
+    border-bottom-color: var(--has-tests-border);
+    border-left-color: var(--has-docs-border);
+}
+
+.node-card.test-backed.doc-backed::after {
+    inset: -8px -8px 50% -8px;
+    border-radius: 10px 10px 0 0;
+    border-bottom: 0;
+    background: linear-gradient(to bottom, var(--has-docs-wash) 0%, var(--has-docs-wash) 70%, transparent 100%);
+    box-shadow: 0 -8px 20px var(--has-docs-glow);
+}
+
+.node-card.test-backed.doc-backed::before {
+    inset: 50% -8px -8px -8px;
+    border-radius: 0 0 10px 10px;
+    border-top: 0;
+    background: linear-gradient(to top, var(--has-tests-wash) 0%, var(--has-tests-wash) 70%, transparent 100%);
+    box-shadow: 0 10px 22px var(--has-tests-glow);
 }
 
 .node-title {
@@ -332,6 +376,16 @@ body.zoom-controls-active #controls {
     border-radius: 2px;
     background: var(--ground-card);
     border: 1px solid var(--has-tests-border);
+}
+
+.legend-shadow--doc {
+    background: var(--has-docs-wash);
+    border-color: var(--has-docs-border);
+    box-shadow: 0 3px 6px var(--has-docs-glow);
+}
+
+.legend-shadow--doc::after {
+    border-color: var(--has-docs-border);
 }
 
 .control-btn {
