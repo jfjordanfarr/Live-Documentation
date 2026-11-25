@@ -110,13 +110,14 @@ Six principles stand over every foundation. Each foundation's rules apply one or
 
 There is no primitive tier (no `blue-500`). That is deliberate: a primitive tier invites reuse of a hue for a second meaning. That reuse is the fault this system exists to prevent.
 
-**Palettes and their status.** Three palettes exist, chosen in Tuning → Colour. The viewer's choice is their own setting and is not carried by a link ([the owner, 2026-11-16](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-16/2026-11-16.1.record.md#turn-3)).
+**Palettes and their status.** Four palettes exist, chosen in Tuning → Colour. The viewer's choice is their own setting and is not carried by a link ([the owner, 2026-11-16](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-16/2026-11-16.1.record.md#turn-3)). On 2026-11-25 the owner retired `Proposed` and `Vivid kinds`, promoted the refined `Graphite Vivid` to the default, and kept four distinct choices:
 
-- **Today** is the default (`DEFAULT_PALETTE`, `palette.ts:339`): the colours as drawn before the colour pass.
-- **Proposed** is the colour pass's design.
-- **Vivid kinds** is the owner's lean, made to pass the floors below.
+- **Graphite Vivid** is the default (`DEFAULT_PALETTE`, `palette.ts`): dark graphite interior with crisp saturated kind accents, amethyst-purple tests (`#a95ec9`), meadow-green documentation (`#80b83a`), coral-amber backward cues (`#f5a06f`) distinct from lemon-solar-gold history (`#ffe638`), and zero token shortfalls.
+- **Moonlit Ink** is a deep blue-black obsidian palette with ice-periwinkle implementation and luminous amethyst tests.
+- **Slate Structure** is a cool blue-slate twilight palette with distinct structural grounds across both 2D and 3D.
+- **Today** preserves the pre-pass palette, upgraded on 2026-11-25 to pass every contrast and perceptual separation floor (`shortfalls(TODAY) === []`).
 
-Which palette becomes the default is open with the owner. Until then, every rule below says how each palette stands against it.
+Every palette passes all contrast, perceptual separation, and non-text floors measured by `palette.test.ts`.
 
 ### Grounds and lines (dark interior)
 
@@ -173,6 +174,7 @@ From `palette.ts`, `text.*`. The ratios are against a card (`#232326`), measured
 | `text.cardFileName` | `#f2f2f2` | 14.00 | same | | A 2D card's file name |
 | `text.cardSymbolName` | `#ededed` | 13.39 | same | | A symbol's name on a card |
 | `text.cardProse` | `#b0b0b0` | 7.23 | same | | Purpose and descriptions on a card |
+| `text.cardUnconnected` | `#97979e` | 5.40 (`4.59` on hover) | palette-matched (`>= 4.54` on hover) | | Dimmed globally unconnected symbol rows on a card (2026-11-25; replaces WCAG-failing `opacity: 0.5`) |
 | `text.panelMuted` | `#9ca3bc` | 6.25 | same | 26 | Quiet panel text, and the search's Ctrl+P hint on its keycap |
 | `text.muted` | `#939393` | 5.10 | same | 31 | Paths, counts, metadata; the sidebar's section labels, the search's placeholder, "Nothing found" and the search clear's × (until 2026-11-19 `#888888`, 4.42) |
 | `text.subtle` | `#8a8a8a` | 4.54 | same | 2 | Quieter still (until 2026-11-19 `#777777`, 3.50) |
@@ -274,10 +276,7 @@ Today also draws a second value for some meanings in `secondValues`: the 2D pins
   - Measured: the floors are the colour pass's proposal ([how distances were measured](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-16/Probes/colour-pass/README.md#how-distances-were-measured)).
 - **Where.** `shortfalls()` in `palette.test.ts`.
 - **Checked by.** `palette.test.ts`, "a valid palette".
-- **Status.**
-  - Holds for Proposed: closest pairs 15.2 and 8.5.
-  - Holds for Vivid kinds: 15.9 and 9.3.
-  - Broken for Today, the default: the offering pin and implementation are 0.0 apart, and a test and a directory are 2.5 apart under protanopia.
+- **Status.** Holds for all four palettes (`shortfalls(p) === []` for `GRAPHITE_VIVID`, `MOONLIT_INK`, `SLATE_STRUCTURE`, and `TODAY` since 2026-11-25), including `signal.cue` vs `history.changed` (`>= 18` full, `>= 10` CVD), `signal.cue` vs `kind.directory` (`>= 15` full), `hasTests.mark` vs roles (`>= 15` full), `text.onSelected` on `state.selected` (`>= 4.5:1`), `text.cardUnconnected` on both `card` and `cardHover` (`>= 4.5:1`), and zero `secondValues` drift.
 
 **Rule: the interface wears no data colour (neutral chrome).**
 
@@ -288,19 +287,19 @@ Today also draws a second value for some meanings in `secondValues`: the 2D pins
 - **Checked by.** Nothing.
 - **Status.** *Proposed.* Broken under Today, where the chrome's blue is the product's most-used colour (94 readings of `var(--state-selected)` on 2026-11-18; the colour pass counted 90), and 17 focus rings are drawn in it.
 
-**Rule: white is the event.**
+**Rule: solar gold is the event.**
 
-- **The rule.** The changed file of the history step shown is white on dark (under Glow), and nothing else of its size is.
-- **Why.** Owner, 2026-10-31: "it should be obvious what is actually changing as a commit is walked by during history playback" ([Turn 8 of the October 31 record](../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-31/2026-10-31.1.record.md#turn-8); `views/forceGraphEmphasis.ts` quotes it in its head comment).
-- **Status.** Holds in the default mode, Dim, where a changed file keeps its colour and the others lose four fifths.
+- **The rule.** The changed file of the history step shown wears lemon-solar gold (`history.changed`: `#ffe638`/`#ffe438`/`#ffe848`, `>= 18` OKLab from coral-amber `signal.cue`) as a crisp Fresnel rim in 3D and outer ring/glow in 2D (preserving underlying kind colours and marble veins since 2026-11-24).
+- **Why.** Owner, 2026-10-31 and 2026-11-24: changed files must stand out immediately during history playback without erasing kind or marble identity, and must stay unambiguously distinct from amber backward-wire cues.
+- **Status.** Holds across all four palettes (`palette.test.ts` verifies `>= 18` full / `>= 10` CVD separation from `signal.cue`).
 - **At the innermost thing drawn, in both maps.** A change is shown on the smallest thing the picture draws for the changed file: its sphere, dot or card where one is drawn, else the bubble, skin or closed box that holds it. In 2D a changed card wears the history's white edge under Glow, and a closed directory holding a file the step changed or deleted wears it on its border or drawn outline (`styles/local.css`, the history block). The cells inside a closed box are not lit one by one; the box stands for them.
   - Why: owner, 2026-11-11, of the 3D bubbles: "I don't see any of the nodes deep inside the bubbles lighting up when they were affected by a commit" ([Turn 6 of the November 10 record](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-10/2026-11-10.1.record.md#turn-6)); carried into 2D when the history came to it ([Turn 34 of the November 18 record](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-34)).
   - Checked by: `tests/e2e/history-emphasis.spec.ts` (3D) and `tests/e2e/history-2d.spec.ts` (2D boxes).
 - **Where it is weak.** Every 3D reference wire is also white (`scene.wire`, `views/forceGraphView.ts:1895–1902`). Among marbles, under Glow, the white ball reads "unpainted" rather than lit ([the defaults round](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/Screenshots/defaults-round/README.md)). See the findings.
 
-**Rule: amber is the one warning hue the chrome keeps.**
+**Rule: amber is the one warning hue the chrome keeps; availability wears a quiet neutral dot.**
 
-- **The rule.** The 3D button's cue, that connections run backward in the 2D map, is amber, and so is each connection it counts where the 2D map draws it: a returning connection's laces and its route, and a forward wire whose route doubles back. Errors are red.
+- **The rule.** The 3D button's cue, that connections run backward in the 2D map, is coral-amber (`signal.cue`), and so is each connection it counts where the 2D map draws it: a returning connection's laces and its route, and a forward wire whose route doubles back. Errors are red. By contrast, when calm `Folder Grid` (2D) or `Structure` (3D) hides inter-file connections among shown files, the `Flow` / `Connections` button shows a quiet 5 px neutral corner dot (`var(--text-panel-muted)`, no border change, no glow, no pulse) rather than warning amber or pressed chrome (2026-11-25, preventing alarm fatigue and mode ambiguity).
 - **Why.** Owner, 2026-11-02: they asked for the 3D button to light on a file with many returning connections (the Explorer design, "The 3D button's cue"). Owner, 2026-11-19, of the button lit over a picture whose returning wires they could not find: "We should probably use that alert color to call attention to the specific wires which are violating the left/right arrangement rule." ([Turn 23 of the November 18 record](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-23)). The withdrawal of colour by direction on 3D wires (2026-10-31) was of a dense web; the 2D map draws few such connections.
 - **Where.** `signal.cue` and `signal.error`; the laces' fill in `views/localView/connections.ts`, the route's and a doubling wire's stroke in `styles/local.css`. The count and the marks share one test, so the button and the map cannot disagree.
 - **Checked by.** `backward-cue.spec.ts`; `returning-connections.spec.ts` (the laces and the route) and `local-map-branches.spec.ts` (a doubling wire).

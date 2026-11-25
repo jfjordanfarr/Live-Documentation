@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/local-map-branches.spec.ts`
-- Generated At: 2026-11-22T18:50:22.154Z
+- Generated At: 2026-11-25T02:53:41.959Z
 
 ## Authored
 ### Purpose
@@ -40,6 +40,9 @@ _No public symbols detected_
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - `@playwright/test` - `Page`, `expect`, `test`
+- [`palette.DEFAULT_PALETTE`](../../packages/explorer/src/client/palette.ts.mdmd.md#symbol-default_palette)
+- [`palette.PALETTES`](../../packages/explorer/src/client/palette.ts.mdmd.md#symbol-palettes)
+- [`palette.channels`](../../packages/explorer/src/client/palette.ts.mdmd.md#symbol-channels)
 - [`local-storage.PERSISTED_UI_KEY`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-persisted_ui_key)
 - [`layout-measure.framePadding`](../../packages/explorer/src/client/views/localView/layout-measure.ts.mdmd.md#symbol-framepadding)
 - [`still-picture.AT_READING_SIZE`](./still-picture.ts.mdmd.md#symbol-at_reading_size)

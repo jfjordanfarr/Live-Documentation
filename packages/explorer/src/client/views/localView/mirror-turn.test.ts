@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { mirrorAxis, turnAngle, turnKeyframes, turnStrength } from "./mirror-turn";
+import { framePadding } from "./layout-measure";
+import { clampMirrorX, mirrorAxis, reflectedSpan, turnAngle, turnKeyframes, turnStrength } from "./mirror-turn";
 
 describe("the mirror's upright axis", () => {
   it("stands through what holds still, and says the camera of each of the two pictures", () => {
@@ -83,5 +84,74 @@ describe("the motion as the browser is given it", () => {
       const frames = turnKeyframes("turn", true, steps);
       expect(frames.some(frame => Math.abs(frame.angle - 90) < 1e-9), String(steps)).toBe(true);
     }
+  });
+
+  it("eases the horizontal glide monotonically from 0 at rest to 0.5 edge-on to 1 at settle", () => {
+    const frames = turnKeyframes("turn", false);
+    expect(frames[0].glide).toBe(0);
+    expect(frames[10].glide).toBeCloseTo(0.5, 6);
+    expect(frames[20].glide).toBe(1);
+    for (let index = 1; index < frames.length; index++) {
+      expect(frames[index].glide).toBeGreaterThan(frames[index - 1].glide);
+    }
+  });
+});
+
+describe("clamped camera X on manual mirror (clampMirrorX & reflectedSpan)", () => {
+  const frame = { width: 1030, height: 800 };
+  const pad = framePadding(frame).horizontal;
+
+  it("reflects a horizontal span about rootEdgeInLayer as an exact involution", () => {
+    const laidOut = { left: 12, right: 4212 };
+    const mirrored = reflectedSpan(laidOut, 12);
+    expect(mirrored).toEqual({ left: -4188, right: 12 });
+    expect(reflectedSpan(mirrored, 12)).toEqual(laidOut);
+  });
+
+  it("glides a left endpoint (Default.aspx) un-mirrored cleanly to the right margin with zero dead void", () => {
+    // Estate 12-file route (width 4200 px) viewed mirrored with Default.aspx at the left margin (x = 4208.6).
+    // Un-mirroring around Default.aspx without clamping produces rawX = -3951.4, leaving ~75% dead void on the right.
+    const unmirroredSpan = reflectedSpan({ left: -4188, right: 12 }, 12);
+    const rawX = -3951.4;
+    const clamped = clampMirrorX(rawX, unmirroredSpan, 1, frame);
+    // Content right edge lands exactly at frame.width - pad, eliminating dead void while keeping Default.aspx whole.
+    expect(clamped + unmirroredSpan.right).toBeCloseTo(frame.width - pad, 6);
+    expect(clamped).toBeGreaterThan(rawX);
+  });
+
+  it("glides a right endpoint mirrored cleanly back to the left margin with zero dead void", () => {
+    // Symmetric reverse: re-mirroring Default.aspx from the right margin back to usesFirst puts it at the left margin.
+    const mirroredSpan = reflectedSpan({ left: 12, right: 4212 }, 12);
+    const rawX = 5000;
+    const clamped = clampMirrorX(rawX, mirroredSpan, 1, frame);
+    expect(clamped + mirroredSpan.left).toBeCloseTo(pad, 6);
+  });
+
+  it("leaves a mid-path card dead stationary when mirrored content still extends past both viewport edges", () => {
+    const unmirroredSpan = { left: 12, right: 4212 };
+    const midRawX = -1600;
+    expect(clampMirrorX(midRawX, unmirroredSpan, 1, frame)).toBe(midRawX);
+  });
+
+  it("keeps a Fit-view or compact picture cleanly centered horizontally at any scale", () => {
+    // Wide path fitted to screen at k = 0.22: 4200 * 0.22 + 2 * pad <= 1030 -> centered cleanly.
+    const mirroredSpan = { left: -4188, right: 12 };
+    const k = 0.22;
+    const centered = clampMirrorX(9999, mirroredSpan, k, frame);
+    const screenMid = centered + ((mirroredSpan.left + mirroredSpan.right) / 2) * k;
+    expect(screenMid).toBeCloseTo(frame.width / 2, 6);
+
+    // Compact 600 px neighborhood at k = 1 also stays centered regardless of which card was held.
+    const compact = { left: 12, right: 612 };
+    const compactX = clampMirrorX(-40, compact, 1, frame);
+    expect(compactX + ((compact.left + compact.right) / 2)).toBeCloseTo(frame.width / 2, 6);
+  });
+
+  it("respects scale and reduced unobstructed width (e.g. open side reader drawer)", () => {
+    const obstructed = { width: 650, height: 800 };
+    const obsPad = framePadding(obstructed).horizontal;
+    const span = { left: 12, right: 4212 };
+    const clamped = clampMirrorX(-2500, span, 0.5, obstructed);
+    expect(clamped + span.right * 0.5).toBeCloseTo(obstructed.width - obsPad, 6);
   });
 });

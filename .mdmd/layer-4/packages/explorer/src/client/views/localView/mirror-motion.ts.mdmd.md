@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/mirror-motion.ts`
-- Generated At: 2026-11-22T14:56:32.893Z
+- Generated At: 2026-11-25T02:53:40.568Z
 
 ## Authored
 ### Purpose
@@ -38,14 +38,14 @@ What a motion needs of the map, and what it gives back.
 
 #### `MirrorMotion` {#symbol-mirrormotion}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/mirror-motion.ts#L54)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/mirror-motion.ts#L58)
 
 ##### `MirrorMotion` — Summary
 A motion under way.
 
 #### `runMirrorMotion` {#symbol-runmirrormotion}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/mirror-motion.ts#L64)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/mirror-motion.ts#L68)
 - Returns: [`MirrorMotion`](#symbol-mirrormotion)
 - Parameters: `options`: [`MirrorMotionOptions`](#symbol-mirrormotionoptions)
 

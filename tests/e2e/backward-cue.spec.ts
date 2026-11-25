@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { channels, DEFAULT_PALETTE, PALETTES } from "../../packages/explorer/src/client/palette";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { backwardStrength } from "../../packages/explorer/src/client/views/localView/returning-connections";
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
@@ -88,9 +89,10 @@ test("branch-renderer.ts alone lights the 3D cue with the number of returning re
     const style = getComputedStyle(element);
     return { colour: style.color, border: style.borderTopColor, glow: style.boxShadow, layers, pressed: getComputedStyle(element.parentElement!.querySelector('[aria-pressed="true"]')!).borderTopColor };
   });
-  expect(look.border).toBe("rgb(233, 184, 109)");
+  const cueChannels = channels(PALETTES[DEFAULT_PALETTE].signal.cue).join(", ");
+  expect(look.border).toBe(`rgb(${cueChannels})`);
   expect(look.border).not.toBe(look.pressed);
-  expect(look.glow, "a soft glow stands around it").toMatch(/rgba\(233, 184, 109/u);
+  expect(look.glow, "a soft glow stands around it").toMatch(new RegExp(`rgba\\(${cueChannels}`, "u"));
   expect(contrastRatio(parseColour(look.colour), backdrop(look.layers)), "the amber label stays legible").toBeGreaterThanOrEqual(AA_SMALL_TEXT);
   await expect.poll(() => pulses(page), { message: "one slow pulse as the cue lit, never a loop" }).toEqual({ started: 1, repeated: 0 });
 });

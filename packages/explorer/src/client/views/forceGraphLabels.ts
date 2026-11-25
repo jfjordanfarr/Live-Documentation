@@ -22,6 +22,41 @@ export interface SpatialLabel extends SpatialLabelBody {
   height: number;
 }
 
+/** Inputs that decide whether a 3D node participates in label placement and at what priority. */
+export interface LabelAttentionInput {
+  id: string;
+  basePriority: number;
+  focusedId: string | null;
+  hoveredId: string | null;
+  inspectedActionId: string | null;
+  attentionNodes: ReadonlySet<string> | null;
+}
+
+/** Resolved hover-attention label state; `priority: null` excludes faded non-partners from label placement. */
+export interface LabelAttentionState {
+  isHovered: boolean;
+  isPartner: boolean;
+  isFadedByHover: boolean;
+  priority: number | null;
+}
+
+/**
+ * Resolve a node's label attention state and placement priority.
+ * While a sphere or hub is hovered with an active attention set, faded non-partners are excluded (`priority: null`)
+ * from both label candidates and blocking bodies so lit partners reliably claim label slots.
+ */
+export function spatialLabelAttention(input: LabelAttentionInput): LabelAttentionState {
+  const { id, basePriority, focusedId, hoveredId, inspectedActionId, attentionNodes } = input;
+  const isFadedByHover = !!hoveredId && !!attentionNodes && !attentionNodes.has(id);
+  if (isFadedByHover) {
+    return { isHovered: false, isPartner: false, isFadedByHover: true, priority: null };
+  }
+  const isHovered = id === hoveredId || id === inspectedActionId;
+  const isPartner = !isHovered && !!hoveredId && !!attentionNodes?.has(id);
+  const priority = id === focusedId ? 0 : isHovered ? 1 : isPartner ? Math.min(basePriority, 2) : basePriority;
+  return { isHovered, isPartner, isFadedByHover: false, priority };
+}
+
 /** Place names near their spheres, keeping text readable and leaving crowded names for a closer view. */
 export function placeSpatialLabels(
   labels: readonly SpatialLabel[],

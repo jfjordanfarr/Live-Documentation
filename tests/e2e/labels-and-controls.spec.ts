@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { channels, DEFAULT_PALETTE, PALETTES } from "../../packages/explorer/src/client/palette";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { seamBefore } from "../../packages/explorer/src/client/views/localView/word-seams";
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
@@ -92,14 +93,17 @@ test("a name wraps only at its seams, and a count stays with its unit and agrees
   const texts = await page.locator(".local-disclosure, .local-directory-more, .local-directory-closed__count").evaluateAll(elements => elements.map(element => element.textContent ?? ""));
   const counts = texts.filter(text => /\d/u.test(text) && /[a-z]/u.test(text));
   expect(counts.length, `count phrases among ${JSON.stringify(texts)}`).toBeGreaterThan(0);
-  expect(counts.some(text => /^\+\d+\u00a0symbols?$/u.test(text)), "a symbol reveal").toBe(true);
+  expect(counts.some(text => /^(?:\+\d+\u00a0(?:connected|unconnected)|(?:Connected|All)\u00a0\+\d+)$/u.test(text)), "a symbol reveal").toBe(true);
   for (const phrase of counts) {
+    if (/^(?:Connected|All)\u00a0\+\d+$/u.test(phrase)) continue;
     for (const part of phrase.replace(/^\+/u, "").split(", ")) {
       const match = /^(\d+)\u00a0([a-z]+)/u.exec(part);
       expect(match, `${phrase}: a number joined to its unit`).not.toBeNull();
       const [, count, unit] = match!;
-      expect(unit, phrase).toMatch(/^(symbols?|files?|director(y|ies)|references?|connections?)$/u);
-      expect(unit.endsWith("s"), `${phrase}: a count of ${count} takes the plural`).toBe(Number(count) !== 1);
+      expect(unit, phrase).toMatch(/^(symbols?|connected|unconnected|all|files?|director(y|ies)|references?|connections?)$/u);
+      if (!/^(?:connected|unconnected|all)$/u.test(unit)) {
+        expect(unit.endsWith("s"), `${phrase}: a count of ${count} takes the plural`).toBe(Number(count) !== 1);
+      }
     }
   }
 });
@@ -119,15 +123,15 @@ test("the toolbar's groups stand parted by rules, each choice group with one cho
   expect(facts.map(group => group.pressed)).toEqual([0, 0, 1, 1]);
   expect(facts.map(group => group.rule)).toEqual(["0px", "1px", "1px", "1px"]);
   await expect(page.locator(".scene-nav-info")).toHaveCount(0);
-  // Since 2026-11-24 (Milestone 4B, following the owner's Turn 13 request of 2026-11-22), Connections and Structure stand
-  // in BOTH 2D and 3D: in 2D they toggle Flow vs calm folder Grid (synced with Tuning's Opened Directory), while Hops
-  // stays 3D-only and Mirror stands beside Fit in 2D alone. So 2D shows all 4 choice groups parted by rules.
+  // Per-view independent layout buttons (2026-11-25): 2D shows Flow / Folder Grid (Folder Grid aria-disabled when no directory is open)
+  // while 3D keeps its own Connections / Structure beside Hops, and Mirror stands beside Fit in 2D alone.
   await page.getByRole("button", { name: "2D", exact: true }).click();
   await expect(page.locator(".local-placed")).toBeVisible();
   await expect(groups).toHaveCount(4);
   expect(await groups.evaluateAll(elements => elements.map(element => getComputedStyle(element).borderLeftWidth))).toEqual(["0px", "1px", "1px", "1px"]);
   expect(await groups.first().locator("button:visible").evaluateAll(buttons => buttons.map(button => button.getAttribute("aria-label")))).toEqual(["Fit current scope", "Mirror the map"]);
-  expect(await groups.last().locator("button:visible").evaluateAll(buttons => buttons.map(button => button.getAttribute("aria-label")))).toEqual(["Connections", "Structure"]);
+  expect(await groups.last().locator("button:visible").evaluateAll(buttons => buttons.map(button => button.getAttribute("aria-label")))).toEqual(["Flow", "Folder Grid"]);
+  await expect(page.getByRole("button", { name: "Folder Grid", exact: true })).toHaveAttribute("aria-disabled", "true");
 });
 
 /** Chooses how an opened directory stands for every page this test opens, beside the suite's own saved tuning. */
@@ -158,7 +162,7 @@ async function expectConnectionsControls(page: Page, least: number): Promise<voi
     const style = getComputedStyle(button), frame = getComputedStyle(button, "::before");
     const directory = card.querySelector<HTMLElement>(".node-directory")!;
     const pathEl = card.querySelector<HTMLElement>(".node-path")!;
-    const above = card.querySelector<HTMLElement>(":scope > .local-disclosure:not(.local-reveal-connections)");
+    const above = card.querySelector<HTMLElement>(":scope > .local-disclosure:not(.local-reveal-connections), :scope > .local-symbol-disclosures > .local-disclosure");
     return {
       drawn: (button as HTMLElement).innerText, name: button.getAttribute("aria-label") ?? "", title: (button as HTMLElement).title,
       glyph: !!button.querySelector("svg path"), colour: style.color, layers, fact: getComputedStyle(directory).color,
@@ -196,7 +200,8 @@ test("a card's connections outside the view are a framed control with the Pin gl
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Tab");
   await expect(control).toBeFocused();
-  expect(await control.evaluate(button => { const frame = getComputedStyle(button, "::before"); return [frame.borderTopWidth, frame.borderTopColor]; })).toEqual(["2px", "rgb(0, 145, 255)"]);
+  const expectedSelected = `rgb(${channels(PALETTES[DEFAULT_PALETTE].state.selected).join(", ")})`;
+  expect(await control.evaluate(button => { const frame = getComputedStyle(button, "::before"); return [frame.borderTopWidth, frame.borderTopColor]; })).toEqual(["2px", expectedSelected]);
   // A press pins the file, which reveals its connections.
   await control.click();
   const card = page.locator('.node-card[data-id="packages/explorer/src/client/detailPanel.ts"]');
@@ -205,8 +210,9 @@ test("a card's connections outside the view are a framed control with the Pin gl
 });
 
 test("a card's connections outside the view are the same framed control in Flow, on the cards whose connections are not all drawn", async ({ page }) => {
-  // Flow, the default since 2026-11-13: a card counts only what its lines do not draw, and one whose connections are all
-  // drawn carries no control; the control the others carry is the grid's.
+  // Flow, one choice away from the default Grid since 2026-11-25: a card counts only what its lines do not draw, and one
+  // whose connections are all drawn carries no control; the control the others carry is the grid's.
+  await chooseLayout(page, "flow");
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/?view=local&mode=2d&dir=packages/explorer/src/client");
   await page.locator(".local-placed").waitFor();

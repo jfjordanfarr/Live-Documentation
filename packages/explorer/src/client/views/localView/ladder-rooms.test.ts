@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { dotRoom, evenRows, FILE_KEPT_AIR, fileLineRoom, fitKept, fitLines, footHold, HEAD_SPACE, headHeight, HIGHLIGHT_BELOW, layoutTopOf, linesOf, NAME_LINE, nameFill, nameLinesHeld, nameWraps, pinDepth, ROW_MORE, rowsBeforeFirstPin, shortRowHeight } from "./ladder-rooms";
+import { dotRoom, evenRows, FILE_KEPT_AIR, fileLineRoom, fitKept, fitLines, footHold, footStackHold, HEAD_SPACE, headHeight, HIGHLIGHT_BELOW, layoutTopOf, linesOf, NAME_LINE, nameFill, nameLinesHeld, nameWraps, pinDepth, ROW_MORE, rowsBeforeFirstPin, shortRowHeight } from "./ladder-rooms";
 import { LOOK_SCALES } from "./ladder-steps";
 
 describe("nameFill", () => {
@@ -98,7 +98,74 @@ describe("footHold", () => {
     expect(drawnTop).toBeGreaterThanOrEqual(140 + 4 - 1e-6);
     // When no count fits across, no extra gap is requested.
     expect(footHold([counts[1]], 140, 200, LOOK_SCALES.connections, 3, 4)).toEqual({ held: [false], above: [0], extraGap: 0 });
-    expect(footHold([], 46, 372, LOOK_SCALES.connections, 3, 4)).toEqual({ held: [], above: [], extraGap: 0 });
+    expect(footHold([], 46, 372, LOOK_SCALES.connections, 3, 4)).toEqual({ held: [], above: [0].slice(0, 0), extraGap: 0 });
+  });
+});
+
+describe("footStackHold (multi-pill disclosure groups at 2.2x held zoom)", () => {
+  const scale = LOOK_SCALES.connections;
+
+  it("wraps two side-by-side pills onto two flush-left stacked lines on a 232 px card with clear air above +E connections and below Internals", () => {
+    // 232 px card -> content [13, 219] (206 px available). At k=1 pills sit side-by-side; at 2.2x (82+6+52)*2.2 = 308 > 206.
+    const pills = [
+      { top: 163, bottom: 176, left: 13, width: 82, frame: 2 },
+      { top: 163, bottom: 176, left: 101, width: 52, frame: 2 }
+    ];
+    const reveal = [{ top: 184, bottom: 197, left: 13, width: 92, frame: 3 }];
+    const hold = footStackHold(pills, reveal, 155, 13, 219, scale, 4, 6);
+
+    expect(hold.pills.map(p => p.held)).toEqual([true, true]);
+    expect(hold.below.map(b => b.held)).toEqual([true]);
+    // Both wrapped pills align flush left at x = 13 and stay inside 219 at 2.2x.
+    expect(pills[0].left + hold.pills[0].dx).toBeCloseTo(13, 6);
+    expect(pills[1].left + hold.pills[1].dx).toBeCloseTo(13, 6);
+    expect(13 + pills[0].width * scale).toBeLessThanOrEqual(219 + 1e-6);
+    expect(13 + pills[1].width * scale).toBeLessThanOrEqual(219 + 1e-6);
+
+    // Visual outer boxes (including 2 px / 3 px ::before frames) keep exactly 4 px clear air from Internals, between pills, and to reveal.
+    const shift = hold.extraGap;
+    const revealOuterTop = (reveal[0].bottom + shift) - (13 + 3) * scale;
+    const p1OuterBottom = (pills[1].bottom + hold.pills[1].dy + shift) + 2 * scale;
+    const p1OuterTop = (pills[1].bottom + hold.pills[1].dy + shift) - (13 + 2) * scale;
+    const p0OuterBottom = (pills[0].bottom + hold.pills[0].dy + shift) + 2 * scale;
+    const p0OuterTop = (pills[0].bottom + hold.pills[0].dy + shift) - (13 + 2) * scale;
+    expect(revealOuterTop - p1OuterBottom).toBeCloseTo(4, 5);
+    expect(p1OuterTop - p0OuterBottom).toBeCloseTo(4, 5);
+    expect(p0OuterTop).toBeGreaterThanOrEqual(155 + 4 - 1e-6);
+    expect(p0OuterTop).toBeLessThan(155 + 4 + 1);
+  });
+
+  it("keeps two pills side-by-side on a wide card at 2.2x, shifting the second pill right to avoid overlap", () => {
+    // 380 px content room: (82 + 6 + 52) * 2.2 = 308 <= 380 -> stays side-by-side on one row.
+    const pills = [
+      { top: 163, bottom: 176, left: 13, width: 82, frame: 2 },
+      { top: 163, bottom: 176, left: 101, width: 52, frame: 2 }
+    ];
+    const hold = footStackHold(pills, [], 155, 13, 393, scale, 4, 6);
+    expect(hold.pills.map(p => p.held)).toEqual([true, true]);
+    expect(hold.pills[0].dy).toBeCloseTo(0, 6);
+    expect(hold.pills[1].dy).toBeCloseTo(0, 6);
+    const p0Right = pills[0].left + hold.pills[0].dx + pills[0].width * scale;
+    const p1Left = pills[1].left + hold.pills[1].dx;
+    expect(p1Left - p0Right).toBeCloseTo(6 * scale, 5);
+    expect(p1Left + pills[1].width * scale).toBeLessThanOrEqual(393 + 1e-6);
+  });
+
+  it("holds only pills that fit individually on an extra-narrow card, and requests zero gap when none fit", () => {
+    const pills = [
+      { top: 163, bottom: 176, left: 13, width: 100, frame: 2 },
+      { top: 163, bottom: 176, left: 119, width: 48, frame: 2 }
+    ];
+    // 180 px room: pill 0 needs 220 (too wide), pill 1 needs 105.6 (fits flush left).
+    const partial = footStackHold(pills, [], 155, 13, 193, scale, 4, 6);
+    expect(partial.pills.map(p => p.held)).toEqual([false, true]);
+    expect(pills[1].left + partial.pills[1].dx).toBeCloseTo(13, 6);
+    expect(partial.extraGap).toBeGreaterThan(0);
+
+    // 80 px room: neither fits.
+    const none = footStackHold(pills, [], 155, 13, 93, scale, 4, 6);
+    expect(none.pills.map(p => p.held)).toEqual([false, false]);
+    expect(none.extraGap).toBe(0);
   });
 });
 

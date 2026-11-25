@@ -284,7 +284,17 @@
 .local-file-name { display: block; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: inherit; overflow-wrap: inherit; cursor: pointer; }
 .local-file-name:hover { color: var(--state-selected); }
 .local-disclosure { display: block; margin-top: 8px; padding: 0; border: 0; background: none; color: var(--text-panel-subtle); cursor: pointer; text-align: left; font: inherit; font-size: 11px; }
-button.local-disclosure:not(.local-reveal-connections) { position: relative; width: fit-content; max-width: 100%; padding-inline: 5px; color: var(--text-panel-muted); }
+.local-symbol-disclosures { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 8px; }
+.local-symbol-disclosures > .local-disclosure { margin-top: 0; }
+.local-slot-card > .local-symbol-disclosures.local-refold-symbols { margin-top: calc(8px + var(--refold-gap, 0) * 1px); }
+[data-overview-files] .node-card.local-slot-card > .local-symbol-disclosures.local-refold-symbols { display: none; }
+#map-container[data-looks="three"][data-lod="far"] .local-slot-card > .local-symbol-disclosures > button.local-disclosure.local-foot-held {
+    visibility: visible;
+    opacity: 1;
+    transform: translate(var(--foot-dx, 0px), var(--foot-dy, 0px)) scale(var(--foot-scale, 1));
+    transform-origin: left bottom;
+}
+button.local-disclosure:not(.local-reveal-connections) { position: relative; width: fit-content; max-width: 100%; padding-inline: 5px; color: var(--text-panel-muted); white-space: nowrap; }
 button.local-disclosure:not(.local-reveal-connections)::before { content: ""; position: absolute; inset: -2px 0; border: 1px solid rgba(var(--ground-sheen-rgb), 0.14); border-radius: 4px; background: rgba(var(--ground-sheen-rgb), 0.03); pointer-events: none; transition: border-color 0.15s, background-color 0.15s; }
 button.local-disclosure:not(.local-reveal-connections):hover { color: var(--state-selected); }
 button.local-disclosure:not(.local-reveal-connections):hover::before { border-color: var(--state-selected); background: var(--selected-subtle); }
@@ -320,20 +330,29 @@ span.local-disclosure { cursor: default; }
 .perspective-group:has(button:not([hidden])) ~ .perspective-group { margin-left: 4px; padding-left: 8px; border-left: 1px solid var(--line-border); }
 .perspective-group:not(:has(button:not([hidden]))) { display: none; }
 .perspective-controls :is(button, select):focus-visible { outline: 2px solid var(--state-selected); }
-/* The 3D button's cue, while the 2D picture draws connections against its left-to-right order (2026-11-15), and the
-   Connections button's cue, while Structure hides connections among shown files (2026-11-24): amber, never the pressed
-   blue or the focus ring; the label takes the amber, a soft glow stands around it, and many such connections deepen
-   the glow and tint the face. One slow pulse as it lights or rises a strength, none under reduced motion. */
-.perspective-controls button.has-backward-wires,
-.perspective-controls button.has-unshown-connections { --backward-glow: 0 0 7px 1px rgba(var(--signal-cue-rgb), 0.360784); border-color: var(--signal-cue); color: var(--signal-cue-text); box-shadow: var(--backward-glow); }
-.perspective-controls button.has-backward-wires[data-backward="many"],
-.perspective-controls button.has-unshown-connections[data-unshown="many"] { --backward-glow: 0 0 12px 3px rgba(var(--signal-cue-rgb), 0.560784); background: rgba(var(--signal-cue-rgb), 0.141176); }
-.perspective-controls button.has-backward-wires.backward-rising,
-.perspective-controls button.has-unshown-connections.unshown-rising { animation: backward-rise 1.8s ease-in-out 1; }
+/* The 3D button's cue, while the 2D picture draws connections against its left-to-right order (2026-11-15): amber,
+   never the pressed blue or the focus ring; the label takes the amber, a soft glow stands around it, and many such
+   connections deepen the glow and tint the face. One slow pulse as it lights or rises a strength, none under reduced motion. */
+.perspective-controls button.has-backward-wires { --backward-glow: 0 0 7px 1px rgba(var(--signal-cue-rgb), 0.360784); border-color: var(--signal-cue); color: var(--signal-cue-text); box-shadow: var(--backward-glow); }
+.perspective-controls button.has-backward-wires[data-backward="many"] { --backward-glow: 0 0 12px 3px rgba(var(--signal-cue-rgb), 0.560784); background: rgba(var(--signal-cue-rgb), 0.141176); }
+.perspective-controls button.has-backward-wires.backward-rising { animation: backward-rise 1.8s ease-in-out 1; }
 @keyframes backward-rise { 0%, 100% { box-shadow: var(--backward-glow); } 40% { box-shadow: 0 0 20px 7px rgba(var(--signal-cue-rgb), 0.666667); } }
 @media (prefers-reduced-motion: reduce) {
-  .perspective-controls button.has-backward-wires.backward-rising,
-  .perspective-controls button.has-unshown-connections.unshown-rising { animation: none; }
+  .perspective-controls button.has-backward-wires.backward-rising { animation: none; }
+}
+/* The Connections button's quiet indicator while Structure hides connections among shown files (2026-11-25): a crisp
+   neutral 5 px corner dot in var(--text-panel-muted), reserving amber strictly for backward-wire warnings. */
+.perspective-controls button.has-unshown-connections { position: relative; }
+.perspective-controls button.has-unshown-connections::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--text-panel-muted);
+    pointer-events: none;
 }
 .perspective-controls button:disabled { cursor: default; opacity: .55; }
 /* Not offered by this browser, and kept as a focus stop that says why (the 3D control where WebGL is refused, 2026-11-21):
@@ -606,7 +625,31 @@ span.local-disclosure { cursor: default; }
 .local-directory-band .local-column-label { display: none; }
 /* History 2D cards carry .node-path and their directory membrane; hide the redundant italic footer as slot cards do. */
 #map-container:is(.history-dims, .history-glows) .node-directory { display: none; }
-.local-map-host:not(.symbol-hover-active) .branch-symbol-muted > * { opacity: var(--hover-dim-symbols, .5); }
+/* Accessible dimming for globally unconnected rows (.branch-symbol-unconnected) and non-joined rows on unpinned
+   cards (.branch-symbol-muted) (2026-11-25): uses WCAG AA text color (--text-card-unconnected, falling back to
+   --text-panel-muted) rather than opacity: 0.5, lifting to --text-card-symbol-name on hover/focus-within; globally
+   unconnected rows also quiet their unwired anchor dots and drop the whole-file pin outline unless pinned by name. */
+#map-container.local-map-host .node-card .symbol-row:is(.branch-symbol-unconnected, .branch-symbol-muted) :is(.symbol-label, .local-reading-block, .local-row-kept) {
+    color: var(--text-card-unconnected, var(--text-panel-muted));
+}
+#map-container.local-map-host .node-card .symbol-row:is(.branch-symbol-unconnected, .branch-symbol-muted) .symbol-label-wrapper:is(:hover, :focus-within) .symbol-label {
+    color: var(--text-card-symbol-name);
+}
+#map-container.local-map-host .node-card .symbol-row.branch-symbol-unconnected .symbol-anchor.dot {
+    opacity: 0.25;
+    box-shadow: none;
+}
+#map-container.local-map-host .node-card .symbol-row.branch-symbol-unconnected:not(.symbol-pinned-named) .symbol-label-wrapper {
+    background: none;
+    box-shadow: none;
+}
+#map-container.local-map-host .node-card .symbol-row.branch-symbol-unconnected:not(.symbol-pinned-named) .symbol-label-wrapper:hover {
+    background: var(--selected-muted);
+}
+#map-container.local-map-host .node-card .symbol-row.branch-symbol-unconnected:not(.symbol-pinned-named) .symbol-label-wrapper::before {
+    background: none;
+    box-shadow: none;
+}
 /* The directory flow trial's hover (2026-11-12): while a card of a picture whose opened directories stand in flow order
    is hovered or holds the keyboard's focus, its lines and the cards at their far ends keep their look and everything else
    is faded, by the dims a hovered symbol uses. Nothing is boosted, moved or added. A hovered symbol's own highlight

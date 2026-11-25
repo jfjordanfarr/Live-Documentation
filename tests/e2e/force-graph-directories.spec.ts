@@ -205,9 +205,10 @@ test("a directory hub inspects, its Open action frames its members, and the shar
   await page.getByRole("button", { name: "2D", exact: true }).click();
   await localMapSettled(page);
   await expect(page.locator(`.local-directory-label[data-directory="${directory}"] .local-directory-close`)).toBeVisible();
-  // Unified Connections/Structure control (2026-11-24 Milestone 4B, owner Turn 13 of 2026-11-22): Structure stays visible
-  // in 2D (controlling Flow vs Grid independently of 3D's spatialLayout), and 3D retains its Structure pressed state on return.
-  await expect(page.getByRole("button", { name: "Structure", exact: true })).toBeVisible();
+  // Per-view independent layout buttons (2026-11-25): 2D shows Flow/Folder Grid while 3D's Connections/Structure stays hidden,
+  // and returning to 3D retains 3D's Structure pressed state independently.
+  await expect(page.getByRole("button", { name: "Structure", exact: true })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Folder Grid", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "3D", exact: true }).click();
   await expect(page.getByRole("button", { name: "Structure", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: `Release directory ${directory}`, exact: true }).click();
@@ -237,7 +238,7 @@ for (const representation of ["bare spheres", "default Skin"] as const) {
       selectedNodeId: file,
       pinSet: { entries: [{ nodeId: file, symbol: "*" }] },
       openDirectories: new Set([directory]),
-      ...(representation === "bare spheres" ? { layout: { forceGraph: { groupWrappers: "off", hops: 2 } } } : {}),
+      ...(representation === "bare spheres" ? { layout: { forceGraph: { groupWrappers: "off", hops: 2, structureLines: "on-demand" } } } : {}),
       filters: { showTests: true, showAssets: false }
     })}`);
     await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });

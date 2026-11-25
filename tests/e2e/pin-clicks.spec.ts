@@ -50,7 +50,7 @@ test("a neighbour's direct symbol Pin retains only that symbol; the subject stay
   await expect(page.locator(".pin-tray-toggle")).toHaveText("1 pin");
   await expect(symbolPin(page, MODELS, "Report")).toHaveAttribute("aria-pressed", "true");
   await expect(row(page, MAIN, "__internals__"), "the subject stays drawn with its connected rows").toBeVisible();
-  await expect(card(page, MAIN).locator(":scope > button.local-disclosure[data-symbol-disclosure]"), "and counts its folded unconnected symbol").toHaveText("+1\u00a0symbol");
+  await expect(card(page, MAIN).locator(":scope > button.local-disclosure[data-symbol-disclosure]"), "and counts its folded unconnected symbol").toHaveText("+1\u00a0unconnected");
   expect(await page.locator(`#map-connections .connection-path[data-source-id="${MAIN}"]`).count(), "and its wires drawn").toBeGreaterThan(0);
   await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/);
 });
@@ -68,7 +68,7 @@ test("a file's direct Pin retains it whole; symbol pins narrow, add, release, an
   expect(pins(page), "narrowed to the symbol pressed").toEqual([`${MODELS}#Report`]);
   await expect(symbolPin(page, MODELS, "Report")).toHaveAttribute("aria-pressed", "true");
   // The narrowed card folds its other rows away; the reveal shows them without pinning, and then one is added
-  const reveal = card(page, MODELS).getByRole("button", { name: /^\+\d+ symbols?$/ });
+  const reveal = card(page, MODELS).locator('button[data-symbol-disclosure][data-disclosure-target="connected"], button[data-symbol-disclosure][data-disclosure-target="all"]').first();
   await panIntoView(page, reveal);
   await reveal.click();
   await localMapSettled(page);
@@ -112,7 +112,7 @@ test("a symbol pin discloses the rows its own file's references join to it, with
   // A row no pin needs is folded behind the reveal, which counts the six fields of Record and Report.
   await expect(symbolRow(page, PY_MODELS, "value")).toHaveClass(/branch-symbol-hidden/);
   await expect(row(page, PY_MODELS, "value")).toBeHidden();
-  await expect(card(page, PY_MODELS).getByRole("button", { name: "+6 symbols", exact: true })).toBeVisible();
+  await expect(card(page, PY_MODELS).locator('button[data-symbol-disclosure][data-disclosure-target="all"]')).toHaveText("+6\u00a0unconnected");
   expect(await card(page, PY_MODELS).locator(".symbol-row:not(.branch-symbol-hidden)").evaluateAll(rows => rows.map(row => (row as HTMLElement).dataset.symbol!).sort()),
     "the pin, the rows the subject's links reach, the partner and Internals").toEqual(["Record", "Report", "__internals__", "create_record", "validate_config"]);
 });

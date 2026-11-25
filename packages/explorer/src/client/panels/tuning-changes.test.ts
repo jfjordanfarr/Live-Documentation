@@ -24,9 +24,9 @@ describe("the Tuning settings that differ from the defaults", () => {
   it("are each setting moved, in any group, and only those", () => {
     const tuning = getDefaultTuning();
     tuning.bezier.stubMin = 20;
-    tuning.appearance.palette = "proposed";
+    tuning.appearance.palette = "slateStructure";
     tuning.forceGraph.hops = 3;
-    tuning.localMap.directoryLayout = "grid";
+    tuning.localMap.directoryLayout = "flow";
     expect(changedSettings(tuning, getDefaultTuning())).toEqual([
       { group: "bezier", key: "stubMin" },
       { group: "localMap", key: "directoryLayout" },
@@ -51,7 +51,7 @@ describe("the Tuning settings that differ from the defaults", () => {
     const tuning = getDefaultTuning();
     tuning.appearance.frame = "bare";
     tuning.appearance.reads = "usesFirst";
-    tuning.appearance.palette = "proposed";
+    tuning.appearance.palette = "slateStructure";
     tuning.localMap.columnGap = 140;
     takeTuning(tuning, getDefaultTuning());
     expect(tuning.appearance).toEqual({ ...getDefaultTuning().appearance, frame: "bare", reads: "usesFirst" });

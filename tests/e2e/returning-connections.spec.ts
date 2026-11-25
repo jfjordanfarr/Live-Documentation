@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
+import { channels, DEFAULT_PALETTE, PALETTES } from "../../packages/explorer/src/client/palette";
 import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { explorerGraphOf } from "../../packages/explorer/src/shared/graph";
 import type { StaticExplorerData } from "../../packages/explorer/src/shared/staticExplorerData";
@@ -21,7 +22,8 @@ import { localMapStill } from "./still-picture";
 const SERVICE = "PaymentService/PaymentService.cs";
 const CONFIG = "PaymentService/App.config";
 const OWNER = `/samples/estate/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", openDirectories: new Set(["PaymentService", "PaymentService/Data"])
+  ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", openDirectories: new Set(["PaymentService", "PaymentService/Data"]),
+  layout: { localMap: { directoryLayout: "flow" } }
 })}`;
 
 test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
@@ -44,7 +46,7 @@ async function ownerPicture(page: Page, rows = true): Promise<void> {
   await page.locator(`.node-card[data-id="${SERVICE}"]`).waitFor();
   await localMapStill(page);
   for (const file of rows ? [CONFIG, SERVICE] : []) {
-    const more = page.locator(`.node-card[data-id="${file}"] > button.local-disclosure:not(.local-reveal-connections):not(.local-back-references)`);
+    const more = page.locator(`.node-card[data-id="${file}"] button[data-symbol-disclosure][data-disclosure-target="all"], .node-card[data-id="${file}"] button[data-symbol-disclosure][data-disclosure-target="connected"]`).last();
     if (await more.count()) {
       await more.evaluate(element => (element as HTMLElement).click());
       await localMapStill(page);
@@ -114,8 +116,8 @@ const routeCrossings = (page: Page) => page.evaluate(() => {
     });
 });
 
-/** The cue's colour as the browser computes it, from the palette's token. */
-const CUE = "rgb(233, 184, 109)";
+/** The cue's colour as the browser computes it, from the active default palette's token. */
+const CUE = `rgb(${channels(PALETTES[DEFAULT_PALETTE].signal.cue).join(", ")})`;
 
 /** Every drawn part: its pair, what it is, whether it returns, and how it is drawn. */
 const parts = (page: Page) => page.locator("#map-connections .connection-path:not(.bundle-run)").evaluateAll(elements => elements.map(element => {

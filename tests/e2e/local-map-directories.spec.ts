@@ -239,16 +239,19 @@ for (const layout of ["flow", "grid"] as const) test(`a closed box opens in plac
   await expect(page.locator("#map-connections .connection-path:not(.bundle-run):not(.gathered)")).toHaveCount(0);
   if (layout === "grid") await expect(wires(page)).toHaveCount(0);
   else expect(await wires(page).count()).toBeGreaterThan(0);
-  // A compact card counts its collapsed public symbols on its reveal; a file with none, a test file, has no reveal, since the Internals row is not a symbol.
+  // A compact card counts its collapsed public symbols on its disclosure pill(s) (4-case state machine since 2026-11-25:
+  // `All +T` beside `Connected +C` when both buckets exist, or `+T connected` / `+T unconnected` when only one exists);
+  // a file with no public symbols, such as a test file, has no symbol disclosure pill since Internals is not a public symbol.
   const graphCard = page.locator(`#map-container .node-card[data-id="${LIVE_DOCS}/graph.ts"]`);
   const publicRows = await graphCard.locator(".symbol-row:not(.internals-row)").count();
   expect(publicRows).toBeGreaterThan(0);
   // The page joins a count and its unit by a no-break space (2026-10-30); `\s` reads it and a plain space alike.
-  await expect(graphCard.getByRole("button", { name: /^\+\d+\ssymbols$/ })).toHaveText(`+${publicRows} symbols`);
+  await expect(graphCard.locator(":scope > .local-symbol-disclosures button[data-symbol-disclosure], :scope > button[data-symbol-disclosure]").last())
+    .toHaveText(new RegExp(`^(?:All\\s\\+${publicRows}|\\+${publicRows}\\s(?:connected|unconnected))$`));
   const testCard = page.locator(`#map-container .node-card[data-id="${LIVE_DOCS}/graph.test.ts"]`);
   await expect(testCard).toHaveCount(1);
   await expect(testCard.locator(".symbol-row:not(.internals-row)")).toHaveCount(0);
-  await expect(testCard.getByRole("button", { name: /^\+\d+\ssymbols$/ })).toHaveCount(0);
+  await expect(testCard.locator("[data-symbol-disclosure]")).toHaveCount(0);
   // The unfolding began at the clicked box (asserted above). The final camera may recover the expanded picture's
   // frame; its directory identity and Close remain inside that frame instead of being held offscreen indefinitely.
   // The label's own box is the strip across the membrane (2026-11-15); what must be in the frame is what it draws, its name.
@@ -507,44 +510,45 @@ test("with Opened Directory at Flow, a card's hover or focus lights its lines an
   await expectRest();
 });
 
-test("Opened Directory defaults to Flow, the grid is chosen in Tuning and travels in the page's link, and a link that says nothing opens in Flow", async ({ page }) => {
+test("Opened Directory defaults to Grid, Flow is chosen in Tuning and travels in the page's link, and a link that says nothing opens in Grid", async ({ page }) => {
   test.setTimeout(120_000);
   const linesOf = (target: Page) => target.locator("#map-connections path.connection-path.gathered");
   const layoutOf = (address: string): Record<string, unknown> | undefined =>
     decompressSnapshot(new URL(address).searchParams.get("s") ?? "").layout?.localMap as Record<string, unknown> | undefined;
-  // A directory opened by its address, with nothing saved, stands in Flow: its lines are drawn.
+  // A directory opened by its address, with nothing saved, stands in Grid: calm, zero gathered pair lines.
   await page.goto(`/?view=local&dir=${CLIENT}`);
   await settled(page);
-  expect(await linesOf(page).count()).toBeGreaterThan(3);
+  await expect(linesOf(page)).toHaveCount(0);
   await page.getByRole("button", { name: /^Layout tuning/ }).click();
   const control = page.locator("#tuning-directory-layout");
-  await expect(control).toHaveValue("flow");
-  // The default is offered first, the grid one choice away.
-  await expect(control.locator("option")).toHaveText([/^Flow/u, /^Grid/u]);
-  await control.selectOption("grid");
-  await settled(page);
-  await expect(linesOf(page)).toHaveCount(0);
-  expect(layoutOf(page.url())).toHaveProperty("directoryLayout", "grid");
-  const gridLink = page.url();
-  // A link made with the default says nothing of it.
+  await expect(control).toHaveValue("grid");
+  // The default is offered first, Flow one choice away.
+  await expect(control.locator("option")).toHaveText([/^Grid/u, /^Flow/u]);
   await control.selectOption("flow");
   await settled(page);
   expect(await linesOf(page).count()).toBeGreaterThan(3);
+  expect(layoutOf(page.url())).toHaveProperty("directoryLayout", "flow");
+  const flowCount = await linesOf(page).count();
+  const flowLink = page.url();
+  // A link made with the default says nothing of it.
+  await control.selectOption("grid");
+  await settled(page);
+  await expect(linesOf(page)).toHaveCount(0);
   expect(layoutOf(page.url())).toBeDefined();
   expect(layoutOf(page.url())).not.toHaveProperty("directoryLayout");
-  const flowLink = page.url();
-  // The grid's link shows the grid to a visitor with no saved choice.
+  const gridLink = page.url();
+  // The Flow link shows Flow to a visitor with no saved choice.
   const fresh = await page.context().browser()!.newContext({ viewport: { width: 1800, height: 1100 } });
   const visitor = await fresh.newPage();
+  await visitor.goto(flowLink);
+  await settled(visitor);
+  expect(await linesOf(visitor).count()).toBe(flowCount);
+  await expect(visitor.locator("#tuning-directory-layout")).toHaveValue("flow");
+  // And the link that says nothing shows Grid even there, where Flow was last chosen and is kept for the next visit.
   await visitor.goto(gridLink);
   await settled(visitor);
   await expect(linesOf(visitor)).toHaveCount(0);
   await expect(visitor.locator("#tuning-directory-layout")).toHaveValue("grid");
-  // And the link that says nothing shows Flow even there, where the grid was last chosen and is kept for the next visit.
-  await visitor.goto(flowLink);
-  await settled(visitor);
-  expect(await linesOf(visitor).count()).toBe(await linesOf(page).count());
-  await expect(visitor.locator("#tuning-directory-layout")).toHaveValue("flow");
   await fresh.close();
 });
 

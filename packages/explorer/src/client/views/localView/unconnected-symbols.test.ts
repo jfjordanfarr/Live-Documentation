@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ExplorerLinkPayload, ExplorerNodePayload } from "../../../shared/types";
-import { unconnectedRow, unconnectedSymbols } from "./unconnected-symbols";
+import { symbolDisclosurePlan, unconnectedRow, unconnectedSymbols, type CardExpansionLevel } from "./unconnected-symbols";
 
 const node = (id: string, publicSymbols: string[], extended?: ExplorerNodePayload["publicSymbolsExtended"]): ExplorerNodePayload => ({
   id, name: id, codePath: id, codeRelativePath: id, docPath: `${id}.md`, docRelativePath: `${id}.md`, archetype: "implementation",
@@ -72,5 +72,141 @@ describe("unconnectedRow", () => {
     expect(unconnectedRow("folded", { ...row, revealed: true })).toBe("shown");
     // Faded rows stay faded when the count's press has shown a card's other rows: nothing was hidden to show.
     expect(unconnectedRow("dimmed", { ...row, revealed: true })).toBe("dimmed");
+  });
+});
+
+describe("symbolDisclosurePlan (4-case card footer disclosure state machine)", () => {
+  const countsFor = (c: number, u: number, level: CardExpansionLevel) => ({
+    hiddenConnected: level === "collapsed" ? c : 0,
+    expandedConnected: level === "collapsed" ? 0 : c,
+    hiddenUnconnected: level === "all" ? 0 : u,
+    expandedUnconnected: level === "all" ? u : 0,
+    level
+  });
+
+  it("Case 1 (C = 0, U = 0): emits no pills at any level", () => {
+    for (const level of ["collapsed", "connected", "all"] as const) {
+      expect(symbolDisclosurePlan(countsFor(0, 0, level))).toEqual({ pills: [], placement: "none" });
+    }
+  });
+
+  it("Case 2 (C > 0, U = 0): toggles connected rows only with one footer pill", () => {
+    const l0 = symbolDisclosurePlan(countsFor(4, 0, "collapsed"));
+    expect(l0.placement).toBe("footer");
+    expect(l0.pills).toEqual([{
+      label: "+4\u00a0connected",
+      ariaLabel: "Show +4\u00a0connected symbols",
+      title: "Show 4\u00a0connected symbols hidden on this card",
+      target: "connected",
+      kind: "expand",
+      delta: 4
+    }]);
+
+    const l1 = symbolDisclosurePlan(countsFor(4, 0, "connected"));
+    expect(l1.placement).toBe("footer");
+    expect(l1.pills).toEqual([{
+      label: "\u22124\u00a0connected",
+      ariaLabel: "Fold \u22124\u00a0connected symbols",
+      title: "Fold 4\u00a0connected symbols",
+      target: "collapsed",
+      kind: "fold",
+      delta: -4
+    }]);
+
+    // Defensive normalization: stale "all" level when U drops to 0 still offers the clean connected refold.
+    expect(symbolDisclosurePlan(countsFor(1, 0, "all"))).toEqual({
+      placement: "footer",
+      pills: [{
+        label: "\u22121\u00a0connected",
+        ariaLabel: "Fold \u22121\u00a0connected symbol",
+        title: "Fold 1\u00a0connected symbol",
+        target: "collapsed",
+        kind: "fold",
+        delta: -1
+      }]
+    });
+  });
+
+  it("Case 3 (C = 0, U > 0): expands unconnected rows from footer and refolds from the seam", () => {
+    const l0 = symbolDisclosurePlan(countsFor(0, 138, "collapsed"));
+    expect(l0.placement).toBe("footer");
+    expect(l0.pills).toEqual([{
+      label: "+138\u00a0unconnected",
+      ariaLabel: "Show +138\u00a0unconnected symbols",
+      title: "Show 138\u00a0symbols with no connections in this graph",
+      target: "all",
+      kind: "expand",
+      delta: 138
+    }]);
+    expect(l0.pills[0].label.length).toBeLessThanOrEqual(16);
+
+    const l2 = symbolDisclosurePlan(countsFor(0, 138, "all"));
+    expect(l2.placement).toBe("seam");
+    expect(l2.pills).toEqual([{
+      label: "\u2212138\u00a0unconnected",
+      ariaLabel: "Fold \u2212138\u00a0unconnected symbols",
+      title: "Fold 138\u00a0unconnected symbols",
+      target: "collapsed",
+      kind: "fold",
+      delta: -138
+    }]);
+    expect(l2.pills[0].label.length).toBeLessThanOrEqual(16);
+
+    // Defensive normalization: stale "connected" level when C drops to 0 (e.g. after pinning whole) offers +U unconnected.
+    expect(symbolDisclosurePlan(countsFor(0, 1, "connected"))).toEqual({
+      placement: "footer",
+      pills: [{
+        label: "+1\u00a0unconnected",
+        ariaLabel: "Show +1\u00a0unconnected symbol",
+        title: "Show 1\u00a0symbol with no connections in this graph",
+        target: "all",
+        kind: "expand",
+        delta: 1
+      }]
+    });
+  });
+
+  it("Case 4 (C > 0, U > 0): leads with scope noun at L0, separates connected and unconnected at L1, and refolds at the seam at L2", () => {
+    const l0 = symbolDisclosurePlan(countsFor(3, 5, "collapsed"));
+    expect(l0.placement).toBe("footer");
+    expect(l0.pills.map(p => [p.label, p.target, p.kind, p.delta])).toEqual([
+      ["Connected\u00a0+3", "connected", "expand", 3],
+      ["All\u00a0+8", "all", "expand", 8]
+    ]);
+
+    const l1 = symbolDisclosurePlan(countsFor(3, 5, "connected"));
+    expect(l1.placement).toBe("footer");
+    expect(l1.pills.map(p => [p.label, p.target, p.kind, p.delta])).toEqual([
+      ["+5\u00a0unconnected", "all", "expand", 5],
+      ["\u22123\u00a0connected", "collapsed", "fold", -3]
+    ]);
+
+    const l2 = symbolDisclosurePlan(countsFor(3, 5, "all"));
+    expect(l2.placement).toBe("seam");
+    expect(l2.pills.map(p => [p.label, p.target, p.kind, p.delta])).toEqual([
+      ["\u22125\u00a0unconnected", "connected", "fold", -5],
+      ["\u22128\u00a0all", "collapsed", "fold", -8]
+    ]);
+  });
+
+  it("satisfies exact row-delta and no-inert-pill invariants across every reachable transition", () => {
+    const shownCount = (c: number, u: number, level: CardExpansionLevel): number =>
+      level === "collapsed" ? 0 : level === "connected" ? c : c + u;
+
+    for (const [c, u] of [[2, 0], [0, 7], [1, 1], [12, 138]] as const) {
+      for (const level of ["collapsed", "connected", "all"] as const) {
+        const plan = symbolDisclosurePlan(countsFor(c, u, level));
+        const before = shownCount(c, u, level);
+        for (const pill of plan.pills) {
+          expect(pill.label.length, pill.label).toBeLessThanOrEqual(16);
+          expect(pill.ariaLabel, `WCAG 2.5.3 Label in Name for ${pill.label}`).toContain(pill.label);
+          expect(pill.target, `${c},${u} @ ${level}: ${pill.label}`).not.toBe(level);
+          const after = shownCount(c, u, pill.target);
+          expect(after - before, `${c},${u} @ ${level} -> ${pill.target}: ${pill.label}`).toBe(pill.delta);
+          expect(pill.delta).not.toBe(0);
+          expect(pill.kind).toBe(pill.delta > 0 ? "expand" : "fold");
+        }
+      }
+    }
   });
 });

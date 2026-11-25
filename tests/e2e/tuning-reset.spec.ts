@@ -154,8 +154,8 @@ test("after a reset a reload shows the defaults, with nothing of tuning kept or 
   expect(decompressSnapshot(carried!).layout).toEqual(layoutSettingsOf(getDefaultTuning()));
 
   // A link that names a choice opens in it: the link's settings are shown, and counted, without becoming the viewer's.
-  await opened(page, `/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", selectedNodeId: "packages/generator/src/generator.ts", layout: { localMap: { directoryLayout: "grid" } } })}`);
-  await expect(page.locator("#tuning-directory-layout")).toHaveValue("grid");
+  await opened(page, `/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", selectedNodeId: "packages/generator/src/generator.ts", layout: { localMap: { directoryLayout: "flow" } } })}`);
+  await expect(page.locator("#tuning-directory-layout")).toHaveValue("flow");
   await expect(page.locator("#tuning-changed-count")).toHaveText("1");
   expect(await storedTuning(page)).toBeNull();
 });

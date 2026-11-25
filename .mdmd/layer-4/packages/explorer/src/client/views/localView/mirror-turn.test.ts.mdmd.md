@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/mirror-turn.test.ts`
-- Generated At: 2026-11-22T07:19:56.656Z
+- Generated At: 2026-11-25T02:53:40.572Z
 
 ## Authored
 ### Purpose
@@ -22,7 +22,10 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`layout-measure.framePadding`](./layout-measure.ts.mdmd.md#symbol-framepadding)
+- [`mirror-turn.clampMirrorX`](./mirror-turn.ts.mdmd.md#symbol-clampmirrorx)
 - [`mirror-turn.mirrorAxis`](./mirror-turn.ts.mdmd.md#symbol-mirroraxis-function)
+- [`mirror-turn.reflectedSpan`](./mirror-turn.ts.mdmd.md#symbol-reflectedspan)
 - [`mirror-turn.turnAngle`](./mirror-turn.ts.mdmd.md#symbol-turnangle)
 - [`mirror-turn.turnKeyframes`](./mirror-turn.ts.mdmd.md#symbol-turnkeyframes)
 - [`mirror-turn.turnStrength`](./mirror-turn.ts.mdmd.md#symbol-turnstrength)

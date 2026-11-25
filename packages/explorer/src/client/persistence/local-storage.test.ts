@@ -108,6 +108,19 @@ describe("persisted 3D discovery defaults", () => {
   it.each(['"balloon"', "1", "null", "true"])("falls back from an invalid choice of %s to Skin, keeping the rest", saved => {
     expect(restoreTuning("forceGraph", `{"groupWrappers":${saved},"hops":3}`).forceGraph).toMatchObject({ groupWrappers: "skin", hops: 3 });
   });
+
+  it("defaults directoryLayout to grid, flowAncestors to local, and structureLines to hover-file while preserving explicit choices (2026-11-25)", () => {
+    const defaults = getDefaultTuning();
+    expect(defaults.localMap.directoryLayout).toBe("grid");
+    expect(defaults.localMap.flowAncestors).toBe("local");
+    expect(defaults.forceGraph.structureLines).toBe("hover-file");
+    expect(restoreLocalMap('{"directoryLayout":"flow","flowAncestors":"whole-tree"}')).toMatchObject({
+      directoryLayout: "flow",
+      flowAncestors: "whole-tree"
+    });
+    expect(restoreTuning("forceGraph", '{"structureLines":"on-demand"}').forceGraph.structureLines).toBe("on-demand");
+    expect(restoreTuning("forceGraph", '{"structureLines":"none"}').forceGraph.structureLines).toBe("none");
+  });
 });
 
 describe("saving only what a person changed (2026-10-22)", () => {

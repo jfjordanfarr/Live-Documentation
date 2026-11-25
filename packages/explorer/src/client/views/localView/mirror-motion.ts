@@ -40,6 +40,10 @@ export interface MirrorMotionOptions {
   rootEdgeInLayer: number;
   /** How far the picture reaches from the axis on the page, to its farther side. */
   reach: number;
+  /** Additional horizontal camera glide (`clampedTargetX - rawTargetX`), in screen pixels, eased alongside the 620 ms turn. */
+  glide?: number;
+  /** Active camera scale (`mapTransform.k`), used to convert the screen-space glide into layer translation units. */
+  scale?: number;
   /** Puts the camera's x there and draws it: the turn is drawn from the picture as laid out. */
   cameraAcross: (x: number) => void;
   /** The pins change sides, once, at the edge-on instant. */
@@ -133,14 +137,27 @@ function turn(options: MirrorMotionOptions, form: Exclude<MirrorTurn, "cut">): M
   overlay.style.scale = "none";
   if (picture) Object.assign(picture.style, { transformOrigin: `${axis.across}px 0`, scale: "none" });
   // The slide is flat: no viewer's distance, so nothing grows or shrinks as it crosses.
+  const glidePx = options.glide ?? 0;
+  const glideInLayer = glidePx / (options.scale || 1);
+  const hasGlide = Math.abs(glideInLayer) > 0.01;
   view.style.perspective = form === "turn" ? `${turnDistance(options.reach, view.clientWidth)}px` : "none";
-  view.style.perspectiveOrigin = `${options.holdAt - view.getBoundingClientRect().left}px 50%`;
+  view.style.perspectiveOrigin = `${options.holdAt + glidePx / 2 - view.getBoundingClientRect().left}px 50%`;
   const frames = turnKeyframes(form, toMirrored);
   const timing: KeyframeAnimationOptions = { duration: MIRROR_TURN_MS, easing: "linear", fill: "both" };
-  // The plane turns; what a person reads turns back against it by the same angle and fades as the plane stands
-  // edge-on; the held card turns back and keeps its strength; a lane, which holds no words, only fades.
-  const plane = frames.map(({ offset, angle }) => ({ offset, rotate: `y ${angle}deg` }));
-  const wires = frames.map(({ offset, angle, strength }) => ({ offset, rotate: `y ${angle}deg`, opacity: strength }));
+  // The plane turns (and glides horizontally when camera-clamping shifts the endpoint back into view); what a person
+  // reads turns back against it by the same angle and fades as the plane stands edge-on; the held card turns back and
+  // keeps its strength; a lane, which holds no words, only fades.
+  const plane = frames.map(({ offset, angle, glide }) => ({
+    offset,
+    rotate: `y ${angle}deg`,
+    ...(hasGlide ? { translate: `${(glideInLayer * glide).toFixed(3)}px 0` } : null)
+  }));
+  const wires = frames.map(({ offset, angle, strength, glide }) => ({
+    offset,
+    rotate: `y ${angle}deg`,
+    opacity: strength,
+    ...(hasGlide ? { translate: `${(glideInLayer * glide).toFixed(3)}px 0` } : null)
+  }));
   // A card's own resting reflection is set aside in its keyframes, for as long as they run.
   const facing = frames.map(({ offset, angle, strength }) => ({ offset, rotate: `y ${-angle}deg`, scale: "1 1", opacity: strength }));
   const holding = frames.map(({ offset, angle }) => ({ offset, rotate: `y ${-angle}deg`, scale: "1 1" }));

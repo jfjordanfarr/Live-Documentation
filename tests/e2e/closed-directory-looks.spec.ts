@@ -1,8 +1,9 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
+import { channels, DEFAULT_PALETTE, PALETTES } from "../../packages/explorer/src/client/palette";
 import { decompressSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
-import { CLOSED_DIRECTORY_LOOKS, CLOSED_DIRECTORY_SHAPES, type ClosedCellColour, type ClosedDirectoryLook, type ClosedDirectoryShape, type MarbleChoice } from "../../packages/explorer/src/client/types";
+import { CLOSED_DIRECTORY_LOOKS, CLOSED_DIRECTORY_SHAPES, type ClosedCellColour, type ClosedDirectoryLook, type ClosedDirectoryShape, type DirectoryLayout, type MarbleChoice } from "../../packages/explorer/src/client/types";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { AT_READING_SIZE, LOCAL_MAP, localMapSettled } from "./still-picture";
 
@@ -46,7 +47,7 @@ async function still(page: Page): Promise<void> {
  * and whether files are marbles (on by default on 2026-11-18 and 19, off again since), for a case that reads a cell's
  * plain colour.
  */
-interface Style { look: ClosedDirectoryLook; shape?: ClosedDirectoryShape; cells?: ClosedCellColour; marbles?: MarbleChoice }
+interface Style { look: ClosedDirectoryLook; shape?: ClosedDirectoryShape; cells?: ClosedCellColour; marbles?: MarbleChoice; directoryLayout?: DirectoryLayout }
 
 /** A fresh visitor with the given look, under this machine's lines or Segoe UI's, at a directory opened by address. */
 async function visit(browser: Browser, chosen: ClosedDirectoryLook | Style, lines: "fallback" | "segoe", directory = SCRIPTS) {
@@ -54,7 +55,8 @@ async function visit(browser: Browser, chosen: ClosedDirectoryLook | Style, line
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
     key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, closedDirectory: style.look,
-      ...(style.shape ? { closedShape: style.shape } : null), ...(style.cells ? { closedCells: style.cells } : null) },
+      ...(style.shape ? { closedShape: style.shape } : null), ...(style.cells ? { closedCells: style.cells } : null),
+      ...(style.directoryLayout ? { directoryLayout: style.directoryLayout } : null) },
       ...(style.marbles ? { appearance: { marbles: style.marbles } } : null) } })
   });
   if (lines === "segoe") await context.addInitScript(css => {
@@ -222,8 +224,10 @@ test("a directory inside a closed one is a skin around cells of the same size as
   await expect(box(kinds.page, DOC_TOOLS)).toHaveClass(/local-closed-cells--kind/u);
   const coloured = (await read(kinds.page, DOC_TOOLS)).fills;
   expect(coloured.length).toBeGreaterThan(1);
-  expect(coloured).toContain("rgb(40, 167, 69)");
-  expect(coloured).toContain("rgb(0, 145, 255)");
+  const defaults = PALETTES[DEFAULT_PALETTE];
+  const rgb = (hex: string): string => `rgb(${channels(hex).join(", ")})`;
+  expect(coloured).toContain(rgb(defaults.kind.test));
+  expect(coloured).toContain(rgb(defaults.kind.implementation));
   await kinds.context.close();
   const grey = await visit(browser, { look: "cells", cells: "grey" }, "fallback");
   expect((await read(grey.page, DOC_TOOLS)).fills).toEqual(["rgb(185, 193, 204)"]);
@@ -314,7 +318,9 @@ for (const lines of ["fallback", "segoe"] as const) {
   test(`in the far looks each look keeps the box's name held, and the skin holds its cells at the look's scale (${lines})`, async ({ browser }) => {
     test.setTimeout(240_000);
     for (const look of CLOSED_DIRECTORY_LOOKS) for (const family of FAR_FAMILIES) {
-      const { context, page } = await visit(browser, look, lines, family.directory);
+      // Flow places closed boxes in 160 px standalone columns so `scripts/contact-sheet` wraps onto two lines under both
+      // font metrics (in Grid boxes widen to share file-card columns); `closed-directory-families.spec.ts` checks the rule on every family.
+      const { context, page } = await visit(browser, { look, directoryLayout: "flow" }, lines, family.directory);
       for (let press = 0; press < 3; press += 1) {
         await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
         await still(page);

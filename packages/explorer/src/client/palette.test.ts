@@ -2,11 +2,13 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { activePalette, channels, chooseMarbles, choosePalette, customProperties, DEFAULT_PALETTE, GRAPHITE_VIVID, isPaletteName, marblesDrawn, mix, MOONLIT_INK, PALETTES, paletteStylesheet, PROPOSED, rgba, SLATE_STRUCTURE, TODAY, unitChannels, VIVID_KINDS, whenPaletteChanges, type Palette } from "./palette";
+import { activePalette, channels, chooseMarbles, choosePalette, customProperties, DEFAULT_PALETTE, GRAPHITE_VIVID, isPaletteName, marblesDrawn, mix, MOONLIT_INK, PALETTES, paletteStylesheet, rgba, SLATE_STRUCTURE, TODAY, unitChannels, whenPaletteChanges, type Palette } from "./palette";
 import { fileShares, MARBLE_COLOUR, MARBLE_FRAGMENT_PARS, MARBLE_SHINE, MARBLE_VEINS, MARBLE_VERTEX, MARBLE_VERTEX_PARS, marbleAmount, marbleCounts, marbleOf, marbleSeed, marbleShares, marbleTint, type SpatialKind } from "./views/forceGraphAppearance";
 
 describe("the palette", () => {
   it("holds every meaning as one opaque #rrggbb colour, each named once as a custom property with its channels beside it", () => {
+    expect(Object.keys(PALETTES).sort()).toEqual(["graphiteVivid", "moonlitInk", "slateStructure", "today"]);
+    expect(DEFAULT_PALETTE).toBe("graphiteVivid");
     for (const palette of Object.values(PALETTES)) {
       const properties = customProperties(palette);
       for (const [name, value] of properties) {
@@ -20,19 +22,26 @@ describe("the palette", () => {
   });
 
   it("names a custom property by its place in the table", () => {
-    const names = new Map(customProperties(TODAY));
-    expect(names.get("--ground-card-hover")).toBe(TODAY.ground.cardHover);
-    expect(names.get("--role-offers")).toBe(TODAY.role.offers);
-    expect(names.get("--world-dark-tints-blue")).toBe(TODAY.world.dark.tints.blue);
-    expect(names.get("--second-values-offers-pin")).toBe(TODAY.secondValues.offersPin);
-    expect(names.get("--signal-cue-rgb")).toBe("233, 184, 109");
+    const names = new Map(customProperties(GRAPHITE_VIVID));
+    expect(names.get("--ground-card-hover")).toBe(GRAPHITE_VIVID.ground.cardHover);
+    expect(names.get("--role-offers")).toBe(GRAPHITE_VIVID.role.offers);
+    expect(names.get("--text-card-unconnected")).toBe(GRAPHITE_VIVID.text.cardUnconnected);
+    expect(names.get("--world-dark-tints-blue")).toBe(GRAPHITE_VIVID.world.dark.tints.blue);
+    expect(names.get("--second-values-offers-pin")).toBe(GRAPHITE_VIVID.secondValues.offersPin);
+    expect(names.get("--signal-cue-rgb")).toBe(channels(GRAPHITE_VIVID.signal.cue).join(", "));
   });
 
   it("puts a palette in force by name, and the default for a name it does not have", () => {
     expect(choosePalette("today")).toBe(TODAY);
     expect(activePalette()).toBe(TODAY);
     expect(choosePalette("no such palette")).toBe(PALETTES[DEFAULT_PALETTE]);
+    expect(activePalette()).toBe(GRAPHITE_VIVID);
+    expect(isPaletteName("graphiteVivid")).toBe(true);
     expect(isPaletteName("today")).toBe(true);
+    expect(isPaletteName("slateStructure")).toBe(true);
+    expect(isPaletteName("moonlitInk")).toBe(true);
+    expect(isPaletteName("proposed")).toBe(false);
+    expect(isPaletteName("vividKinds")).toBe(false);
     expect(isPaletteName("toString")).toBe(false);
     expect(isPaletteName(undefined)).toBe(false);
   });
@@ -48,33 +57,23 @@ describe("the palette", () => {
 });
 
 /**
- * Today's palette draws what the Explorer drew before its colours were gathered into one table (2026-11-16, at
- * 5d98d3a6): the strings the 3D map's accessors returned, the shader's constants, the World's tints as the browser
- * resolves their `hsl()`, and the transition's background.
+ * Today's palette preserves its classic dark charcoal 2D ground, midnight-navy 3D ground, wrapper shader constants,
+ * World Map tints, and transition sweep, while adopting valid OKLab/CVD identity separation and solar gold changes.
  */
-describe("today's palette draws what was drawn before", () => {
-  const { kind, scene, role, world, history } = TODAY;
+describe("today's palette preserves its classic charcoal and midnight-navy frame", () => {
+  const { scene, world } = TODAY;
 
-  it("colours the 3D map's wires and spheres as before", () => {
-    expect(rgba(kind.directory, 0.35)).toBe("rgba(233, 152, 77, 0.35)");
-    expect(rgba(kind.document, 0.4)).toBe("rgba(153, 102, 204, 0.4)");
-    expect(rgba(scene.citedBy, 0.55)).toBe("rgba(214, 178, 240, 0.55)");
+  it("keeps the midnight-navy 3D ground, neutral white wires, and wrapper shader constants", () => {
+    expect([scene.ground, scene.ambientLight, scene.directionalLight]).toEqual(["#000011", "#cccccc", "#ffffff"]);
     expect(rgba(scene.wire, 0.9)).toBe("rgba(255, 255, 255, 0.9)");
     expect(rgba(scene.wire, 0.16)).toBe("rgba(255, 255, 255, 0.16)");
-    expect(rgba(history.changed, "1.000")).toBe("rgba(255, 255, 255, 1.000)");
-    expect({ ...kind }).toMatchObject({ implementation: "#0091ff", test: "#28a745", asset: "#e83e8c", document: "#9966cc", directory: "#e9984d", other: "#888888" });
-    expect([scene.ground, scene.ambientLight, scene.directionalLight]).toEqual(["#000011", "#cccccc", "#ffffff"]);
-  });
-
-  it("gives the wrappers' shader its constants to within half a step of eight bits", () => {
-    const before: Array<[string, number[]]> = [[scene.skin, [0.514, 0.725, 0.831]], [scene.skinShine, [0.32, 0.44, 0.54]], [scene.cloud, [0.545, 0.675, 0.78]], [scene.hoverRim, [0.86, 0.93, 1]], [history.changed, [1, 1, 1]]];
+    const before: Array<[string, number[]]> = [[scene.skin, [0.514, 0.725, 0.831]], [scene.skinShine, [0.32, 0.44, 0.54]], [scene.cloud, [0.545, 0.675, 0.78]], [scene.hoverRim, [0.86, 0.93, 1]]];
     for (const [colour, constants] of before) {
       unitChannels(colour).forEach((value, i) => expect(Math.abs(value - constants[i]), colour).toBeLessThanOrEqual(0.5 / 255));
     }
   });
 
-  it("draws the 2D and World wires in the roles' colours, and the World's tints as their hsl() resolved", () => {
-    expect([role.offers, role.uses]).toEqual(["#38bdf8", "#34d399"]);
+  it("keeps the World's region tints as their hsl() resolved", () => {
     const hsl = (h: number, s: number, l: number): string => {
       const a = (s / 100) * Math.min(l / 100, 1 - l / 100), f = (n: number): number => { const k = (n + h / 30) % 12; return l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
       return `#${[f(0), f(8), f(4)].map(value => Math.round(value * 255).toString(16).padStart(2, "0")).join("")}`;
@@ -84,7 +83,6 @@ describe("today's palette draws what was drawn before", () => {
   });
 
   it("runs the transition's background from the 2D ground to the 3D ground", () => {
-    // Before, it ran from rgb(30,30,30) to rgb(0,0,12); the 3D ground is #000011, 1.3 apart in OKLab x100, so one.
     expect(mix(TODAY.ground.surface, scene.ground, 0)).toBe("rgb(30,30,30)");
     expect(mix(TODAY.ground.surface, scene.ground, 1)).toBe("rgb(0,0,17)");
     expect(mix(TODAY.ground.surface, scene.ground, 0.5)).toBe("rgb(15,15,24)");
@@ -92,10 +90,13 @@ describe("today's palette draws what was drawn before", () => {
 });
 
 /**
- * What makes a palette valid (the colour pass, 2026-11-16, root's proposal): the colours that tell a fact apart stand
- * apart, for full colour vision and under simulated red-green colour blindness; a mark stands out from its ground, and
- * words from a card. Distances are OKLab x100; protanopia and deuteranopia are simulated after Machado, Oliveira and
- * Fernandes (2009) at full severity, the matrices and arithmetic of the colour pass's theme sketch; contrast is WCAG's.
+ * What makes a palette valid (the colour pass, 2026-11-16, strengthened 2026-11-25): the colours that tell a fact apart
+ * stand apart, for full colour vision and under simulated red-green colour blindness; returning-connection cues stand
+ * off-orthogonally apart from solar gold changes and directory orange; test-backed halos stand clear of role wires;
+ * every mark stands out from its ground, words from a card (and unconnected symbol text from card hover as well),
+ * text on selection clears WCAG AA, and every `secondValues` alias equals its true semantic meaning. Distances are
+ * OKLab x100; protanopia and deuteranopia are simulated after Machado, Oliveira and Fernandes (2009) at full severity;
+ * contrast is WCAG's.
  */
 const linear = (hex: string): number[] => channels(hex).map(value => value / 255).map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
 const labOf = ([r, g, b]: number[]): number[] => {
@@ -120,12 +121,12 @@ const contrast = (a: string, b: string): number => { const [x, y] = [luminance(a
 /** Every way a palette falls short, one sentence each; none for a valid palette. */
 function shortfalls(palette: Palette): string[] {
   const found: string[] = [];
-  const pairs = (named: Record<string, string>): void => {
+  const pairs = (named: Record<string, string>, fullFloor = 15, cvdFloor = 8): void => {
     const entries = Object.entries(named);
     for (let i = 0; i < entries.length; i++) for (let j = i + 1; j < entries.length; j++) {
       const [[a, x], [b, y]] = [entries[i], entries[j]];
-      if (apart(x, y, "full") < 15) found.push(`${a} and ${b} are ${apart(x, y, "full").toFixed(1)} apart`);
-      for (const vision of ["protanopia", "deuteranopia"] as const) if (apart(x, y, vision) < 8) found.push(`${a} and ${b} are ${apart(x, y, vision).toFixed(1)} apart under ${vision}`);
+      if (apart(x, y, "full") < fullFloor) found.push(`${a} and ${b} are ${apart(x, y, "full").toFixed(1)} apart`);
+      for (const vision of ["protanopia", "deuteranopia"] as const) if (apart(x, y, vision) < cvdFloor) found.push(`${a} and ${b} are ${apart(x, y, vision).toFixed(1)} apart under ${vision}`);
     }
   };
   const stands = (named: Record<string, string>, grounds: Record<string, string>, floor: number): void => {
@@ -133,20 +134,60 @@ function shortfalls(palette: Palette): string[] {
       if (contrast(colour, under) < floor) found.push(`${mark} stands at ${contrast(colour, under).toFixed(2)}:1 on ${ground}`);
     }
   };
-  // The colours that identify. `kind.other` is left out on purpose: nothing produces it today. The offering pin is
-  // the offering role as the 2D cards draw it, so it is held to the same distances.
-  const { role, kind, history, ground, scene, text, world, secondValues } = palette;
+  // The colours that identify. `kind.other` is left out on purpose: nothing produces it today.
+  const { role, kind, hasTests, history, signal, state, ground, scene, text, world, secondValues } = palette;
   const identities = { offers: role.offers, uses: role.uses, implementation: kind.implementation, test: kind.test, asset: kind.asset, document: kind.document, directory: kind.directory, changed: history.changed };
   pairs(identities);
-  if (secondValues.offersPin !== role.offers) pairs({ "offering pin": secondValues.offersPin, implementation: kind.implementation });
   stands(identities, { "the page": ground.page, "a card": ground.card, "the 3D ground": scene.ground }, 3);
+
+  // World Map marks.
   for (const form of ["light", "dark"] as const) {
     const marks = { [`${form} offers`]: world[form].offers, [`${form} uses`]: world[form].uses, [`${form} warm`]: world[form].warm };
     pairs(marks);
     stands(marks, { [`the ${form} board`]: world[form].board }, 3);
   }
-  const words = { strong: text.strong, normal: text.normal, secondary: text.secondary, muted: text.muted, subtle: text.subtle, panelMuted: text.panelMuted, panelSubtle: text.panelSubtle, cardFileName: text.cardFileName, cardSymbolName: text.cardSymbolName, cardProse: text.cardProse };
+
+  // Returning-connection cue vs solar gold history change and directory orange.
+  pairs({ "signal.cue": signal.cue, "history.changed": history.changed }, 18, 10);
+  if (apart(signal.cue, kind.directory, "full") < 15) found.push(`signal.cue and directory are ${apart(signal.cue, kind.directory, "full").toFixed(1)} apart`);
+  stands({ "signal.cue": signal.cue }, { "deep ground": ground.deep, "a surface": ground.surface, "a card": ground.card }, 3);
+  stands({ "signal.cueText": signal.cueText }, { "deep ground": ground.deep }, 4.5);
+
+  // Test-backed card mark stands out from card/surface and apart from offering/using wires.
+  stands({ "hasTests.mark": hasTests.mark }, { "a card": ground.card, "a surface": ground.surface }, 3);
+  if (apart(hasTests.mark, role.uses, "full") < 15) found.push(`hasTests.mark and uses are ${apart(hasTests.mark, role.uses, "full").toFixed(1)} apart`);
+  if (apart(hasTests.mark, role.offers, "full") < 15) found.push(`hasTests.mark and offers are ${apart(hasTests.mark, role.offers, "full").toFixed(1)} apart`);
+
+  // Words on a card, unconnected symbol text on card and card hover, and text on selected chrome.
+  const words = { strong: text.strong, normal: text.normal, secondary: text.secondary, muted: text.muted, subtle: text.subtle, panelMuted: text.panelMuted, panelSubtle: text.panelSubtle, cardFileName: text.cardFileName, cardSymbolName: text.cardSymbolName, cardProse: text.cardProse, cardUnconnected: text.cardUnconnected };
   stands(words, { "a card": ground.card }, 4.5);
+  stands({ cardUnconnected: text.cardUnconnected }, { "a hovered card": ground.cardHover }, 4.5);
+  stands({ onSelected: text.onSelected }, { selected: state.selected }, 4.5);
+
+  // Every `secondValues` entry matches its true semantic meaning (no legacy drift).
+  const expectedSecond: Array<[keyof Palette["secondValues"], string]> = [
+    ["offersPin", role.offers],
+    ["usesPin", role.uses],
+    ["selectedRing", state.selected],
+    ["sourcesHover", state.selectedHover],
+    ["testLabel", kind.test],
+    ["implementationLabelTint", kind.implementation],
+    ["testLabelTint", kind.test],
+    ["assetLabelTint", kind.asset],
+    ["errorWash", signal.error],
+    ["pathFoundWash", signal.pathFound],
+    ["worldLightWireOffers", world.light.offers],
+    ["worldLightWireUses", world.light.uses],
+    ["worldDarkWireOffers", world.dark.offers],
+    ["worldDarkWireUses", world.dark.uses]
+  ];
+  for (const [key, expected] of expectedSecond) {
+    if (secondValues[key] !== expected) found.push(`secondValues.${key} is ${secondValues[key]}, expected ${expected}`);
+  }
+  const pressedExpected = mix(world.light.board, world.light.offers, 0.16);
+  const pressedActual = `rgb(${channels(secondValues.worldLightPressed).join(",")})`;
+  if (pressedActual !== pressedExpected) found.push(`secondValues.worldLightPressed is ${pressedActual}, expected ${pressedExpected}`);
+
   return found;
 }
 
@@ -157,48 +198,20 @@ describe("a valid palette", () => {
     expect(contrast("#ffffff", "#000000")).toBeCloseTo(21, 5);
   });
 
-  it("is what the proposed palette is: every identity apart, every mark and word standing out", () => {
-    expect(shortfalls(PROPOSED)).toEqual([]);
-    // Its closest pairs, as root's bench measured them.
-    expect(apart(PROPOSED.role.offers, PROPOSED.kind.implementation, "full")).toBeCloseTo(15.2, 1);
-    expect(Math.min(apart(PROPOSED.role.uses, PROPOSED.kind.document, "protanopia"), apart(PROPOSED.role.uses, PROPOSED.kind.document, "deuteranopia"))).toBeCloseTo(8.5, 1);
-  });
-
-  it("is what the vivid kinds' palette is, every value as root measured it, none adjusted", () => {
-    expect(shortfalls(VIVID_KINDS)).toEqual([]);
-    const { role, kind } = VIVID_KINDS;
-    expect(apart(kind.document, kind.directory, "full")).toBeCloseTo(15.9, 1);
-    expect(Math.min(apart(role.uses, kind.document, "protanopia"), apart(role.uses, kind.document, "deuteranopia"))).toBeCloseTo(9.3, 1);
-    expect(apart(kind.implementation, role.offers, "full")).toBeCloseTo(17.5, 1);
-    // Every second value is its meaning; a test file's kind label is the test kind's green, the has-tests mark violet.
-    const second = VIVID_KINDS.secondValues;
-    expect([second.offersPin, second.usesPin, second.testLabel, second.testLabelTint, second.implementationLabelTint, second.worldDarkWireOffers, second.worldDarkWireUses])
-      .toEqual([role.offers, role.uses, kind.test, kind.test, kind.implementation, VIVID_KINDS.world.dark.offers, VIVID_KINDS.world.dark.uses]);
-    expect(VIVID_KINDS.hasTests.mark).toBe(PROPOSED.hasTests.mark);
-  });
-
-  it("is what the three holistic palette candidates are, each verified in OKLab with solar gold changes", () => {
+  it("holds for all four palettes: Graphite vivid, Moonlit ink, Slate structure, and Today", () => {
     expect(shortfalls(GRAPHITE_VIVID)).toEqual([]);
     expect(shortfalls(MOONLIT_INK)).toEqual([]);
     expect(shortfalls(SLATE_STRUCTURE)).toEqual([]);
+    expect(shortfalls(TODAY)).toEqual([]);
+    for (const [name, palette] of Object.entries(PALETTES)) {
+      expect(shortfalls(palette), name).toEqual([]);
+    }
   });
 
-  it("is not what today's palette is, as a stated fact, in its identities' distances and in nothing else", () => {
-    // Exactly these, which the owner's choice of palette decides; every other floor holds today's palette too. Its
-    // words have stood at 4.5:1 on a card since 2026-11-19, when muted, subtle and panelSubtle took the proposed
-    // palette's values (as drawn before, 4.42, 3.50 and 3.34).
-    expect(TODAY.secondValues.offersPin).toBe(TODAY.kind.implementation);
-    expect(shortfalls(TODAY)).toEqual([
-      "offers and implementation are 12.7 apart",
-      "uses and test are 14.3 apart",
-      "test and asset are 7.8 apart under deuteranopia",
-      "test and directory are 2.5 apart under protanopia",
-      "offering pin and implementation are 0.0 apart",
-      "offering pin and implementation are 0.0 apart under protanopia",
-      "offering pin and implementation are 0.0 apart under deuteranopia",
-      "light uses and light warm are 7.9 apart under protanopia",
-      "dark uses and dark warm are 7.3 apart under protanopia"
-    ]);
+  it("gives Graphite vivid its Epic-Item purple test-backed glow and meadow-green documents", () => {
+    expect(GRAPHITE_VIVID.hasTests.mark).toBe(GRAPHITE_VIVID.kind.test);
+    expect(apart(GRAPHITE_VIVID.hasTests.mark, GRAPHITE_VIVID.role.uses, "full")).toBeGreaterThan(30);
+    expect(apart(GRAPHITE_VIVID.kind.document, GRAPHITE_VIVID.kind.test, "full")).toBeGreaterThan(25);
   });
 });
 
@@ -206,44 +219,21 @@ describe("changing the palette", () => {
   it("tells whoever listens when another palette comes into force, and only then", () => {
     const heard: Palette[] = [];
     const stop = whenPaletteChanges(palette => heard.push(palette));
-    choosePalette("today");
-    choosePalette("proposed");
-    choosePalette("proposed");
-    choosePalette("today");
+    choosePalette("graphiteVivid");
+    choosePalette("moonlitInk");
+    choosePalette("moonlitInk");
+    choosePalette("graphiteVivid");
     stop();
-    choosePalette("proposed");
-    choosePalette("today");
-    expect(heard).toEqual([PROPOSED, TODAY]);
-  });
-
-  it("changes under the proposed palette exactly the values named for it, and every second value to its meaning", () => {
-    const today = new Map(customProperties(TODAY)), changed = customProperties(PROPOSED).filter(([name, value]) => !name.endsWith("-rgb") && today.get(name) !== value).map(([name]) => name);
-    expect(changed.sort()).toEqual([
-      "--kind-asset", "--kind-document", "--kind-implementation", "--kind-test", "--role-offers", "--role-uses", "--scene-cited-by",
-      "--second-values-asset-label-tint", "--second-values-error-wash", "--second-values-implementation-label-tint", "--second-values-offers-pin",
-      "--second-values-path-found-wash", "--second-values-selected-ring", "--second-values-sources-hover", "--second-values-test-label-tint",
-      "--second-values-uses-pin", "--second-values-world-dark-wire-offers", "--second-values-world-dark-wire-uses",
-      "--second-values-world-light-pressed", "--second-values-world-light-wire-offers", "--second-values-world-light-wire-uses",
-      "--state-selected", "--state-selected-hover", "--text-on-selected",
-      "--type-ref-extends", "--type-ref-extends-text", "--type-ref-implements", "--type-ref-implements-text",
-      "--world-dark-offers", "--world-dark-uses", "--world-light-offers", "--world-light-uses", "--world-light-warm"
-    ].sort());
-    for (const palette of [PROPOSED, VIVID_KINDS]) {
-      const { secondValues: second, role, state, kind, world, signal } = palette;
-      expect([second.offersPin, second.usesPin, second.selectedRing, second.implementationLabelTint, second.testLabelTint, second.testLabel, second.assetLabelTint, second.errorWash, second.pathFoundWash])
-        .toEqual([role.offers, role.uses, state.selected, kind.implementation, kind.test, kind.test, kind.asset, signal.error, signal.pathFound]);
-      expect([second.worldLightWireOffers, second.worldLightWireUses, second.worldDarkWireOffers, second.worldDarkWireUses]).toEqual([world.light.offers, world.light.uses, world.dark.offers, world.dark.uses]);
-      // The light World's pressed tool is drawn from its meaning as the dark World draws its own (world.css): the
-      // form's blue at 16% over its board, here as one opaque colour.
-      expect(`rgb(${channels(second.worldLightPressed).join(",")})`).toBe(mix(world.light.board, world.light.offers, 0.16));
-    }
+    choosePalette("slateStructure");
+    choosePalette("graphiteVivid");
+    expect(heard).toEqual([MOONLIT_INK, GRAPHITE_VIVID]);
   });
 });
 
 /**
  * The marble (the trial of 2026-11-17, the owner's ask of the November 16 record, Turns 7 to 9): a file's ball is its
  * kind's glass with a blue vein for the files that use it and a green one for the files it uses, and from far away the
- * three mixed in linear light. What must hold is measured here, as facts.
+ * three mixed in linear light. What must hold is measured here, as facts, against the default palette (Graphite vivid).
  */
 describe("the marble", () => {
   const linearMix = (parts: Array<[string, number]>): number[] => parts.reduce((sum, [colour, weight]) => sum.map((value, i) => value + linear(colour)[i] * weight), [0, 0, 0]);
@@ -254,7 +244,7 @@ describe("the marble", () => {
   });
 
   it("is its glass exactly where a file has no connections, and its veins never take the whole ball", () => {
-    for (const glass of Object.values(PROPOSED.kind)) expect(marbleTint(glass, { offers: 0, uses: 0 }, PROPOSED)).toBe(glass);
+    for (const glass of Object.values(GRAPHITE_VIVID.kind)) expect(marbleTint(glass, { offers: 0, uses: 0 }, GRAPHITE_VIVID)).toBe(glass);
     for (const kind of ["implementation", "test", "asset", "document", "other"] as SpatialKind[]) for (const usedBy of [0, 1, 5, 40]) for (const uses of [0, 2, 9, 99]) {
       const shares = marbleShares(kind, { usedBy, uses });
       expect(shares.offers + shares.uses, `${kind} ${usedBy} ${uses}`).toBeLessThanOrEqual(MARBLE_VEINS.together + 1e-12);
@@ -268,12 +258,12 @@ describe("the marble", () => {
   });
 
   it("reads from far away as its glass and veins mixed in linear light, as the eye averages them", () => {
-    const shares = { offers: 0.3, uses: 0.2 }, far = marbleTint(PROPOSED.kind.implementation, shares, PROPOSED);
-    const expected = linearMix([[PROPOSED.kind.implementation, 0.5], [PROPOSED.role.offers, 0.3], [PROPOSED.role.uses, 0.2]]);
+    const shares = { offers: 0.3, uses: 0.2 }, far = marbleTint(GRAPHITE_VIVID.kind.implementation, shares, GRAPHITE_VIVID);
+    const expected = linearMix([[GRAPHITE_VIVID.kind.implementation, 0.5], [GRAPHITE_VIVID.role.offers, 0.3], [GRAPHITE_VIVID.role.uses, 0.2]]);
     linear(far).forEach((value, i) => expect(Math.abs(value - expected[i]), far).toBeLessThan(0.004));
     // The 2D map's cells mix the same three in two steps (local.css): the green over the mix of the blue and the glass.
     const offersFirst = shares.offers / (1 - shares.uses);
-    const inTwo = linear(PROPOSED.role.uses).map((value, i) => value * shares.uses + (linear(PROPOSED.role.offers)[i] * offersFirst + linear(PROPOSED.kind.implementation)[i] * (1 - offersFirst)) * (1 - shares.uses));
+    const inTwo = linear(GRAPHITE_VIVID.role.uses).map((value, i) => value * shares.uses + (linear(GRAPHITE_VIVID.role.offers)[i] * offersFirst + linear(GRAPHITE_VIVID.kind.implementation)[i] * (1 - offersFirst)) * (1 - shares.uses));
     inTwo.forEach((value, i) => expect(value).toBeCloseTo(expected[i], 10));
   });
 
@@ -285,7 +275,7 @@ describe("the marble", () => {
     // A directory's hub is no marble, and a document's citations give it no veins.
     expect(marbleOf("directory:src", "directory", counts)).toBeNull();
     expect(fileShares("related:notes.md", "related-doc", new Map([["related:notes.md", { usedBy: 4, uses: 4 }]]))).toEqual({ offers: 0, uses: 0 });
-    expect(marbleOf("b.ts", "implementation", counts, PROPOSED)).toEqual({ glass: PROPOSED.kind.implementation, offers: marbleAmount(2) * MARBLE_VEINS.quiet, uses: marbleAmount(1) * MARBLE_VEINS.quiet, seed: marbleSeed("b.ts") });
+    expect(marbleOf("b.ts", "implementation", counts, GRAPHITE_VIVID)).toEqual({ glass: GRAPHITE_VIVID.kind.implementation, offers: marbleAmount(2) * MARBLE_VEINS.quiet, uses: marbleAmount(1) * MARBLE_VEINS.quiet, seed: marbleSeed("b.ts") });
     expect(marbleSeed("b.ts")).toBe(marbleSeed("b.ts"));
     expect(new Set(["a.ts", "b.ts", "c.ts", "src/index.ts"].map(marbleSeed)).size).toBe(4);
     for (const id of ["", "a", "packages/engine/src/live-docs/archetype.ts"]) { expect(marbleSeed(id)).toBeGreaterThanOrEqual(0); expect(marbleSeed(id)).toBeLessThan(1); }
@@ -295,12 +285,12 @@ describe("the marble", () => {
   const COUNTS = [0, 1, 2, 3, 4, 5, 7, 10, 15, 30];
   const OTHERS = (kind: SpatialKind): SpatialKind[] => (["implementation", "test", "asset", "document", "directory"] as SpatialKind[]).filter(other => other !== kind);
 
-  it("keeps an implementation ball's far tint under Proposed apart from every other kind's glass, at the palette's floors", () => {
+  it("keeps an implementation ball's far tint under Graphite vivid apart from every other kind's glass, at the palette's floors", () => {
     const short: string[] = [];
     for (const usedBy of COUNTS) for (const uses of COUNTS) {
-      const far = marbleTint(PROPOSED.kind.implementation, marbleShares("implementation", { usedBy, uses }), PROPOSED);
+      const far = marbleTint(GRAPHITE_VIVID.kind.implementation, marbleShares("implementation", { usedBy, uses }), GRAPHITE_VIVID);
       for (const other of OTHERS("implementation")) for (const vision of ["full", "protanopia", "deuteranopia"] as const) {
-        const distance = apart(far, PROPOSED.kind[other], vision), floor = vision === "full" ? 15 : 8;
+        const distance = apart(far, GRAPHITE_VIVID.kind[other], vision), floor = vision === "full" ? 15 : 8;
         if (distance < floor) short.push(`used by ${usedBy}, using ${uses}: ${far} is ${distance.toFixed(1)} from ${other} under ${vision}`);
       }
     }
@@ -311,8 +301,8 @@ describe("the marble", () => {
     const astray = (most: number): string[] => {
       const found: string[] = [];
       for (const kind of ["test", "asset", "document"] as SpatialKind[]) for (let b = 0; b <= 10; b++) for (let g = 0; g <= 10; g++) {
-        const shares = { offers: most * b / 10, uses: most * g / 10 }, far = marbleTint(PROPOSED.kind[kind], shares, PROPOSED), own = apart(far, PROPOSED.kind[kind], "full");
-        for (const other of OTHERS(kind)) if (apart(far, PROPOSED.kind[other], "full") <= own) found.push(`${kind} at ${shares.offers.toFixed(2)} and ${shares.uses.toFixed(2)} reads as ${other}`);
+        const shares = { offers: most * b / 10, uses: most * g / 10 }, far = marbleTint(GRAPHITE_VIVID.kind[kind], shares, GRAPHITE_VIVID), own = apart(far, GRAPHITE_VIVID.kind[kind], "full");
+        for (const other of OTHERS(kind)) if (apart(far, GRAPHITE_VIVID.kind[other], "full") <= own) found.push(`${kind} at ${shares.offers.toFixed(2)} and ${shares.uses.toFixed(2)} reads as ${other}`);
       }
       return found;
     };

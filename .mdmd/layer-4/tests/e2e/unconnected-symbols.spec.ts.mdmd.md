@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/unconnected-symbols.spec.ts`
-- Generated At: 2026-11-23T17:30:28.602Z
+- Generated At: 2026-11-25T02:53:42.294Z
 
 ## Authored
 ### Purpose
@@ -30,6 +30,10 @@ _No public symbols detected_
 - [`compressed-url-state.decompressSnapshot`](../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-decompresssnapshot)
 - [`types.UnconnectedRows`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-unconnectedrows) (type-only)
 - [`StaticExplorerData`](../../packages/explorer/src/shared/staticExplorerData.ts.mdmd.md#symbol-staticexplorerdata) (type-only)
+- [`contrast.AA_SMALL_TEXT`](./contrast.ts.mdmd.md#symbol-aa_small_text)
+- [`contrast.backdrop`](./contrast.ts.mdmd.md#symbol-backdrop)
+- [`contrast.contrastRatio`](./contrast.ts.mdmd.md#symbol-contrastratio)
+- [`contrast.parseColour`](./contrast.ts.mdmd.md#symbol-parsecolour)
 - [`design-audit.describeFaults`](./design-audit.ts.mdmd.md#symbol-describefaults)
 - [`design-audit.overlapsAmong`](./design-audit.ts.mdmd.md#symbol-overlapsamong)
 - [`design-audit.textBoxes`](./design-audit.ts.mdmd.md#symbol-textboxes)

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { channels, DEFAULT_PALETTE, PALETTES } from "../../packages/explorer/src/client/palette";
 import { PERSISTED_UI_KEY } from "../../packages/explorer/src/client/persistence/local-storage";
 import { framePadding } from "../../packages/explorer/src/client/views/localView/layout-measure";
 import { AT_READING_SIZE, displayNames, gesture, keepGrowingComposition, loadGraph, LOCAL_MAP, localMapSettled, localRetainUrl, panIntoView, readPicture, scoreExpanded, scoreForeign, scoreOcclusion, symbolCounts } from "./still-picture";
@@ -21,7 +22,7 @@ async function start(page: Page): Promise<void> {
 async function branches(page: Page): Promise<void> {
   await panIntoView(page, pin(page, "helpers.ts", "format"));
   await pin(page, "helpers.ts", "format").click();
-  const reveal = card(page, "processor.ts").getByRole("button", { name: "+2 symbols", exact: true });
+  const reveal = card(page, "processor.ts").locator('button[data-symbol-disclosure][data-disclosure-target="connected"], button[data-symbol-disclosure][data-disclosure-target="all"]').first();
   await panIntoView(page, reveal);
   await reveal.click();
   await panIntoView(page, pin(page, "processor.ts", "run"));
@@ -59,7 +60,7 @@ test("a geometrically backward ordinary wire cues 3D and clearing the fault remo
     const path = element as SVGPathElement;
     return { doubles: path.getPointAtLength(path.getTotalLength()).x < path.getPointAtLength(0).x, stroke: getComputedStyle(path).stroke };
   }));
-  const cue = "rgb(233, 184, 109)";
+  const cue = `rgb(${channels(PALETTES[DEFAULT_PALETTE].signal.cue).join(", ")})`;
   const displaced = await strokes();
   const doubling = displaced.filter(wire => wire.doubles);
   expect(doubling.length).toBeGreaterThan(0);

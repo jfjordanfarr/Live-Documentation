@@ -679,7 +679,7 @@ test("in the connections look a card's counts stand at the look's held size or n
     for (const [count, scale] of Object.entries(drawn)) expect.soft(scale, `press ${press}: ${count} drawn at ${scale.toFixed(2)} of its size`).toBeCloseTo(2.2, 2);
     // The card that draws no row says what it does not draw, at the look's size.
     const own = Object.keys(drawn).filter(count => count.startsWith(`${links}: `));
-    expect(own.some(count => /\+\d+\s+symbols$/u.test(count)), `press ${press}: ${own.join(", ")}`).toBe(true);
+    expect(own.some(count => /(\+\d+\s+(?:connected|unconnected)|(?:Connected|All)\s+\+\d+)$/u.test(count)), `press ${press}: ${own.join(", ")}`).toBe(true);
     expect(own.some(count => /\+\d+\s+connections$/u.test(count)), `press ${press}: ${own.join(", ")}`).toBe(true);
   }
   // Back to the look's first press, "+N connections" pins the file where it stands, as at reading scale.

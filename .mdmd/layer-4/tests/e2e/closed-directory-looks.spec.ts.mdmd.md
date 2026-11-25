@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/closed-directory-looks.spec.ts`
-- Generated At: 2026-11-22T07:12:58.378Z
+- Generated At: 2026-11-25T02:53:41.661Z
 
 ## Authored
 ### Purpose
@@ -26,6 +26,9 @@ _No public symbols detected_
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - `@playwright/test` - `Browser`, `Page`, `expect`, `test`
+- [`palette.DEFAULT_PALETTE`](../../packages/explorer/src/client/palette.ts.mdmd.md#symbol-default_palette)
+- [`palette.PALETTES`](../../packages/explorer/src/client/palette.ts.mdmd.md#symbol-palettes)
+- [`palette.channels`](../../packages/explorer/src/client/palette.ts.mdmd.md#symbol-channels)
 - [`compressed-url-state.decompressSnapshot`](../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-decompresssnapshot)
 - [`local-storage.PERSISTED_UI_KEY`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-persisted_ui_key)
 - [`local-storage.PERSISTED_UI_VERSION`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-persisted_ui_version)
@@ -34,6 +37,7 @@ _No public symbols detected_
 - [`types.ClosedCellColour`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-closedcellcolour) (type-only)
 - [`types.ClosedDirectoryLook`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-closeddirectorylook) (type-only)
 - [`types.ClosedDirectoryShape`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-closeddirectoryshape) (type-only)
+- [`types.DirectoryLayout`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-directorylayout) (type-only)
 - [`types.MarbleChoice`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-marblechoice) (type-only)
 - [`design-audit.describeFaults`](./design-audit.ts.mdmd.md#symbol-describefaults)
 - [`design-audit.overlapsAmong`](./design-audit.ts.mdmd.md#symbol-overlapsamong)

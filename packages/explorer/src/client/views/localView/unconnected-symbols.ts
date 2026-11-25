@@ -17,6 +17,7 @@ import type { ExplorerGraphPayload } from "../../../shared/types";
 import type { UnconnectedRows } from "../../types";
 import { normalizeSymbolIdentifier } from "../symbolAnchors";
 import { buildSelfLoopEdges } from "./subgraph-builder";
+import { countOf } from "./word-seams";
 
 const endpointId = (endpoint: string | { id: string }): string => typeof endpoint === "string" ? endpoint : endpoint.id;
 
@@ -64,4 +65,202 @@ export function unconnectedRow(choice: UnconnectedRows, row: { unconnected: bool
   if (choice === "shown" || !row.unconnected || !row.wholeCard || row.asked) return "shown";
   if (choice === "dimmed") return "dimmed";
   return row.revealed ? "shown" : "folded";
+}
+
+/**
+ * Progressive symbol disclosure level on a 2D card:
+ * - `"collapsed"` (L0): default-visible rows only.
+ * - `"connected"` (L1): hidden connected-elsewhere symbols also revealed inside primary `.node-symbols`.
+ * - `"all"` (L2): globally unconnected symbols also revealed inside `.node-symbols-unconnected`.
+ */
+export type CardExpansionLevel = "collapsed" | "connected" | "all";
+
+/** Non-default expansion level persisted in `controller.expandedCards`. */
+export type StoredExpansionLevel = Exclude<CardExpansionLevel, "collapsed">;
+
+/** Partition of a card's collapsible public symbols (excluding `Internals`). */
+export interface SymbolDisclosureCounts {
+  hiddenConnected: number;
+  hiddenUnconnected: number;
+  expandedConnected: number;
+  expandedUnconnected: number;
+  level: CardExpansionLevel;
+}
+
+/** One interactive pill in a card's symbol disclosure bar. */
+export interface SymbolDisclosurePill {
+  /** Compact drawn pill text (≤ 16 characters for typical counts), using no-break space to keep count and noun together. */
+  label: string;
+  /** Accessible name describing the exact action and row count. */
+  ariaLabel: string;
+  /** Tooltip explaining the scope revealed or folded on click. */
+  title: string;
+  /** Expansion level entered when pressed. */
+  target: CardExpansionLevel;
+  /** Whether pressing expands or folds rows. */
+  kind: "expand" | "fold";
+  /** Signed row count delta applied on click (+N rows shown, −N rows folded). */
+  delta: number;
+}
+
+/** Complete pill plan and placement for a card's symbol disclosure controls. */
+export interface SymbolDisclosurePlan {
+  pills: SymbolDisclosurePill[];
+  /** `"seam"` places the refold bar between `.node-symbols` and `.node-symbols-unconnected`; `"footer"` places pills at the card foot. */
+  placement: "none" | "footer" | "seam";
+}
+
+/**
+ * Computes the exact 4-case symbol disclosure pills for a 2D card (2026-11-25):
+ * 1. `C = 0, U = 0`: no pills.
+ * 2. `C > 0, U = 0`: `+C connected` (L0) / `−C connected` (L1).
+ * 3. `C = 0, U > 0`: `+U unconnected` (L0) / `−U unconnected` (L2, at `.node-symbols-unconnected` seam).
+ * 4. `C > 0, U > 0`:
+ *    - L0: `Connected +C` · `All +T`
+ *    - L1: `+U unconnected` · `−C connected`
+ *    - L2: `−U unconnected` · `−T all` (at `.node-symbols-unconnected` seam).
+ *
+ * Every pill carries the exact row delta on click, zero inert pills are emitted, and stale expansion levels
+ * (e.g. `level: "all"` after `U` drops to 0, or `level: "connected"` after `C` drops to 0) normalize cleanly.
+ */
+export function symbolDisclosurePlan(counts: SymbolDisclosureCounts): SymbolDisclosurePlan {
+  const c = Math.max(0, counts.hiddenConnected) + Math.max(0, counts.expandedConnected);
+  const u = Math.max(0, counts.hiddenUnconnected) + Math.max(0, counts.expandedUnconnected);
+  const t = c + u;
+  if (t === 0) return { pills: [], placement: "none" };
+
+  // Case 2: hidden connected symbols only (C > 0, U = 0).
+  if (u === 0) {
+    if (counts.level === "collapsed") {
+      const label = `+${c}\u00a0connected`;
+      return {
+        placement: "footer",
+        pills: [{
+          label,
+          ariaLabel: `Show ${label} ${c === 1 ? "symbol" : "symbols"}`,
+          title: `Show ${countOf(c, "connected symbol")} hidden on this card`,
+          target: "connected",
+          kind: "expand",
+          delta: c
+        }]
+      };
+    }
+    const label = `\u2212${c}\u00a0connected`;
+    return {
+      placement: "footer",
+      pills: [{
+        label,
+        ariaLabel: `Fold ${label} ${c === 1 ? "symbol" : "symbols"}`,
+        title: `Fold ${countOf(c, "connected symbol")}`,
+        target: "collapsed",
+        kind: "fold",
+        delta: -c
+      }]
+    };
+  }
+
+  // Case 3: globally unconnected symbols only (C = 0, U > 0), e.g. pinned-whole cards.
+  if (c === 0) {
+    if (counts.level === "all") {
+      const label = `\u2212${u}\u00a0unconnected`;
+      return {
+        placement: "seam",
+        pills: [{
+          label,
+          ariaLabel: `Fold ${label} ${u === 1 ? "symbol" : "symbols"}`,
+          title: `Fold ${countOf(u, "unconnected symbol")}`,
+          target: "collapsed",
+          kind: "fold",
+          delta: -u
+        }]
+      };
+    }
+    const label = `+${u}\u00a0unconnected`;
+    return {
+      placement: "footer",
+      pills: [{
+        label,
+        ariaLabel: `Show ${label} ${u === 1 ? "symbol" : "symbols"}`,
+        title: `Show ${countOf(u, "symbol")} with no connections in this graph`,
+        target: "all",
+        kind: "expand",
+        delta: u
+      }]
+    };
+  }
+
+  // Case 4: both connected-elsewhere and globally unconnected symbols exist (C > 0, U > 0).
+  if (counts.level === "collapsed") {
+    const connLabel = `Connected\u00a0+${c}`;
+    const allLabel = `All\u00a0+${t}`;
+    return {
+      placement: "footer",
+      pills: [
+        {
+          label: connLabel,
+          ariaLabel: `Show ${connLabel} ${c === 1 ? "symbol" : "symbols"}`,
+          title: `Show ${countOf(c, "connected symbol")} hidden on this card`,
+          target: "connected",
+          kind: "expand",
+          delta: c
+        },
+        {
+          label: allLabel,
+          ariaLabel: `Show ${allLabel} ${t === 1 ? "symbol" : "symbols"}`,
+          title: `Show all ${countOf(t, "hidden symbol")} (${c} connected, ${u} unconnected)`,
+          target: "all",
+          kind: "expand",
+          delta: t
+        }
+      ]
+    };
+  }
+  if (counts.level === "connected") {
+    const unconnLabel = `+${u}\u00a0unconnected`;
+    const foldConnLabel = `\u2212${c}\u00a0connected`;
+    return {
+      placement: "footer",
+      pills: [
+        {
+          label: unconnLabel,
+          ariaLabel: `Show ${unconnLabel} ${u === 1 ? "symbol" : "symbols"}`,
+          title: `Show ${countOf(u, "symbol")} with no connections in this graph`,
+          target: "all",
+          kind: "expand",
+          delta: u
+        },
+        {
+          label: foldConnLabel,
+          ariaLabel: `Fold ${foldConnLabel} ${c === 1 ? "symbol" : "symbols"}`,
+          title: `Fold ${countOf(c, "connected symbol")}`,
+          target: "collapsed",
+          kind: "fold",
+          delta: -c
+        }
+      ]
+    };
+  }
+  const foldUnconnLabel = `\u2212${u}\u00a0unconnected`;
+  const foldAllLabel = `\u2212${t}\u00a0all`;
+  return {
+    placement: "seam",
+    pills: [
+      {
+        label: foldUnconnLabel,
+        ariaLabel: `Fold ${foldUnconnLabel} ${u === 1 ? "symbol" : "symbols"}`,
+        title: `Fold ${countOf(u, "unconnected symbol")}`,
+        target: "connected",
+        kind: "fold",
+        delta: -u
+      },
+      {
+        label: foldAllLabel,
+        ariaLabel: `Fold ${foldAllLabel} ${t === 1 ? "symbol" : "symbols"}`,
+        title: `Fold all ${countOf(t, "expanded symbol")} (${c} connected, ${u} unconnected)`,
+        target: "collapsed",
+        kind: "fold",
+        delta: -t
+      }
+    ]
+  };
 }

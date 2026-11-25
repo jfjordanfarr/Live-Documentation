@@ -40,7 +40,7 @@ import {
 import { compressSnapshot, readUrlState, scrubSnapshot, writeUrlState, type UrlStateSnapshot } from "./persistence/compressed-url-state";
 import { canGoBack, canGoForward, onHistoryChange, startHistory, stepWithinPlace } from "./persistence/history";
 import { placeOf } from "./persistence/place";
-import { chooseReading, releaseReading } from "./reading-state";
+import { chooseReading, readingFiles, releaseReading } from "./reading-state";
 import { searchIndexOf, type SearchHit } from "./search/graph-search";
 import { createSearchBar, type SearchWords } from "./search/search-bar";
 import type { DirectoryLayout, DiscoveryTarget, ExplorerState, InspectionTarget, LocalMapPerspective, PathDestination, SpatialLayout, ViewName } from "./types";
@@ -324,10 +324,9 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   let backwardConnections = 0;
   // The strength the 3D button shows, so that its pulse plays only as the cue lights or rises.
   let shownStrength: BackwardStrength = "none";
-  // Unshown inter-file connections in 2D Structure (grid) and 3D Structure, for the amber cue on Connections (2026-11-24).
+  // Unshown inter-file connections in 2D Folder Grid and 3D Structure, for the neutral dot cue (2026-11-25).
   let localUnshownConnections = 0;
   let spatialUnshownConnections = 0;
-  let shownUnshownStrength: BackwardStrength = "none";
   /** Today's graph as the scan trial has it so far, while it plays: the counts are then of the files arrived, not of a scan not yet done. */
   let scanGraph: ExplorerGraphPayload | null = null;
   const syncStatsLine = (): void => {
@@ -690,23 +689,35 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   // Its press asks for 3D, which shows the 2D map already shown, and so does nothing.
   if (!threeDNotRefused()) graphButton.setAttribute("aria-disabled", "true");
   graphButton.addEventListener("animationend", () => graphButton.classList.remove("backward-rising"));
-  // Connections vs Structure (unified across 2D and 3D on 2026-11-24, after the owner's Turn 12–13 request of 2026-11-22):
-  // in 3D toggles spatialLayout ("connections" / "structure"); in 2D toggles directoryLayout ("flow" / "grid"), synced with Tuning.
-  // Visually distinct silhouettes at 18 px: flowing curved circular network (Connections) vs orthogonal boxed folder tree (Structure).
+  // Independent per-view layout controls (split 2026-11-25, owner Turn 3): 2D arranges opened directories in Flow vs
+  // Folder Grid (synced with Tuning's Opened Directory); 3D switches the whole spatial layout between Connections and Structure.
+  const hasOpenDirectoryIn2D = (): boolean => {
+    if (localView.getActivePath()) return false;
+    if ((state.openDirectories?.size ?? 0) > 0) return true;
+    // Matches branches.ts: an empty 2D exploration lands on a browseable scan root (opened = {""}).
+    return !state.selectedNode && !(state.pins?.entries.length) && readingFiles(state.reading ?? []).size === 0;
+  };
+  const directoryFlowButton = iconButton("Flow", '<rect x="3" y="9.25" width="5.5" height="5.5" rx="1.2"/><rect x="15.5" y="4" width="5.5" height="5.5" rx="1.2"/><rect x="15.5" y="14.5" width="5.5" height="5.5" rx="1.2"/><path d="M8.5 12c3.5 0 3.5-5.25 7-5.25M8.5 12c3.5 0 3.5 5.25 7 5.25"/>');
+  directoryFlowButton.title = "Flow: opened directories arranged in flow order with pair lines";
+  directoryFlowButton.dataset.directoryLayout = "flow";
+  directoryFlowButton.addEventListener("click", () => {
+    if (hasOpenDirectoryIn2D()) changeDirectoryLayout("flow");
+  });
+  const directoryGridButton = iconButton("Folder Grid", '<rect x="3.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.4"/>');
+  directoryGridButton.title = "Folder Grid: opened directories arranged in a calm grid without flow lines";
+  directoryGridButton.dataset.directoryLayout = "grid";
+  directoryGridButton.addEventListener("click", () => {
+    if (hasOpenDirectoryIn2D()) changeDirectoryLayout("grid");
+  });
+  // Visually distinct 3D silhouettes at 18 px: flowing curved circular network (Connections) vs orthogonal boxed folder tree (Structure).
   const connectionsButton = iconButton("Connections", '<circle cx="5" cy="12" r="2.5"/><circle cx="18.5" cy="6" r="2.5"/><circle cx="18.5" cy="18" r="2.5"/><path d="M7.5 12c4 0 4-6 8.5-6M7.5 12c4 0 4 6 8.5 6M18.5 8.5v7"/>');
   connectionsButton.title = "Connections: files placed by their analyzed references";
   connectionsButton.dataset.spatialLayout = "connections";
-  connectionsButton.addEventListener("animationend", () => connectionsButton.classList.remove("unshown-rising"));
+  connectionsButton.addEventListener("click", () => changeSpatialLayout("connections"));
   const structureButton = iconButton("Structure", '<rect x="3.5" y="3.5" width="7" height="5" rx="1.2"/><rect x="13.5" y="9.5" width="7" height="4.5" rx="1.2"/><rect x="13.5" y="16.5" width="7" height="4.5" rx="1.2"/><path d="M7 8.5V18.75h6.5M7 11.75h6.5"/>');
   structureButton.title = "Structure: files placed by their declared directories";
   structureButton.dataset.spatialLayout = "structure";
-  for (const button of [connectionsButton, structureButton]) {
-    button.addEventListener("click", () => {
-      const target = button.dataset.spatialLayout === "structure" ? "structure" : "connections";
-      if (state.perspective === "3d") changeSpatialLayout(target);
-      else changeDirectoryLayout(target === "structure" ? "grid" : "flow");
-    });
-  }
+  structureButton.addEventListener("click", () => changeSpatialLayout("structure"));
   const hopsSelect = document.createElement("select");
   hopsSelect.setAttribute("aria-label", "Hops shown");
   hopsSelect.title = "How far to explore from your pins or discovery; fewer hops reveal a smaller neighborhood";
@@ -765,7 +776,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     rolesRow.setAttribute("aria-description", words);
     rolesRow.toggleAttribute("data-mirrored", mirrored);
   };
-  // One group per choice, parted by rules: the fit, the whole or local picture and the tuning, 2D or 3D, the 3D layout, the history.
+  // One group per choice, parted by rules: fit/mirror, whole/key/tuning, 2D or 3D, per-view layout, history.
   const group = (...buttons: HTMLElement[]): HTMLElement => {
     const element = document.createElement("span");
     element.className = "perspective-group";
@@ -773,7 +784,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     return element;
   };
   perspectiveControls.append(group(fitButton, mirrorButton), group(wholeButton, keyButton, tuningButton), group(mapButton, graphButton),
-    group(connectionsButton, structureButton, hopsSelect), group(historyButton));
+    group(directoryFlowButton, directoryGridButton), group(connectionsButton, structureButton, hopsSelect), group(historyButton));
   requireElement("main").append(perspectiveControls);
   frame = createFrame({
     hasBoard: !!bundle.board,
@@ -1255,7 +1266,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       ?? ([...(state.openDirectories ?? [])].map(path => (shownMoment?.directoryAt(path) ?? path) || "Scan root").join(", ") || discoveredPath || "Scan root"));
     perspectiveControls.hidden = state.view !== "map";
     frame?.sync();
-    for (const button of [fitButton, wholeButton, keyButton, tuningButton, mapButton, graphButton, connectionsButton, structureButton, historyButton]) button.disabled = changingPerspective;
+    for (const button of [fitButton, wholeButton, keyButton, tuningButton, mapButton, graphButton, directoryFlowButton, directoryGridButton, connectionsButton, structureButton, historyButton]) button.disabled = changingPerspective;
     const mirrored = isMirrored(effectiveReads(state));
     mirrorButton.hidden = state.perspective !== "2d";
     mirrorButton.disabled = changingPerspective;
@@ -1282,35 +1293,53 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     hopsSelect.value = String(state.tuning.forceGraph.hops);
     historyButton.hidden = !historyControl.available;
     historyButton.setAttribute("aria-pressed", String(historyControl.isOpen()));
-    const isConnections = state.perspective === "3d"
-      ? state.spatialLayout === "connections"
-      : state.tuning.localMap.directoryLayout === "flow";
-    connectionsButton.setAttribute("aria-pressed", String(isConnections));
-    structureButton.setAttribute("aria-pressed", String(!isConnections));
-    // Amber availability cue on Connections while Structure hides inter-file connections among shown files (2026-11-24).
-    const unshown = isConnections ? 0 : state.perspective === "3d" ? spatialUnshownConnections : localUnshownConnections;
-    const unshownStrength = backwardStrength(unshown);
-    const unshownRises = BACKWARD_STRENGTHS.indexOf(unshownStrength) > BACKWARD_STRENGTHS.indexOf(shownUnshownStrength);
-    shownUnshownStrength = unshownStrength;
-    connectionsButton.classList.toggle("has-unshown-connections", unshownStrength !== "none");
-    if (unshownStrength === "none") delete connectionsButton.dataset.unshown;
-    else connectionsButton.dataset.unshown = unshownStrength;
-    if (unshownRises) {
-      connectionsButton.classList.remove("unshown-rising");
-      void connectionsButton.offsetWidth;
-      connectionsButton.classList.add("unshown-rising");
-    }
-    if (state.perspective === "3d") {
-      connectionsButton.title = unshown > 0
-        ? `${unshown} ${unshown === 1 ? "reference" : "references"} among shown files. Switch to Connections to arrange by them.`
-        : "Connections: files placed by their analyzed references";
-      structureButton.title = "Structure: files placed by their declared directories";
+    // 2D opened-directory arrangement controls (visible only in 2D): honest disabled state on Folder Grid when no
+    // directory is open (pinned files and paths always stand in flow order), and a quiet neutral dot on Flow when
+    // Folder Grid hides inter-file connections among shown files (2026-11-25).
+    directoryFlowButton.hidden = directoryGridButton.hidden = state.perspective !== "2d";
+    const openedIn2D = hasOpenDirectoryIn2D();
+    const isFlow2D = !openedIn2D || state.tuning.localMap.directoryLayout === "flow";
+    directoryFlowButton.setAttribute("aria-pressed", String(isFlow2D));
+    directoryGridButton.setAttribute("aria-pressed", String(!isFlow2D));
+    if (openedIn2D) directoryGridButton.removeAttribute("aria-disabled");
+    else directoryGridButton.setAttribute("aria-disabled", "true");
+    const localUnshown = state.perspective === "2d" && openedIn2D && !isFlow2D ? localUnshownConnections : 0;
+    directoryFlowButton.classList.toggle("has-unshown-connections", localUnshown > 0);
+    if (!openedIn2D) {
+      directoryFlowButton.title = "Flow: pinned files and paths stand in flow order";
+      directoryFlowButton.removeAttribute("aria-description");
+      const unavailable = "Open a directory to switch between Flow and Folder Grid";
+      directoryGridButton.title = unavailable;
+      directoryGridButton.setAttribute("aria-description", unavailable);
     } else {
-      connectionsButton.title = unshown > 0
-        ? `${unshown} ${unshown === 1 ? "connection" : "connections"} among shown files. Switch to Connections to arrange by them.`
-        : "Connections: opened directories arranged in flow order with pair lines";
-      structureButton.title = "Structure: opened directories arranged in a calm folder grid without flow lines";
+      if (localUnshown > 0) {
+        const words = `${localUnshown} ${localUnshown === 1 ? "connection" : "connections"} among shown files. Switch to Flow to arrange opened directories by them.`;
+        directoryFlowButton.title = words;
+        directoryFlowButton.setAttribute("aria-description", words);
+      } else {
+        directoryFlowButton.title = "Flow: opened directories arranged in flow order with pair lines";
+        directoryFlowButton.removeAttribute("aria-description");
+      }
+      directoryGridButton.title = "Folder Grid: opened directories arranged in a calm grid without flow lines";
+      directoryGridButton.removeAttribute("aria-description");
     }
+    // 3D spatial layout controls (visible only in 3D, beside Hops): quiet neutral dot on Connections while Structure
+    // hides file-to-file references among shown files (2026-11-25).
+    connectionsButton.hidden = structureButton.hidden = state.perspective !== "3d";
+    const isSpatialConnections = state.spatialLayout === "connections";
+    connectionsButton.setAttribute("aria-pressed", String(isSpatialConnections));
+    structureButton.setAttribute("aria-pressed", String(!isSpatialConnections));
+    const spatialUnshown = state.perspective === "3d" && !isSpatialConnections ? spatialUnshownConnections : 0;
+    connectionsButton.classList.toggle("has-unshown-connections", spatialUnshown > 0);
+    if (spatialUnshown > 0) {
+      const words = `${spatialUnshown} ${spatialUnshown === 1 ? "reference" : "references"} among shown files. Switch to Connections to arrange by them.`;
+      connectionsButton.title = words;
+      connectionsButton.setAttribute("aria-description", words);
+    } else {
+      connectionsButton.title = "Connections: files placed by their analyzed references";
+      connectionsButton.removeAttribute("aria-description");
+    }
+    structureButton.title = "Structure: files placed by their declared directories";
     const whole = state.openDirectories?.has("") ?? false;
     wholeButton.setAttribute("aria-pressed", String(whole));
     wholeButton.title = whole ? "Whole picture on: every file is shown; press to return to what you asked about"

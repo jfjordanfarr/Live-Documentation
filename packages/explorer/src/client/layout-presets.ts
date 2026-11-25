@@ -54,10 +54,9 @@ export function applyLayoutPreset(tuning: TuningConfig, preset: LayoutPreset): T
  * of the last two is carried only when it is not its default, and {@link applyLayoutSettings} reads its absence as the
  * default, so that a link shows what the build shows without a switch while a link that names the other choice still
  * opens in it. Zoom Looks: only the stepped ladder is carried since the three looks became the default (2026-11-13); a
- * link made between November 10 and 13 says either, since the default was written. Opened Directory: only the grid is
- * carried since Flow became the default (2026-11-13); a link made on November 12 or 13 says "flow" when Flow was chosen
- * and nothing when the grid was, so such a link now opens in Flow either way, and a link that says "grid" exists only
- * from now on. Closed Directory (2026-11-13): only a trial's look is carried, and its absence reads as today's box;
+ * link made between November 10 and 13 says either, since the default was written. Opened Directory: only Flow is
+ * carried since Grid became the default again (2026-11-25); Flow Ancestors likewise carries only "whole-tree" since
+ * "local" became the default (2026-11-25). Closed Directory (2026-11-13): only a trial's look is carried, and its absence reads as today's box;
  * Descriptions Zoomed Out (2026-11-13) likewise: only the first line is carried, and its absence reads as hidden; and Hidden
  * Files (2026-11-17): only a choice other than the default is carried, and its absence reads as the default, which was
  * the count until 2026-11-18 and is Cells under name since; so a link of November 17 or 18 that carries Local Map
@@ -141,8 +140,8 @@ export function layoutSettingsOf(tuning: TuningConfig): LayoutSettings {
 
 /**
  * Merge a validated partial snapshot over the current values, leaving unrelated preferences intact. A snapshot that
- * carries the 2D map's settings without saying how an opened directory stands says Flow, the default, since only the
- * grid is written (2026-11-13); one that does not say its Zoom Looks says the three looks, since only the ladder is
+ * carries the 2D map's settings without saying how an opened directory stands says Grid, the default since 2026-11-25,
+ * since only Flow is written; one that does not say its Zoom Looks says the three looks, since only the ladder is
  * written (2026-11-13); one that does not say its Closed Directory, its shape or its cells' colour says the skin with
  * cells, the folder's tab and the kinds' colours, the defaults since 2026-11-15 and 16, since only the other choices
  * are written; and one that does not say what the overview look draws says files only, since only cards at their size
@@ -158,7 +157,7 @@ export function applyLayoutSettings(tuning: TuningConfig, settings: LayoutSettin
   const descriptions = settings?.localMap ? { descriptionsZoomedOut: DESCRIPTIONS_ZOOMED_OUT[0] } : null;
   // Beyond the Hops (2026-11-18, default next-step since 2026-11-24): only non-default values are written.
   // The scan trial likewise (2026-11-22): only an order and the slower pace are written, and their absence reads as off, as measured.
-  // Structure Lines likewise (2026-11-24): only hover-file or none is written, and its absence reads as on-demand.
+  // Structure Lines likewise (2026-11-24, default hover-file / Hover + Path since 2026-11-25): only on-demand or none is written, and its absence reads as hover-file.
   const beyond = settings?.forceGraph ? { beyondHops: BEYOND_HOPS[0], scanGrowth: SCAN_GROWTHS[0], scanPace: SCAN_PACES[0], structureLines: STRUCTURE_LINES[0] } : null;
   return { ...tuning, localMap: { ...tuning.localMap, ...directory, ...looks, ...closed, ...descriptions, ...settings?.localMap },
     forceGraph: { ...tuning.forceGraph, ...beyond, ...settings?.forceGraph } };

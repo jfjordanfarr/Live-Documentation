@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/unconnected-symbols.ts`
-- Generated At: 2026-11-23T14:55:16.761Z
+- Generated At: 2026-11-25T02:53:40.665Z
 
 ## Authored
 ### Purpose
@@ -21,7 +21,7 @@ Decides which symbols of a file no reference of the whole graph touches, and wha
 ### Public Symbols
 #### `unconnectedSymbols` {#symbol-unconnectedsymbols}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/unconnected-symbols.ts#L27)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/unconnected-symbols.ts#L28)
 - Returns: `ReadonlyMap`
 
 ##### `unconnectedSymbols` — Summary
@@ -30,14 +30,14 @@ or that has none, is absent.
 
 #### `UnconnectedRow (type)` {#symbol-unconnectedrow-type}
 - Type: type
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/unconnected-symbols.ts#L56)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/unconnected-symbols.ts#L57)
 
 ##### `UnconnectedRow (type)` — Summary
 What one row of a card pinned whole is under the lever: drawn as today, drawn faded, or not drawn.
 
 #### `unconnectedRow (function)` {#symbol-unconnectedrow-function}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/unconnected-symbols.ts#L63)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/unconnected-symbols.ts#L64)
 - Returns: [`UnconnectedRow`](#symbol-unconnectedrow-type)
 - Parameters: `choice`: [`UnconnectedRows`](../../types.ts.mdmd.md#symbol-unconnectedrows)
 
@@ -45,12 +45,70 @@ What one row of a card pinned whole is under the lever: drawn as today, drawn fa
 One row's treatment. Only an unconnected row of a card that draws every row is touched, and never one the person
 asked for: a symbol pinned by name, the symbol the address or a search names, or a row whose evidence is open; nor
 any row of a card whose folded rows the person has asked to see.
+
+#### `CardExpansionLevel` {#symbol-cardexpansionlevel}
+- Type: type
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/unconnected-symbols.ts#L76)
+
+##### `CardExpansionLevel` — Summary
+Progressive symbol disclosure level on a 2D card:
+- `"collapsed"` (L0): default-visible rows only.
+- `"connected"` (L1): hidden connected-elsewhere symbols also revealed inside primary `.node-symbols`.
+- `"all"` (L2): globally unconnected symbols also revealed inside `.node-symbols-unconnected`.
+
+#### `StoredExpansionLevel` {#symbol-storedexpansionlevel}
+- Type: type
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/unconnected-symbols.ts#L79)
+
+##### `StoredExpansionLevel` — Summary
+Non-default expansion level persisted in `controller.expandedCards`.
+
+#### `SymbolDisclosureCounts` {#symbol-symboldisclosurecounts}
+- Type: interface
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/unconnected-symbols.ts#L82)
+
+##### `SymbolDisclosureCounts` — Summary
+Partition of a card's collapsible public symbols (excluding `Internals`).
+
+#### `SymbolDisclosurePill` {#symbol-symboldisclosurepill}
+- Type: interface
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/unconnected-symbols.ts#L91)
+
+##### `SymbolDisclosurePill` — Summary
+One interactive pill in a card's symbol disclosure bar.
+
+#### `SymbolDisclosurePlan (interface)` {#symbol-symboldisclosureplan-interface}
+- Type: interface
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/unconnected-symbols.ts#L107)
+
+##### `SymbolDisclosurePlan (interface)` — Summary
+Complete pill plan and placement for a card's symbol disclosure controls.
+
+#### `symbolDisclosurePlan (function)` {#symbol-symboldisclosureplan-function}
+- Type: function
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/unconnected-symbols.ts#L126)
+- Returns: [`SymbolDisclosurePlan`](#symbol-symboldisclosureplan-interface)
+- Parameters: `counts`: [`SymbolDisclosureCounts`](#symbol-symboldisclosurecounts)
+
+##### `symbolDisclosurePlan (function)` — Summary
+Computes the exact 4-case symbol disclosure pills for a 2D card (2026-11-25):
+1. `C = 0, U = 0`: no pills.
+2. `C > 0, U = 0`: `+C connected` (L0) / `−C connected` (L1).
+3. `C = 0, U > 0`: `+U unconnected` (L0) / `−U unconnected` (L2, at `.node-symbols-unconnected` seam).
+4. `C > 0, U > 0`:
+   - L0: `Connected +C` · `All +T`
+   - L1: `+U unconnected` · `−C connected`
+   - L2: `−U unconnected` · `−T all` (at `.node-symbols-unconnected` seam).
+
+Every pill carries the exact row delta on click, zero inert pills are emitted, and stale expansion levels
+(e.g. `level: "all"` after `U` drops to 0, or `level: "connected"` after `C` drops to 0) normalize cleanly.
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - [`types.UnconnectedRows`](../../types.ts.mdmd.md#symbol-unconnectedrows) (type-only)
 - [`subgraph-builder.buildSelfLoopEdges`](./subgraph-builder.ts.mdmd.md#symbol-buildselfloopedges)
+- [`word-seams.countOf`](./word-seams.ts.mdmd.md#symbol-countof)
 - [`symbolAnchors.normalizeSymbolIdentifier`](../symbolAnchors.ts.mdmd.md#symbol-normalizesymbolidentifier)
 - [`types.ExplorerGraphPayload`](../../../shared/types.ts.mdmd.md#symbol-explorergraphpayload) (type-only)
 <!-- LIVE-DOC:END Dependencies -->

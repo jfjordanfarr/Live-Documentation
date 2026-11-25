@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/backward-cue.spec.ts`
-- Generated At: 2026-11-22T02:10:42.804Z
+- Generated At: 2026-11-25T02:53:41.560Z
 
 ## Authored
 ### Purpose
@@ -24,6 +24,9 @@ _No public symbols detected_
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - `@playwright/test` - `Page`, `expect`, `test`
+- [`palette.DEFAULT_PALETTE`](../../packages/explorer/src/client/palette.ts.mdmd.md#symbol-default_palette)
+- [`palette.PALETTES`](../../packages/explorer/src/client/palette.ts.mdmd.md#symbol-palettes)
+- [`palette.channels`](../../packages/explorer/src/client/palette.ts.mdmd.md#symbol-channels)
 - [`local-storage.PERSISTED_UI_KEY`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-persisted_ui_key)
 - [`local-storage.PERSISTED_UI_VERSION`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-persisted_ui_version)
 - [`returning-connections.backwardStrength`](../../packages/explorer/src/client/views/localView/returning-connections.ts.mdmd.md#symbol-backwardstrength-function)

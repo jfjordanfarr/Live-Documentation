@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { placeSpatialLabels, type SpatialLabel, type SpatialLabelBody } from "./forceGraphLabels";
+import { placeSpatialLabels, spatialLabelAttention, type SpatialLabel, type SpatialLabelBody } from "./forceGraphLabels";
 
 const label = (id: string, priority = 3): SpatialLabel => ({ id, priority, x: 120, y: 90, radius: 10, width: 110, height: 28 });
 
@@ -116,5 +116,101 @@ describe("spatial names", () => {
     // A released shell's own name, less important, may still stand within what they released, beside its sphere.
     expect(placed.get(inner.id)?.side).toBe(0);
     expect(placeSpatialLabels([...popped.map(item => ({ ...item, clear: undefined })), inner], { width: 800, height: 700 }, [], new Map()).get(inner.id)?.side).not.toBe(0);
+  });
+
+  it("excludes faded non-partners from hover label candidates and blocking bodies so lit partners claim slots", () => {
+    const attentionNodes = new Set(["hovered", "partner-a", "partner-b"]);
+    const focused = spatialLabelAttention({
+      id: "focused-unrelated",
+      basePriority: 1,
+      focusedId: "focused-unrelated",
+      hoveredId: "hovered",
+      inspectedActionId: "inspected-unrelated",
+      attentionNodes
+    });
+    expect(focused).toEqual({ isHovered: false, isPartner: false, isFadedByHover: true, priority: null });
+
+    const inspectedUnrelated = spatialLabelAttention({
+      id: "inspected-unrelated",
+      basePriority: 1,
+      focusedId: "focused-unrelated",
+      hoveredId: "hovered",
+      inspectedActionId: "inspected-unrelated",
+      attentionNodes
+    });
+    expect(inspectedUnrelated).toEqual({ isHovered: false, isPartner: false, isFadedByHover: true, priority: null });
+
+    const hovered = spatialLabelAttention({
+      id: "hovered",
+      basePriority: 5,
+      focusedId: "focused-unrelated",
+      hoveredId: "hovered",
+      inspectedActionId: null,
+      attentionNodes
+    });
+    expect(hovered).toEqual({ isHovered: true, isPartner: false, isFadedByHover: false, priority: 1 });
+
+    const partner = spatialLabelAttention({
+      id: "partner-a",
+      basePriority: 5,
+      focusedId: "focused-unrelated",
+      hoveredId: "hovered",
+      inspectedActionId: null,
+      attentionNodes
+    });
+    expect(partner).toEqual({ isHovered: false, isPartner: true, isFadedByHover: false, priority: 2 });
+
+    // Without hover, focused and inspected nodes keep their normal priorities.
+    expect(spatialLabelAttention({
+      id: "focused-unrelated",
+      basePriority: 1,
+      focusedId: "focused-unrelated",
+      hoveredId: null,
+      inspectedActionId: "inspected-unrelated",
+      attentionNodes: null
+    })).toEqual({ isHovered: false, isPartner: false, isFadedByHover: false, priority: 0 });
+    expect(spatialLabelAttention({
+      id: "inspected-unrelated",
+      basePriority: 5,
+      focusedId: "focused-unrelated",
+      hoveredId: null,
+      inspectedActionId: "inspected-unrelated",
+      attentionNodes: null
+    })).toEqual({ isHovered: true, isPartner: false, isFadedByHover: false, priority: 1 });
+
+    // End-to-end placement: a lit partner stands right next to a faded focused node and a faded pinned node.
+    // Before isolation, the faded priority-0/1 labels stole the space and their bodies blocked the priority-2 partner.
+    const viewport = { width: 220, height: 140 };
+    const hoveredLabel: SpatialLabel = { id: "hovered", priority: hovered.priority!, x: 40, y: 70, radius: 10, width: 60, height: 22 };
+    const partnerLabel: SpatialLabel = { id: "partner-a", priority: partner.priority!, x: 150, y: 70, radius: 10, width: 80, height: 22 };
+    const fadedFocused: SpatialLabel = { id: "focused-unrelated", priority: 0, x: 150, y: 70, radius: 22, width: 110, height: 26 };
+    const fadedPinned: SpatialLabel = { id: "pinned-unrelated", priority: 1, x: 150, y: 102, radius: 18, width: 110, height: 26 };
+
+    const crowded = placeSpatialLabels([hoveredLabel, partnerLabel, fadedFocused, fadedPinned], viewport, [], new Map());
+    expect(crowded.has("focused-unrelated")).toBe(true);
+    expect(crowded.has("partner-a")).toBe(false);
+
+    const isolatedNodes = [
+      { label: hoveredLabel, basePriority: 5 },
+      { label: partnerLabel, basePriority: 5 },
+      { label: fadedFocused, basePriority: 1 },
+      { label: fadedPinned, basePriority: 1 }
+    ].flatMap(({ label: item, basePriority }) => {
+      const state = spatialLabelAttention({
+        id: item.id,
+        basePriority,
+        focusedId: "focused-unrelated",
+        hoveredId: "hovered",
+        inspectedActionId: null,
+        attentionNodes
+      });
+      return state.priority === null ? [] : [{ ...item, priority: state.priority }];
+    });
+
+    const isolated = placeSpatialLabels(isolatedNodes, viewport, [], new Map(), isolatedNodes);
+    expect(isolated.has("hovered")).toBe(true);
+    expect(isolated.has("partner-a")).toBe(true);
+    expect(isolated.has("focused-unrelated")).toBe(false);
+    expect(isolated.has("pinned-unrelated")).toBe(false);
   });
 });

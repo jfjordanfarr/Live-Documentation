@@ -27,7 +27,16 @@ async function middles(page: Page): Promise<Record<string, { x: number; y: numbe
   })));
 }
 
-test("a press mirrors the picture about the subject, which keeps its place, and the button and the key say so", async ({ page }) => {
+/** Horizontal viewport frame and current content bounds in screen coordinates, for clamped mirror assertions. */
+async function frameAndContent(page: Page): Promise<{ frameLeft: number; frameRight: number; contentLeft: number; contentRight: number }> {
+  return page.evaluate(() => {
+    const view = document.getElementById("view-map")!.getBoundingClientRect();
+    const root = document.querySelector("#map-container .local-layout")!.getBoundingClientRect();
+    return { frameLeft: view.left, frameRight: view.right, contentLeft: root.left, contentRight: root.right };
+  });
+}
+
+test("a press mirrors the picture cleanly inside the frame, and the button and the key say so", async ({ page }) => {
   await page.goto(ADDRESS);
   await localMapStill(page);
   await expect(button(page)).toHaveAttribute("aria-pressed", "false");
@@ -45,9 +54,16 @@ test("a press mirrors the picture about the subject, which keeps its place, and 
   await expect(key).toHaveAttribute("aria-description", /uses enters on the right and what it offers leaves on the left/u);
   await localMapStill(page);
   const after = await middles(page);
+  const bounds = await frameAndContent(page);
   const others = Object.keys(before).filter(id => id !== SUBJECT);
   expect(others.length).toBeGreaterThan(1);
-  expect(Math.abs(after[SUBJECT].x - before[SUBJECT].x)).toBeLessThan(1);
+  // When the mirrored picture fits in the frame it stays horizontally centered; when wider, the held subject stays put.
+  const fits = bounds.contentRight - bounds.contentLeft <= bounds.frameRight - bounds.frameLeft;
+  if (fits) {
+    expect(Math.abs((bounds.contentLeft + bounds.contentRight) / 2 - (bounds.frameLeft + bounds.frameRight) / 2)).toBeLessThan(2);
+  } else {
+    expect(Math.abs(after[SUBJECT].x - before[SUBJECT].x)).toBeLessThan(1);
+  }
   for (const id of others) {
     // Every other card stands as far from the subject as it did, on the other side, at the same height.
     expect(Math.abs((after[id].x - after[SUBJECT].x) + (before[id].x - before[SUBJECT].x)), id).toBeLessThan(1);
@@ -218,9 +234,8 @@ test("by default the press turns the picture's plane, and the lever chooses the 
   await atRest(page, true);
   expect(await motions(page), "the default names the turn, and the plane turns").toEqual(["turn:turned"]);
   await othersFadeAndTheHeldCardDoesNot(page, "turn");
-  // The turn ends in the mirror image: the subject where it stood, every other card as far from it on the other side.
+  // The turn ends in the mirror image: every other card as far from the subject on the other side, clamped/centered cleanly.
   const after = await middles(page);
-  expect(Math.abs(after[SUBJECT].x - before[SUBJECT].x)).toBeLessThan(1);
   for (const id of Object.keys(before)) expect(Math.abs((after[id].x - after[SUBJECT].x) + (before[id].x - before[SUBJECT].x)), id).toBeLessThan(1);
 
   for (const [form, seen] of [["slide", ["slide:turned"]], ["cut", []]] as const) {
@@ -292,7 +307,7 @@ test("the cut fades everything but the held card, which a mirror does not move a
   // Read at whatever frames the page drew: the others are at nothing as the picture changes and a frame near it is enough.
   expect(cut.otherFaintest, "every other card fades while the picture changes").toBeLessThan(0.5);
   const after = await middles(page);
-  expect(Math.abs(after[SUBJECT].x - before[SUBJECT].x)).toBeLessThan(1);
+  for (const id of Object.keys(before)) expect(Math.abs((after[id].x - after[SUBJECT].x) + (before[id].x - before[SUBJECT].x)), id).toBeLessThan(1);
 });
 
 /**
@@ -425,6 +440,52 @@ test("at reading scale a mirrored directory's hidden-file cells stay anchored un
   await first.click();
   await localMapStill(page);
   await expect(page.locator(`#map-container .node-card[data-id="${filePath}"]`)).toHaveCount(1);
+});
+
+test("manually un-mirroring the 12-file estate route clamps camera X so Default.aspx glides to the right margin with zero dead void", async ({ page }) => {
+  const PAGE = "Portal/Pages/Default.aspx";
+  const TABLE = "Database/SqlServer/dbo.Payment.sql";
+  const readRoute = () => page.evaluate(endpoint => {
+    const view = document.getElementById("view-map")!.getBoundingClientRect();
+    const root = document.querySelector("#map-container .local-layout")!.getBoundingClientRect();
+    const card = document.querySelector<HTMLElement>(`#map-container .node-card[data-id="${endpoint}"]`)!.getBoundingClientRect();
+    const visibleCards = [...document.querySelectorAll<HTMLElement>("#map-container .node-card[data-id]")]
+      .filter(el => {
+        const r = el.getBoundingClientRect();
+        return r.right > view.left + 8 && r.left < view.right - 8;
+      })
+      .map(el => el.dataset.id!);
+    return { view: { left: view.left, right: view.right, width: view.width }, root: { left: root.left, right: root.right }, card: { left: card.left, right: card.right }, visibleCards };
+  }, PAGE);
+
+  await page.goto(pathAddress("/samples/estate/", PAGE, { kind: "file", nodeId: TABLE }));
+  await page.waitForSelector("#view-map.has-path");
+  await localMapStill(page);
+  await expect(layer(page)).toHaveAttribute("data-reads", "usesFirst");
+  const before = await readRoute();
+  expect(before.card.left, "Default.aspx starts near the left margin").toBeLessThan(before.view.left + 80);
+
+  // Manually un-mirror: Default.aspx glides smoothly to the right margin, staying whole in view with upstream hops visible to its left.
+  await button(page).click();
+  await atRest(page, false);
+  const after = await readRoute();
+  expect(after.card.left, "Default.aspx stays wholly inside the frame's left edge").toBeGreaterThanOrEqual(after.view.left - 1);
+  expect(after.card.right, "Default.aspx stays wholly inside the frame's right edge").toBeLessThanOrEqual(after.view.right + 1);
+  expect(after.card.right, "Default.aspx lands near the right margin with zero dead void").toBeGreaterThan(after.view.right - 80);
+  expect(after.visibleCards.length, "upstream hops remain visible to the left of Default.aspx").toBeGreaterThanOrEqual(3);
+
+  // Re-mirroring glides Default.aspx cleanly back to the left margin.
+  await button(page).click();
+  await atRest(page, true);
+  const back = await readRoute();
+  expect(Math.abs(back.card.left - before.card.left), "re-mirror restores Default.aspx at the left margin").toBeLessThan(2);
+
+  // Under prefers-reduced-motion (cut), un-mirroring lands at the exact same clamped pose.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await button(page).click();
+  await atRest(page, false);
+  const reduced = await readRoute();
+  expect(Math.abs(reduced.card.left - after.card.left), "reduced-motion cut matches clamped turn pose").toBeLessThan(2);
 });
 
 

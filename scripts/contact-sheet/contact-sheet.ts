@@ -12,13 +12,13 @@
  * ```bash
  * npm run contact:sheet -- --bundle dist/explorer/samples/tidepool --preset tidepool --out AI-Agent-Workspace/tmp/contact-sheets/tidepool
  * npm run contact:sheet -- --bundle dist/explorer --preset repository --hook ./night-palette.mjs --label Night --out <dir>
- * npm run contact:sheet -- --bundle dist/explorer/samples/tidepool --preset tidepool --palette proposed --out <dir>
+ * npm run contact:sheet -- --bundle dist/explorer/samples/tidepool --preset tidepool --palette slateStructure --out <dir>
  * ```
  *
- * `--palette <name>` draws every view in one of the Explorer's palettes (`today`, `proposed`, `vividKinds`), the
- * viewer's saved setting written before each page loads, and names the sheet for it; `--marbles on|off` draws every file as a
- * marble (the trial of 2026-11-17) or as a plain sphere, the same way; without it the sheet draws the default, no marbles
- * since 2026-11-19 (marbles on 2026-11-18 and 19).
+ * `--palette <name>` draws every view in one of the Explorer's four palettes (`graphiteVivid`, `moonlitInk`,
+ * `slateStructure`, `today`), the viewer's saved setting written before each page loads, and names the sheet for it;
+ * `--marbles on|off` draws every file as a marble (the trial of 2026-11-17) or as a plain sphere, the same way; without
+ * it the sheet draws the default, no marbles since 2026-11-19 (marbles on 2026-11-18 and 19).
  *
  * A hook is a module whose default export is `async (context, view) => void`, given the Playwright browser context
  * and the view about to load (`{ name, title }`); it usually calls `context.addInitScript` to write local storage.
@@ -248,7 +248,7 @@ function parseArgs(args: string[]): Options {
     else throw new UsageError(`${arg} is not an option. Options: --bundle --out --preset (${Object.keys(PRESETS).join(", ")}) --dir --pin --hook --label --only --palette (${Object.keys(PALETTES).join(", ")}) --marbles (on, off)`);
   }
   if (options.palette !== undefined && !isPaletteName(options.palette)) throw new UsageError(`No palette ${options.palette}; the palettes are ${Object.keys(PALETTES).join(", ")}.`);
-  options.label ??= `${options.palette ? `the ${options.palette} palette` : "Today's palette"}${options.marbles ? `, marbles ${options.marbles}` : ""}`;
+  options.label ??= `${options.palette ? `the ${options.palette} palette` : "Graphite vivid"}${options.marbles ? `, marbles ${options.marbles}` : ""}`;
   if (!options.bundle || !options.out) throw new UsageError("Name the built bundle with --bundle and where to write with --out.");
   return options as Options;
 }

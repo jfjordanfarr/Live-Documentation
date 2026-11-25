@@ -88,16 +88,17 @@ export interface LocalMapTuning {
    */
   zoomLooks: ZoomLooks;
   /**
-   * How an opened directory stands: "flow", the default since 2026-11-13, its files in the order the code flows, a file
-   * left of the files that use it, one line for each pair of cards where one uses the other, and how its boxes, its files
-   * no line joins and its tall ranks stand chosen by the picture's price; "grid", its files about as wide as tall with no
-   * line until a file is pinned, the design from 2026-10-07 to 2026-11-13, one choice away.
+   * How an opened directory stands: "grid" (Folder Grid), the default since 2026-11-25, its files about as wide as tall
+   * with no pair lines until a file is pinned (the calm design from 2026-10-07 to 2026-11-13, restored as default); or
+   * "flow" (Flow), its files in the order the code flows, a file left of the files that use it, one line for each pair of
+   * cards where one uses the other, and how its boxes, its files no line joins and its tall ranks stand chosen by the
+   * picture's price.
    */
   directoryLayout: DirectoryLayout;
   /**
-   * Whether opening a connected folder in Flow propagates flow layout to ancestor folders (a trial of 2026-11-24):
-   * "whole-tree", the default, counts transitive descendants as flowing; "local" restricts each opened folder's span
-   * and loose-file placement to its own direct ranked files and left-aligns disconnected components.
+   * Whether opening a connected folder in Flow propagates flow layout to ancestor folders (a trial of 2026-11-24, default
+   * "local" since 2026-11-25): "local" restricts each opened folder's span and loose-file placement to its own direct
+   * ranked files and left-aligns disconnected components; "whole-tree" counts transitive descendants as flowing.
    */
   flowAncestors: FlowAncestors;
   /**
@@ -437,23 +438,22 @@ export const ZOOM_LOOKS: readonly ZoomLooks[] = ["three", "stepped"];
 export type DirectoryLayout = "grid" | "flow";
 
 /**
- * Every Opened Directory choice, in the order the control offers them, the default first: Flow since 2026-11-13, when
- * the owner had found it better "in basically every place I look" and asked that what they judge be what the build
- * shows without a switch; the grid one choice away.
+ * Every Opened Directory choice, in the order the control offers them, the default first: Grid (Folder Grid) since
+ * 2026-11-25, keeping opened directories calm with no resting pair lines; Flow one choice away.
  */
-export const DIRECTORY_LAYOUTS: readonly DirectoryLayout[] = ["flow", "grid"];
+export const DIRECTORY_LAYOUTS: readonly DirectoryLayout[] = ["grid", "flow"];
 
 /** Whether Flow propagates to ancestor folders ("whole-tree") or keeps each folder's own span local ("local"). */
 export type FlowAncestors = "whole-tree" | "local";
 
-/** Every Flow Ancestors choice, in the order the control offers them; the first, whole-tree, is the default. */
-export const FLOW_ANCESTORS: readonly FlowAncestors[] = ["whole-tree", "local"];
+/** Every Flow Ancestors choice, in the order the control offers them; the first, local (Connected Folders Only), is the default since 2026-11-25. */
+export const FLOW_ANCESTORS: readonly FlowAncestors[] = ["local", "whole-tree"];
 
-/** When 3D Structure draws file-to-file reference lines across the directory tree (a trial of 2026-11-24). */
+/** When 3D Structure draws file-to-file reference lines across the directory tree (a trial of 2026-11-24; Hover + Path default since 2026-11-25). */
 export type StructureLines = "on-demand" | "hover-file" | "none";
 
-/** Every Structure Lines choice, in the order the control offers them; the first, on-demand, is the default. */
-export const STRUCTURE_LINES: readonly StructureLines[] = ["on-demand", "hover-file", "none"];
+/** Every Structure Lines choice, in the order the control offers them; the first, hover-file (Hover + Path), is the default since 2026-11-25. */
+export const STRUCTURE_LINES: readonly StructureLines[] = ["hover-file", "on-demand", "none"];
 
 /** How a closed directory's box is drawn in the 2D map: a skin with cells, the plain box, or a stack. */
 export type ClosedDirectoryLook = "cells" | "box" | "stack";

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphLabels.ts`
-- Generated At: 2026-11-19T21:10:14.961Z
+- Generated At: 2026-11-25T02:53:39.868Z
 
 ## Authored
 ### Purpose
@@ -42,9 +42,34 @@ A projected body's visible extent, including any ring, whether or not its name i
 ##### `SpatialLabel` — Summary
 A measured name beside its projected body; lower priorities are placed first.
 
+#### `LabelAttentionInput` {#symbol-labelattentioninput}
+- Type: interface
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLabels.ts#L26)
+
+##### `LabelAttentionInput` — Summary
+Inputs that decide whether a 3D node participates in label placement and at what priority.
+
+#### `LabelAttentionState` {#symbol-labelattentionstate}
+- Type: interface
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLabels.ts#L36)
+
+##### `LabelAttentionState` — Summary
+Resolved hover-attention label state; `priority: null` excludes faded non-partners from label placement.
+
+#### `spatialLabelAttention` {#symbol-spatiallabelattention}
+- Type: function
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLabels.ts#L48)
+- Returns: [`LabelAttentionState`](#symbol-labelattentionstate)
+- Parameters: `input`: [`LabelAttentionInput`](#symbol-labelattentioninput)
+
+##### `spatialLabelAttention` — Summary
+Resolve a node's label attention state and placement priority.
+While a sphere or hub is hovered with an active attention set, faded non-partners are excluded (`priority: null`)
+from both label candidates and blocking bodies so lit partners reliably claim label slots.
+
 #### `placeSpatialLabels` {#symbol-placespatiallabels}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLabels.ts#L26)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLabels.ts#L61)
 - Parameters: `previous`: `ReadonlyMap`
 
 ##### `placeSpatialLabels` — Summary

@@ -72,7 +72,7 @@ import { buildingPhase, nextBuilding, nodePointer, NOT_BUILDING, type Building }
 import { cornerPanelInsets, focusedCameraPosition, frameCameraSpheres, screenAnchorTranslation, wheelZoomCamera, type CameraPoint } from "./forceGraphCamera";
 import { directoryNodeId, labelNamesOf, spatialGraphOf, type SpatialGraphData, type SpatialGraphNode, type SpatialLinkKind } from "./forceGraphData";
 import { bodyChanges, deletionHomes, emphasizedSkin, emphasizedSphere, emphasizedUnits, emphasizedWireAlpha, glows, pairKey, rimmed } from "./forceGraphEmphasis";
-import { placeSpatialLabels, type SpatialLabel, type SpatialLabelBody, type LabelBox } from "./forceGraphLabels";
+import { placeSpatialLabels, spatialLabelAttention, type SpatialLabel, type SpatialLabelBody, type LabelBox } from "./forceGraphLabels";
 import { linkPulls, motionForce, placeNewSpheres, spatialNodeRadius, symbolCountOf, type MotionForce, type MotionStart, type Placed } from "./forceGraphLayout";
 import { SPATIAL_DRAG_SLOP, SpatialRenderer } from "./forceGraphRenderer";
 import { nextRevealCount, REVEAL, revealCorresponding, revealLayers } from "./forceGraphReveal";
@@ -930,11 +930,16 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       if (projected.z < -1 || projected.z > 1) continue;
       edge.copy(point).addScaledVector(right, spatialNodeRadius(node, state.tuning.forceGraph)).applyMatrix4(projection);
       const perspectiveRadius = Math.abs(edge.x - projected.x) * frame.width / 2;
-      const isHovered = node.id === hoveredId || node.id === inspectedActionId;
-      const isPartner = !isHovered && !!hoveredId && !!attentionNodes?.has(node.id);
-      const isFadedByHover = !!hoveredId && !!attentionNodes && !attentionNodes.has(node.id);
-      const basePriority = labelPriorities.get(node.id) ?? 5;
-      const priority = node.id === focusedId ? 0 : isHovered ? 1 : isPartner ? Math.min(basePriority, 2) : basePriority;
+      const { isHovered, isPartner, isFadedByHover, priority } = spatialLabelAttention({
+        id: node.id,
+        basePriority: labelPriorities.get(node.id) ?? 5,
+        focusedId,
+        hoveredId,
+        inspectedActionId,
+        attentionNodes
+      });
+      // Exclude faded non-partners from both label candidates and blocking bodies while hovering so lit partners get named (2026-11-25).
+      if (priority === null) continue;
       // A shell is drawn at its body's size, whatever the zoom's resistance does to a sphere. A ring belongs to the
       // same visible identity and extends beyond its sphere; use the renderer's outer edge for both label clearances.
       const radius = (node.shellFiles !== undefined ? perspectiveRadius
@@ -2051,8 +2056,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         const mode = state.tuning.forceGraph.structureLines;
         if (mode === "none") return false;
         if (hovered) return a === hovered || b === hovered;
-        if (mode === "hover-file") return false;
         if (path?.length) return pathPairs.has(JSON.stringify([a, b].sort()));
+        if (mode === "hover-file") return false;
         // Among the pinned files and their connections, and the subject; not among an open directory's files, which
         // would draw the whole web over a directory opened whole (discovery, 2026-10-31).
         return pinnedScope.has(a) && pinnedScope.has(b);
@@ -2088,7 +2093,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     reportUnshown(state.spatialLayout === "structure" ? referenceCounts(hoveredId, initialHoverDir).unshown : 0);
     const keyed: SpatialGraphData = { nodes: picture.nodes.filter(node => node.shellFiles === undefined), links: picture.links };
     drawLegend = (): void => renderSpatialLegend(keyed, state.tuning.forceGraph.symbolScale, { references: opaqueReferences > 0,
-      path: !!path?.length && (state.spatialLayout !== "structure" || state.tuning.forceGraph.structureLines === "on-demand"), frontier: hasFrontier, rings: ringed.size > 0,
+      path: !!path?.length && (state.spatialLayout !== "structure" || state.tuning.forceGraph.structureLines !== "none"), frontier: hasFrontier, rings: ringed.size > 0,
       wrapped: [...wrapped.keys()].some(id => !shells.has(id) && !cells.has(id) && isWrapped(id)), shells: [...shells.keys(), ...cells.keys()].some(isWrapped),
       // The files a skin draws within it, as cells, are files of the picture too, and their kinds are keyed with the spheres'.
       inside: state.tuning.forceGraph.groupWrappers === "skin" ? [...new Set([...wrapped.keys()].filter(isWrapped)
@@ -2120,7 +2125,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           const a = resolveLinkEndpoint(link.source), b = resolveLinkEndpoint(link.target);
           if (a === hovered || b === hovered) { attention!.add(a); attention!.add(b); }
         }
-      } else if (state.spatialLayout === "structure" && structureLines !== "on-demand" && path?.length) {
+      } else if (state.spatialLayout === "structure" && structureLines === "none" && path?.length) {
         // Without path chords across the tree, keep each path file's ancestor directory hubs lit so the tree shows where the path lives.
         for (const fileId of path) {
           const filePath = nodeCache.get(fileId)?.codeRelativePath ?? fileId;
@@ -2187,7 +2192,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const regard = (link: ForceGraphLink): { visible: boolean; onPath: boolean; dimmed: boolean; changed: boolean } => {
         const a = resolveLinkEndpoint(link.source), b = resolveLinkEndpoint(link.target);
         const onPath = !!path?.length && pathPairs.has(JSON.stringify([a, b].sort()));
-        const pathTreeSpoke = link.kind === "containment" && state.spatialLayout === "structure" && structureLines !== "on-demand" && !hovered && !!path?.length && !!attention && attention.has(a) && attention.has(b);
+        const pathTreeSpoke = link.kind === "containment" && state.spatialLayout === "structure" && structureLines === "none" && !hovered && !!path?.length && !!attention && attention.has(a) && attention.has(b);
         const visible = hovered ? a === hovered || b === hovered : path?.length ? (onPath || pathTreeSpoke) : true;
         return { visible, onPath: onPath && visible, dimmed: frontier(a) || frontier(b), changed: !!historyChanges?.changedPairs.has(pairKey(a, b)) };
       };
@@ -2201,7 +2206,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         // A document's citation of a file, in the documents' violet lightened toward white, drawn from the document.
         if (link.kind === "cited-by") return rgba(scene.citedBy, !visible ? 0.06 : dimmed ? 0.2 : 0.55);
         if (onPath) return rgba(scene.wire, 0.9);
-        if (state.spatialLayout === "structure") return rgba(scene.wire, visible ? 0.5 : 0);
+        if (state.spatialLayout === "structure") return rgba(scene.wire, !visible ? 0 : hovered ? 0.32 : 0.5);
         // Local wires at .3, the whole-root web at .16, the hovered file's at .5, a wire to the frontier at .12, so the few
         // wires a person is reading stand out. Every reference wire is white: the colour that ran along it from the file
         // that uses to the file that offers (2026-10-30) was withdrawn on 2026-10-31 at the owner's eye, and the hover's

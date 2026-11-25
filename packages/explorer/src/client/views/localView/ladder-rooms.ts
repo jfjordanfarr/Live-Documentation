@@ -91,6 +91,91 @@ export function footHold(counts: readonly FootCount[], free: number, right: numb
   return { held, above, extraGap };
 }
 
+/** Held placement for one button in a multi-pill footer stack at the connections look (2026-11-25). */
+export interface FootStackItem {
+  held: boolean;
+  /** Horizontal shift in map units from the button's laid-out left edge (0 when already flush left). */
+  dx: number;
+  /** Vertical shift in map units from the button's laid-out bottom edge (origin `left bottom`). */
+  dy: number;
+}
+
+/** Placement of a 2-pill disclosure group (plus optional single control below it, e.g. `+E connections`) at held scale. */
+export interface FootStackHold {
+  pills: FootStackItem[];
+  below: FootStackItem[];
+  extraGap: number;
+}
+
+/**
+ * Places a wrapping disclosure pill group (and any framed control beneath it) at `scale` inside `[contentLeft, contentRight]`
+ * without changing the card's box across zoom:
+ * - Each button is held iff its scaled width fits `contentRight - contentLeft`.
+ * - Two held pills share one row at `scale` when `(p0.width + columnGap + p1.width) * scale <= availW`; otherwise they
+ *   stack vertically flush with `contentLeft` (`p0` above `p1`) so neither overflows a narrow 232 px card.
+ * - `extraGap` gives the exact whole map units to add above the group so its topmost outer frame stands at least `gap`
+ *   below `free`.
+ */
+export function footStackHold(
+  pills: readonly FootCount[],
+  below: readonly FootCount[],
+  free: number,
+  contentLeft: number,
+  contentRight: number,
+  scale: number,
+  gap: number,
+  columnGap = 6
+): FootStackHold {
+  const empty = {
+    pills: pills.map(() => ({ held: false, dx: 0, dy: 0 })),
+    below: below.map(() => ({ held: false, dx: 0, dy: 0 })),
+    extraGap: 0
+  };
+  const availW = contentRight - contentLeft;
+  if (!(scale > 0) || !(availW > 0) || (!pills.length && !below.length)) return empty;
+
+  const belowOut: FootStackItem[] = below.map(() => ({ held: false, dx: 0, dy: 0 }));
+  const pillOut: FootStackItem[] = pills.map(() => ({ held: false, dx: 0, dy: 0 }));
+
+  let cursorTop: number | null = null;
+  // Place controls below the pill group bottom-up (typically at most one `+E connections` button).
+  for (let i = below.length - 1; i >= 0; i -= 1) {
+    const item = below[i];
+    if (item.width * scale > availW + 1e-6) continue;
+    const frame = item.frame ?? 3;
+    const h = item.bottom - item.top;
+    const targetBottom: number = cursorTop === null ? item.bottom : cursorTop - gap - frame * scale;
+    belowOut[i] = { held: true, dx: contentLeft - item.left, dy: targetBottom - item.bottom };
+    cursorTop = targetBottom - (h + frame) * scale;
+  }
+
+  const activeIndices = pills.map((pill, index) => (pill.width * scale <= availW + 1e-6 ? index : -1)).filter(index => index >= 0);
+  if (activeIndices.length === 2 && (pills[activeIndices[0]].width + columnGap + pills[activeIndices[1]].width) * scale <= availW + 1e-6) {
+    const p0 = pills[activeIndices[0]], p1 = pills[activeIndices[1]];
+    const f0 = p0.frame ?? 2, f1 = p1.frame ?? 2;
+    const rowFrame = Math.max(f0, f1);
+    const rowH = Math.max(p0.bottom - p0.top, p1.bottom - p1.top);
+    const targetBottom: number = cursorTop === null ? Math.max(p0.bottom, p1.bottom) : cursorTop - gap - rowFrame * scale;
+    pillOut[activeIndices[0]] = { held: true, dx: contentLeft - p0.left, dy: targetBottom - p0.bottom };
+    pillOut[activeIndices[1]] = { held: true, dx: contentLeft + (p0.width + columnGap) * scale - p1.left, dy: targetBottom - p1.bottom };
+    cursorTop = targetBottom - (rowH + rowFrame) * scale;
+  } else if (activeIndices.length > 0) {
+    const maxBottom = Math.max(...activeIndices.map(index => pills[index].bottom));
+    for (let k = activeIndices.length - 1; k >= 0; k -= 1) {
+      const index = activeIndices[k], pill = pills[index];
+      const frame = pill.frame ?? 2;
+      const h = pill.bottom - pill.top;
+      const targetBottom: number = cursorTop === null ? maxBottom : cursorTop - gap - frame * scale;
+      pillOut[index] = { held: true, dx: contentLeft - pill.left, dy: targetBottom - pill.bottom };
+      cursorTop = targetBottom - (h + frame) * scale;
+    }
+  }
+
+  const short = cursorTop === null ? 0 : (free + gap) - cursorTop;
+  const extraGap = short > 1e-6 ? Math.ceil(short - 1e-6) : 0;
+  return { pills: pillOut, below: belowOut, extraGap };
+}
+
 /** A text fragment's box as the page gives it, for counting lines. */
 export interface FragmentBox {
   top: number;

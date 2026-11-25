@@ -159,14 +159,14 @@ test("closing a neighbor's symbol disclosure preserves the direct-file inspectio
   await panIntoView(page, neighbor);
   // models.ts offers four symbols; two are wired to main.ts and shown, two are folded. The reveal counts public
   // symbols only since 2026-10-16; it had read "+3" while it counted the Internals row too.
-  await neighbor.getByRole("button", { name: "+2 symbols", exact: true }).click();
+  await neighbor.locator('button[data-symbol-disclosure][data-disclosure-target="all"], button[data-symbol-disclosure][data-disclosure-target="connected"]').last().click();
   await localMapSettled(page);
   await neighbor.getByRole("button", { name: "Close models.ts", exact: true }).click();
   await localMapSettled(page);
   expect(current(page).selectedNodeId).toBe(MAIN);
   expect(current(page).pinSet.entries).toEqual([]);
   await expect(neighbor.locator(".local-file-close")).toHaveCount(0);
-  await expect(neighbor.getByRole("button", { name: "+2 symbols", exact: true })).toBeVisible();
+  await expect(neighbor.locator("button[data-symbol-disclosure]").last()).toHaveText(/^(?:\+2\u00a0(?:connected|unconnected)|All\u00a0\+2)$/u);
 });
 
 test("releasing the last pinned symbol on a card leaves the file pinned whole, the subject in place; the tray releases it", async ({ page }) => {

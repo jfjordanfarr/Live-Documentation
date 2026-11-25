@@ -200,6 +200,7 @@ const kindsDrawn = async (page: Page): Promise<string[]> => {
 
 test("each row of the 2D key is a sample and two words at most at every look, its sentence kept for its tooltip", async ({ page }) => {
   test.setTimeout(150_000);
+  await choosing(page, { directoryLayout: "flow" });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(CLOSED);
   await still(page);
@@ -261,7 +262,7 @@ test("the 2D key's kinds are read again when the map is shown again, after a pal
   await page.locator('.nav-item[data-view="sources"]').click();
   await expect.poll(() => page.evaluate(() => document.getElementById("view-map")!.inert), { message: "the 2D map is put away" }).toBe(true);
   await page.evaluate(() => { for (let each = document.getElementById("tuning-palette")!.closest("details"); each; each = each.parentElement!.closest("details")) each.open = true; });
-  await page.locator("#tuning-palette").selectOption("vividKinds");
+  await page.locator("#tuning-palette").selectOption("slateStructure");
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await page.locator('.nav-item[data-view="map"]').click();
   await expect(page.locator("#local-legend")).toBeVisible();

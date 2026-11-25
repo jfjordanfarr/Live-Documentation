@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/index.ts`
 - Entry: declared
-- Generated At: 2026-11-24T11:19:15.932Z
+- Generated At: 2026-11-25T02:53:39.500Z
 
 ## Authored
 ### Purpose
@@ -138,6 +138,7 @@ _No public symbols detected_
 - [`index.readPersistedUi`](./persistence/index.ts.mdmd.md#symbol-readpersistedui)
 - [`place.placeOf`](./persistence/place.ts.mdmd.md#symbol-placeof)
 - [`reading-state.chooseReading`](./reading-state.ts.mdmd.md#symbol-choosereading)
+- [`reading-state.readingFiles`](./reading-state.ts.mdmd.md#symbol-readingfiles)
 - [`reading-state.releaseReading`](./reading-state.ts.mdmd.md#symbol-releasereading)
 - [`graph-search.SearchHit`](./search/graph-search.ts.mdmd.md#symbol-searchhit) (type-only)
 - [`graph-search.searchIndexOf`](./search/graph-search.ts.mdmd.md#symbol-searchindexof)

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/types.ts`
-- Generated At: 2026-11-24T16:42:55.630Z
+- Generated At: 2026-11-25T02:53:39.748Z
 
 ## Authored
 ### Purpose
@@ -113,7 +113,7 @@ added 2025-12-07 (commit `a99ac04`) and 2025-12-17 (commit `f373c45`).
 
 #### `SymbolOrder` {#symbol-symbolorder}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L303)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L304)
 
 ##### `SymbolOrder` — Summary
 How a card's symbol rows stand: where their wires lead, which the many-file
@@ -122,14 +122,14 @@ Live Doc lists them, the order of appearance in the file.
 
 #### `TuningConfig` {#symbol-tuningconfig}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L306)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L307)
 
 ##### `TuningConfig` — Summary
 Aggregate tuning configuration threading through into every Explorer view.
 
 #### `AppearanceTuning` {#symbol-appearancetuning}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L318)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L319)
 
 ##### `AppearanceTuning` — Summary
 How the page is drawn, the viewer's own (2026-11-16): the palette, by name, and since 2026-11-17 whether files are
@@ -137,7 +137,7 @@ drawn as marbles. Saved, as every setting is, only when it differs from the defa
 
 #### `FrameChoice` {#symbol-framechoice}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L336)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L337)
 
 ##### `FrameChoice` — Summary
 What frames the map (a trial, 2026-11-19, the owner's "That would be great!" to a page without its sidebar, judged in
@@ -147,14 +147,14 @@ viewer's own, saved in the browser and never carried by a link.
 
 #### `FRAME_CHOICES` {#symbol-frame_choices}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L339)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L340)
 
 ##### `FRAME_CHOICES` — Summary
 Every frame, in the order the control offers them; the first, the sidebar, is the default.
 
 #### `MarbleChoice` {#symbol-marblechoice}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L349)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L350)
 
 ##### `MarbleChoice` — Summary
 Whether a file is drawn as a marble (a trial, 2026-11-17, the owner's "Do it do it do it do it!!!!" of the November 16
@@ -166,14 +166,14 @@ one colour meaning across the 3D spheres and the 2D cells, and less fine detail 
 
 #### `MARBLE_CHOICES` {#symbol-marble_choices}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L352)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L353)
 
 ##### `MARBLE_CHOICES` — Summary
 Every marble choice, in the order the control offers them; the first, off, is the default.
 
 #### `HistoryGranularity` {#symbol-historygranularity}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L359)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L360)
 
 ##### `HistoryGranularity` — Summary
 Which ticks the history's scrubber draws and the step key moves between: every step; one per day, week or month
@@ -182,21 +182,21 @@ five-commit repository shows five ticks and a long history shows months (the vie
 
 #### `HISTORY_GRANULARITIES` {#symbol-history_granularities}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L362)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L363)
 
 ##### `HISTORY_GRANULARITIES` — Summary
 Every granularity, in the order the control offers them.
 
 #### `HistoryAxis` {#symbol-historyaxis}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L365)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L366)
 
 ##### `HistoryAxis` — Summary
 How the scrubber lays its steps out: evenly by step, or by date, where a quiet stretch reads as a gap (scenario 14).
 
 #### `ChangeEmphasis` {#symbol-changeemphasis}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L372)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L373)
 
 ##### `ChangeEmphasis` — Summary
 How the files a step of the history changed are told apart in the 3D picture while the history is shown (the owner's
@@ -205,21 +205,21 @@ emphasis holds for the whole displayed commit, in playback and at rest; the next
 
 #### `CHANGE_EMPHASES` {#symbol-change_emphases}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L375)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L376)
 
 ##### `CHANGE_EMPHASES` — Summary
 Every emphasis, in the order the control offers them.
 
 #### `HistoryTuning` {#symbol-historytuning}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L378)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L379)
 
 ##### `HistoryTuning` — Summary
 The levers of the history's scrubber, the view's half of the granularity seam (2026-10-18), and the picture's emphasis on a step's changes (2026-10-31).
 
 #### `GroupWrappers` {#symbol-groupwrappers}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L392)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L393)
 
 ##### `GroupWrappers` — Summary
 How the 3D Local Map wraps the files it does not show (an experiment, 2026-11-05): not at all, the default; or, in a
@@ -228,14 +228,14 @@ only by its seed and, inside a group it shows in part, the hidden files of each 
 
 #### `GROUP_WRAPPERS` {#symbol-group_wrappers}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L395)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L396)
 
 ##### `GROUP_WRAPPERS` — Summary
 Every wrapper choice, in the order the control offers them.
 
 #### `BeyondHops` {#symbol-beyondhops}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L404)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L405)
 
 ##### `BeyondHops` — Summary
 What the 3D Local Map draws of the files beyond the hops shown, with Group Wrappers on in the Connections layout while
@@ -246,14 +246,14 @@ unreached group's seed standing past the hops.
 
 #### `BEYOND_HOPS` {#symbol-beyond_hops}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L407)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L408)
 
 ##### `BEYOND_HOPS` — Summary
 Every choice of what stands beyond the hops, the default first, in the order the control offers them.
 
 #### `ScanGrowth` {#symbol-scangrowth}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L416)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L417)
 
 ##### `ScanGrowth` — Summary
 Whether the 3D Local Map, opened with nothing asked about, plays a scan (a trial for the owner's eye, 2026-11-22: "let
@@ -264,35 +264,35 @@ bundle's finished graph is fed in a scan's rhythm, so that the look can be judge
 
 #### `SCAN_GROWTHS` {#symbol-scan_growths}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L419)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L420)
 
 ##### `SCAN_GROWTHS` — Summary
 Every choice of the scan trial, the default first, in the order the control offers them.
 
 #### `ScanPace` {#symbol-scanpace}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L422)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L423)
 
 ##### `ScanPace` — Summary
 The rhythm the scan trial plays at: the one measured on this repository, or four times slower, as on a weak machine.
 
 #### `SCAN_PACES` {#symbol-scan_paces}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L425)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L426)
 
 ##### `SCAN_PACES` — Summary
 Every pace of the scan trial, the default first, in the order the control offers them.
 
 #### `ZoomLooks` {#symbol-zoomlooks}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L428)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L429)
 
 ##### `ZoomLooks` — Summary
 How a slot card changes as the 2D map zooms out: the card ladder's steps, or the three looks of the 2026-11-10 trial.
 
 #### `ZOOM_LOOKS` {#symbol-zoom_looks}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L434)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L435)
 
 ##### `ZOOM_LOOKS` — Summary
 Every Zoom Looks choice, in the order the control offers them, the default first: the three looks since 2026-11-13,
@@ -300,7 +300,7 @@ when the owner asked that what they judge be what the build shows without a swit
 
 #### `DirectoryLayout` {#symbol-directorylayout}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L437)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L438)
 
 ##### `DirectoryLayout` — Summary
 How an opened directory stands in the 2D map: the flow order and pair lines first tried on 2026-11-12, or the grid.
@@ -310,9 +310,8 @@ How an opened directory stands in the 2D map: the flow order and pair lines firs
 - Source: [source](../../../../../../packages/explorer/src/client/types.ts#L444)
 
 ##### `DIRECTORY_LAYOUTS` — Summary
-Every Opened Directory choice, in the order the control offers them, the default first: Flow since 2026-11-13, when
-the owner had found it better "in basically every place I look" and asked that what they judge be what the build
-shows without a switch; the grid one choice away.
+Every Opened Directory choice, in the order the control offers them, the default first: Grid (Folder Grid) since
+2026-11-25, keeping opened directories calm with no resting pair lines; Flow one choice away.
 
 #### `FlowAncestors` {#symbol-flowancestors}
 - Type: type
@@ -326,21 +325,21 @@ Whether Flow propagates to ancestor folders ("whole-tree") or keeps each folder'
 - Source: [source](../../../../../../packages/explorer/src/client/types.ts#L450)
 
 ##### `FLOW_ANCESTORS` — Summary
-Every Flow Ancestors choice, in the order the control offers them; the first, whole-tree, is the default.
+Every Flow Ancestors choice, in the order the control offers them; the first, local (Connected Folders Only), is the default since 2026-11-25.
 
 #### `StructureLines` {#symbol-structurelines}
 - Type: type
 - Source: [source](../../../../../../packages/explorer/src/client/types.ts#L453)
 
 ##### `StructureLines` — Summary
-When 3D Structure draws file-to-file reference lines across the directory tree (a trial of 2026-11-24).
+When 3D Structure draws file-to-file reference lines across the directory tree (a trial of 2026-11-24; Hover + Path default since 2026-11-25).
 
 #### `STRUCTURE_LINES` {#symbol-structure_lines}
 - Type: const
 - Source: [source](../../../../../../packages/explorer/src/client/types.ts#L456)
 
 ##### `STRUCTURE_LINES` — Summary
-Every Structure Lines choice, in the order the control offers them; the first, on-demand, is the default.
+Every Structure Lines choice, in the order the control offers them; the first, hover-file (Hover + Path), is the default since 2026-11-25.
 
 #### `ClosedDirectoryLook` {#symbol-closeddirectorylook}
 - Type: type

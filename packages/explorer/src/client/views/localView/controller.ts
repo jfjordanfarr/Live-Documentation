@@ -41,7 +41,7 @@ import {
   type LayoutExtents
 } from "./layout-measure";
 import { runMirrorMotion, type MirrorMotion } from "./mirror-motion";
-import { mirrorAxis } from "./mirror-turn";
+import { clampMirrorX, mirrorAxis, reflectedSpan } from "./mirror-turn";
 import { heldIndex, OVERVIEW_FILES_ATTRIBUTE, overviewFilesShown, rowsFrame } from "./overview-files";
 import {
   zoomByFactor as zoomByFactorFn,
@@ -84,6 +84,7 @@ import type {
   MapTransform,
   ReadingControl
 } from "./types";
+import type { CardExpansionLevel, StoredExpansionLevel } from "./unconnected-symbols";
 import { WireAnswers } from "./wire-answers";
 import { atScale, CLOSEST_SCALE, farthestScale } from "./zoom-limits";
 
@@ -134,8 +135,8 @@ export class LocalViewController implements LocalViewApi {
   lastInteractedSymbol: string | null = null;
   /** The directory whose handle's cell a pin is being pressed from, until the pin is captured ({@link pinFromHandle}). */
   private pinHeldDirectory: string | null = null;
-  /** Cards whose complete symbol list the person has explicitly opened. */
-  readonly expandedCards = new Set<string>();
+  /** Cards whose hidden symbols the person has explicitly disclosed (`"connected"` = L1, `"all"` = L2; absent = collapsed L0). */
+  readonly expandedCards = new Map<string, StoredExpansionLevel>();
   /** The card under the pointer or holding the keyboard's focus while opened directories stand in flow order; null otherwise. */
   private flowHover: string | null = null;
   /** Whether the camera moves to Fit's frame, which already holds the picture with its rows: files only then holds nothing. */
@@ -1139,11 +1140,14 @@ export class LocalViewController implements LocalViewApi {
   }
 
   /**
-   * Expand or fold a card's unconnected symbol rows in place: keeps the current camera scale and anchors the card's
-   * title where the person pressed the disclosure, without letting `render()` treat the taller card as a fresh arrival
-   * fit, and returns keyboard focus to the toggled disclosure control.
+   * Expand or fold a card's hidden symbol rows in place (`"collapsed"` L0, `"connected"` L1, or `"all"` L2; boolean
+   * accepted for legacy callers): keeps the current camera scale and anchors the card's title where the person pressed
+   * the disclosure, without letting `render()` treat the taller card as a fresh arrival fit, and returns keyboard
+   * focus to the matching disclosure control (preferring the inverse transition back to the previous level).
    */
-  toggleCardExpansion(nodeId: string, expand: boolean): void {
+  toggleCardExpansion(nodeId: string, target: CardExpansionLevel | boolean): void {
+    const resolved: CardExpansionLevel = typeof target === "boolean" ? (target ? "all" : "collapsed") : target;
+    const previous: CardExpansionLevel = this.expandedCards.get(nodeId) ?? "collapsed";
     this.endArrivalByHand();
     this.lastInteracted = nodeId;
     this.lastInteractedSymbol = null;
@@ -1154,9 +1158,13 @@ export class LocalViewController implements LocalViewApi {
       this.mapUserAdjusted = true;
     }
     const card = `.node-card[data-id="${CSS.escape(nodeId)}"]`;
-    const frame = this.captureExplorationFrame(`${card} .node-title`, `${card} [data-symbol-disclosure]`, ".local-file-name");
-    if (expand) this.expandedCards.add(nodeId);
-    else this.expandedCards.delete(nodeId);
+    const frame = this.captureExplorationFrame(
+      `${card} .node-title`,
+      [`${card} [data-disclosure-target="${previous}"]`, `${card} [data-symbol-disclosure]`],
+      ".local-file-name"
+    );
+    if (resolved === "collapsed") this.expandedCards.delete(nodeId);
+    else this.expandedCards.set(nodeId, resolved);
     this.render();
     frame.afterRender();
     if (!this.stage?.move) this.readingHold = false;
@@ -1660,7 +1668,15 @@ export class LocalViewController implements LocalViewApi {
     const holdAt = heldRect ? heldRect.left + heldRect.width / 2 : frame.left + frame.width / 2;
     // The layout's own edge on the page: the root's box lies to its right as laid out and to its left mirrored.
     const rootEdge = mirrored ? rootRect.left : rootRect.right;
+    const scale = this.mapTransform.k || 1;
     const axis = mirrorAxis(holdAt, rootEdge, this.mapTransform, !mirrored);
+    const rootEdgeInLayer = (rootEdge - this.container.getBoundingClientRect().left) / scale;
+    const rawTargetX = mirrored ? axis.mirroredX : axis.laidOutX;
+    const currentBounds = this.measureLayoutExtents()?.content ?? null;
+    const targetX = currentBounds
+      ? clampMirrorX(rawTargetX, reflectedSpan(currentBounds, rootEdgeInLayer), scale, frame)
+      : rawTargetX;
+    const glide = targetX - rawTargetX;
     const cameraAcross = (x: number): void => {
       const shift = x - this.mapTransform.x;
       this.mapTransform = { ...this.mapTransform, x };
@@ -1671,13 +1687,15 @@ export class LocalViewController implements LocalViewApi {
     this.mirrorMotion = runMirrorMotion({
       form: prefersReducedMotion() ? "cut" : this.options.state.tuning.localMap.mirrorTurn,
       toMirrored: mirrored, view: this.viewport, layer, overlay: this.overlay, held, holdAt, axis,
-      rootEdgeInLayer: (rootEdge - this.container.getBoundingClientRect().left) / (this.mapTransform.k || 1),
+      rootEdgeInLayer,
       reach: Math.max(Math.abs(rootRect.left - holdAt), Math.abs(rootRect.right - holdAt)),
+      glide,
+      scale,
       cameraAcross,
       exchange: () => writeReads(layer, reads),
       settle: () => {
         writeReads(layer, reads);
-        cameraAcross(mirrored ? axis.mirroredX : axis.laidOutX);
+        cameraAcross(targetX);
         this.measureLayoutExtents();
         // What the last step opened has changed sides with everything else: its cards are measured again, or the
         // cut's signs would go on counting where they lay (seen 2026-11-22: a sign at the right edge counting 32

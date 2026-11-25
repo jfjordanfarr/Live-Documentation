@@ -96,30 +96,29 @@ describe("shared packing preferences", () => {
     }
   });
 
-  it("opens a link in Flow unless it says the grid, which it carries only when chosen (2026-11-13)", () => {
-    // The default is Flow, and a link made with it does not write it.
-    const flow = getDefaultTuning();
-    expect(flow.localMap.directoryLayout).toBe("flow");
-    expect(layoutSettingsOf(flow).localMap).not.toHaveProperty("directoryLayout");
+  it("opens a link in Grid unless it says Flow, which it carries only when chosen (2026-11-25)", () => {
+    // The default is Grid (Folder Grid), and a link made with it does not write it.
+    const grid = getDefaultTuning();
+    expect(grid.localMap.directoryLayout).toBe("grid");
+    expect(layoutSettingsOf(grid).localMap).not.toHaveProperty("directoryLayout");
     expect(readLayoutSettings({ localMap: { directoryLayout: "spiral" } })).toBeUndefined();
     // The unwrapped flow was a second trial value for one afternoon; a link that names it carries nothing.
     expect(readLayoutSettings({ localMap: { directoryLayout: "flow-tall" } })).toBeUndefined();
-    // A link with the grid chosen carries it through the address and opens in it, whatever the browser last held.
-    const grid = getDefaultTuning();
-    grid.localMap.directoryLayout = "grid";
-    expect(readLayoutSettings({ localMap: { directoryLayout: "grid" } })).toEqual({ localMap: { directoryLayout: "grid" } });
-    const restored = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(grid) }));
-    expect(restored.layout?.localMap?.directoryLayout).toBe("grid");
-    expect(applyLayoutSettings(getDefaultTuning(), restored.layout).localMap.directoryLayout).toBe("grid");
-    // A link with the 2D map's settings and no Opened Directory, made with the grid on November 12 or 13, before the
-    // trial, or since with the default, opens in Flow even in a browser whose own tuning holds the grid; one that says
-    // "flow", as links made with the trial on November 12 and 13 do, likewise.
-    const unsaid = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(flow) }));
-    expect(applyLayoutSettings(grid, unsaid.layout).localMap.directoryLayout).toBe("flow");
-    expect(readLayoutSettings({ localMap: { directoryLayout: "flow" } })).toBeUndefined();
-    expect(applyLayoutSettings(grid, readLayoutSettings({ localMap: { columnGap: 72, directoryLayout: "flow" } })).localMap.directoryLayout).toBe("flow");
+    // A link with Flow chosen carries it through the address and opens in it, whatever the browser last held.
+    const flow = getDefaultTuning();
+    flow.localMap.directoryLayout = "flow";
+    expect(readLayoutSettings({ localMap: { directoryLayout: "flow" } })).toEqual({ localMap: { directoryLayout: "flow" } });
+    const restored = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(flow) }));
+    expect(restored.layout?.localMap?.directoryLayout).toBe("flow");
+    expect(applyLayoutSettings(getDefaultTuning(), restored.layout).localMap.directoryLayout).toBe("flow");
+    // A link with the 2D map's settings and no Opened Directory opens in Grid even in a browser whose own tuning holds Flow;
+    // one that explicitly says "grid" likewise reads as the default.
+    const unsaid = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(grid) }));
+    expect(applyLayoutSettings(flow, unsaid.layout).localMap.directoryLayout).toBe("grid");
+    expect(readLayoutSettings({ localMap: { directoryLayout: "grid" } })).toBeUndefined();
+    expect(applyLayoutSettings(flow, readLayoutSettings({ localMap: { columnGap: 72, directoryLayout: "grid" } })).localMap.directoryLayout).toBe("grid");
     // An address that carries no layout at all leaves the browser's own choice alone.
-    expect(applyLayoutSettings(grid, undefined).localMap.directoryLayout).toBe("grid");
+    expect(applyLayoutSettings(flow, undefined).localMap.directoryLayout).toBe("flow");
   });
 
   it("carries a closed directory's look only when it is not the skin with cells, and reads its absence as the skin (2026-11-15)", () => {
@@ -374,32 +373,32 @@ describe("shared packing preferences", () => {
     expect(applyLayoutSettings(keep, undefined).localMap.overviewFiles).toBe("keep");
   });
 
-  it("carries Flow Ancestors and Structure Lines only when away from their defaults, and restores defaults when omitted (2026-11-24)", () => {
+  it("carries Flow Ancestors and Structure Lines only when away from their defaults, and restores defaults when omitted (2026-11-25)", () => {
     const plain = getDefaultTuning();
-    expect(plain.localMap.flowAncestors).toBe("whole-tree");
-    expect(plain.forceGraph.structureLines).toBe("on-demand");
+    expect(plain.localMap.flowAncestors).toBe("local");
+    expect(plain.forceGraph.structureLines).toBe("hover-file");
     expect(layoutSettingsOf(plain).localMap).not.toHaveProperty("flowAncestors");
     expect(layoutSettingsOf(plain).forceGraph).not.toHaveProperty("structureLines");
-    expect(readLayoutSettings({ localMap: { flowAncestors: "whole-tree" } })).toBeUndefined();
+    expect(readLayoutSettings({ localMap: { flowAncestors: "local" } })).toBeUndefined();
     expect(readLayoutSettings({ localMap: { flowAncestors: "unknown" } })).toBeUndefined();
-    expect(readLayoutSettings({ forceGraph: { structureLines: "on-demand" } })).toBeUndefined();
+    expect(readLayoutSettings({ forceGraph: { structureLines: "hover-file" } })).toBeUndefined();
     expect(readLayoutSettings({ forceGraph: { structureLines: "all" } })).toBeUndefined();
 
-    const local = getDefaultTuning();
-    local.localMap.flowAncestors = "local";
-    const localCarried = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(local) }));
-    expect(localCarried.layout?.localMap?.flowAncestors).toBe("local");
-    expect(applyLayoutSettings(getDefaultTuning(), localCarried.layout).localMap.flowAncestors).toBe("local");
-    expect(applyLayoutSettings(local, layoutSettingsOf(plain)).localMap.flowAncestors).toBe("whole-tree");
-    expect(applyLayoutSettings(local, undefined).localMap.flowAncestors).toBe("local");
+    const wholeTree = getDefaultTuning();
+    wholeTree.localMap.flowAncestors = "whole-tree";
+    const wholeCarried = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(wholeTree) }));
+    expect(wholeCarried.layout?.localMap?.flowAncestors).toBe("whole-tree");
+    expect(applyLayoutSettings(getDefaultTuning(), wholeCarried.layout).localMap.flowAncestors).toBe("whole-tree");
+    expect(applyLayoutSettings(wholeTree, layoutSettingsOf(plain)).localMap.flowAncestors).toBe("local");
+    expect(applyLayoutSettings(wholeTree, undefined).localMap.flowAncestors).toBe("whole-tree");
 
-    for (const mode of ["hover-file", "none"] as const) {
+    for (const mode of ["on-demand", "none"] as const) {
       const chosen = getDefaultTuning();
       chosen.forceGraph.structureLines = mode;
       const carried = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", layout: layoutSettingsOf(chosen) }));
       expect(carried.layout?.forceGraph?.structureLines).toBe(mode);
       expect(applyLayoutSettings(getDefaultTuning(), carried.layout).forceGraph.structureLines).toBe(mode);
-      expect(applyLayoutSettings(chosen, layoutSettingsOf(plain)).forceGraph.structureLines).toBe("on-demand");
+      expect(applyLayoutSettings(chosen, layoutSettingsOf(plain)).forceGraph.structureLines).toBe("hover-file");
       expect(applyLayoutSettings(chosen, undefined).forceGraph.structureLines).toBe(mode);
     }
   });

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/controller.ts`
-- Generated At: 2026-11-24T16:42:56.381Z
+- Generated At: 2026-11-25T02:53:40.438Z
 
 ## Authored
 ### Purpose
@@ -74,7 +74,7 @@ Since 2026-11-15 ([Turn 1 of the November 15 record](../../../../../../../../AI-
 ### Public Symbols
 #### `LocalViewController` {#symbol-localviewcontroller}
 - Type: class
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/controller.ts#L96)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/controller.ts#L97)
 - Implements: [`LocalViewApi`](./types.ts.mdmd.md#symbol-localviewapi)
 
 ##### `LocalViewController` — Summary
@@ -163,7 +163,9 @@ Coordinates the native Local Map, independent exploration pins and explicit FROM
 - [`layout-measure.withTransformReset`](./layout-measure.ts.mdmd.md#symbol-withtransformreset)
 - [`mirror-motion.MirrorMotion`](./mirror-motion.ts.mdmd.md#symbol-mirrormotion) (type-only)
 - [`mirror-motion.runMirrorMotion`](./mirror-motion.ts.mdmd.md#symbol-runmirrormotion)
+- [`mirror-turn.clampMirrorX`](./mirror-turn.ts.mdmd.md#symbol-clampmirrorx)
 - [`mirror-turn.mirrorAxis`](./mirror-turn.ts.mdmd.md#symbol-mirroraxis-function)
+- [`mirror-turn.reflectedSpan`](./mirror-turn.ts.mdmd.md#symbol-reflectedspan)
 - [`overview-files.OVERVIEW_FILES_ATTRIBUTE`](./overview-files.ts.mdmd.md#symbol-overview_files_attribute)
 - [`overview-files.heldIndex`](./overview-files.ts.mdmd.md#symbol-heldindex)
 - [`overview-files.overviewFilesShown`](./overview-files.ts.mdmd.md#symbol-overviewfilesshown)
@@ -202,6 +204,8 @@ Coordinates the native Local Map, independent exploration pins and explicit FROM
 - [`types.LocalViewOptions`](./types.ts.mdmd.md#symbol-localviewoptions) (type-only)
 - [`types.MapTransform`](./types.ts.mdmd.md#symbol-maptransform) (type-only)
 - [`types.ReadingControl`](./types.ts.mdmd.md#symbol-readingcontrol) (type-only)
+- [`unconnected-symbols.CardExpansionLevel`](./unconnected-symbols.ts.mdmd.md#symbol-cardexpansionlevel) (type-only)
+- [`unconnected-symbols.StoredExpansionLevel`](./unconnected-symbols.ts.mdmd.md#symbol-storedexpansionlevel) (type-only)
 - [`wire-answers.WireAnswers`](./wire-answers.ts.mdmd.md#symbol-wireanswers)
 - [`zoom-limits.CLOSEST_SCALE`](./zoom-limits.ts.mdmd.md#symbol-closest_scale)
 - [`zoom-limits.atScale`](./zoom-limits.ts.mdmd.md#symbol-atscale)

@@ -17,13 +17,15 @@ import { cycleOrdersOf, horizontalWire, nextCycleTrial, returningLinks, standing
 import { ancestryButton } from "./directory-ancestry";
 import { isPairLine, NARROW_SHAPE, nominalMeasurer, searchFlowShape, shapeRecord, type FlowShape, type ShapeSearch } from "./directory-flow";
 import { chevronMarkup, fitParentPath, handleParts, handleReach, HANDLE_AIR, HANDLE_FLOOR, HANDLE_HOLD, HANDLE_INDENT, HANDLE_LINE, HANDLE_STRIP, type Standing } from "./directory-handle";
-import { layoutTopOf } from "./ladder-rooms";
+import { CONTROLS_GAP } from "./held-lines";
+import { FILE_KEPT_AIR, footStackHold, headHeight, layoutTopOf, NAME_LINE, type FootCount } from "./ladder-rooms";
+import { LOOK_SCALES } from "./ladder-steps";
 import { membranePath } from "./membrane-outline";
 import { OVERVIEW_FILES_ATTRIBUTE, OVERVIEW_LINES_ATTRIBUTE, type PictureSize } from "./overview-files";
 import { connectionCount, returningConnections } from "./returning-connections";
 import { attendConnections, releaseConnections } from "./symbol-highlight";
 import type { LocalEdge } from "./types";
-import { unconnectedRow, unconnectedSymbols } from "./unconnected-symbols";
+import { symbolDisclosurePlan, unconnectedRow, unconnectedSymbols, type CardExpansionLevel } from "./unconnected-symbols";
 import { hubLine, NODE_HUB } from "./wire-gathering";
 import { countOf } from "./word-seams";
 
@@ -219,7 +221,7 @@ export function refreshReadingPresentation(controller: LocalViewController, stag
   const next = explorationOf(controller);
   if (!sameReadingScope(search.exploration, next)) return false;
   const presentRow = rowPresentation(controller, next);
-  const rows: Array<{ row: HTMLElement; muted: boolean }> = [];
+  const rows: Array<{ row: HTMLElement; muted: boolean; dimmedUnconnected: boolean }> = [];
   for (const card of cardsOf(stage)) {
     if (!card.classList.contains("node-card")) continue;
     const node = controller.options.nodesById.get(card.dataset.id!);
@@ -228,13 +230,17 @@ export function refreshReadingPresentation(controller: LocalViewController, stag
     for (const row of card.querySelectorAll<HTMLElement>(".symbol-row")) {
       const state = presentRow(node.id, row.dataset.symbol);
       if (row.classList.contains("branch-symbol-hidden") !== state.hidden) return false;
-      rows.push({ row, muted: state.muted });
+      if (row.classList.contains("branch-symbol-expanded-unconnected") !== state.expandedUnconnected) return false;
+      rows.push({ row, muted: state.muted, dimmedUnconnected: state.dimmedUnconnected });
     }
   }
   // Every structural check precedes every write. The current row order, measured answers and search counters survive.
   const change = (): void => {
     reading.updatePresentation();
-    for (const { row, muted } of rows) row.classList.toggle("branch-symbol-muted", muted);
+    for (const { row, muted, dimmedUnconnected } of rows) {
+      row.classList.toggle("branch-symbol-muted", muted);
+      row.classList.toggle("branch-symbol-unconnected", dimmedUnconnected);
+    }
     search.exploration = next;
   };
   // A fold or a restore that shortens or lengthens a slot row (2026-11-13) changes its card's box: the same scene is laid
@@ -266,8 +272,22 @@ function sameMap<T>(before: ReadonlyMap<string, T>, after: ReadonlyMap<string, T
   return before.size === after.size && [...before].every(([key, value]) => after.has(key) && same(value, after.get(key)!));
 }
 
-/** The canonical row disclosure and emphasis, shared by structural rendering and text-only reading refreshes. */
-function rowPresentation(controller: LocalViewController, exploration: Exploration): (id: string, symbol?: string) => { hidden: boolean; muted: boolean; foldable: boolean } {
+interface RowPresentationState {
+  hidden: boolean;
+  muted: boolean;
+  dimmedUnconnected: boolean;
+  hiddenConnected: boolean;
+  hiddenUnconnected: boolean;
+  expandedConnected: boolean;
+  expandedUnconnected: boolean;
+}
+
+/**
+ * The canonical row disclosure and emphasis, shared by structural rendering and text-only reading refreshes.
+ * Partitions each card's public symbols (excluding Internals) into default-visible (`V`), collapsible connected (`C`),
+ * and collapsible globally-unconnected (`U`), honoring L0 (`collapsed`), L1 (`connected`), and L2 (`all`).
+ */
+function rowPresentation(controller: LocalViewController, exploration: Exploration): (id: string, symbol?: string) => RowPresentationState {
   const { state } = controller.options;
   const path = controller.getActivePath();
   const connected = new Set<string>();
@@ -275,31 +295,62 @@ function rowPresentation(controller: LocalViewController, exploration: Explorati
   for (const [id, rows] of exploration.relevantSymbols) for (const row of rows) connected.add(key(id, row));
   if (!path) for (const pin of controller.pins.entries) connected.add(key(pin.nodeId, pin.symbol));
   const choice = state.tuning.localMap.unconnected;
-  const alone = choice === "shown" ? null : unconnectedOf(controller.graph);
+  const alone = unconnectedOf(controller.graph);
   const inspected = state.inspection?.kind === "file" ? state.inspection : null;
   return (id, symbol) => {
-    const expanded = controller.expandedCards.has(id), wholeFile = !path && !!controller.reading?.showsAllRows(id);
+    const level: CardExpansionLevel = controller.expandedCards.get(id) ?? "collapsed";
+    const isInternals = !symbol || symbol === "__internals__";
+    const wholeFile = !path && !!controller.reading?.showsAllRows(id);
     // A card that draws every row because it is pinned whole or is the subject: what the Unconnected lever acts on.
     const whole = !path && (controller.isPinned(id, "*") || id === state.selectedNode?.id);
-    const all = expanded || wholeFile || whole;
-    const read = controller.reading?.showsRow(id, symbol ?? "__internals__");
+    const read = !!controller.reading?.showsRow(id, symbol ?? "__internals__");
     const joined = connected.has(key(id, symbol));
     const name = normalizeSymbolIdentifier(symbol);
-    const rowFacts = {
-      unconnected: !!name && !!alone?.get(id)?.has(name),
-      wholeCard: whole,
-      asked: !!read || (!!symbol && isSymbolPinned(controller.pins, id, symbol)) || (inspected?.nodeId === id && normalizeSymbolIdentifier(inspected.symbol) === name)
-    };
-    const unconnected = unconnectedRow(choice, { ...rowFacts, revealed: expanded || wholeFile });
-    const hidden = unconnected === "folded" || (!all && Boolean(path || !read) && Boolean(path || state.tuning.localMap.collapseOnPin) && !joined);
-    // Whether this row would fold back if the card's "+N symbols" expansion were undone.
-    const unconnectedIfFolded = expanded ? unconnectedRow(choice, { ...rowFacts, revealed: wholeFile }) : unconnected;
-    const hiddenIfFolded = expanded && (unconnectedIfFolded === "folded"
-      || (!(wholeFile || whole) && Boolean(path || !read) && Boolean(path || state.tuning.localMap.collapseOnPin) && !joined));
+    const globallyUnconnected = !isInternals && !!name && !!alone.get(id)?.has(name);
+    const asked = read
+      || (!isInternals && !!symbol && isSymbolPinned(controller.pins, id, symbol))
+      || (inspected?.nodeId === id && normalizeSymbolIdentifier(inspected.symbol) === name);
+
+    if (isInternals) {
+      const hidden = !(level !== "collapsed" || wholeFile || whole)
+        && Boolean(path || !read)
+        && Boolean(path || state.tuning.localMap.collapseOnPin)
+        && !joined;
+      return {
+        hidden,
+        muted: !controller.isPinned(id, "*") && !read && !joined && level === "collapsed",
+        dimmedUnconnected: false,
+        hiddenConnected: false,
+        hiddenUnconnected: false,
+        expandedConnected: false,
+        expandedUnconnected: false
+      };
+    }
+
+    const hiddenAtCollapsed = whole
+      ? unconnectedRow(choice, { unconnected: globallyUnconnected, wholeCard: true, asked, revealed: wholeFile }) === "folded"
+      : !wholeFile && Boolean(path || !read) && Boolean(path || state.tuning.localMap.collapseOnPin) && !joined;
+
+    const isC = hiddenAtCollapsed && !globallyUnconnected;
+    const isU = hiddenAtCollapsed && globallyUnconnected;
+    const hidden = (isC && level === "collapsed") || (isU && level !== "all");
+    const expandedConnected = isC && level !== "collapsed";
+    const expandedUnconnected = isU && level === "all";
+    // Globally unconnected rows stay visibly dimmer than connected rows whenever shown under Folded (expanded) or
+    // Dimmed, unless the person specifically asked for that symbol (pinned by name, inspected, or explicitly read).
+    const dimmedUnconnected = globallyUnconnected && choice !== "shown" && !asked;
+    // Non-joined connected rows on unpinned non-expanded cards stay subordinate to wired rows; explicitly expanded
+    // connected rows stand inside primary .node-symbols at full connected brightness.
+    const muted = !dimmedUnconnected && !controller.isPinned(id, "*") && !read && !joined && level === "collapsed";
+
     return {
       hidden,
-      muted: unconnected === "dimmed" || (!controller.isPinned(id, "*") && !read && !joined),
-      foldable: expanded && !hidden && hiddenIfFolded
+      muted,
+      dimmedUnconnected,
+      hiddenConnected: isC && hidden,
+      hiddenUnconnected: isU && hidden,
+      expandedConnected,
+      expandedUnconnected
     };
   };
 }
@@ -366,7 +417,7 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
   // takes a wrapper of the same kind, by its path, and no card.
   const entering: HTMLElement[] = [];
   const kept = new Set<string>();
-  const refocusDisclosure = new Set<string>();
+  const refocusDisclosure = new Map<string, string | null>();
   for (const node of explored.subgraph.nodes) {
     let wrapper = stage.wrappers.get(node.id);
     if (!wrapper) {
@@ -385,7 +436,10 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
       wrapper.replaceChildren(createClosedDirectory(controller.cardContext, explored.closed.get(node.id)!));
       if (focused) wrapper.querySelector<HTMLElement>(focused.classList.contains("local-directory-actions") ? ".local-directory-actions" : ".local-directory-handle")?.focus({ preventScroll: true });
     } else {
-      if (wrapper.contains(document.activeElement) && (document.activeElement as HTMLElement | null)?.matches("[data-symbol-disclosure]")) refocusDisclosure.add(node.id);
+      const activeEl = document.activeElement as HTMLElement | null;
+      if (wrapper.contains(activeEl) && activeEl?.matches("[data-symbol-disclosure]")) {
+        refocusDisclosure.set(node.id, activeEl.dataset.disclosureTarget ?? null);
+      }
       const card = createNodeCard(controller.cardContext, node, "center");
       card.classList.add("focus-node");
       card.classList.toggle("branch-member", explored.members.has(node.id));
@@ -469,8 +523,11 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
   const moveMs = reduced ? 0 : Math.max(0, tuning.moveMs);
   const measuredRows = rowsOf(controller, stage, scale, branches);
   showScene(controller, stage, scene, sceneTuning, previous ? moveMs : 0, leaving, entering, oldRows);
-  for (const id of refocusDisclosure) {
-    stage.wrappers.get(id)?.querySelector<HTMLElement>("[data-symbol-disclosure]")?.focus({ preventScroll: true });
+  for (const [id, target] of refocusDisclosure) {
+    const wrapper = stage.wrappers.get(id);
+    const button = (target ? wrapper?.querySelector<HTMLElement>(`[data-disclosure-target="${CSS.escape(target)}"]`) : null)
+      ?? wrapper?.querySelector<HTMLElement>("[data-symbol-disclosure]");
+    button?.focus({ preventScroll: true });
   }
   stage.rowsPicture = rowsPicture;
 
@@ -551,6 +608,7 @@ export function refreshReadingGeometry(controller: LocalViewController, stage: B
   endMove(stage, false);
   change();
   controller.reading?.measure();
+  measureDisclosureGroups(controller, stage);
   const branches = search.incumbent.branches;
   const plan = planBranches(branches, search.sceneTuning.bandPadding);
   const answers: PageAnswers = { natural: new Map(), heights: new Map(), labelHeights: new Map() };
@@ -607,12 +665,14 @@ function rowsPictureOf(controller: LocalViewController, stage: BranchStage, bran
   const container = controller.getContainer();
   container.removeAttribute(OVERVIEW_FILES_ATTRIBUTE);
   controller.reading?.measure();
+  measureDisclosureGroups(controller, stage);
   const plan = planBranches(branches, sceneTuning.bandPadding);
   const measurer = pageMeasurer(controller, stage, plan, scale, { natural: new Map(), heights: new Map(), labelHeights: new Map() });
   measurer.widths = () => natural;
   const scene = layoutScene(plan, branches, measurer, sceneTuning);
   container.setAttribute(OVERVIEW_FILES_ATTRIBUTE, "");
   controller.reading?.measure();
+  measureDisclosureGroups(controller, stage);
   return { width: scene.pictureWidth, height: scene.pictureHeight };
 }
 
@@ -898,6 +958,7 @@ function pageMeasurer(controller: LocalViewController, stage: BranchStage, plan:
       const boxes = new Map(plan.boxes.map(box => [box.key, box]));
       for (const [id, width] of cardWidths) { const wrapper = stage.wrappers.get(id); if (wrapper) wrapper.style.width = `${width}px`; }
       controller.reading?.measure();
+      measureDisclosureGroups(controller, stage);
       for (const [key, width] of labelWidths) { const box = boxes.get(key)!; Object.assign(labelFor(controller, stage, box.directory).style, { left: `${box.inset}px`, width: `${width}px` }); }
       const heights = new Map<string, number>();
       for (const [id, wrapper] of stage.wrappers) heights.set(id, wrapper.offsetHeight);
@@ -1674,7 +1735,7 @@ function shiftRow(motion: RowMotion, by: number | null): void {
  */
 function footKeys(card: HTMLElement): Array<[HTMLElement, string]> {
   return [...card.children].filter((child): child is HTMLElement => child instanceof HTMLElement
-    && child.matches(".node-tests, .node-directory, .local-disclosure:not(.local-refold-symbols)")).map((element, index) => [element, `\0foot\0${index}`]);
+    && child.matches(".node-tests, .node-directory, .local-disclosure:not(.local-refold-symbols), .local-symbol-disclosures:not(.local-refold-symbols)")).map((element, index) => [element, `\0foot\0${index}`]);
 }
 
 /**
@@ -1746,71 +1807,80 @@ function orderRows(cards: readonly HTMLElement[], rows: ReadonlyMap<string, read
 function dressCards(controller: LocalViewController, cards: readonly HTMLElement[], exploration: Exploration): void {
   const presentRow = rowPresentation(controller, exploration);
   // Every card's rows are disclosed or hidden before any card counts its returns, since a return has a row on two cards.
-  const hiddenRows = new Map<HTMLElement, number>();
-  const foldableRows = new Map<HTMLElement, number>();
+  const countsByCard = new Map<HTMLElement, { hiddenConnected: number; hiddenUnconnected: number; expandedConnected: number; expandedUnconnected: number }>();
   for (const card of cards) {
     // A closed directory's box has no rows and no notes.
     if (!card.classList.contains("node-card")) continue;
     const id = card.dataset.id!;
-    let hidden = 0;
-    let foldable = 0;
+    const counts = { hiddenConnected: 0, hiddenUnconnected: 0, expandedConnected: 0, expandedUnconnected: 0 };
     card.querySelectorAll<HTMLElement>(".symbol-row").forEach(row => {
       const state = presentRow(id, row.dataset.symbol);
       row.classList.toggle("branch-symbol-hidden", state.hidden);
       row.classList.toggle("branch-symbol-muted", state.muted);
-      row.classList.toggle("branch-symbol-expanded-unconnected", !row.classList.contains("internals-row") && state.foldable);
+      row.classList.toggle("branch-symbol-unconnected", state.dimmedUnconnected);
+      row.classList.toggle("branch-symbol-expanded-unconnected", state.expandedUnconnected);
       // The Internals row stands for the file's private contents, not for a symbol: it is not counted on the reveal.
       if (!row.classList.contains("internals-row")) {
-        if (state.hidden) hidden++;
-        if (state.foldable) foldable++;
+        if (state.hiddenConnected) counts.hiddenConnected++;
+        if (state.hiddenUnconnected) counts.hiddenUnconnected++;
+        if (state.expandedConnected) counts.expandedConnected++;
+        if (state.expandedUnconnected) counts.expandedUnconnected++;
       }
     });
-    hiddenRows.set(card, hidden);
-    foldableRows.set(card, foldable);
+    countsByCard.set(card, counts);
   }
   for (const card of cards) {
     if (!card.classList.contains("node-card")) continue;
     const id = card.dataset.id!;
-    const hidden = hiddenRows.get(card) ?? 0;
-    const foldable = foldableRows.get(card) ?? 0;
-    if (hidden) {
-      const reveal = document.createElement("button");
-      reveal.type = "button";
-      reveal.className = "local-disclosure";
-      reveal.dataset.symbolDisclosure = "expand";
-      reveal.textContent = `+${countOf(hidden, "symbol")}`;
-      reveal.title = "Show the other symbols in this file";
-      reveal.addEventListener("click", event => {
-        event.stopPropagation(); controller.toggleCardExpansion(id, true);
-      });
-      card.append(reveal);
-    } else if (foldable) {
-      const refold = document.createElement("button");
-      refold.type = "button";
-      refold.className = "local-disclosure local-refold-symbols";
-      refold.dataset.symbolDisclosure = "fold";
-      refold.textContent = `\u2212${countOf(foldable, "symbol")}`;
-      refold.setAttribute("aria-label", `Fold ${countOf(foldable, "symbol")}`);
-      refold.title = "Fold the other symbols in this file";
-      refold.addEventListener("click", event => {
-        event.stopPropagation(); controller.toggleCardExpansion(id, false);
-      });
-      // Keep connected rows + Internals in the primary .node-symbols block at the top of the card so wired
-      // neighbours stay on-screen, then place the refold control cleanly between them and the expanded unconnected rows.
-      const symbols = card.querySelector<HTMLElement>(":scope > .node-symbols");
-      if (symbols) {
-        symbols.classList.add("local-symbols-split");
-        const unconnected = document.createElement("div");
-        unconnected.className = "node-symbols node-symbols-unconnected";
-        const unconnectedGrid = document.createElement("div");
-        unconnectedGrid.className = "symbol-grid";
-        for (const row of symbols.querySelectorAll<HTMLElement>(".symbol-row.branch-symbol-expanded-unconnected")) {
-          unconnectedGrid.append(row);
+    const counts = countsByCard.get(card) ?? { hiddenConnected: 0, hiddenUnconnected: 0, expandedConnected: 0, expandedUnconnected: 0 };
+    const level: CardExpansionLevel = controller.expandedCards.get(id) ?? "collapsed";
+    const plan = symbolDisclosurePlan({ ...counts, level });
+    if (plan.pills.length) {
+      const makeButton = (pill: (typeof plan.pills)[number], seamSingle: boolean): HTMLButtonElement => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = seamSingle ? "local-disclosure local-refold-symbols" : "local-disclosure";
+        button.dataset.symbolDisclosure = pill.kind;
+        button.dataset.disclosureTarget = pill.target;
+        button.textContent = pill.label;
+        button.setAttribute("aria-label", pill.ariaLabel);
+        button.title = pill.title;
+        button.addEventListener("click", event => {
+          event.stopPropagation();
+          controller.toggleCardExpansion(id, pill.target);
+        });
+        return button;
+      };
+      const buildControl = (seam: boolean): HTMLElement => {
+        if (plan.pills.length === 1) return makeButton(plan.pills[0], seam);
+        const group = document.createElement("div");
+        group.className = seam ? "local-symbol-disclosures local-refold-symbols" : "local-symbol-disclosures";
+        group.setAttribute("role", "group");
+        group.setAttribute("aria-label", "Symbol disclosure");
+        for (const pill of plan.pills) group.append(makeButton(pill, false));
+        return group;
+      };
+      if (plan.placement === "seam") {
+        // Keep ALL connected rows (V + expanded C) and Internals in the primary .node-symbols block above the seam;
+        // move ONLY globally unconnected rows (U) into .node-symbols-unconnected below the refold bar.
+        const symbols = card.querySelector<HTMLElement>(":scope > .node-symbols");
+        const control = buildControl(true);
+        if (symbols) {
+          symbols.classList.add("local-symbols-split");
+          const unconnected = document.createElement("div");
+          unconnected.className = "node-symbols node-symbols-unconnected";
+          const unconnectedGrid = document.createElement("div");
+          unconnectedGrid.className = "symbol-grid";
+          for (const row of symbols.querySelectorAll<HTMLElement>(".symbol-row.branch-symbol-expanded-unconnected")) {
+            unconnectedGrid.append(row);
+          }
+          unconnected.append(unconnectedGrid);
+          symbols.after(control, unconnected);
+        } else {
+          card.append(control);
         }
-        unconnected.append(unconnectedGrid);
-        symbols.after(refold, unconnected);
       } else {
-        card.append(refold);
+        card.append(buildControl(false));
       }
     }
     const outside = exploration.hiddenConnections.get(id) ?? 0;
@@ -1821,6 +1891,140 @@ function dressCards(controller: LocalViewController, cards: readonly HTMLElement
     }
   }
   dressReturns(controller, cards, exploration);
+}
+
+/** Untransformed CSS layout offset of `element` relative to `card`'s border box. */
+function offsetInCard(element: HTMLElement, card: HTMLElement): { top: number; left: number } {
+  const trace = (node: HTMLElement): { top: number; left: number } => {
+    let top = 0, left = 0;
+    for (let cur: HTMLElement | null = node; cur; cur = cur.offsetParent as HTMLElement | null) {
+      top += cur.offsetTop;
+      left += cur.offsetLeft;
+      if (cur.offsetParent) {
+        top += (cur.offsetParent as HTMLElement).clientTop;
+        left += (cur.offsetParent as HTMLElement).clientLeft;
+      }
+    }
+    return { top, left };
+  };
+  const a = trace(element), b = trace(card);
+  return { top: a.top - b.top, left: a.left - b.left };
+}
+
+/**
+ * Measures multi-pill `.local-symbol-disclosures` groups at the connections look (2.2× held scale) right after
+ * `CardReading.measure()`, using `footStackHold` so two pills sit side-by-side at reading scale (`k = 1`) and wrap
+ * cleanly onto two stacked lines at 2.2× without overflowing a 232 px card or colliding with Internals / `+E connections`.
+ */
+function measureDisclosureGroups(controller: LocalViewController, stage: BranchStage): void {
+  const tuning = controller.options.state.tuning.localMap;
+  const looks = tuning.zoomLooks === "three" && tuning.cardText === "slot";
+  const filesOnly = controller.getContainer().hasAttribute(OVERVIEW_FILES_ATTRIBUTE);
+  const scale = LOOK_SCALES.connections;
+
+  for (const wrapper of stage.wrappers.values()) {
+    const card = wrapper.querySelector<HTMLElement>(".node-card.local-slot-card");
+    if (!card) continue;
+    const groups = [...card.querySelectorAll<HTMLElement>(":scope > .local-symbol-disclosures")];
+    if (!groups.length) continue;
+    for (const group of groups) {
+      for (const btn of group.querySelectorAll<HTMLElement>(":scope > button.local-disclosure")) {
+        btn.classList.remove("local-foot-held");
+        btn.style.removeProperty("--foot-dx");
+        btn.style.removeProperty("--foot-dy");
+      }
+    }
+    if (!looks || filesOnly) continue;
+
+    const cardStyle = getComputedStyle(card);
+    const contentLeft = card.clientLeft + (parseFloat(cardStyle.paddingLeft) || 0);
+    const contentRight = card.offsetWidth - (parseFloat(cardStyle.borderRightWidth) || 0) - (parseFloat(cardStyle.paddingRight) || 0);
+    const title = card.querySelector<HTMLElement>(".local-file-name");
+    const heldTitleEl = title?.querySelector<HTMLElement>(".local-file-name-held");
+    const actions = card.querySelector<HTMLElement>(".local-card-actions");
+
+    const freeBelowGrid = (grid: HTMLElement | null): number => {
+      if (grid && [...grid.querySelectorAll<HTMLElement>(".symbol-row")].some(row => row.offsetHeight > 0)) {
+        let bottom = offsetInCard(grid, card).top + grid.offsetHeight;
+        const internals = grid.querySelector<HTMLElement>(":scope > .symbol-row.internals-row");
+        if (internals && !internals.nextElementSibling && internals.offsetHeight > 0) {
+          const label = internals.querySelector<HTMLElement>(".symbol-label");
+          const moreBtn = internals.querySelector<HTMLElement>(".local-symbol-more");
+          if (label) {
+            const needed = Math.ceil(headHeight({
+              nameTop: offsetInCard(label, internals).top,
+              line: label.offsetHeight,
+              moreTop: moreBtn ? offsetInCard(moreBtn, internals).top : 0,
+              moreHeight: moreBtn?.offsetHeight || 17
+            }, 1, scale));
+            bottom = Math.max(bottom, offsetInCard(internals, card).top + Math.max(internals.clientHeight, needed));
+          }
+        }
+        return bottom;
+      }
+      if (!title) return 0;
+      const titleTop = offsetInCard(title, card).top;
+      const titleHeadH = parseFloat(card.style.getPropertyValue("--title-head-h")) || 0;
+      const line = parseFloat(cardStyle.getPropertyValue("--title-line")) || 15;
+      const titleScale = Math.max(1, Math.min(scale, titleHeadH > 0 ? titleHeadH / line : scale));
+      const lines = Math.max(1, (heldTitleEl?.getAttribute("data-lines-look-connections") ?? "").split("\n").length);
+      const moreH = parseFloat(card.style.getPropertyValue("--title-more-h")) || 20;
+      const controlScale = Math.min(scale, (line * titleScale) / moreH);
+      const controlsY = parseFloat(actions?.style.getPropertyValue("--controls-y-look-connections") ?? "") || 0;
+      const headerHeight = Math.max(lines * line * titleScale, controlsY + moreH * controlScale);
+      return titleTop + headerHeight + (card.classList.contains("local-file-kept-on") ? FILE_KEPT_AIR + NAME_LINE * scale : 0);
+    };
+
+    const grids = [...card.querySelectorAll<HTMLElement>(".symbol-grid")];
+    let addedCardH = 0;
+
+    for (const group of groups) {
+      const pills = [...group.querySelectorAll<HTMLElement>(":scope > button.local-disclosure")].filter(btn => btn.offsetHeight > 0);
+      if (!pills.length) continue;
+      const isSeam = group.classList.contains("local-refold-symbols");
+      const prevGap = isSeam ? 0 : (parseFloat(card.style.getPropertyValue("--foot-gap")) || 0);
+      const grid = isSeam ? (grids[0] ?? null) : (grids.at(-1) ?? null);
+      const free = freeBelowGrid(grid);
+      const pillBoxes: FootCount[] = pills.map(btn => {
+        const at = offsetInCard(btn, card);
+        return { top: at.top - prevGap, bottom: at.top - prevGap + btn.offsetHeight, left: at.left, width: btn.offsetWidth, frame: 2 };
+      });
+      const revealBtn = isSeam ? null : card.querySelector<HTMLElement>(":scope > button.local-disclosure.local-reveal-connections");
+      const belowBoxes: FootCount[] = revealBtn && revealBtn.offsetHeight > 0
+        ? [{ top: offsetInCard(revealBtn, card).top - prevGap, bottom: offsetInCard(revealBtn, card).top - prevGap + revealBtn.offsetHeight,
+          left: offsetInCard(revealBtn, card).left, width: revealBtn.offsetWidth, frame: 3 }]
+        : [];
+      const stacked = footStackHold(pillBoxes, belowBoxes, free, contentLeft, contentRight, scale, CONTROLS_GAP, 6);
+      const anyHeld = stacked.pills.some(item => item.held);
+      for (const [index, btn] of pills.entries()) {
+        const placed = stacked.pills[index];
+        btn.classList.toggle("local-foot-held", placed.held);
+        if (placed.held) {
+          btn.style.setProperty("--foot-dx", `${placed.dx.toFixed(2)}px`);
+          btn.style.setProperty("--foot-dy", `${placed.dy.toFixed(2)}px`);
+        }
+      }
+      if (!anyHeld) continue;
+      card.style.setProperty("--foot-scale", String(scale));
+      if (isSeam) {
+        if (stacked.extraGap > 0) {
+          card.style.setProperty("--refold-gap", String(stacked.extraGap));
+          addedCardH += stacked.extraGap;
+        }
+      } else {
+        const nextFootGap = Math.max(prevGap, stacked.extraGap);
+        if (nextFootGap !== prevGap) {
+          card.style.setProperty("--foot-gap", String(nextFootGap));
+          addedCardH += nextFootGap - prevGap;
+        }
+      }
+    }
+
+    if (addedCardH > 0) {
+      const prevCardH = parseFloat(card.style.getPropertyValue("--title-card-h"));
+      if (Number.isFinite(prevCardH)) card.style.setProperty("--title-card-h", Number((prevCardH + addedCardH).toFixed(1)).toString());
+    }
+  }
 }
 
 /** A foot's words on the references a card returns in a cycle. */
