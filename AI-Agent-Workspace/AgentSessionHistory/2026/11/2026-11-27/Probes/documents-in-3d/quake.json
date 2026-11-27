@@ -1,0 +1,2904 @@
+[
+ {
+  "label": "Show Tests off",
+  "before": 96,
+  "after": 67,
+  "staying": 67,
+  "farthestEver": 123.03018480764405,
+  "farthestEverId": "shell:packages/engine/src",
+  "rest": 1762,
+  "samples": [
+   {
+    "at": 194,
+    "moved": 67.7422709883619,
+    "farthest": 67.7422709883619,
+    "farthestId": "packages/explorer/src/client/persistence/local-storage.ts",
+    "median": 15.878296926282445,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 260,
+    "moved": 52.07991306917969,
+    "farthest": 91.38556390102873,
+    "farthestId": "packages/explorer/src/client/persistence/local-storage.ts",
+    "median": 29.813228716932052,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 329,
+    "moved": 33.0189619847931,
+    "farthest": 105.63275095814511,
+    "farthestId": "scripts/contact-sheet/contact-sheet.ts",
+    "median": 33.299627856020976,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 399,
+    "moved": 44.84230767203037,
+    "farthest": 110.89096214878731,
+    "farthestId": "packages/explorer/src/client/views/localView/camera-intent.ts",
+    "median": 32.7138335697847,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 477,
+    "moved": 26.83182490649888,
+    "farthest": 109.36748764619576,
+    "farthestId": "packages/explorer/src/client/views/localView/closed-looks.ts",
+    "median": 32.55321688036369,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 688,
+    "moved": 34.15758037097934,
+    "farthest": 95.21038943286817,
+    "farthestId": "shell:packages/engine/src",
+    "median": 38.50196549959507,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 753,
+    "moved": 8.2296339486655,
+    "farthest": 98.72298660360276,
+    "farthestId": "shell:packages/engine/src",
+    "median": 38.904365532592145,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 824,
+    "moved": 7.738337057555192,
+    "farthest": 101.61217273476433,
+    "farthestId": "shell:packages/engine/src",
+    "median": 38.592670541102876,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 888,
+    "moved": 7.29353407171983,
+    "farthest": 104.12541474568773,
+    "farthestId": "shell:packages/engine/src",
+    "median": 38.1447828039438,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 1060,
+    "moved": 16.176372627093716,
+    "farthest": 109.66870472729055,
+    "farthestId": "shell:packages/engine/src",
+    "median": 38.092741873035166,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 1122,
+    "moved": 4.64909640911051,
+    "farthest": 111.63555482324153,
+    "farthestId": "shell:packages/engine/src",
+    "median": 38.28098969226272,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 1190,
+    "moved": 3.9103707987086715,
+    "farthest": 113.38642357103052,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.67304721097897,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 1253,
+    "moved": 3.0113219090684047,
+    "farthest": 115.17231492208091,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.64469133950071,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 1328,
+    "moved": 2.388092165213386,
+    "farthest": 117.03519360842657,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.49385060003317,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 1391,
+    "moved": 1.5358741350626786,
+    "farthest": 118.52223470210637,
+    "farthestId": "shell:packages/engine/src",
+    "median": 36.98892554982536,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 1453,
+    "moved": 1.349778995204722,
+    "farthest": 119.73850648442446,
+    "farthestId": "shell:packages/engine/src",
+    "median": 36.76544857624778,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 1518,
+    "moved": 1.2002830655015415,
+    "farthest": 120.93827727112748,
+    "farthestId": "shell:packages/engine/src",
+    "median": 36.807061317722294,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 1692,
+    "moved": 1.633998912598228,
+    "farthest": 122.51095631815178,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.09931854843054,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 1762,
+    "moved": 0.38266583810858157,
+    "farthest": 122.7869219391406,
+    "farthestId": "shell:packages/engine/src",
+    "median": 36.99720872344283,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 1823,
+    "moved": 0.4355035060104062,
+    "farthest": 122.93095555165675,
+    "farthestId": "shell:packages/engine/src",
+    "median": 36.9750464578037,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 1885,
+    "moved": 0.2597016168975359,
+    "farthest": 122.95271887586246,
+    "farthestId": "shell:packages/engine/src",
+    "median": 36.980443717693966,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 1952,
+    "moved": 0.1868461158152879,
+    "farthest": 122.98716644264502,
+    "farthestId": "shell:packages/engine/src",
+    "median": 36.98818734503926,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 2018,
+    "moved": 0.19520393793611587,
+    "farthest": 123.03018480764405,
+    "farthestId": "shell:packages/engine/src",
+    "median": 36.99570191254752,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 2086,
+    "moved": 0.15652715620613658,
+    "farthest": 123.01257167616241,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.008714869906626,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 2153,
+    "moved": 0.1297698321812808,
+    "farthest": 122.96688723904708,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.029896434703595,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 2219,
+    "moved": 0.0986733469418638,
+    "farthest": 122.9327675958092,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.054308270760934,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 2285,
+    "moved": 0.08891895767318395,
+    "farthest": 122.88581502247645,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.07578085348409,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 2351,
+    "moved": 0.10847995920439162,
+    "farthest": 122.82544751808511,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.09125601106876,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 2418,
+    "moved": 0.07561812680449066,
+    "farthest": 122.78002856882757,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.1000805833663,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 2490,
+    "moved": 0.06307074272148151,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 2560,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 2622,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 2685,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 2849,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 2910,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 2972,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 3034,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 3094,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 3156,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 3217,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 3280,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 3342,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 3403,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 3464,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 3526,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 3587,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 3649,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 3709,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 3771,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 3832,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 3894,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 3954,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 4016,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 4080,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 4145,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 4207,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 4270,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 4332,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 4394,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 4454,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 4516,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 4577,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 4639,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 4700,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 4762,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 4931,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 4993,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 5054,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 5116,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 5176,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 5236,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 5296,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 5357,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 5420,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 5481,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 5543,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 5605,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 5666,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 5728,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 5790,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 5852,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 5914,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 5977,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 6038,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 6100,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 6162,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 6223,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 6285,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 6346,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 6408,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 6470,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 6532,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 6595,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 6657,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 6718,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 6781,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 6844,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 6905,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 6967,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 7028,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 7090,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 7152,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 7214,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 7275,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 7337,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 7399,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 7460,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 7523,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 7587,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 7649,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 7713,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 7777,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 7840,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 7904,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 7966,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 8027,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 8089,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 8150,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 8212,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 8273,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 8336,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 8500,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 8570,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 8634,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 8696,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 8758,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 8819,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 8882,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 8945,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 9008,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 9070,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 9133,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 9197,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 9259,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 9320,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 9382,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 9444,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 9505,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 9567,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 9628,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 9690,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 9751,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 9813,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 9874,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 9937,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 9999,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 10061,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 10122,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 10184,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 10246,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 10311,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 10375,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 10439,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 10503,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 10568,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 10629,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 10693,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 10755,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 10817,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   },
+   {
+    "at": 10879,
+    "moved": 0,
+    "farthest": 122.74202364730418,
+    "farthestId": "shell:packages/engine/src",
+    "median": 37.103662758043676,
+    "staying": 67,
+    "shown": 67
+   }
+  ]
+ },
+ {
+  "label": "Show Tests on again",
+  "before": 67,
+  "after": 96,
+  "staying": 67,
+  "farthestEver": 104.5195180824449,
+  "farthestEverId": "shell:packages/engine/src",
+  "rest": 1931,
+  "samples": [
+   {
+    "at": 168,
+    "moved": 0,
+    "farthest": 0,
+    "farthestId": ".live-docs.config.json",
+    "median": 0,
+    "staying": 67,
+    "shown": 81
+   },
+   {
+    "at": 236,
+    "moved": 0,
+    "farthest": 0,
+    "farthestId": ".live-docs.config.json",
+    "median": 0,
+    "staying": 67,
+    "shown": 89
+   },
+   {
+    "at": 322,
+    "moved": 15.230028629467855,
+    "farthest": 15.230028629467855,
+    "farthestId": "packages/explorer/src/client/types.ts",
+    "median": 0.8957281353566778,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 403,
+    "moved": 76.82446333364962,
+    "farthest": 88.91281223062637,
+    "farthestId": "packages/explorer/src/client/persistence/local-storage.ts",
+    "median": 17.727771540732462,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 472,
+    "moved": 51.88604382628539,
+    "farthest": 80.4402966392166,
+    "farthestId": "packages/explorer/src/client/panels/tuning-reset.ts",
+    "median": 29.663487418054373,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 718,
+    "moved": 65.28552736482341,
+    "farthest": 104.5195180824449,
+    "farthestId": "shell:packages/engine/src",
+    "median": 24.089617452924486,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 786,
+    "moved": 22.29093894874392,
+    "farthest": 101.09470590478035,
+    "farthestId": "shell:packages/engine/src",
+    "median": 25.991666124068466,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 852,
+    "moved": 16.80939818073211,
+    "farthest": 99.02680120646474,
+    "farthestId": "shell:packages/engine/src",
+    "median": 28.28062690576371,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 920,
+    "moved": 11.492056343155827,
+    "farthest": 100.85141203437655,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.539215582652755,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 1137,
+    "moved": 8.44416601717222,
+    "farthest": 97.85184497111199,
+    "farthestId": "shell:packages/engine/src",
+    "median": 28.233474499541625,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 1219,
+    "moved": 4.711612406400036,
+    "farthest": 95.27784326462118,
+    "farthestId": "shell:packages/engine/src",
+    "median": 28.34041670066216,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 1303,
+    "moved": 3.4092094618639193,
+    "farthest": 97.03498254863902,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.406648287659696,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 1382,
+    "moved": 4.189770021322199,
+    "farthest": 97.33304959145492,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.824522272701717,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 1450,
+    "moved": 3.255370898675223,
+    "farthest": 95.95308954079856,
+    "farthestId": "shell:packages/engine/src",
+    "median": 28.13526477967893,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 1517,
+    "moved": 2.608401996527345,
+    "farthest": 95.23722734720569,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.56770311572168,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 1584,
+    "moved": 1.9383314608225823,
+    "farthest": 95.70308663657414,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.071023986895423,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 1653,
+    "moved": 1.1265151570747032,
+    "farthest": 96.34825808876383,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.042507937090512,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 1854,
+    "moved": 1.0077181018786623,
+    "farthest": 96.00170341798976,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.77928704121571,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 1931,
+    "moved": 0.4427969757657068,
+    "farthest": 96.44401871587125,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.624453209676595,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 2000,
+    "moved": 0.44488999381112126,
+    "farthest": 96.75307861001136,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.51244054045987,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 2068,
+    "moved": 0.22441238756760518,
+    "farthest": 96.71421825167506,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.5412833907042,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 2136,
+    "moved": 0.26000003518321746,
+    "farthest": 96.52731430169504,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.584618885146355,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 2202,
+    "moved": 0.22547960301100228,
+    "farthest": 96.47232914968902,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.577908238500097,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 2270,
+    "moved": 0.20839871294340728,
+    "farthest": 96.54779700719406,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.548923953840326,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 2347,
+    "moved": 0.16118372782538823,
+    "farthest": 96.5936259059936,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.542561560977486,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 2414,
+    "moved": 0.10451049751202666,
+    "farthest": 96.54812116263058,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.571814477372392,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 2481,
+    "moved": 0.10819028876963727,
+    "farthest": 96.51242943211037,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.572009550571767,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 2546,
+    "moved": 0.10855485487457173,
+    "farthest": 96.53319566156557,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.540233224774294,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 2614,
+    "moved": 0.09355215478033452,
+    "farthest": 96.57637112028384,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.526050453738907,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 2681,
+    "moved": 0.0733988178200609,
+    "farthest": 96.58713782251513,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.536968085416696,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 2751,
+    "moved": 0.060451574918503996,
+    "farthest": 96.55958336674425,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.555211235883515,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 2815,
+    "moved": 0.05493457028964475,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 2879,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 3041,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 3106,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 3171,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 3235,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 3301,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 3367,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 3433,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 3498,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 3565,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 3631,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 3696,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 3761,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 3827,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 3893,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 3958,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 4024,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 4090,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 4157,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 4224,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 4291,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 4357,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 4422,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 4487,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 4554,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 4620,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 4685,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 4751,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 4818,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 4885,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 4951,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 5016,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 5081,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 5250,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 5318,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 5388,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 5456,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 5524,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 5592,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 5660,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 5727,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 5794,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 5861,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 5928,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 5993,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 6060,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 6126,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 6191,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 6258,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 6325,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 6393,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 6460,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 6527,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 6595,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 6662,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 6729,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 6797,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 6865,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 6932,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 7000,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 7068,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 7135,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 7202,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 7270,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 7337,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 7404,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 7471,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 7537,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 7604,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 7672,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 7748,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 7821,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 7889,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 7958,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 8028,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 8098,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 8167,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 8234,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 8300,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 8365,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 8430,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 8495,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 8560,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 8625,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 8691,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 8756,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 8821,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 8887,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 8952,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 9126,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 9192,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 9257,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 9323,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 9390,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 9457,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 9522,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 9588,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 9653,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 9719,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 9784,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 9849,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 9916,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 9981,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 10047,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 10112,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 10179,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 10244,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 10310,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 10379,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 10447,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 10514,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 10582,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 10650,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 10716,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 10782,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 10849,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 10919,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 10986,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 11051,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 11116,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 11183,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 11247,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 11313,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 11379,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 11444,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 11509,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 11575,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   },
+   {
+    "at": 11639,
+    "moved": 0,
+    "farthest": 96.53172092433148,
+    "farthestId": "shell:packages/engine/src",
+    "median": 27.567353893645876,
+    "staying": 67,
+    "shown": 96
+   }
+  ]
+ }
+]
