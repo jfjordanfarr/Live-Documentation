@@ -1,9 +1,5 @@
-import * as fs from "node:fs";
-import path from "node:path";
-
 import { readCorpusList } from "./corpora";
-
-const committed: unknown = JSON.parse(fs.readFileSync(path.join(__dirname, "corpora.json"), "utf8"));
+import committed from "./corpora.json";
 
 /** A list that keeps every rule, to break one rule at a time. */
 function goodList(): { limits: Record<string, unknown>; corpora: Array<Record<string, unknown>>; [key: string]: unknown } {

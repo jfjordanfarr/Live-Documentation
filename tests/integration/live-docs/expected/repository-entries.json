@@ -161,6 +161,9 @@
     "scripts/oracle/sql-sqlite.ts": [
       "command oracle:sqlite of package.json"
     ],
+    "scripts/real-repositories/real-repositories.ts": [
+      "command proof:real-repositories of package.json"
+    ],
     "scripts/safe-to-commit.mjs": [
       "command ci-check of package.json",
       "command safe:commit of package.json"

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/real-repositories/corpora.test.ts`
-- Generated At: 2026-11-27T15:15:40.422Z
+- Generated At: 2026-11-27T15:41:28.689Z
 
 ## Authored
 ### Purpose
@@ -21,7 +21,6 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- `node:fs`
-- `node:path` - `path`
+- [`corpora.committed`](./corpora.json.mdmd.md)
 - [`corpora.readCorpusList`](./corpora.ts.mdmd.md#symbol-readcorpuslist)
 <!-- LIVE-DOC:END Dependencies -->

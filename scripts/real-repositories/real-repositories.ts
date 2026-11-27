@@ -18,6 +18,7 @@ import process from "node:process";
 import { optionValue, runCommand, typedPath, UsageError } from "../live-docs/cli";
 import { SAMPLE_MILLISECONDS } from "./child";
 import { readCorpusList, type Corpus, type CorpusList } from "./corpora";
+import pinned from "./corpora.json";
 import { fetchCorpus, gitVersion, headOf, pathsChanged } from "./fetch";
 import { scanFolder, STRANGER_COMMANDS } from "./scan";
 import { cutMessage, renderTable, type CorpusResult, type RunReport } from "./table";
@@ -28,7 +29,8 @@ const CHECKOUT = path.resolve(HERE, "..", "..");
 
 interface ParsedArgs {
   help: boolean;
-  list: string;
+  /** The list file `--list` names; absent for the pinned list beside this command. */
+  list?: string;
   cache: string;
   output: string;
   only: string[];
@@ -37,7 +39,6 @@ interface ParsedArgs {
 function parseArgs(argv: string[]): ParsedArgs {
   const parsed: ParsedArgs = {
     help: false,
-    list: path.join(HERE, "corpora.json"),
     cache: path.join(os.homedir(), ".cache", "live-documentation", "real-repositories"),
     output: path.join(CHECKOUT, "dist", "real-repositories"),
     only: []
@@ -94,27 +95,35 @@ function usage(): string {
   ].join("\n");
 }
 
-async function readList(file: string): Promise<CorpusList> {
-  let text: string;
-  try {
-    text = await fs.readFile(file, "utf8");
-  } catch (error) {
-    throw new Error(`cannot read the list at ${file}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
-  }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch (error) {
-    throw new Error(`the list at ${file} is not JSON: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+/** The list `--list` names, else the pinned list beside this command, held to its rules. */
+async function readList(file: string | undefined): Promise<CorpusList> {
+  let parsed: unknown = pinned;
+  if (file !== undefined) {
+    let text: string;
+    try {
+      text = await fs.readFile(file, "utf8");
+    } catch (error) {
+      throw new Error(`cannot read the list at ${file}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+    }
+    try {
+      parsed = JSON.parse(text);
+    } catch (error) {
+      throw new Error(`the list at ${file} is not JSON: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+    }
   }
   const reading = readCorpusList(parsed);
   if (!reading.ok) {
-    throw new Error(`the list at ${file} breaks its rules: ${reading.problems.join("; ")}`);
+    throw new Error(`the list at ${file ?? path.join(HERE, "corpora.json")} breaks its rules: ${reading.problems.join("; ")}`);
   }
   return reading.list;
 }
 
 async function main(): Promise<void> {
+  // A pipeline that reads only the first lines (`| head`) closes the pipe. The progress lines then go unread, but the
+  // run goes on and writes its table, which is what it is for; so a closed pipe neither stops it nor crashes it.
+  process.stdout.on("error", (error: NodeJS.ErrnoException) => {
+    if (error.code !== "EPIPE") throw error;
+  });
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
     console.log(usage());
@@ -135,7 +144,7 @@ async function main(): Promise<void> {
   const ourCommit = await headOf(CHECKOUT, args.cache);
   const ourChanges = await pathsChanged(CHECKOUT, args.cache, false);
   const memoryMeasured = process.platform === "linux";
-  console.log(`[real-repositories] ${chosen.length} ${chosen.length === 1 ? "corpus" : "corpora"} from ${args.list}; cache ${args.cache}.`);
+  console.log(`[real-repositories] ${chosen.length} ${chosen.length === 1 ? "corpus" : "corpora"} from ${args.list ?? "the pinned list"}; cache ${args.cache}.`);
   if (!memoryMeasured) {
     console.log(`[real-repositories] On ${process.platform}, memory is not measured and the memory cap is not held.`);
   }

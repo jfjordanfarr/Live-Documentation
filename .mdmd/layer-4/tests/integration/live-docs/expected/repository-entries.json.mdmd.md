@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/expected/repository-entries.json`
-- Generated At: 2026-11-25T06:48:00.032Z
+- Generated At: 2026-11-27T15:41:29.792Z
 
 ## Authored
 ### Purpose
@@ -176,6 +176,9 @@ The hand's reading of this repository's own entry points, with the reasons as th
 - Type: key
 
 #### `entries:scripts/oracle/sql-sqlite.ts` {#symbol-entriesscriptsoraclesql-sqlitets}
+- Type: key
+
+#### `entries:scripts/real-repositories/real-repositories.ts` {#symbol-entriesscriptsreal-repositoriesreal-repositoriests}
 - Type: key
 
 #### `entries:scripts/safe-to-commit.mjs` {#symbol-entriesscriptssafe-to-commitmjs}
