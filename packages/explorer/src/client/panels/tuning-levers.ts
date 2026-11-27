@@ -116,5 +116,12 @@ export const TUNING_HELP: Readonly<Record<string, string>> = {
   "tuning-history-change-emphasis":   "How a step's changed files stand out while the history is shown: glowing, the rest dimmed, both, or neither."
 };
 
+/**
+ * Why zero hops is not offered while Group Wrappers is Off (2026-11-27, `leastHopsDrawn` in forceGraphScope.ts): added
+ * to the sentence of Tuning's Hops Shown and to the title of the toolbar's Hops while the wrappers are Off, as a choice
+ * not offered here says why on its control rather than on the page.
+ */
+export const FEWEST_HOPS_WITHOUT_WRAPPERS = "With Group Wrappers Off, one hop is the fewest: zero shows what is one step away only as bubbles.";
+
 /** The id of the visually hidden element that carries a control's sentence. */
 export const tuningHelpId = (controlId: string): string => `${controlId}-help`;

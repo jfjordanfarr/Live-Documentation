@@ -2,6 +2,7 @@
 import type { ExplorerFilters, ForceGraphTuning, SpatialLayout } from "../../packages/explorer/src/client/types";
 import { spatialGraphOf } from "../../packages/explorer/src/client/views/forceGraphData";
 import { easeSpatialLayout, linkPulls, spatialLinkDistance, spatialNodeRadius } from "../../packages/explorer/src/client/views/forceGraphLayout";
+import { hopsDrawn } from "../../packages/explorer/src/client/views/forceGraphScope";
 import { getVisibleConnections } from "../../packages/explorer/src/client/views/pin-state";
 import type { RelatedDocLink } from "../../packages/explorer/src/shared/staticExplorerData";
 import type { ExplorerGraphPayload } from "../../packages/explorer/src/shared/types";
@@ -66,8 +67,10 @@ export function renderSpatialReport(report: ReturnType<typeof spatialReport>): s
   const fixed = (number: number) => number.toFixed(2);
   const hubs = report.nodes.filter(node => node.kind === "directory").length;
   const memberships = report.links.filter(link => link.kind === "containment").length;
+  // The hops the picture was drawn at, which with Group Wrappers Off is one at least whatever was chosen (2026-11-27).
+  const hops = hopsDrawn(report.tuning);
   return `# 3D Local Map: ${report.bundle}/${report.scope}, the ${report.layout} layout\n\nHistorical layout-lab measurement, ${new Date().toISOString()}.\n\n`
-    + `${report.whole ? "The whole filtered picture, every file asked about" : `The picture is the retained files and the subject with ${report.tuning.hops} ${report.tuning.hops === 1 ? "hop" : "hops"} of connections around them`}, as on the page (2026-10-31). ${report.nodes.filter(node => node.kind === "file").length} files, ${hubs} directory hubs, ${report.links.length - memberships} reference pairs, ${memberships} containment links, ${report.still ? `eased until still in ${report.ticks}` : `not yet still after ${report.ticks}`} deterministic ticks.\n\n`
+    + `${report.whole ? "The whole filtered picture, every file asked about" : `The picture is the retained files and the subject with ${hops} ${hops === 1 ? "hop" : "hops"} of connections around them`}, as on the page (2026-10-31). ${report.nodes.filter(node => node.kind === "file").length} files, ${hubs} directory hubs, ${report.links.length - memberships} reference pairs, ${memberships} containment links, ${report.still ? `eased until still in ${report.ticks}` : `not yet still after ${report.ticks}`} deterministic ticks.\n\n`
     + `Bounds: ${fixed(report.bounds.width)} × ${fixed(report.bounds.height)} × ${fixed(report.bounds.depth)} layout units. Sphere overlaps: ${report.overlaps}; largest penetration ${fixed(report.worstOverlap)}.\n\n`
     + `Settings: \`${JSON.stringify(report.tuning)}\`. Filters: \`${JSON.stringify(report.filters)}\`.\n\n`
     + (report.layout === "structure"

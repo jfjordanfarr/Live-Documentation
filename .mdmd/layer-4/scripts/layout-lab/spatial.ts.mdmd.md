@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/spatial.ts`
-- Generated At: 2026-11-22T07:12:57.655Z
+- Generated At: 2026-11-27T18:29:55.733Z
 
 ## Authored
 ### Purpose
@@ -22,7 +22,7 @@ Since 2026-10-21 the report eases the picture with the page's motion until still
 ### Public Symbols
 #### `spatialReport` {#symbol-spatialreport}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/spatial.ts#L16)
+- Source: [source](../../../../scripts/layout-lab/spatial.ts#L17)
 - Parameters: `graph`: [`ExplorerGraphPayload`](../../packages/explorer/src/shared/types.ts.mdmd.md#symbol-explorergraphpayload); `run`: [`ScopeRun`](./scopes.ts.mdmd.md#symbol-scoperun); `tuning`: [`ForceGraphTuning`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-forcegraphtuning); `layout`: [`SpatialLayout`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-spatiallayout)
 
 ##### `spatialReport` — Summary
@@ -32,7 +32,7 @@ page; before, the full filtered graph supplied the forces and the retained neigh
 
 #### `renderSpatialReport` {#symbol-renderspatialreport}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/spatial.ts#L65)
+- Source: [source](../../../../scripts/layout-lab/spatial.ts#L66)
 
 ##### `renderSpatialReport` — Summary
 Human-readable companion to the complete node, reference-count and coordinate JSON.
@@ -48,6 +48,7 @@ Human-readable companion to the complete node, reference-count and coordinate JS
 - [`forceGraphLayout.linkPulls`](../../packages/explorer/src/client/views/forceGraphLayout.ts.mdmd.md#symbol-linkpulls)
 - [`forceGraphLayout.spatialLinkDistance`](../../packages/explorer/src/client/views/forceGraphLayout.ts.mdmd.md#symbol-spatiallinkdistance)
 - [`forceGraphLayout.spatialNodeRadius`](../../packages/explorer/src/client/views/forceGraphLayout.ts.mdmd.md#symbol-spatialnoderadius)
+- [`forceGraphScope.hopsDrawn`](../../packages/explorer/src/client/views/forceGraphScope.ts.mdmd.md#symbol-hopsdrawn)
 - [`pin-state.getVisibleConnections`](../../packages/explorer/src/client/views/pin-state.ts.mdmd.md#symbol-getvisibleconnections)
 - [`staticExplorerData.RelatedDocLink`](../../packages/explorer/src/shared/staticExplorerData.ts.mdmd.md#symbol-relateddoclink) (type-only)
 - [`types.ExplorerGraphPayload`](../../packages/explorer/src/shared/types.ts.mdmd.md#symbol-explorergraphpayload) (type-only)

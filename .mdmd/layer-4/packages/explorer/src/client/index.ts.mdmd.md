@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/index.ts`
 - Entry: declared
-- Generated At: 2026-11-27T16:23:09.796Z
+- Generated At: 2026-11-27T18:29:53.328Z
 
 ## Authored
 ### Purpose
@@ -58,14 +58,14 @@ Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../AI-Agent
 ### Public Symbols
 #### `MountExplorerOptions` {#symbol-mountexploreroptions}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L66)
+- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L67)
 
 ##### `MountExplorerOptions` — Summary
 Options for mounting an already-loaded Explorer bundle (for example from the single-file scanning page).
 
 #### `mountExplorerBundle` {#symbol-mountexplorerbundle}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L82)
+- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L83)
 - Parameters: `bundle`: [`StaticExplorerData`](../shared/staticExplorerData.ts.mdmd.md#symbol-staticexplorerdata); `options`: [`MountExplorerOptions`](#symbol-mountexploreroptions)
 
 ##### `mountExplorerBundle` — Summary
@@ -123,6 +123,7 @@ Mounts the Explorer over an already-loaded bundle without fetching from the netw
 - [`sources-view.renderSourcesView`](./panels/sources-view.ts.mdmd.md#symbol-rendersourcesview)
 - [`spatial-legend.watchLocalKinds`](./panels/spatial-legend.ts.mdmd.md#symbol-watchlocalkinds)
 - [`stats-line.statsLineOf`](./panels/stats-line.ts.mdmd.md#symbol-statslineof)
+- [`tuning-levers.FEWEST_HOPS_WITHOUT_WRAPPERS`](./panels/tuning-levers.ts.mdmd.md#symbol-fewest_hops_without_wrappers)
 - [`tuning.initTuningPanel`](./panels/tuning.ts.mdmd.md#symbol-inittuningpanel)
 - [`tuning.withholdFirstCommitOrder`](./panels/tuning.ts.mdmd.md#symbol-withholdfirstcommitorder)
 - [`tuning.withholdThreeDLayout`](./panels/tuning.ts.mdmd.md#symbol-withholdthreedlayout)
@@ -171,6 +172,8 @@ Mounts the Explorer over an already-loaded bundle without fetching from the netw
 - [`types.SpatialLayout`](./types.ts.mdmd.md#symbol-spatiallayout) (type-only)
 - [`types.ViewName`](./types.ts.mdmd.md#symbol-viewname) (type-only)
 - [`forceGraphScope.defaultSpatialLayout`](./views/forceGraphScope.ts.mdmd.md#symbol-defaultspatiallayout)
+- [`forceGraphScope.hopsDrawn`](./views/forceGraphScope.ts.mdmd.md#symbol-hopsdrawn)
+- [`forceGraphScope.leastHopsDrawn`](./views/forceGraphScope.ts.mdmd.md#symbol-leasthopsdrawn)
 - [`forceGraphView.createForceGraphView`](./views/forceGraphView.ts.mdmd.md#symbol-createforcegraphview)
 - [`directory-state.OpenDirectories`](./views/localView/directory-state.ts.mdmd.md#symbol-opendirectories) (type-only)
 - [`directory-state.closeDirectory`](./views/localView/directory-state.ts.mdmd.md#symbol-closedirectory)

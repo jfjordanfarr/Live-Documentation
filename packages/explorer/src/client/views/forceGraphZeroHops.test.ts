@@ -3,9 +3,10 @@ import { describe, expect, it } from "vitest";
 import { LAYOUT_RANGES, readLayoutSettings } from "../layout-presets";
 import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../persistence/compressed-url-state";
 import { getDefaultTuning } from "../persistence/local-storage";
+import { GROUP_WRAPPERS, type GroupWrappers } from "../types";
 import type { FileConnection } from "./fileConnections";
-import { linkPulls } from "./forceGraphLayout";
-import { connectedNeighbours, pinnedDirectories, spatialScope, startHops, startOf, wiresFromAsked, withoutUnreachedSeeds, type StartableNode } from "./forceGraphScope";
+import { easeSpatialLayout, linkPulls } from "./forceGraphLayout";
+import { connectedNeighbours, hopsDrawn, leastHopsDrawn, pinnedDirectories, spatialScope, startHops, startOf, wiresFromAsked, withoutUnreachedSeeds, type StartableNode } from "./forceGraphScope";
 import { shellPicture, type PinnedDirectory } from "./forceGraphShells";
 
 /**
@@ -157,6 +158,33 @@ describe("the start at the default of zero hops", () => {
     expect(new Set(start.hops.keys())).toEqual(new Set(["directory:", "directory:src", "readme.md"]));
     expect(startHops("structure", 3)).toBe(3);
     expect(startHops("connections", hops)).toBe(0);
+  });
+});
+
+describe("with Group Wrappers Off the smallest picture is one hop (2026-11-27)", () => {
+  // Written out by hand: Off has no bubble to stand for what is one step away, so zero is drawn at one hop there; with
+  // any wrapper on, and at one to four hops whatever the wrappers, the hops are drawn as chosen.
+  const drawn: Record<GroupWrappers, readonly number[]> = { "off": [1, 1, 2, 3, 4], "skin": [0, 1, 2, 3, 4], "cloud": [0, 1, 2, 3, 4], "cloud-rim": [0, 1, 2, 3, 4] };
+
+  it("draws each choice of Hops Shown under each choice of Group Wrappers", () => {
+    expect(Object.keys(drawn).sort()).toEqual([...GROUP_WRAPPERS].sort());
+    for (const groupWrappers of GROUP_WRAPPERS) for (let hops = 0; hops <= 4; hops++) {
+      expect(hopsDrawn({ hops, groupWrappers }), `${groupWrappers} at ${hops}`).toBe(drawn[groupWrappers][hops]);
+    }
+  });
+
+  it("offers zero with any wrapper on and one at the least with the wrappers Off", () => {
+    expect(GROUP_WRAPPERS.map(groupWrappers => [groupWrappers, leastHopsDrawn(groupWrappers)])).toEqual([["off", 1], ["skin", 0], ["cloud", 0], ["cloud-rim", 0]]);
+  });
+
+  it("eases headlessly, as the page draws, the one-hop picture for zero chosen with the wrappers Off", () => {
+    const shown = (hops: number, groupWrappers: GroupWrappers): string[] =>
+      easeSpatialLayout(nodes, links, { ...tuning, hops, groupWrappers }, "connections", { maxTicks: 0, reveal: { asked: new Set([A]) } }).nodes.map(node => node.id).sort();
+    // A, its neighbours the hub and c, and the island's seed one past the hops.
+    expect(shown(0, "off")).toEqual([A, C, HUB, X].sort());
+    expect(shown(0, "off")).toEqual(shown(1, "off"));
+    // With a wrapper on, zero is zero: a, and the island's seed.
+    expect(shown(0, "skin")).toEqual([A, X].sort());
   });
 });
 

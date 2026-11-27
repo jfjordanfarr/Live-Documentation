@@ -76,7 +76,7 @@ import { placeSpatialLabels, spatialLabelAttention, type SpatialLabel, type Spat
 import { linkPulls, motionForce, placeNewSpheres, spatialNodeRadius, symbolCountOf, type MotionForce, type MotionStart, type Placed } from "./forceGraphLayout";
 import { SPATIAL_DRAG_SLOP, SpatialRenderer } from "./forceGraphRenderer";
 import { nextRevealCount, REVEAL, revealCorresponding, revealLayers } from "./forceGraphReveal";
-import { componentLandmarks, connectedNeighbours, directoryHubOf, directoryMembersWithinHops, pinnedDirectories, spatialScope, startHops, startOf, structureSeeds, wiresFromAsked, withoutUnreachedSeeds } from "./forceGraphScope";
+import { componentLandmarks, connectedNeighbours, directoryHubOf, directoryMembersWithinHops, hopsDrawn, pinnedDirectories, spatialScope, startHops, startOf, structureSeeds, wiresFromAsked, withoutUnreachedSeeds } from "./forceGraphScope";
 import { bodySteps, pictureVeils, poppedAfter, releaseOf, shellId, shellPicture, structureCells, structureSpokes, veiledUnits, type BodyBuilding, type DirectoryShell, type Spoke,
   type StructureCell } from "./forceGraphShells";
 import { spatialSizeScale } from "./forceGraphSizing";
@@ -1608,14 +1608,17 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // An open directory's files are asked about as a set; in the structure layout its hub and every hub under it too,
     // so that the directory stands whole with its tree, the root opened with every hub.
     const members = new Set<string>();
+    // The hops drawn: the Hops Shown chosen, but one at least with Group Wrappers Off, which has no bubble to stand for
+    // what is one step away (2026-11-27, `hopsDrawn`); the toolbar and Tuning read the same.
+    const hops = hopsDrawn(state.tuning.forceGraph);
     if (discovery?.kind === "directory" && state.spatialLayout === "connections") {
       const explored = directoryAt(discovery.directory);
       // At zero hops a directory is one thing (a trial, 2026-11-27): explored, as opened, it asks about every file under it.
-      if (state.tuning.forceGraph.hops === 0) {
+      if (hops === 0) {
         for (const node of data.nodes) if (node.directoryPath === undefined && under(node.id, explored)) members.add(node.id);
       } else {
         const tree = spatialGraphOf(source, includeNode, shownDocLinks, "structure");
-        for (const id of directoryMembersWithinHops(tree.nodes, tree.links, explored, state.tuning.forceGraph.hops)) members.add(id);
+        for (const id of directoryMembersWithinHops(tree.nodes, tree.links, explored, hops)) members.add(id);
       }
     }
     // The bag of cells (2026-11-07): in the structure layout with Group Wrappers on, an opened directory is asked about as
@@ -1641,7 +1644,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (!hasQuestion) for (const id of startOf(data.nodes, data.links, state.spatialLayout, pulls)) asked.add(id);
     // The hops shown: around a question the tuning's; around a start what the start shows, the archipelago's seeds
     // alone and the root with its children (2026-11-02).
-    const hopsShown = hasQuestion ? state.tuning.forceGraph.hops : startHops(state.spatialLayout, state.tuning.forceGraph.hops);
+    const hopsShown = hasQuestion ? hops : startHops(state.spatialLayout, hops);
     // Beyond the Hops at the next step, a trial (2026-11-18, the horizon): with wrappers on in the connections layout while
     // something is asked about, the unreached groups' seeds are not drawn and the shells hold only the files one step
     // past what stands (`nextStepFiles`). The start, the structure layout and Group Wrappers Off are as before.

@@ -9,7 +9,8 @@ import { applyBackingMarks, applyMarbles, applyPalette } from "../dom";
 import { layoutSettingsOf } from "../layout-presets";
 import { DEFAULT_PALETTE, isPaletteName } from "../palette";
 import { ARRIVAL_WAITS, ARRIVALS, BACKING_MARKS, CUT_COUNTED, DIRECTION_MARKS, FLOW_ANCESTORS, MIRROR_TURNS, STRUCTURE_LINES, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, FRAMINGS, STEPS, CHANGE_EMPHASES, CLOSED_CELL_COLOURS, CLOSED_DIRECTORY_LOOKS, CLOSED_DIRECTORY_SHAPES, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, GROUP_WRAPPERS, BEYOND_HOPS, SCAN_GROWTHS, SCAN_PACES, FRAME_CHOICES, HIDDEN_FILES_LOOKS, MARBLE_CHOICES, OVERVIEW_FILES, type ExplorerState, type FrameChoice } from "../types";
-import { TUNING_HELP, tuningHelpId } from "./tuning-levers";
+import { hopsDrawn, leastHopsDrawn } from "../views/forceGraphScope";
+import { FEWEST_HOPS_WITHOUT_WRAPPERS, TUNING_HELP, tuningHelpId } from "./tuning-levers";
 import { initTuningReset } from "./tuning-reset";
 
 /** Callback for when tuning values change */
@@ -59,10 +60,27 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
       ["coupling", "coupling"], ["nodeSize", "node-size"], ["symbolScale", "symbol-scale"], ["linkWidth", "link-width"],
       ["nodeZoomResistance", "node-zoom-resistance"], ["wireZoomResistance", "wire-zoom-resistance"],
       ["gravity", "gravity"], ["componentSeparation", "component-separation"], ["chargeRange", "charge-range"], ["approximation", "approximation"], ["linkStrength", "link-strength"], ["updateEnergy", "update-energy"], ["tether", "tether"], ["settleHold", "settle-hold"],
-      ["citedByPull", "cited-by-pull"], ["hops", "hops"], ["shellDepth", "shell-depth"], ["revealFrames", "reveal-frames"], ["nameAt", "name-at"] ] as const).map(([key, name]) => ({
+      ["citedByPull", "cited-by-pull"], ["shellDepth", "shell-depth"], ["revealFrames", "reveal-frames"], ["nameAt", "name-at"] ] as const).map(([key, name]) => ({
       id: `tuning-force-${name}`, get: () => state.tuning.forceGraph[key], set: (value: number) => { state.tuning.forceGraph[key] = value; }
     }))
   ];
+  const hopsInput = document.getElementById("tuning-force-hops") as HTMLInputElement | null;
+  /**
+   * Hops Shown reads the hops the picture is drawn at (`hopsDrawn`, 2026-11-27), as the toolbar's Hops does. With Group
+   * Wrappers Off zero is not offered: the range reads one where zero is chosen, its track below one is faded as a control
+   * not offered is and the thumb does not rest there, and its sentence says why. The choice itself is kept, so zero is zero again once a wrapper is on.
+   */
+  const syncHops = (): void => {
+    if (!hopsInput) return;
+    const tuning = state.tuning.forceGraph;
+    tuning.hops = clampToInput(hopsInput, tuning.hops);
+    setSlider(hopsInput, "tuning-force-hops-value", hopsDrawn(tuning));
+    const least = Number(hopsInput.min), fewest = leastHopsDrawn(tuning.groupWrappers);
+    const withheld = fewest > least;
+    hopsInput.toggleAttribute("data-fewest", withheld);
+    hopsInput.style.setProperty("--unoffered", String(withheld ? (fewest - least) / (Number(hopsInput.max) - least) : 0));
+    sayOfControl("tuning-force-hops", withheld ? `${TUNING_HELP["tuning-force-hops"]} ${FEWEST_HOPS_WITHOUT_WRAPPERS}` : TUNING_HELP["tuning-force-hops"]);
+  };
 
   const stubFactorInput = document.getElementById("tuning-stub-factor") as HTMLInputElement | null;
   const stubMinInput = document.getElementById("tuning-stub-min") as HTMLInputElement | null;
@@ -201,6 +219,7 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
     for (const slider of packingSliders) {
       slider.set(setSlider(document.getElementById(slider.id) as HTMLInputElement | null, `${slider.id}-value`, slider.get()));
     }
+    syncHops();
     state.tuning.bezier.stubFactor = setSlider(stubFactorInput, "tuning-stub-factor-value", state.tuning.bezier.stubFactor);
     state.tuning.bezier.stubMin = setSlider(stubMinInput, "tuning-stub-min-value", state.tuning.bezier.stubMin);
     state.tuning.bezier.stubMaxOffset = setSlider(stubMaxOffsetInput, "tuning-stub-max-offset-value", state.tuning.bezier.stubMaxOffset);
@@ -571,6 +590,8 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
     groupWrappersSelect.addEventListener("change", () => {
       const value = groupWrappersSelect.value;
       state.tuning.forceGraph.groupWrappers = GROUP_WRAPPERS.find(wrappers => wrappers === value) ?? "off";
+      // The fewest hops drawn follows the wrappers: Hops Shown reads what the picture is drawn at now.
+      syncHops();
       onTuningChange();
       if (state.view === "map" && state.perspective === "3d") onRender();
     });
@@ -618,6 +639,16 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
       if (state.view === "map") onRender();
     });
   }
+  // A reach below the fewest hops offered is a reach for the fewest; where the picture is drawn at the fewest already,
+  // nothing is chosen, the thumb goes back, and the choice that stands is kept.
+  hopsInput?.addEventListener("input", () => {
+    const tuning = state.tuning.forceGraph, fewest = leastHopsDrawn(tuning.groupWrappers), chosen = Number(hopsInput.value);
+    if (chosen < fewest && hopsDrawn(tuning) === fewest) { syncHops(); return; }
+    tuning.hops = Math.max(fewest, chosen);
+    syncTuningControlsFromState();
+    onTuningChange();
+    if (state.view === "map") onRender();
+  });
   document.getElementById("export-layout-settings")?.addEventListener("click", () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(layoutSettingsOf(state.tuning), null, 2) + "\n"], { type: "application/json" }));
     const anchor = document.createElement("a"); anchor.href = url; anchor.download = "local-map-layout.json"; anchor.click();
@@ -638,18 +669,26 @@ function describeTuningControls(): void {
     if (!control) continue;
     const label = control.closest<HTMLElement>(".tuning-slider");
     const helpId = tuningHelpId(id);
-    let help = document.getElementById(helpId);
-    if (!help) {
-      help = document.createElement("span");
+    if (!document.getElementById(helpId)) {
+      const help = document.createElement("span");
       help.id = helpId;
       help.className = "visually-hidden";
       (label ?? control).after(help);
     }
-    help.textContent = sentence;
-    control.title = sentence;
-    if (label) label.title = sentence;
     control.setAttribute("aria-describedby", helpId);
+    sayOfControl(id, sentence);
   }
+}
+
+/** Write a control's sentence: its tooltip and its label's, and the visually hidden description it names. */
+function sayOfControl(id: string, sentence: string): void {
+  const control = document.getElementById(id);
+  if (!control) return;
+  control.title = sentence;
+  const label = control.closest<HTMLElement>(".tuning-slider");
+  if (label) label.title = sentence;
+  const help = document.getElementById(tuningHelpId(id));
+  if (help) help.textContent = sentence;
 }
 
 /**
@@ -681,10 +720,5 @@ export function withholdFirstCommitOrder(why: string): void {
   const option = select?.querySelector<HTMLOptionElement>('option[value="first-commit"]');
   if (!select || !option) return;
   option.disabled = true;
-  const sentence = `${TUNING_HELP["tuning-force-scan-growth"]} ${why}`;
-  select.title = sentence;
-  const label = select.closest<HTMLElement>(".tuning-slider");
-  if (label) label.title = sentence;
-  const help = document.getElementById(tuningHelpId("tuning-force-scan-growth"));
-  if (help) help.textContent = sentence;
+  sayOfControl("tuning-force-scan-growth", `${TUNING_HELP["tuning-force-scan-growth"]} ${why}`);
 }

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/tuning-levers.ts`
-- Generated At: 2026-11-27T16:23:10.036Z
+- Generated At: 2026-11-27T18:34:25.105Z
 
 ## Authored
 ### Purpose
@@ -41,9 +41,18 @@ Since 2026-11-18 the 3D layout's Discovery group holds Beyond the Hops, Everythi
 ##### `TUNING_HELP` — Summary
 One short sentence per tuning control, keyed by the control's element id.
 
+#### `FEWEST_HOPS_WITHOUT_WRAPPERS` {#symbol-fewest_hops_without_wrappers}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning-levers.ts#L124)
+
+##### `FEWEST_HOPS_WITHOUT_WRAPPERS` — Summary
+Why zero hops is not offered while Group Wrappers is Off (2026-11-27, `leastHopsDrawn` in forceGraphScope.ts): added
+to the sentence of Tuning's Hops Shown and to the title of the toolbar's Hops while the wrappers are Off, as a choice
+not offered here says why on its control rather than on the page.
+
 #### `tuningHelpId` {#symbol-tuninghelpid}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning-levers.ts#L120)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning-levers.ts#L127)
 
 ##### `tuningHelpId` — Summary
 The id of the visually hidden element that carries a control's sentence.
@@ -53,3 +62,8 @@ The id of the visually hidden element that carries a control's sentence.
 ### Dependencies
 _No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->
+
+<!-- LIVE-DOC:BEGIN Cited By -->
+### Cited By
+- [`.mdmd/layer-3/live-documentation-explorer.mdmd.md`](../../../../../../layer-3/live-documentation-explorer.mdmd.md)
+<!-- LIVE-DOC:END Cited By -->

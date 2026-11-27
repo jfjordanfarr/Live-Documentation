@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { getDefaultTuning } from "../persistence/local-storage";
 import type { TuningConfig } from "../types";
-import { TUNING_HELP, tuningHelpId } from "./tuning-levers";
+import { FEWEST_HOPS_WITHOUT_WRAPPERS, TUNING_HELP, tuningHelpId } from "./tuning-levers";
 
 const template = readFileSync(path.resolve(__dirname, "../../shared/template.html"), "utf8");
 
@@ -43,6 +43,11 @@ describe("tuning help", () => {
       expect(sentence, id).toMatch(/^[A-Z][^.!?]*\.$/);
       expect(sentence.length, id).toBeLessThanOrEqual(120);
     }
+  });
+
+  it("says why zero hops is not offered with the wrappers Off in one short sentence of its own", () => {
+    expect(FEWEST_HOPS_WITHOUT_WRAPPERS).toMatch(/^[A-Z][^.!?]*\.$/);
+    expect(FEWEST_HOPS_WITHOUT_WRAPPERS.length).toBeLessThanOrEqual(120);
   });
 
   it("leaves the sentences to the table: the template carries none of its own", () => {
