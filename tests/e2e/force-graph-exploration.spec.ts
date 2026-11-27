@@ -159,7 +159,9 @@ test("a lone file settles, small body jitter pins it, and a moving name releases
   await pressed!.evaluate(element => { (element as HTMLElement).style.translate = "80px 0"; });
   await page.mouse.up();
   expect(currentSnapshot(page).pinSet.entries).toEqual([]);
-  expect(currentSnapshot(page).selectedNodeId).toBeNull();
+  // The second press takes back the pin alone, and the file the link selected stays the subject (2026-11-27; until then
+  // the release dropped the subject too, which the owner met as "clicking again to unpin makes it all disappear").
+  expect(currentSnapshot(page).selectedNodeId).toBe(LONE);
 });
 
 for (const scope of ["directory", "pins"] as const) {
