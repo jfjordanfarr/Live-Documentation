@@ -241,11 +241,15 @@ export function createNodeCard(
   card.appendChild(createSymbolSection(context, presentation, node, columnRole));
 
   const archetype = (node.archetype || "").toLowerCase();
-  if (archetype !== "test" && presentation.showTests) {
-    const backing = presentation.testBacking;
-    if (backing && backing.length > 0) {
-      card.classList.add("test-backed");
-      card.dataset.testCount = String(backing.length);
+  // A card whose file tests use wears the tests' ring whatever the sidebar's switches say (the owner, 2026-11-27: "those
+  // rings are exactly what should make the user _want_ to enable 'Show Tests' ... The test-backed and doc-backed nodes
+  // are things which are somehow 'truer' than others"); the row naming the tests is what Show Tests shows. A test file
+  // never wears the ring.
+  const backing = archetype !== "test" ? presentation.testBacking : undefined;
+  if (backing && backing.length > 0) {
+    card.classList.add("test-backed");
+    card.dataset.testCount = String(backing.length);
+    if (presentation.showTests) {
       const coverage = document.createElement("div");
       coverage.className = "node-tests";
       const label = document.createElement("span");
