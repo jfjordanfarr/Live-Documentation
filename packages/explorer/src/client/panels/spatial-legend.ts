@@ -24,6 +24,9 @@ export interface SpatialLegendDrawn {
    * assets, and the key named neither).
    */
   inside?: readonly string[];
+  /** Whether a sphere wears the tests' ring, and how a documented sphere is marked, a rim or a ring (the trial of 2026-11-27). */
+  tested?: boolean;
+  documented?: "rim" | "ring" | null;
 }
 
 /** A sample of the key and the words beside it, two at most. */
@@ -39,7 +42,7 @@ export interface SpatialLegendMark {
  * with its one word.
  */
 export interface SpatialLegendRow {
-  shape: "node" | "veins" | "size" | "width" | "wire" | "arrow" | "path" | "frontier" | "ring" | "wrapped" | "shell";
+  shape: "node" | "veins" | "tested" | "documented" | "documented-ring" | "size" | "width" | "wire" | "arrow" | "path" | "frontier" | "ring" | "wrapped" | "shell";
   marks: SpatialLegendMark[];
   description: string;
 }
@@ -59,6 +62,11 @@ export function spatialLegendRows(graph: SpatialGraphData, symbolScale: number, 
       description: "A file's veins: blue as many as the files that use it, green as many as the files it uses; its glass is its kind." });
   }
   const row = (shape: SpatialLegendRow["shape"], label: string, color: string, description: string): void => { rows.push({ shape, marks: [{ label, color }], description }); };
+  // A sphere's backing (the trial of 2026-11-27), in the two words and the shapes the 2D key gives a card's.
+  const { hasTests, hasDocs } = activePalette();
+  if (drawn.tested) row("tested", "Test-backed", hasTests.mark, "A sphere in this ring: tests use the file.");
+  if (drawn.documented === "rim") row("documented", "Documented", hasDocs.mark, "A sphere edged in this colour: hand-authored documentation cites or is linked from this file.");
+  if (drawn.documented === "ring") row("documented-ring", "Documented", hasDocs.mark, "A sphere in this ring: hand-authored documentation cites or is linked from this file.");
   if (graph.nodes.length && symbolScale > 0) {
     row("size", "Symbols", grey, `Size: the number of public symbols a file offers.${styles.has(spatialNodeStyles().directory) ? " Folders are all one size." : ""}`);
   }

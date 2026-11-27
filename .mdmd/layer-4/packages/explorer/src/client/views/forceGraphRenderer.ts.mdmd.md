@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphRenderer.ts`
-- Generated At: 2026-11-23T02:16:50.358Z
+- Generated At: 2026-11-27T18:59:53.580Z
 
 ## Authored
 ### Purpose
@@ -38,21 +38,21 @@ Since 2026-11-20 the scene offers whoever observes it, as the browser cases do t
 ### Public Symbols
 #### `SPATIAL_DRAG_SLOP` {#symbol-spatial_drag_slop}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphRenderer.ts#L13)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphRenderer.ts#L14)
 
 ##### `SPATIAL_DRAG_SLOP` — Summary
 Mouse/touch motion within this CSS-pixel distance is still a click, shared with the view's press/hold handling.
 
 #### `SpatialRendererOptions` {#symbol-spatialrendereroptions}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphRenderer.ts#L16)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphRenderer.ts#L17)
 
 ##### `SpatialRendererOptions` — Summary
 The view owns motion and attention; this layer owns only their picture, camera and direct instance picking.
 
 #### `SpatialRenderer` {#symbol-spatialrenderer}
 - Type: class
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphRenderer.ts#L27)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphRenderer.ts#L28)
 - Constraints: [`SpatialNode`](./forceGraphLayout.ts.mdmd.md#symbol-spatialnode), [`SpatialDrawLink`](./forceGraphBatches.ts.mdmd.md#symbol-spatialdrawlink)
 
 ##### `SpatialRenderer` — Summary
@@ -63,6 +63,7 @@ A direct Three renderer with a bounded number of scene objects, irrespective of 
 ### Dependencies
 - [`palette.activePalette`](../palette.ts.mdmd.md#symbol-activepalette)
 - [`forceGraphAppearance.Marble`](./forceGraphAppearance.ts.mdmd.md#symbol-marble) (type-only)
+- [`forceGraphBackingMarks.SphereBacking`](./forceGraphBackingMarks.ts.mdmd.md#symbol-spherebacking-interface) (type-only)
 - [`forceGraphBatches.SpatialDrawLink`](./forceGraphBatches.ts.mdmd.md#symbol-spatialdrawlink) (type-only)
 - [`forceGraphBatches.SpatialDrawStyle`](./forceGraphBatches.ts.mdmd.md#symbol-spatialdrawstyle) (type-only)
 - [`forceGraphBatches.SpatialWrapperStyle`](./forceGraphBatches.ts.mdmd.md#symbol-spatialwrapperstyle) (type-only)

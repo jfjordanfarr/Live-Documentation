@@ -1,5 +1,6 @@
 import { settleViews } from "../dom";
-import { activePalette, mix, whenPaletteChanges } from "../palette";
+import { activePalette, mix, rgba, whenPaletteChanges } from "../palette";
+import { backingGap, backingLine, type SphereBacking } from "./forceGraphBackingMarks";
 import { directoryNodeId } from "./forceGraphData";
 import type { SceneBody } from "./perspectiveBodies";
 import { directoryOpacity, gatherWire, outlineLength, parseCssContent, pathOutline, perspectiveCorrespondences, perspectivePhases, polygonOutline, sampleOutline, tokenLabelPresence, type TransitionPoint } from "./perspectiveGeometry";
@@ -14,6 +15,8 @@ export interface SceneFile {
   color: string;
   /** A frozen projection of a real container, never painted as an opaque sphere. */
   body?: SceneBody;
+  /** The marks of its backing the sphere wears, which its token carries (the trial of 2026-11-27); none when absent. */
+  backing?: SphereBacking;
 }
 
 /** A frozen projection of the native force scene, without introducing another layout. */
@@ -329,7 +332,20 @@ export function animatePerspective(
       if (file.body) continue;
       context.globalAlpha = localForFile.has(file.id) ? fold : background;
       context.fillStyle = file.color;
-      context.beginPath(); context.arc(file.x - viewport.left, file.y - viewport.top, Math.max(.5, Math.min(80, file.radius)), 0, 2 * Math.PI); context.fill();
+      const radius = Math.max(.5, Math.min(80, file.radius)), x = file.x - viewport.left, y = file.y - viewport.top;
+      context.beginPath(); context.arc(x, y, radius, 0, 2 * Math.PI); context.fill();
+      // The token wears its sphere's backing marks as the sphere does (the trial of 2026-11-27): the documentation's rim on
+      // its edge, its rings outside it, held in pixels and drawn only on a token large enough to carry them.
+      const line = file.backing ? backingLine(radius) : 0;
+      if (!line) continue;
+      const gap = backingGap(line), { hasTests, hasDocs } = palette;
+      context.lineWidth = line;
+      if (file.backing!.rim) { context.strokeStyle = hasDocs.mark; context.beginPath(); context.arc(x, y, radius - line / 2, 0, 2 * Math.PI); context.stroke(); }
+      file.backing!.rings.forEach((kind, index) => {
+        context.strokeStyle = kind === "tests" ? rgba(hasTests.mark, .8) : hasDocs.mark;
+        context.beginPath(); context.arc(x, y, radius + gap + line / 2 + index * (gap + line), 0, 2 * Math.PI); context.stroke();
+      });
+      context.lineWidth = 1;
     }
     // Match the native global passes: file marks, inner/fallback balloons, then outer skins.
     for (const primitive of bodyPrimitives) {

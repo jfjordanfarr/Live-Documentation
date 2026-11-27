@@ -114,12 +114,21 @@ export function containedSpherePrimitive(renderer?: WebGLRenderer): { geometry: 
 }
 
 /**
- * Fresnel + pixel-width rim for a sphere changed at the displayed history step (2026-11-24): runs in linear light after
- * `MARBLE_SHINE` and outside `#ifdef MARBLES`, so changed spheres keep their kind colour and marble veins inside a crisp
- * `uChanged` rim whatever their screen size.
+ * The rim a sphere wears on its silhouette, by its `vChanged`: 1 for a sphere changed at the displayed history step
+ * (2026-11-24), a Fresnel and pixel-width rim in `uChanged`; 2 plus a width in CSS pixels for a documented sphere (the
+ * backing marks' trial, 2026-11-27), a line of that width on its silhouette in `uDocumented`, the 3D twin of a documented
+ * 2D card's own edge, with no glow, fading with its sphere. Runs in linear light after `MARBLE_SHINE` and outside
+ * `#ifdef MARBLES`, so a rimmed sphere keeps its kind colour and marble veins inside a crisp rim whatever its screen size.
+ * A true sphere's facing rises as the square root of the distance in from its silhouette, so that distance in pixels
+ * is `facing / (2 fwidth(facing))`.
  */
 export const CHANGED_RIM_FRAGMENT = `
-if (vChanged > 0.5) {
+if (vChanged > 2.5) {
+  float facing = abs(dot(normalize(normal), normalize(vViewPosition)));
+  float perPixel = 2.0 * max(fwidth(facing), 0.00001), width = vChanged - 2.0;
+  float line = 1.0 - smoothstep((width - 0.5) * perPixel, (width + 0.5) * perPixel, facing);
+  outgoingLight = mix(outgoingLight, uDocumented, line);
+} else if (vChanged > 0.5) {
   float facing = abs(dot(normalize(normal), normalize(vViewPosition)));
   float edge = 1.0 - smoothstep(0.0, 3.0 * fwidth(facing), facing);
   float rim = max(edge, 1.0 - smoothstep(0.0, 0.55, facing));
@@ -130,7 +139,7 @@ if (vChanged > 0.5) {
 /**
  * Lambert-lit analytic unit sphere, scaled uniformly by its uploaded instance matrix; one whose instance is a marble
  * (2026-11-17) draws its glass and veins as a 3D map's sphere does, read from the same chunks. Its owner gives it the
- * marbles' two role colours (`uMarbleOffers`, `uMarbleUses`) and the history rim colour (`uChanged`) in linear light.
+ * marbles' two role colours (`uMarbleOffers`, `uMarbleUses`) and the two rims' colours, the history's (`uChanged`) and the documentation's (`uDocumented`, 2026-11-27), in linear light.
  */
 export class ContainedSphereMaterial extends RawShaderMaterial {
   readonly sphereRadius = 1;
@@ -192,6 +201,7 @@ vec4 mvPosition = vec4(sphereCenter, 1.0);
     shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>
 uniform mat4 projectionMatrix;
 uniform vec3 uChanged;
+uniform vec3 uDocumented;
 varying float vSpatialOpacity;
 varying float vChanged;
 varying vec3 vSphereCenter;
@@ -228,6 +238,7 @@ vec3 nonPerturbedNormal = normal;`)
     uniforms.uMarbleOffers = { value: new Color() };
     uniforms.uMarbleUses = { value: new Color() };
     uniforms.uChanged = { value: new Color() };
+    uniforms.uDocumented = { value: new Color() };
     super({
       glslVersion: GLSL3, lights: true, transparent: true, uniforms,
       defines: { USE_INSTANCING: 1, USE_INSTANCING_COLOR: 1 },
@@ -271,7 +282,7 @@ ${ShaderChunk.colorspace_pars_fragment}
 vec4 linearToOutputTexel(vec4 value) { return containedOutputSRGB ? sRGBTransferOETF(value) : value; }
 ` + shader.fragmentShader
     });
-    this.customProgramCacheKey = () => "spatial-contained-sphere-per-sample-v4";
+    this.customProgramCacheKey = () => "spatial-contained-sphere-per-sample-v5";
     this.onBeforeCompile = (_shader, renderer) => {
       if (!supportsContainedSphereSamples(renderer)) throw new Error("Per-sample sphere material requires sample variables/interpolation and the supported output pipeline; use native sphere geometry on this context.");
     };

@@ -1,5 +1,5 @@
 import type { ExplorerNodePayload } from "../shared/types";
-import type { PaletteName } from "./palette";
+import type { BackingMarks, PaletteName } from "./palette";
 import type { ReadingChoice } from "./reading-state";
 import type { PinSet } from "./views/pin-state";
 
@@ -593,8 +593,11 @@ export type UnconnectedRows = "shown" | "dimmed" | "folded";
 /** Every Unconnected choice, in the order the control offers them; the first, folded, is the default (owner, 2026-11-23). */
 export const UNCONNECTED_ROWS: readonly UnconnectedRows[] = ["folded", "dimmed", "shown"];
 
-/** How a 2D card marks its test and documentation backing: the tests' ring and the documentation's edge, or a ring for each. */
-export type BackingMarks = "edge" | "rings";
+/**
+ * How a file marks its test and documentation backing, on a 2D card and, a trial since the same day, on a 3D sphere: the
+ * tests' ring and the documentation's edge, or a ring for each. Defined beside the palette, which holds the choice in force.
+ */
+export type { BackingMarks } from "./palette";
 
 /**
  * Every Backing Marks choice, in the order the control offers them; the first, Edge and Ring, is the default (the owner,

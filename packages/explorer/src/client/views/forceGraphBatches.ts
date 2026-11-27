@@ -1,10 +1,11 @@
-import { BufferAttribute, BufferGeometry, Color, ConeGeometry, DoubleSide, DynamicDrawUsage, FrontSide, Frustum, InstancedBufferAttribute, InstancedMesh, Material, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, Quaternion, RingGeometry, ShaderMaterial, Sphere, SphereGeometry, Vector2, Vector3, Vector4, type Camera, type Intersection, type Raycaster, type Scene, type WebGLRenderer } from "three";
+import { BufferAttribute, BufferGeometry, Color, ConeGeometry, DoubleSide, DynamicDrawUsage, FrontSide, Frustum, InstancedBufferAttribute, InstancedMesh, Material, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, Quaternion, RingGeometry, ShaderMaterial, Sphere, SphereGeometry, Vector2, Vector3, Vector4, type Camera, type Intersection, type Raycaster, type Scene, type WebGLRenderer } from "three";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 
 import { activePalette, marblesDrawn, unitChannels } from "../palette";
 import { CHANGED_RIM_FRAGMENT, containedSpherePrimitive, ContainedSphereMaterial } from "./containedSphere";
 import { MARBLE_COLOUR, MARBLE_FRAGMENT_PARS, MARBLE_SHINE, MARBLE_VERTEX, MARBLE_VERTEX_PARS, type Marble } from "./forceGraphAppearance";
+import { backingLine, backingRingCode, NO_BACKING, type SphereBacking } from "./forceGraphBackingMarks";
 import type { Placed, SpatialNode } from "./forceGraphLayout";
 import { clipSpatialWireDepth, pickSpatialWire, spatialSizeScale } from "./forceGraphSizing";
 import { hullExit, mergeWrappers, wrapperAt, type GroupWrappers, type WrapperGeometry, type WrapperHull } from "./forceGraphWrappers";
@@ -26,7 +27,7 @@ export interface SpatialDrawEntry<T> {
 
 /** Geometry shares a GPU batch; numeric working arrays keep preparation independent of graph-object shapes. */
 export interface SpatialDrawBatch<T> {
-  mesh: InstancedMesh<BufferGeometry, MeshLambertMaterial | MeshBasicMaterial | LineMaterial>;
+  mesh: InstancedMesh<BufferGeometry, MeshLambertMaterial | MeshBasicMaterial | LineMaterial | ShaderMaterial>;
   entries: SpatialDrawEntry<T>[];
   ordered: number[];
   visible: number[];
@@ -42,8 +43,11 @@ export interface SpatialDrawBatch<T> {
    * and whether it is a marble, seven values in membership order; absent for a batch that draws none.
    */
   marbles?: Float64Array;
-  /** Whether each sphere carries the history change rim (2026-11-24), in membership order; present on sphere batches. */
-  changed?: Uint8Array;
+  /**
+   * The rim each sphere carries this frame, in membership order, present on sphere batches: 0 none, 1 the history's change
+   * rim (2026-11-24), 2 plus its line's width in CSS pixels for the documentation's (2026-11-27; `CHANGED_RIM_FRAGMENT`).
+   */
+  changed?: Float32Array;
   /** Whether each instance is exempt from distant aerial-perspective depth fog (2026-11-25), in membership order. */
   fogExempt?: Uint8Array;
 }
@@ -71,6 +75,12 @@ export interface SpatialDrawStyle<N, L> {
   marble?: (node: N) => Marble | null;
   /** Whether a sphere wears the history change rim in `history.changed` (2026-11-24). */
   changed?: (node: N) => boolean;
+  /**
+   * The marks of its backing a sphere wears (the trial of 2026-11-27, `forceGraphBackingMarks.ts`): the documentation's rim
+   * on its silhouette, drawn unless it wears the history's, and its rings outside it, held in pixels on screen and drawn
+   * only on a sphere large enough on screen to carry them (`backingLine`). None when absent.
+   */
+  backing?: (node: N) => SphereBacking;
   /** Whether a sphere stays at full colour and contrast regardless of camera depth (2026-11-25). */
   fogExempt?: (node: N) => boolean;
   /** Whether a wire stays at full colour and contrast regardless of camera depth (2026-11-25). */
@@ -134,17 +144,22 @@ export interface SpatialWrapperUnit {
 
 /** Pack documented nodes and wires straight into three instance buffers; camera changes never build scene proxies. */
 export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDrawLink<N>>(scene: Scene, style: SpatialDrawStyle<N, L>, renderer?: WebGLRenderer) {
-  // The spheres' linear-light uniforms shared by every sphere material (marbles' two roles and the history change rim),
-  // converted from sRGB by Three's `Color.set` and updated from the palette in force (`recolour`).
-  const sphereColours = { uMarbleOffers: { value: new Color() }, uMarbleUses: { value: new Color() }, uChanged: { value: new Color() } };
+  // The spheres' linear-light uniforms shared by every sphere material (marbles' two roles, the history change rim and
+  // the documentation's rim), converted from sRGB by Three's `Color.set` and updated from the palette in force (`recolour`).
+  const sphereColours = { uMarbleOffers: { value: new Color() }, uMarbleUses: { value: new Color() }, uChanged: { value: new Color() }, uDocumented: { value: new Color() } };
+  // The backing rings' two colours (2026-11-27), as the skins' are: their own channels, which an unlit shader writes as they are.
+  const backingColours = { uTests: { value: new Vector3() }, uDocs: { value: new Vector3() } };
   // Aerial-perspective depth fog uniforms for free spheres (`nodes`, 2026-11-25): blends distant non-exempt spheres
   // gently toward `scene.ground` so foreground subjects stand out from background clutter.
   const fogUniforms = { uSceneGround: { value: new Color() }, uFogNear: { value: 900 }, uFogFar: { value: 2850 } };
   const paintSpheres = (): void => {
-    const { role, history, scene: scenePalette } = activePalette();
+    const { role, history, scene: scenePalette, hasTests, hasDocs } = activePalette();
     sphereColours.uMarbleOffers.value.set(role.offers);
     sphereColours.uMarbleUses.value.set(role.uses);
     sphereColours.uChanged.value.set(history.changed);
+    sphereColours.uDocumented.value.set(hasDocs.mark);
+    backingColours.uTests.value.set(...unitChannels(hasTests.mark));
+    backingColours.uDocs.value.set(...unitChannels(hasDocs.mark));
     fogUniforms.uSceneGround.value.set(scenePalette.ground);
   };
   paintSpheres();
@@ -164,7 +179,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
         shader.vertexShader = shader.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\nvViewDepth = -mvPosition.z;");
       }
       shader.fragmentShader = shader.fragmentShader
-        .replace("#include <common>", `#include <common>\nvarying float vSpatialOpacity;${marbled ? `\nuniform vec3 uChanged;\nvarying float vChanged;${MARBLE_FRAGMENT_PARS}\n${MARBLE_LOCAL_PARS}\n#define MARBLE_LOCAL normalize(vMarbleLocal)` : ""}${fogged ? "\nuniform vec3 uSceneGround;\nuniform float uFogNear;\nuniform float uFogFar;\nvarying float vFogExempt;\nvarying float vViewDepth;" : ""}`)
+        .replace("#include <common>", `#include <common>\nvarying float vSpatialOpacity;${marbled ? `\nuniform vec3 uChanged;\nuniform vec3 uDocumented;\nvarying float vChanged;${MARBLE_FRAGMENT_PARS}\n${MARBLE_LOCAL_PARS}\n#define MARBLE_LOCAL normalize(vMarbleLocal)` : ""}${fogged ? "\nuniform vec3 uSceneGround;\nuniform float uFogNear;\nuniform float uFogFar;\nvarying float vFogExempt;\nvarying float vViewDepth;" : ""}`)
         .replace("#include <color_fragment>", `#include <color_fragment>\ndiffuseColor.a *= vSpatialOpacity;${marbled ? MARBLE_COLOUR : ""}`);
       const fogFragment = fogged
         ? "\nfloat fogFactor = (1.0 - vFogExempt) * clamp((vViewDepth - uFogNear) / max(1.0, uFogFar - uFogNear), 0.0, 1.0) * 0.52;\noutgoingLight = mix(outgoingLight, uSceneGround, fogFactor);"
@@ -175,7 +190,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
         if (fogged) Object.assign(shader.uniforms, fogUniforms);
       }
     };
-    material.customProgramCacheKey = () => `spatial-instance-alpha-${lit ? "lit" : "flat"}${marbled ? "-marbled-rim" : ""}${fogged ? "-fog" : ""}`;
+    material.customProgramCacheKey = () => `spatial-instance-alpha-${lit ? "lit" : "flat"}${marbled ? "-marbled-rims" : ""}${fogged ? "-fog" : ""}`;
     return material;
   };
   /** A marbled mesh's two instance attributes beside its colour: each marble's glass, and its veins (`MARBLE_VALUES`). */
@@ -206,17 +221,19 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       mesh.geometry.setAttribute("spatialWidth", new InstancedBufferAttribute(new Float32Array(batch.capacity), 1).setUsage(DynamicDrawUsage));
     }
     if (batch.marbles) { marbleAttributes(mesh.geometry, batch.capacity); batch.marbles = new Float64Array(MARBLE_VALUES * batch.capacity); }
-    if (batch.changed) { mesh.geometry.setAttribute("spatialChanged", new InstancedBufferAttribute(new Float32Array(batch.capacity), 1).setUsage(DynamicDrawUsage)); batch.changed = new Uint8Array(batch.capacity); }
+    if (batch.changed) { mesh.geometry.setAttribute("spatialChanged", new InstancedBufferAttribute(new Float32Array(batch.capacity), 1).setUsage(DynamicDrawUsage)); batch.changed = new Float32Array(batch.capacity); }
+    // A backing ring's code, its line's width and its sphere's radius on screen (2026-11-27).
+    if (mesh.geometry.getAttribute("spatialBacking")) mesh.geometry.setAttribute("spatialBacking", new InstancedBufferAttribute(new Float32Array(3 * batch.capacity), 3).setUsage(DynamicDrawUsage));
     if (batch.fogExempt) { mesh.geometry.setAttribute("spatialFogExempt", new InstancedBufferAttribute(new Float32Array(batch.capacity), 1).setUsage(DynamicDrawUsage)); batch.fogExempt = new Uint8Array(batch.capacity); }
     batch.depths = new Float64Array(batch.capacity); batch.serials = new Float64Array(batch.capacity);
     batch.appearance = new Float64Array(5 * batch.capacity); batch.enabled = new Uint8Array(batch.capacity);
   };
-  const make = <T>(kind: string, geometry: BufferGeometry, material: MeshLambertMaterial | MeshBasicMaterial | LineMaterial, renderOrder = 0, marbled = false, fogged = false): SpatialDrawBatch<T> => {
+  const make = <T>(kind: string, geometry: BufferGeometry, material: MeshLambertMaterial | MeshBasicMaterial | LineMaterial | ShaderMaterial, renderOrder = 0, marbled = false, fogged = false): SpatialDrawBatch<T> => {
     const mesh = new InstancedMesh(geometry, material, 1);
     mesh.name = `Spatial ${kind}`; mesh.count = 0; mesh.frustumCulled = false; mesh.renderOrder = renderOrder;
     const batch: SpatialDrawBatch<T> = { mesh, entries: [], ordered: [], visible: [], unseen: [], depths: new Float64Array(),
       serials: new Float64Array(), appearance: new Float64Array(), enabled: new Uint8Array(), capacity: 0,
-      ...(marbled ? { marbles: new Float64Array(), changed: new Uint8Array() } : null),
+      ...(marbled ? { marbles: new Float64Array(), changed: new Float32Array() } : null),
       ...(fogged ? { fogExempt: new Uint8Array() } : null) };
     mesh.userData.spatialBatch = { kind, entries: batch.entries };
     mesh.raycast = () => {};
@@ -240,8 +257,18 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   // so that it reads the same from every side, drawn after the spheres and writing no depth, so that it cuts no wire.
   // One entry per sphere, enabled while the style gives it a colour, so that the set of rings follows the appearance.
   const rings = make<N>("rings", new RingGeometry(1.35, SPATIAL_RING_OUTER_RADIUS, 32), alphaMaterial(false), 11);
+  // The rings of a sphere's backing (the trial of 2026-11-27): a second batch of the rings' kind, one entry per sphere in
+  // the spheres' order, enabled while the sphere wears a ring of its backing. Its rings are held in pixels on screen, where
+  // the sign of more is drawn in its sphere's radii, so it has a shader of its own; it takes no pointer, as no ring does.
+  const backingGeometry = new PlaneGeometry(2, 2);
+  backingGeometry.setAttribute("spatialBacking", new InstancedBufferAttribute(new Float32Array(3), 3));
+  const backing = make<N>("backing", backingGeometry, backingRingMaterial(backingColours), 11);
   const nodeEntries = new WeakMap<N, SpatialDrawEntry<N>>(), linkEntries = new WeakMap<L, SpatialDrawEntry<L>>(), arrowEntries = new WeakMap<L, SpatialDrawEntry<L>>();
-  const ringEntries = new WeakMap<N, SpatialDrawEntry<N>>();
+  const ringEntries = new WeakMap<N, SpatialDrawEntry<N>>(), backingEntries = new WeakMap<N, SpatialDrawEntry<N>>();
+  /** Each sphere's rim by the style (`changed`'s codes, the documentation's as 2) and its backing rings' code, in membership order. */
+  let nodeRims = new Uint8Array(), ringCodes = new Uint8Array();
+  /** Each sphere's silhouette radius this frame, in the picture's units and in CSS pixels on screen. */
+  let silhouettes = new Float64Array(), pixelRadii = new Float64Array();
   const colors = new Map<string, { color: Color; alpha: number }>();
   let serial = 0, appearanceDirty = true;
   let wireScale = 1;
@@ -346,10 +373,12 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     };
     read(nodes, style.nodeColor, style.radius, style.sphere ?? (() => true), .94);
     // A marble's glass and veins, in linear light as the instance colour is; a plain sphere's all zero.
-    const marbles = nodes.marbles!, changed = nodes.changed!, fogExempt = nodes.fogExempt!;
+    const marbles = nodes.marbles!, fogExempt = nodes.fogExempt!;
     for (let i = 0; i < nodes.entries.length; i++) {
-      const node = nodes.entries[i].data;
-      changed[i] = style.changed?.(node) ? 1 : 0;
+      const node = nodes.entries[i].data, marks = style.backing?.(node) ?? NO_BACKING;
+      // The history's rim wins the sphere's edge; the documentation's is drawn where the sphere is large enough (`update`).
+      nodeRims[i] = style.changed?.(node) ? 1 : marks.rim ? 2 : 0;
+      ringCodes[i] = backingRingCode(marks.rings);
       fogExempt[i] = style.fogExempt?.(node) ? 1 : 0;
       const marble = style.marble?.(node) ?? null, at = MARBLE_VALUES * i;
       if (!marble) { marbles.fill(0, at, at + MARBLE_VALUES); continue; }
@@ -370,21 +399,33 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       rings.appearance[at + 3] = tint?.alpha ?? 0; rings.appearance[at + 4] = nodes.appearance[at + 4];
       rings.enabled[i] = Number(rings.entries[i].enabled = tint !== null);
     }
+    // A backing ring takes its sphere's radius and its sphere's opacity, so that it fades as its sphere does; its colours
+    // are its kinds', in its shader.
+    for (let i = 0; i < backing.entries.length; i++) {
+      const at = i * 5;
+      backing.appearance.fill(0, at, at + 3);
+      backing.appearance[at + 3] = nodes.appearance[at + 3] / .94; backing.appearance[at + 4] = nodes.appearance[at + 4];
+      backing.enabled[i] = Number(backing.entries[i].enabled = ringCodes[i] > 0 && nodes.enabled[i] === 1);
+    }
   };
   const setData = (data: { nodes: N[]; links: L[] }): void => {
     const byId = new Map(data.nodes.map((node, index) => [node.id, index]));
     nodeIndex.clear();
     for (const [id, index] of byId) nodeIndex.set(id, index);
-    nodes.entries.length = lines.entries.length = arrows.entries.length = rings.entries.length = 0;
-    for (const node of data.nodes) { nodes.entries.push(entryFor(nodeEntries, node)); rings.entries.push(entryFor(ringEntries, node)); }
+    nodes.entries.length = lines.entries.length = arrows.entries.length = rings.entries.length = backing.entries.length = 0;
+    for (const node of data.nodes) {
+      nodes.entries.push(entryFor(nodeEntries, node)); rings.entries.push(entryFor(ringEntries, node)); backing.entries.push(entryFor(backingEntries, node));
+    }
     for (const link of data.links) {
       lines.entries.push(entryFor(linkEntries, link));
       if (style.arrowLength(link) > 0) arrows.entries.push(entryFor(arrowEntries, link));
     }
-    reserve(nodes); reserve(lines); reserve(arrows); reserve(rings);
+    reserve(nodes); reserve(lines); reserve(arrows); reserve(rings); reserve(backing);
     if (positions.length < nodes.capacity * 3) {
       positions = new Float64Array(nodes.capacity * 3); clips = new Float64Array(nodes.capacity * 4); drawnRadii = new Float64Array(nodes.capacity);
       nodeSeen = new Uint8Array(nodes.capacity);
+      nodeRims = new Uint8Array(nodes.capacity); ringCodes = new Uint8Array(nodes.capacity);
+      silhouettes = new Float64Array(nodes.capacity); pixelRadii = new Float64Array(nodes.capacity);
     }
     if (lineEnds.length < lines.capacity * 2) {
       lineEnds = new Uint32Array(lines.capacity * 2);
@@ -447,14 +488,23 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     const nodeScale = sphereScale = spatialSizeScale(target, camera, height, nodeResistance);
     wireScale = spatialSizeScale(target, camera, height, wireResistance);
     nodes.visible.length = nodes.unseen.length = lines.visible.length = lines.unseen.length = arrows.visible.length = arrows.unseen.length = rings.visible.length = rings.unseen.length = 0;
+    backing.visible.length = backing.unseen.length = 0;
+    const eye = camera.position, changed = nodes.changed!;
     // Read each mutable layout position once. The far larger wire pass uses only contiguous numeric inputs.
     for (let i = 0; i < nodes.entries.length; i++) {
       const node = nodes.entries[i].data, p = i * 3, c = i * 4;
       const x = positions[p] = node.x ?? 0, y = positions[p + 1] = node.y ?? 0, z = positions[p + 2] = node.z ?? 0;
-      drawnRadii[i] = nodes.appearance[i * 5 + 4] * (nodes.enabled[i] ? nodeScale : 1);
+      const r = drawnRadii[i] = nodes.appearance[i * 5 + 4] * (nodes.enabled[i] ? nodeScale : 1);
       endHulls[i] = wrapperLook === "off" ? undefined : wrapperHullOf(node.id);
       clipStart.set(x, y, z, 1).applyMatrix4(projection).toArray(clips, c);
       nodes.depths[i] = clipStart.z / clipStart.w;
+      // The silhouette's radius in the plane through the centre facing the camera, from the cone that grazes the sphere,
+      // and on screen: what the backing marks are held against (2026-11-27).
+      const tangent = (x - eye.x) ** 2 + (y - eye.y) ** 2 + (z - eye.z) ** 2 - r * r;
+      silhouettes[i] = tangent > 0 ? r * Math.sqrt((tangent + r * r) / tangent) : r;
+      pixelRadii[i] = tangent > 0 && clipStart.w > 0 ? silhouettes[i] * pixelScale / clipStart.w : Infinity;
+      const line = nodeRims[i] === 2 ? backingLine(pixelRadii[i]) : 0;
+      changed[i] = nodeRims[i] === 2 ? (line > 0 ? 2 + line : 0) : nodeRims[i];
     }
     // Calibrate aerial-perspective depth fog dynamically to the visible cluster's true view-space depth (2026-11-25):
     // front ~15% of the cluster stays crisp and vivid while the rear recedes smoothly behind foreground spheres.
@@ -535,11 +585,27 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     // A ring stands where its sphere stands, at the sphere's depth, turned to the camera.
     camera.getWorldQuaternion(billboard);
     for (const i of rings.ordered) { rings.depths[i] = nodes.depths[i]; (rings.enabled[i] && nodeSeen[i] ? rings.visible : rings.unseen).push(i); }
-    sort(nodes); sort(lines); sort(arrows); sort(rings);
+    // A backing ring likewise, on a sphere large enough on screen to carry it.
+    for (const i of backing.ordered) {
+      backing.depths[i] = nodes.depths[i];
+      (backing.enabled[i] && nodeSeen[i] && backingLine(pixelRadii[i]) > 0 ? backing.visible : backing.unseen).push(i);
+    }
+    sort(nodes); sort(lines); sort(arrows); sort(rings); sort(backing);
     upload(rings, (array, at, i) => {
       const r = drawnRadii[i];
       matrix.compose(point.fromArray(positions, i * 3), billboard, scale.set(r, r, r)).toArray(array, at);
     });
+    // Its shader turns its square to the camera and grows it to hold its rings in pixels, so its instance carries only
+    // its sphere's centre and silhouette, and beside them its code, its line's width and its sphere's radius on screen.
+    const backingValues = backing.mesh.geometry.getAttribute("spatialBacking") as InstancedBufferAttribute;
+    upload(backing, (array, at, i) => {
+      const s = silhouettes[i], p = i * 3, slot = at / 16;
+      array.fill(0, at, at + 16);
+      array[at] = array[at + 5] = array[at + 10] = s; array[at + 15] = 1;
+      array[at + 12] = positions[p]; array[at + 13] = positions[p + 1]; array[at + 14] = positions[p + 2];
+      backingValues.setXYZ(slot, ringCodes[i], backingLine(pixelRadii[i]), Math.min(pixelRadii[i], 1e6));
+    });
+    backingValues.needsUpdate = true;
     upload(nodes, (array, at, i) => {
       const p = i * 3;
       array[at] = array[at + 5] = array[at + 10] = drawnRadii[i];
@@ -780,7 +846,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     wrapperSeeds = seeds; wrapperHullOf = hullOf; wrapperLook = look; wrapperPlaceOf = placeOf; wrapperUnitsOf = unitsOf;
   };
   const styleWrappers = (style: SpatialWrapperStyle): void => { wrapperStyle = style; };
-  return { nodes, lines, arrows, rings, wrappers, captureBodies, setData, update, pickNode, pickNodeHit, pickLink, pickWrapper, setWrappers, styleWrappers, invalidateAppearance: (): void => { appearanceDirty = true; },
+  return { nodes, lines, arrows, rings, backing, wrappers, captureBodies, setData, update, pickNode, pickNodeHit, pickLink, pickWrapper, setWrappers, styleWrappers, invalidateAppearance: (): void => { appearanceDirty = true; },
     /** The skins' colours again from the palette in force, and every accessor read again. */
     recolour: (): void => {
       paintSpheres(); compileMarbles();
@@ -789,7 +855,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       appearanceDirty = true;
     },
     dispose(): void {
-    for (const batch of [nodes, lines, arrows, rings]) { batch.mesh.removeFromParent(); batch.mesh.dispose(); batch.mesh.geometry.dispose(); batch.mesh.material.dispose(); }
+    for (const batch of [nodes, lines, arrows, rings, backing]) { batch.mesh.removeFromParent(); batch.mesh.dispose(); batch.mesh.geometry.dispose(); batch.mesh.material.dispose(); }
     wrappers.removeFromParent(); wrappers.geometry.dispose(); wrapperMaterial.dispose();
     for (const mesh of [unitFiles, unitBalloons]) { mesh.removeFromParent(); mesh.dispose(); mesh.geometry.dispose(); (mesh.material as Material).dispose(); }
   } };
@@ -1007,6 +1073,66 @@ function wrapperShader(instanced: boolean): ShaderMaterial {
         float rim = uRim * vHover * pow(1.0 - facing, 3.0);
         color = mix(color, uHoverRim, rim);
         gl_FragColor = vec4(color, (alpha + 0.6 * rim) * vAlpha);
+      }`
+  });
+}
+
+/** How far a backing ring's glow reaches past its outer line, in CSS pixels. */
+const BACKING_GLOW = 4;
+
+/**
+ * The backing rings' material (the trial of 2026-11-27): a square turned to the camera at its sphere's centre, grown in
+ * its vertex shader to hold its rings, on which each fragment reads how many pixels it stands outside the sphere's
+ * silhouette and draws the 2D card's ring at that distance (view-shared.css): a line `backingLine` wide, one and a half
+ * lines off the silhouette with the kind's wash between, and a soft glow outside. Code 1 is the tests' ring, its line at
+ * 0.8 as a card's `--has-tests-line`; 2 the documentation's alone, under Rings, at full strength as its edge is; 3 both,
+ * the tests' inside and the documentation's outside with one glow, in the documentation's colour, round the whole, as
+ * Rings draws a card with both. Unlit, so that it reads the same from every side; it writes no depth, so it cuts no
+ * wire, and is drawn after the spheres, which hide what of it stands behind them.
+ */
+function backingRingMaterial(colours: { uTests: { value: Vector3 }; uDocs: { value: Vector3 } }): ShaderMaterial {
+  return new ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { ...colours },
+    vertexShader: `
+      attribute float spatialOpacity;
+      attribute vec3 spatialBacking;
+      varying vec2 vLocal;
+      varying float vAlpha;
+      varying vec3 vBacking;
+      void main() {
+        mat4 placed = modelViewMatrix * instanceMatrix;
+        vec4 centre = placed * vec4(0.0, 0.0, 0.0, 1.0);
+        float radius = length(placed[0].xyz), line = spatialBacking.y, pixels = max(spatialBacking.z, 1.0);
+        // Two lines and their two gaps of one and a half lines each, the glow, and a pixel to spare.
+        float reach = 1.0 + (5.0 * line + ${BACKING_GLOW.toFixed(1)} + 1.0) / pixels;
+        vLocal = position.xy * reach;
+        vAlpha = spatialOpacity;
+        vBacking = spatialBacking;
+        gl_Position = projectionMatrix * (centre + vec4(position.xy * reach * radius, 0.0, 0.0));
+      }`,
+    fragmentShader: `
+      uniform vec3 uTests;
+      uniform vec3 uDocs;
+      varying vec2 vLocal;
+      varying float vAlpha;
+      varying vec3 vBacking;
+      float band(float d, float from, float to) { return clamp(d - from + 0.5, 0.0, 1.0) * clamp(to - d + 0.5, 0.0, 1.0); }
+      void main() {
+        // Pixels outside the sphere's silhouette.
+        float d = (length(vLocal) - 1.0) * vBacking.z;
+        float line = vBacking.y, gap = 1.5 * line;
+        bool docsAlone = vBacking.x > 1.5 && vBacking.x < 2.5, both = vBacking.x > 2.5;
+        vec3 first = docsAlone ? uDocs : uTests, glowColour = both ? uDocs : first;
+        float inner = band(d, gap, gap + line) * (docsAlone ? 1.0 : 0.8);
+        float outer = both ? band(d, 2.0 * gap + line, 2.0 * gap + 2.0 * line) : 0.0;
+        float edge = both ? 2.0 * gap + 2.0 * line : gap + line;
+        float wash = band(d, 0.0, gap) * (docsAlone ? 0.24 : 0.18);
+        float glow = 0.32 * (1.0 - smoothstep(0.0, ${BACKING_GLOW.toFixed(1)}, d - edge)) * step(edge, d);
+        float alpha = inner + outer + wash + glow;
+        if (alpha < 0.004) discard;
+        vec3 colour = (first * (inner + wash) + uDocs * outer + glowColour * glow) / alpha;
+        gl_FragColor = vec4(colour, min(alpha, 1.0) * vAlpha);
       }`
   });
 }

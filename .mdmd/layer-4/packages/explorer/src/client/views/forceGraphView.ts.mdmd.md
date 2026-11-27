@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphView.ts`
-- Generated At: 2026-11-27T15:39:00.774Z
+- Generated At: 2026-11-27T18:59:53.716Z
 
 ## Authored
 ### Purpose
@@ -99,14 +99,14 @@ Since 2026-11-22, a trial (Tuning's Scan Growth, off by default): `setArrived` h
 ### Public Symbols
 #### `ForceGraphLink` {#symbol-forcegraphlink}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L117)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L118)
 
 ##### `ForceGraphLink` — Summary
 A link in the Force Graph between two nodes.
 
 #### `ForceGraphNode` {#symbol-forcegraphnode}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L130)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L131)
 - Returns: [`SpatialGraphNode`](./forceGraphData.ts.mdmd.md#symbol-spatialgraphnode)
 
 ##### `ForceGraphNode` — Summary
@@ -114,28 +114,28 @@ A node in the Force Graph, extending the payload with optional archetype.
 
 #### `ForceGraphData` {#symbol-forcegraphdata}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L139)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L140)
 
 ##### `ForceGraphData` — Summary
 Complete data structure for the Force Graph view.
 
 #### `ForceGraphViewOptions` {#symbol-forcegraphviewoptions}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L150)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L151)
 
 ##### `ForceGraphViewOptions` — Summary
 Options passed to the Force Graph view factory.
 
 #### `ForceGraphViewApi` {#symbol-forcegraphviewapi}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L181)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L188)
 
 ##### `ForceGraphViewApi` — Summary
 Public API surface of the Force Graph view.
 
 #### `createForceGraphView` {#symbol-createforcegraphview}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L227)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L234)
 - Returns: [`ForceGraphViewApi`](#symbol-forcegraphviewapi)
 - Parameters: `options`: [`ForceGraphViewOptions`](#symbol-forcegraphviewoptions)
 
@@ -158,6 +158,7 @@ Creates the Force Graph (3D) view for the Live Docs Explorer.
 - [`layout-presets.layoutSettingsOf`](../layout-presets.ts.mdmd.md#symbol-layoutsettingsof)
 - [`palette.Colour`](../palette.ts.mdmd.md#symbol-colour) (type-only)
 - [`palette.activePalette`](../palette.ts.mdmd.md#symbol-activepalette)
+- [`palette.backingMarksDrawn`](../palette.ts.mdmd.md#symbol-backingmarksdrawn)
 - [`palette.marblesDrawn`](../palette.ts.mdmd.md#symbol-marblesdrawn)
 - [`palette.rgba`](../palette.ts.mdmd.md#symbol-rgba)
 - [`palette.whenPaletteChanges`](../palette.ts.mdmd.md#symbol-whenpalettechanges)
@@ -167,13 +168,19 @@ Creates the Force Graph (3D) view for the Live Docs Explorer.
 - [`icon-button.PIN_ICON`](../panels/icon-button.ts.mdmd.md#symbol-pin_icon)
 - [`icon-button.iconButton`](../panels/icon-button.ts.mdmd.md#symbol-iconbutton)
 - [`spatial-legend.renderSpatialLegend`](../panels/spatial-legend.ts.mdmd.md#symbol-renderspatiallegend)
+- [`types.DocCoverageMap`](../types.ts.mdmd.md#symbol-doccoveragemap) (type-only)
 - [`types.ExplorerState`](../types.ts.mdmd.md#symbol-explorerstate) (type-only)
+- [`types.TestCoverageMap`](../types.ts.mdmd.md#symbol-testcoveragemap) (type-only)
 - [`forceGraphAppearance.Marble`](./forceGraphAppearance.ts.mdmd.md#symbol-marble) (type-only)
 - [`forceGraphAppearance.MarbleCounts`](./forceGraphAppearance.ts.mdmd.md#symbol-marblecounts-interface) (type-only)
 - [`forceGraphAppearance.marbleCounts`](./forceGraphAppearance.ts.mdmd.md#symbol-marblecounts-function)
 - [`forceGraphAppearance.marbleOf`](./forceGraphAppearance.ts.mdmd.md#symbol-marbleof)
 - [`forceGraphAppearance.marbleTint`](./forceGraphAppearance.ts.mdmd.md#symbol-marbletint)
 - [`forceGraphAppearance.spatialNodeStyle`](./forceGraphAppearance.ts.mdmd.md#symbol-spatialnodestyle-function)
+- [`forceGraphBackingMarks.SphereBacking`](./forceGraphBackingMarks.ts.mdmd.md#symbol-spherebacking-interface) (type-only)
+- [`forceGraphBackingMarks.backingFacts`](./forceGraphBackingMarks.ts.mdmd.md#symbol-backingfacts)
+- [`forceGraphBackingMarks.legendBacking`](./forceGraphBackingMarks.ts.mdmd.md#symbol-legendbacking)
+- [`forceGraphBackingMarks.sphereBacking`](./forceGraphBackingMarks.ts.mdmd.md#symbol-spherebacking-function)
 - [`forceGraphBatches.SPATIAL_RING_OUTER_RADIUS`](./forceGraphBatches.ts.mdmd.md#symbol-spatial_ring_outer_radius)
 - [`forceGraphBatches.SpatialWrapperUnit`](./forceGraphBatches.ts.mdmd.md#symbol-spatialwrapperunit) (type-only)
 - [`forceGraphBuilding.Building`](./forceGraphBuilding.ts.mdmd.md#symbol-building) (type-only)
@@ -256,6 +263,7 @@ Creates the Force Graph (3D) view for the Live Docs Explorer.
 - [`directory-bands.parentDirectory`](./localView/directory-bands.ts.mdmd.md#symbol-parentdirectory)
 - [`directory-state.under`](./localView/directory-state.ts.mdmd.md#symbol-under)
 - [`perspectiveTransition.ForceScene`](./perspectiveTransition.ts.mdmd.md#symbol-forcescene) (type-only)
+- [`perspectiveTransition.SceneFile`](./perspectiveTransition.ts.mdmd.md#symbol-scenefile) (type-only)
 - [`pin-state.EMPTY_PIN_SET`](./pin-state.ts.mdmd.md#symbol-empty_pin_set)
 - [`pin-state.PinSet`](./pin-state.ts.mdmd.md#symbol-pinset) (type-only)
 - [`pin-state.getVisibleConnections`](./pin-state.ts.mdmd.md#symbol-getvisibleconnections)

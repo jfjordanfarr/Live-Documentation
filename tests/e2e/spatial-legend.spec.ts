@@ -82,9 +82,10 @@ test("the spatial key follows rendered kinds, including a retained test hidden b
   // hop, so no hop is dimmed as a frontier (discovery, 2026-10-31; until then pins faded the rest of the picture and the
   // key carried a Faded row for it); the sample's other groups stand by their seeds, dimmed, and the key says so (2026-11-02).
   // The files are plain by default (again since 2026-11-19), so the key has no row for the marbles' veins, and a kind's
-  // sample is the colour a sphere of that kind is drawn in.
-  await expect(page.locator("#spatial-legend .legend-word")).toHaveText(["Implementation", "Test", "Symbols", "References", "Beyond"]);
-  await expect(page.locator("#spatial-legend .legend-row")).toHaveCount(4);
+  // sample is the colour a sphere of that kind is drawn in. Since 2026-11-27 (the backing marks' 3D trial) main.ts, which a
+  // test uses and a document cites, wears the tests' ring and the documentation's rim, and the key names both marks.
+  await expect(page.locator("#spatial-legend .legend-word")).toHaveText(["Implementation", "Test", "Test-backed", "Documented", "Symbols", "References", "Beyond"]);
+  await expect(page.locator("#spatial-legend .legend-row")).toHaveCount(6);
   await expect(page.locator("#local-legend")).toBeHidden();
   await matchesNodeColour(page, "Implementation", subject);
   await matchesNodeColour(page, "Test", retainedTest);

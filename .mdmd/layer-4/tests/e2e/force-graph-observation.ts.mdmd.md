@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/force-graph-observation.ts`
-- Generated At: 2026-11-27T16:26:14.804Z
+- Generated At: 2026-11-27T18:59:55.888Z
 
 ## Authored
 ### Purpose
@@ -115,9 +115,20 @@ Surviving wires retain both their binding and GPU batch, including across histor
 ##### `renderedNodes` — Summary
 Read identity from the picking index and geometry/alpha/positions from the actual uploaded instances.
 
-#### `renderedLinks` {#symbol-renderedlinks}
+#### `renderedBacking` {#symbol-renderedbacking}
 - Type: function
 - Source: [source](../../../../tests/e2e/force-graph-observation.ts#L252)
+- Parameters: `page`: `Page`
+
+##### `renderedBacking` — Summary
+The marks of its backing each sphere wears as uploaded (the trial of 2026-11-27): its rim, read from the spheres'
+`spatialChanged` (1 the history's, 2 plus a width in pixels the documentation's), and its backing rings, read from the
+backing batch, one entry per sphere in the spheres' order: the code it carries (1 the tests' ring, 2 the
+documentation's, 3 both), whether it is drawn this frame (enabled, and in the submitted prefix), and its line's width.
+
+#### `renderedLinks` {#symbol-renderedlinks}
+- Type: function
+- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L281)
 - Parameters: `page`: `Page`
 
 ##### `renderedLinks` — Summary
@@ -128,14 +139,14 @@ was withdrawn with the gradient, 2026-10-31).
 
 #### `referenceWire` {#symbol-referencewire}
 - Type: const
-- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L290)
+- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L319)
 
 ##### `referenceWire` — Summary
 Whether a wire is a documented reference between two files, rather than containment or a document's citation.
 
 #### `clearStroke` {#symbol-clearstroke}
 - Type: function
-- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L297)
+- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L326)
 - Parameters: `page`: `Page`
 
 ##### `clearStroke` — Summary
@@ -145,14 +156,14 @@ control, since a sphere or a label under the pointer takes the hover instead.
 
 #### `RayReading` {#symbol-rayreading}
 - Type: interface
-- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L311)
+- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L340)
 
 ##### `RayReading` — Summary
 What a ray through a point of the 3D map meets, nearest first, along the ray in the picture's units.
 
 #### `rayAt` {#symbol-rayat}
 - Type: function
-- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L328)
+- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L357)
 - Parameters: `page`: `Page`; `points`: `ReadonlyArray`
 
 ##### `rayAt` — Summary
@@ -163,7 +174,7 @@ the picker does there (`AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-2
 
 #### `wireEndsAtSkins` {#symbol-wireendsatskins}
 - Type: function
-- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L396)
+- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L425)
 - Parameters: `page`: `Page`
 
 ##### `wireEndsAtSkins` — Summary
@@ -175,7 +186,7 @@ picture's units and in pixels on screen. One reading for each end of a visible w
 
 #### `renderedBodyCarriers` {#symbol-renderedbodycarriers}
 - Type: function
-- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L458)
+- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L487)
 - Parameters: `page`: `Page`
 
 ##### `renderedBodyCarriers` — Summary

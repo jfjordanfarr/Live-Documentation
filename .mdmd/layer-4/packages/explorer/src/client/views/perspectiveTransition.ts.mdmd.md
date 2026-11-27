@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/perspectiveTransition.ts`
-- Generated At: 2026-11-24T15:35:03.411Z
+- Generated At: 2026-11-27T18:59:54.453Z
 
 ## Authored
 ### Purpose
@@ -32,35 +32,35 @@ Since 2026-11-11 ([Turn 6 of the November 10 record](../../../../../../../AI-Age
 ### Public Symbols
 #### `SceneFile` {#symbol-scenefile}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveTransition.ts#L8)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveTransition.ts#L9)
 
 ##### `SceneFile` — Summary
 Screen-space correspondence between native cards and native force positions.
 
 #### `ForceScene` {#symbol-forcescene}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveTransition.ts#L20)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveTransition.ts#L23)
 
 ##### `ForceScene` — Summary
 A frozen projection of the native force scene, without introducing another layout.
 
 #### `LocalScene` {#symbol-localscene}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveTransition.ts#L57)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveTransition.ts#L60)
 
 ##### `LocalScene` — Summary
 Native reading geometry, captured before the view is hidden or its camera changes.
 
 #### `LocalCapture` {#symbol-localcapture}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveTransition.ts#L64)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveTransition.ts#L67)
 
 ##### `LocalCapture` — Summary
 A capture of the 2D map: its scene, complete once `copied` resolves, the copies of its cards and its directories' shells made a slice at a time.
 
 #### `captureLocalScene` {#symbol-capturelocalscene}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveTransition.ts#L89)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveTransition.ts#L92)
 - Returns: [`LocalCapture`](#symbol-localcapture)
 - Parameters: `frame`: `DOMRect`
 
@@ -74,7 +74,7 @@ the page for seconds).
 
 #### `animatePerspective` {#symbol-animateperspective}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveTransition.ts#L202)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveTransition.ts#L205)
 - Parameters: `scene`: [`LocalScene`](#symbol-localscene); `graph`: [`ForceScene`](#symbol-forcescene); `viewport`: `DOMRect`
 
 ##### `animatePerspective` — Summary
@@ -84,7 +84,7 @@ are not changed by this temporary, non-interactive drawing.
 
 #### `holdPerspective` {#symbol-holdperspective}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveTransition.ts#L399)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/perspectiveTransition.ts#L415)
 
 ##### `holdPerspective` — Summary
 Hold the source picture while the destination renderer produces its first frame: the source surface itself stays
@@ -108,7 +108,11 @@ zoom controls kept below it, which would otherwise grow the held map into that r
 - [`dom.settleViews`](../dom.ts.mdmd.md#symbol-settleviews)
 - [`palette.activePalette`](../palette.ts.mdmd.md#symbol-activepalette)
 - [`palette.mix`](../palette.ts.mdmd.md#symbol-mix)
+- [`palette.rgba`](../palette.ts.mdmd.md#symbol-rgba)
 - [`palette.whenPaletteChanges`](../palette.ts.mdmd.md#symbol-whenpalettechanges)
+- [`forceGraphBackingMarks.SphereBacking`](./forceGraphBackingMarks.ts.mdmd.md#symbol-spherebacking-interface) (type-only)
+- [`forceGraphBackingMarks.backingGap`](./forceGraphBackingMarks.ts.mdmd.md#symbol-backinggap)
+- [`forceGraphBackingMarks.backingLine`](./forceGraphBackingMarks.ts.mdmd.md#symbol-backingline)
 - [`forceGraphData.directoryNodeId`](./forceGraphData.ts.mdmd.md#symbol-directorynodeid)
 - [`perspectiveBodies.SceneBody`](./perspectiveBodies.ts.mdmd.md#symbol-scenebody) (type-only)
 - [`perspectiveGeometry.TransitionPoint`](./perspectiveGeometry.ts.mdmd.md#symbol-transitionpoint) (type-only)

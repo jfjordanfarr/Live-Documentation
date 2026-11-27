@@ -62,11 +62,12 @@ import { requireElement } from "../dom";
 import type { HistoryChanges, HistoryMoment } from "../history/moment";
 import { composedRenames, hasRenames, NO_RENAMES, rekeyedCaches, renamedId, type Renames } from "../history/rekey";
 import { layoutSettingsOf } from "../layout-presets";
-import { activePalette, marblesDrawn, rgba, whenPaletteChanges, type Colour } from "../palette";
+import { activePalette, backingMarksDrawn, marblesDrawn, rgba, whenPaletteChanges, type Colour } from "../palette";
 import { CENTRE_ICON, DIRECTORY_ICON, iconButton, MORE_ICON, PIN_ICON } from "../panels/icon-button";
 import { renderSpatialLegend } from "../panels/spatial-legend";
-import type { ExplorerState } from "../types";
+import type { DocCoverageMap, ExplorerState, TestCoverageMap } from "../types";
 import { marbleCounts, marbleOf, marbleTint, spatialNodeStyle, type Marble, type MarbleCounts } from "./forceGraphAppearance";
+import { backingFacts, legendBacking, sphereBacking, type SphereBacking } from "./forceGraphBackingMarks";
 import { SPATIAL_RING_OUTER_RADIUS, type SpatialWrapperUnit } from "./forceGraphBatches";
 import { buildingPhase, nextBuilding, nodePointer, NOT_BUILDING, type Building } from "./forceGraphBuilding";
 import { cornerPanelInsets, focusedCameraPosition, frameCameraSpheres, screenAnchorTranslation, wheelZoomCamera, type CameraPoint } from "./forceGraphCamera";
@@ -83,7 +84,7 @@ import { spatialSizeScale } from "./forceGraphSizing";
 import { BURST, burstProgress, ringedSpheres, wrappedSeeds, wrapperHull, type GroupShape, type WrapperHull } from "./forceGraphWrappers";
 import { parentDirectory } from "./localView/directory-bands";
 import { under } from "./localView/directory-state";
-import type { ForceScene } from "./perspectiveTransition";
+import type { ForceScene, SceneFile } from "./perspectiveTransition";
 import { getVisibleConnections, EMPTY_PIN_SET, type PinSet } from "./pin-state";
 import { NO_REST, restAt, restedOn, type PointerRest } from "./pointerRest";
 import { wheelPixels } from "./wheel";
@@ -175,6 +176,12 @@ export interface ForceGraphViewOptions {
   onShown?: (shown: number, total: number, groups: number, alone: number) => void;
   /** How many file-to-file reference links among currently shown files are not drawn as opaque wires in 3D Structure (2026-11-24). */
   onUnshownConnections?: (count: number) => void;
+  /**
+   * The tests that use each file and the documentation that backs it, today's: the very maps the 2D cards read their
+   * marks from, for the spheres' backing marks (the trial of 2026-11-27, `forceGraphBackingMarks.ts`).
+   */
+  testCoverage?: TestCoverageMap;
+  docCoverage?: DocCoverageMap;
 }
 
 /** Public API surface of the Force Graph view. */
@@ -493,6 +500,15 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   const isWrapped = (id: string): boolean => wrapping() && wrapped.has(id) && !!bodies.get(wrapped.get(id)!)?.hull;
   /** A ring marks connections beyond the picture, the sign of more only while no wrapper is drawn (`ringedSpheres`). */
   const hasRing = (id: string): boolean => ringed.has(id);
+  const noCoverage = new Map<never, never>();
+  /**
+   * The marks of its backing a sphere wears (the trial of 2026-11-27): the 2D cards' facts, whatever kinds the sidebar
+   * shows, drawn under Tuning's Backing Marks, none at a moment of the history, and no ring of backing while a ring means
+   * more (Group Wrappers Off); `historyRim` says the history's rim is drawn on it, which wins its edge.
+   */
+  const backingOf = (node: { id: string; archetype?: string }, historyRim: boolean): SphereBacking =>
+    sphereBacking(backingFacts(node.id, node.archetype, options.testCoverage ?? noCoverage, options.docCoverage ?? noCoverage),
+      { choice: backingMarksDrawn(), wrappersOff: !wrapping(), past: moment !== null }, historyRim);
   /**
    * Whether a shown sphere is dimmed: at the last hop shown, or an unreached group's seed or a lone file one past it
    * (2026-11-18); never at hop 0. A directory shell and the files a pop shows stand one past the hops too, and are
@@ -2202,6 +2218,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     reportUnshown(state.spatialLayout === "structure" ? referenceCounts(hoveredId, initialHoverDir).unshown : 0);
     const keyed: SpatialGraphData = { nodes: picture.nodes.filter(node => node.shellFiles === undefined), links: picture.links };
     drawLegend = (): void => renderSpatialLegend(keyed, state.tuning.forceGraph.symbolScale, { references: opaqueReferences > 0,
+      // The backing marks the spheres of the picture wear, in the shapes they wear them (the trial of 2026-11-27).
+      ...legendBacking(keyed.nodes.map(node => backingOf(node, false))),
       path: !!path?.length && (state.spatialLayout !== "structure" || state.tuning.forceGraph.structureLines !== "none"), frontier: hasFrontier, rings: ringed.size > 0,
       wrapped: [...wrapped.keys()].some(id => !shells.has(id) && !cells.has(id) && isWrapped(id)), shells: [...shells.keys(), ...cells.keys()].some(isWrapped),
       // The files a skin draws within it, as cells, are files of the picture too, and their kinds are keyed with the spheres'.
@@ -2342,6 +2360,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         const alpha = attention ? (attention.has(node.id) ? .85 : .15) : .85;
         return emphasizedSphere(spatialNodeStyle(node.archetype).color, alpha, changedNodes.has(node.id), emphasis, askedAbout.has(node.id));
       });
+      // The marks of a sphere's backing (the trial of 2026-11-27), facts and never doors: drawn by a batch that takes no
+      // pointer, fading as their sphere fades.
+      forceGraphInstance?.nodeBacking((node: ForceGraphNode) => backingOf(node, rimmed(changedNodes.has(node.id), emphasis)));
       /** Whether a wire has the picture's attention, whether it is a step of the drawn path, whether it reaches the frontier, and whether the step changed it. */
       const regard = (link: ForceGraphLink): { visible: boolean; onPath: boolean; dimmed: boolean; changed: boolean } => {
         const a = resolveLinkEndpoint(link.source), b = resolveLinkEndpoint(link.target);
@@ -2663,7 +2684,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const bodyStarted = performance.now();
     const bodyCarriers = cells.size ? instance.captureBodies(new Set(cells.keys())) : null;
     if (cells.size) performance.measure("live-docs:capture-bodies", { start: bodyStarted });
-    const files = (instance.graphData().nodes).flatMap(node => {
+    const changed = new Set(historyChanges?.changed ?? []), emphasis = historyChanges ? state.tuning.history.changeEmphasis : "none";
+    const files = (instance.graphData().nodes).flatMap((node): SceneFile[] => {
       if (!Number.isFinite(node.x) || shells.has(node.id)) return [];
       const body = bodyCarriers?.get(node.id);
       if (body) return [{ id: node.id, name: node.name, x: rect.left + body.x, y: rect.top + body.y,
@@ -2676,8 +2698,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const radius = spatialNodeRadius(node, state.tuning.forceGraph) * spatialSizeScale(instance.controls().target, camera, rect.height, state.tuning.forceGraph.nodeZoomResistance);
       const edge = point.clone().add(new Vector3(radius, 0, 0).applyQuaternion(camera.quaternion));
       const screenEdge = instance.graph2ScreenCoords(edge.x, edge.y, edge.z);
+      // A token carries its sphere's backing marks through the change of perspective (the trial of 2026-11-27).
+      const backing = node.shellFiles === undefined ? backingOf(node, rimmed(changed.has(node.id), emphasis)) : undefined;
       return [{ id: node.id, name: node.name, x: rect.left + center.x, y: rect.top + center.y,
-        radius: Math.abs(screenEdge.x - center.x), color: typeof colorForNode === "function" ? colorForNode(node) : activePalette().kind.other }];
+        radius: Math.abs(screenEdge.x - center.x), color: typeof colorForNode === "function" ? colorForNode(node) : activePalette().kind.other,
+        ...(backing && (backing.rim || backing.rings.length) ? { backing } : null) }];
     });
     return { files, directoryRepresentatives: new Map(directoryRepresentatives), links: instance.captureLinks().map(link => ({ source: resolveLinkEndpoint(link.source as string | { id: string }), target: resolveLinkEndpoint(link.target as string | { id: string }) }))
       .filter(link => !shells.has(link.source) && !shells.has(link.target)) };

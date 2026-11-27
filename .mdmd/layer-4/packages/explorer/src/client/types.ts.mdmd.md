@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/types.ts`
-- Generated At: 2026-11-27T16:24:30.701Z
+- Generated At: 2026-11-27T18:59:53.324Z
 
 ## Authored
 ### Purpose
@@ -562,15 +562,12 @@ What a card that draws every row does with its unconnected symbols' rows: folds 
 Every Unconnected choice, in the order the control offers them; the first, folded, is the default (owner, 2026-11-23).
 
 #### `BackingMarks` {#symbol-backingmarks}
-- Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L597)
-
-##### `BackingMarks` — Summary
-How a 2D card marks its test and documentation backing: the tests' ring and the documentation's edge, or a ring for each.
+- Type: type (type-only)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L600)
 
 #### `BACKING_MARKS` {#symbol-backing_marks}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L603)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L606)
 
 ##### `BACKING_MARKS` — Summary
 Every Backing Marks choice, in the order the control offers them; the first, Edge and Ring, is the default (the owner,
@@ -578,7 +575,7 @@ Every Backing Marks choice, in the order the control offers them; the first, Edg
 
 #### `MapReads` {#symbol-mapreads}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L609)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L612)
 
 ##### `MapReads` — Summary
 Which way a 2D picture reads (2026-11-22): what offers first from the left, the rule since December 2025, or what
@@ -586,14 +583,14 @@ uses first, the same picture mirrored. The colours never change with it.
 
 #### `MAP_READS` {#symbol-map_reads}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L612)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L615)
 
 ##### `MAP_READS` — Summary
 Both ways a 2D picture reads; the first is the default.
 
 #### `OverviewFiles` {#symbol-overviewfiles}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L618)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L621)
 
 ##### `OverviewFiles` — Summary
 What the 2D map's overview look draws: files only, as in Flow, or cards at their size. Files only was a trial of
@@ -601,14 +598,14 @@ What the 2D map's overview look draws: files only, as in Flow, or cards at their
 
 #### `OVERVIEW_FILES` {#symbol-overview_files}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L621)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L624)
 
 ##### `OVERVIEW_FILES` — Summary
 Every Zoomed Out Fully choice, in the order the control offers them, the default first.
 
 #### `DescriptionsZoomedOut` {#symbol-descriptionszoomedout}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L630)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L633)
 
 ##### `DescriptionsZoomedOut` — Summary
 What a described row keeps of its description in the connections look: nothing; its first line where its name leaves
@@ -619,42 +616,42 @@ line").
 
 #### `DESCRIPTIONS_ZOOMED_OUT` {#symbol-descriptions_zoomed_out}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L633)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L636)
 
 ##### `DESCRIPTIONS_ZOOMED_OUT` — Summary
 Every Descriptions Zoomed Out choice, in the order the control offers them; the first, first line where the name leaves room, is the default since 2026-11-24.
 
 #### `ForceGraphTuning` {#symbol-forcegraphtuning}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L636)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L639)
 
 ##### `ForceGraphTuning` — Summary
 The 3D Local Map's packing and stable visual encodings, shared with the headless layout lab.
 
 #### `PathDestination` {#symbol-pathdestination}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L757)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L760)
 
 ##### `PathDestination` — Summary
 The end of a path a person asked for: a file, perhaps one symbol of it, or a directory. The path starts at the newest pin (2026-10-14).
 
 #### `InspectionTarget` {#symbol-inspectiontarget}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L762)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L765)
 
 ##### `InspectionTarget` — Summary
 The evidence explicitly open in the reader, independent of the Local Map subject and its pins.
 
 #### `DiscoveryTarget` {#symbol-discoverytarget}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L769)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L772)
 
 ##### `DiscoveryTarget` — Summary
 The latest discovery remains in the map after its evidence closes; a new discovery replaces it and Pin keeps it.
 
 #### `ExplorerState` {#symbol-explorerstate}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L775)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L778)
 
 ##### `ExplorerState` — Summary
 Root state object for the Explorer client, managed by
@@ -662,21 +659,21 @@ Root state object for the Explorer client, managed by
 
 #### `TestCoverageMap` {#symbol-testcoveragemap}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L810)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L813)
 
 ##### `TestCoverageMap` — Summary
 Map from implementation file path → covering test node(s).
 
 #### `DocBackingEntry` {#symbol-docbackingentry}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L813)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L816)
 
 ##### `DocBackingEntry` — Summary
 A hand-authored document linked to or citing a source file, for the 2D documented card's mark (2026-11-25; its edge since 2026-11-27).
 
 #### `DocCoverageMap` {#symbol-doccoveragemap}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L819)
+- Source: [source](../../../../../../packages/explorer/src/client/types.ts#L822)
 
 ##### `DocCoverageMap` — Summary
 Map from source file path → related/citing document entries.
@@ -684,6 +681,7 @@ Map from source file path → related/citing document entries.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`palette.BackingMarks`](./palette.ts.mdmd.md#symbol-backingmarks) (type-only)
 - [`palette.PaletteName`](./palette.ts.mdmd.md#symbol-palettename) (type-only)
 - [`reading-state.ReadingChoice`](./reading-state.ts.mdmd.md#symbol-readingchoice) (type-only)
 - [`pin-state.PinSet`](./views/pin-state.ts.mdmd.md#symbol-pinset) (type-only)
