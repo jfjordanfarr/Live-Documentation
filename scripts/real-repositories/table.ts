@@ -221,8 +221,10 @@ function renderCorpus(corpus: CorpusResult, limits: RunLimits): string[] {
 
 function endingSentence(corpus: CorpusResult, limits: RunLimits): string {
   switch (corpus.ending) {
+    case "not-run":
+      return "failed" in corpus.fetch ? "not run, since the fetch failed." : "not run.";
     case "time-ceiling":
-      return `stopped at the time ceiling, after ${count(limits.ceilingSeconds)} seconds.`;
+      return `stopped at the time ceiling, after ${count(limits.ceilingSeconds)} second${limits.ceilingSeconds === 1 ? "" : "s"}.`;
     case "memory-cap":
       return `stopped at the memory cap, when its processes held more than ${count(limits.residentMegabytes)} MiB.`;
     case "unmapped-files":

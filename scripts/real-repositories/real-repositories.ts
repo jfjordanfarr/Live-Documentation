@@ -186,16 +186,15 @@ async function runCorpus(corpus: Corpus, list: CorpusList, cache: string, haveGi
     ...(corpus.path !== undefined ? { path: corpus.path } : {})
   };
   const empty = { couldNotMap: [], couldNotRead: [], notReadKinds: [], notices: [], warnings: [], kinds: [] };
-  console.log(`[real-repositories] ${corpus.name}: fetching ${corpus.commit.slice(0, 12)} from ${corpus.url}`);
   const fetched = haveGit
     ? await fetchCorpus(corpus, cache)
     : { ok: false as const, reason: "git could not be run, so nothing could be fetched" };
   if (!fetched.ok) {
-    return { ...row, ...empty, fetch: { failed: cutMessage(fetched.reason) }, ending: "not-run", error: cutMessage(`the fetch failed: ${fetched.reason}`) };
+    return { ...row, ...empty, fetch: { failed: cutMessage(fetched.reason) }, ending: "not-run" };
   }
   const fetch = { fromCache: fetched.fromCache, seconds: fetched.seconds };
   const workspace = corpus.path === undefined ? fetched.folder : path.join(fetched.folder, ...corpus.path.split("/"));
-  console.log(`[real-repositories] ${corpus.name}: scanning ${workspace}`);
+  console.log(`[real-repositories] ${corpus.name}: ${corpus.commit.slice(0, 12)} of ${corpus.url} ${fetched.fromCache ? "was in the cache unchanged" : `fetched in ${fetched.seconds.toFixed(1)} s`}; scanning ${workspace}`);
   try {
     const facts = await scanFolder(workspace, { checkout: CHECKOUT, runFolder: path.join(cache, "runs", corpus.name), limits: list.limits });
     const changed = await pathsChanged(fetched.folder, cache);
@@ -218,6 +217,7 @@ function summaryLine(corpus: CorpusResult): string {
   if (corpus.mapped !== undefined) parts.push(`${corpus.mapped} mapped`);
   const notMapped = corpus.couldNotMap.length + corpus.couldNotRead.length;
   if (notMapped > 0) parts.push(`${notMapped} not mapped`);
+  if ("failed" in corpus.fetch) parts.push(`the fetch failed: ${corpus.fetch.failed.text}`);
   if (corpus.error !== undefined) parts.push(corpus.error.text);
   return parts.join(", ");
 }

@@ -114,6 +114,7 @@ describe("the table", () => {
     const text = renderTable(report([corpus({ name: "gone", ending: "not-run", fetch: { failed: { text: "git fetch failed: not found", cut: false } }, exitCode: undefined, signal: undefined })]));
     expect(text).toContain("| gone | not run |");
     expect(text).toContain("Fetch: failed: git fetch failed: not found");
+    expect(text).toContain("Ended: not run, since the fetch failed.");
   });
 
   it("says where memory is not measured, rather than leave the column to be read as nothing", () => {
