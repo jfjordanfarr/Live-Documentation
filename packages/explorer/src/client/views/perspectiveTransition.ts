@@ -1,6 +1,6 @@
 import { settleViews } from "../dom";
 import { activePalette, mix, rgba, whenPaletteChanges } from "../palette";
-import { backingGap, backingLine, type SphereBacking } from "./forceGraphBackingMarks";
+import { backingGap, backingLine, backingStrength, type SphereBacking } from "./forceGraphBackingMarks";
 import { directoryNodeId } from "./forceGraphData";
 import type { SceneBody } from "./perspectiveBodies";
 import { directoryOpacity, gatherWire, outlineLength, parseCssContent, pathOutline, perspectiveCorrespondences, perspectivePhases, polygonOutline, sampleOutline, tokenLabelPresence, type TransitionPoint } from "./perspectiveGeometry";
@@ -335,10 +335,11 @@ export function animatePerspective(
       const radius = Math.max(.5, Math.min(80, file.radius)), x = file.x - viewport.left, y = file.y - viewport.top;
       context.beginPath(); context.arc(x, y, radius, 0, 2 * Math.PI); context.fill();
       // The token wears its sphere's backing marks as the sphere does (the trial of 2026-11-27): the documentation's rim on
-      // its edge, its rings outside it, held in pixels and drawn only on a token large enough to carry them.
-      const line = file.backing ? backingLine(radius) : 0;
-      if (!line) continue;
-      const gap = backingGap(line), { hasTests, hasDocs } = palette;
+      // its edge, its rings outside it, held in pixels at the weight and strength its size gives them.
+      const strength = file.backing ? backingStrength(radius) : 0;
+      if (!strength) continue;
+      const line = backingLine(radius), gap = backingGap(line), { hasTests, hasDocs } = palette;
+      context.globalAlpha *= strength;
       context.lineWidth = line;
       if (file.backing!.rim) { context.strokeStyle = hasDocs.mark; context.beginPath(); context.arc(x, y, radius - line / 2, 0, 2 * Math.PI); context.stroke(); }
       file.backing!.rings.forEach((kind, index) => {

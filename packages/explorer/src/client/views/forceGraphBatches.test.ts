@@ -40,7 +40,8 @@ describe("direct spatial buffers", () => {
     expect(rings.entries.map(entry => entry.enabled), "enabled where a ring is worn").toEqual([true, true, false]);
     expect(rings.mesh.count, "only the large sphere's ring is drawn").toBe(1);
     expect(rings.entries[0].slot).toBe(0);
-    expect([values.getX(0), values.getY(0)], "the tests' ring alone, a 2 px line").toEqual([1, 2]);
+    expect([values.getX(0), values.getY(0), values.getW(0)], "the tests' ring alone, a 2 px line at full strength").toEqual([1, 2, 1]);
+    expect(buffers.nodes.mesh.geometry.getAttribute("spatialChanged").getY(bigEntry.slot), "and the rim at full strength").toBe(1);
     expect(values.getZ(0)).toBeCloseTo(20 * Math.sqrt(1000 ** 2 / (1000 ** 2 - 400)) * (1 / Math.tan(Math.PI / 6)) * 500 / 1000, 3);
     // The small sphere's both rings are uploaded beyond the drawn prefix, and its code says both.
     expect(values.getX(rings.entries[1].slot)).toBe(3);
