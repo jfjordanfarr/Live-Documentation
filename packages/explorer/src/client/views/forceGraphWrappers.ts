@@ -210,6 +210,48 @@ export function wrapperHull(shape: GroupShape, padding: number): WrapperHull {
   return { seed: shape.seed, positions, normals, triangles: Uint32Array.from(triangles), radius };
 }
 
+/** Each hull's face planes, read once: each face's outward unit normal and its distance from the centre, four numbers a face. */
+const hullPlanes = new WeakMap<WrapperHull, Float64Array | null>();
+
+/**
+ * How far from its centre a wrapper's skin stands along a direction (2026-11-27): where a ray from the centre leaves the
+ * hull, which, the hull being convex, is the nearest of the face planes the ray crosses outward. A wire to a bubble ends
+ * there, on the skin the eye sees; until then it ended on the sphere that holds the whole body, which stands well off a
+ * skin whose packing does not fill it, and a wire stopped in empty space short of its bubble (the zero-hop trial's
+ * pictures: some 50 pixels short of `engine/src`, some 30 short of the estate's `Portal`). In the hull's own units; the
+ * direction need not be of unit length. Undefined for no direction, or when the centre does not stand inside the hull,
+ * where the caller keeps the holding sphere.
+ */
+export function hullExit(hull: WrapperHull, dx: number, dy: number, dz: number): number | undefined {
+  let planes = hullPlanes.get(hull);
+  if (planes === undefined) {
+    const { positions, triangles } = hull, faces = new Float64Array(4 * (triangles.length / 3));
+    let inside = triangles.length > 0;
+    for (let i = 0, f = 0; i < triangles.length; i += 3, f += 4) {
+      const a = 3 * triangles[i], b = 3 * triangles[i + 1], c = 3 * triangles[i + 2];
+      const ux = positions[b] - positions[a], uy = positions[b + 1] - positions[a + 1], uz = positions[b + 2] - positions[a + 2];
+      const vx = positions[c] - positions[a], vy = positions[c + 1] - positions[a + 1], vz = positions[c + 2] - positions[a + 2];
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      const length = Math.hypot(nx, ny, nz);
+      if (length === 0) continue;
+      nx /= length; ny /= length; nz /= length;
+      const offset = nx * positions[a] + ny * positions[a + 1] + nz * positions[a + 2];
+      if (!(offset > 0)) inside = false;
+      faces[f] = nx; faces[f + 1] = ny; faces[f + 2] = nz; faces[f + 3] = offset;
+    }
+    hullPlanes.set(hull, planes = inside ? faces : null);
+  }
+  const length = Math.hypot(dx, dy, dz);
+  if (!planes || !(length > 0)) return undefined;
+  const ux = dx / length, uy = dy / length, uz = dz / length;
+  let exit = Infinity;
+  for (let f = 0; f < planes.length; f += 4) {
+    const along = planes[f] * ux + planes[f + 1] * uy + planes[f + 2] * uz;
+    if (along > 0) { const t = planes[f + 3] / along; if (t < exit) exit = t; }
+  }
+  return Number.isFinite(exit) ? exit : undefined;
+}
+
 /** Where one group stands in the merged geometry. */
 export interface WrapperRange {
   seed: string;

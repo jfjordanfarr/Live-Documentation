@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphWrappers.ts`
-- Generated At: 2026-11-22T07:12:55.118Z
+- Generated At: 2026-11-27T16:26:12.791Z
 
 ## Authored
 ### Purpose
@@ -112,23 +112,37 @@ the sphere holds it whole, so its corners stand out by one over its inscribed sp
 The convex hull of a body's padded spheres, relative to its centre. Each vertex's normal is the area-weighted mean of
 its triangles' outward normals, so that the hull shades as one smooth surface. Triangles wind outward.
 
+#### `hullExit` {#symbol-hullexit}
+- Type: function
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphWrappers.ts#L225)
+- Parameters: `hull`: [`WrapperHull`](#symbol-wrapperhull-interface)
+
+##### `hullExit` — Summary
+How far from its centre a wrapper's skin stands along a direction (2026-11-27): where a ray from the centre leaves the
+hull, which, the hull being convex, is the nearest of the face planes the ray crosses outward. A wire to a bubble ends
+there, on the skin the eye sees; until then it ended on the sphere that holds the whole body, which stands well off a
+skin whose packing does not fill it, and a wire stopped in empty space short of its bubble (the zero-hop trial's
+pictures: some 50 pixels short of `engine/src`, some 30 short of the estate's `Portal`). In the hull's own units; the
+direction need not be of unit length. Undefined for no direction, or when the centre does not stand inside the hull,
+where the caller keeps the holding sphere.
+
 #### `WrapperRange` {#symbol-wrapperrange}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphWrappers.ts#L214)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphWrappers.ts#L256)
 
 ##### `WrapperRange` — Summary
 Where one group stands in the merged geometry.
 
 #### `WrapperGeometry` {#symbol-wrappergeometry}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphWrappers.ts#L227)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphWrappers.ts#L269)
 
 ##### `WrapperGeometry` — Summary
 Every wrapper in one geometry: world positions, normals, each vertex's group and its seed-relative position, and the triangles.
 
 #### `mergeWrappers` {#symbol-mergewrappers}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphWrappers.ts#L245)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphWrappers.ts#L287)
 - Returns: [`WrapperHull`](#symbol-wrapperhull-interface), [`Placed`](./forceGraphLayout.ts.mdmd.md#symbol-placed), [`WrapperGeometry`](#symbol-wrappergeometry)
 
 ##### `mergeWrappers` — Summary
@@ -138,7 +152,7 @@ grows a group's hull about its seed, as a pop does (one when absent).
 
 #### `wrapperAt` {#symbol-wrapperat}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphWrappers.ts#L283)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphWrappers.ts#L325)
 - Parameters: `geometry`: [`WrapperGeometry`](#symbol-wrappergeometry); `origin`: [`Placed`](./forceGraphLayout.ts.mdmd.md#symbol-placed); `direction`: [`Placed`](./forceGraphLayout.ts.mdmd.md#symbol-placed)
 
 ##### `wrapperAt` — Summary
@@ -147,7 +161,7 @@ either side, as the wrappers are drawn double-sided. `skip` leaves a group out, 
 
 #### `burstProgress` {#symbol-burstprogress}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphWrappers.ts#L322)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphWrappers.ts#L364)
 
 ##### `burstProgress` — Summary
 How far a wrapper has burst open `elapsed` milliseconds after its pop: from zero to one over `duration`, eased out, so
@@ -155,7 +169,7 @@ that it grows by a tenth and fades as the files fill it; at once under reduced m
 
 #### `BURST` {#symbol-burst}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphWrappers.ts#L329)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphWrappers.ts#L371)
 
 ##### `BURST` — Summary
 How long a wrapper takes to burst open, and how much it grows as it does.

@@ -7,7 +7,7 @@ import { CHANGED_RIM_FRAGMENT, containedSpherePrimitive, ContainedSphereMaterial
 import { MARBLE_COLOUR, MARBLE_FRAGMENT_PARS, MARBLE_SHINE, MARBLE_VERTEX, MARBLE_VERTEX_PARS, type Marble } from "./forceGraphAppearance";
 import type { Placed, SpatialNode } from "./forceGraphLayout";
 import { clipSpatialWireDepth, pickSpatialWire, spatialSizeScale } from "./forceGraphSizing";
-import { mergeWrappers, wrapperAt, type GroupWrappers, type WrapperGeometry, type WrapperHull } from "./forceGraphWrappers";
+import { hullExit, mergeWrappers, wrapperAt, type GroupWrappers, type WrapperGeometry, type WrapperHull } from "./forceGraphWrappers";
 import type { FrozenBodyMesh, FrozenBodyUnit, FrozenSpatialBody } from "./perspectiveBodies";
 
 /** The outer edge of a frontier ring, in its sphere's drawn-radius units. */
@@ -246,6 +246,8 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   let serial = 0, appearanceDirty = true;
   let wireScale = 1;
   let positions = new Float64Array(), clips = new Float64Array(), drawnRadii = new Float64Array(), nodeSeen = new Uint8Array();
+  /** Each node's wrapper hull this frame, where one is drawn about it, at which its wires end (2026-11-27). */
+  const endHulls: Array<WrapperHull | undefined> = [];
   const billboard = new Quaternion();
   let lineEnds = new Uint32Array(), arrowEnds = new Uint32Array(), lineBounds = new Float64Array(), lineTrims = new Float64Array();
   const matrix = new Matrix4(), projection = new Matrix4(), rotation = new Matrix4();
@@ -450,6 +452,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       const node = nodes.entries[i].data, p = i * 3, c = i * 4;
       const x = positions[p] = node.x ?? 0, y = positions[p + 1] = node.y ?? 0, z = positions[p + 2] = node.z ?? 0;
       drawnRadii[i] = nodes.appearance[i * 5 + 4] * (nodes.enabled[i] ? nodeScale : 1);
+      endHulls[i] = wrapperLook === "off" ? undefined : wrapperHullOf(node.id);
       clipStart.set(x, y, z, 1).applyMatrix4(projection).toArray(clips, c);
       nodes.depths[i] = clipStart.z / clipStart.w;
     }
@@ -483,15 +486,31 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     const span = Math.max(80, maxDepth - minDepth);
     fogUniforms.uFogNear.value = minDepth + 0.12 * span;
     fogUniforms.uFogFar.value = Math.max(minDepth + span, maxDepth) + 0.08 * span;
+    /**
+     * Where a wire leaving a node toward (dx, dy, dz) begins: on the skin of the wrapper drawn about it, where the ray from
+     * its centre leaves the hull, at the wrapper's growth this frame (2026-11-27), so that a wire to a bubble reaches the
+     * skin the eye sees; else on its drawn sphere.
+     */
+    const endRadius = (index: number, dx: number, dy: number, dz: number): number => {
+      const hull = endHulls[index];
+      if (hull) {
+        const exit = hullExit(hull, dx, dy, dz);
+        if (exit !== undefined) return exit * wrapperStyle.scale(nodes.entries[index].data.id);
+      }
+      return drawnRadii[index];
+    };
     for (const i of lines.ordered) {
       const a = lineEnds[2 * i], b = lineEnds[2 * i + 1];
       clipStart.fromArray(clips, a * 4); clipEnd.fromArray(clips, b * 4);
       // The wire runs from the drawn surface of one sphere to the other's (2026-10-30): it neither pierces its own
-      // spheres nor is cut by them, and two spheres that touch or overlap have no wire between them to draw.
+      // spheres nor is cut by them, and two spheres that touch or overlap have no wire between them to draw. A bubble's
+      // surface is its skin (2026-11-27).
       const pa = a * 3, pb = b * 3;
-      const length = Math.hypot(positions[pb] - positions[pa], positions[pb + 1] - positions[pa + 1], positions[pb + 2] - positions[pa + 2]);
-      const apart = length > drawnRadii[a] + drawnRadii[b];
-      lineTrims[2 * i] = apart ? drawnRadii[a] / length : 0; lineTrims[2 * i + 1] = apart ? 1 - drawnRadii[b] / length : 0;
+      const dx = positions[pb] - positions[pa], dy = positions[pb + 1] - positions[pa + 1], dz = positions[pb + 2] - positions[pa + 2];
+      const length = Math.hypot(dx, dy, dz);
+      const ra = endRadius(a, dx, dy, dz), rb = endRadius(b, -dx, -dy, -dz);
+      const apart = length > ra + rb;
+      lineTrims[2 * i] = apart ? ra / length : 0; lineTrims[2 * i + 1] = apart ? 1 - rb / length : 0;
       lines.depths[i] = (clipStart.z + clipEnd.z) / (clipStart.w + clipEnd.w);
       const visible = Boolean(lines.enabled[i]) && apart && screenWireEndpointsInFrustum(clipStart, clipEnd, lines.appearance[i * 5 + 4] * wireScale, viewport, pixelScale, bounds);
       if (visible) lineBounds.set(bounds, i * 4);

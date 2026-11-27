@@ -386,6 +386,74 @@ export async function rayAt(page: Page, points: ReadonlyArray<{ x: number; y: nu
   }, points);
 }
 
+/**
+ * How far each drawn wire's end stands outside the skin of the bubble it runs to (2026-11-27), read from the uploaded
+ * picture alone: the wire's end from its instance, the skin from the wrappers' one mesh, each face's plane turned away
+ * from its bubble's centre so that no winding is trusted. An end inside or on the skin stands 0 outside it; an end
+ * outside it stands as far as the line from the end toward the bubble's centre runs before it enters the skin, in the
+ * picture's units and in pixels on screen. One reading for each end of a visible wire at a bubble.
+ */
+export async function wireEndsAtSkins(page: Page): Promise<Array<{ seed: string; other: string; world: number; pixels: number }>> {
+  return page.evaluate(() => {
+    const inspected = window as unknown as ObservedWindow, observed = inspected.renderedGraph!;
+    const rect = document.querySelector("#graph-svg canvas")!.getBoundingClientRect();
+    const wrapper = observed.scene.getObjectByName("Spatial wrappers") as Mesh<BufferGeometry>;
+    if (!wrapper.visible) return [];
+    const ranges = (wrapper.userData.spatialWrappers as { ranges: Array<{ seed: string; x: number; y: number; z: number }> }).ranges;
+    const positions = wrapper.geometry.getAttribute("position").array, groups = wrapper.geometry.getAttribute("wrapperGroup").array;
+    const indices = wrapper.geometry.getIndex()!.array, triangles = Math.min(indices.length, wrapper.geometry.drawRange.count);
+    // Each bubble's face planes, outward from its centre: a normal and its plane's distance along it.
+    const planes = new Map<string, number[][]>();
+    for (let i = 0; i < triangles; i += 3) {
+      const range = ranges[groups[indices[i]]], a = 3 * indices[i], b = 3 * indices[i + 1], c = 3 * indices[i + 2];
+      const u = [positions[b] - positions[a], positions[b + 1] - positions[a + 1], positions[b + 2] - positions[a + 2]];
+      const v = [positions[c] - positions[a], positions[c + 1] - positions[a + 1], positions[c + 2] - positions[a + 2]];
+      let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const length = Math.hypot(n[0], n[1], n[2]);
+      if (!length) continue;
+      n = n.map(value => value / length);
+      if (n[0] * (positions[a] - range.x) + n[1] * (positions[a + 1] - range.y) + n[2] * (positions[a + 2] - range.z) < 0) n = n.map(value => -value);
+      const list = planes.get(range.seed) ?? [];
+      list.push([n[0], n[1], n[2], n[0] * positions[a] + n[1] * positions[a + 1] + n[2] * positions[a + 2]]);
+      planes.set(range.seed, list);
+    }
+    const centres = new Map(ranges.map(range => [range.seed, range]));
+    const screen = (x: number, y: number, z: number): { x: number; y: number } => {
+      const p = observed.camera.position.clone().set(x, y, z).project(observed.camera);
+      return { x: rect.left + (p.x + 1) * rect.width / 2, y: rect.top + (1 - p.y) * rect.height / 2 };
+    };
+    const readings: Array<{ seed: string; other: string; world: number; pixels: number }> = [];
+    observed.scene.traverse(object => {
+      const mesh = object as DrawMesh, batch = mesh.userData.spatialBatch;
+      if (batch?.kind !== "links") return;
+      for (const entry of batch.entries) {
+        if (!entry.enabled) continue;
+        const source = typeof entry.data.source === "string" ? entry.data.source : entry.data.source!.id;
+        const target = typeof entry.data.target === "string" ? entry.data.target : entry.data.target!.id;
+        const drawn = inspected.drawnInstance!(mesh, entry);
+        for (const [seed, other, end] of [[source, target, drawn.point(0)], [target, source, drawn.point(1)]] as const) {
+          const faces = planes.get(seed), centre = centres.get(seed);
+          if (!faces || !centre) continue;
+          let ux = centre.x - end.x, uy = centre.y - end.y, uz = centre.z - end.z;
+          const toward = Math.hypot(ux, uy, uz) || 1;
+          ux /= toward; uy /= toward; uz /= toward;
+          let outside = false, enter = 0;
+          for (const [nx, ny, nz, offset] of faces) {
+            const above = nx * end.x + ny * end.y + nz * end.z - offset;
+            if (above > 1e-6) outside = true;
+            const along = nx * ux + ny * uy + nz * uz;
+            if (along < 0) enter = Math.max(enter, -above / along);
+          }
+          const world = outside ? enter : 0;
+          const from = screen(end.x, end.y, end.z), to = screen(end.x + ux * world, end.y + uy * world, end.z + uz * world);
+          readings.push({ seed, other, world, pixels: Math.hypot(to.x - from.x, to.y - from.y) });
+        }
+      }
+    });
+    return readings;
+  });
+}
+
 /** Read skin vertices and interior marks from uploaded geometry, independently of transition capture/projection code. */
 export async function renderedBodyCarriers(page: Page) {
   return page.evaluate(() => {

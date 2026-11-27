@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphWrappers.test.ts`
-- Generated At: 2026-11-22T07:12:55.103Z
+- Generated At: 2026-11-27T16:26:12.781Z
 
 ## Authored
 ### Purpose
@@ -40,6 +40,7 @@ _No public symbols detected_
 - [`forceGraphWrappers.GroupShape`](./forceGraphWrappers.ts.mdmd.md#symbol-groupshape) (type-only)
 - [`forceGraphWrappers.WrapperHull`](./forceGraphWrappers.ts.mdmd.md#symbol-wrapperhull-interface) (type-only)
 - [`forceGraphWrappers.burstProgress`](./forceGraphWrappers.ts.mdmd.md#symbol-burstprogress)
+- [`forceGraphWrappers.hullExit`](./forceGraphWrappers.ts.mdmd.md#symbol-hullexit)
 - [`forceGraphWrappers.mergeWrappers`](./forceGraphWrappers.ts.mdmd.md#symbol-mergewrappers)
 - [`forceGraphWrappers.ringedSpheres`](./forceGraphWrappers.ts.mdmd.md#symbol-ringedspheres)
 - [`forceGraphWrappers.wrappedSeeds`](./forceGraphWrappers.ts.mdmd.md#symbol-wrappedseeds)

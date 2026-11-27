@@ -7,7 +7,7 @@ import { linkPulls } from "../../packages/explorer/src/client/views/forceGraphLa
 import { connectedNeighbours, spatialScope, withoutUnreachedSeeds } from "../../packages/explorer/src/client/views/forceGraphScope";
 import { shellPicture } from "../../packages/explorer/src/client/views/forceGraphShells";
 import type { ExplorerGraphPayload } from "../../packages/explorer/src/shared/types";
-import { observeGraph, renderedNodes } from "./force-graph-observation";
+import { observeGraph, renderedNodes, wireEndsAtSkins } from "./force-graph-observation";
 import { loadGraph } from "./still-picture";
 
 /**
@@ -118,6 +118,20 @@ for (const { name, subject, snapshot } of subjects) {
     // bubble by a name in full), and what is one step away is dimmed.
     const label = page.locator("file" in subject ? `.force-graph-focus[data-node-id="${askedId}"]` : `.force-graph-label[data-node-id="${askedId}"]`);
     await expect(label).toBeVisible();
+    // Each lone file one step away is named at rest, dimmed, as the neighbours' bubbles are, however small its sphere draws:
+    // its name is made and offered to the names' placing, which, as for a bubble's, may still find no room for it in a
+    // frame (at this viewport the directory's bubble stands in front of one of them, and of `e2e`'s bubble).
+    for (const id of expected.lone) {
+      await expect(page.locator(`.force-graph-label[data-node-id="${id}"]`), `${id}, a lone file one step away, is given a name`).toHaveCount(1);
+      await expect(page.locator(`.force-graph-label[data-node-id="${id}"]`), `${id}'s name is dimmed`).toHaveAttribute("data-context", "true");
+    }
+    if (expected.lone.length) {
+      await expect.poll(async () => {
+        let shown = 0;
+        for (const id of expected.lone) if (await page.locator(`.force-graph-label[data-node-id="${id}"]`).isVisible()) shown++;
+        return shown;
+      }, { timeout: 10_000, message: "the lone files' names are placed on screen" }).toBeGreaterThan(0);
+    }
     if ("file" in subject) {
       const spheres = new Map((await renderedNodes(page)).map(node => [node.id, node.opacity]));
       for (const id of expected.lone) expect(spheres.get(id)!, `${id}, one step away, is dimmed below the subject`).toBeLessThan(spheres.get(subject.file)! / 2);
@@ -163,6 +177,35 @@ test("a click on the directory's bubble at zero hops opens it one level: its own
   await page.locator(`.force-graph-label[data-kind="popped"][data-directory="${DIRECTORY}"]`).click();
   await settled(page);
   await expect.poll(async () => (await drawn(page)).bubbles.find(bubble => bubble.id === `shell:${DIRECTORY}`)?.files, { timeout: 30_000 }).toBe(expected.asked.size);
+});
+
+/**
+ * A wire to a bubble ends on the skin the eye sees (2026-11-27): until then it ended on the sphere that holds the whole
+ * body, and where the skin stood well inside that sphere a wire stopped in empty space, some 44 pixels short of
+ * `engine/src` around the directory at zero hops and 53 short of a bubble around the hub at one hop. Read from the scene:
+ * each wire's end from its instance, each skin from the wrappers' mesh (`wireEndsAtSkins`).
+ */
+test("a wire to a bubble ends on its skin, around the directory at zero hops and around a file at one hop", async ({ page }) => {
+  test.setTimeout(150_000);
+  await observeGraph(page);
+  const near = 3;
+  await page.goto(entry({ openDirectories: new Set([DIRECTORY]) }, 0));
+  await settled(page);
+  const pinned = `shell:${DIRECTORY}`;
+  // The skins are built a few a frame after the picture stands; the reading waits for the directory's and a neighbour's.
+  await expect.poll(async () => {
+    const ends = await wireEndsAtSkins(page);
+    return ends.some(end => end.seed === pinned) && ends.some(end => end.seed !== pinned);
+  }, { timeout: 30_000, message: "wires end at the directory's bubble and at a neighbour's" }).toBe(true);
+  for (const end of await wireEndsAtSkins(page)) {
+    expect(end.pixels, `the wire from ${end.other} ends ${end.pixels.toFixed(1)} px outside the skin of ${end.seed}`).toBeLessThanOrEqual(near);
+  }
+  await page.goto(entry({ selectedNodeId: HUB }, 1));
+  await settled(page);
+  await expect.poll(async () => (await wireEndsAtSkins(page)).length, { timeout: 30_000, message: "wires end at bubbles around the hub at one hop" }).toBeGreaterThan(5);
+  for (const end of await wireEndsAtSkins(page)) {
+    expect(end.pixels, `the wire from ${end.other} ends ${end.pixels.toFixed(1)} px outside the skin of ${end.seed}`).toBeLessThanOrEqual(near);
+  }
 });
 
 test("one to four hops draw what they drew before zero hops was offered", async ({ page }) => {
