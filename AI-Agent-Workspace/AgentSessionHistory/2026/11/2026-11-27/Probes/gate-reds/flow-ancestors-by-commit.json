@@ -1,0 +1,1020 @@
+{
+ "what": "The six measures of tests/e2e/flow-directory-trial.spec.ts's Flow Ancestors case (opening packages/explorer/src/client with its four ancestors open, 2D Flow, 1280 by 800), measured by a copy of the case at each commit with every bundle built there, and the shape the picture's price chose (data-flow-shape) with the prices the walk met (data-flow-shapes).",
+ "measured": "2026-11-27, gate-reds builder",
+ "runs": [
+  {
+   "commit": "632d4a70c",
+   "note": "main, the last whole gate's state (2026-11-25)",
+   "wholeTree": {
+    "measures": {
+     "colChanged": 16,
+     "maxDx": 4708.9998779296875,
+     "rootAnchorDx": 4708.9998779296875,
+     "eslintDx": 4708.9998779296875,
+     "pkgJsonDx": 4708.9998779296875,
+     "totalCols": 12
+    },
+    "faults": 0,
+    "shape": {
+     "rows": 5,
+     "boxRows": {},
+     "looseColumns": {}
+    },
+    "priced": [
+     {
+      "rows": null,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 146429
+     },
+     {
+      "rows": 6,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 144877
+     },
+     {
+      "rows": 5,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 124783
+     },
+     {
+      "rows": 4,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 126049
+     },
+     {
+      "rows": 5,
+      "boxRows": {},
+      "looseColumns": {
+       "": 2
+      },
+      "price": 136569
+     }
+    ]
+   },
+   "local": {
+    "measures": {
+     "colChanged": 7,
+     "maxDx": 4211.9998779296875,
+     "rootAnchorDx": 533,
+     "eslintDx": 2266.9998779296875,
+     "pkgJsonDx": 0,
+     "totalCols": 10
+    },
+    "faults": 0,
+    "shape": {
+     "rows": 6,
+     "boxRows": {
+      "": 2
+     },
+     "looseColumns": {
+      "": 4
+     }
+    },
+    "priced": [
+     {
+      "rows": null,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 134358
+     },
+     {
+      "rows": 6,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 113713
+     },
+     {
+      "rows": 5,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 126222
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {},
+      "price": 112536
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 1
+      },
+      "looseColumns": {},
+      "price": 121918
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {
+       "": 2
+      },
+      "price": 111143
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {
+       "": 3
+      },
+      "price": 109546
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {
+       "": 4
+      },
+      "price": 107127
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {
+       "": 7
+      },
+      "price": 117837
+     }
+    ]
+   }
+  },
+  {
+   "commit": "77f1cf58d",
+   "note": "the 3D-marks builder's base",
+   "wholeTree": {
+    "measures": {
+     "colChanged": 16,
+     "maxDx": 4708.9998779296875,
+     "rootAnchorDx": 4708.9998779296875,
+     "eslintDx": 4708.9998779296875,
+     "pkgJsonDx": 4708.9998779296875,
+     "totalCols": 12
+    },
+    "faults": 0,
+    "shape": {
+     "rows": 5,
+     "boxRows": {},
+     "looseColumns": {}
+    },
+    "priced": [
+     {
+      "rows": null,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 147830
+     },
+     {
+      "rows": 6,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 147639
+     },
+     {
+      "rows": 5,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 126235
+     },
+     {
+      "rows": 4,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 127217
+     },
+     {
+      "rows": 5,
+      "boxRows": {},
+      "looseColumns": {
+       "": 2
+      },
+      "price": 138234
+     }
+    ]
+   },
+   "local": {
+    "measures": {
+     "colChanged": 7,
+     "maxDx": 4211.9998779296875,
+     "rootAnchorDx": 533,
+     "eslintDx": 2266.9998779296875,
+     "pkgJsonDx": 0,
+     "totalCols": 10
+    },
+    "faults": 0,
+    "shape": {
+     "rows": 6,
+     "boxRows": {
+      "": 2
+     },
+     "looseColumns": {
+      "": 4
+     }
+    },
+    "priced": [
+     {
+      "rows": null,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 135778
+     },
+     {
+      "rows": 6,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 115290
+     },
+     {
+      "rows": 5,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 128195
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {},
+      "price": 114113
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 1
+      },
+      "looseColumns": {},
+      "price": 123394
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {
+       "": 2
+      },
+      "price": 112720
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {
+       "": 3
+      },
+      "price": 111123
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {
+       "": 4
+      },
+      "price": 108404
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {
+       "": 7
+      },
+      "price": 119246
+     }
+    ]
+   }
+  },
+  {
+   "commit": "4440a0382",
+   "note": "merge: the floor of one hop with Group Wrappers Off",
+   "wholeTree": {
+    "measures": {
+     "colChanged": 16,
+     "maxDx": 4708.9998779296875,
+     "rootAnchorDx": 4708.9998779296875,
+     "eslintDx": 4708.9998779296875,
+     "pkgJsonDx": 4708.9998779296875,
+     "totalCols": 12
+    },
+    "faults": 0,
+    "shape": {
+     "rows": 5,
+     "boxRows": {},
+     "looseColumns": {}
+    },
+    "priced": [
+     {
+      "rows": null,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 147830
+     },
+     {
+      "rows": 6,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 147639
+     },
+     {
+      "rows": 5,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 126235
+     },
+     {
+      "rows": 4,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 127217
+     },
+     {
+      "rows": 5,
+      "boxRows": {},
+      "looseColumns": {
+       "": 2
+      },
+      "price": 138234
+     }
+    ]
+   },
+   "local": {
+    "measures": {
+     "colChanged": 7,
+     "maxDx": 4211.9998779296875,
+     "rootAnchorDx": 533,
+     "eslintDx": 2266.9998779296875,
+     "pkgJsonDx": 0,
+     "totalCols": 10
+    },
+    "faults": 0,
+    "shape": {
+     "rows": 6,
+     "boxRows": {
+      "": 2
+     },
+     "looseColumns": {
+      "": 4
+     }
+    },
+    "priced": [
+     {
+      "rows": null,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 135778
+     },
+     {
+      "rows": 6,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 115290
+     },
+     {
+      "rows": 5,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 128195
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {},
+      "price": 114113
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 1
+      },
+      "looseColumns": {},
+      "price": 123394
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {
+       "": 2
+      },
+      "price": 112720
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {
+       "": 3
+      },
+      "price": 111123
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {
+       "": 4
+      },
+      "price": 108404
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {
+       "": 7
+      },
+      "price": 119246
+     }
+    ]
+   }
+  },
+  {
+   "commit": "9f8bda617",
+   "note": "merge: backing marks on 3D spheres and the 2D test ring",
+   "wholeTree": {
+    "measures": {
+     "colChanged": 16,
+     "maxDx": 3794.9998779296875,
+     "rootAnchorDx": 3794.9998779296875,
+     "eslintDx": 3794.9998779296875,
+     "pkgJsonDx": 3794.9998779296875,
+     "totalCols": 10
+    },
+    "faults": 0,
+    "shape": {
+     "rows": null,
+     "boxRows": {},
+     "looseColumns": {}
+    },
+    "priced": [
+     {
+      "rows": null,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 148712
+     },
+     {
+      "rows": 6,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 149268
+     },
+     {
+      "rows": null,
+      "boxRows": {},
+      "looseColumns": {
+       "": 2
+      },
+      "price": 160259
+     }
+    ]
+   },
+   "local": {
+    "measures": {
+     "colChanged": 7,
+     "maxDx": 4243.9998779296875,
+     "rootAnchorDx": 533,
+     "eslintDx": 2298.9998779296875,
+     "pkgJsonDx": 0,
+     "totalCols": 10
+    },
+    "faults": 0,
+    "shape": {
+     "rows": 6,
+     "boxRows": {
+      "": 2
+     },
+     "looseColumns": {
+      "": 4
+     }
+    },
+    "priced": [
+     {
+      "rows": null,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 135960
+     },
+     {
+      "rows": 6,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 115718
+     },
+     {
+      "rows": 5,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 129183
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {},
+      "price": 114541
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 1
+      },
+      "looseColumns": {},
+      "price": 123857
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {
+       "": 2
+      },
+      "price": 113148
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {
+       "": 3
+      },
+      "price": 111551
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {
+       "": 4
+      },
+      "price": 108832
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {
+       "": 7
+      },
+      "price": 119674
+     }
+    ]
+   }
+  },
+  {
+   "commit": "d1501f890",
+   "note": "merge: the Structure layout's floor of one level",
+   "wholeTree": {
+    "measures": {
+     "colChanged": 16,
+     "maxDx": 3794.9998779296875,
+     "rootAnchorDx": 3794.9998779296875,
+     "eslintDx": 3794.9998779296875,
+     "pkgJsonDx": 3794.9998779296875,
+     "totalCols": 10
+    },
+    "faults": 0,
+    "shape": {
+     "rows": null,
+     "boxRows": {},
+     "looseColumns": {}
+    },
+    "priced": [
+     {
+      "rows": null,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 148712
+     },
+     {
+      "rows": 6,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 149268
+     },
+     {
+      "rows": null,
+      "boxRows": {},
+      "looseColumns": {
+       "": 2
+      },
+      "price": 160259
+     }
+    ]
+   },
+   "local": {
+    "measures": {
+     "colChanged": 7,
+     "maxDx": 4243.9998779296875,
+     "rootAnchorDx": 533,
+     "eslintDx": 2298.9998779296875,
+     "pkgJsonDx": 0,
+     "totalCols": 10
+    },
+    "faults": 0,
+    "shape": {
+     "rows": 6,
+     "boxRows": {
+      "": 2
+     },
+     "looseColumns": {
+      "": 4
+     }
+    },
+    "priced": [
+     {
+      "rows": null,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 135960
+     },
+     {
+      "rows": 6,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 115718
+     },
+     {
+      "rows": 5,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 129183
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {},
+      "price": 114541
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 1
+      },
+      "looseColumns": {},
+      "price": 123857
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {
+       "": 2
+      },
+      "price": 113148
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {
+       "": 3
+      },
+      "price": 111551
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {
+       "": 4
+      },
+      "price": 108832
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {
+       "": 7
+      },
+      "price": 119674
+     }
+    ]
+   }
+  },
+  {
+   "commit": "6fb71f3d2",
+   "note": "the tip; 9b08d2372 differs from it only under AI-Agent-Workspace, which the scan excludes",
+   "wholeTree": {
+    "measures": {
+     "colChanged": 16,
+     "maxDx": 3794.9998779296875,
+     "rootAnchorDx": 3794.9998779296875,
+     "eslintDx": 3794.9998779296875,
+     "pkgJsonDx": 3794.9998779296875,
+     "totalCols": 10
+    },
+    "faults": 0,
+    "shape": {
+     "rows": null,
+     "boxRows": {},
+     "looseColumns": {}
+    },
+    "priced": [
+     {
+      "rows": null,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 148712
+     },
+     {
+      "rows": 6,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 149268
+     },
+     {
+      "rows": null,
+      "boxRows": {},
+      "looseColumns": {
+       "": 2
+      },
+      "price": 160259
+     }
+    ]
+   },
+   "local": {
+    "measures": {
+     "colChanged": 7,
+     "maxDx": 4243.9998779296875,
+     "rootAnchorDx": 533,
+     "eslintDx": 2298.9998779296875,
+     "pkgJsonDx": 0,
+     "totalCols": 10
+    },
+    "faults": 0,
+    "shape": {
+     "rows": 6,
+     "boxRows": {
+      "": 2
+     },
+     "looseColumns": {
+      "": 4
+     }
+    },
+    "priced": [
+     {
+      "rows": null,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 135960
+     },
+     {
+      "rows": 6,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 115718
+     },
+     {
+      "rows": 5,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 129183
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {},
+      "price": 114541
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 1
+      },
+      "looseColumns": {},
+      "price": 123857
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {
+       "": 2
+      },
+      "price": 113148
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {
+       "": 3
+      },
+      "price": 111551
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {
+       "": 4
+      },
+      "price": 108832
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {
+       "": 7
+      },
+      "price": 119674
+     }
+    ]
+   }
+  },
+  {
+   "commit": "6fb71f3d2 client on 4440a0382's map",
+   "note": "the tip's built page serving 4440a0382's explorer-data.json",
+   "wholeTree": {
+    "measures": {
+     "colChanged": 16,
+     "maxDx": 4708.9998779296875,
+     "rootAnchorDx": 4708.9998779296875,
+     "eslintDx": 4708.9998779296875,
+     "pkgJsonDx": 4708.9998779296875,
+     "totalCols": 12
+    },
+    "faults": 0,
+    "shape": {
+     "rows": 5,
+     "boxRows": {},
+     "looseColumns": {}
+    },
+    "priced": [
+     {
+      "rows": null,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 147830
+     },
+     {
+      "rows": 6,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 147639
+     },
+     {
+      "rows": 5,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 126235
+     },
+     {
+      "rows": 4,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 127217
+     },
+     {
+      "rows": 5,
+      "boxRows": {},
+      "looseColumns": {
+       "": 2
+      },
+      "price": 138234
+     }
+    ]
+   },
+   "local": {
+    "measures": {
+     "colChanged": 7,
+     "maxDx": 4211.9998779296875,
+     "rootAnchorDx": 533,
+     "eslintDx": 2266.9998779296875,
+     "pkgJsonDx": 0,
+     "totalCols": 10
+    },
+    "faults": 0,
+    "shape": {
+     "rows": 6,
+     "boxRows": {
+      "": 2
+     },
+     "looseColumns": {
+      "": 4
+     }
+    },
+    "priced": [
+     {
+      "rows": null,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 135778
+     },
+     {
+      "rows": 6,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 115290
+     },
+     {
+      "rows": 5,
+      "boxRows": {},
+      "looseColumns": {},
+      "price": 128195
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {},
+      "price": 114113
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 1
+      },
+      "looseColumns": {},
+      "price": 123394
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {
+       "": 2
+      },
+      "price": 112720
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {
+       "": 3
+      },
+      "price": 111123
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {
+       "": 4
+      },
+      "price": 108404
+     },
+     {
+      "rows": 6,
+      "boxRows": {
+       "": 2
+      },
+      "looseColumns": {
+       "": 7
+      },
+      "price": 119246
+     }
+    ]
+   }
+  }
+ ]
+}

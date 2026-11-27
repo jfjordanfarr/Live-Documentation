@@ -1,0 +1,117 @@
+{
+ "what": "What the corrected case reads: for each opened ancestor of client, its files drawn in both pictures that no line joins (its loose block), the first column they take before and after client opens, and client's last column after. Measured 2026-11-27 under the tip's client on the tip's map and on 4440a0382's map; the corrected case passed on both.",
+ "maps": {
+  "6fb71f3d2 (tip)": {
+   "whole-tree": {
+    "clientLast": 7,
+    "totalCols": 10,
+    "colChanged": 16,
+    "blocks": {
+     "(root)": {
+      "firstBefore": 3,
+      "firstAfter": 9,
+      "columns": {
+       "slopcop.config.json": "3->9",
+       "eslint.config.js": "3->9",
+       ".gitattributes": "3->9",
+       "vitest.config.ts": "4->9",
+       ".nvmrc": "4->9",
+       ".gitignore": "4->9",
+       "package.json": "4->9"
+      }
+     },
+     "packages/explorer": {
+      "firstBefore": 2,
+      "firstAfter": 8,
+      "columns": {
+       "packages/explorer/package.json": "2->8"
+      }
+     }
+    }
+   },
+   "local": {
+    "clientLast": 8,
+    "totalCols": 10,
+    "colChanged": 7,
+    "blocks": {
+     "(root)": {
+      "firstBefore": 2,
+      "firstAfter": 2,
+      "columns": {
+       "slopcop.config.json": "2->3",
+       "eslint.config.js": "2->5",
+       ".gitattributes": "2->2",
+       "package.json": "3->2",
+       "vitest.config.ts": "3->4",
+       ".nvmrc": "3->4",
+       ".gitignore": "3->3"
+      }
+     },
+     "packages/explorer": {
+      "firstBefore": 0,
+      "firstAfter": 0,
+      "columns": {
+       "packages/explorer/package.json": "0->0"
+      }
+     }
+    }
+   }
+  },
+  "4440a0382, under the tip's client": {
+   "whole-tree": {
+    "clientLast": 9,
+    "totalCols": 12,
+    "colChanged": 16,
+    "blocks": {
+     "(root)": {
+      "firstBefore": 3,
+      "firstAfter": 11,
+      "columns": {
+       "slopcop.config.json": "3->11",
+       "eslint.config.js": "3->11",
+       ".gitattributes": "3->11",
+       "vitest.config.ts": "4->11",
+       ".nvmrc": "4->11",
+       ".gitignore": "4->11",
+       "package.json": "4->11"
+      }
+     },
+     "packages/explorer": {
+      "firstBefore": 2,
+      "firstAfter": 10,
+      "columns": {
+       "packages/explorer/package.json": "2->10"
+      }
+     }
+    }
+   },
+   "local": {
+    "clientLast": 8,
+    "totalCols": 10,
+    "colChanged": 7,
+    "blocks": {
+     "(root)": {
+      "firstBefore": 2,
+      "firstAfter": 2,
+      "columns": {
+       "slopcop.config.json": "2->3",
+       "eslint.config.js": "2->5",
+       ".gitattributes": "2->2",
+       "package.json": "3->2",
+       "vitest.config.ts": "3->4",
+       ".nvmrc": "3->4",
+       ".gitignore": "3->3"
+      }
+     },
+     "packages/explorer": {
+      "firstBefore": 0,
+      "firstAfter": 0,
+      "columns": {
+       "packages/explorer/package.json": "0->0"
+      }
+     }
+    }
+   }
+  }
+ }
+}
