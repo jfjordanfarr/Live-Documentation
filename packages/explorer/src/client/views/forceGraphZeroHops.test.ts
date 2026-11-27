@@ -5,7 +5,7 @@ import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../persi
 import { getDefaultTuning } from "../persistence/local-storage";
 import type { FileConnection } from "./fileConnections";
 import { linkPulls } from "./forceGraphLayout";
-import { connectedNeighbours, pinnedDirectories, spatialScope, wiresFromAsked, withoutUnreachedSeeds, type StartableNode } from "./forceGraphScope";
+import { connectedNeighbours, pinnedDirectories, spatialScope, startHops, startOf, wiresFromAsked, withoutUnreachedSeeds, type StartableNode } from "./forceGraphScope";
 import { shellPicture, type PinnedDirectory } from "./forceGraphShells";
 
 /**
@@ -123,19 +123,40 @@ describe("zero hops: a directory", () => {
   });
 
   it("draws a directory inside another asked about within the outer bubble, and never the scan root as one", () => {
-    expect(pinnedDirectories(["", "app/core", "app", "lib", "app/core/sub", "lib"])).toEqual(["app", "lib"]);
+    expect(pinnedDirectories(["app/core", "app", "lib", "app/core/sub", "lib"])).toEqual(["app", "lib"]);
+    // The scan root opened (Whole) asks for every file: no directory inside it is a bubble of its own.
     expect(pinnedDirectories([""])).toEqual([]);
+    expect(pinnedDirectories(["", "app/core", "lib"])).toEqual([]);
   });
 });
 
 describe("the control", () => {
-  it("offers zero first, keeps one as the default, and a saved state or a shared link carrying zero comes back as zero", () => {
+  it("offers zero first and as the default (the owner's word, 2026-11-27), and a saved state or a shared link carrying zero comes back as zero", () => {
     expect(LAYOUT_RANGES.forceGraph.hops).toEqual([0, 4, 1]);
-    expect(getDefaultTuning().forceGraph.hops).toBe(1);
+    expect(getDefaultTuning().forceGraph.hops).toBe(0);
+    // A shared link carrying one, as every link written while one was the default does, still opens at one.
+    expect(decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: { forceGraph: { hops: 1 } } })).layout?.forceGraph?.hops).toBe(1);
     // A saved tuning and a link's layout are both read through the ranges.
     expect(readLayoutSettings({ forceGraph: { hops: 0 } })?.forceGraph?.hops).toBe(0);
     expect(readLayoutSettings({ forceGraph: { hops: -3 } })?.forceGraph?.hops).toBe(0);
     expect(decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: { forceGraph: { hops: 0 } } })).layout?.forceGraph?.hops).toBe(0);
+  });
+});
+
+describe("the start at the default of zero hops", () => {
+  it("in Structure is still the root with its children, at least one level, and in Connections the archipelago", () => {
+    const tree: StartableNode[] = [{ id: "directory:", publicSymbols: [], directoryPath: "" }, { id: "directory:src", publicSymbols: [], directoryPath: "src" },
+      { id: "src/a.ts", publicSymbols: [], codeRelativePath: "src/a.ts" }, { id: "readme.md", publicSymbols: [], codeRelativePath: "readme.md" }];
+    const contains = (source: string, target: string) => ({ source, target, count: 1, kind: "containment" });
+    const containment = [contains("directory:", "directory:src"), contains("directory:src", "src/a.ts"), contains("directory:", "readme.md")];
+    const structure = (link: { kind?: string }): boolean => linkPulls(link, "structure", tuning);
+    const hops = getDefaultTuning().forceGraph.hops;
+    expect(hops).toBe(0);
+    const start = spatialScope(tree, containment, startOf(tree, containment, "structure", structure), startHops("structure", hops), structure);
+    // The root and its children, never the root alone; the grandchild waits for a raised lever.
+    expect(new Set(start.hops.keys())).toEqual(new Set(["directory:", "directory:src", "readme.md"]));
+    expect(startHops("structure", 3)).toBe(3);
+    expect(startHops("connections", hops)).toBe(0);
   });
 });
 

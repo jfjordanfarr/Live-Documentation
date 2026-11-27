@@ -71,13 +71,14 @@ test("the spatial key follows rendered kinds, including a retained test hidden b
   // The estate has no tests or citations. This eight-file history sample has both, without a repository-sized scene.
   const subject = "src/app/main.ts", retainedTest = "tests/main.test.ts";
   await observeGraph(page);
+  // At one hop, which reaches every connected file of this sample (zero, the default since 2026-11-27, would hold them in bubbles).
   await page.goto(`/samples/history/?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT, perspective: "3d", selectedNodeId: subject,
+    ...DEFAULT_SNAPSHOT, perspective: "3d", selectedNodeId: subject, layout: { forceGraph: { hops: 1 } },
     pinSet: { entries: [{ nodeId: retainedTest, symbol: "*" }] },
     filters: { showTests: true, showAssets: false, showRelatedDocs: false, showCitingDocs: false }
   })}`);
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25000 });
-  // The subject is selected and a test pinned: the picture is their hops, which here reach every connected file in one
+  // The subject is selected and a test pinned: the picture is their hop, which here reaches every connected file in one
   // hop, so no hop is dimmed as a frontier (discovery, 2026-10-31; until then pins faded the rest of the picture and the
   // key carried a Faded row for it); the sample's other groups stand by their seeds, dimmed, and the key says so (2026-11-02).
   // The files are plain by default (again since 2026-11-19), so the key has no row for the marbles' veins, and a kind's
@@ -116,7 +117,8 @@ test("the spatial key follows rendered kinds, including a retained test hidden b
 test("the Local Map shows the matching legend and lends neither key to another view", async ({ page }) => {
   await page.goto("/samples/estate/?view=local&mode=3d&node=Portal/Services/GatewayClient.cs");
   await expect(page.locator("#spatial-legend")).toBeVisible();
-  // The subject's one hop ends in a frontier; Skin also names the directory shells. With the default next-step horizon
+  // At the default of zero hops (since 2026-11-27; one until then, with the same rows) what is one step away is the
+  // frontier, lone files dimmed and a directory shell. With the default next-step horizon
   // (promoted 2026-11-24) unreached islands are omitted so "Wrapped group" appears only when beyondHops is "everything".
   // With the wrappers on no sphere wears a ring, so the key has no row for it (2026-11-18). The marbles' veins have no
   // row: the files are plain by default (again since 2026-11-19).

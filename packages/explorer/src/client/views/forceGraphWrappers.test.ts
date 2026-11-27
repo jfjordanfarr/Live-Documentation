@@ -47,9 +47,11 @@ describe("which groups are wrapped", () => {
     for (const [seed, files] of start.groupFiles) expect(files.length, seed).toBe(start.groups.get(seed));
     expect(start.groupFiles.get("a/hub.ts")).toEqual(["a/four.ts", "a/hub.ts", "a/one.ts", "a/three.ts", "a/two.ts"]);
     // Pinned, a group grown by its hops is no longer wrapped; the groups the hops do not reach stay wrapped, a lone file never is.
-    const pinned = spatialScope(nodes, links, new Set(["a/hub.ts"]), tuning.hops, pulls);
+    const pinned = spatialScope(nodes, links, new Set(["a/hub.ts"]), 1, pulls);
     expect(wrappedSeeds(pinned.groups)).toEqual(["b/y.ts", "c/p.ts"]);
     expect(pinned.groups.get("lone.ts")).toBe(1);
+    // At the default of zero hops (since 2026-11-27) a pinned seed stands for itself, its group not wrapped about it.
+    expect(wrappedSeeds(spatialScope(nodes, links, new Set(["a/hub.ts"]), tuning.hops, pulls, { question: true }).groups)).toEqual(["b/y.ts", "c/p.ts"]);
   });
 });
 

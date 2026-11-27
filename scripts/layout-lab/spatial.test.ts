@@ -19,7 +19,8 @@ const run: ScopeRun = { bundle: "repository", base: "/", scopeName: "example", s
 
 it("reports documented multiplicity, actual radius and the same preferred spacing as the page, with its filters", () => {
   const before = JSON.stringify(graph);
-  const tuning = getDefaultTuning().forceGraph;
+  // One hop, so that the wire between the subject and its provider is in the picture (zero is the default since 2026-11-27).
+  const tuning = { ...getDefaultTuning().forceGraph, hops: 1 };
   const report = spatialReport(graph, run, tuning, 400, { showTests: false, showAssets: false });
   expect(report.nodes.map(file => [file.id, file.radius])).toEqual([["a", 8], ["b", 4]]);
   expect(report.links).toHaveLength(1);

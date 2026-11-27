@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { getDefaultTuning } from "../../packages/explorer/src/client/persistence/local-storage";
+import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { spatialGraphOf } from "../../packages/explorer/src/client/views/forceGraphData";
 import { linkPulls } from "../../packages/explorer/src/client/views/forceGraphLayout";
 import { spatialScope } from "../../packages/explorer/src/client/views/forceGraphScope";
@@ -140,6 +140,15 @@ test("perspective copies captured during a look change (.local-look-fading) forc
 });
 
 test("scroll zooms within each perspective; only the 2D and 3D buttons change it", async ({ page }) => {
+  // At one hop, so that the 3D picture the bridge carries holds the subject's first hop as spheres, the neighbourhood the
+  // 2D picture showed (zero hops, the default since 2026-11-27, holds it in bubbles); merged into what the suite saves.
+  await page.addInitScript(({ key, version }) => {
+    let saved: { version?: number; tuning?: { forceGraph?: Record<string, unknown> } } = { version };
+    try { saved = JSON.parse(localStorage.getItem(key) ?? "") ?? saved; } catch { /* nothing saved yet */ }
+    saved.version = version;
+    saved.tuning = { ...saved.tuning, forceGraph: { ...saved.tuning?.forceGraph, hops: 1 } };
+    localStorage.setItem(key, JSON.stringify(saved));
+  }, { key: PERSISTED_UI_KEY, version: PERSISTED_UI_VERSION });
   await page.goto(`/?view=local&node=${ROOT}helpers.ts`);
   await expect(page.locator(cardSelector)).toBeVisible();
   await localMapSettled(page);
@@ -164,7 +173,7 @@ test("scroll zooms within each perspective; only the 2D and 3D buttons change it
   // enters a share a frame (discovery, 2026-10-31; before, the whole picture's first three hundred spheres).
   const graph = await loadGraph(page, "/");
   const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], "connections");
-  const scope = spatialScope(data.nodes, data.links, new Set([`${ROOT}helpers.ts`]), getDefaultTuning().forceGraph.hops, link => linkPulls(link, "connections"));
+  const scope = spatialScope(data.nodes, data.links, new Set([`${ROOT}helpers.ts`]), 1, link => linkPulls(link, "connections"));
   const neighbourhood = [...scope.hops.values()].filter(hop => hop <= 1).length;
   expect(neighbourhood).toBeGreaterThan(1);
   const carried = Number(await bridge.getAttribute("data-graph-files"));

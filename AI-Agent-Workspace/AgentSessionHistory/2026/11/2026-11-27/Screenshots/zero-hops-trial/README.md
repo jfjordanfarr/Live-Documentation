@@ -1,4 +1,4 @@
-# Zero hops in the 3D Local Map, a trial
+# Zero hops in the 3D Local Map, a trial, then the default
 
 Historical: pictures of 2026-11-27, made by the zero-hops builder for [Turn 3 of the day's record](../../2026-11-27.1.record.md#turn-3), to be compared with the root's [probe of what zero hops drew before](../../Probes/glows-and-zero-hops/README.md). Each was taken at 1440 x 900 through the browser lane, the first table's on the Explorer built after the two mends of the root's review (below), the other modes' on the trial's first commit, with the defaults (Connections, Group Wrappers at Skin, Beyond the Hops at Next step, Shell Depth 2) unless the row says otherwise. Counts are read from the scene's own buffers: free spheres are spheres drawn as themselves, bubbles are directory shells (the directory asked about among them), wires are every wire drawn.
 
@@ -32,6 +32,17 @@ The rule built: what was asked about is drawn as itself (a file as its sphere, a
 
 **A lone file one step away is named at rest at zero hops.** A file past what was asked about is named only when its sphere draws at Tuning's Name At (12 pixels), the disclosure by nearness of 2026-11-02; framed from far off around a 276-file bubble, the three lone files drew smaller and went unnamed, while around `pathfind.ts` the camera stands close and they drew large enough. Neither a budget of names nor the names' collisions was the cause. At zero hops a lone file one step away is now given its name whatever its size (`namedAtRest` in `forceGraphView.ts`), dimmed as the bubbles' names are; the names' placing may still find no room for one in a frame, as for a bubble's (at the browser spec's 1280 x 800 the directory's bubble stands in front of `parity-ledger.json` and of `e2e`'s bubble). At one hop or more nothing changed.
 
+## Zero hops as the default (the owner's word, 2026-11-27)
+
+The owner, having seen the trial: "**0 hops is SO MUCH BETTER!** ... No matter what, this should be the new default." These four were taken from plain links that carry no hop count, each in a fresh browser context with nothing saved, so that they show what a newcomer lands on.
+
+| Picture | Link | Lands at | Free spheres, hubs, bubbles, wires | Judged uncharitably |
+| --- | --- | --- | --- | --- |
+| [The directory](client-directory-plain-link.png) | `/?view=graph&dir=packages/explorer/src/client` | 0 hops, nothing saved | 3, 0, 7, 9 | The rule's picture, from a different side than the trial's: arriving at zero frames it at once, where the trial came down from one hop. From this side the `client` bubble stands in front of `e2e · 79` and `Scan root · 2`, whose skins and names are hidden behind it, and of `parity-ledger.json`'s name; the camera's side again, as with `pathfind.ts`. |
+| [The hub](config-hub-file-plain-link.png) | `/?view=graph&node=packages/engine/src/config/liveDocumentationConfig.ts` | 0 hops, nothing saved | 3, 0, 6, 8 | As in the first table. |
+| [`pathfind.ts`](pathfind-file-plain-link.png) | `/?view=graph&node=packages/explorer/src/client/pathfind.ts` | 0 hops, nothing saved | 3, 0, 1, 3 | As in the first table, the subject still in front of its neighbours' bubble. |
+| [The Structure start](structure-start-plain-link.png) | `/?view=local&mode=3d&layout=structure` | 0 hops, nothing saved | 11, 1, 5, 17 | The start kept its children: the scan root's hub with its own eleven files, `tests · 701`, `packages · 543`, `scripts · 131` and the smaller folders as bubbles, the picture it drew at one hop. Without the guard on the start (`startHops`) it would have been the root alone. |
+
 ## The other modes at zero hops (the smallest true thing; no new behaviour)
 
 | Picture | Free spheres, bubbles, wires | What it shows |
@@ -39,7 +50,7 @@ The rule built: what was asked about is drawn as itself (a file as its sphere, a
 | [Group Wrappers Off, `pathfind.ts`](off-file-0-hops.png) | 143, 0, 0 | The file, wearing the ring that says more is connected, and the dimmed seed of every other group, which Off stands at every hop count so that each group is one click away. No wire. |
 | [Group Wrappers Off, the directory](off-directory-0-hops.png) | 416, 0, 727 | The directory's 276 files with the 727 wires among them, and the dimmed seeds of the other groups: what was asked about and nothing one step away. Still the web the owner disliked, since Off has no bubble to hold it. |
 | [Structure, `pathfind.ts`](structure-file-0-hops.png) | 2, 0, 1 | The file and its folder's hub, which the Structure layout asks about with a file (2026-11-24), joined by its containment line. |
-| [Structure, the directory](structure-directory-0-hops.png) | 0, 2, 0 | `client · 276` as one bubble, and the scan root's bubble of the other 1,105 files, since Structure stands its start with an opened directory. No wire. |
+| [Structure, the directory](structure-directory-0-hops.png) | 0, 2, 0 | `client · 276` as one bubble, and the scan root's bubble of the other 1,105 files, since Structure stands its start with an opened directory. No wire. Since zero became the default the start keeps at least one level, so an opened directory in Structure stands as it did at one hop, the root with its children beside it. |
 | [A path, `client/pathfind.ts` to `liveDocumentationConfig.ts`](path-0-hops.png) | 5, 6, 16 | The path's three files at full strength with its two wires, and the same rule around it: the bubbles and lone files one step from the path, faded behind the path. |
 | [History, the history sample's `src/app/main.ts`](history-file-0-hops.png) | 5, 1, 5 | The same rule over the moment shown (step 6): the file, four lone dimmed files and `engine · 2`. |
 
