@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphScope.ts`
-- Generated At: 2026-11-27T16:59:35.736Z
+- Generated At: 2026-11-27T18:29:53.980Z
 
 ## Authored
 ### Purpose
@@ -172,9 +172,30 @@ How many hops a layout's start shows around itself: a tree's root with its child
 the Hops lever is raised, and an archipelago's seeds alone. Zero hops, the default since the owner's word of 2026-11-27,
 is a rule for what is asked about; the start, with nothing asked, keeps the root's children it showed at one hop.
 
-#### `structureSeeds` {#symbol-structureseeds}
+#### `leastHopsDrawn` {#symbol-leasthopsdrawn}
 - Type: function
 - Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L264)
+- Parameters: `groupWrappers`: [`GroupWrappers`](../types.ts.mdmd.md#symbol-groupwrappers)
+
+##### `leastHopsDrawn` — Summary
+The fewest hops a picture is drawn at under the Group Wrappers chosen (2026-11-27): one with the wrappers Off, zero
+with any wrapper on. Zero hops draws what is one step away as a bubble for each directory, a click on which opens it;
+Off draws no bubble, so at zero nothing one step away would stand, nothing would say what is held back, and a click
+could not grow the picture. So with Off the smallest picture is one hop, whose last hop is dimmed and grows by a click.
+
+#### `hopsDrawn` {#symbol-hopsdrawn}
+- Type: function
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L274)
+
+##### `hopsDrawn` — Summary
+The hops a picture is drawn at: the Hops Shown chosen, raised to the fewest the wrappers allow (`leastHopsDrawn`).
+The view draws at it, and the toolbar's Hops and Tuning's Hops Shown read it, so that no control claims a picture the
+page does not draw. The choice itself is not changed: it is what is saved and what a link carries, so that zero chosen
+with the wrappers Off is drawn at one hop and is zero again once a wrapper is on. One to four hops are drawn as chosen.
+
+#### `structureSeeds` {#symbol-structureseeds}
+- Type: function
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L284)
 - Parameters: `asked`: `ReadonlySet`
 - Constraints: [`StartableNode`](#symbol-startablenode)
 
@@ -187,6 +208,8 @@ subfolders, and parent directory without inflating what the user explicitly aske
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`types.ForceGraphTuning`](../types.ts.mdmd.md#symbol-forcegraphtuning) (type-only)
+- [`types.GroupWrappers`](../types.ts.mdmd.md#symbol-groupwrappers) (type-only)
 - [`types.SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout) (type-only)
 - [`forceGraphLayout.SpatialLink`](./forceGraphLayout.ts.mdmd.md#symbol-spatiallink) (type-only)
 - [`forceGraphLayout.SpatialNode`](./forceGraphLayout.ts.mdmd.md#symbol-spatialnode) (type-only)

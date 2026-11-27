@@ -26,6 +26,7 @@ import { renderSourcesView } from "./panels/sources-view";
 import { watchLocalKinds } from "./panels/spatial-legend";
 import { statsLineOf } from "./panels/stats-line";
 import { initTuningPanel, withholdFirstCommitOrder, withholdThreeDLayout } from "./panels/tuning";
+import { FEWEST_HOPS_WITHOUT_WRAPPERS } from "./panels/tuning-levers";
 import { adjacencyOf, findPath, reachOf, referencesAgainstPath, type Adjacency, type PathHop, type Reach } from "./pathfind";
 import {
   parseInitialState,
@@ -45,7 +46,7 @@ import { searchIndexOf, type SearchHit } from "./search/graph-search";
 import { createSearchBar, type SearchWords } from "./search/search-bar";
 import { hydrateStoredScan, readEmbeddedScan, type EmbeddedScanMeta } from "./stored-scan";
 import type { DirectoryLayout, DiscoveryTarget, ExplorerState, InspectionTarget, LocalMapPerspective, PathDestination, SpatialLayout, ViewName } from "./types";
-import { defaultSpatialLayout } from "./views/forceGraphScope";
+import { defaultSpatialLayout, hopsDrawn, leastHopsDrawn } from "./views/forceGraphScope";
 import { createForceGraphView } from "./views/forceGraphView";
 import { createLocalView } from "./views/localView";
 import { closeDirectory as closeOpenedDirectory, openDirectory as addOpenedDirectory, under, type OpenDirectories } from "./views/localView/directory-state";
@@ -770,7 +771,8 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   structureButton.addEventListener("click", () => changeSpatialLayout("structure"));
   const hopsSelect = document.createElement("select");
   hopsSelect.setAttribute("aria-label", "Hops shown");
-  hopsSelect.title = "How far to explore from your pins or discovery; fewer hops reveal a smaller neighborhood";
+  const hopsWords = "How far to explore from your pins or discovery; fewer hops reveal a smaller neighborhood.";
+  hopsSelect.title = hopsWords;
   const hopsRange = requireElement<HTMLInputElement>("tuning-force-hops");
   for (let hops = Number(hopsRange.min); hops <= Number(hopsRange.max); hops += Number(hopsRange.step)) {
     hopsSelect.add(new Option(`${hops} ${hops === 1 ? "hop" : "hops"}`, String(hops)));
@@ -1340,7 +1342,18 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     }
     hopsSelect.hidden = state.perspective !== "3d";
     hopsSelect.disabled = changingPerspective || !!localView.getActivePath();
-    hopsSelect.value = String(state.tuning.forceGraph.hops);
+    // The hops the picture is drawn at (2026-11-27, `hopsDrawn`): with Group Wrappers Off zero is not offered, its choice
+    // left in the list disabled and its reason the control's title and accessible description; the choice itself is kept.
+    const fewestHops = leastHopsDrawn(state.tuning.forceGraph.groupWrappers);
+    for (const option of hopsSelect.options) option.disabled = Number(option.value) < fewestHops;
+    hopsSelect.value = String(hopsDrawn(state.tuning.forceGraph));
+    if (fewestHops > Number(hopsRange.min)) {
+      hopsSelect.title = `${hopsWords} ${FEWEST_HOPS_WITHOUT_WRAPPERS}`;
+      hopsSelect.setAttribute("aria-description", hopsSelect.title);
+    } else {
+      hopsSelect.title = hopsWords;
+      hopsSelect.removeAttribute("aria-description");
+    }
     historyButton.hidden = !historyControl.available;
     historyButton.setAttribute("aria-pressed", String(historyControl.isOpen()));
     // 2D opened-directory arrangement controls (visible only in 2D): honest disabled state on Folder Grid when no

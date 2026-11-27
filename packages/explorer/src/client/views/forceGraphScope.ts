@@ -21,7 +21,7 @@
  * Pure-function module: no DOM. The page and the headless layout lab scope the same way.
  */
 
-import type { SpatialLayout } from "../types";
+import type { ForceGraphTuning, GroupWrappers, SpatialLayout } from "../types";
 import type { SpatialLink, SpatialNode } from "./forceGraphLayout";
 import { under } from "./localView/directory-state";
 
@@ -253,6 +253,26 @@ export function startOf<N extends StartableNode>(nodes: readonly N[], links: rea
  */
 export function startHops(layout: SpatialLayout, hops: number): number {
   return layout === "structure" ? Math.max(1, hops) : 0;
+}
+
+/**
+ * The fewest hops a picture is drawn at under the Group Wrappers chosen (2026-11-27): one with the wrappers Off, zero
+ * with any wrapper on. Zero hops draws what is one step away as a bubble for each directory, a click on which opens it;
+ * Off draws no bubble, so at zero nothing one step away would stand, nothing would say what is held back, and a click
+ * could not grow the picture. So with Off the smallest picture is one hop, whose last hop is dimmed and grows by a click.
+ */
+export function leastHopsDrawn(groupWrappers: GroupWrappers): number {
+  return groupWrappers === "off" ? 1 : 0;
+}
+
+/**
+ * The hops a picture is drawn at: the Hops Shown chosen, raised to the fewest the wrappers allow (`leastHopsDrawn`).
+ * The view draws at it, and the toolbar's Hops and Tuning's Hops Shown read it, so that no control claims a picture the
+ * page does not draw. The choice itself is not changed: it is what is saved and what a link carries, so that zero chosen
+ * with the wrappers Off is drawn at one hop and is zero again once a wrapper is on. One to four hops are drawn as chosen.
+ */
+export function hopsDrawn({ hops, groupWrappers }: Pick<ForceGraphTuning, "hops" | "groupWrappers">): number {
+  return Math.max(leastHopsDrawn(groupWrappers), hops);
 }
 
 /**

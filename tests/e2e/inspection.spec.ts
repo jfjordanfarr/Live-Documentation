@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import type { Camera } from "three";
 
 import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
+import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
 import { keepGrowingComposition, localMapSettled, panIntoView } from "./still-picture";
 
@@ -387,6 +388,16 @@ test("keys typed in the full-screen reader do not reach the World Map behind it"
 
 test("3D Pin keeps the camera, inspection preserves its bearing and stays clear of the reader, and both keep the subject", async ({ page }) => {
   await observeGraph(page);
+  // The case points at the subject's neighbour as a sphere of its own: the picture at one hop, the default it was written
+  // at. Since zero became the default (the owner's word, 2026-11-27) the neighbours stand in bubbles, so it says one hop,
+  // merged into what the suite saves.
+  await page.addInitScript(({ key, version }) => {
+    let saved: { version?: number; tuning?: { forceGraph?: Record<string, unknown> } } = { version };
+    try { saved = JSON.parse(localStorage.getItem(key) ?? "") ?? saved; } catch { /* nothing saved yet */ }
+    saved.version = version;
+    saved.tuning = { ...saved.tuning, forceGraph: { ...saved.tuning?.forceGraph, hops: 1 } };
+    localStorage.setItem(key, JSON.stringify(saved));
+  }, { key: PERSISTED_UI_KEY, version: PERSISTED_UI_VERSION });
   await page.goto(`/samples/estate/?view=local&mode=3d&node=${encodeURIComponent(A)}`);
   // The picture enters over the tuning's frames and then settles (discovery, 2026-10-31): longer than a default wait.
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphView.ts`
-- Generated At: 2026-11-27T15:39:00.774Z
+- Generated At: 2026-11-27T18:29:54.113Z
 
 ## Authored
 ### Purpose
@@ -225,6 +225,7 @@ Creates the Force Graph (3D) view for the Live Docs Explorer.
 - [`forceGraphScope.connectedNeighbours`](./forceGraphScope.ts.mdmd.md#symbol-connectedneighbours)
 - [`forceGraphScope.directoryHubOf`](./forceGraphScope.ts.mdmd.md#symbol-directoryhubof)
 - [`forceGraphScope.directoryMembersWithinHops`](./forceGraphScope.ts.mdmd.md#symbol-directorymemberswithinhops)
+- [`forceGraphScope.hopsDrawn`](./forceGraphScope.ts.mdmd.md#symbol-hopsdrawn)
 - [`forceGraphScope.pinnedDirectories`](./forceGraphScope.ts.mdmd.md#symbol-pinneddirectories)
 - [`forceGraphScope.spatialScope`](./forceGraphScope.ts.mdmd.md#symbol-spatialscope-function)
 - [`forceGraphScope.startHops`](./forceGraphScope.ts.mdmd.md#symbol-starthops)

@@ -1028,6 +1028,14 @@
     cursor: grabbing;
 }
 
+/* A range whose lowest steps are not offered (Hops Shown with Group Wrappers Off, 2026-11-27): the track below the fewest
+   offered is faded by its colour, as a control not offered is, a stretch the thumb cannot rest on. `--unoffered` is the
+   share of the range withheld; a step's centre stands half the 12 px thumb in from either end. */
+.tuning-slider input[type="range"][data-fewest] {
+    --unoffered-end: calc(6px + (100% - 12px) * var(--unoffered, 0));
+    background: linear-gradient(to right, color-mix(in srgb, var(--line-border) 55%, transparent) 0 var(--unoffered-end), var(--line-border) var(--unoffered-end));
+}
+
 /* ============================================
    SIDEBAR SECTIONS
    ============================================ */

@@ -3,7 +3,7 @@ import { forceSimulation, type Force, type SimulationNodeDatum } from "d3-force-
 import type { ForceGraphTuning, SpatialLayout } from "../types";
 import { diagonalOf, SpatialField, SpatialMotion, type MotionSettings, type MotionTick } from "./forceGraphPhysics";
 import { nextRevealCount, REVEAL, revealLayers, type RevealAttention, type RevealSettings } from "./forceGraphReveal";
-import { spatialScope, startHops, startOf, type StartableNode } from "./forceGraphScope";
+import { hopsDrawn, spatialScope, startHops, startOf, type StartableNode } from "./forceGraphScope";
 import { under } from "./localView/directory-state";
 
 /** The documented interface and mutable position of a file, or of a directory hub, in the spatial layout. */
@@ -723,8 +723,9 @@ export function easeSpatialLayout(nodes: readonly StartableNode[], links: readon
   const given_asked = present(reveal.asked);
   const scoped = given_asked.size > 0 || members.size > 0;
   const asked = scoped ? given_asked : startOf(nodes, given, layout, pulls);
-  // As on the page: the hops around what was asked about, or around the start what the start shows (2026-11-02).
-  const scope = spatialScope(nodes, given, new Set([...asked, ...members]), scoped ? tuning.hops : startHops(layout, tuning.hops), pulls, { question: scoped });
+  // As on the page: the hops drawn around what was asked about, one at least with Group Wrappers Off (2026-11-27), or
+  // around the start what the start shows (2026-11-02).
+  const scope = spatialScope(nodes, given, new Set([...asked, ...members]), scoped ? hopsDrawn(tuning) : startHops(layout, tuning.hops), pulls, { question: scoped });
   const placed: SpatialNode[] = nodes.filter(node => scope.hops.has(node.id)).map(node => ({ ...node }));
   const byId = new Map(placed.map(node => [node.id, node]));
   const edges = given.filter(link => byId.has(idOf(link.source)) && byId.has(idOf(link.target)));
