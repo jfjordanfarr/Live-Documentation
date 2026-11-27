@@ -11,9 +11,10 @@ const npmCommand = process.platform === "win32" ? "npm.cmd" : "npm";
 /**
  * How to run `npm <args>` here: through the npm that started this script when
  * it is a JavaScript file, so that no shell is involved, else the platform's
- * npm, which on Windows is a `.cmd` and needs one.
+ * npm, which on Windows is a `.cmd` and needs one. Also the standing run over
+ * real repositories' way of starting the tool's commands.
  */
-function npmInvocation(args) {
+export function npmInvocation(args) {
   const npmExecPath = process.env.npm_execpath;
   if (npmExecPath && npmExecPath.endsWith(".js")) {
     return { command: process.execPath, args: [npmExecPath, ...args], shell: false };

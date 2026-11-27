@@ -1,6 +1,6 @@
 # Internal Tooling Reference
 
-_Current as of 2026-11-24._
+_Current as of 2026-11-27._
 
 ## Metadata
 
@@ -132,6 +132,20 @@ What the comparison grades as a use of an object, and what it sets aside as no o
 - `leaveOut.tfvc.test.ts` reads `__fixtures__/tfignore-oracle.json`: the verdicts of Microsoft's own TFVC matcher (Team Explorer Everywhere's, compiled unchanged), recorded by the probe's `record-tfvc-oracle.mjs`. Recording needs Java and Microsoft's sources. Reading needs neither, so the recording is redone only when the trees change, as `oracle:index` is for a compiler's edges.
 
 [The probe](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/leave-out/README.md) says how the TFVC oracle is built and what the function agreed on.
+
+---
+
+## Proven on real repositories
+
+`npm run proof:real-repositories` is the standing run over public code shaped like the owner's work, since 2026-11-27 ([the first table](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/Probes/real-repositories/README.md); [the work item](../../AI-Agent-Workspace/Work/proven-on-real-repositories.md)). For each corpus of the pinned list, `scripts/real-repositories/corpora.json` (a public address, a full commit, its licence and what it stands for), it:
+
+- makes an anonymous, shallow fetch of exactly that commit into `~/.cache/live-documentation/real-repositories` (`--cache` names another place), with none of this machine's git configuration, an empty home of its own (so that no `.netrc` is read) and the C locale (so that no language is named), so that a request carries no credential, name or language of this project or its owner;
+- scans it cold with this checkout's command line, as a stranger would, in a child process held to the owner's machine (8,192 MiB of resident memory, the 2,048 MiB of heap V8 gives itself there, and a ceiling of 1,800 s), writing nothing into it: the leave-out preview seeded from its own ignore files, then `live-docs:generate` writing only the stored form;
+- writes one table, `real-repositories.md` and `real-repositories.json`, into `dist/real-repositories` (`--output` names another place): whether each scan finished and how it ended, its wall time and peak memory, what was kept and left out, what could not be mapped with the tool's own reason, the kinds no reader reads, and counts by kind of file.
+
+It never builds or runs a corpus's code, gives no score and holds no threshold; the table holds no line of any corpus's source. A corpus that cannot be fetched, or whose scan crashes, is a row, and the command exits 0 whenever it wrote the table; it exits 1 only when the run could not be made. `--only <name>` runs one corpus. Peak memory is measured on Linux only, and the table says so elsewhere.
+
+Run it before a landing of reader code and on a schedule, never on every push: a full run fetches from the network and takes minutes (about 95 seconds for the seven corpora here, once fetched).
 
 ---
 

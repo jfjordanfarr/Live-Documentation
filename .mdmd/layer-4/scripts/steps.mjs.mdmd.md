@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/steps.mjs`
-- Generated At: 2026-11-19T21:10:19.730Z
+- Generated At: 2026-11-27T15:15:40.487Z
 
 ## Authored
 ### Purpose
@@ -12,21 +12,31 @@ The steps of the gate's scripts, shared by `verify.mjs` and `safe-to-commit.mjs`
 
 ### Notes
 - Extracted on 2026-10-18 from the two copies that `verify.mjs` and `safe-to-commit.mjs` had carried since October 2025, under [Turn 11 of the October 17 session](../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-17/2026-10-17.1.record.md#turn-11), the owner's go for a parallelization of the gate. A concurrent runner was built beside these for the browser tests' three bundles, and removed the same night when the gate measured the three builds at 4, 4 and 33 seconds, so that building them at once saved eight seconds; the browser tests themselves stay on one worker by the owner's rule (Turn 12).
-- npm is run through the npm that started the script when `npm_execpath` names a JavaScript file, with no shell; otherwise through the platform's npm, which on Windows is a `.cmd` and needs one.
+- npm is run through the npm that started the script when `npm_execpath` names a JavaScript file, with no shell; otherwise through the platform's npm, which on Windows is a `.cmd` and needs one. That rule (`npmInvocation`) is exported since 2026-11-27, so that the standing run over real repositories (`scripts/real-repositories/scan.ts`) starts the tool's commands the same way rather than by a second copy of it.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
+#### `npmInvocation` {#symbol-npminvocation}
+- Type: function
+- Source: [source](../../../scripts/steps.mjs#L17)
+
+##### `npmInvocation` — Summary
+How to run `npm <args>` here: through the npm that started this script when
+it is a JavaScript file, so that no shell is involved, else the platform's
+npm, which on Windows is a `.cmd` and needs one. Also the standing run over
+real repositories' way of starting the tool's commands.
+
 #### `runStep` {#symbol-runstep}
 - Type: function
-- Source: [source](../../../scripts/steps.mjs#L25)
+- Source: [source](../../../scripts/steps.mjs#L26)
 
 ##### `runStep` — Summary
 Runs one command to completion with its output on this console; throws when it fails.
 
 #### `runNpmScript` {#symbol-runnpmscript}
 - Type: function
-- Source: [source](../../../scripts/steps.mjs#L38)
+- Source: [source](../../../scripts/steps.mjs#L39)
 
 ##### `runNpmScript` — Summary
 Runs one npm script as a step: `runNpmScript("Lint", ["run", "lint"])`.

@@ -1,0 +1,59 @@
+{
+  "about": "The public repositories the standing run scans, each at the commit an earlier probe recorded, and the machine it imitates. Read by scripts/real-repositories/real-repositories.ts; its rules are in corpora.ts.",
+  "limits": {
+    "residentMegabytes": 8192,
+    "heapMegabytes": 2048,
+    "ceilingSeconds": 1800
+  },
+  "corpora": [
+    {
+      "name": "dbatools",
+      "url": "https://github.com/dataplat/dbatools",
+      "commit": "067b215bf843ec3573a79226ac9d2b871d1440cb",
+      "licence": "MIT, in license",
+      "standsFor": "Windows PowerShell 5.1: a module of about 840 function files and 770 Pester tests that talks to SQL Server"
+    },
+    {
+      "name": "azurestack-tools",
+      "url": "https://github.com/Azure/AzureStack-Tools",
+      "commit": "0e4a9f32c4677e2ee3b687032e0472b890a772b6",
+      "licence": "MIT, in LICENSE.txt",
+      "standsFor": "Windows PowerShell 5.1: operators' scripts and modules for a Windows server product"
+    },
+    {
+      "name": "al-go",
+      "url": "https://github.com/microsoft/AL-Go",
+      "commit": "403f36ab563291207687c513c8dedd93f683f8ce",
+      "licence": "MIT, in LICENSE",
+      "standsFor": "PowerShell: scripts dot-sourcing helpers and importing modules, run as build actions"
+    },
+    {
+      "name": "tsqlt",
+      "url": "https://github.com/tSQLt-org/tSQLt",
+      "commit": "4a921d0dacfb1d66b3db124c58158c80e5e910e6",
+      "licence": "Apache 2.0, in Build/License.txt",
+      "standsFor": "SQL Server scripts: one object per file, procedures calling procedures; with PowerShell build scripts and a little C#"
+    },
+    {
+      "name": "dnn-platform",
+      "url": "https://github.com/dnnsoftware/Dnn.Platform",
+      "commit": "9bc6b06f4f15d11f6e52446505ec3117a7c84200",
+      "licence": "MIT, in LICENSE",
+      "standsFor": ".NET Framework 4.8 Web Forms: solutions, classic and SDK-style projects, web.config, pages and user controls with code-behind, and SQL Server scripts in provider form"
+    },
+    {
+      "name": "mojoportal",
+      "url": "https://github.com/i7MEDIA/mojoportal",
+      "commit": "ecbaf7f406ad656ed13b7fb3390ffc881a79f9a3",
+      "licence": "Eclipse Public License 1.0, in LICENSE.md and licenses/license-epl.txt",
+      "standsFor": ".NET Framework Web Forms in a second house style: pages, user controls, master pages and handlers; procedures called by name; SQL Server scripts kept as .config files"
+    },
+    {
+      "name": "utplsql",
+      "url": "https://github.com/utPLSQL/utPLSQL",
+      "commit": "01a89eae1b359b858a41224327670e9b4d32bdc9",
+      "licence": "Apache 2.0, in LICENSE",
+      "standsFor": "Oracle PL/SQL: package specs and bodies in separate files, packages calling packages, SQL*Plus install scripts"
+    }
+  ]
+}
