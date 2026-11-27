@@ -1,13 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { FEWEST_HOPS_WITHOUT_WRAPPERS, TUNING_HELP } from "../../packages/explorer/src/client/panels/tuning-levers";
+import { FEWEST_HOPS_IN_STRUCTURE, FEWEST_HOPS_WITHOUT_WRAPPERS, TUNING_HELP } from "../../packages/explorer/src/client/panels/tuning-levers";
 import { compressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { getDefaultTuning } from "../../packages/explorer/src/client/persistence/local-storage";
 import type { SpatialLayout } from "../../packages/explorer/src/client/types";
-import { spatialGraphOf } from "../../packages/explorer/src/client/views/forceGraphData";
+import { directoryNodeId, spatialGraphOf } from "../../packages/explorer/src/client/views/forceGraphData";
 import { linkPulls } from "../../packages/explorer/src/client/views/forceGraphLayout";
 import { connectedNeighbours, spatialScope, structureSeeds, withoutUnreachedSeeds } from "../../packages/explorer/src/client/views/forceGraphScope";
-import { shellPicture } from "../../packages/explorer/src/client/views/forceGraphShells";
+import { shellPicture, structureCells } from "../../packages/explorer/src/client/views/forceGraphShells";
 import type { ExplorerGraphPayload } from "../../packages/explorer/src/shared/types";
 import { observeGraph, renderedNodes, wireEndsAtSkins } from "./force-graph-observation";
 import { currentSnapshot } from "./search-bar";
@@ -357,6 +357,111 @@ test("one to four hops with Group Wrappers Off draw what they drew before the fl
     const { scope } = await offScope(page, "connections", new Set([FILE]), hops);
     await expect.poll(async () => (await drawn(page)).free, { timeout: 60_000, message: `${hops} hops` }).toEqual([...scope.hops.keys()].sort());
     expect((await drawn(page)).bubbles, `${hops} hops`).toEqual([]);
+  }
+});
+
+/**
+ * In the structure layout the smallest picture is one level, whatever the wrappers (the root's ruling of 2026-11-27): a
+ * hop there is a step of containment, and zero around a file drew the file and its folder's hub, which stand at hop 0
+ * together, with no bubble at the frontier and nothing a press could open; a press on the hub explored it and changed
+ * nothing. What one level draws is computed here from the bundle's paths alone: the file's folder, its own files, a
+ * bubble for each subdirectory of two files or more and the file of a subdirectory with one, and the folder's parent.
+ */
+function oneLevelOf(graph: ExplorerGraphPayload, file: string): { free: string[]; bubbles: number[]; below: Map<string, string[]>; folder: string } {
+  const files = new Map(graph.nodes.filter(node => (node.archetype || "").toLowerCase() !== "asset").map(node => [node.id, node.codeRelativePath]));
+  const folder = parent(files.get(file)!);
+  const own: string[] = [], below = new Map<string, string[]>();
+  for (const [id, path] of files) {
+    if (!path.startsWith(`${folder}/`)) continue;
+    const rest = path.slice(folder.length + 1);
+    if (!rest.includes("/")) own.push(id);
+    else {
+      const sub = `${folder}/${rest.split("/")[0]}`;
+      below.set(sub, [...below.get(sub) ?? [], id]);
+    }
+  }
+  const lone = [...below.values()].filter(group => group.length === 1).flat();
+  return { free: [...own, ...lone, directoryNodeId(folder), directoryNodeId(parent(folder))].sort(), folder, below,
+    bubbles: [...below.values()].filter(group => group.length > 1).map(group => group.length).sort((a, b) => a - b) };
+}
+
+test("in Structure with Skin, zero hops draws a file with its folder's one level; a press on a bubble opens it and on the frontier hub grows it; Connections brings zero back unchosen", async ({ page }) => {
+  test.setTimeout(240_000);
+  await observeGraph(page);
+  await page.goto(entry({ selectedNodeId: FILE, spatialLayout: "structure" }, 0));
+  await settled(page);
+  const graph = await loadGraph(page, "/");
+  const level = oneLevelOf(graph, FILE);
+  expect(level.bubbles.length, "the folder has subdirectories of two files or more").toBeGreaterThan(1);
+  await expect.poll(async () => (await drawn(page)).free, { timeout: 30_000 }).toEqual(level.free);
+  expect((await drawn(page)).bubbles.map(bubble => bubble.files).sort((a, b) => a - b), "a bubble for each subdirectory of two files or more").toEqual(level.bubbles);
+
+  // The controls read one, offer zero as unavailable, and say Structure's reason; the choice is still zero.
+  const hops = page.getByRole("combobox", { name: "Hops shown", exact: true });
+  await expect(hops).toHaveValue("1");
+  await expect(hops.locator('option[value="0"]')).toBeDisabled();
+  await expect(hops).toHaveAccessibleDescription(new RegExp(`${escaped(FEWEST_HOPS_IN_STRUCTURE)}$`));
+  await openTuning(page);
+  const range = page.locator("#tuning-force-hops");
+  await expect(range).toHaveValue("1");
+  await expect(range).toHaveAttribute("data-fewest", "");
+  await expect(range).toHaveAccessibleDescription(`${TUNING_HELP["tuning-force-hops"]} ${FEWEST_HOPS_IN_STRUCTURE}`);
+  expect(JSON.parse((await page.locator("#graph-svg").getAttribute("data-layout-settings"))!)).toMatchObject({ hops: 0, groupWrappers: "skin" });
+
+  // Connections, with the wrapper on: zero again without the person choosing it, and the zero-hop picture with it.
+  await page.getByRole("button", { name: "Connections", exact: true }).click();
+  await expect(hops).toHaveValue("0");
+  await expect(hops.locator('option[value="0"]')).toBeEnabled();
+  await expect(range).toHaveValue("0");
+  await expect(range).not.toHaveAttribute("data-fewest");
+  const zero = zeroHopsOf(graph, { file: FILE });
+  await expect.poll(async () => (await drawn(page)).free, { timeout: 30_000 }).toEqual([...zero.free].sort());
+
+  // Structure again: one level; a press on the frontier hub grows the picture, and a press on a bubble opens its directory.
+  await page.getByRole("button", { name: "Structure", exact: true }).click();
+  await expect(hops).toHaveValue("1");
+  await expect.poll(async () => (await drawn(page)).free, { timeout: 30_000 }).toEqual(level.free);
+  await settled(page);
+  await page.mouse.move(2, 2);
+  const frontierHub = directoryNodeId(parent(level.folder));
+  const hub = (await renderedNodes(page)).find(node => node.id === frontierHub)!;
+  expect(hub, "the folder's parent stands at the frontier").toBeDefined();
+  const pick = await page.evaluate(({ x, y }) => (window as unknown as { renderedGraph: { scene: { userData: { spatialPick(x: number, y: number): string | null } } } })
+    .renderedGraph.scene.userData.spatialPick(x, y), { x: hub.x, y: hub.y });
+  expect(pick, "a press at the frontier hub's centre takes it").toBe(frontierHub);
+  await page.mouse.click(hub.x, hub.y);
+  // Explored, the parent's hub is asked about: its own level stands, its parent among it.
+  await expect.poll(async () => (await drawn(page)).free.includes(directoryNodeId(parent(parent(level.folder)))), { timeout: 30_000, message: "the press grows the picture to the hub's own level" }).toBe(true);
+  const grown = await drawn(page);
+  expect(grown.free.length + grown.bubbles.length, "the press grows the picture").toBeGreaterThan(level.free.length + level.bubbles.length);
+  await settled(page);
+  const [largest] = [...level.below].filter(([, group]) => group.length > 1).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+  const bubble = page.locator(`.force-graph-label[data-node-id="${directoryNodeId(largest[0])}"]`);
+  await expect(bubble, "the largest subdirectory's bubble is named").toHaveCount(1);
+  await bubble.evaluate(element => (element as HTMLElement).click());
+  await expect.poll(() => [...currentSnapshot(page).openDirectories], { timeout: 10_000 }).toEqual([largest[0]]);
+  await expect.poll(async () => (await drawn(page)).free.includes(directoryNodeId(largest[0])), { timeout: 30_000, message: "the bubble opens: its hub stands" }).toBe(true);
+  expect((await drawn(page)).free.length, "and the picture grows by what stands under it").toBeGreaterThan(grown.free.length);
+});
+
+test("one to four hops in Structure with Skin draw what they drew before the floor of one", async ({ page }) => {
+  test.setTimeout(240_000);
+  await observeGraph(page);
+  await page.goto(entry({ selectedNodeId: FILE, spatialLayout: "structure" }, 1));
+  const data = spatialGraphOf(await loadGraph(page, "/"), node => (node.archetype || "").toLowerCase() !== "asset", [], "structure");
+  const pulls = (link: { kind?: string }): boolean => linkPulls(link, "structure");
+  const hopsSelect = page.getByRole("combobox", { name: "Hops shown", exact: true });
+  for (const hops of [1, 2, 3, 4]) {
+    if (hops > 1) await hopsSelect.selectOption(String(hops));
+    await expect(hopsSelect).toHaveValue(String(hops));
+    // As the page drew a file asked about in Structure with a wrapper on before the floor: its folder's hub beside it,
+    // the hops around them, and each hub none of whose children stands drawn as the bubble of what lies under it.
+    const scope = spatialScope(data.nodes, data.links, structureSeeds(data.nodes, data.links, new Set([FILE])), hops, pulls, { question: true });
+    const { cells, lone } = structureCells(data.nodes, data.links, new Set(scope.hops.keys()));
+    const wrapped = new Set([...cells.map(cell => cell.id), ...lone.map(each => each.hub)]);
+    const free = [...[...scope.hops.keys()].filter(id => !wrapped.has(id)), ...lone.map(each => each.file)].sort();
+    await expect.poll(async () => (await drawn(page)).free, { timeout: 60_000, message: `${hops} hops` }).toEqual(free);
+    expect((await drawn(page)).bubbles.map(bubble => bubble.files).sort((a, b) => a - b), `${hops} hops`).toEqual(cells.map(cell => cell.files.length).sort((a, b) => a - b));
   }
 });
 

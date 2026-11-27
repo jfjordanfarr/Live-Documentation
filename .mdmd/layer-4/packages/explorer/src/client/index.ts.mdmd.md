@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/index.ts`
 - Entry: declared
-- Generated At: 2026-11-27T18:29:53.328Z
+- Generated At: 2026-11-27T19:07:16.874Z
 
 ## Authored
 ### Purpose
@@ -123,7 +123,7 @@ Mounts the Explorer over an already-loaded bundle without fetching from the netw
 - [`sources-view.renderSourcesView`](./panels/sources-view.ts.mdmd.md#symbol-rendersourcesview)
 - [`spatial-legend.watchLocalKinds`](./panels/spatial-legend.ts.mdmd.md#symbol-watchlocalkinds)
 - [`stats-line.statsLineOf`](./panels/stats-line.ts.mdmd.md#symbol-statslineof)
-- [`tuning-levers.FEWEST_HOPS_WITHOUT_WRAPPERS`](./panels/tuning-levers.ts.mdmd.md#symbol-fewest_hops_without_wrappers)
+- [`tuning-levers.whyFewestHops`](./panels/tuning-levers.ts.mdmd.md#symbol-whyfewesthops)
 - [`tuning.initTuningPanel`](./panels/tuning.ts.mdmd.md#symbol-inittuningpanel)
 - [`tuning.withholdFirstCommitOrder`](./panels/tuning.ts.mdmd.md#symbol-withholdfirstcommitorder)
 - [`tuning.withholdThreeDLayout`](./panels/tuning.ts.mdmd.md#symbol-withholdthreedlayout)

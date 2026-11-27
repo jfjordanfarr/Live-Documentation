@@ -39,7 +39,7 @@ async function archipelago(page: Page): Promise<Sphere> {
   const graph = await loadGraph(page, "/");
   const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], "connections");
   const pulls = (link: { kind?: string }): boolean => linkPulls(link, "connections");
-  const scope = spatialScope(data.nodes, data.links, startOf(data.nodes, data.links, "connections", pulls), startHops("connections", 2), pulls);
+  const scope = spatialScope(data.nodes, data.links, startOf(data.nodes, data.links, "connections", pulls), startHops("connections", { groupWrappers: "off", hops: 2 }), pulls);
   const [largest] = [...scope.groups.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const seed = (await renderedNodes(page)).find(node => node.id === largest[0])!;
   expect(seed, "the largest group's seed is drawn").toBeDefined();

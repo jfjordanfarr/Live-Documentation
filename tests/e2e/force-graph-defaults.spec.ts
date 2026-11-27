@@ -16,10 +16,17 @@ async function settled(page: Page): Promise<void> {
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
 }
 
-async function choices(page: Page, wrappers: string, hops: number): Promise<void> {
+/**
+ * The choices in force: the wrappers, and the hop count saved and carried, as the page's layout settings say it. The
+ * toolbar's Hops and Tuning's Hops Shown read the hops the picture is drawn at, which since 2026-11-27 is one at least
+ * with the wrappers Off or in the structure layout (written out here), the choice itself kept as it is.
+ */
+async function choices(page: Page, wrappers: string, hops: number, layout: "structure" | "connections" = "structure"): Promise<void> {
   await expect(page.locator("#tuning-force-group-wrappers")).toHaveValue(wrappers);
-  await expect(page.getByRole("combobox", { name: "Hops shown", exact: true })).toHaveValue(String(hops));
-  await expect(page.locator("#tuning-force-hops")).toHaveValue(String(hops));
+  const drawn = String(wrappers === "off" || layout === "structure" ? Math.max(1, hops) : hops);
+  await expect(page.getByRole("combobox", { name: "Hops shown", exact: true })).toHaveValue(drawn);
+  await expect(page.locator("#tuning-force-hops")).toHaveValue(drawn);
+  await expect.poll(async () => JSON.parse((await page.locator("#graph-svg").getAttribute("data-layout-settings")) ?? "{}")).toMatchObject({ hops, groupWrappers: wrappers });
 }
 
 /** Seed once, so a reload reads what the application actually saved. */
@@ -58,7 +65,7 @@ for (const layout of ["structure", "connections"] as const) {
     await observeGraph(page);
     await page.goto(entry(layout));
     await settled(page);
-    await choices(page, "skin", DEFAULT_HOPS);
+    await choices(page, "skin", DEFAULT_HOPS, layout);
     const drawn = await skin(page);
     expect(drawn.look).toBe("skin");
     expect(drawn.wrappers).toBeGreaterThan(0);

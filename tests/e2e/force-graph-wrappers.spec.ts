@@ -50,7 +50,7 @@ async function expectedGroups(page: Page): Promise<{ wrapped: string[]; sizes: M
   const graph = await loadGraph(page, "/");
   const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], "connections");
   const pulls = (link: { kind?: string }): boolean => linkPulls(link, "connections");
-  const scope = spatialScope(data.nodes, data.links, startOf(data.nodes, data.links, "connections", pulls), startHops("connections", getDefaultTuning().forceGraph.hops), pulls);
+  const scope = spatialScope(data.nodes, data.links, startOf(data.nodes, data.links, "connections", pulls), startHops("connections", getDefaultTuning().forceGraph), pulls);
   return { wrapped: wrappedSeeds(scope.groups), sizes: scope.groups };
 }
 

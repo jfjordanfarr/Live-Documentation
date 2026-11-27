@@ -26,7 +26,7 @@ import { renderSourcesView } from "./panels/sources-view";
 import { watchLocalKinds } from "./panels/spatial-legend";
 import { statsLineOf } from "./panels/stats-line";
 import { initTuningPanel, withholdFirstCommitOrder, withholdThreeDLayout } from "./panels/tuning";
-import { FEWEST_HOPS_WITHOUT_WRAPPERS } from "./panels/tuning-levers";
+import { whyFewestHops } from "./panels/tuning-levers";
 import { adjacencyOf, findPath, reachOf, referencesAgainstPath, type Adjacency, type PathHop, type Reach } from "./pathfind";
 import {
   parseInitialState,
@@ -1342,13 +1342,15 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     }
     hopsSelect.hidden = state.perspective !== "3d";
     hopsSelect.disabled = changingPerspective || !!localView.getActivePath();
-    // The hops the picture is drawn at (2026-11-27, `hopsDrawn`): with Group Wrappers Off zero is not offered, its choice
-    // left in the list disabled and its reason the control's title and accessible description; the choice itself is kept.
-    const fewestHops = leastHopsDrawn(state.tuning.forceGraph.groupWrappers);
+    // The hops the picture is drawn at (2026-11-27, `hopsDrawn`): with Group Wrappers Off, and in the structure layout,
+    // zero is not offered, its choice left in the list disabled and its reason the control's title and accessible
+    // description; the choice itself is kept.
+    const fewestHops = leastHopsDrawn(state.tuning.forceGraph.groupWrappers, state.spatialLayout);
     for (const option of hopsSelect.options) option.disabled = Number(option.value) < fewestHops;
-    hopsSelect.value = String(hopsDrawn(state.tuning.forceGraph));
-    if (fewestHops > Number(hopsRange.min)) {
-      hopsSelect.title = `${hopsWords} ${FEWEST_HOPS_WITHOUT_WRAPPERS}`;
+    hopsSelect.value = String(hopsDrawn(state.tuning.forceGraph, state.spatialLayout));
+    const whyFewest = whyFewestHops(state.tuning.forceGraph.groupWrappers, state.spatialLayout);
+    if (whyFewest) {
+      hopsSelect.title = `${hopsWords} ${whyFewest}`;
       hopsSelect.setAttribute("aria-description", hopsSelect.title);
     } else {
       hopsSelect.title = hopsWords;

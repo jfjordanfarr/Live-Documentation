@@ -723,9 +723,9 @@ export function easeSpatialLayout(nodes: readonly StartableNode[], links: readon
   const given_asked = present(reveal.asked);
   const scoped = given_asked.size > 0 || members.size > 0;
   const asked = scoped ? given_asked : startOf(nodes, given, layout, pulls);
-  // As on the page: the hops drawn around what was asked about, one at least with Group Wrappers Off (2026-11-27), or
-  // around the start what the start shows (2026-11-02).
-  const scope = spatialScope(nodes, given, new Set([...asked, ...members]), scoped ? hopsDrawn(tuning) : startHops(layout, tuning.hops), pulls, { question: scoped });
+  // As on the page: the hops drawn around what was asked about, one at least with Group Wrappers Off or in the structure
+  // layout (2026-11-27), or around the start what the start shows (2026-11-02).
+  const scope = spatialScope(nodes, given, new Set([...asked, ...members]), scoped ? hopsDrawn(tuning, layout) : startHops(layout, tuning), pulls, { question: scoped });
   const placed: SpatialNode[] = nodes.filter(node => scope.hops.has(node.id)).map(node => ({ ...node }));
   const byId = new Map(placed.map(node => [node.id, node]));
   const edges = given.filter(link => byId.has(idOf(link.source)) && byId.has(idOf(link.target)));

@@ -75,7 +75,7 @@ describe("what the picture shows around what was asked about", () => {
   it("names a group by its seed while nothing else of it is shown, and stops once the group grows", () => {
     const graph = [...chain, node("x"), node("y")], links = [...chainLinks, link("x", "y")];
     // The archipelago: every seed asked about, nothing grown; the groups of more than one file are named by their size.
-    const archipelago = spatialScope(graph, links, startOf(graph, links, "connections", connections), startHops("connections", 2), connections);
+    const archipelago = spatialScope(graph, links, startOf(graph, links, "connections", connections), startHops("connections", { hops: 2, groupWrappers: "skin" }), connections);
     expect(archipelago.hops).toEqual(new Map([["c", 0], ["g", 0], ["x", 0]]));
     expect(archipelago.groups).toEqual(new Map([["c", 6], ["x", 2]]));
     // The pin on c grows its group; x's group stands by its dimmed seed and g by itself.
@@ -174,14 +174,14 @@ describe("where a picture starts with nothing asked about", () => {
 
   it("starts the structure layout at the scan root's hub, with the hops around it", () => {
     expect(startOf(nodes, links, "structure", structure)).toEqual(new Set(["directory:"]));
-    expect(startHops("structure", 2)).toBe(2);
+    expect(startHops("structure", { hops: 2, groupWrappers: "skin" })).toBe(2);
   });
 
   it("starts the connections layout at the archipelago: every group's most connected file, a lone file its own seed, a declared entry no longer the start, and nothing grown", () => {
     // The document is cited by four files and the hub file connects to four: the file seeds the group, since a
     // document or a hub seeds nothing a file is in; the stylesheet, declared but wired to nothing, is a group of one.
     expect(startOf(nodes, links, "connections", connections)).toEqual(new Set(["src/hub.ts", "src/style.css"]));
-    expect(startHops("connections", 2)).toBe(0);
+    expect(startHops("connections", { hops: 2, groupWrappers: "skin" })).toBe(0);
     // A document alone in the picture is a group of one, seeded by itself.
     expect(startOf([...nodes, node("related:LONE.md", { archetype: "related-doc" })], links, "connections", connections))
       .toEqual(new Set(["src/hub.ts", "src/style.css", "related:LONE.md"]));
