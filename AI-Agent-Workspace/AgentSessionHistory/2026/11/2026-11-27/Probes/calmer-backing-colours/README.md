@@ -34,3 +34,15 @@ The dots of the test and document kinds and the cards' test chips take the same 
 A seventh, pale green `#b8daa5` and lilac `#cfb8ec`, was captured and dropped: both read as near-white frames and could not be told apart at a glance.
 
 Root's recommendation: drop the glow whatever else is chosen, which also mends a standing breach of the design system's own limit on what may glow; then E if the palette's checks pass it, and C if they do not. The designer's terms: hue is which colour, and chroma, here called colourfulness, is how much of it; a palette reads as a costume when two or three far-apart hues are all at high chroma on a dark ground.
+
+## The owner kept the built colours, and set a limit
+
+[Turn 7](../../2026-11-27.1.record.md#turn-7): "the one which is the most easy to read and understand at a glance is the one we already have", and "The thing I wouldn't prefer to have happen (and we're already quite borderline on this right now with Graphite vivid) is produce a color palette which somehow invokes ideas of "army" or "military"."
+
+Where that look comes from, computed from the palette: not the green, but what it becomes thinned or dimmed over the dark grounds. `#80b83a` at 0.45 over the card is `#4d662f` (army green is `#4b5320`); the ring's wash at 0.18 is `#343e2a`; a test sphere dimmed to 0.36 in 3D is `#364b1f`. Panels C and D above took colour out of that green and walked toward it.
+
+One change that leaves the green's strength alone: its hue about thirteen degrees less yellow, `#5dbe5a` (0.72, 0.166, 143°), which dims to `#294d2b`, a forest green. [probe-green.ts](probe-green.ts) changes the colour in transit in the page's own script, so both maps take it:
+
+- [The built green beside the less yellow one](compare-green-built-and-less-yellow.png): the 2D folder grid, the `client` directory at zero hops, and the hub at zero hops.
+
+Root's reading: at full strength, on the rings and on the bright cells, the two greens are hard to tell apart and read equally well. Dimmed, the difference is plain: the bubble of 80 end-to-end tests and the bubble of 29 integration tests are khaki under the built green and pine under the other. Not held to the palette's checks; the built green was chosen warm to stand apart from the implementation's blue at small dot sizes, and this one is thirteen degrees nearer to it.
