@@ -1,0 +1,888 @@
+{
+ "id": "c-466e",
+ "began": "2026-11-27T15:00:23.247Z",
+ "hooked": {
+  "frame": true,
+  "now": true
+ },
+ "afterTrigger": {
+  "arrival": null,
+  "camera": null,
+  "fading": false,
+  "moving": "true",
+  "turning": null,
+  "transition": false,
+  "busy": null,
+  "building": null,
+  "substeps": null,
+  "running": 78
+ },
+ "frames": [
+  {
+   "frame": 1,
+   "stamp": 0,
+   "moved": 0,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": null,
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 0
+   },
+   "measure": {
+    "tests/integration/programs/typescript/rosetta/src/models.ts": [
+     -701,
+     290.5
+    ],
+    "tests/integration/programs/typescript/rosetta/src/processor.ts": [
+     -32.5,
+     290.5
+    ],
+    "tests/integration/programs/typescript/rosetta/src/main.ts": [
+     651.9,
+     290.5
+    ],
+    "tests/integration/programs/typescript/rosetta/expected/compiler-edges.json": [
+     1307.3,
+     452.9
+    ],
+    "tests/integration/programs/rosetta-manifest.json": [
+     2045.3,
+     307.9
+    ]
+   }
+  },
+  {
+   "frame": 2,
+   "stamp": 48,
+   "moved": 48,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": "true",
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 78
+   },
+   "measure": {
+    "tests/integration/programs/typescript/rosetta/src/types.ts": [
+     -750.5,
+     482.8
+    ],
+    "tests/integration/programs/typescript/rosetta/src/models.ts": [
+     -701,
+     261.6
+    ],
+    "tests/integration/programs/typescript/rosetta/src/helpers.ts": [
+     -95.1,
+     977.3
+    ],
+    "tests/integration/programs/typescript/rosetta/src/processor.ts": [
+     -32.6,
+     282.7
+    ],
+    "tests/integration/programs/typescript/rosetta/src/pipeline.test.ts": [
+     1257.7,
+     236.3
+    ],
+    "tests/integration/programs/typescript/rosetta/src/main.ts": [
+     651.8,
+     282.2
+    ],
+    "tests/integration/programs/typescript/rosetta/src/processor.test.ts": [
+     1257.7,
+     875.8
+    ],
+    "tests/integration/programs/typescript/rosetta/expected/compiler-edges.json": [
+     1311.5,
+     447.3
+    ],
+    "tests/integration/programs/rosetta-manifest.json": [
+     2049.6,
+     302.3
+    ]
+   }
+  },
+  {
+   "frame": 3,
+   "stamp": 96,
+   "moved": 96,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": "true",
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 78
+   },
+   "measure": {
+    "tests/integration/programs/typescript/rosetta/src/types.ts": [
+     -820.4,
+     441.1
+    ],
+    "tests/integration/programs/typescript/rosetta/src/models.ts": [
+     -701,
+     220.8
+    ],
+    "tests/integration/programs/typescript/rosetta/src/helpers.ts": [
+     -165,
+     935.5
+    ],
+    "tests/integration/programs/typescript/rosetta/src/processor.ts": [
+     -32.5,
+     271.5
+    ],
+    "tests/integration/programs/typescript/rosetta/src/pipeline.test.ts": [
+     1187.8,
+     194.6
+    ],
+    "tests/integration/programs/typescript/rosetta/src/main.ts": [
+     651.9,
+     270.5
+    ],
+    "tests/integration/programs/typescript/rosetta/src/processor.test.ts": [
+     1187.8,
+     834
+    ],
+    "tests/integration/programs/typescript/rosetta/expected/compiler-edges.json": [
+     1317.6,
+     439.5
+    ],
+    "tests/integration/programs/rosetta-manifest.json": [
+     2055.6,
+     294.5
+    ]
+   }
+  },
+  {
+   "frame": 4,
+   "stamp": 144,
+   "moved": 144,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": "true",
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 78
+   },
+   "measure": {
+    "tests/integration/programs/typescript/rosetta/src/types.ts": [
+     -890.3,
+     399.3
+    ],
+    "tests/integration/programs/typescript/rosetta/src/models.ts": [
+     -701,
+     180
+    ],
+    "tests/integration/programs/typescript/rosetta/src/helpers.ts": [
+     -234.9,
+     893.8
+    ],
+    "tests/integration/programs/typescript/rosetta/src/processor.ts": [
+     -32.6,
+     260.4
+    ],
+    "tests/integration/programs/typescript/rosetta/src/pipeline.test.ts": [
+     1117.9,
+     152.8
+    ],
+    "tests/integration/programs/typescript/rosetta/src/main.ts": [
+     651.8,
+     258.7
+    ],
+    "tests/integration/programs/typescript/rosetta/src/processor.test.ts": [
+     1117.9,
+     792.3
+    ],
+    "tests/integration/programs/typescript/rosetta/expected/compiler-edges.json": [
+     1323.6,
+     431.6
+    ],
+    "tests/integration/programs/rosetta-manifest.json": [
+     2061.7,
+     286.6
+    ]
+   }
+  },
+  {
+   "frame": 5,
+   "stamp": 192,
+   "moved": 192,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": "true",
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 10
+   },
+   "measure": {
+    "tests/integration/programs/typescript/rosetta/src/types.ts": [
+     -960.2,
+     357.5
+    ],
+    "tests/integration/programs/typescript/rosetta/src/models.ts": [
+     -701,
+     139.1
+    ],
+    "tests/integration/programs/typescript/rosetta/src/helpers.ts": [
+     -304.8,
+     852
+    ],
+    "tests/integration/programs/typescript/rosetta/src/processor.ts": [
+     -32.5,
+     249.3
+    ],
+    "tests/integration/programs/typescript/rosetta/src/pipeline.test.ts": [
+     1048,
+     111
+    ],
+    "tests/integration/programs/typescript/rosetta/src/main.ts": [
+     651.9,
+     247
+    ],
+    "tests/integration/programs/typescript/rosetta/src/processor.test.ts": [
+     1048,
+     750.5
+    ],
+    "tests/integration/programs/typescript/rosetta/expected/compiler-edges.json": [
+     1329.6,
+     423.7
+    ],
+    "tests/integration/programs/rosetta-manifest.json": [
+     2067.7,
+     278.7
+    ]
+   }
+  },
+  {
+   "frame": 6,
+   "stamp": 240,
+   "moved": 240,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": "true",
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 6
+   },
+   "measure": {
+    "tests/integration/programs/typescript/rosetta/src/types.ts": [
+     -1030.2,
+     315.8
+    ],
+    "tests/integration/programs/typescript/rosetta/src/models.ts": [
+     -701,
+     98.3
+    ],
+    "tests/integration/programs/typescript/rosetta/src/helpers.ts": [
+     -374.7,
+     810.2
+    ],
+    "tests/integration/programs/typescript/rosetta/src/processor.ts": [
+     -32.5,
+     238.1
+    ],
+    "tests/integration/programs/typescript/rosetta/src/pipeline.test.ts": [
+     978.1,
+     69.3
+    ],
+    "tests/integration/programs/typescript/rosetta/src/main.ts": [
+     651.9,
+     235.2
+    ],
+    "tests/integration/programs/typescript/rosetta/src/processor.test.ts": [
+     978.1,
+     708.7
+    ],
+    "tests/integration/programs/typescript/rosetta/expected/compiler-edges.json": [
+     1335.6,
+     415.8
+    ],
+    "tests/integration/programs/rosetta-manifest.json": [
+     2073.7,
+     270.8
+    ]
+   }
+  },
+  {
+   "frame": 7,
+   "stamp": 288,
+   "moved": 288,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": "true",
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 6
+   },
+   "measure": {
+    "tests/integration/programs/typescript/rosetta/src/types.ts": [
+     -1100,
+     274
+    ],
+    "tests/integration/programs/typescript/rosetta/src/models.ts": [
+     -701,
+     57.5
+    ],
+    "tests/integration/programs/typescript/rosetta/src/helpers.ts": [
+     -444.6,
+     768.5
+    ],
+    "tests/integration/programs/typescript/rosetta/src/processor.ts": [
+     -32.5,
+     227
+    ],
+    "tests/integration/programs/typescript/rosetta/src/pipeline.test.ts": [
+     908.2,
+     27.5
+    ],
+    "tests/integration/programs/typescript/rosetta/src/main.ts": [
+     651.9,
+     223.4
+    ],
+    "tests/integration/programs/typescript/rosetta/src/processor.test.ts": [
+     908.2,
+     667
+    ],
+    "tests/integration/programs/typescript/rosetta/expected/compiler-edges.json": [
+     1341.7,
+     407.9
+    ],
+    "tests/integration/programs/rosetta-manifest.json": [
+     2079.7,
+     262.9
+    ]
+   }
+  },
+  {
+   "frame": 8,
+   "stamp": 336,
+   "moved": 336,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": "true",
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 6
+   },
+   "measure": {
+    "tests/integration/programs/typescript/rosetta/src/types.ts": [
+     -1170,
+     232.3
+    ],
+    "tests/integration/programs/typescript/rosetta/src/models.ts": [
+     -701,
+     16.6
+    ],
+    "tests/integration/programs/typescript/rosetta/src/helpers.ts": [
+     -514.6,
+     726.7
+    ],
+    "tests/integration/programs/typescript/rosetta/src/processor.ts": [
+     -32.5,
+     215.8
+    ],
+    "tests/integration/programs/typescript/rosetta/src/pipeline.test.ts": [
+     838.3,
+     -14.2
+    ],
+    "tests/integration/programs/typescript/rosetta/src/main.ts": [
+     651.9,
+     211.7
+    ],
+    "tests/integration/programs/typescript/rosetta/src/processor.test.ts": [
+     838.3,
+     625.2
+    ],
+    "tests/integration/programs/typescript/rosetta/expected/compiler-edges.json": [
+     1347.7,
+     400
+    ],
+    "tests/integration/programs/rosetta-manifest.json": [
+     2085.8,
+     255
+    ]
+   }
+  },
+  {
+   "frame": 9,
+   "stamp": 384,
+   "moved": 384,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": "true",
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 6
+   },
+   "measure": {
+    "tests/integration/programs/typescript/rosetta/src/types.ts": [
+     -1239.9,
+     190.5
+    ],
+    "tests/integration/programs/typescript/rosetta/src/models.ts": [
+     -701,
+     -24.2
+    ],
+    "tests/integration/programs/typescript/rosetta/src/helpers.ts": [
+     -584.5,
+     685
+    ],
+    "tests/integration/programs/typescript/rosetta/src/processor.ts": [
+     -32.6,
+     204.7
+    ],
+    "tests/integration/programs/typescript/rosetta/src/pipeline.test.ts": [
+     768.4,
+     -56
+    ],
+    "tests/integration/programs/typescript/rosetta/src/main.ts": [
+     651.8,
+     199.9
+    ],
+    "tests/integration/programs/typescript/rosetta/src/processor.test.ts": [
+     768.4,
+     583.5
+    ],
+    "tests/integration/programs/typescript/rosetta/expected/compiler-edges.json": [
+     1353.7,
+     392.1
+    ],
+    "tests/integration/programs/rosetta-manifest.json": [
+     2091.8,
+     247.1
+    ]
+   }
+  },
+  {
+   "frame": 10,
+   "stamp": 432,
+   "moved": 432,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": "true",
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 6
+   },
+   "measure": {
+    "tests/integration/programs/typescript/rosetta/src/types.ts": [
+     -1309.8,
+     148.8
+    ],
+    "tests/integration/programs/typescript/rosetta/src/models.ts": [
+     -701,
+     -65
+    ],
+    "tests/integration/programs/typescript/rosetta/src/helpers.ts": [
+     -654.4,
+     643.2
+    ],
+    "tests/integration/programs/typescript/rosetta/src/processor.ts": [
+     -32.6,
+     193.6
+    ],
+    "tests/integration/programs/typescript/rosetta/src/pipeline.test.ts": [
+     698.5,
+     -97.7
+    ],
+    "tests/integration/programs/typescript/rosetta/src/main.ts": [
+     651.8,
+     188.2
+    ],
+    "tests/integration/programs/typescript/rosetta/src/processor.test.ts": [
+     698.5,
+     541.7
+    ],
+    "tests/integration/programs/typescript/rosetta/expected/compiler-edges.json": [
+     1359.8,
+     384.3
+    ],
+    "tests/integration/programs/rosetta-manifest.json": [
+     2097.8,
+     239.3
+    ]
+   }
+  },
+  {
+   "frame": 11,
+   "stamp": 480,
+   "moved": 480,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": null,
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 6
+   },
+   "measure": {
+    "tests/integration/programs/typescript/rosetta/src/types.ts": [
+     -1356.4,
+     120.9
+    ],
+    "tests/integration/programs/typescript/rosetta/src/models.ts": [
+     -701,
+     -92.3
+    ],
+    "tests/integration/programs/typescript/rosetta/src/helpers.ts": [
+     -701,
+     615.3
+    ],
+    "tests/integration/programs/typescript/rosetta/src/processor.ts": [
+     -32.5,
+     186.1
+    ],
+    "tests/integration/programs/typescript/rosetta/src/pipeline.test.ts": [
+     651.8,
+     -125.6
+    ],
+    "tests/integration/programs/typescript/rosetta/src/main.ts": [
+     651.8,
+     180.3
+    ],
+    "tests/integration/programs/typescript/rosetta/src/processor.test.ts": [
+     651.8,
+     513.8
+    ],
+    "tests/integration/programs/typescript/rosetta/expected/compiler-edges.json": [
+     1363.8,
+     379
+    ],
+    "tests/integration/programs/rosetta-manifest.json": [
+     2101.9,
+     234
+    ]
+   }
+  },
+  {
+   "frame": 12,
+   "stamp": 528,
+   "moved": 528,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": null,
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 6
+   },
+   "measure": {
+    "tests/integration/programs/typescript/rosetta/src/types.ts": [
+     -1356.4,
+     120.9
+    ],
+    "tests/integration/programs/typescript/rosetta/src/models.ts": [
+     -701,
+     -92.3
+    ],
+    "tests/integration/programs/typescript/rosetta/src/helpers.ts": [
+     -701,
+     615.3
+    ],
+    "tests/integration/programs/typescript/rosetta/src/processor.ts": [
+     -32.5,
+     186.1
+    ],
+    "tests/integration/programs/typescript/rosetta/src/pipeline.test.ts": [
+     651.8,
+     -125.6
+    ],
+    "tests/integration/programs/typescript/rosetta/src/main.ts": [
+     651.8,
+     180.3
+    ],
+    "tests/integration/programs/typescript/rosetta/src/processor.test.ts": [
+     651.8,
+     513.8
+    ],
+    "tests/integration/programs/typescript/rosetta/expected/compiler-edges.json": [
+     1363.8,
+     379
+    ],
+    "tests/integration/programs/rosetta-manifest.json": [
+     2101.9,
+     234
+    ]
+   }
+  },
+  {
+   "frame": 13,
+   "stamp": 576,
+   "moved": 576,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": null,
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 6
+   },
+   "measure": {
+    "tests/integration/programs/typescript/rosetta/src/types.ts": [
+     -1356.4,
+     120.9
+    ],
+    "tests/integration/programs/typescript/rosetta/src/models.ts": [
+     -701,
+     -92.3
+    ],
+    "tests/integration/programs/typescript/rosetta/src/helpers.ts": [
+     -701,
+     615.3
+    ],
+    "tests/integration/programs/typescript/rosetta/src/processor.ts": [
+     -32.5,
+     186.1
+    ],
+    "tests/integration/programs/typescript/rosetta/src/pipeline.test.ts": [
+     651.8,
+     -125.6
+    ],
+    "tests/integration/programs/typescript/rosetta/src/main.ts": [
+     651.8,
+     180.3
+    ],
+    "tests/integration/programs/typescript/rosetta/src/processor.test.ts": [
+     651.8,
+     513.8
+    ],
+    "tests/integration/programs/typescript/rosetta/expected/compiler-edges.json": [
+     1363.8,
+     379
+    ],
+    "tests/integration/programs/rosetta-manifest.json": [
+     2101.9,
+     234
+    ]
+   }
+  },
+  {
+   "frame": 14,
+   "stamp": 624,
+   "moved": 624,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": null,
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 6
+   },
+   "measure": {
+    "tests/integration/programs/typescript/rosetta/src/types.ts": [
+     -1356.4,
+     120.9
+    ],
+    "tests/integration/programs/typescript/rosetta/src/models.ts": [
+     -701,
+     -92.3
+    ],
+    "tests/integration/programs/typescript/rosetta/src/helpers.ts": [
+     -701,
+     615.3
+    ],
+    "tests/integration/programs/typescript/rosetta/src/processor.ts": [
+     -32.5,
+     186.1
+    ],
+    "tests/integration/programs/typescript/rosetta/src/pipeline.test.ts": [
+     651.8,
+     -125.6
+    ],
+    "tests/integration/programs/typescript/rosetta/src/main.ts": [
+     651.8,
+     180.3
+    ],
+    "tests/integration/programs/typescript/rosetta/src/processor.test.ts": [
+     651.8,
+     513.8
+    ],
+    "tests/integration/programs/typescript/rosetta/expected/compiler-edges.json": [
+     1363.8,
+     379
+    ],
+    "tests/integration/programs/rosetta-manifest.json": [
+     2101.9,
+     234
+    ]
+   }
+  },
+  {
+   "frame": 15,
+   "stamp": 672,
+   "moved": 672,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": null,
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 6
+   },
+   "measure": {
+    "tests/integration/programs/typescript/rosetta/src/types.ts": [
+     -1356.4,
+     120.9
+    ],
+    "tests/integration/programs/typescript/rosetta/src/models.ts": [
+     -701,
+     -92.3
+    ],
+    "tests/integration/programs/typescript/rosetta/src/helpers.ts": [
+     -701,
+     615.3
+    ],
+    "tests/integration/programs/typescript/rosetta/src/processor.ts": [
+     -32.5,
+     186.1
+    ],
+    "tests/integration/programs/typescript/rosetta/src/pipeline.test.ts": [
+     651.8,
+     -125.6
+    ],
+    "tests/integration/programs/typescript/rosetta/src/main.ts": [
+     651.8,
+     180.3
+    ],
+    "tests/integration/programs/typescript/rosetta/src/processor.test.ts": [
+     651.8,
+     513.8
+    ],
+    "tests/integration/programs/typescript/rosetta/expected/compiler-edges.json": [
+     1363.8,
+     379
+    ],
+    "tests/integration/programs/rosetta-manifest.json": [
+     2101.9,
+     234
+    ]
+   }
+  },
+  {
+   "frame": 16,
+   "stamp": 720,
+   "moved": 720,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": null,
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 6
+   },
+   "measure": {
+    "tests/integration/programs/typescript/rosetta/src/types.ts": [
+     -1356.4,
+     120.9
+    ],
+    "tests/integration/programs/typescript/rosetta/src/models.ts": [
+     -701,
+     -92.3
+    ],
+    "tests/integration/programs/typescript/rosetta/src/helpers.ts": [
+     -701,
+     615.3
+    ],
+    "tests/integration/programs/typescript/rosetta/src/processor.ts": [
+     -32.5,
+     186.1
+    ],
+    "tests/integration/programs/typescript/rosetta/src/pipeline.test.ts": [
+     651.8,
+     -125.6
+    ],
+    "tests/integration/programs/typescript/rosetta/src/main.ts": [
+     651.8,
+     180.3
+    ],
+    "tests/integration/programs/typescript/rosetta/src/processor.test.ts": [
+     651.8,
+     513.8
+    ],
+    "tests/integration/programs/typescript/rosetta/expected/compiler-edges.json": [
+     1363.8,
+     379
+    ],
+    "tests/integration/programs/rosetta-manifest.json": [
+     2101.9,
+     234
+    ]
+   }
+  }
+ ],
+ "errors": [],
+ "ended": "2026-11-27T15:00:27.310Z"
+}

@@ -1,0 +1,712 @@
+{
+ "id": "c-e790",
+ "began": "2026-11-27T15:09:49.309Z",
+ "hooked": {
+  "frame": true,
+  "now": true
+ },
+ "afterTrigger": {
+  "arrival": null,
+  "camera": null,
+  "fading": false,
+  "moving": "true",
+  "turning": null,
+  "transition": false,
+  "busy": null,
+  "building": null,
+  "substeps": null,
+  "running": 5
+ },
+ "frames": [
+  {
+   "frame": 1,
+   "stamp": 0,
+   "moved": 0,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": null,
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 0
+   },
+   "measure": {
+    "Portal/Services/GatewayClient.cs": [
+     1219.9,
+     231.9
+    ],
+    "Gateway/Controllers/PaymentsController.cs": [
+     898.1,
+     156.1
+    ],
+    "Gateway/Wcf/HubProxy.cs": [
+     601,
+     576.2
+    ],
+    "Gateway/GatewaySettings.cs": [
+     590.9,
+     275.2
+    ],
+    "Contracts/PaymentRequest.cs": [
+     294.6,
+     177
+    ],
+    "Contracts/PaymentQuery.cs": [
+     294.6,
+     418.3
+    ]
+   }
+  },
+  {
+   "frame": 2,
+   "stamp": 32,
+   "moved": 32,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": "true",
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 5
+   },
+   "measure": {
+    "Portal/Services/GatewayClient.cs": [
+     1219.9,
+     231.9
+    ],
+    "Gateway/Controllers/PaymentsController.cs": [
+     898.1,
+     156.1
+    ],
+    "Gateway/Wcf/HubProxy.cs": [
+     601,
+     576.2
+    ],
+    "Gateway/GatewaySettings.cs": [
+     590.9,
+     275.2
+    ],
+    "Contracts/PaymentRequest.cs": [
+     294.6,
+     177
+    ],
+    "Contracts/PaymentQuery.cs": [
+     294.6,
+     418.3
+    ]
+   }
+  },
+  {
+   "frame": 3,
+   "stamp": 64,
+   "moved": 64,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": "true",
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 5
+   },
+   "measure": {
+    "Portal/Services/GatewayClient.cs": [
+     1219.9,
+     231.9
+    ],
+    "Gateway/Controllers/PaymentsController.cs": [
+     898.1,
+     156.1
+    ],
+    "Gateway/Wcf/HubProxy.cs": [
+     601,
+     576.2
+    ],
+    "Gateway/GatewaySettings.cs": [
+     590.9,
+     275.2
+    ],
+    "Contracts/PaymentRequest.cs": [
+     294.6,
+     177
+    ],
+    "Contracts/PaymentQuery.cs": [
+     294.6,
+     418.3
+    ]
+   }
+  },
+  {
+   "frame": 4,
+   "stamp": 96,
+   "moved": 96,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": "true",
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 5
+   },
+   "measure": {
+    "Portal/Services/GatewayClient.cs": [
+     1219.9,
+     231.9
+    ],
+    "Gateway/Controllers/PaymentsController.cs": [
+     898.1,
+     156.1
+    ],
+    "Gateway/Wcf/HubProxy.cs": [
+     601,
+     576.2
+    ],
+    "Gateway/GatewaySettings.cs": [
+     590.9,
+     275.2
+    ],
+    "Contracts/PaymentRequest.cs": [
+     294.6,
+     177
+    ],
+    "Contracts/PaymentQuery.cs": [
+     294.6,
+     418.3
+    ]
+   }
+  },
+  {
+   "frame": 5,
+   "stamp": 128,
+   "moved": 128,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": "true",
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 5
+   },
+   "measure": {
+    "Portal/Services/GatewayClient.cs": [
+     1219.9,
+     231.9
+    ],
+    "Gateway/Controllers/PaymentsController.cs": [
+     898.1,
+     156.1
+    ],
+    "Gateway/Wcf/HubProxy.cs": [
+     601,
+     576.2
+    ],
+    "Gateway/GatewaySettings.cs": [
+     590.9,
+     275.2
+    ],
+    "Contracts/PaymentRequest.cs": [
+     294.6,
+     177
+    ],
+    "Contracts/PaymentQuery.cs": [
+     294.6,
+     418.3
+    ]
+   }
+  },
+  {
+   "frame": 6,
+   "stamp": 160,
+   "moved": 160,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": "true",
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 5
+   },
+   "measure": {
+    "Portal/Services/GatewayClient.cs": [
+     1219.9,
+     231.9
+    ],
+    "Gateway/Controllers/PaymentsController.cs": [
+     898.1,
+     156.1
+    ],
+    "Gateway/Wcf/HubProxy.cs": [
+     601,
+     576.2
+    ],
+    "Gateway/GatewaySettings.cs": [
+     590.9,
+     275.2
+    ],
+    "Contracts/PaymentRequest.cs": [
+     294.6,
+     177
+    ],
+    "Contracts/PaymentQuery.cs": [
+     294.6,
+     418.3
+    ]
+   }
+  },
+  {
+   "frame": 7,
+   "stamp": 192,
+   "moved": 192,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": "true",
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 0
+   },
+   "measure": {
+    "Portal/Services/GatewayClient.cs": [
+     1219.9,
+     231.9
+    ],
+    "Gateway/Controllers/PaymentsController.cs": [
+     898.1,
+     156.1
+    ],
+    "Gateway/Wcf/HubProxy.cs": [
+     601,
+     576.2
+    ],
+    "Gateway/GatewaySettings.cs": [
+     590.9,
+     275.2
+    ],
+    "Contracts/PaymentRequest.cs": [
+     294.6,
+     177
+    ],
+    "Contracts/PaymentQuery.cs": [
+     294.6,
+     418.3
+    ]
+   }
+  },
+  {
+   "frame": 8,
+   "stamp": 224,
+   "moved": 224,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": "true",
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 0
+   },
+   "measure": {
+    "Portal/Services/GatewayClient.cs": [
+     1219.9,
+     231.9
+    ],
+    "Gateway/Controllers/PaymentsController.cs": [
+     898.1,
+     156.1
+    ],
+    "Gateway/Wcf/HubProxy.cs": [
+     601,
+     576.2
+    ],
+    "Gateway/GatewaySettings.cs": [
+     590.9,
+     275.2
+    ],
+    "Contracts/PaymentRequest.cs": [
+     294.6,
+     177
+    ],
+    "Contracts/PaymentQuery.cs": [
+     294.6,
+     418.3
+    ]
+   }
+  },
+  {
+   "frame": 9,
+   "stamp": 256,
+   "moved": 256,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": "true",
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 0
+   },
+   "measure": {
+    "Portal/Services/GatewayClient.cs": [
+     1219.9,
+     231.9
+    ],
+    "Gateway/Controllers/PaymentsController.cs": [
+     898.1,
+     156.1
+    ],
+    "Gateway/Wcf/HubProxy.cs": [
+     601,
+     576.2
+    ],
+    "Gateway/GatewaySettings.cs": [
+     590.9,
+     275.2
+    ],
+    "Contracts/PaymentRequest.cs": [
+     294.6,
+     177
+    ],
+    "Contracts/PaymentQuery.cs": [
+     294.6,
+     418.3
+    ]
+   }
+  },
+  {
+   "frame": 10,
+   "stamp": 288,
+   "moved": 288,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": "true",
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 0
+   },
+   "measure": {
+    "Portal/Services/GatewayClient.cs": [
+     1219.9,
+     231.9
+    ],
+    "Gateway/Controllers/PaymentsController.cs": [
+     898.1,
+     156.1
+    ],
+    "Gateway/Wcf/HubProxy.cs": [
+     601,
+     576.2
+    ],
+    "Gateway/GatewaySettings.cs": [
+     590.9,
+     275.2
+    ],
+    "Contracts/PaymentRequest.cs": [
+     294.6,
+     177
+    ],
+    "Contracts/PaymentQuery.cs": [
+     294.6,
+     418.3
+    ]
+   }
+  },
+  {
+   "frame": 11,
+   "stamp": 320,
+   "moved": 320,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": "true",
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 0
+   },
+   "measure": {
+    "Portal/Services/GatewayClient.cs": [
+     1219.9,
+     231.9
+    ],
+    "Gateway/Controllers/PaymentsController.cs": [
+     898.1,
+     156.1
+    ],
+    "Gateway/Wcf/HubProxy.cs": [
+     601,
+     576.2
+    ],
+    "Gateway/GatewaySettings.cs": [
+     590.9,
+     275.2
+    ],
+    "Contracts/PaymentRequest.cs": [
+     294.6,
+     177
+    ],
+    "Contracts/PaymentQuery.cs": [
+     294.6,
+     418.3
+    ]
+   }
+  },
+  {
+   "frame": 12,
+   "stamp": 352,
+   "moved": 352,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": "true",
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 0
+   },
+   "measure": {
+    "Portal/Services/GatewayClient.cs": [
+     1219.9,
+     231.9
+    ],
+    "Gateway/Controllers/PaymentsController.cs": [
+     898.1,
+     156.1
+    ],
+    "Gateway/Wcf/HubProxy.cs": [
+     601,
+     576.2
+    ],
+    "Gateway/GatewaySettings.cs": [
+     590.9,
+     275.2
+    ],
+    "Contracts/PaymentRequest.cs": [
+     294.6,
+     177
+    ],
+    "Contracts/PaymentQuery.cs": [
+     294.6,
+     418.3
+    ]
+   }
+  },
+  {
+   "frame": 13,
+   "stamp": 384,
+   "moved": 384,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": "true",
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 0
+   },
+   "measure": {
+    "Portal/Services/GatewayClient.cs": [
+     1219.9,
+     231.9
+    ],
+    "Gateway/Controllers/PaymentsController.cs": [
+     898.1,
+     156.1
+    ],
+    "Gateway/Wcf/HubProxy.cs": [
+     601,
+     576.2
+    ],
+    "Gateway/GatewaySettings.cs": [
+     590.9,
+     275.2
+    ],
+    "Contracts/PaymentRequest.cs": [
+     294.6,
+     177
+    ],
+    "Contracts/PaymentQuery.cs": [
+     294.6,
+     418.3
+    ]
+   }
+  },
+  {
+   "frame": 14,
+   "stamp": 416,
+   "moved": 416,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": "true",
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 0
+   },
+   "measure": {
+    "Portal/Services/GatewayClient.cs": [
+     1219.9,
+     231.9
+    ],
+    "Gateway/Controllers/PaymentsController.cs": [
+     898.1,
+     156.1
+    ],
+    "Gateway/Wcf/HubProxy.cs": [
+     601,
+     576.2
+    ],
+    "Gateway/GatewaySettings.cs": [
+     590.9,
+     275.2
+    ],
+    "Contracts/PaymentRequest.cs": [
+     294.6,
+     177
+    ],
+    "Contracts/PaymentQuery.cs": [
+     294.6,
+     418.3
+    ]
+   }
+  },
+  {
+   "frame": 15,
+   "stamp": 448,
+   "moved": 448,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": "true",
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 0
+   },
+   "measure": {
+    "Portal/Services/GatewayClient.cs": [
+     1219.9,
+     231.9
+    ],
+    "Gateway/Controllers/PaymentsController.cs": [
+     898.1,
+     156.1
+    ],
+    "Gateway/Wcf/HubProxy.cs": [
+     601,
+     576.2
+    ],
+    "Gateway/GatewaySettings.cs": [
+     590.9,
+     275.2
+    ],
+    "Contracts/PaymentRequest.cs": [
+     294.6,
+     177
+    ],
+    "Contracts/PaymentQuery.cs": [
+     294.6,
+     418.3
+    ]
+   }
+  },
+  {
+   "frame": 16,
+   "stamp": 480,
+   "moved": 480,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": null,
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 0
+   },
+   "measure": {
+    "Portal/Services/GatewayClient.cs": [
+     1219.9,
+     231.9
+    ],
+    "Gateway/Controllers/PaymentsController.cs": [
+     898.1,
+     156.1
+    ],
+    "Gateway/Wcf/HubProxy.cs": [
+     601,
+     576.2
+    ],
+    "Gateway/GatewaySettings.cs": [
+     590.9,
+     275.2
+    ],
+    "Contracts/PaymentRequest.cs": [
+     294.6,
+     177
+    ],
+    "Contracts/PaymentQuery.cs": [
+     294.6,
+     418.3
+    ]
+   }
+  }
+ ],
+ "errors": [],
+ "ended": "2026-11-27T15:09:55.974Z"
+}

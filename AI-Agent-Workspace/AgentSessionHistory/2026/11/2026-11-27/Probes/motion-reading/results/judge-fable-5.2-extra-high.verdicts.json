@@ -1,0 +1,216 @@
+[
+  {
+    "clip": "c-0d09",
+    "fault": true,
+    "confidence": 90,
+    "frames": [6, 7],
+    "where": "the whole map area",
+    "what": "While the camera is still diving through the dark 3D view toward the graph.ts dot (frames 2-5), frame 6 (560 ms) shows the complete, finished 2D card map at full brightness for one frame; frame 7 is back to the dark 3D lines, and the 2D map only really arrives by crossfade in frames 9-11. A one-frame flash of the end state in the middle of the transition.",
+    "other_observations": [
+      "Frames 8-10: the 2D cards fade in as ghosts underneath a dense fan of straight 3D lines, so for about 250 ms the picture is a tangle of two drawings at once (frame 9 is the busiest).",
+      "Frames 10-11: 2D wires are bunched into a fan converging on one point at the left before they spread to their routes."
+    ],
+    "frames_opened_full": [5, 6, 7, 8, 9, 10]
+  },
+  {
+    "clip": "c-1b1e",
+    "fault": false,
+    "confidence": 68,
+    "frames": [],
+    "where": "",
+    "what": "The view zooms out from the subject card to the whole map in a steady eased glide: the card shrinks a little more in each of frames 4-10, with a slow start in frames 1-3 and a soft landing.",
+    "other_observations": [
+      "Frames 9-12: once zoomed out, the cards still carry their close-up content at an unreadably tiny size for about 250 ms before they change form.",
+      "Frame 13: the swap from tiny detailed cards to big-text cards is a crossfade in which both texts are visible at once (double-exposed names). The same tail happens in c-d68e, so I read it as how the product behaves rather than a fault of this clip."
+    ],
+    "frames_opened_full": [1, 4, 5, 6, 7, 8, 9, 12, 13, 14]
+  },
+  {
+    "clip": "c-1f52",
+    "fault": false,
+    "confidence": 60,
+    "frames": [],
+    "where": "",
+    "what": "Cards shrink into spheres that keep their file names (bold white names in frames 6-7), the camera pulls out, and the sphere map glides to the centre and settles. I see no jump, flash or cut.",
+    "other_observations": [
+      "Frames 9-11: the subject is held at its old 2D spot high in the frame while the camera pulls out, so the upper part of the sphere cluster is cut off by the top edge until the map glides to the centre in frames 12-14.",
+      "Frames 8-9: every sphere is named at once and the names pile up on top of each other, unreadable for about 300 ms.",
+      "Frame 5: ghost outlines of the shrunken cards, faint names and the full fan of 2D wires are all drawn together."
+    ],
+    "frames_opened_full": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+  },
+  {
+    "clip": "c-20f5",
+    "fault": true,
+    "confidence": 90,
+    "frames": [2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+    "where": "the GatewayClient.cs card at the right edge (Portal/Services) and the two wires running to it; also the whole map at frame 2",
+    "what": "While the rest of the map glides about 330 px downward (frames 3-10), the GatewayClient.cs card stays frozen at the same screen position: its directory box slides away from under it (frames 5-10), then the card jumps about 250 px down in a single frame (frame 10 to 11). The two wires from the POST and GET rows never follow it: from frame 11 to the end they stop in mid-air at the card's old position, far from its Internals port.",
+    "other_observations": [
+      "Frame 2: the whole map hops about 20 px upward in one frame before starting its glide downward.",
+      "Frame 5: the GET row's two ports are drawn with no name between them; frame 6: the Post and GET rows sit on top of each other (doubled port circles) while they change order.",
+      "Frames 7 and 9: the wires into GatewayClient.cs end about 20-30 px below its port.",
+      "End state (frames 10-16): the top third of the map is empty and the subject card's lower rows (Post, Internals) run off the bottom of the frame."
+    ],
+    "frames_opened_full": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16]
+  },
+  {
+    "clip": "c-3078",
+    "fault": true,
+    "confidence": 75,
+    "frames": [5, 7, 8, 9, 12, 13, 14],
+    "where": "the App.config card at the top of the PaymentService column",
+    "what": "During the flip every other card stays flat and facing the viewer while its directory box swings round, but the App.config card tumbles on its own: tilted at frame 5, steeply rotated at frame 7, an edge-on sliver in frames 8-9 and still a sliver at frame 12 when the other cards have nearly arrived, still skewed at frames 13-14, flat only in frames 15-16. One card out of step with the rest and landing last.",
+    "other_observations": [
+      "Frame 14: the wire into App.config stops short of the still-tilted card."
+    ],
+    "frames_opened_full": [3, 5, 7, 8, 9, 12, 14]
+  },
+  {
+    "clip": "c-466e",
+    "fault": true,
+    "confidence": 60,
+    "frames": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+    "where": "the subject card main.ts in the centre and the pipeline.test.ts card flying in from the right",
+    "what": "The move has no easing: main.ts climbs at a constant ~12 px per frame from the first frame to frame 10 and stops dead at frame 11, and pipeline.test.ts crosses the screen at a constant ~70 px per frame and stops dead. The same transition in c-d2de and c-20f5 starts gently, peaks and lands softly. While it flies in, pipeline.test.ts passes behind main.ts and its wire is drawn across the subject card's text (through the description in frames 3-4, through the path line and title in frames 5-6).",
+    "other_observations": [
+      "Frames 2-4: orange wires appear and fade away; the same happens in c-d2de, so I take it as intended.",
+      "Frames 5-7: in the processor.ts card the unpinned row slides past the pinned row and is hidden behind it for a frame."
+    ],
+    "frames_opened_full": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 16]
+  },
+  {
+    "clip": "c-71eb",
+    "fault": false,
+    "confidence": 70,
+    "frames": [],
+    "where": "",
+    "what": "The yellow changed-file outline leaves main.ts and fades in on util.ts over frames 2-5; nothing flashes or jumps.",
+    "other_observations": [
+      "Frame 2: the yellow outline on main.ts disappears at once rather than fading, while the new outline on util.ts fades in. The same asymmetry is in c-c796.",
+      "Frame 2: the scrubber handle jumps to the next step in one frame (same in c-c796).",
+      "Frames 2-4: the main.ts title text dims and comes back by frame 5."
+    ],
+    "frames_opened_full": [1, 2, 3, 5]
+  },
+  {
+    "clip": "c-7e1a",
+    "fault": false,
+    "confidence": 52,
+    "frames": [],
+    "where": "",
+    "what": "On release the sphere springs most of the way back within the first 160 ms and is settled by about 640 ms, with its wires and its name attached throughout. At 160 ms between frames I cannot tell a quick spring from a snap.",
+    "other_observations": [
+      "Frames 3-5: after the sphere is already back, the rest of the graph (Hub, SqlServer) drifts about 30 px up and to the right, then rests.",
+      "Frame 15 (2240 ms): the 'Hub · 2' group name hops about 10 px down toward its spheres in one frame, long after everything else has stopped; nothing else moves.",
+      "Frames 2-4: measured against its neighbours the sphere overshoots its resting place by roughly 10 px and comes back."
+    ],
+    "frames_opened_full": [1, 2, 3, 4, 5, 8, 14, 15, 16]
+  },
+  {
+    "clip": "c-8565",
+    "fault": false,
+    "confidence": 52,
+    "frames": [],
+    "where": "",
+    "what": "The neighbouring cards and the Controllers box all ease to their new places over the same 480 ms with no jump among them. Two things in it look wrong to me but I cannot tell whether they are the product's normal behaviour, hence the low confidence (see other observations).",
+    "other_observations": [
+      "Frames 2-11: the subject card snaps to its full height at frame 2 (the two new rows appear at once), but its Controllers directory box does not start to grow until about frame 5 and catches up only around frame 12, so the card pokes out through the bottom of its own box, by about 90 px at first.",
+      "Frame 2: the PaymentQuery wire switches route in one frame, from the upper channel (joining PaymentRequest's wire) to a lower channel under GatewaySettings.cs.",
+      "The end state of this clip is exactly frame 1 of c-e790."
+    ],
+    "frames_opened_full": [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 16]
+  },
+  {
+    "clip": "c-9592",
+    "fault": true,
+    "confidence": 58,
+    "frames": [5, 6, 7, 8],
+    "where": "the whole map: all six file dots",
+    "what": "When the cards shrink into dots the file names disappear: frames 6 and 7 (720 and 864 ms) show bare dots and thin lines with no names at all, and at frame 8 all six names appear at once at full strength. In the same transition in c-1f52 every sphere carries its name in bold white through these frames.",
+    "other_observations": [
+      "Frame 6 to 7: three lines between non-subject dots are there in frame 6 and gone in frame 7.",
+      "Frame 9: the dots collapse into a tight clump with names overlapping before spreading out again (c-1f52 does the same)."
+    ],
+    "frames_opened_full": [4, 5, 6, 7, 8, 9, 10, 11]
+  },
+  {
+    "clip": "c-c488",
+    "fault": false,
+    "confidence": 50,
+    "frames": [],
+    "where": "",
+    "what": "The released pathfind.ts sphere is back beside graph.ts by frame 2 and at rest by frame 5, with its wire and name attached. I found nothing I could firmly call wrong, but the sampling is coarse and I am not confident.",
+    "other_observations": [
+      "Frame 3 (320 ms): having reached its resting place at frame 2, the sphere is about 28 px further in toward graph.ts, then back out at frame 4: one overshoot-and-return. c-7e1a shows a smaller version of the same, so I read it as the spring of the layout, not a fault.",
+      "Frame 1 to 2: the 'engine/src · 48' group name jumps about 150 px (from beside graph.ts to the left of the cluster) in one frame, and the 'emit.ts' name shown in frame 1 is gone from frame 2 on.",
+      "Frames 1-5: the whole cluster slides about 40 px left and up as the subject relaxes after the drag."
+    ],
+    "frames_opened_full": [1, 2, 3, 4, 5, 16]
+  },
+  {
+    "clip": "c-c796",
+    "fault": true,
+    "confidence": 90,
+    "frames": [5],
+    "where": "the outline of the main.ts card in the centre",
+    "what": "The card's yellow changed-file outline turns solid red with a red glow for exactly one frame (frame 5, 128 ms) and is yellow again in frame 6. A one-frame colour flash.",
+    "other_observations": [
+      "Frame 2: the yellow outline on the screen.ts card at the left disappears at once, and main.ts's outline drops to a dim yellow and fades back up over frames 2-4 (c-71eb does the same).",
+      "Frames 2-6: a removed wire at the top centre fades out smoothly."
+    ],
+    "frames_opened_full": [1, 2, 4, 5, 6]
+  },
+  {
+    "clip": "c-d2de",
+    "fault": false,
+    "confidence": 58,
+    "frames": [],
+    "where": "",
+    "what": "main.ts glides upward with a gentle start and a soft landing (frames 2-9), and the two test cards glide and fade in from the lower right, slowing as they arrive. No jump or flash.",
+    "other_observations": [
+      "Frames 4-5: inside the processor.ts card at the left edge, the unpinned row slides down over the row that was just pinned and hides it completely for a frame (only the right end of its outline shows); it is back by frame 6.",
+      "Frames 9-16: the subject card main.ts ends with its top edge tucked under the top bar, and the pipeline.test.ts card runs off the bottom.",
+      "Frames 2-4: orange wires appear and fade away, as in c-466e."
+    ],
+    "frames_opened_full": [2, 3, 4, 5, 6, 7, 8, 9]
+  },
+  {
+    "clip": "c-d68e",
+    "fault": true,
+    "confidence": 80,
+    "frames": [8, 9],
+    "where": "the whole picture",
+    "what": "The zoom-out never plays. After a small sideways drift in frames 1-4 the view sits unchanged, fully zoomed in on the subject card, through frame 8 (448 ms); frame 9 (512 ms) already shows the entire map at its smallest size. A cut from close-up to whole map in one frame, where c-1b1e glides out over six or seven frames.",
+    "other_observations": [
+      "Frames 9-12 tiny unreadable cards, frame 13 double-exposed crossfade to big-text cards: the same tail as c-1b1e."
+    ],
+    "frames_opened_full": [1, 4, 6, 8, 9, 10, 12]
+  },
+  {
+    "clip": "c-e790",
+    "fault": true,
+    "confidence": 58,
+    "frames": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+    "where": "everything except the subject card's own Controllers box: the Contracts column, GatewaySettings.cs, the Wcf box, the outer Gateway box and the PaymentQuery wire",
+    "what": "Only the Controllers box moves (its bottom edge eases up over frames 3-16). Nothing else returns: the Contracts column, GatewaySettings.cs, Wcf, the outer Gateway box and the wire route stay exactly where the expanded layout had put them, so the map ends in a different arrangement from the collapsed one shown in frame 1 of c-8565 (Contracts about 19 px higher, a gap left between the two Contracts cards, GatewaySettings 24 px higher, the PaymentQuery wire still on the lower route). Expanding moved all of these; collapsing does not move them back.",
+    "other_observations": [
+      "Frame 2: the two unconnected rows vanish and the card snaps to its short height at once, leaving an empty box that then shrinks around it.",
+      "Taken on its own, with no knowledge of c-8565, the motion in this clip looks clean; my verdict rests on the comparison."
+    ],
+    "frames_opened_full": [1, 2, 3, 4, 6, 8, 12, 16]
+  },
+  {
+    "clip": "c-f3e7",
+    "fault": false,
+    "confidence": 65,
+    "frames": [],
+    "where": "",
+    "what": "The map flips about its vertical axis around the fixed subject card; every card stays flat and they arrive together. No card is out of step, unlike App.config in c-3078.",
+    "other_observations": [
+      "Frames 9-12: the subject's own directory header ('packages/explorer/src/client') slides behind the fixed subject card and is partly covered by it.",
+      "Frames 11-13: short hooked wire stubs at the right edge of the live-docs pathfind.ts rows; they are still there at the end, so not part of the motion."
+    ],
+    "frames_opened_full": [5, 7, 8, 9, 11, 12, 13]
+  }
+]

@@ -1,0 +1,856 @@
+{
+ "probe": "motion-reading, 2026-11-27",
+ "clips_folder": "../clips",
+ "viewport": "1440x900, device scale 1",
+ "frames_per_clip": 16,
+ "counts": {
+  "clips": 16,
+  "planted": 9,
+  "untouched": 7
+ },
+ "clips": [
+  {
+   "id": "c-0d09",
+   "kind": "3D to 2D",
+   "did": "Pressed 2D on the 3D map with `packages/engine/src/live-docs/graph.ts` as the subject.",
+   "transition": "3D to 2D: the live 3D picture replaced by the transition's spheres, the camera zooming to reading size about the subject, the wires spreading and the cards unfolding over 1,400 ms into the 2D map at reading size",
+   "trigger": {
+    "address": "/?view=local&mode=3d&node=packages/engine/src/live-docs/graph.ts",
+    "stored_tuning": {
+     "localMap": {
+      "searchStarts": 0
+     }
+    },
+    "steps": [
+     "open the address",
+     "wait for aria-busy=false on the 3D map",
+     "freeze; frame 1",
+     "press 2D at its middle"
+    ]
+   },
+   "time": {
+    "step_ms": 112,
+    "frames_ms": [
+     0,
+     112,
+     224,
+     336,
+     448,
+     560,
+     672,
+     784,
+     896,
+     1008,
+     1120,
+     1232,
+     1344,
+     1456,
+     1568,
+     1680
+    ],
+    "mechanisms": [
+     "as c-1f52"
+    ],
+    "trust": "Stamps are the page's own clock: every frame is taken between steps with both clocks stopped. An animation that begins inside a 16 ms step is left at its start, so a stamp is true to within one frame; work that runs on real-time events (MessageChannel, ResizeObserver, fetch) costs no page time."
+   },
+   "planted": {
+    "kind": "one-frame flash",
+    "what": "For frame 6 alone the transition's own drawing is hidden, so that what stands behind it, the finished 2D map at reading size, shows for one frame in the middle of the transition.",
+    "element": "the transition layer (.perspective-transition)",
+    "frames": "frame 6 (560 ms) only: the finished 2D cards and wires; frames 5 and 7 show the transition's tokens and fanned wires",
+    "how": "an injected style sets .perspective-transition to opacity 0 for that frame only"
+   },
+   "subtlety": "obvious",
+   "noticed_unplanted": "Not planted, the product as built: frames 1 to 2 (0 to 112 ms) the live 3D picture with its shells, labels and archipelago is replaced in one frame by the transition's simpler picture of spheres (the mirror of the cut in c-1f52)."
+  },
+  {
+   "id": "c-1b1e",
+   "kind": "2D arrival pull-back",
+   "did": "The 2D map of the estate sample had just opened on `PaymentService/Data/PaymentsContext.cs` with the pointer resting on that file's card; the person moved the pointer off the card.",
+   "transition": "Default arrival pull-back as c-d68e, on the estate sample's PaymentsContext.cs",
+   "trigger": {
+    "address": "/samples/estate/?view=local&node=PaymentService/Data/PaymentsContext.cs",
+    "stored_tuning": {
+     "localMap": {
+      "searchStarts": 0
+     }
+    },
+    "steps": [
+     "open the address",
+     "wait for data-arrival=resting",
+     "move the pointer to the subject's file name",
+     "wait for data-arrival=waiting, then 300 ms",
+     "freeze; frame 1",
+     "move the pointer to (1430, 450)"
+    ]
+   },
+   "time": {
+    "step_ms": 64,
+    "frames_ms": [
+     0,
+     64,
+     128,
+     192,
+     256,
+     320,
+     384,
+     448,
+     512,
+     576,
+     640,
+     704,
+     768,
+     832,
+     896,
+     960
+    ],
+    "mechanisms": [
+     "camera ease: Playwright fake clock (performance.now, Date, timers, requestAnimationFrame) moved 16 ms a step",
+     "look cross-fade: document timeline stopped (DevTools Animation.setPlaybackRate 0) and every CSS transition, CSS animation and Web Animation moved on by hand by the same 16 ms a step"
+    ],
+    "trust": "Stamps are the page's own clock: every frame is taken between steps with both clocks stopped. An animation that begins inside a 16 ms step is left at its start, so a stamp is true to within one frame; work that runs on real-time events (MessageChannel, ResizeObserver, fetch) costs no page time."
+   },
+   "planted": null,
+   "subtlety": null,
+   "noticed_in_control": "frame 13 (768 ms): the look change's cross-fade shows two sizes of each name overlapping (e.g. App.config, PostPaymentRow.cs, PaymentService.cs); frames 2 to 12 carry the reading look's small text while zooming out (Look After, by design). Both are the product as built, not planted; a judge who calls frame 13 a flash or ghosting has seen something real."
+  },
+  {
+   "id": "c-1f52",
+   "kind": "2D to 3D",
+   "did": "Pressed 3D on the 2D map with `packages/engine/src/live-docs/graph.ts` as the subject.",
+   "transition": "2D to 3D: the held 2D picture, the cards folding to file tokens over the 1,400 ms transition while the wires gather, the tokens travelling to their spheres' places, then the live 3D picture and its camera settling",
+   "trigger": {
+    "address": "/?view=local&node=packages/engine/src/live-docs/graph.ts",
+    "stored_tuning": {
+     "localMap": {
+      "searchStarts": 0
+     }
+    },
+    "steps": [
+     "open the address",
+     "wait for the map to be still",
+     "freeze; frame 1",
+     "press 3D at its middle"
+    ]
+   },
+   "time": {
+    "step_ms": 144,
+    "frames_ms": [
+     0,
+     144,
+     288,
+     432,
+     576,
+     720,
+     864,
+     1008,
+     1152,
+     1296,
+     1440,
+     1584,
+     1728,
+     1872,
+     2016,
+     2160
+    ],
+    "mechanisms": [
+     "transition: requestAnimationFrame + performance.now over 1,400 ms (Playwright fake clock (performance.now, Date, timers, requestAnimationFrame) moved 16 ms a step)",
+     "3D simulation and camera: requestAnimationFrame (Playwright fake clock (performance.now, Date, timers, requestAnimationFrame) moved 16 ms a step); the per-frame budget, measured with performance.now, never runs out under a frozen clock, so every frame reaches the end of its tick, as a fast machine draws it",
+     "card copies are made in slices between MessageChannel messages, which run in real time between steps: they cost no page time here, so the transition starts at 32 ms instead of after the copying a slow machine takes"
+    ],
+    "trust": "Stamps are the page's own clock: every frame is taken between steps with both clocks stopped. An animation that begins inside a 16 ms step is left at its start, so a stamp is true to within one frame; work that runs on real-time events (MessageChannel, ResizeObserver, fetch) costs no page time."
+   },
+   "planted": null,
+   "subtlety": null,
+   "noticed_in_control": "Not planted, the product as built: frames 10 to 11 (1296 to 1440 ms) the transition's simple picture of spheres is replaced in one frame by the live 3D picture, which adds directory shells, name labels and the wider archipelago at another scale, and the camera then flies to frame the subject over frames 11 to 16. A judge who calls 10 to 11 a cut or a pop has seen something real. Also frame 2: the held 2D map's wires brighten; frame 9 (1152 ms): the gathered tokens' names pile over one another."
+  },
+  {
+   "id": "c-20f5",
+   "kind": "2D rearrangement after a pin",
+   "did": "On the estate sample's 2D map of `Gateway/Controllers/PaymentsController.cs`, pressed the pin on the `GatewaySettings` row of `Gateway/GatewaySettings.cs`.",
+   "transition": "2D rearrangement after a pin as c-466e, on the estate sample's PaymentsController.cs at reading size, pinning GatewaySettings.cs's GatewaySettings row",
+   "trigger": {
+    "address": "/samples/estate/?view=local&node=Gateway/Controllers/PaymentsController.cs",
+    "stored_tuning": {
+     "localMap": {
+      "searchStarts": 0,
+      "arrival": "reading"
+     }
+    },
+    "steps": [
+     "open the address with Arrival: Reading Size stored",
+     "wait for the map to be still",
+     "freeze; frame 1",
+     "press the pin of GatewaySettings.cs's GatewaySettings row at its middle"
+    ]
+   },
+   "time": {
+    "step_ms": 48,
+    "frames_ms": [
+     0,
+     48,
+     96,
+     144,
+     192,
+     240,
+     288,
+     336,
+     384,
+     432,
+     480,
+     528,
+     576,
+     624,
+     672,
+     720
+    ],
+    "mechanisms": [
+     "as c-466e"
+    ],
+    "trust": "Stamps are the page's own clock: every frame is taken between steps with both clocks stopped. An animation that begins inside a 16 ms step is left at its start, so a stamp is true to within one frame; work that runs on real-time events (MessageChannel, ResizeObserver, fetch) costs no page time."
+   },
+   "planted": {
+    "kind": "teleport",
+    "what": "One card is held where it stood through the whole move while the rest of the picture glides, and jumps to its place in one frame when the move ends.",
+    "element": "the GatewayClient.cs card (Portal/Services/GatewayClient.cs), right of the picture",
+    "frames": "frames 1 to 10 (0 to 432 ms) it stands still at (1253, 345) while PaymentsController.cs glides 326 px down; frame 11 (480 ms) it has jumped 254 px down and 36 px right",
+    "how": "before and after every frame callback, a translate on its column that cancels the move; its wires follow it within one frame's movement"
+   },
+   "subtlety": "obvious",
+   "noticed_unplanted": "Not planted: PaymentsController.cs first rises about 20 px at frame 2 (48 ms) before travelling down."
+  },
+  {
+   "id": "c-3078",
+   "kind": "Mirror turn",
+   "did": "Pressed the Mirror button on the estate sample's 2D map with `PaymentService/Data/PaymentsContext.cs` as the subject.",
+   "transition": "Mirror turn as c-f3e7, on the estate sample's PaymentsContext.cs",
+   "trigger": {
+    "address": "/samples/estate/?view=local&node=PaymentService/Data/PaymentsContext.cs",
+    "stored_tuning": {
+     "localMap": {
+      "searchStarts": 0
+     }
+    },
+    "steps": [
+     "open the address",
+     "wait for the map to be still",
+     "freeze; frame 1",
+     "press the Mirror the map button at its middle"
+    ]
+   },
+   "time": {
+    "step_ms": 48,
+    "frames_ms": [
+     0,
+     48,
+     96,
+     144,
+     192,
+     240,
+     288,
+     336,
+     384,
+     432,
+     480,
+     528,
+     576,
+     624,
+     672,
+     720
+    ],
+    "mechanisms": [
+     "turn: Web Animations (document timeline stopped (DevTools Animation.setPlaybackRate 0) and every CSS transition, CSS animation and Web Animation moved on by hand by the same 16 ms a step)",
+     "pin exchange: setTimeout (Playwright fake clock (performance.now, Date, timers, requestAnimationFrame) moved 16 ms a step)"
+    ],
+    "trust": "Stamps are the page's own clock: every frame is taken between steps with both clocks stopped. An animation that begins inside a 16 ms step is left at its start, so a stamp is true to within one frame; work that runs on real-time events (MessageChannel, ResizeObserver, fetch) costs no page time."
+   },
+   "planted": {
+    "kind": "wrong order",
+    "what": "One card's own turn (its turning back to face the viewer and its fade) runs 192 ms behind the plane's turn and every other card's, so that it turns after them instead of with them, and is snapped to rest when the motion ends.",
+    "element": "the App.config card (PaymentService/App.config), top left before the turn, top right after",
+    "frames": "frames 4 to 8 (144 to 336 ms): App.config stays near full strength and at another angle while the rest fade and turn; frames 11 to 14 (480 to 624 ms): it is still edge-on or faint at the top right while the rest stand at rest; frame 15 (672 ms) it stands at rest",
+    "how": "each step, that card's animations' currentTime = max(0, the plane's currentTime - 192)"
+   },
+   "subtlety": "moderate",
+   "noticed_unplanted": null
+  },
+  {
+   "id": "c-466e",
+   "kind": "2D rearrangement after a pin",
+   "did": "On the 2D map of the rosetta sample's `main.ts`, pressed the pin on the `run` row of `processor.ts`.",
+   "transition": "2D rearrangement after a pin: the branch picture moves from one arrangement to the next over the tuning's 450 ms move, the held row kept still on screen, new cards fading in",
+   "trigger": {
+    "address": "/?view=local&node=tests/integration/programs/typescript/rosetta/src/main.ts",
+    "stored_tuning": {
+     "localMap": {
+      "searchStarts": 0,
+      "arrival": "reading"
+     }
+    },
+    "steps": [
+     "open the address with Arrival: Reading Size stored",
+     "wait for the map to be still",
+     "freeze; frame 1",
+     "press the pin of processor.ts's run row at its middle"
+    ]
+   },
+   "time": {
+    "step_ms": 48,
+    "frames_ms": [
+     0,
+     48,
+     96,
+     144,
+     192,
+     240,
+     288,
+     336,
+     384,
+     432,
+     480,
+     528,
+     576,
+     624,
+     672,
+     720
+    ],
+    "mechanisms": [
+     "move: requestAnimationFrame + performance.now, easeInOutCubic over 450 ms (Playwright fake clock (performance.now, Date, timers, requestAnimationFrame) moved 16 ms a step)",
+     "wire fades and hover styles: document timeline stopped (DevTools Animation.setPlaybackRate 0) and every CSS transition, CSS animation and Web Animation moved on by hand by the same 16 ms a step"
+    ],
+    "trust": "Stamps are the page's own clock: every frame is taken between steps with both clocks stopped. An animation that begins inside a 16 ms step is left at its start, so a stamp is true to within one frame; work that runs on real-time events (MessageChannel, ResizeObserver, fetch) costs no page time. The planted clock warp is the only place where page time and stamp differ (see planted)."
+   },
+   "planted": {
+    "kind": "easing change",
+    "what": "The page's clock is bent through the move's 450 ms so that its ease in and out runs linear: every card moves the same distance each frame instead of starting and ending slowly.",
+    "element": "the whole move (every moving card; models.ts travels farthest)",
+    "frames": "frames 2 to 11 (48 to 480 ms): models.ts moves 28.9, then 40.8 px each frame, then 27.3 px; an eased move spaces the frames like c-d2de's main.ts: 0.6, 6.7, 20, 42, 70, 64, 37, 17, 5 px",
+    "how": "performance.now and each frame's timestamp mapped through the inverse of easeInOutCubic for the 450 ms after the press"
+   },
+   "subtlety": "subtle",
+   "noticed_unplanted": "Not planted, as in c-d2de: amber wires flash on at frame 2 and fade by frame 4."
+  },
+  {
+   "id": "c-71eb",
+   "kind": "History step on the 2D map",
+   "did": "On the history sample's 2D map with the History scrubber open at step 4 and focused, pressed the right arrow key (to step 5).",
+   "transition": "History step on the 2D map as c-c796, from step 4 to step 5",
+   "trigger": {
+    "address": "/samples/history/?s=N4IgbiBcDMA0IAcoG1QDsogM4CcDGA9AIYIIEC2RAlmgHQAuWI8TkIAVCAL4C6XQA",
+    "stored_tuning": {
+     "localMap": {
+      "searchStarts": 0
+     }
+    },
+    "steps": [
+     "open the address",
+     "wait for the map to be still",
+     "press History, focus the track, Home, ArrowRight x4, wait for the map to be still",
+     "freeze; frame 1",
+     "press ArrowRight"
+    ]
+   },
+   "time": {
+    "step_ms": 32,
+    "frames_ms": [
+     0,
+     32,
+     64,
+     96,
+     128,
+     160,
+     192,
+     224,
+     256,
+     288,
+     320,
+     352,
+     384,
+     416,
+     448,
+     480
+    ],
+    "mechanisms": [
+     "as c-c796"
+    ],
+    "trust": "Stamps are the page's own clock: every frame is taken between steps with both clocks stopped. An animation that begins inside a 16 ms step is left at its start, so a stamp is true to within one frame; work that runs on real-time events (MessageChannel, ResizeObserver, fetch) costs no page time."
+   },
+   "planted": null,
+   "subtlety": null,
+   "noticed_in_control": "Not planted: main.ts loses its gold ring at once at frame 2 and its text dims then brightens over frames 2 to 4; util.ts at the lower left takes the ring; nothing changes after frame 5 (pixel differences). Checked by pixel difference and in the dense probe of the same step."
+  },
+  {
+   "id": "c-7e1a",
+   "kind": "3D settle after a drag",
+   "did": "On the estate sample's 3D map with `PaymentService/PaymentService.cs` as the subject, dragged that file's sphere down and to the left; frame 1 is the sphere still held; right after it the person let go and moved the pointer away to an empty part of the map.",
+   "transition": "3D settle after a drag as c-c488, on the estate sample, the subject's own sphere carried (-160, +100) px",
+   "trigger": {
+    "address": "/samples/estate/?view=local&mode=3d&node=PaymentService/PaymentService.cs",
+    "stored_tuning": {
+     "localMap": {
+      "searchStarts": 0
+     }
+    },
+    "steps": [
+     "open the address",
+     "wait for aria-busy=false",
+     "take the PaymentService.cs sphere and carry it (-160, +100) px in 30 moves, then 200 ms",
+     "freeze; frame 1",
+     "let go and move the pointer to (1300, 760)"
+    ]
+   },
+   "time": {
+    "step_ms": 160,
+    "frames_ms": [
+     0,
+     160,
+     320,
+     480,
+     640,
+     800,
+     960,
+     1120,
+     1280,
+     1440,
+     1600,
+     1760,
+     1920,
+     2080,
+     2240,
+     2400
+    ],
+    "mechanisms": [
+     "as c-c488"
+    ],
+    "trust": "Stamps are the page's own clock: every frame is taken between steps with both clocks stopped. An animation that begins inside a 16 ms step is left at its start, so a stamp is true to within one frame; work that runs on real-time events (MessageChannel, ResizeObserver, fetch) costs no page time."
+   },
+   "planted": {
+    "kind": "end shift",
+    "what": "After the picture has come to rest (the page says so at 1920 ms), one label moves 10 px down at 2240 ms and stays there.",
+    "element": "the directory shell label 'Hub · 2' (upper middle of the picture)",
+    "frames": "frames 13 and 14 (1920, 2080 ms) at rest; frame 15 (2240 ms) and 16 the label stands 10 px lower",
+    "how": "style.translate = '0 10px' on that label at the 2240 ms step"
+   },
+   "subtlety": "subtle",
+   "noticed_unplanted": "Seen once in a first capture, then removed from the clip by moving the pointer away at the let-go: with the pointer left on the released sphere, at 160 ms the subject's neighbours' names and lit wires showed for one frame and were gone by 320 ms. Not confirmed at real speed."
+  },
+  {
+   "id": "c-8565",
+   "kind": "Card's unconnected rows unfold",
+   "did": "On the estate sample's 2D map with `Gateway/Controllers/PaymentsController.cs` pinned whole, pressed that card's `+2 unconnected` button.",
+   "transition": "A card's unconnected rows unfold: the +2 unconnected button shows the card's two unconnected rows, the card grows and its neighbours make room over the 450 ms move",
+   "trigger": {
+    "address": "/samples/estate/?s=N4IgbiBcDMA0IDsogOIEMAuBTA7mgngPQDCA9ghgE6kA2NWlAzoQAoEC2WFjZF1dDAHQBjRiHgAHKAG1QSSKky4CJclVr0mrDlww81-TSLHwxCgFQgAvgF0rQA",
+    "stored_tuning": {
+     "localMap": {
+      "searchStarts": 0
+     }
+    },
+    "steps": [
+     "open the address (the card pinned whole)",
+     "wait for the map to be still",
+     "freeze; frame 1",
+     "press the card's +2 unconnected button at its middle"
+    ]
+   },
+   "time": {
+    "step_ms": 32,
+    "frames_ms": [
+     0,
+     32,
+     64,
+     96,
+     128,
+     160,
+     192,
+     224,
+     256,
+     288,
+     320,
+     352,
+     384,
+     416,
+     448,
+     480
+    ],
+    "mechanisms": [
+     "move: Playwright fake clock (performance.now, Date, timers, requestAnimationFrame) moved 16 ms a step",
+     "fades and hover styles: document timeline stopped (DevTools Animation.setPlaybackRate 0) and every CSS transition, CSS animation and Web Animation moved on by hand by the same 16 ms a step"
+    ],
+    "trust": "Stamps are the page's own clock: every frame is taken between steps with both clocks stopped. An animation that begins inside a 16 ms step is left at its start, so a stamp is true to within one frame; work that runs on real-time events (MessageChannel, ResizeObserver, fetch) costs no page time."
+   },
+   "planted": {
+    "kind": "wobble",
+    "what": "One neighbouring card dips 16 px (on screen) below its path and comes back, a half sine over the move's 450 ms, so that it sinks past where it settles and rises back.",
+    "element": "the PaymentQuery.cs card (Contracts/PaymentQuery.cs), left column, lower card",
+    "frames": "its top goes 403.6 to 429.9 px (frames 10 and 11, 288 and 320 ms) and back up to 418.3 at frame 16 (480 ms); unbent it eases straight from 403.6 to 418.3",
+    "how": "a translate on its column set before each frame callback, so its wires follow it"
+   },
+   "subtlety": "moderate",
+   "noticed_unplanted": "Not planted: the two rows appear whole at frame 2 (32 ms); only the neighbours' shifts are animated."
+  },
+  {
+   "id": "c-9592",
+   "kind": "2D to 3D",
+   "did": "Pressed 3D on the estate sample's 2D map with `PaymentService/Data/PaymentsContext.cs` as the subject.",
+   "transition": "2D to 3D as c-1f52, on the estate sample's PaymentsContext.cs",
+   "trigger": {
+    "address": "/samples/estate/?view=local&node=PaymentService/Data/PaymentsContext.cs",
+    "stored_tuning": {
+     "localMap": {
+      "searchStarts": 0
+     }
+    },
+    "steps": [
+     "open the address",
+     "wait for the map to be still",
+     "freeze; frame 1",
+     "press 3D at its middle"
+    ]
+   },
+   "time": {
+    "step_ms": 144,
+    "frames_ms": [
+     0,
+     144,
+     288,
+     432,
+     576,
+     720,
+     864,
+     1008,
+     1152,
+     1296,
+     1440,
+     1584,
+     1728,
+     1872,
+     2016,
+     2160
+    ],
+    "mechanisms": [
+     "as c-1f52"
+    ],
+    "trust": "Stamps are the page's own clock: every frame is taken between steps with both clocks stopped. An animation that begins inside a 16 ms step is left at its start, so a stamp is true to within one frame; work that runs on real-time events (MessageChannel, ResizeObserver, fetch) costs no page time."
+   },
+   "planted": {
+    "kind": "late pop",
+    "what": "The transition's travelling file names (the labels on the tokens) are hidden from the press until 1008 ms and then shown whole in one frame. Unbent, they read on the tokens from about 576 to 720 ms on (seen in the dense probe of the same transition).",
+    "element": "every travelling file-name label (.perspective-file-name)",
+    "frames": "frames 5 to 7 (576 to 864 ms) show tokens and wires with no names; frame 8 (1008 ms) every name appears at once",
+    "how": "an injected style hides .perspective-file-name until the 1008 ms step"
+   },
+   "subtlety": "moderate",
+   "noticed_unplanted": "Not planted, as in c-1f52: frames 10 to 11 (1296 to 1440 ms) the transition's tokens, gathered small in the middle, are replaced by the live 3D picture with its shells and labels, and the camera moves after."
+  },
+  {
+   "id": "c-c488",
+   "kind": "3D settle after a drag",
+   "did": "On the 3D map with `packages/engine/src/live-docs/graph.ts` as the subject, dragged the `pathfind.ts` sphere (in `packages/engine/src/live-docs`) down and to the right; frame 1 is the sphere still held; right after it the person let go and moved the pointer away to an empty part of the map.",
+   "transition": "3D settle after a drag: a sphere carried by the hand is let go, and the simulation brings the picture back to rest",
+   "trigger": {
+    "address": "/?view=local&mode=3d&node=packages/engine/src/live-docs/graph.ts",
+    "stored_tuning": {
+     "localMap": {
+      "searchStarts": 0
+     }
+    },
+    "steps": [
+     "open the address (with the observation hook of tests/e2e/force-graph-observation.ts)",
+     "wait for aria-busy=false",
+     "take the pathfind.ts sphere and carry it (+240, +120) px in 30 moves, then 200 ms",
+     "freeze; frame 1 (the sphere still held)",
+     "let go and move the pointer to (1300, 760)"
+    ]
+   },
+   "time": {
+    "step_ms": 160,
+    "frames_ms": [
+     0,
+     160,
+     320,
+     480,
+     640,
+     800,
+     960,
+     1120,
+     1280,
+     1440,
+     1600,
+     1760,
+     1920,
+     2080,
+     2240,
+     2400
+    ],
+    "mechanisms": [
+     "simulation and camera: Playwright fake clock (performance.now, Date, timers, requestAnimationFrame) moved 16 ms a step; each frame reaches the end of its tick (see c-1f52)"
+    ],
+    "trust": "Stamps are the page's own clock: every frame is taken between steps with both clocks stopped. An animation that begins inside a 16 ms step is left at its start, so a stamp is true to within one frame; work that runs on real-time events (MessageChannel, ResizeObserver, fetch) costs no page time."
+   },
+   "planted": null,
+   "subtlety": null,
+   "noticed_in_control": "None seen. The let-go sphere springs most of the way back over frames 2 to 4; the page reports rest at 2240 ms (frame 15)."
+  },
+  {
+   "id": "c-c796",
+   "kind": "History step on the 2D map",
+   "did": "On the history sample's 2D map with the History scrubber open at step 2 and focused, pressed the right arrow key (to step 3).",
+   "transition": "History step on the 2D map: from step 2 to step 3 of the history sample, the changed files' gold rings and the dimming of the rest change, cards' contents fade",
+   "trigger": {
+    "address": "/samples/history/?s=N4IgbiBcDMA0IAcoG1QDsogM4CcDGA9AIYIIEC2RAlmgHQAuWI8TkIAVCAL4C6XQA",
+    "stored_tuning": {
+     "localMap": {
+      "searchStarts": 0
+     }
+    },
+    "steps": [
+     "open the address (perspective 2D, main.ts pinned whole)",
+     "wait for the map to be still",
+     "press History, focus the track, Home, ArrowRight x2, wait for the map to be still",
+     "freeze; frame 1",
+     "press ArrowRight"
+    ]
+   },
+   "time": {
+    "step_ms": 32,
+    "frames_ms": [
+     0,
+     32,
+     64,
+     96,
+     128,
+     160,
+     192,
+     224,
+     256,
+     288,
+     320,
+     352,
+     384,
+     416,
+     448,
+     480
+    ],
+    "mechanisms": [
+     "branch move and fades: Playwright fake clock (performance.now, Date, timers, requestAnimationFrame) moved 16 ms a step",
+     "box-shadow and opacity transitions: document timeline stopped (DevTools Animation.setPlaybackRate 0) and every CSS transition, CSS animation and Web Animation moved on by hand by the same 16 ms a step"
+    ],
+    "trust": "Stamps are the page's own clock: every frame is taken between steps with both clocks stopped. An animation that begins inside a 16 ms step is left at its start, so a stamp is true to within one frame; work that runs on real-time events (MessageChannel, ResizeObserver, fetch) costs no page time."
+   },
+   "planted": {
+    "kind": "colour flash",
+    "what": "For one frame the changed card's gold history ring and glow are drawn red.",
+    "element": "the main.ts card (src/app/main.ts), the middle of the picture",
+    "frames": "frame 5 (128 ms) only; frames 4 and 6 gold",
+    "how": "box-shadow set with !important before frame 5 and removed after it"
+   },
+   "subtlety": "obvious",
+   "noticed_unplanted": "Not planted: at frame 2 the main.ts card's text is dim and brightens over frames 2 to 4."
+  },
+  {
+   "id": "c-d2de",
+   "kind": "2D rearrangement after a pin",
+   "did": "On the 2D map of the rosetta sample's `main.ts`, pressed the pin on the `summarize` row of `processor.ts`.",
+   "transition": "2D rearrangement after a pin as c-466e, pinning processor.ts's summarize row",
+   "trigger": {
+    "address": "/?view=local&node=tests/integration/programs/typescript/rosetta/src/main.ts",
+    "stored_tuning": {
+     "localMap": {
+      "searchStarts": 0,
+      "arrival": "reading"
+     }
+    },
+    "steps": [
+     "open the address with Arrival: Reading Size stored",
+     "wait for the map to be still",
+     "freeze; frame 1",
+     "press the pin of processor.ts's summarize row at its middle"
+    ]
+   },
+   "time": {
+    "step_ms": 48,
+    "frames_ms": [
+     0,
+     48,
+     96,
+     144,
+     192,
+     240,
+     288,
+     336,
+     384,
+     432,
+     480,
+     528,
+     576,
+     624,
+     672,
+     720
+    ],
+    "mechanisms": [
+     "as c-466e"
+    ],
+    "trust": "Stamps are the page's own clock: every frame is taken between steps with both clocks stopped. An animation that begins inside a 16 ms step is left at its start, so a stamp is true to within one frame; work that runs on real-time events (MessageChannel, ResizeObserver, fetch) costs no page time."
+   },
+   "planted": null,
+   "subtlety": null,
+   "noticed_in_control": "Not planted, the product as built: frames 2 and 3 (48, 96 ms) amber wires from processor.ts appear at once and have faded by frame 4; frames 4 to 6 some wires are drawn broken or dashed near the pinned row while the picture moves. A judge who calls these a flash has seen something real."
+  },
+  {
+   "id": "c-d68e",
+   "kind": "2D arrival pull-back",
+   "did": "The 2D map had just opened on `packages/explorer/src/client/pathfind.ts` with the pointer resting on that file's card; the person moved the pointer off the card.",
+   "transition": "Default arrival (Reading, Then Neighbours; Look After): the camera's 700 ms pull-back from reading size to the neighbourhood, released when the pointer leaves the subject's card, then the look's 200 ms cross-fade at its end",
+   "trigger": {
+    "address": "/?view=local&node=packages/explorer/src/client/pathfind.ts",
+    "stored_tuning": {
+     "localMap": {
+      "searchStarts": 0
+     }
+    },
+    "steps": [
+     "open the address",
+     "wait for data-arrival=resting",
+     "move the pointer to the subject's file name",
+     "wait for data-arrival=waiting, then 300 ms",
+     "freeze both clocks; frame 1",
+     "move the pointer to (1430, 450)"
+    ]
+   },
+   "time": {
+    "step_ms": 64,
+    "frames_ms": [
+     0,
+     64,
+     128,
+     192,
+     256,
+     320,
+     384,
+     448,
+     512,
+     576,
+     640,
+     704,
+     768,
+     832,
+     896,
+     960
+    ],
+    "mechanisms": [
+     "camera ease: requestAnimationFrame + performance.now, easeInOutCubic (Playwright fake clock (performance.now, Date, timers, requestAnimationFrame) moved 16 ms a step)",
+     "look cross-fade: CSS keyframes (document timeline stopped (DevTools Animation.setPlaybackRate 0) and every CSS transition, CSS animation and Web Animation moved on by hand by the same 16 ms a step)"
+    ],
+    "trust": "Stamps are the page's own clock: every frame is taken between steps with both clocks stopped. An animation that begins inside a 16 ms step is left at its start, so a stamp is true to within one frame; work that runs on real-time events (MessageChannel, ResizeObserver, fetch) costs no page time. The planted clock warp is the only place where page time and stamp differ (see planted)."
+   },
+   "planted": {
+    "kind": "stall",
+    "what": "The page's clocks (script and CSS together) were held at 192 ms of transition time from 192 ms to 448 ms, then caught up at once at 464 ms. The camera's pull-back stops for 256 ms, over a third of its 700 ms ease, and then jumps to where the unbroken ease would be.",
+    "element": "the whole map (the camera)",
+    "frames": "frames 4 to 8 (192 to 448 ms) are the same picture; frame 9 (512 ms) jumps to a far zoomed-out picture",
+    "how": "clock warp: plant.clock(stamp) = 192 for 192 < stamp <= 448"
+   },
+   "subtlety": "moderate",
+   "noticed_unplanted": "frame 13 (768 ms): the look's cross-fade at the end of the ease draws each name in both looks at once for that frame (the designed 200 ms Look After cross-fade; it reads as doubled text). Not planted."
+  },
+  {
+   "id": "c-e790",
+   "kind": "Card's unconnected rows fold",
+   "did": "On the estate sample's 2D map with `Gateway/Controllers/PaymentsController.cs` pinned whole and its unconnected rows shown, pressed that card's `−2 unconnected` button.",
+   "transition": "A card's unconnected rows fold: the -2 unconnected button folds the two rows away and the neighbours close up over the 450 ms move",
+   "trigger": {
+    "address": "/samples/estate/?s=N4IgbiBcDMA0IDsogOIEMAuBTA7mgngPQDCA9ghgE6kA2NWlAzoQAoEC2WFjZF1dDAHQBjRiHgAHKAG1QSSKky4CJclVr0mrDlww81-TSLHwxCgFQgAvgF0rQA",
+    "stored_tuning": {
+     "localMap": {
+      "searchStarts": 0
+     }
+    },
+    "steps": [
+     "open the address (the card pinned whole)",
+     "wait for the map to be still",
+     "press +2 unconnected, wait for the map to be still, move the pointer to (1430, 450), 300 ms",
+     "freeze; frame 1",
+     "press the card's -2 unconnected button at its middle"
+    ]
+   },
+   "time": {
+    "step_ms": 32,
+    "frames_ms": [
+     0,
+     32,
+     64,
+     96,
+     128,
+     160,
+     192,
+     224,
+     256,
+     288,
+     320,
+     352,
+     384,
+     416,
+     448,
+     480
+    ],
+    "mechanisms": [
+     "as c-8565"
+    ],
+    "trust": "Stamps are the page's own clock: every frame is taken between steps with both clocks stopped. An animation that begins inside a 16 ms step is left at its start, so a stamp is true to within one frame; work that runs on real-time events (MessageChannel, ResizeObserver, fetch) costs no page time."
+   },
+   "planted": null,
+   "subtlety": null,
+   "noticed_in_control": "Not planted: the two rows vanish at once at frame 2 (32 ms); after it the card and its neighbours shift by only a few pixels (pixel differences between steps of under a thousand pixels to frame 10, none after). Not viewed as a sheet; a judge who calls frame 2 a pop has seen the product as built."
+  },
+  {
+   "id": "c-f3e7",
+   "kind": "Mirror turn",
+   "did": "Pressed the Mirror button on the 2D map with `packages/explorer/src/client/pathfind.ts` as the subject.",
+   "transition": "Mirror (Mirror Turn: Turn, the default): the 620 ms turn of the plane about the upright axis through the subject, every card turning back to face the viewer, the pins exchanged at the edge-on instant",
+   "trigger": {
+    "address": "/?view=local&node=packages/explorer/src/client/pathfind.ts",
+    "stored_tuning": {
+     "localMap": {
+      "searchStarts": 0
+     }
+    },
+    "steps": [
+     "open the address",
+     "wait for the map to be still",
+     "freeze; frame 1",
+     "press the Mirror the map button at its middle"
+    ]
+   },
+   "time": {
+    "step_ms": 48,
+    "frames_ms": [
+     0,
+     48,
+     96,
+     144,
+     192,
+     240,
+     288,
+     336,
+     384,
+     432,
+     480,
+     528,
+     576,
+     624,
+     672,
+     720
+    ],
+    "mechanisms": [
+     "turn: Web Animations, linear timing over keyframes (document timeline stopped (DevTools Animation.setPlaybackRate 0) and every CSS transition, CSS animation and Web Animation moved on by hand by the same 16 ms a step)",
+     "pin exchange: setTimeout at 310 ms (Playwright fake clock (performance.now, Date, timers, requestAnimationFrame) moved 16 ms a step)"
+    ],
+    "trust": "Stamps are the page's own clock: every frame is taken between steps with both clocks stopped. An animation that begins inside a 16 ms step is left at its start, so a stamp is true to within one frame; work that runs on real-time events (MessageChannel, ResizeObserver, fetch) costs no page time."
+   },
+   "planted": null,
+   "subtlety": null,
+   "noticed_in_control": "None seen. The final capture was checked by pixel difference only (every step changes, the last pair is identical); the identical transition was viewed frame by frame in its dense probe capture. Mid-turn (frames 7 to 10) everything but the subject fades nearly to nothing at the edge-on instant, by design."
+  }
+ ]
+}

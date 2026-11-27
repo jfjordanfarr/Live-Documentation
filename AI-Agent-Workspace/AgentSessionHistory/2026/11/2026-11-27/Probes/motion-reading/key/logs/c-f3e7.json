@@ -1,0 +1,296 @@
+{
+ "id": "c-f3e7",
+ "began": "2026-11-27T15:00:10.745Z",
+ "hooked": {
+  "frame": true,
+  "now": true
+ },
+ "afterTrigger": {
+  "arrival": null,
+  "camera": null,
+  "fading": false,
+  "moving": null,
+  "turning": "turn",
+  "transition": false,
+  "busy": null,
+  "building": null,
+  "substeps": null,
+  "running": 23
+ },
+ "frames": [
+  {
+   "frame": 1,
+   "stamp": 0,
+   "moved": 0,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": null,
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 0
+   }
+  },
+  {
+   "frame": 2,
+   "stamp": 48,
+   "moved": 48,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": null,
+    "turning": "turn",
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 23
+   }
+  },
+  {
+   "frame": 3,
+   "stamp": 96,
+   "moved": 96,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": null,
+    "turning": "turn",
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 23
+   }
+  },
+  {
+   "frame": 4,
+   "stamp": 144,
+   "moved": 144,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": null,
+    "turning": "turn",
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 23
+   }
+  },
+  {
+   "frame": 5,
+   "stamp": 192,
+   "moved": 192,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": null,
+    "turning": "turn",
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 23
+   }
+  },
+  {
+   "frame": 6,
+   "stamp": 240,
+   "moved": 240,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": null,
+    "turning": "turn",
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 23
+   }
+  },
+  {
+   "frame": 7,
+   "stamp": 288,
+   "moved": 288,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": null,
+    "turning": "turn",
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 23
+   }
+  },
+  {
+   "frame": 8,
+   "stamp": 336,
+   "moved": 336,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": null,
+    "turning": "turn",
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 23
+   }
+  },
+  {
+   "frame": 9,
+   "stamp": 384,
+   "moved": 384,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": null,
+    "turning": "turn",
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 23
+   }
+  },
+  {
+   "frame": 10,
+   "stamp": 432,
+   "moved": 432,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": null,
+    "turning": "turn",
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 23
+   }
+  },
+  {
+   "frame": 11,
+   "stamp": 480,
+   "moved": 480,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": null,
+    "turning": "turn",
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 23
+   }
+  },
+  {
+   "frame": 12,
+   "stamp": 528,
+   "moved": 528,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": null,
+    "turning": "turn",
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 23
+   }
+  },
+  {
+   "frame": 13,
+   "stamp": 576,
+   "moved": 576,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": null,
+    "turning": "turn",
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 23
+   }
+  },
+  {
+   "frame": 14,
+   "stamp": 624,
+   "moved": 624,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": null,
+    "turning": "turn",
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 23
+   }
+  },
+  {
+   "frame": 15,
+   "stamp": 672,
+   "moved": 672,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": null,
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 0
+   }
+  },
+  {
+   "frame": 16,
+   "stamp": 720,
+   "moved": 720,
+   "state": {
+    "arrival": null,
+    "camera": null,
+    "fading": false,
+    "moving": null,
+    "turning": null,
+    "transition": false,
+    "busy": null,
+    "building": null,
+    "substeps": null,
+    "running": 0
+   }
+  }
+ ],
+ "errors": [],
+ "ended": "2026-11-27T15:00:17.801Z"
+}
