@@ -108,9 +108,15 @@ export function connectedNeighbours<N extends SpatialNode>(nodes: readonly N[], 
  * Attention that is not among the nodes is ignored, as the reveal ignores it. With `hops` zero only the attention set is
  * shown. The counts beyond say, for each shown sphere, how many of its connected spheres the picture leaves out: the
  * frontier's "more here".
+ *
+ * `question` says that the attention is what a person asked about (pins, a subject, a directory, a path) rather than a
+ * layout's start. A start's seeds stand for their groups, each named by its size and wrapped whole; a file asked about
+ * stands for itself, so that a group's seed pinned at zero hops is the file with its group left out, as any other file
+ * is (a trial, 2026-11-27), never the bubble of its whole group. At one hop or more a seed asked about always shows its
+ * neighbours, so the flag changes nothing there.
  */
 export function spatialScope<N extends SpatialNode>(nodes: readonly N[], links: readonly SpatialLink<N>[], attention: ReadonlySet<string>, hops: number,
-  pulls: (link: SpatialLink<N>) => boolean): SpatialScope {
+  pulls: (link: SpatialLink<N>) => boolean, { question = false }: { question?: boolean } = {}): SpatialScope {
   if (!Number.isInteger(hops) || hops < 0) throw new Error("A picture shows a whole, nonnegative number of hops.");
   const beside = connectedNeighbours(nodes, links, pulls);
   const result = new Map<string, number>();
@@ -137,7 +143,7 @@ export function spatialScope<N extends SpatialNode>(nodes: readonly N[], links: 
     const handle = members.filter(id => hubs.has(id)).sort(shallower)[0] ?? seed;
     const shown = members.filter(id => result.has(id));
     if (shown.length === 0) { result.set(handle, hops + 1); groups.set(handle, files.length); groupFiles.set(handle, files); }
-    else if (shown.length === 1 && shown[0] === handle && files.length > 1) { groups.set(handle, files.length); groupFiles.set(handle, files); }
+    else if (shown.length === 1 && shown[0] === handle && files.length > 1 && !(question && result.get(handle) === 0)) { groups.set(handle, files.length); groupFiles.set(handle, files); }
     else for (const id of files) if (!result.has(id)) hidden.push(id);
   }
   const beyond = new Map<string, number>();
@@ -160,6 +166,26 @@ export function withoutUnreachedSeeds(scope: SpatialScope, hops: number): Spatia
   if (!unreached.size) return scope;
   const kept = <V>(map: ReadonlyMap<string, V>): Map<string, V> => new Map([...map].filter(([id]) => !unreached.has(id)));
   return { ...scope, hops: kept(scope.hops), beyond: kept(scope.beyond), groups: kept(scope.groups), groupFiles: kept(scope.groupFiles) };
+}
+
+/**
+ * The directories a picture at zero hops draws as bubbles of their own (a trial, 2026-11-27): each directory asked about,
+ * opened or explored, but the scan root, which asks for every file, and any directory inside another asked about, whose
+ * files the outer bubble holds. In path order.
+ */
+export function pinnedDirectories(directories: Iterable<string>): string[] {
+  const asked = [...new Set(directories)].filter(directory => directory !== "").sort();
+  return asked.filter(directory => !asked.some(other => other !== directory && under(directory, other)));
+}
+
+/**
+ * The wires a picture at zero hops draws (a trial, 2026-11-27): those with an end at what was asked about, hop 0 in
+ * `hops`, and no other, so that each thing one step away hangs on one wire from the subject and the wires among the
+ * neighbours, which answer no question asked, are left out. In the order given.
+ */
+export function wiresFromAsked<L extends { source: string | { id: string }; target: string | { id: string } }>(links: readonly L[], hops: ReadonlyMap<string, number>): L[] {
+  const id = (end: string | { id: string }): string => typeof end === "string" ? end : end.id;
+  return links.filter(link => hops.get(id(link.source)) === 0 || hops.get(id(link.target)) === 0);
 }
 
 /** Most connected first, then by id, so that a choice is the same on every machine. */

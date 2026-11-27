@@ -1,0 +1,154 @@
+import { describe, expect, it } from "vitest";
+
+import { LAYOUT_RANGES, readLayoutSettings } from "../layout-presets";
+import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../persistence/compressed-url-state";
+import { getDefaultTuning } from "../persistence/local-storage";
+import type { FileConnection } from "./fileConnections";
+import { linkPulls } from "./forceGraphLayout";
+import { connectedNeighbours, pinnedDirectories, spatialScope, wiresFromAsked, withoutUnreachedSeeds, type StartableNode } from "./forceGraphScope";
+import { shellPicture, type PinnedDirectory } from "./forceGraphShells";
+
+/**
+ * Zero hops, a trial (2026-11-27): what was asked about drawn as itself, what is one step away as a bubble for each
+ * directory at the Shell Depth or a lone file, one wire to each, nothing else; a directory asked about is one bubble of
+ * its files. The pictures are composed as the 3D view composes them (the scope, the horizon, the shells) and every
+ * expectation below is written out by hand from the small graph drawn here, not computed by the functions under test.
+ *
+ *   app/core/hub.ts ── app/core/util.ts ── app/core/sub/deep.ts ── app/core/sub/deeper.ts
+ *     │ ├── app/ui/view.ts ── app/ui/panel.ts (and hub ── panel)
+ *     │ ├── lib/a.ts ── lib/c.ts
+ *     │ ├── lib/b.ts (and view ── b)
+ *     │ └── tools/one.ts (and one ── panel)
+ *   far/x.ts ── far/y.ts, an island
+ *
+ * The hub is the most connected file, so the seed of the main group.
+ */
+type File = StartableNode & { codeRelativePath: string };
+const file = (id: string): File => ({ id, publicSymbols: [], codeRelativePath: id });
+const HUB = "app/core/hub.ts", UTIL = "app/core/util.ts", DEEP = "app/core/sub/deep.ts", DEEPER = "app/core/sub/deeper.ts";
+const VIEW = "app/ui/view.ts", PANEL = "app/ui/panel.ts", A = "lib/a.ts", B = "lib/b.ts", C = "lib/c.ts", ONE = "tools/one.ts", X = "far/x.ts", Y = "far/y.ts";
+const nodes = [HUB, UTIL, DEEP, DEEPER, VIEW, PANEL, A, B, C, ONE, X, Y].map(file);
+const pair = (source: string, target: string): FileConnection & { kind: string } => ({ source, target, kind: "dependency", count: 1, forward: 1, backward: 0 });
+const links = [pair(HUB, UTIL), pair(HUB, VIEW), pair(HUB, PANEL), pair(HUB, A), pair(HUB, B), pair(HUB, ONE),
+  pair(UTIL, DEEP), pair(DEEP, DEEPER), pair(VIEW, PANEL), pair(A, C), pair(VIEW, B), pair(ONE, PANEL), pair(X, Y)];
+const tuning = getDefaultTuning().forceGraph;
+const pulls = (link: { kind?: string }): boolean => linkPulls(link, "connections", tuning);
+const DEPTH = 1;
+
+/** The picture at zero hops, as the view draws it: free spheres and bubbles each with its hop, and the wires drawn. */
+function zeroHops(asked: readonly string[], pinned: readonly string[] = [], pinnedPopped: readonly string[] = []) {
+  const members = nodes.filter(node => pinned.some(directory => node.id.startsWith(`${directory}/`))).map(node => node.id);
+  const scope = withoutUnreachedSeeds(spatialScope(nodes, links, new Set([...asked, ...members]), 0, pulls, { question: true }), 0);
+  const directories: PinnedDirectory[] = pinnedDirectories(pinned).map(directory => ({ directory, files: members.filter(id => !asked.includes(id) && id.startsWith(`${directory}/`)).sort() }));
+  const held = shellPicture({ nodes, links, shown: new Set(scope.hops.keys()), hidden: scope.hidden, depth: DEPTH, popped: new Set(), beside: scope.beside,
+    reach: "next-step", bundles: link => pulls(link), pinned: directories, pinnedPopped: new Set(pinnedPopped) });
+  const hops = new Map(scope.hops);
+  for (const id of [...held.released, ...held.lone]) hops.set(id, 1);
+  for (const shell of held.shells) hops.set(shell.id, 1);
+  for (const shell of held.pinned.shells) { for (const id of shell.files) hops.delete(id); hops.set(shell.id, 0); }
+  const shown = [...links.filter(link => hops.has(link.source) && hops.has(link.target)), ...held.wires];
+  const bubbles = new Map([...held.shells, ...held.pinned.shells].map(shell => [shell.id, shell.files]));
+  const free = new Map([...hops].filter(([id]) => !bubbles.has(id)));
+  const wire = (link: { source: string; target: string; count: number }): string => `${[link.source, link.target].sort().join(" — ")} ×${link.count}`;
+  return { scope, held, free, bubbles, hops, before: shown.map(wire).sort(), wires: wiresFromAsked(shown, hops).map(wire).sort() };
+}
+
+describe("zero hops: a file", () => {
+  it("draws the file, a lone dimmed file for each directory with one neighbour, and one wire to each", () => {
+    const picture = zeroHops([A]);
+    expect(picture.free).toEqual(new Map([[A, 0], [HUB, 1], [C, 1]]));
+    expect(picture.bubbles.size).toBe(0);
+    expect(picture.wires).toEqual([`${HUB} — ${A} ×1`, `${A} — ${C} ×1`].sort());
+  });
+
+  it("gathers a directory's neighbours into one bubble at the Shell Depth, wired once with their count", () => {
+    const picture = zeroHops([VIEW]);
+    // The view's three neighbours stand one step away: the hub and the panel in app, as one bubble; b, alone of lib, as itself.
+    expect(picture.free).toEqual(new Map([[VIEW, 0], [B, 1]]));
+    expect([...picture.bubbles]).toEqual([["shell:app", [HUB, PANEL]]]);
+    expect(picture.wires).toEqual([`${VIEW} — shell:app ×2`, `${VIEW} — ${B} ×1`].sort());
+  });
+});
+
+describe("zero hops: a file that is its group's seed", () => {
+  it("is drawn as any file is, never as the bubble of its whole group", () => {
+    // As a layout's start, the seed alone stands for its group: named by its size and wrapped whole.
+    const start = spatialScope(nodes, links, new Set([HUB]), 0, pulls);
+    expect(start.groups.get(HUB)).toBe(10);
+    // Asked about, it stands for itself, and its group's other files are left out, to be held one step at a time.
+    const picture = zeroHops([HUB]);
+    expect(picture.scope.groups.size).toBe(0);
+    expect(picture.scope.hidden).toEqual([UTIL, DEEP, DEEPER, PANEL, VIEW, A, B, C, ONE].sort());
+    expect(picture.free).toEqual(new Map([[HUB, 0], [ONE, 1]]));
+    expect([...picture.bubbles]).toEqual([["shell:app", [UTIL, PANEL, VIEW].sort()], ["shell:lib", [A, B]]]);
+    expect(picture.wires).toEqual([`${HUB} — shell:app ×3`, `${HUB} — shell:lib ×2`, `${HUB} — ${ONE} ×1`].sort());
+  });
+
+  it("leaves out the wires among the neighbours, which answer no question asked", () => {
+    const picture = zeroHops([HUB]);
+    expect(picture.before).toEqual([`${HUB} — shell:app ×3`, `${HUB} — shell:lib ×2`, `${HUB} — ${ONE} ×1`, "shell:app — shell:lib ×1", `shell:app — ${ONE} ×1`].sort());
+    expect(picture.before.filter(wire => !picture.wires.includes(wire))).toEqual(["shell:app — shell:lib ×1", `shell:app — ${ONE} ×1`].sort());
+  });
+});
+
+describe("zero hops: a directory", () => {
+  it("is one bubble of every file under it, wired once to each bubble and lone file one step away, with no wire among its cells", () => {
+    const picture = zeroHops([], ["app/core"]);
+    // The directory's four files are its cells, not spheres of their own; c, two steps from it, is not held.
+    expect([...picture.bubbles]).toEqual([["shell:app/ui", [PANEL, VIEW].sort()], ["shell:lib", [A, B]], ["shell:app/core", [HUB, UTIL, DEEP, DEEPER].sort()]]);
+    expect(picture.hops.get("shell:app/core")).toBe(0);
+    expect(picture.free).toEqual(new Map([[ONE, 1]]));
+    expect(picture.held.shells.find(shell => shell.id === "shell:app/core")).toBeUndefined();
+    expect(picture.held.pinned.shells.map(shell => [shell.id, shell.name])).toEqual([["shell:app/core", "core"]]);
+    expect(picture.wires).toEqual(["shell:app/core — shell:app/ui ×2", "shell:app/core — shell:lib ×2", `shell:app/core — ${ONE} ×1`].sort());
+    // Its cells wear no count of more: they are not spheres of their own.
+    for (const id of [HUB, UTIL, DEEP, DEEPER]) expect(picture.held.beyond.has(id)).toBe(false);
+  });
+
+  it("opens one level when popped: its own files stand with their wires, its subdirectory stays a bubble", () => {
+    const picture = zeroHops([], ["app/core"], ["app/core"]);
+    expect(picture.held.pinned.standing).toEqual([HUB, UTIL]);
+    expect(picture.held.pinned.shells.map(shell => [shell.id, shell.files])).toEqual([["shell:app/core/sub", [DEEP, DEEPER].sort()]]);
+    expect(picture.free).toEqual(new Map([[HUB, 0], [UTIL, 0], [ONE, 1]]));
+    // The pop opens what was asked about and nothing around it: the neighbours' bubbles are as before.
+    expect(picture.held.shells.map(shell => shell.id)).toEqual(["shell:app/ui", "shell:lib"]);
+    expect(picture.wires).toEqual([`${HUB} — ${UTIL} ×1`, `${UTIL} — shell:app/core/sub ×1`, `${HUB} — shell:app/ui ×2`, `${HUB} — shell:lib ×2`, `${HUB} — ${ONE} ×1`].sort());
+  });
+
+  it("keeps a file asked about directly out of the bubble, standing for itself", () => {
+    const picture = zeroHops([UTIL], ["app/core"]);
+    expect(picture.bubbles.get("shell:app/core")).toEqual([HUB, DEEP, DEEPER].sort());
+    expect(picture.free.get(UTIL)).toBe(0);
+    expect(picture.wires).toContain(`${UTIL} — shell:app/core ×2`);
+  });
+
+  it("draws a directory inside another asked about within the outer bubble, and never the scan root as one", () => {
+    expect(pinnedDirectories(["", "app/core", "app", "lib", "app/core/sub", "lib"])).toEqual(["app", "lib"]);
+    expect(pinnedDirectories([""])).toEqual([]);
+  });
+});
+
+describe("the control", () => {
+  it("offers zero first, keeps one as the default, and a saved state or a shared link carrying zero comes back as zero", () => {
+    expect(LAYOUT_RANGES.forceGraph.hops).toEqual([0, 4, 1]);
+    expect(getDefaultTuning().forceGraph.hops).toBe(1);
+    // A saved tuning and a link's layout are both read through the ranges.
+    expect(readLayoutSettings({ forceGraph: { hops: 0 } })?.forceGraph?.hops).toBe(0);
+    expect(readLayoutSettings({ forceGraph: { hops: -3 } })?.forceGraph?.hops).toBe(0);
+    expect(decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: { forceGraph: { hops: 0 } } })).layout?.forceGraph?.hops).toBe(0);
+  });
+});
+
+describe("one hop and more are as before", () => {
+  it("a question's scope at one to four hops is the start's, for every file asked about", () => {
+    for (const id of nodes.map(node => node.id)) for (let hops = 1; hops <= 4; hops++) {
+      expect(spatialScope(nodes, links, new Set([id]), hops, pulls, { question: true }), `${id} at ${hops}`).toEqual(spatialScope(nodes, links, new Set([id]), hops, pulls));
+    }
+  });
+
+  it("draws every wire at one hop, the neighbours' among them", () => {
+    const scope = spatialScope(nodes, links, new Set([HUB]), 1, pulls, { question: true });
+    expect(new Set(scope.hops.keys())).toEqual(new Set([HUB, UTIL, VIEW, PANEL, A, B, ONE, X]));
+    expect(connectedNeighbours(nodes, links, pulls).get(VIEW)).toEqual(new Set([HUB, PANEL, B]));
+  });
+});
