@@ -244,6 +244,35 @@ export async function renderedNodes(page: Page) {
 }
 
 /**
+ * The marks of its backing each sphere wears as uploaded (the trial of 2026-11-27): its rim, read from the spheres'
+ * `spatialChanged` (1 the history's, 2 plus a width in pixels the documentation's), and its backing rings, read from the
+ * backing batch, one entry per sphere in the spheres' order: the code it carries (1 the tests' ring, 2 the
+ * documentation's, 3 both), whether it is drawn this frame (enabled, and in the submitted prefix), and its line's width.
+ */
+export async function renderedBacking(page: Page) {
+  return page.evaluate(() => {
+    const observed = (window as unknown as ObservedWindow).renderedGraph!;
+    let nodes: DrawMesh | undefined, backing: DrawMesh | undefined;
+    observed.scene.traverse(object => {
+      const mesh = object as DrawMesh, kind = mesh.userData.spatialBatch?.kind;
+      if (kind === "nodes") nodes = mesh; else if (kind === "backing") backing = mesh;
+    });
+    const rims = nodes!.geometry.getAttribute("spatialChanged"), values = backing!.geometry.getAttribute("spatialBacking");
+    const ringEntries = backing!.userData.spatialBatch!.entries;
+    return nodes!.userData.spatialBatch!.entries.flatMap((entry, index) => {
+      if (!entry.enabled || entry.slot < 0 || entry.slot >= nodes!.count) return [];
+      const rim = rims.getX(entry.slot), ring = ringEntries[index];
+      // Every entry is uploaded each frame, the drawn ones first, so an enabled ring's values stand at its slot even when
+      // its sphere is too small on screen to carry it.
+      const uploaded = !!ring && ring.enabled && ring.slot >= 0, drawn = uploaded && ring.slot < backing!.count;
+      return [{ id: entry.data.id!, rim: rim > 2.5 ? "documented" as const : rim > 0.5 ? "changed" as const : "none" as const, rimWidth: rim > 2.5 ? rim - 2 : 0,
+        ringEnabled: !!ring?.enabled, ringDrawn: drawn, ringCode: uploaded ? values.getX(ring.slot) : 0, ringWidth: uploaded ? values.getY(ring.slot) : 0,
+        pixelRadius: uploaded ? values.getZ(ring.slot) : NaN }];
+    });
+  });
+}
+
+/**
  * Read each wire's uploaded axis, base width, alpha, colour and visibility beside its documented relationship
  * identity. The axis runs between the two spheres' drawn surfaces (2026-10-30), in the picture's units and on the
  * screen. The colour is the one RGB the shader draws the whole wire in (the flow number that ran a gradient along it

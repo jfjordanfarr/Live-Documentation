@@ -319,3 +319,38 @@ test("under Rings a card with both keeps two lines apart in the connections look
   expect.soft(lineOf(overview, "ring").width, "the tests' ring, on screen").toBeGreaterThanOrEqual(1);
   expect.soft(lineOf(overview, "doc").width, "the documentation's edge, on screen").toBeGreaterThanOrEqual(1);
 });
+
+/**
+ * A file's backing marks do not depend on which kinds are switched on (the owner, 2026-11-27: "those rings are exactly
+ * what should make the user _want_ to enable 'Show Tests' or other checkboxes. Those should be visible."): with Show Tests
+ * off a tested file's card wears its ring and names no test, and switching Show Tests on adds the row naming its tests
+ * and changes nothing of the ring.
+ */
+test("with Show Tests off a tested card wears its ring and no test chips; Show Tests on adds the chips and leaves the ring", async ({ page }) => {
+  test.setTimeout(120_000);
+  await seed(page, "edge");
+  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", openDirectories: new Set([CLIENT]), filters: { showTests: false, showAssets: false } })}`);
+  const card = page.locator(`#map-container .node-card[data-id="${SUBJECT}"]`);
+  await card.waitFor({ timeout: 60_000 });
+  await localMapSettled(page);
+  await page.mouse.move(5, 795);
+  await expect(page.locator("#filter-toggle-tests")).not.toBeChecked();
+  // No test file's card stands in the grid, and the tested card is ringed with nothing named inside it.
+  expect(await page.locator("#map-container .node-card[data-id$='.test.ts']").count(), "Show Tests off hides the test files").toBe(0);
+  const ring = (): Promise<{ classes: boolean; count: string | null; drawn: boolean; top: string; width: string; colour: string; chips: number }> => card.evaluate(element => {
+    const before = getComputedStyle(element, "::before");
+    return { classes: element.classList.contains("test-backed"), count: element.dataset.testCount ?? null, drawn: before.content !== "none",
+      top: before.top, width: before.borderTopWidth, colour: before.borderTopColor, chips: element.querySelectorAll(".node-tests").length };
+  });
+  const off = await ring();
+  expect(off, "the ring with Show Tests off").toMatchObject({ classes: true, drawn: true, chips: 0 });
+  expect(Number(off.count), "the card counts the tests that use it").toBeGreaterThan(0);
+  const { cards } = await readMarks(page);
+  expect(cards.filter(one => one.kind === "tests" || one.kind === "both").length, "other tested cards are ringed too").toBeGreaterThan(1);
+  // Show Tests on, as a person presses it in the sidebar.
+  await page.locator("#filter-toggle-tests").evaluate((input: HTMLInputElement) => { input.checked = true; input.dispatchEvent(new Event("change", { bubbles: true })); });
+  await expect.poll(async () => (await ring()).chips, { timeout: 30_000, message: "the row naming the tests" }).toBe(1);
+  await localMapSettled(page);
+  const on = await ring();
+  expect({ ...on, chips: 0 }, "the ring is the same with Show Tests on").toEqual({ ...off, chips: 0 });
+});

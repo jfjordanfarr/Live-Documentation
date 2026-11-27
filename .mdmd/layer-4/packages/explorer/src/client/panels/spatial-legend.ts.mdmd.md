@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/spatial-legend.ts`
-- Generated At: 2026-11-24T09:10:38.548Z
+- Generated At: 2026-11-27T18:59:53.104Z
 
 ## Authored
 ### Purpose
@@ -37,14 +37,14 @@ What the 3D picture draws beyond its data: the key says only what is on screen (
 
 #### `SpatialLegendMark` {#symbol-spatiallegendmark}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/spatial-legend.ts#L30)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/spatial-legend.ts#L33)
 
 ##### `SpatialLegendMark` — Summary
 A sample of the key and the words beside it, two at most.
 
 #### `SpatialLegendRow` {#symbol-spatiallegendrow}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/spatial-legend.ts#L41)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/spatial-legend.ts#L44)
 
 ##### `SpatialLegendRow` — Summary
 One row of the key (2026-11-16): the sample the stylesheet draws from its shape, the mark's words, and the sentence
@@ -54,7 +54,7 @@ with its one word.
 
 #### `spatialLegendRows` {#symbol-spatiallegendrows}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/spatial-legend.ts#L51)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/spatial-legend.ts#L54)
 - Returns: [`SpatialLegendRow`](#symbol-spatiallegendrow)[]
 - Parameters: `graph`: [`SpatialGraphData`](../views/forceGraphData.ts.mdmd.md#symbol-spatialgraphdata); `drawn`: [`SpatialLegendDrawn`](#symbol-spatiallegenddrawn)
 
@@ -63,7 +63,7 @@ The rows of the key for a filtered graph at the moment shown, in reading order; 
 
 #### `renderSpatialLegend` {#symbol-renderspatiallegend}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/spatial-legend.ts#L98)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/spatial-legend.ts#L106)
 - Parameters: `graph`: [`SpatialGraphData`](../views/forceGraphData.ts.mdmd.md#symbol-spatialgraphdata); `drawn`: [`SpatialLegendDrawn`](#symbol-spatiallegenddrawn)
 
 ##### `renderSpatialLegend` — Summary
@@ -71,7 +71,7 @@ Describe the spatial map's filtered, current-moment encodings without changing i
 
 #### `syncLocalGatheredLegend` {#symbol-synclocalgatheredlegend}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/spatial-legend.ts#L119)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/spatial-legend.ts#L127)
 
 ##### `syncLocalGatheredLegend` — Summary
 Keep the 2D legend's gathered-wire width row synced with `#map-container[data-lod="overview"]` and
@@ -79,7 +79,7 @@ Keep the 2D legend's gathered-wire width row synced with `#map-container[data-lo
 
 #### `watchLocalKinds` {#symbol-watchlocalkinds}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/spatial-legend.ts#L135)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/spatial-legend.ts#L143)
 
 ##### `watchLocalKinds` — Summary
 The 2D map's kinds (2026-11-16): the template's `local-legend-kinds` row, where the template has one, holds a mark

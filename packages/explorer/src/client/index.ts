@@ -481,7 +481,10 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       if (count === spatialUnshownConnections) return;
       spatialUnshownConnections = count;
       syncPerspectiveControls();
-    }
+    },
+    // The spheres' backing marks read the 2D cards' own facts (the trial of 2026-11-27).
+    testCoverage,
+    docCoverage
   });
 
   // The history of the Local Map: the scrubber and the step panel over the sequence the bundle carries (ticket C4), one

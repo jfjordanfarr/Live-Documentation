@@ -19,6 +19,38 @@ const setup = (sphere?: (node: Node) => boolean, renderer?: WebGLRenderer) => {
 };
 
 describe("direct spatial buffers", () => {
+  it("draws a sphere's backing marks only where it is large enough on screen: its rim in the spheres' buffer, its rings in a batch of their own that takes no pointer", () => {
+    const scene = new Scene(), camera = new PerspectiveCamera(60, 1, .1, 20000);
+    camera.position.z = 1000; camera.updateMatrixWorld();
+    // At 1000 units, 1000 px tall and 60 degrees, a unit stands 0.866 px on screen: radius 20 is 17 px, radius 4 is 3.5 px.
+    const backing = { big: { rim: true, rings: ["tests"] as const }, small: { rim: true, rings: ["tests", "docs"] as const }, plain: { rim: false, rings: [] as const } };
+    const buffers = createSpatialBuffers<Node, Link>(scene, {
+      radius: node => node.radius, nodeColor: node => node.color, linkColor: link => link.color, linkWidth: link => link.width,
+      linkVisible: link => link.visible, arrowLength: link => link.arrow, ring: () => null, backing: node => backing[node.id as keyof typeof backing]
+    });
+    const big = node("big", 0, 0, 0, 20), small = node("small", 100, 0, 0, 4), plain = node("plain", -100, 0, 0, 20);
+    buffers.setData({ nodes: [big, small, plain], links: [] });
+    buffers.update(camera, 1000, 1000, 0, 1, new Vector3());
+    const rim = (entry: { slot: number }): number => buffers.nodes.mesh.geometry.getAttribute("spatialChanged").getX(entry.slot);
+    const [bigEntry, smallEntry, plainEntry] = buffers.nodes.entries;
+    expect(rim(bigEntry), "the large documented sphere's rim, 2 px").toBe(4);
+    expect(rim(smallEntry), "the small one is too small to carry it").toBe(0);
+    expect(rim(plainEntry)).toBe(0);
+    const rings = buffers.backing, values = rings.mesh.geometry.getAttribute("spatialBacking");
+    expect(rings.entries.map(entry => entry.enabled), "enabled where a ring is worn").toEqual([true, true, false]);
+    expect(rings.mesh.count, "only the large sphere's ring is drawn").toBe(1);
+    expect(rings.entries[0].slot).toBe(0);
+    expect([values.getX(0), values.getY(0)], "the tests' ring alone, a 2 px line").toEqual([1, 2]);
+    expect(values.getZ(0)).toBeCloseTo(20 * Math.sqrt(1000 ** 2 / (1000 ** 2 - 400)) * (1 / Math.tan(Math.PI / 6)) * 500 / 1000, 3);
+    // The small sphere's both rings are uploaded beyond the drawn prefix, and its code says both.
+    expect(values.getX(rings.entries[1].slot)).toBe(3);
+    // No ring is a hit target of its own.
+    const hits: unknown[] = [];
+    rings.mesh.raycast(new Raycaster(new Vector3(0, 0, 1000), new Vector3(0, 0, -1)), hits as never);
+    expect(hits).toEqual([]);
+    buffers.dispose();
+  });
+
   it("keeps body sizes, wire scale and surface endpoints rigid through an orbit about a translated target", () => {
     const { buffers, camera } = setup();
     const target = new Vector3(200, -150, 80);
@@ -44,9 +76,9 @@ describe("direct spatial buffers", () => {
     const { buffers, scene, draw } = setup(), a = node("a", 20, -8, 4, 7), b = node("b", -30, 17, 90, 13);
     a.color = "#12345633"; b.color = "#ff6600";
     buffers.setData({ nodes: [a, b], links: [] }); draw();
-    // The four instance batches, the one mesh of every wrapper (2026-11-05) and the two of what the shells' skins show
-    // within them (2026-11-06), whatever the picture holds.
-    expect(scene.children).toHaveLength(7);
+    // The four instance batches and the backing rings' (2026-11-27), the one mesh of every wrapper (2026-11-05) and the
+    // two of what the shells' skins show within them (2026-11-06), whatever the picture holds.
+    expect(scene.children).toHaveLength(8);
     const { mesh, entries } = buffers.nodes;
     for (const entry of entries) {
       const matrix = new Matrix4(); mesh.getMatrixAt(entry.slot, matrix);
@@ -128,7 +160,7 @@ describe("direct spatial buffers", () => {
     buffers.setData({ nodes: nodes.slice(0, 2), links: links.slice(0, 1) }); draw();
     const first = buffers.nodes.entries[0], batch = buffers.nodes.mesh;
     buffers.setData({ nodes, links }); draw();
-    expect(scene.children).toHaveLength(7); expect(buffers.nodes.mesh).toBe(batch); expect(buffers.nodes.entries[0]).toBe(first);
+    expect(scene.children).toHaveLength(8); expect(buffers.nodes.mesh).toBe(batch); expect(buffers.nodes.entries[0]).toBe(first);
     expect(buffers.nodes.entries).toHaveLength(2000); expect(buffers.lines.entries).toHaveLength(1999);
     buffers.setData({ nodes: nodes.slice(0, 1), links: [] }); draw();
     expect(buffers.nodes.entries).toEqual([first]); expect(batch.count).toBe(1); expect(buffers.lines.mesh.count).toBe(0);

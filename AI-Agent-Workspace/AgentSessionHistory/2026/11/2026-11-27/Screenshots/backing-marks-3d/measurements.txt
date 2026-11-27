@@ -1,0 +1,34 @@
+== sheets (2026-11-27T19:11:02.837Z)
+palette.ts in 3D, edge: 2 spheres, 1 with a mark by the facts, 1 large enough to carry it; palette.ts (r 22.0 px, rim documented 2.00 px, ring 1 at 2.00 px)
+palette.ts in 3D, rings: 2 spheres, 1 with a mark by the facts, 1 large enough to carry it; palette.ts (r 22.0 px, rim none, ring 3 at 2.00 px)
+== moonlit (2026-11-27T19:11:28.882Z)
+palette.ts in 3D, edge-moonlitInk: 2 spheres, 1 with a mark by the facts, 1 large enough to carry it; palette.ts (r 22.0 px, rim documented 2.00 px, ring 1 at 2.00 px)
+palette.ts in 3D, rings-moonlitInk: 2 spheres, 1 with a mark by the facts, 1 large enough to carry it; palette.ts (r 22.0 px, rim none, ring 3 at 2.00 px)
+== sheets (2026-11-27T19:12:11.869Z)
+palette.ts in 3D, edge: 2 spheres, 1 with a mark by the facts, 1 large enough to carry it; palette.ts (r 22.0 px, rim documented 2.00 px, ring 1 at 2.00 px)
+palette.ts in 3D, rings: 2 spheres, 1 with a mark by the facts, 1 large enough to carry it; palette.ts (r 22.0 px, rim none, ring 3 at 2.00 px)
+== client (2026-11-27T19:12:36.837Z)
+the client folder at zero hops: 3 spheres, 0 with a mark by the facts, 0 large enough to carry it; 
+  bubbles of the client folder: shell:packages/explorer/src/client at (888, 549) holding 276 drawn cells
+the client folder after one press on its bubble: 33 spheres, 16 with a mark by the facts, 16 large enough to carry it; detailPanel.ts (r 7.5 px, rim documented 1.88 px, ring 1 at 1.88 px); dom.ts (r 8.4 px, rim documented 2.00 px, ring none); download.ts (r 6.7 px, rim documented 1.66 px, ring none); errors.ts (r 6.4 px, rim documented 1.60 px, ring 1 at 1.60 px); graph-helpers.ts (r 7.5 px, rim documented 1.87 px, ring 1 at 1.87 px); index.ts (r 5.3 px, rim documented 1.33 px, ring none); layout-presets.ts (r 9.2 px, rim documented 2.00 px, ring 1 at 2.00 px); markdown.ts (r 8.0 px, rim documented 1.99 px, ring 1 at 1.99 px); palette.ts (r 11.8 px, rim documented 2.00 px, ring 1 at 2.00 px); pathfind.ts (r 6.9 px, rim documented 1.72 px, ring 1 at 1.72 px); reader-links.ts (r 7.3 px, rim none, ring 1 at 1.82 px); reader-sections.ts (r 7.1 px, rim none, ring 1 at 1.78 px)
+== sizes (2026-11-27T19:12:58.287Z)
+sizes: palette.ts starts 22.01 px in radius
+  size-12: radius 12.49 px, rim documented 2.00 px, ring drawn 2.00 px
+  size-8: radius 8.56 px, rim documented 2.00 px, ring drawn 2.00 px
+  size-cutoff-drawn: radius 5.86 px, rim documented 1.47 px, ring drawn 1.47 px
+  size-cutoff-gone: radius 4.85 px, rim none 0.00 px, ring not drawn
+== switches (2026-11-27T19:13:37.471Z)
+Show Tests off, 3D: 2 spheres, 1 with a mark by the facts, 1 large enough to carry it; palette.ts (r 18.4 px, rim documented 2.00 px, ring 1 at 2.00 px)
+Group Wrappers Off, edge: 1 spheres, 1 with a mark by the facts, 1 large enough to carry it; palette.ts (r 44.5 px, rim documented 2.00 px, ring none)
+Group Wrappers Off, rings: 1 spheres, 1 with a mark by the facts, 1 large enough to carry it; palette.ts (r 44.5 px, rim documented 2.00 px, ring none)
+== history (2026-11-27T19:13:53.594Z)
+history-today-dim (today's step, "Make models a little larger"): 8 spheres, 2 with a mark by the facts, 2 large enough to carry it; ghost.ts (r 5.1 px, rim documented 1.28 px, ring none); main.ts (r 7.2 px, rim documented 1.80 px, ring 1 at 1.80 px)
+history-today-glow (today's step, "Make models a little larger"): 8 spheres, 3 with a mark by the facts, 2 large enough to carry it; ghost.ts (r 5.1 px, rim documented 1.28 px, ring none); main.ts (r 7.2 px, rim documented 1.80 px, ring 1 at 1.80 px)
+history-past (the first step, "Rename the core to the engine"): 8 spheres, 0 with a mark by the facts, 0 large enough to carry it; 
+== states (2026-11-27T19:14:06.310Z)
+states: the marked neighbour is packages/explorer/src/client/types.ts
+types.ts pinned: 88 spheres, 57 with a mark by the facts, 55 large enough to carry it; detailPanel.ts (r 7.2 px, rim documented 1.79 px, ring 1 at 1.79 px); dom.ts (r 7.8 px, rim documented 1.95 px, ring none); graph-helpers.ts (r 6.7 px, rim documented 1.67 px, ring 1 at 1.67 px); history-control.ts (r 8.4 px, rim documented 2.00 px, ring none); scrubber.ts (r 10.2 px, rim documented 2.00 px, ring none); tick-model.ts (r 11.5 px, rim documented 2.00 px, ring 1 at 2.00 px); index.ts (r 5.5 px, rim documented 1.38 px, ring none); layout-presets.ts (r 7.3 px, rim documented 1.82 px, ring 1 at 1.82 px); palette.ts (r 9.5 px, rim documented 2.00 px, ring 1 at 2.00 px); frame-crumbs.ts (r 8.7 px, rim documented 2.00 px, ring 1 at 2.00 px); frame.ts (r 7.5 px, rim documented 1.88 px, ring none); sources-view.ts (r 7.7 px, rim documented 1.92 px, ring none)
+== transition (2026-11-27T19:14:47.091Z)
+== moonlit (2026-11-27T19:17:41.372Z)
+palette.ts in 3D, edge-moonlitInk: 2 spheres, 1 with a mark by the facts, 1 large enough to carry it; palette.ts (r 22.0 px, rim documented 2.00 px, ring 1 at 2.00 px)
+palette.ts in 3D, rings-moonlitInk: 2 spheres, 1 with a mark by the facts, 1 large enough to carry it; palette.ts (r 22.0 px, rim none, ring 3 at 2.00 px)
