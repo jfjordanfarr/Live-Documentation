@@ -4,7 +4,7 @@ import { buildDocCoverageMap, buildTestCoverageMap, resolveLinkEndpoint } from "
 import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import type { BackingMarks, GroupWrappers } from "../../packages/explorer/src/client/types";
-import { BACKING_LEAST_RADIUS } from "../../packages/explorer/src/client/views/forceGraphBackingMarks";
+import { BACKING_FULL_RADIUS, BACKING_LEAST_RADIUS } from "../../packages/explorer/src/client/views/forceGraphBackingMarks";
 import { explorerGraphOf } from "../../packages/explorer/src/shared/graph";
 import type { StaticExplorerData } from "../../packages/explorer/src/shared/staticExplorerData";
 import { cameToRest, observeGraph, rayAt, renderedBacking, renderedNodes } from "./force-graph-observation";
@@ -43,16 +43,39 @@ const subjectIn3d = (filters: Filters, base = "/", subject: string | null = SUBJ
   ...(commit || !subject ? { openDirectories: new Set([""]) } : {}), ...(commit ? { commit } : {})
 })}`;
 
+type Facts = Map<string, { tested: boolean; documented: boolean; kind: string; symbols: number }>;
+
 /** What backs each file, by the 2D cards' own maps over the bundle: tested unless a test, documented unless a document. */
-async function expectedFacts(page: Page, base = "/"): Promise<Map<string, { tested: boolean; documented: boolean }>> {
+async function expectedFacts(page: Page, base = "/"): Promise<Facts> {
   const bundle = await (await page.request.get(`${base}explorer-data.json`)).json() as StaticExplorerData;
   const graph = explorerGraphOf(bundle.graph), nodesById = new Map(graph.nodes.map(node => [node.id, node]));
   const tests = buildTestCoverageMap(graph, resolveLinkEndpoint, nodesById), docs = buildDocCoverageMap(bundle.relatedDocLinks);
   return new Map(graph.nodes.map(node => {
     const kind = (node.archetype || "").toLowerCase();
-    return [node.id, { tested: kind !== "test" && !!tests.get(node.id)?.length, documented: kind !== "related-doc" && kind !== "document" && !!docs.get(node.id)?.length }];
+    return [node.id, { tested: kind !== "test" && !!tests.get(node.id)?.length, documented: kind !== "related-doc" && kind !== "document" && !!docs.get(node.id)?.length,
+      kind, symbols: node.publicSymbols.length }];
   }));
 }
+
+/**
+ * A witness of one kind of backing alone, chosen from the bundle by the facts rather than by what stands near the subject
+ * today (2026-11-27: the merge of the day's Off-floor work drew palette.ts's neighbours smaller, and its one test-backed
+ * neighbour fell under the size that carries a mark): the implementation file of that kind with the most public symbols,
+ * so that its sphere is drawn large. Fails, naming what the bundle lacks, where it has no such file.
+ */
+function witness(facts: Facts, want: { tested: boolean; documented: boolean }, label: string): string {
+  const found = [...facts].filter(([, fact]) => fact.kind === "implementation" && fact.tested === want.tested && fact.documented === want.documented)
+    .sort(([a, one], [b, other]) => other.symbols - one.symbols || (a < b ? -1 : 1))[0]?.[0];
+  if (!found) throw new Error(`The bundle has no implementation file that is ${label}, so the ring cannot be told apart from the rim here.`);
+  return found;
+}
+
+/**
+ * The radius the reader measures is a sphere's drawn radius; the page holds its marks against its silhouette's, which is
+ * a hair larger in perspective. Two per cent covers that, so that a sphere read just under the least radius is held to
+ * no mark only where the page also sees it under.
+ */
+const SILHOUETTE = 1.02;
 
 /** The rule, written out: the ring's code (1 tests, 2 documentation, 3 both) and whether the documentation's rim is drawn. */
 function expectedMarks(facts: { tested: boolean; documented: boolean } | undefined, choice: BackingMarks, wrappersOff: boolean): { rim: boolean; ring: number } {
@@ -75,17 +98,20 @@ async function marked(page: Page) {
   return marks.map(mark => ({ ...mark, x: byId.get(mark.id)!.x, y: byId.get(mark.id)!.y, screenRadius: byId.get(mark.id)!.screenRadius }));
 }
 
-/** Hold every drawn sphere's marks to the rule: the codes on every sphere, and the drawing on every sphere clearly large or small enough. */
-function holdMarks(drawn: Awaited<ReturnType<typeof marked>>, facts: Map<string, { tested: boolean; documented: boolean }>, choice: BackingMarks, wrappersOff: boolean): void {
+/**
+ * Hold every drawn sphere's marks to the rule: the codes on every sphere; the drawing, at full strength, on every sphere
+ * at least the rule's full radius on screen; and none on a sphere under its least radius. Between, the marks come in.
+ */
+function holdMarks(drawn: Awaited<ReturnType<typeof marked>>, facts: Facts, choice: BackingMarks, wrappersOff: boolean): void {
   for (const sphere of drawn) {
     const want = expectedMarks(facts.get(sphere.id), choice, wrappersOff);
     expect.soft(sphere.ringEnabled ? sphere.ringCode : 0, `${sphere.id}'s backing ring under ${choice}`).toBe(want.ring);
-    if (sphere.screenRadius >= BACKING_LEAST_RADIUS + .5) {
+    if (sphere.screenRadius >= BACKING_FULL_RADIUS) {
       expect.soft(sphere.rim, `${sphere.id}'s rim under ${choice}, ${sphere.screenRadius.toFixed(1)} px in radius`).toBe(want.rim ? "documented" : "none");
       if (want.rim) expect.soft(sphere.rimWidth, `${sphere.id}'s rim is a line of 1 to 2 px`).toBeGreaterThanOrEqual(1);
       expect.soft(sphere.ringDrawn, `${sphere.id}'s ring is drawn on a sphere that carries it`).toBe(want.ring > 0);
       if (want.ring) expect.soft(sphere.ringWidth).toBeGreaterThanOrEqual(1);
-    } else if (sphere.screenRadius < BACKING_LEAST_RADIUS - .5) {
+    } else if (sphere.screenRadius * SILHOUETTE < BACKING_LEAST_RADIUS) {
       expect.soft(sphere.rim === "documented" || sphere.ringDrawn, `${sphere.id}, ${sphere.screenRadius.toFixed(1)} px in radius, is too small to carry a mark`).toBe(false);
     }
   }
@@ -105,21 +131,27 @@ test("the subject that is both, a test-backed sphere and a documented one wear t
   test.setTimeout(150_000);
   await observeGraph(page);
   await seed(page, "edge");
-  await page.goto(subjectIn3d(DEFAULT_FILTERS));
   const facts = await expectedFacts(page);
-  expect(facts.get(SUBJECT), "palette.ts is both test-backed and documented").toEqual({ tested: true, documented: true });
-  await settled(page, "palette.ts in 3D");
+  expect(facts.get(SUBJECT), "palette.ts is both test-backed and documented").toMatchObject({ tested: true, documented: true });
+  // The two witnesses, each of one kind of backing alone, pinned beside the subject, so that all three are asked about
+  // and stand as spheres of their own at the default of zero hops.
+  const tested = witness(facts, { tested: true, documented: false }, "test-backed and not documented");
+  const documented = witness(facts, { tested: false, documented: true }, "documented and not test-backed");
+  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "connections", selectedNodeId: SUBJECT,
+    filters: { showTests: true, showAssets: false, showRelatedDocs: false, showCitingDocs: false },
+    pinSet: { entries: [{ nodeId: tested, symbol: "*" }, { nodeId: documented, symbol: "*" }] } })}`);
+  await settled(page, "palette.ts and the two witnesses in 3D");
+  const witnesses = [[SUBJECT, "the subject, both"], [tested, "test-backed only"], [documented, "documented only"]] as const;
   for (const choice of ["edge", "rings", "edge"] as const) {
     await choose(page, choice);
     await expect.poll(async () => (await marked(page)).find(sphere => sphere.id === SUBJECT)?.ringCode, { message: `the subject's ring under ${choice}` }).toBe(choice === "rings" ? 3 : 1);
     const drawn = await marked(page);
-    const kinds = (want: { tested: boolean; documented: boolean }) => drawn.filter(sphere => {
-      const own = facts.get(sphere.id);
-      return own?.tested === want.tested && own.documented === want.documented && sphere.screenRadius >= BACKING_LEAST_RADIUS + .5;
-    }).map(sphere => sphere.id);
-    expect(kinds({ tested: true, documented: true }), "the subject, large enough to carry both").toContain(SUBJECT);
-    expect(kinds({ tested: true, documented: false }).length, "a test-backed sphere only, large enough to carry its ring").toBeGreaterThan(0);
-    expect(kinds({ tested: false, documented: true }).length, "a documented sphere only, large enough to carry its mark").toBeGreaterThan(0);
+    // Each witness stands large enough to carry its marks at full strength, or the case says which did not and its size.
+    for (const [id, label] of witnesses) {
+      const sphere = drawn.find(one => one.id === id);
+      expect(sphere, `${label}, ${id}, is drawn as a sphere`).toBeDefined();
+      expect(sphere!.screenRadius, `${label}, ${id}, is ${sphere!.screenRadius.toFixed(1)} px in radius, large enough to carry its marks at full strength`).toBeGreaterThanOrEqual(BACKING_FULL_RADIUS);
+    }
     holdMarks(drawn, facts, choice, false);
     // The key draws what the picture draws.
     await expect(legendRow(page, "Test-backed")).toHaveCount(1);
@@ -141,7 +173,7 @@ test("with Show Tests off, and with all three switches off, a press on a marked 
     const drawn = await marked(page);
     holdMarks(drawn, facts, "edge", false);
     // The subject and up to three marked neighbours, each large enough to wear its marks and under the pointer at its centre.
-    const candidates = drawn.filter(sphere => (sphere.rim === "documented" || sphere.ringDrawn) && sphere.screenRadius >= 8)
+    const candidates = drawn.filter(sphere => (sphere.rim === "documented" || sphere.ringDrawn) && sphere.screenRadius >= BACKING_FULL_RADIUS)
       .sort((a, b) => Number(b.id === SUBJECT) - Number(a.id === SUBJECT) || b.screenRadius - a.screenRadius).slice(0, 4);
     expect(candidates.map(sphere => sphere.id), "the subject wears its marks").toContain(SUBJECT);
     let pressed = 0;
