@@ -976,29 +976,37 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     persistExploration();
   }
 
-  /** A 3D press adds a shared file pin; another press withdraws this file's own contribution to the neighborhood. */
+  /**
+   * A 3D press pins a file; on a pinned file it takes back exactly that pin, as the 2D card's Pin pressed again does, so
+   * the subject, a discovery and the reader stay (2026-11-27: from a file that was the subject and not pinned, a press and
+   * a second press dropped the subject too and left the Connections start). On a file discovered through Inspect and not
+   * pinned, a press releases that discovery, the file's own contribution (2026-11-01), and the subject stays.
+   */
   function toggleSpatialNode(nodeId: string): void {
     historyControl.pause();
     const retained = (state.pins ?? EMPTY_PIN_SET).entries.some(pin => pin.nodeId === nodeId);
     const discovered = state.discovery?.kind === "file" && state.discovery.nodeId === nodeId;
-    if (retained || discovered) {
-      releaseSpatialNode(nodeId);
-    } else retainNode(nodeId);
-  }
-
-  /** The explicit Pin button retains an inspected file; only a subsequent Unpin withdraws it. */
-  function toggleSpatialPin(nodeId: string): void {
-    historyControl.pause();
-    if ((state.pins ?? EMPTY_PIN_SET).entries.some(pin => pin.nodeId === nodeId)) releaseSpatialNode(nodeId);
+    if (retained) unpinNode(nodeId);
+    else if (discovered) releaseSpatialDiscovery(nodeId);
     else retainNode(nodeId);
   }
 
-  function releaseSpatialNode(nodeId: string): void {
+  /** The explicit Pin button retains an inspected file; Unpin takes back that pin alone, as the sphere's press does. */
+  function toggleSpatialPin(nodeId: string): void {
+    historyControl.pause();
+    if ((state.pins ?? EMPTY_PIN_SET).entries.some(pin => pin.nodeId === nodeId)) unpinNode(nodeId);
+    else retainNode(nodeId);
+  }
+
+  /** A file's discovery let go, with the reader that showed it; pins and the subject stay, as a directory's discovery lets go. */
+  function releaseSpatialDiscovery(nodeId: string): void {
+    state.discovery = null;
     if (state.inspection?.kind === "file" && state.inspection.nodeId === nodeId) {
       state.inspection = null;
       hideInspection();
     }
-    closePinnedNode(nodeId);
+    forceGraphView.render();
+    persistExploration();
   }
 
   /** Directory discovery is reversible without implicitly retaining every descendant. Open remains explicit. */

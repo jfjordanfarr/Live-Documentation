@@ -10,7 +10,8 @@
  * 2026-11-02, the seed of every group the hops do not reach, dimmed too, so
  * that no island is more than a click away; a click on a sphere pins it, and
  * the pinned file is asked about, so the picture grows from it, and a second
- * click releases it. With nothing asked about, the layout's start is shown
+ * click takes back that pin alone, the subject staying the subject (2026-11-27).
+ * With nothing asked about, the layout's start is shown
  * (`forceGraphScope.ts`): in Connections the archipelago, every group's seed
  * and nothing grown; in Structure the root with its children. The whole
  * picture is the root opened, the Whole toggle of the toolbar. Names stand at
@@ -161,9 +162,12 @@ export interface ForceGraphViewOptions {
   /** Whether today's bundle carries a document, so that a past moment's link to one gone since opens nothing. */
   hasBundledDoc?: (docPath: string) => boolean;
   onShowBundledDoc: (docPath: string) => void;
-  /** Toggle the file's shared pin, withdrawing its own discovery and subject when released. */
+  /**
+   * A press on a file: pin it, or on a pinned file take back that pin alone, so that a second press returns to what the
+   * first found (2026-11-27); on a file discovered and not pinned, let the discovery go.
+   */
   onToggleNode: (nodeId: string) => void;
-  /** Explicit Pin retains even a file already discovered through inspection; Unpin withdraws that file. */
+  /** Explicit Pin retains even a file already discovered through inspection; Unpin takes back that pin alone. */
   onTogglePin: (nodeId: string) => void;
   onRecenterNode: (node: ExplorerNodePayload) => void;
   onShowNodeActions: (node: ExplorerNodePayload, symbol: string | undefined, point: { x: number; y: number }, onClose?: () => void) => void;

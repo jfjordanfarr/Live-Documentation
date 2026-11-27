@@ -41,3 +41,19 @@ At both framings the page chooses, no document is named: each draws at 4 to 6 px
 ![As built and proposed, close](naming-matched-close.png)
 
 [As built](naming-built.png) names `types.ts` and the three bubbles. [Proposed](naming-at-rest.png) names five of the seven documents beside them: `architectural-decisions.mdmd.md`, `2026-10-19.1.SUMMARIZED.md`, `change-over-time.mdmd.md`, `live-documentation-explorer.mdmd.md`, `directory-flow-trial/README.md`. **Read uncharitably,** the proposal says at a glance which documents these are, in the person's own file names, and costs five long names at rest where there were none, and two of the seven still find no room, so the rule does not even name them all. Not built; the owner's eye decides.
+
+## A second press takes back exactly what the first did
+
+The owner, on a link that selected `palette.ts` without pinning it: "Clicking to pin makes no visible change, and clicking again to unpin makes it all disappear."
+
+**What was wrong.** A press on a pinned sphere went through the 2D card's close (`closePinnedNode`), which releases the file's pins and, where the file is the subject, the subject with them, by the policy that a subject losing its pin follows the remaining pins. The first press pinned a file that was already the subject; the second released the pin and the subject together, and with nothing left asked about the picture became the Connections start. The address cannot tell "selected, then pinned by a press" from "selected and pinned by a link", so no rule that releases the subject on a pinned file can take back a press that pinned a subject.
+
+**What was built.** A press on a pinned file, and the sphere's Unpin, now take back that pin alone through the 2D Pin's own path (`unpinNode`), so the subject, a discovery and the reader stay, as 2D's "a Pin pressed twice leaves the map as it was". A press on a file discovered through Inspect and not pinned still lets the discovery go, the file's own contribution as the owner asked on 2026-11-01, and now nothing else (`releaseSpatialDiscovery`). Nothing was added to the address.
+
+| Step | Before ([the root's probe](../../Probes/documents-in-3d/README.md)) | After |
+| --- | --- | --- |
+| As the link lands, `palette.ts` selected and not pinned, zero hops | [4 spheres, 0 pins](../../Probes/documents-in-3d/pins-as-the-link-lands.png) | [4 spheres, 0 pins](pins-after-1-lands.png), the address 647 characters |
+| One press on it | [4 spheres, 1 pin](../../Probes/documents-in-3d/pins-after-one-press-pointer-away.png), nothing on the sphere says so | [4 spheres, 1 pin](pins-after-2-one-press.png), the subject kept |
+| A second press | [142 spheres, 0 pins, no subject: the Connections start](../../Probes/documents-in-3d/pins-after-a-second-press-pointer-away.png) | [4 spheres, 0 pins, `palette.ts` still the subject](pins-after-3-second-press.png), the address the same 647 characters as it landed |
+
+**Read uncharitably.** The second picture is the first again, which is the point, and so is the middle one: a press that pins a file already asked about changes nothing in the picture but the tray's count and the search field, which now names `palette.ts`; the sphere itself still does not say it is pinned (the next section). What this costs: a press never releases the subject now. From a link that pins its subject, press and press go "not pinned, pinned", and the picture stands throughout; to let the subject go, the tray's Clear all does it, and it is offered with no pin. One journey still does not return: a file discovered through Inspect and then pinned with its Pin button, where the first press takes back the pin and the second lets the discovery go.

@@ -118,3 +118,6 @@ naming-at-rest: 11 spheres, 7 documents (radius 4.6 to 5.5 px, opacity 0.94 to 0
   AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-12/Screenshots/directory-flow-trial/README.md: 5.1 px, opacity 0.94, named
   AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-13/Screenshots/descriptions-zoomed-out/README.md: 4.6 px, opacity 0.94
   names at rest: types.ts, architectural-decisions.mdmd.md, 2026-10-19.1.SUMMARIZED.md, change-over-time.mdmd.md, live-documentation-explorer.mdmd.md, directory-flow-trial/README.md, explorer/src · 61, layout-lab · 8, e2e · 19
+after subject not pinned, as the link lands: 4 spheres, 0 pins, subject at 851,443, opacity 0.94; 1,415 files, 9,120 references, 1,518 dependencies outside the scan · 2 of 1,401 files shown · 51 groups, 91 alone; selected palette.ts; address 647 chars
+after after one press: 4 spheres, 1 pin, subject at 851,443, opacity 0.94; 1,415 files, 9,120 references, 1,518 dependencies outside the scan · 2 of 1,401 files shown · 51 groups, 91 alone; selected palette.ts; address 761 chars
+after after a second press: 4 spheres, 0 pins, subject at 851,443, opacity 0.94; 1,415 files, 9,120 references, 1,518 dependencies outside the scan · 2 of 1,401 files shown · 51 groups, 91 alone; selected palette.ts; address 647 chars
