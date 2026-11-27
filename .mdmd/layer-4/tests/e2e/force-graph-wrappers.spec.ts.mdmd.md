@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/force-graph-wrappers.spec.ts`
-- Generated At: 2026-11-21T12:03:26.403Z
+- Generated At: 2026-11-27T18:54:57.564Z
 
 ## Authored
 ### Purpose
@@ -47,6 +47,7 @@ _No public symbols detected_
 - [`forceGraphScope.startOf`](../../packages/explorer/src/client/views/forceGraphScope.ts.mdmd.md#symbol-startof)
 - [`forceGraphShells.DRAWN_FILES`](../../packages/explorer/src/client/views/forceGraphShells.ts.mdmd.md#symbol-drawn_files)
 - [`forceGraphWrappers.wrappedSeeds`](../../packages/explorer/src/client/views/forceGraphWrappers.ts.mdmd.md#symbol-wrappedseeds)
+- [`types.ExplorerGraphPayload`](../../packages/explorer/src/shared/types.ts.mdmd.md#symbol-explorergraphpayload) (type-only)
 - [`force-graph-observation.observeGraph`](./force-graph-observation.ts.mdmd.md#symbol-observegraph)
 - [`force-graph-observation.renderedNodes`](./force-graph-observation.ts.mdmd.md#symbol-renderednodes)
 - [`still-picture.loadGraph`](./still-picture.ts.mdmd.md#symbol-loadgraph)

@@ -8,6 +8,7 @@ import { linkPulls } from "../../packages/explorer/src/client/views/forceGraphLa
 import { spatialScope, startHops, startOf } from "../../packages/explorer/src/client/views/forceGraphScope";
 import { DRAWN_FILES } from "../../packages/explorer/src/client/views/forceGraphShells";
 import { wrappedSeeds } from "../../packages/explorer/src/client/views/forceGraphWrappers";
+import type { ExplorerGraphPayload } from "../../packages/explorer/src/shared/types";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
 import { loadGraph } from "./still-picture";
 
@@ -51,6 +52,47 @@ async function expectedGroups(page: Page): Promise<{ wrapped: string[]; sizes: M
   const pulls = (link: { kind?: string }): boolean => linkPulls(link, "connections");
   const scope = spatialScope(data.nodes, data.links, startOf(data.nodes, data.links, "connections", pulls), startHops("connections", getDefaultTuning().forceGraph.hops), pulls);
   return { wrapped: wrappedSeeds(scope.groups), sizes: scope.groups };
+}
+
+/**
+ * What stands one step from a file at zero hops, from the bundle's references alone: every file one reference away,
+ * grouped by its directory cut to the Shell Depth; a group of two or more is a bubble of that many files, a group of one
+ * a lone file. As `zeroHopsOf` in force-graph-zero-hops.spec.ts computes it, for the suite's filters here.
+ */
+function oneStepAway(graph: ExplorerGraphPayload, id: string): { size: number; lone: string[]; bubbles: number[] } {
+  const depth = getDefaultTuning().forceGraph.shellDepth;
+  const files = new Map(graph.nodes.filter(node => (node.archetype || "").toLowerCase() !== "asset").map(node => [node.id, node.codeRelativePath]));
+  const end = (endpoint: string | { id: string }): string => typeof endpoint === "string" ? endpoint : endpoint.id;
+  const near = new Set<string>();
+  for (const link of graph.links) {
+    const a = end(link.source), b = end(link.target);
+    if (!files.has(a) || !files.has(b) || a === b) continue;
+    if (a === id) near.add(b);
+    if (b === id) near.add(a);
+  }
+  const groups = new Map<string, string[]>();
+  for (const file of near) {
+    const path = files.get(file)!, cut = (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "").split("/").slice(0, depth).join("/");
+    groups.set(cut, [...groups.get(cut) ?? [], file]);
+  }
+  return { size: near.size, lone: [...groups.values()].filter(group => group.length === 1).flat(),
+    bubbles: [...groups.values()].filter(group => group.length > 1).map(group => group.length) };
+}
+
+/** The spheres drawn as themselves, by id, and the files each bubble holds, read from the scene's own buffers. */
+async function spheresAndBubbles(page: Page): Promise<{ free: string[]; bubbles: number[] }> {
+  return page.evaluate(() => {
+    const found = { free: [] as string[], bubbles: [] as number[] };
+    (window as unknown as { renderedGraph: { scene: { traverse(visit: (object: { userData: Record<string, unknown> }) => void): void } } }).renderedGraph.scene.traverse(object => {
+      const batch = object.userData.spatialBatch as { kind: string; entries: Array<{ data: { id: string; shellFiles?: number } }> } | undefined;
+      if (batch?.kind === "nodes") for (const { data } of batch.entries) {
+        if (data.shellFiles === undefined) found.free.push(data.id); else found.bubbles.push(data.shellFiles);
+      }
+    });
+    found.free.sort();
+    found.bubbles.sort((a, b) => a - b);
+    return found;
+  });
 }
 
 const legendRow = (page: Page, label: RegExp) => page.locator("#spatial-legend .legend-row").filter({ hasText: label });
@@ -230,9 +272,16 @@ test("hovering a wrapper names its group; a click pops it open into its files, a
   await expect.poll(async () => (await drawnWrappers(page)).seeds.includes(chosen), { timeout: 5_000 }).toBe(false);
   await expect.poll(async () => (await drawnWrappers(page)).popping, { timeout: 5_000 }).toEqual([]);
   // Under the default next-step horizon (beyondHops: "next-step"), opening one group hides the other unreached island
-  // wrappers until the pin is released, while the opened group grows from its single seed into its hops and directory shells.
+  // wrappers until the pin is released, while the opened group grows from its single seed by its hops. At the default of
+  // zero hops (since 2026-11-27) that is the seed as itself and what is one step from it: a bubble for each directory of
+  // two neighbours or more at the Shell Depth, and a lone file where a directory has one. Computed from the bundle's
+  // references directly, as the zero-hop cases compute it, without the page's scope or shells.
   expect((await drawnWrappers(page)).seeds.filter(seed => !seed.startsWith("shell:"))).toEqual([]);
-  await expect.poll(async () => (await renderedNodes(page)).filter(node => !node.id.startsWith("shell:")).length, { message: "the group grows from its seed by its hops", timeout: 5_000 }).toBeGreaterThan(1);
+  const near = oneStepAway(await loadGraph(page, "/"), chosen);
+  expect(near.size, "the seed has neighbours one step away").toBeGreaterThan(0);
+  await expect.poll(async () => (await spheresAndBubbles(page)).free, { message: "the group grows from its seed by its hops: the seed and its lone neighbours", timeout: 10_000 })
+    .toEqual([chosen, ...near.lone].sort());
+  expect((await spheresAndBubbles(page)).bubbles, "and a bubble for each directory of two neighbours or more").toEqual([...near.bubbles].sort((a, b) => a - b));
   // The group's files enter where its skin showed them (2026-11-06, second round), under the pointer that popped it: the
   // pointer leaves, so that its hover of one of them takes no part in the release.
   await page.mouse.move(2, 2);
