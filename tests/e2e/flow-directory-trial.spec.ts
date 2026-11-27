@@ -36,7 +36,7 @@ async function seed2D(page: Page, overrides: Record<string, unknown>): Promise<v
   });
 }
 
-async function layoutItems(page: Page): Promise<Map<string, { col: number; left: number; top: number }>> {
+async function layoutItems(page: Page): Promise<Map<string, { col: number; left: number; top: number; file: boolean }>> {
   const entries = await page.evaluate(() => {
     const root = document.querySelector<HTMLElement>("#map-container .local-placed");
     if (!root) return [];
@@ -49,11 +49,18 @@ async function layoutItems(page: Page): Promise<Map<string, { col: number; left:
       return [id, {
         col: Number(wrapper.dataset.column ?? -1),
         left: (rect.left - rootRect.left) / scale,
-        top: (rect.top - rootRect.top) / scale
+        top: (rect.top - rootRect.top) / scale,
+        file: !!child?.classList.contains("node-card")
       }] as const;
     }).filter(([id]) => Boolean(id));
   });
   return new Map(entries);
+}
+
+/** Every file a drawn line or wire of the 2D map touches: the files the ranking places, as against those laid out loose. */
+async function joinedFiles(page: Page): Promise<Set<string>> {
+  return new Set(await page.evaluate(() => [...document.querySelectorAll<SVGElement>("#map-connections .connection-path")]
+    .flatMap(path => [path.dataset.sourceId ?? "", path.dataset.targetId ?? ""]).filter(Boolean)));
 }
 
 test("2D Flow/Folder Grid toolbar toggle syncs with Tuning, defaults calm in Grid, shows neutral indicator with exact count, and switches cleanly to Flow", async ({ page }) => {
@@ -208,31 +215,37 @@ test("2D Flow Ancestors = local cuts outside-item displacement on opening client
   test.setTimeout(90_000);
   await seed2D(page, {});
 
-  const measureOpenClient = async (ancestors: "whole-tree" | "local"): Promise<{ colChanged: number; maxDx: number; rootAnchorDx: number; eslintDx: number; pkgJsonDx: number; totalCols: number }> => {
-    await page.goto(`/?s=${compressSnapshot({
-      ...DEFAULT_SNAPSHOT,
-      view: "map",
-      perspective: "2d",
-      openDirectories: new Set(["", "packages", "packages/explorer", "packages/explorer/src"]),
-      layout: { localMap: { directoryLayout: "flow", ...(ancestors === "whole-tree" ? { flowAncestors: "whole-tree" } : {}) } }
-    })}`);
-    await settled2D(page);
-    const before = await layoutItems(page);
+  // The walk is this repository's own, so its cards, lines and widths move with whatever the repository holds that day.
+  // The case therefore states what the two layouts promise of the files they place, in columns read from the pictures
+  // it draws, and not numbers the map happened to give: it was corrected on 2026-11-25 twice and again on 2026-11-27,
+  // each time because the content moved a number it leaned on. A file directly in one of client's opened ancestors that
+  // no line joins stands loose, in its directory's block (`layFlow`, directory-flow.ts). Under whole-tree the block
+  // stands after every column its directory's subtree holds, so opening client flings it past client's last column;
+  // under local it stands after its directory's own connected files, which opening client leaves where they were.
+  const ancestors = ["", "packages", "packages/explorer", "packages/explorer/src"];
+  const client = "packages/explorer/src/client";
+  const inClient = (id: string): boolean => id === client || id.startsWith(`${client}/`);
+  const directoryOf = (id: string): string => id.slice(0, Math.max(0, id.lastIndexOf("/")));
 
-    await page.goto(`/?s=${compressSnapshot({
+  const measureOpenClient = async (mode: "whole-tree" | "local") => {
+    const open = (directories: string[]) => page.goto(`/?s=${compressSnapshot({
       ...DEFAULT_SNAPSHOT,
       view: "map",
       perspective: "2d",
-      openDirectories: new Set(["", "packages", "packages/explorer", "packages/explorer/src", "packages/explorer/src/client"]),
-      layout: { localMap: { directoryLayout: "flow", ...(ancestors === "whole-tree" ? { flowAncestors: "whole-tree" } : {}) } }
+      openDirectories: new Set(directories),
+      layout: { localMap: { directoryLayout: "flow", ...(mode === "whole-tree" ? { flowAncestors: "whole-tree" } : {}) } }
     })}`);
+    await open(ancestors);
     await settled2D(page);
-    const after = await layoutItems(page);
+    const before = await layoutItems(page), joinedBefore = await joinedFiles(page);
+    await open([...ancestors, client]);
+    await settled2D(page);
+    const after = await layoutItems(page), joinedAfter = await joinedFiles(page);
 
     let colChanged = 0;
     let maxDx = 0;
     for (const [id, b] of before) {
-      if (id === "packages/explorer/src/client" || id.startsWith("packages/explorer/src/client/")) continue;
+      if (inClient(id)) continue;
       const a = after.get(id);
       if (!a) continue;
       if (a.col !== b.col) colChanged++;
@@ -242,8 +255,19 @@ test("2D Flow Ancestors = local cuts outside-item displacement on opening client
       const b = before.get(id), a = after.get(id);
       return b && a ? Math.abs(a.left - b.left) : -1;
     };
-    const totalCols = Math.max(0, ...[...after.values()].map(v => v.col)) + 1;
-    if (ancestors === "local") {
+    const clientLast = Math.max(...[...after].filter(([id]) => inClient(id)).map(([, item]) => item.col));
+    // Each ancestor's loose block: its files drawn in both pictures that no line joins in either.
+    const loose = [...before].filter(([id, item]) => item.file && after.has(id) && ancestors.includes(directoryOf(id))
+      && !joinedBefore.has(id) && !joinedAfter.has(id)).map(([id]) => id);
+    const blocks = Object.fromEntries(ancestors.flatMap(directory => {
+      const files = loose.filter(id => directoryOf(id) === directory);
+      if (!files.length) return [];
+      const first = (items: typeof before): number => Math.min(...files.map(id => items.get(id)!.col));
+      // The least any of them moved: the block's first file in reading order stands at its first column however the
+      // block wraps, so under local this is at most how far that column moved.
+      return [[directory, { files, firstBefore: first(before), firstAfter: first(after), leastDx: Math.min(...files.map(dxOf)) }] as const];
+    }));
+    if (mode === "local") {
       const boxes = await textBoxes(page, LOCAL_MAP.text);
       expect(boxes.length).toBeGreaterThan(20);
       const overlaps = overlapsAmong(boxes);
@@ -256,22 +280,32 @@ test("2D Flow Ancestors = local cuts outside-item displacement on opening client
       rootAnchorDx: dxOf(".gitattributes"),
       eslintDx: dxOf("eslint.config.js"),
       pkgJsonDx: dxOf("packages/explorer/package.json"),
-      totalCols
+      totalCols: Math.max(0, ...[...after.values()].map(v => v.col)) + 1,
+      clientLast,
+      blocks
     };
   };
 
   const wholeTree = await measureOpenClient("whole-tree");
   const local = await measureOpenClient("local");
-  expect(wholeTree.eslintDx, "whole-tree flings unrelated root loose file thousands of pixels right").toBeGreaterThan(2500);
-  expect(wholeTree.pkgJsonDx, "whole-tree flings ancestor package.json thousands of pixels right").toBeGreaterThan(2500);
+  await test.info().attach("flow-ancestors-measures", { body: JSON.stringify({ wholeTree, local }), contentType: "application/json" });
+  expect(Object.keys(wholeTree.blocks), "client's ancestors hold loose files to compare, the root's among them").toContain("");
+  expect(Object.keys(local.blocks), "both layouts see the same loose files, since the lines do not depend on the layout").toEqual(Object.keys(wholeTree.blocks));
+  for (const [directory, block] of Object.entries(wholeTree.blocks)) {
+    expect(block.firstAfter, `whole-tree flings ${directory || "the root"}'s loose files (${block.files.join(", ")}) past client's last column`).toBeGreaterThan(wholeTree.clientLast);
+  }
+  for (const [directory, block] of Object.entries(local.blocks)) {
+    expect(block.firstAfter, `local keeps ${directory || "the root"}'s loose files in the block they stood in`).toBe(block.firstBefore);
+    expect(block.leastDx, `local moves ${directory || "the root"}'s loose block less than whole-tree flings it`).toBeLessThan(wholeTree.blocks[directory].leastDx);
+  }
   expect(local.colChanged, "local changes fewer outside columns than whole-tree").toBeLessThan(wholeTree.colChanged);
-  expect(local.totalCols, "local uses fewer total columns than whole-tree").toBeLessThan(wholeTree.totalCols);
-  // Under local ancestors, searchFlowShape may flatten root's 7 loose files horizontally inside client's existing span
-  // (moving later indices like eslint.config.js across the loose block), while the root loose block's leading column
-  // (.gitattributes) and ancestor package.json stay anchored instead of getting flung past client's last column.
-  expect(local.rootAnchorDx, "local keeps root loose block anchored instead of flinging it past client").toBeLessThan(Math.min(700, wholeTree.rootAnchorDx / 4));
-  expect(local.eslintDx, "local moves eslint.config.js far less than whole-tree").toBeLessThan(wholeTree.eslintDx / 2);
-  expect(local.pkgJsonDx, "local keeps ancestor package.json from flying rightward (>4x smaller than whole-tree)").toBeLessThan(Math.min(700, wholeTree.pkgJsonDx / 4));
+  // Not expected: fewer columns in all, or a file's distance in pixels against a fixed number or fraction. How wide each
+  // picture is, is the price's choice of shape (searchFlowShape), which trades width against height and changed with the
+  // content: on 2026-11-27 two added links into palette.ts made whole-tree's first wrap dearer (149,268 against 148,712
+  // unwrapped, where it had been 147,639 against 147,830), so its walk stopped unwrapped at 10 columns instead of wrapping
+  // at five rows to 12, while local, which wraps at six rows and spreads the root's loose files over four columns, stayed
+  // at 10. The same client drew both counts from the two days' maps, so the layout did not change; the map did
+  // (AgentSessionHistory/2026/11/2026-11-27/Probes/gate-reds/).
 });
 
 test("3D Structure bug fixes: hub hover submits zero ghost reference wires and legend omits References at rest", async ({ page }) => {

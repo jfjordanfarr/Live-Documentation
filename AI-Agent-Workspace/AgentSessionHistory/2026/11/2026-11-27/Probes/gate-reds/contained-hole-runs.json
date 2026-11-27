@@ -1,0 +1,17 @@
+{
+ "what": "tests/e2e/force-graph-contained.spec.ts, 'clipped contained marks keep their real hole and rim while travelling in both directions', run through the browser lane at two workers with --repeat-each, every bundle built at the commit named. The unchanged case failed only at 'the carrier never fills the front surface clipped out of the actual GPU picture'.",
+ "measured": "2026-11-27, gate-reds builder",
+ "unchangedCase": {
+  "632d4a70c (main)": { "native compatibility": { "runs": 24, "failed": 7 }, "per-sample": { "runs": 24, "failed": 0 }, "holds": ["12 per backend: native 2 failed", "12 per backend: native 5 failed"] },
+  "6fb71f3d2 (tip)": { "native compatibility": { "runs": 24, "failed": 9 }, "per-sample": { "runs": 24, "failed": 0 }, "holds": ["8 per backend: native 4 failed", "6 per backend, with the canvas read out: native 2 failed", "10 per backend: native 3 failed"] }
+ },
+ "probe": "Identical in every run at both commits: the mark Portal/Models/PaymentRequestModel.cs, GPU hole point (703.5, 208.5) with its three by three clear, rim points 3.6 to 5 px from it, carrier anchor 0.0001 px from the GPU picture's across and 0.116 px down.",
+ "cause": "The case read the canvas's three by three about the canvas pixel holding the mapped hole point. The carrier stands the GPU picture's hole at a fractional offset, so that window runs up to half a pixel past the square the GPU picture showed clear, into the hole's own antialiased edge. Every failure read the file's colour only in the corner pixel on the side the fraction pushed the window, and never inside.",
+ "canvasReadOut": [
+  { "run": "native, way out, failed", "mappedHolePoint": [825.020, 191.851], "alphaAround": ["206* 107* 146* 211* 211*", " 57   13   13  115* 209*", " 13   13   13   22  199*", " 16   13   13   50  210*", "115*  18   42  159* 207*"], "note": "5 by 5 about the canvas pixel holding the mapped point; * is the file's colour; the old window is the middle 3 by 3. x's fraction .020 pushes it half a pixel right, y's .851 a third up: the match is its top right corner, 115 of a full 211. Interior alpha 13 is the skin's own translucent fill." },
+  { "run": "native, way back, failed", "mappedHolePoint": [541.008, 138.356], "alphaAround": ["145*  24   50  182* 211*", " 17   13   13   59  209*", " 13   13   13   20  200*", " 37   13   13   98* 208*", "182*  61  125* 207* 208*"], "note": "the match is the bottom right corner, 98 of 211, where x's fraction .008 pushes the window right." },
+  { "run": "native, way back, passed", "mappedHolePoint": [534.657, 139.662], "alphaAround": ["211* 135*  42  142* 211*", "164*  13   13   13  155*", " 75   13   13   13   77 ", "130*  13   13   13  144*", "206*  92   13   88  207*"], "note": "x's fraction .657 centres the window; nothing of the edge in it." }
+ ],
+ "mutation": "With perspectiveTransition.ts drawing each unit's convex outline instead of its front polygons (the carrier really filling the hole), the corrected case failed 4 of 4 (2 per backend) at 'the carrier never fills ...'. Reverted before the runs below.",
+ "correctedCase": { "commit": "6fb71f3d2 with the corrected case", "native compatibility": { "runs": 48, "failed": 0 }, "per-sample": { "runs": 48, "failed": 0 }, "holds": ["24 per backend: 48 passed in 2.8 min", "24 per backend: 48 passed in 2.8 min"] }
+}

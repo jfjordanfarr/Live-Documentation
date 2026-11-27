@@ -1,0 +1,34 @@
+shape-price.mts on 2026-11-27, the tip's client (6fb71f3d2), three maps. Its prices are the page's own: on the tip's map
+they equal the data-flow-shapes the page wrote (flow-ancestors-by-commit.json). "priced" is the walk searchFlowShape takes,
+which stops at the first step that is not cheaper; "every wrap" prices each wrap of the ranks, the walk's or not.
+
+1. The tip's map (explorer-data.json built at 6fb71f3d2)
+whole-tree chosen {"rows":null,"boxRows":{},"looseColumns":{}} columns 10
+   priced {"rows":null,"boxRows":{},"looseColumns":{}}=148712  {"rows":6,"boxRows":{},"looseColumns":{}}=149268  {"rows":null,"boxRows":{},"looseColumns":{"":2}}=160259
+   every wrap none=148712  6=149268  5=126764  4=127637  3=146927  2=212272  1=247096
+local      chosen {"rows":6,"boxRows":{"":2},"looseColumns":{"":4}} columns 10
+   priced {"rows":null,"boxRows":{},"looseColumns":{}}=135960  {"rows":6,"boxRows":{},"looseColumns":{}}=115718  {"rows":5,"boxRows":{},"looseColumns":{}}=129183  {"rows":6,"boxRows":{"":2},"looseColumns":{}}=114541  {"rows":6,"boxRows":{"":1},"looseColumns":{}}=123857  {"rows":6,"boxRows":{"":2},"looseColumns":{"":2}}=113148  {"rows":6,"boxRows":{"":2},"looseColumns":{"":3}}=111551  {"rows":6,"boxRows":{"":2},"looseColumns":{"":4}}=108832  {"rows":6,"boxRows":{"":2},"looseColumns":{"":7}}=119674
+   every wrap none=135960  6=115718  5=129183  4=138488  3=160060  2=188256  1=248045
+
+2. The tip's map without the two links 9f8bda617 added among client's drawn files
+   (dom.ts uses palette.ts's chooseBackingMarks; types.ts uses palette.ts's BackingMarks)
+dropped 1 link(s) packages/explorer/src/client/dom.ts -> packages/explorer/src/client/palette.ts#chooseBackingMarks
+dropped 1 link(s) packages/explorer/src/client/types.ts -> packages/explorer/src/client/palette.ts#BackingMarks
+whole-tree chosen {"rows":5,"boxRows":{},"looseColumns":{}} columns 12
+   priced {"rows":null,"boxRows":{},"looseColumns":{}}=147881  {"rows":6,"boxRows":{},"looseColumns":{}}=147821  {"rows":5,"boxRows":{},"looseColumns":{}}=126213  {"rows":4,"boxRows":{},"looseColumns":{}}=127182  {"rows":5,"boxRows":{},"looseColumns":{"":2}}=138212
+   every wrap none=147881  6=147821  5=126213  4=127182  3=146472  2=210157  1=245893
+local      chosen {"rows":6,"boxRows":{"":2},"looseColumns":{"":4}} columns 10
+   priced {"rows":null,"boxRows":{},"looseColumns":{}}=135713  {"rows":6,"boxRows":{},"looseColumns":{}}=115311  {"rows":5,"boxRows":{},"looseColumns":{}}=128292  {"rows":6,"boxRows":{"":2},"looseColumns":{}}=114134  {"rows":6,"boxRows":{"":1},"looseColumns":{}}=123316  {"rows":6,"boxRows":{"":2},"looseColumns":{"":2}}=112741  {"rows":6,"boxRows":{"":2},"looseColumns":{"":3}}=111144  {"rows":6,"boxRows":{"":2},"looseColumns":{"":4}}=108425  {"rows":6,"boxRows":{"":2},"looseColumns":{"":7}}=119267
+   every wrap none=135713  6=115311  5=128292  4=137597  3=159577  2=186179  1=245931
+
+3. 4440a0382's map (the last merge before the case went red)
+whole-tree chosen {"rows":5,"boxRows":{},"looseColumns":{}} columns 12
+   priced {"rows":null,"boxRows":{},"looseColumns":{}}=147830  {"rows":6,"boxRows":{},"looseColumns":{}}=147639  {"rows":5,"boxRows":{},"looseColumns":{}}=126235  {"rows":4,"boxRows":{},"looseColumns":{}}=127217  {"rows":5,"boxRows":{},"looseColumns":{"":2}}=138234
+   every wrap none=147830  6=147639  5=126235  4=127217  3=146507  2=209121  1=245384
+local      chosen {"rows":6,"boxRows":{"":2},"looseColumns":{"":4}} columns 10
+   priced {"rows":null,"boxRows":{},"looseColumns":{}}=135778  {"rows":6,"boxRows":{},"looseColumns":{}}=115290  {"rows":5,"boxRows":{},"looseColumns":{}}=128195  {"rows":6,"boxRows":{"":2},"looseColumns":{}}=114113  {"rows":6,"boxRows":{"":1},"looseColumns":{}}=123394  {"rows":6,"boxRows":{"":2},"looseColumns":{"":2}}=112720  {"rows":6,"boxRows":{"":2},"looseColumns":{"":3}}=111123  {"rows":6,"boxRows":{"":2},"looseColumns":{"":4}}=108404  {"rows":6,"boxRows":{"":2},"looseColumns":{"":7}}=119246
+   every wrap none=135778  6=115290  5=128195  4=137500  3=159276  2=185388  1=245040
+
+Reading: the two links make whole-tree's first wrap (six rows) dearer than no wrap, so the walk stops unwrapped at 10
+columns, although wrapping at five rows prices about 22,000 lower (126,764 against 148,712) and was the shape chosen the
+day before. Local's walk and shape are the same on all three maps.

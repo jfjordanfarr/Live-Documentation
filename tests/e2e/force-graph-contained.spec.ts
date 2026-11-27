@@ -65,6 +65,9 @@ for (const native of [false, true]) {
     expect(probes.sidesInside, "the geometric skin anchor retains the full projected boundary").toBe(true);
     expect(probes.enclosed, "target-specific rim pixels surround the actual GPU hole").toBe(true);
     expect(probes.hole, "the actual GPU surface has a hollow center before capture").toEqual(Array(9).fill(0));
+    // How far the carrier's anchor for the mark stands from the GPU picture's, measured as the travel to 2D begins, on the
+    // 3D picture the travel back to 3D returns to (its probes are read again there).
+    let anchorError = { x: 0, y: 0 };
     for (const toGraph of [false, true]) {
       await page.getByRole("button", { name: toGraph ? "3D" : "2D", exact: true }).click();
       const layer = page.locator(".perspective-transition[data-graph-files]");
@@ -74,6 +77,7 @@ for (const native of [false, true]) {
         await test.info().attach("skin-anchor-difference", { body: JSON.stringify({ sourceAnchor, geometricRasterAnchor: probes.body, dx: sourceAnchor.x - probes.body.x, dy: sourceAnchor.y - probes.body.labelY }), contentType: "application/json" });
         expect(Math.abs(sourceAnchor.x - probes.body.x)).toBeLessThan(1);
         expect(Math.abs(sourceAnchor.y - probes.body.labelY)).toBeLessThan(1);
+        anchorError = { x: sourceAnchor.x - probes.body.x, y: sourceAnchor.y - probes.body.labelY };
       }
       const target = toGraph ? .55 : .2, progress = Number(await layer.getAttribute("data-progress"));
       expect(progress).toBeLessThan(target);
@@ -84,24 +88,42 @@ for (const native of [false, true]) {
       expect(probes.hole).toEqual(Array(9).fill(0));
       const label = layer.locator(`.perspective-file-name[data-node-id="${probes.seed}"]`);
       await expect(label).toHaveCount(1);
-      const painted = await layer.locator("canvas").evaluate((element, probes) => {
+      const painted = await layer.locator("canvas").evaluate((element, { probes, anchorError }) => {
         const canvas = element as HTMLCanvasElement, context = canvas.getContext("2d")!, frame = canvas.getBoundingClientRect();
         const label = document.querySelector<HTMLElement>(`.perspective-file-name[data-node-id="${probes.seed}"]`)!;
         const shift = { x: parseFloat(label.style.left) + frame.left - probes.body.x, y: parseFloat(label.style.top) + frame.top - probes.body.labelY };
         const srgb = (value: number) => Math.round(255 * (value <= .0031308 ? 12.92 * value : 1.055 * value ** (1 / 2.4) - .055));
         const expected = probes.color.map(srgb), ratio = canvas.width / frame.width;
+        const isFile = (data: Uint8ClampedArray, at: number): boolean => data[at + 3] > 40 && expected.every((channel, index) => Math.abs(channel - data[at + index]) < 24);
         const containsFile = (point: { x: number; y: number }): boolean => {
           const x = Math.floor((point.x + shift.x - frame.left) * ratio), y = Math.floor((point.y + shift.y - frame.top) * ratio);
           const data = context.getImageData(x - 1, y - 1, 3, 3).data;
-          for (let at = 0; at < data.length; at += 4) if (data[at + 3] > 40 && expected.every((channel, index) => Math.abs(channel - data[at + index]) < 24)) return true;
+          for (let at = 0; at < data.length; at += 4) if (isFile(data, at)) return true;
           return false;
         };
+        // The GPU picture shows clear the three by three of its pixels about the hole point. The carrier stands that square
+        // `shift` away, rarely by a whole number of pixels, so a canvas pixel on the square's edge lies partly outside it,
+        // where the hole's own edge is, and carries that edge's antialiased colour (2026-11-27: a third of native runs read
+        // it as a filled hole, always in the pixel on the side the fraction pushed the window). The hole is the canvas
+        // pixels wholly inside the square wherever it stands: placed by the GPU picture's anchor, as `shift` places it, or by
+        // the carrier's own, which stood `anchorError` from it when the travel began and so would place it that much back.
+        const half = 1.5 / devicePixelRatio;
+        const whole = (centre: number, offset: number, origin: number, other: number): number[] => {
+          const from = Math.ceil((centre - half + Math.max(0, other) + offset - origin) * ratio);
+          const to = Math.floor((centre + half + Math.min(0, other) + offset - origin) * ratio);
+          return Array.from({ length: Math.max(0, to - from) }, (_, index) => from + index);
+        };
+        const columns = whole(probes.holePoint.x, shift.x, frame.left, -anchorError.x), rows = whole(probes.holePoint.y, shift.y, frame.top, -anchorError.y);
+        const inside = rows.flatMap(y => columns.map(x => {
+          const data = context.getImageData(x, y, 1, 1).data;
+          return { x, y, rgba: [...data], file: isFile(data, 0) };
+        }));
         const mapped = { x: (probes.holePoint.x + shift.x - frame.left) * ratio, y: (probes.holePoint.y + shift.y - frame.top) * ratio };
-        const selectedPixel = { x: Math.floor(mapped.x), y: Math.floor(mapped.y) };
-        return { shift, mapped, selectedPixel, selectedCenter: { x: selectedPixel.x + .5, y: selectedPixel.y + .5 }, holeFilled: containsFile(probes.holePoint), rimDrawn: probes.rimPoints.map(containsFile), opacity: Number(label.style.opacity) };
-      }, probes);
-      await test.info().attach(`carried-mark-${toGraph ? "out" : "back"}`, { body: JSON.stringify({ probes, painted }), contentType: "application/json" });
+        return { shift, mapped, inside, holeFilled: inside.some(pixel => pixel.file), rimDrawn: probes.rimPoints.map(containsFile), opacity: Number(label.style.opacity) };
+      }, { probes, anchorError });
+      await test.info().attach(`carried-mark-${toGraph ? "out" : "back"}`, { body: JSON.stringify({ probes, anchorError, painted }), contentType: "application/json" });
       expect(painted.opacity, "the container identity is visibly travelling").toBeGreaterThan(.1);
+      expect(painted.inside.length, "canvas pixels lie wholly inside the GPU picture's hole to be read").toBeGreaterThan(0);
       expect(painted.holeFilled, "the carrier never fills the front surface clipped out of the actual GPU picture").toBe(false);
       expect(painted.rimDrawn, "three target-specific colored rim points still surround the travelling hole").toEqual([true, true, true]);
       await page.clock.runFor(1600); await page.clock.resume();
