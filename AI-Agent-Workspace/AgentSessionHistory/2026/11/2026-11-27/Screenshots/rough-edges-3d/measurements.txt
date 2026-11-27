@@ -1,0 +1,144 @@
+documents-after-1-hop-neither: 96 spheres, 0 documents (radius none px, opacity none, 0 named), 0 document wires
+  types.ts at 850,443, 14.5 px, opacity 0.94
+  1,412 files, 9,109 references, 1,516 dependencies outside the scan · 92 of 1,398 files shown · 51 groups, 91 alone
+  key: ImplementationTest | Test-backed | Documented | Symbols | References | Beyond | Directory shell
+documents-after-1-hop-related: 109 spheres, 7 documents (radius 4.2 to 5.8 px, opacity 0.94 to 0.94, 0 named), 58 document wires
+  types.ts at 850,443, 12.4 px, opacity 0.94
+  1,412 files, 9,109 references, 1,516 dependencies outside the scan · 92 of 1,398 files shown · 51 groups, 91 alone
+  key: ImplementationTestDocument | Test-backed | Documented | Symbols | References | Beyond | Directory shell | Cites
+  .mdmd/layer-3/architectural-decisions.mdmd.md: 4.4 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/10/Summarized/2026-10-19.1.SUMMARIZED.md: 5.3 px, opacity 0.94
+  .mdmd/layer-3/change-over-time.mdmd.md: 4.7 px, opacity 0.94
+  .mdmd/layer-3/live-documentation-explorer.mdmd.md: 4.2 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/Screenshots/descriptions-kept/README.md: 5.8 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-12/Screenshots/directory-flow-trial/README.md: 4.3 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-13/Screenshots/descriptions-zoomed-out/README.md: 5.5 px, opacity 0.94
+documents-after-1-hop-both: 109 spheres, 7 documents (radius 4.4 to 6.2 px, opacity 0.94 to 0.94, 0 named), 127 document wires
+  types.ts at 851,443, 12.7 px, opacity 0.94
+  1,412 files, 9,109 references, 1,516 dependencies outside the scan · 92 of 1,398 files shown · 51 groups, 91 alone
+  key: ImplementationTestDocument | Test-backed | Documented | Symbols | References | Beyond | Directory shell | Cites | Cited by
+  .mdmd/layer-3/architectural-decisions.mdmd.md: 4.7 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/10/Summarized/2026-10-19.1.SUMMARIZED.md: 5.7 px, opacity 0.94
+  .mdmd/layer-3/change-over-time.mdmd.md: 4.4 px, opacity 0.94
+  .mdmd/layer-3/live-documentation-explorer.mdmd.md: 4.7 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/Screenshots/descriptions-kept/README.md: 6.2 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-12/Screenshots/directory-flow-trial/README.md: 4.7 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-13/Screenshots/descriptions-zoomed-out/README.md: 4.6 px, opacity 0.94
+documents-after-0-hop-neither: 4 spheres, 0 documents (radius none px, opacity none, 0 named), 0 document wires
+  types.ts at 851,443, 18.3 px, opacity 0.94
+  1,412 files, 9,109 references, 1,516 dependencies outside the scan · 1 of 1,398 files shown · 51 groups, 91 alone
+  key: ImplementationTest | Test-backed | Documented | Symbols | Directory shell
+documents-after-0-hop-related: 11 spheres, 7 documents (radius 4.6 to 5.5 px, opacity 0.94 to 0.94, 0 named), 7 document wires
+  types.ts at 850,443, 13.9 px, opacity 0.94
+  1,412 files, 9,109 references, 1,516 dependencies outside the scan · 1 of 1,398 files shown · 51 groups, 91 alone
+  key: ImplementationTestDocument | Test-backed | Documented | Symbols | Directory shell | Cites
+  .mdmd/layer-3/architectural-decisions.mdmd.md: 5.3 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/10/Summarized/2026-10-19.1.SUMMARIZED.md: 5.5 px, opacity 0.94
+  .mdmd/layer-3/change-over-time.mdmd.md: 4.8 px, opacity 0.94
+  .mdmd/layer-3/live-documentation-explorer.mdmd.md: 5.1 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/Screenshots/descriptions-kept/README.md: 4.8 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-12/Screenshots/directory-flow-trial/README.md: 5.1 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-13/Screenshots/descriptions-zoomed-out/README.md: 4.6 px, opacity 0.94
+documents-after-0-hop-both: 11 spheres, 7 documents (radius 4.6 to 5.5 px, opacity 0.94 to 0.94, 0 named), 10 document wires
+  types.ts at 850,443, 13.9 px, opacity 0.94
+  1,412 files, 9,109 references, 1,516 dependencies outside the scan · 1 of 1,398 files shown · 51 groups, 91 alone
+  key: ImplementationTestDocument | Test-backed | Documented | Symbols | Directory shell | Cites | Cited by
+  .mdmd/layer-3/architectural-decisions.mdmd.md: 5.3 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/10/Summarized/2026-10-19.1.SUMMARIZED.md: 5.5 px, opacity 0.94
+  .mdmd/layer-3/change-over-time.mdmd.md: 4.8 px, opacity 0.94
+  .mdmd/layer-3/live-documentation-explorer.mdmd.md: 5.1 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/Screenshots/descriptions-kept/README.md: 4.8 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-12/Screenshots/directory-flow-trial/README.md: 5.1 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-13/Screenshots/descriptions-zoomed-out/README.md: 4.6 px, opacity 0.94
+documents-after-1-hop-related-moonlitInk: 109 spheres, 7 documents (radius 4.2 to 5.8 px, opacity 0.94 to 0.94, 0 named), 58 document wires
+  types.ts at 850,443, 12.4 px, opacity 0.94
+  1,412 files, 9,109 references, 1,516 dependencies outside the scan · 92 of 1,398 files shown · 51 groups, 91 alone
+  key: ImplementationTestDocument | Test-backed | Documented | Symbols | References | Beyond | Directory shell | Cites
+  .mdmd/layer-3/architectural-decisions.mdmd.md: 4.4 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/10/Summarized/2026-10-19.1.SUMMARIZED.md: 5.3 px, opacity 0.94
+  .mdmd/layer-3/change-over-time.mdmd.md: 4.7 px, opacity 0.94
+  .mdmd/layer-3/live-documentation-explorer.mdmd.md: 4.2 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/Screenshots/descriptions-kept/README.md: 5.8 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-12/Screenshots/directory-flow-trial/README.md: 4.3 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-13/Screenshots/descriptions-zoomed-out/README.md: 5.5 px, opacity 0.94
+documents-after-1-hop-both-moonlitInk: 109 spheres, 7 documents (radius 4.4 to 6.2 px, opacity 0.94 to 0.94, 0 named), 127 document wires
+  types.ts at 851,443, 12.7 px, opacity 0.94
+  1,412 files, 9,109 references, 1,516 dependencies outside the scan · 92 of 1,398 files shown · 51 groups, 91 alone
+  key: ImplementationTestDocument | Test-backed | Documented | Symbols | References | Beyond | Directory shell | Cites | Cited by
+  .mdmd/layer-3/architectural-decisions.mdmd.md: 4.7 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/10/Summarized/2026-10-19.1.SUMMARIZED.md: 5.7 px, opacity 0.94
+  .mdmd/layer-3/change-over-time.mdmd.md: 4.4 px, opacity 0.94
+  .mdmd/layer-3/live-documentation-explorer.mdmd.md: 4.7 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/Screenshots/descriptions-kept/README.md: 6.2 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-12/Screenshots/directory-flow-trial/README.md: 4.7 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-13/Screenshots/descriptions-zoomed-out/README.md: 4.6 px, opacity 0.94
+documents-after-0-hop-related-moonlitInk: 11 spheres, 7 documents (radius 4.6 to 5.5 px, opacity 0.94 to 0.94, 0 named), 7 document wires
+  types.ts at 850,443, 13.9 px, opacity 0.94
+  1,412 files, 9,109 references, 1,516 dependencies outside the scan · 1 of 1,398 files shown · 51 groups, 91 alone
+  key: ImplementationTestDocument | Test-backed | Documented | Symbols | Directory shell | Cites
+  .mdmd/layer-3/architectural-decisions.mdmd.md: 5.3 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/10/Summarized/2026-10-19.1.SUMMARIZED.md: 5.5 px, opacity 0.94
+  .mdmd/layer-3/change-over-time.mdmd.md: 4.8 px, opacity 0.94
+  .mdmd/layer-3/live-documentation-explorer.mdmd.md: 5.1 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/Screenshots/descriptions-kept/README.md: 4.8 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-12/Screenshots/directory-flow-trial/README.md: 5.1 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-13/Screenshots/descriptions-zoomed-out/README.md: 4.6 px, opacity 0.94
+documents-after-0-hop-both-moonlitInk: 11 spheres, 7 documents (radius 4.6 to 5.5 px, opacity 0.94 to 0.94, 0 named), 10 document wires
+  types.ts at 850,443, 13.9 px, opacity 0.94
+  1,412 files, 9,109 references, 1,516 dependencies outside the scan · 1 of 1,398 files shown · 51 groups, 91 alone
+  key: ImplementationTestDocument | Test-backed | Documented | Symbols | Directory shell | Cites | Cited by
+  .mdmd/layer-3/architectural-decisions.mdmd.md: 5.3 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/10/Summarized/2026-10-19.1.SUMMARIZED.md: 5.5 px, opacity 0.94
+  .mdmd/layer-3/change-over-time.mdmd.md: 4.8 px, opacity 0.94
+  .mdmd/layer-3/live-documentation-explorer.mdmd.md: 5.1 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/Screenshots/descriptions-kept/README.md: 4.8 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-12/Screenshots/directory-flow-trial/README.md: 5.1 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-13/Screenshots/descriptions-zoomed-out/README.md: 4.6 px, opacity 0.94
+naming-built: 11 spheres, 7 documents (radius 4.6 to 5.5 px, opacity 0.94 to 0.94, 0 named), 7 document wires
+  types.ts at 850,443, 13.9 px, opacity 0.94
+  1,412 files, 9,109 references, 1,516 dependencies outside the scan · 1 of 1,398 files shown · 51 groups, 91 alone
+  key: ImplementationTestDocument | Test-backed | Documented | Symbols | Directory shell | Cites
+  .mdmd/layer-3/architectural-decisions.mdmd.md: 5.3 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/10/Summarized/2026-10-19.1.SUMMARIZED.md: 5.5 px, opacity 0.94
+  .mdmd/layer-3/change-over-time.mdmd.md: 4.8 px, opacity 0.94
+  .mdmd/layer-3/live-documentation-explorer.mdmd.md: 5.1 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/Screenshots/descriptions-kept/README.md: 4.8 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-12/Screenshots/directory-flow-trial/README.md: 5.1 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-13/Screenshots/descriptions-zoomed-out/README.md: 4.6 px, opacity 0.94
+  names at rest: types.ts, explorer/src · 61, layout-lab · 8, e2e · 19
+naming-at-rest: 11 spheres, 7 documents (radius 4.6 to 5.5 px, opacity 0.94 to 0.94, 5 named), 7 document wires
+  types.ts at 851,443, 13.9 px, opacity 0.94
+  1,415 files, 9,120 references, 1,518 dependencies outside the scan · 1 of 1,401 files shown · 51 groups, 91 alone
+  key: ImplementationTestDocument | Test-backed | Documented | Symbols | Directory shell | Cites
+  .mdmd/layer-3/architectural-decisions.mdmd.md: 5.3 px, opacity 0.94, named
+  AI-Agent-Workspace/AgentSessionHistory/2026/10/Summarized/2026-10-19.1.SUMMARIZED.md: 5.5 px, opacity 0.94, named
+  .mdmd/layer-3/change-over-time.mdmd.md: 4.8 px, opacity 0.94, named
+  .mdmd/layer-3/live-documentation-explorer.mdmd.md: 5.1 px, opacity 0.94, named
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/Screenshots/descriptions-kept/README.md: 4.8 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-12/Screenshots/directory-flow-trial/README.md: 5.1 px, opacity 0.94, named
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-13/Screenshots/descriptions-zoomed-out/README.md: 4.6 px, opacity 0.94
+  names at rest: types.ts, architectural-decisions.mdmd.md, 2026-10-19.1.SUMMARIZED.md, change-over-time.mdmd.md, live-documentation-explorer.mdmd.md, directory-flow-trial/README.md, explorer/src · 61, layout-lab · 8, e2e · 19
+after subject not pinned, as the link lands: 4 spheres, 0 pins, subject at 851,443, opacity 0.94; 1,415 files, 9,120 references, 1,518 dependencies outside the scan · 2 of 1,401 files shown · 51 groups, 91 alone; selected palette.ts; address 647 chars
+after after one press: 4 spheres, 1 pin, subject at 851,443, opacity 0.94; 1,415 files, 9,120 references, 1,518 dependencies outside the scan · 2 of 1,401 files shown · 51 groups, 91 alone; selected palette.ts; address 761 chars
+after after a second press: 4 spheres, 0 pins, subject at 851,443, opacity 0.94; 1,415 files, 9,120 references, 1,518 dependencies outside the scan · 2 of 1,401 files shown · 51 groups, 91 alone; selected palette.ts; address 647 chars
+pinned, palette.ts the subject, types.ts pinned: [{"id":"packages/explorer/src/client/palette.ts","text":"palette.ts","context":"false","pinned":false,"x":812,"y":461.3465576171875},{"id":"packages/explorer/src/client/types.ts","text":"types.ts","context":"false","pinned":true,"x":740.7603759765625,"y":403.9598083496094},{"id":"scripts/contact-sheet/contact-sheet.ts","text":"contact-sheet.ts","context":"true","pinned":false,"x":853.6387329101562,"y":400.1722717285156},{"id":"shell:packages/explorer","text":"explorer · 70","context":"true","pinned":false,"x":735.6934814453125,"y":753.571044921875},{"id":"shell:scripts/layout-lab","text":"layout-lab · 8","context":"true","pinned":false,"x":528.5226440429688,"y":580.1531982421875},{"id":"shell:tests/e2e","text":"e2e · 23","context":"true","pinned":false,"x":904.8698120117188,"y":608.082275390625}]
+pinned, after a press on palette.ts: 2 pins; [{"id":"packages/explorer/src/client/palette.ts","text":"palette.ts","context":"false","pinned":true,"x":803.5,"y":461.3465576171875},{"id":"packages/explorer/src/client/types.ts","text":"types.ts","context":"false","pinned":true,"x":679.405029296875,"y":438.8150939941406},{"id":"scripts/contact-sheet/contact-sheet.ts","text":"contact-sheet.ts","context":"true","pinned":false,"x":918.156982421875,"y":423.1905212402344},{"id":"shell:packages/explorer","text":"explorer · 70","context":"true","pinned":false,"x":735.6934814453125,"y":753.571044921875},{"id":"shell:scripts/layout-lab","text":"layout-lab · 8","context":"true","pinned":false,"x":528.5226440429688,"y":580.1531982421875},{"id":"shell:tests/e2e","text":"e2e · 23","context":"true","pinned":false,"x":904.8698120117188,"y":608.082275390625}]
+pinned-moonlitInk, palette.ts the subject, types.ts pinned: [{"id":"packages/explorer/src/client/palette.ts","text":"palette.ts","context":"false","pinned":false,"x":812,"y":461.3465576171875},{"id":"packages/explorer/src/client/types.ts","text":"types.ts","context":"false","pinned":true,"x":740.7603759765625,"y":403.9598083496094},{"id":"scripts/contact-sheet/contact-sheet.ts","text":"contact-sheet.ts","context":"true","pinned":false,"x":853.6387329101562,"y":400.1722717285156},{"id":"shell:packages/explorer","text":"explorer · 70","context":"true","pinned":false,"x":735.6934814453125,"y":753.571044921875},{"id":"shell:scripts/layout-lab","text":"layout-lab · 8","context":"true","pinned":false,"x":528.5226440429688,"y":580.1531982421875},{"id":"shell:tests/e2e","text":"e2e · 23","context":"true","pinned":false,"x":904.8698120117188,"y":608.082275390625}]
+pinned-moonlitInk, after a press on palette.ts: 2 pins; [{"id":"packages/explorer/src/client/palette.ts","text":"palette.ts","context":"false","pinned":true,"x":803.5,"y":461.3465576171875},{"id":"packages/explorer/src/client/types.ts","text":"types.ts","context":"false","pinned":true,"x":679.405029296875,"y":438.8150939941406},{"id":"scripts/contact-sheet/contact-sheet.ts","text":"contact-sheet.ts","context":"true","pinned":false,"x":918.156982421875,"y":423.1905212402344},{"id":"shell:packages/explorer","text":"explorer · 70","context":"true","pinned":false,"x":735.6934814453125,"y":753.571044921875},{"id":"shell:scripts/layout-lab","text":"layout-lab · 8","context":"true","pinned":false,"x":528.5226440429688,"y":580.1531982421875},{"id":"shell:tests/e2e","text":"e2e · 23","context":"true","pinned":false,"x":904.8698120117188,"y":608.082275390625}]
+glyph subject not pinned, as the link lands: 4 spheres, 0 pins, subject at 851,443, opacity 0.94; 1,416 files, 9,127 references, 1,519 dependencies outside the scan · 2 of 1,402 files shown · 51 groups, 91 alone; selected palette.ts; address 647 chars
+glyph after one press: 4 spheres, 1 pin, subject at 851,443, opacity 0.94; 1,416 files, 9,127 references, 1,519 dependencies outside the scan · 2 of 1,402 files shown · 51 groups, 91 alone; selected palette.ts; address 761 chars
+glyph after a second press: 4 spheres, 0 pins, subject at 851,443, opacity 0.94; 1,416 files, 9,127 references, 1,519 dependencies outside the scan · 2 of 1,402 files shown · 51 groups, 91 alone; selected palette.ts; address 647 chars
+pinned, palette.ts the subject, types.ts pinned: [{"id":"packages/explorer/src/client/palette.ts","text":"palette.ts","context":"false","pinned":false,"x":812,"y":461.3465576171875},{"id":"packages/explorer/src/client/types.ts","text":"types.ts","context":"false","pinned":true,"x":740.7603759765625,"y":403.9598083496094},{"id":"scripts/contact-sheet/contact-sheet.ts","text":"contact-sheet.ts","context":"true","pinned":false,"x":853.6387329101562,"y":400.1722717285156},{"id":"shell:packages/explorer","text":"explorer · 70","context":"true","pinned":false,"x":735.6934814453125,"y":753.571044921875},{"id":"shell:scripts/layout-lab","text":"layout-lab · 8","context":"true","pinned":false,"x":528.5226440429688,"y":580.1531982421875},{"id":"shell:tests/e2e","text":"e2e · 23","context":"true","pinned":false,"x":904.8698120117188,"y":608.082275390625}]
+pinned, after a press on palette.ts: 2 pins; [{"id":"packages/explorer/src/client/palette.ts","text":"palette.ts","context":"false","pinned":true,"x":803.5,"y":461.3465576171875},{"id":"packages/explorer/src/client/types.ts","text":"types.ts","context":"false","pinned":true,"x":679.405029296875,"y":438.8150939941406},{"id":"scripts/contact-sheet/contact-sheet.ts","text":"contact-sheet.ts","context":"true","pinned":false,"x":918.156982421875,"y":423.1905212402344},{"id":"shell:packages/explorer","text":"explorer · 70","context":"true","pinned":false,"x":735.6934814453125,"y":753.571044921875},{"id":"shell:scripts/layout-lab","text":"layout-lab · 8","context":"true","pinned":false,"x":528.5226440429688,"y":580.1531982421875},{"id":"shell:tests/e2e","text":"e2e · 23","context":"true","pinned":false,"x":904.8698120117188,"y":608.082275390625}]
+pinned-moonlitInk, palette.ts the subject, types.ts pinned: [{"id":"packages/explorer/src/client/palette.ts","text":"palette.ts","context":"false","pinned":false,"x":812,"y":461.3465576171875},{"id":"packages/explorer/src/client/types.ts","text":"types.ts","context":"false","pinned":true,"x":740.7603759765625,"y":403.9598083496094},{"id":"scripts/contact-sheet/contact-sheet.ts","text":"contact-sheet.ts","context":"true","pinned":false,"x":853.6387329101562,"y":400.1722717285156},{"id":"shell:packages/explorer","text":"explorer · 70","context":"true","pinned":false,"x":735.6934814453125,"y":753.571044921875},{"id":"shell:scripts/layout-lab","text":"layout-lab · 8","context":"true","pinned":false,"x":528.5226440429688,"y":580.1531982421875},{"id":"shell:tests/e2e","text":"e2e · 23","context":"true","pinned":false,"x":904.8698120117188,"y":608.082275390625}]
+pinned-moonlitInk, after a press on palette.ts: 2 pins; [{"id":"packages/explorer/src/client/palette.ts","text":"palette.ts","context":"false","pinned":true,"x":803.5,"y":461.3465576171875},{"id":"packages/explorer/src/client/types.ts","text":"types.ts","context":"false","pinned":true,"x":679.405029296875,"y":438.8150939941406},{"id":"scripts/contact-sheet/contact-sheet.ts","text":"contact-sheet.ts","context":"true","pinned":false,"x":918.156982421875,"y":423.1905212402344},{"id":"shell:packages/explorer","text":"explorer · 70","context":"true","pinned":false,"x":735.6934814453125,"y":753.571044921875},{"id":"shell:scripts/layout-lab","text":"layout-lab · 8","context":"true","pinned":false,"x":528.5226440429688,"y":580.1531982421875},{"id":"shell:tests/e2e","text":"e2e · 23","context":"true","pinned":false,"x":904.8698120117188,"y":608.082275390625}]
+neighbours built: palette.ts 0.94, contact-sheet.ts 0.34, explorer 0.53, e2e 0.53; names [["palette.ts","false"],["contact-sheet.ts","true"],["explorer · 17","true"],["e2e · 5","true"]]
+neighbours built-moonlitInk: palette.ts 0.94, contact-sheet.ts 0.34, explorer 0.53, e2e 0.53; names [["palette.ts","false"],["contact-sheet.ts","true"],["explorer · 17","true"],["e2e · 5","true"]]
+neighbours full: palette.ts 0.94, contact-sheet.ts 0.94, explorer 0.53, e2e 0.53; names [["palette.ts","false"],["contact-sheet.ts","false"],["explorer · 17","false"],["e2e · 5","false"]]
+neighbours full-moonlitInk: palette.ts 0.94, contact-sheet.ts 0.94, explorer 0.53, e2e 0.53; names [["palette.ts","false"],["contact-sheet.ts","false"],["explorer · 17","false"],["e2e · 5","false"]]
+link types.ts, zero hops, Show Related Docs: /?s=N4IgbiBcDMA0IBsqgGYHsBOBjApgcQwEMAHAC2RFLWIGcoAGAX0fgygBcMBXHeAKygpCCGrxABHKCGgATEPAB2U4oSwBrQgHMcNAPQ4AHsQSYcGXTWy6sCAJY4F7XewCexHQDp2deMSgBtUCVIEBV1LR19IxMMMwsrG3tHZzdPb3kQOhCAKhBGAF1GIA
+  11 spheres, 7 documents; 1 pin; names: types.ts (pin glyph), explorer/src · 61, layout-lab · 8, e2e · 19
+link types.ts, one hop, Show Related Docs: /?s=N4IgbiBcDMA0IBsqgGYHsBOBjApgcQwEMAHAC2RFLWIGcoBGAX0fgygBcMBXHeAKygpCCGrxABHKCGgATEPAB2U4oSwBrQgHMcNAPQ4AHsQSYcGXTWy6sCAJY4F7XewCexHQDp2deMSgBtUCVIEBV1LR19IxMMMwsrG3tHZzdPb3kQOhCAKhBGAF1GIA
+  109 spheres, 7 documents; 1 pin; names: client/types.ts (pin glyph), layout-presets.ts, tuning.ts, local-storage.ts, explorer · 150, e2e · 73, engine · 53, Scan root · 4, integration · 28, generator/src · 6
+link palette.ts, zero hops: /?s=N4IgbiBcDMA0IBsqgGYHsBOBjApgcQwEMAHAC2RFLWIGcoAGAX0fgyhUIRp3gCt3O3eAEcoIaABMQ8AHZjihLAGtCAcxw0A9DgAexBJhwZNNbJqwIAljhkAXTQoQ5btnADpbdeMSgBtUHKQIArKahraegYYRiZmFtZ2DpzOrh5eIHRBAFQgjAC6jEA
+  4 spheres, 0 documents; 1 pin; names: palette.ts (pin glyph), contact-sheet.ts, explorer · 17, e2e · 5

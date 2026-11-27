@@ -68,7 +68,10 @@ export function spatialLegendRows(graph: SpatialGraphData, symbolScale: number, 
   if (drawn.documented === "rim") row("documented", "Documented", hasDocs.mark, "A sphere edged in this colour: hand-authored documentation cites or is linked from this file.");
   if (drawn.documented === "ring") row("documented-ring", "Documented", hasDocs.mark, "A sphere in this ring: hand-authored documentation cites or is linked from this file.");
   if (graph.nodes.length && symbolScale > 0) {
-    row("size", "Symbols", grey, `Size: the number of public symbols a file offers.${styles.has(spatialNodeStyles().directory) ? " Folders are all one size." : ""}`);
+    // Folders and documents offer no symbols and are drawn at one size, the same for both (2026-11-27); the sentence names those drawn.
+    const folders = styles.has(spatialNodeStyles().directory), documents = styles.has(spatialNodeStyles().document);
+    const fixed = folders && documents ? " Folders and documents are all one size." : folders ? " Folders are all one size." : documents ? " Documents are all one size." : "";
+    row("size", "Symbols", grey, `Size: the number of public symbols a file offers.${fixed}`);
   }
   const references = [...kinds].some(kind => kind !== "containment" && kind !== "related-doc" && kind !== "cited-by");
   if (references && drawn.references) row("width", "References", scene.wire, "Width: the number of references between two files.");

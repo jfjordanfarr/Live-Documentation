@@ -318,6 +318,7 @@ Each value below is a meaning, not decoration. Values are read from the files na
 | 2D map | a closed directory's cells at rest | 0.5, whole under pointer or focus | `styles/local.css:420, 430, 435` (`--cells-quiet`) |
 | 3D map | a sphere outside the hovered file's reach | 0.2 | `views/forceGraphView.ts:1860` |
 | 3D map | a sphere at the frontier, beyond the hops | 0.4 (a wrapper 0.6) | `views/forceGraphView.ts:1854, 1860` |
+| 3D map | a document a Related Docs or Citing Docs switch shows, at any hop shown | 1: the switch asked for it, as a pop asks for what it releases (2026-11-27) | `views/forceGraphView.ts` (`atFrontier`) |
 | 3D map | a reference wire: local, whole root, hovered, to the frontier, hidden, on a path | 0.3, 0.16, 0.5, 0.12, 0.025, 0.9 | `views/forceGraphView.ts:1895–1901` |
 | 3D map | containment and document wires: shown, dimmed, hidden | 0.35, 0.15, 0.08 and 0.4, 0.15, 0.04 | `views/forceGraphView.ts:1891–1892` |
 | 3D map | a reference wire in the Structure layout | 0.5 | `views/forceGraphView.ts:1896` |
@@ -602,10 +603,11 @@ Only the middle one is today's: `0 8px 24px` at 0.4 recurs three times (`styles/
 | 20 by 16 px | the three view icons (`shared/template.html:28–34`) |
 | 14 px | a card's Pin, More, Close, Recentre and Read (`views/localView/card-factory.ts:194–227, 327`; `card-reading.ts:71`; `branch-renderer.ts:687`) |
 | 13 px | a symbol row's Pin and More (`card-factory.ts:890, 900`), at stroke 1.7; a directory's controls are held at 13 px by CSS (`styles/local.css:447`) |
+| 12 px | the pin a pinned file's 3D name carries after its words (`pinGlyph` in `views/forceGraphView.ts`, `.force-graph-pin` in `styles/graph.css`), at stroke 2, since 2026-11-27 |
 | 11 px | the reveal-connections mark (`branch-renderer.ts:1713`) |
 | variable | the disclosure chevron (`directory-handle.ts:53`) |
 
-Their strokes are 1.5 (most), 1.6 (the view icons), 1.7 (a symbol row's Pin and More; the reveal mark) and 2.5 (the chevron). More is a filled glyph of three dots. Pin is drawn in three places, and the pin tray's toggle draws a different pin from the other two (`panels/pin-tray.ts:56`, against `PIN_ICON` and `PIN_GLYPH`).
+Their strokes are 1.5 (most), 1.6 (the view icons), 1.7 (a symbol row's Pin and More; the reveal mark), 2 (the pin on a pinned 3D name, where 1.5 at 12 px drew a line under a pixel) and 2.5 (the chevron). More is a filled glyph of three dots. Pin is drawn in four places, and the pin tray's toggle draws a different pin from the other three (`panels/pin-tray.ts:62`, against `PIN_ICON`, which the 3D actions and since 2026-11-27 a pinned 3D name draw, and `PIN_GLYPH`, the cards', the same path written twice).
 
 **Text glyphs used as icons.** These render in whatever font the system gives (`template.html` is `packages/explorer/src/shared/template.html`):
 
@@ -739,7 +741,7 @@ Each motion takes its band's one value, and one unit (ms).
 | A connection's direction in 2D | Position, in the way the picture reads: as laid out, uses enter on the left and offerings leave on the right; mirrored by the toolbar's button, uses enter on the right and offerings leave on the left. Never a mixture: one picture reads one way, and its key is drawn the same way round. Colour does not change with it | `views/localView/reading-direction.ts`; the stylesheet's `data-reads`; `judgments.ts`, `usesLeftOfferingsRight` and `routesForward`, which judge across the picture the way it reads; `tests/e2e/local-map-mirror.spec.ts` | Owner, 2026-09-28; checked by the scenario suite. Owner, 2026-11-22: "So long as we keep the color coding consistent, it should be okay to run in reverse"; "a mirroring button in the 2D local map will actually be very useful" |
 | A file's kind | Hue | 3D sphere and marble glass; 2D cells; both keys | Owner, 2026-11-17 |
 | How much a file offers and uses | The share of each vein on the marble, from `marbleAmount` (1 user is a third, 3 two thirds, 7 or more all) | `views/forceGraphAppearance.ts` | Owner, 2026-11-16: "Something that sends more is more blue. Something that receives more is more green"; drawn by default on 2026-11-18 and 19, and since then only with Marbles → On |
-| A file's exposed interface | Size of the 3D sphere, sublinear | the 3D map | Owner, 2026-10-13, quoting back the agent's "position suggests coupling, size suggests exposed interface" and answering "Phenomenal. Yeah, we're aligned. Please implement." ([the October 13 record](../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-13/2026-10-13.1.record.md)) |
+| A file's exposed interface | Size of the 3D sphere, sublinear; a folder and a document, which offer no symbols, at one size, the same for both, and the key says so | the 3D map; `spatialNodeValue` in `views/forceGraphLayout.ts` | Owner, 2026-10-13, quoting back the agent's "position suggests coupling, size suggests exposed interface" and answering "Phenomenal. Yeah, we're aligned. Please implement." ([the October 13 record](../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-13/2026-10-13.1.record.md)). The folders' one size: the October 24 comparison, reaffirmed November 1. The documents' (2026-11-27): sized as a file with no symbols, the least sphere there is, the seven documents of `types.ts` could not be found by eye ([the probe](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/Probes/documents-in-3d/README.md)) |
 | Coupling between files | Distance in the 3D layout | the 3D map | The same exchange |
 | A reference's weight | Wire width, `1 + 0.375 log2(count)`, at most 3×; a path's wires twice as wide | `views/forceGraphView.ts:1906–1907` | No owner word found; see the findings |
 | Containment | Enclosure: a membrane in 2D; a skin, bubble or shell in 3D; a skin with cells for a closed directory | both maps | Principle: Gestalt common region. Owner, 2026-11-07: "cells in an embryo" |

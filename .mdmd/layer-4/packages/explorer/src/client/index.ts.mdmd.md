@@ -53,6 +53,8 @@ Since 2026-11-16 ([Turn 10 of the November 15 record](../../../../../../AI-Agent
 
 Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-14)) the page's skip link, "Skip to the map", moves focus to `#views`, which takes a `tabindex` only for that moment, so that a click on the map never focuses its frame; the address keeps no fragment. The same day the sidebar's toggle stopped saying `aria-expanded` beside its changing name, by the rule Play follows: its glyph shows what a press does, so its name says it, and a screen reader had heard "Open navigation, collapsed".
 
+Since 2026-11-27 ([Turn 10 of that day's record](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/2026-11-27.1.record.md#turn-10)) a press on a pinned 3D sphere, and its Unpin, take back that pin alone through `unpinNode`, the 2D Pin's own path, so that the subject, a discovery and the reader stay; before, they went through the card's close, which dropped a subject that had been selected before it was pinned, and press and press on a file a link selected without pinning left the Connections start. A press on a file discovered and not pinned lets the discovery go and nothing else (`releaseSpatialDiscovery`), as a directory's does.
+
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols

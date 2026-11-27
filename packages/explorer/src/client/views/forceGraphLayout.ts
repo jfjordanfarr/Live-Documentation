@@ -18,7 +18,12 @@ export interface SpatialNode extends SimulationNodeDatum {
   shellFiles?: number;
   /** A directory shell's radius, `shellRadius` of the files it holds as the tuning sizes them (2026-11-06). */
   shellBody?: number;
+  /** The file's kind; `related-doc` for a document a Related Docs or Citing Docs switch shows, which is sized as a folder is. */
+  archetype?: string;
 }
+
+/** Whether a node is a hand-authored document, drawn because a document switch is on: it has no public symbols to be sized by. */
+export const isDocumentNode = (node: Pick<SpatialNode, "archetype">): boolean => node.archetype === "related-doc";
 
 /**
  * How many public symbols a file exposes: the count it carries, or its names counted. A count that is not a number of
@@ -49,9 +54,14 @@ export interface SpatialLink<N extends SpatialNode = SpatialNode> {
  * Sphere volume in baseline units. Files grow with their exposed symbols; every directory is the same four-unit
  * junction, independent of depth, contents and symbol scaling. This is the moderate uniform marker of the October 24
  * comparison, reaffirmed November 1: hierarchy is carried by containment, not by large ancestors covering their children.
+ *
+ * A document is the same four-unit marker (2026-11-27). It offers no symbols, so by the files' rule it was the least
+ * sphere there is, a file with none: with Show Related Docs on, `types.ts` at one hop drew its seven documents 3.0 to
+ * 4.8 px in radius, and the root, looking for them, found none (Turn 10 of that day's record). A document is not on the
+ * symbols' scale at all, as a folder is not, so it takes the folders' size, which the key says of both.
  */
 export function spatialNodeValue(node: SpatialNode, tuning: ForceGraphTuning): number {
-  return node.directoryPath !== undefined ? 4 : Math.pow(1 + symbolCountOf(node), tuning.symbolScale);
+  return node.directoryPath !== undefined || isDocumentNode(node) ? 4 : Math.pow(1 + symbolCountOf(node), tuning.symbolScale);
 }
 
 /**
