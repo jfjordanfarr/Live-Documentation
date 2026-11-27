@@ -4,7 +4,8 @@ import type { RelatedDocLink } from "../../shared/staticExplorerData";
 import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../shared/types";
 import { buildDocCoverageMap, buildTestCoverageMap, resolveLinkEndpoint } from "../graph-helpers";
 import { BACKING_MARKS, type BackingMarks } from "../types";
-import { BACKING_LEAST_RADIUS, backingFacts, backingLine, backingRingCode, legendBacking, NO_BACKING, sphereBacking, type BackingScene } from "./forceGraphBackingMarks";
+import { BACKING_FULL_RADIUS, BACKING_GLOW_LINES, BACKING_LEAST_RADIUS, backingFacts, backingGap, backingLine, backingRingCode, backingStrength, legendBacking, NO_BACKING, sphereBacking,
+  type BackingScene } from "./forceGraphBackingMarks";
 
 /**
  * A small hand-made graph: `both.ts` is used by a test and cited by a document, `tested.ts` only used by a test,
@@ -98,21 +99,38 @@ describe("the marks a sphere wears", () => {
   });
 });
 
-describe("a mark's line on screen", () => {
-  it("is 2 px on a sphere 8 px in radius or more, a quarter of the radius below, never under 1 px, and none under the least radius", () => {
+describe("a mark's weight on screen: a mark never outweighs what it marks", () => {
+  it("is a line of 2 px on a sphere 12 px in radius or more, a sixth of the radius below, never under 1 px, none under the least radius", () => {
     expect(BACKING_LEAST_RADIUS).toBe(5);
     expect(backingLine(4.99)).toBe(0);
     expect(backingLine(0)).toBe(0);
     expect(backingLine(Number.NaN)).toBe(0);
-    expect(backingLine(5)).toBe(1.25);
-    expect(backingLine(6)).toBe(1.5);
-    expect(backingLine(8)).toBe(2);
+    expect(backingLine(5)).toBe(1);
+    expect(backingLine(6)).toBe(1);
+    expect(backingLine(9)).toBe(1.5);
+    expect(backingLine(12)).toBe(2);
     expect(backingLine(400)).toBe(2);
     expect(backingLine(Infinity)).toBe(2);
-    for (let radius = BACKING_LEAST_RADIUS; radius < 40; radius += .25) {
-      expect(backingLine(radius)).toBeGreaterThanOrEqual(1);
-      expect(backingLine(radius)).toBeLessThanOrEqual(radius / 4 + 1e-9);
+  });
+
+  it("comes in linearly: no strength under 5 px, full from 6.5 px", () => {
+    expect(BACKING_FULL_RADIUS).toBe(6.5);
+    for (const radius of [Number.NaN, 0, 3, 4.99, 5]) expect(backingStrength(radius)).toBe(0);
+    expect(backingStrength(5.75)).toBeCloseTo(.5, 9);
+    for (const radius of [6.5, 7, 12, 400, Infinity]) expect(backingStrength(radius)).toBe(1);
+    for (let radius = 5; radius < 6.5; radius += .05) expect(backingStrength(radius + .05)).toBeGreaterThan(backingStrength(radius));
+  });
+
+  it("keeps the rim to at most 31% of the disc wherever it stands at full strength, and the ring and glow close to the sphere", () => {
+    for (let radius = BACKING_FULL_RADIUS; radius <= 60; radius += .05) {
+      expect(backingStrength(radius)).toBe(1);
+      const line = backingLine(radius), share = 1 - ((radius - line) / radius) ** 2;
+      expect(share, `the rim's share of the disc at ${radius.toFixed(2)} px`).toBeLessThanOrEqual(.31);
+      expect(line).toBeGreaterThanOrEqual(1);
     }
+    // A lone ring with its glow reaches gap, line and glow past the silhouette: 1.5 + 1 + 2 lines.
+    expect(backingGap(1) + 1 + BACKING_GLOW_LINES * 1).toBe(4.5);
+    expect(backingGap(2) + 2 + BACKING_GLOW_LINES * 2).toBe(9);
   });
 });
 

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphBackingMarks.ts`
-- Generated At: 2026-11-27T18:59:53.373Z
+- Generated At: 2026-11-27T19:37:57.756Z
 
 ## Authored
 ### Purpose
@@ -13,7 +13,7 @@ Decides which marks of its backing a sphere of the 3D Local Map wears, the 3D tw
 ### Notes
 - Written 2026-11-27 as a trial for the owner's eye, after they asked for "something visually understandable as 'the 3D version of what happened to that node in 2D'", so long as a press on a marked node never brings a switched-off kind on screen ([Turn 8 of the day's record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/2026-11-27.1.record.md#turn-8); [the pictures](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/Screenshots/backing-marks-3d/README.md)).
 - With Group Wrappers Off a ring already means "more is connected than the picture shows" (2026-11-02), so a ring of backing there would be two meanings in one shape, the confusion the owner remembered of that ring. The trial draws the documented rim alone there, under either choice, and leaves the tests' ring to the owner.
-- The least radius, 5 px, and the line's quarter of the radius below 8 px keep the kind's colour the larger part of a small sphere; the numbers are the builder's, judged on the pictures, and are open to the owner's eye.
+- A mark never outweighs what it marks (the root's review the same evening): the line is a sixth of the sphere's radius on screen, from 1 px to 2 px, so that the rim keeps to at most 31% of the disc, and the marks come in linearly between 5 and 6.5 px of radius (`backingStrength`) rather than popping in. The first build drew a quarter of the radius from 8 px and cut at 5 px, which gave the rim 44% of a 6 px sphere; [the matched pictures](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/Screenshots/backing-marks-3d/README.md#a-mark-never-outweighs-what-it-marks-as-built-and-proportional) show the two side by side. The ring's gap and glow are counted in lines here (`BACKING_GAP_LINES`, `BACKING_GLOW_LINES`) and written into the rings' shader from these constants, so the shader and the change of perspective's tokens hold one rule.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
@@ -67,39 +67,68 @@ is drawn on it at today's step: that rim then wins the sphere's edge, and a ring
 
 #### `BACKING_LEAST_RADIUS` {#symbol-backing_least_radius}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBackingMarks.ts#L72)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBackingMarks.ts#L76)
 
 ##### `BACKING_LEAST_RADIUS` — Summary
-The least on-screen radius, in CSS pixels, of a sphere that carries its marks: 5 px, a sphere 10 px across. Under it a
-line of a pixel round the sphere, or a ring a pixel off it, is more mark than sphere: the kind's colour, which is the
-sphere's first fact, would be the lesser part of a dot of a few pixels, and the two would read as one smear.
+The on-screen radius, in CSS pixels, under which a sphere wears no mark: 5 px, a sphere 10 px across.
+
+#### `BACKING_FULL_RADIUS` {#symbol-backing_full_radius}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBackingMarks.ts#L79)
+
+##### `BACKING_FULL_RADIUS` — Summary
+The on-screen radius from which a sphere's marks stand at full strength; between the two they come in linearly.
 
 #### `backingLine` {#symbol-backingline}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBackingMarks.ts#L79)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBackingMarks.ts#L87)
 
 ##### `backingLine` — Summary
 The width in CSS pixels of a mark's line on a sphere of this on-screen radius, or 0 where none is drawn: 2 px, as a 2D
-card's marks are at reading size, on a sphere 8 px in radius or more; a quarter of the radius below that, so that the
-rim never takes more of a small sphere than its kind's colour does; never under 1 px while drawn.
+card's marks are at reading size, on a sphere 12 px in radius or more; a sixth of the radius below that, never under
+1 px. A sixth keeps the rim under a third of the disc (1 - (5/6)^2, 31%) at every size where it stands at full
+strength, so the kind's colour, the sphere's first fact, stays the larger part of it.
+
+#### `backingStrength` {#symbol-backingstrength}
+- Type: function
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBackingMarks.ts#L97)
+
+##### `backingStrength` — Summary
+How strongly a sphere of this on-screen radius wears its marks, 0 to 1: none under {@link BACKING_LEAST_RADIUS}, full
+from {@link BACKING_FULL_RADIUS}, linearly between, so that the marks come in as the camera nears rather than pop in.
+The rim, the rings and the change of perspective's tokens all take it.
+
+#### `BACKING_GAP_LINES` {#symbol-backing_gap_lines}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBackingMarks.ts#L103)
+
+##### `BACKING_GAP_LINES` — Summary
+The room between a sphere's silhouette and its first ring, and between two rings, in lines.
+
+#### `BACKING_GLOW_LINES` {#symbol-backing_glow_lines}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBackingMarks.ts#L106)
+
+##### `BACKING_GLOW_LINES` — Summary
+How far a ring's soft glow reaches past its outer line, in lines: 4 px at full size, 2 px on a small sphere.
 
 #### `backingGap` {#symbol-backinggap}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBackingMarks.ts#L85)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBackingMarks.ts#L109)
 
 ##### `backingGap` — Summary
 The room between a sphere's silhouette and its first ring, and between two rings, for a line of this width.
 
 #### `legendBacking` {#symbol-legendbacking}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBackingMarks.ts#L88)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBackingMarks.ts#L112)
 
 ##### `legendBacking` — Summary
 What the key says of the picture's backing: whether a sphere wears the tests' ring, and how the documented are marked, if any is.
 
 #### `backingRingCode` {#symbol-backingringcode}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBackingMarks.ts#L96)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBackingMarks.ts#L120)
 
 ##### `backingRingCode` — Summary
 A ring's code as its batch's shader reads it: the tests' ring alone 1, the documentation's alone 2, the two together 3.

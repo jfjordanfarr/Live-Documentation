@@ -7,7 +7,9 @@
  *
  *   node scripts/browser-lane.mjs --label <who> -- npx tsx --tsconfig tsconfig.base.json AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/Screenshots/backing-marks-3d/capture.ts <part>
  *
- * Parts: sheets, moonlit, client, sizes, switches, history, states, transition.
+ * Parts: sheets, moonlit, client, sizes, switches, history, states, transition; and for the root's second round, the
+ * matched sheet of the marks as built and as proportional: `matched:built` on a build of the first, `matched:proportional`
+ * on a build of the second, then `matched:sheet`, which lays the two sides' pictures in pairs.
  */
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -108,7 +110,95 @@ async function sphereClip(page: Page, id: string, size: number) {
 const subject2d = (filters = { showTests: true, showAssets: false }): Partial<UrlStateSnapshot> => ({ view: "map", perspective: "2d", selectedNodeId: SUBJECT, filters });
 const subject3d = (filters = { showTests: true, showAssets: false }): Partial<UrlStateSnapshot> => ({ view: "map", perspective: "3d", spatialLayout: "connections", selectedNodeId: SUBJECT, filters });
 
+/** Lay rows of pictures one under another, each picture under its caption, each row under its title. */
+async function grid(browser: Browser, name: string, rows: Array<{ title: string; pictures: Array<{ file: string; caption: string }> }>, zoom = 1): Promise<void> {
+  const context = await browser.newContext({ viewport: { width: 400, height: 300 }, deviceScaleFactor: 1 });
+  const page = await context.newPage();
+  const html = rows.map(({ title, pictures }) => `<section><h2>${title}</h2><div class="row">${pictures.map(({ file, caption }) =>
+    `<figure><img style="zoom:${zoom}" src="data:image/png;base64,${fs.readFileSync(file).toString("base64")}"><figcaption>${caption}</figcaption></figure>`).join("")}</div></section>`).join("");
+  await page.setContent(`<!doctype html><style>body{margin:0;background:#202024;font:14px system-ui;color:#ddd;padding:12px;width:max-content}h2{font-size:15px;margin:8px 2px}.row{display:flex;gap:12px}figure{margin:0}img{display:block;image-rendering:pixelated}figcaption{padding:6px 2px}</style>${html}`);
+  await page.locator("body").screenshot({ path: path.join(OUT, name) });
+  await context.close();
+}
+
+const MATCHED = path.join(OUT, "matched");
+const PINNED = `${CLIENT}/types.ts`;
+const SIZES = [12.5, 8.5, 7, 6, 5];
+
+/**
+ * One side of the matched sheet (the root's round of 2026-11-27): the same pictures, camera and crops for the marks as
+ * built and as proportional, taken by two builds of the page. `label` names the build. Everything is placed by the
+ * picture's own deterministic settle and by fixed wheel steps, and each crop is centred on a named file.
+ */
+async function matched(browser: Browser, origin: string, label: string): Promise<void> {
+  fs.mkdirSync(MATCHED, { recursive: true });
+  const file = (name: string): string => path.join("matched", `${label}-${name}.png`);
+  // (a) The subject zoomed out by fixed wheel steps, taken at the first step at or under each radius.
+  {
+    const { page, close } = await open(browser, origin, { snapshot: subject3d() });
+    const radius = async () => (await marks(page)).find(mark => mark.id === SUBJECT)!;
+    const wanted = [...SIZES];
+    for (let step = 0; step < 120 && wanted.length; step++) {
+      const now = await radius();
+      if (now.r <= wanted[0] + .3) {
+        say(`matched ${label} size ${wanted[0]}: step ${step}, radius ${now.r.toFixed(2)} px, rim ${now.rim} ${now.rimWidth.toFixed(2)} px, ring ${now.ringDrawn ? `${now.ringWidth.toFixed(2)} px` : "none"}`);
+        await shot(page, file(`size-${wanted[0]}`), around(now.x, now.y, 64));
+        wanted.shift();
+        continue;
+      }
+      await page.mouse.move(now.x, now.y + 60);
+      await page.mouse.wheel(0, 30);
+      await page.waitForTimeout(350);
+      await page.mouse.move(VIEWPORT.width - 5, VIEWPORT.height - 5);
+      await page.waitForTimeout(250);
+    }
+    await close();
+  }
+  // (b) types.ts pinned at one hop, whole and close; (d) the same under Rings.
+  for (const choice of ["edge", "rings"] as const) {
+    const { page, close } = await open(browser, origin, { choice, snapshot: { ...subject3d(), layout: { forceGraph: { hops: 1 } }, pinSet: { entries: [{ nodeId: PINNED, symbol: "*" }] } } });
+    await report(page, `matched ${label}, types.ts pinned, ${choice}`);
+    const pinned = (await marks(page)).find(mark => mark.id === PINNED)!;
+    say(`  types.ts at (${pinned.x.toFixed(1)}, ${pinned.y.toFixed(1)}), ${pinned.r.toFixed(2)} px`);
+    if (choice === "edge") await shot(page, file("pinned-whole"));
+    await shot(page, file(`pinned-close-${choice}`), around(pinned.x, pinned.y, 420));
+    await close();
+  }
+  // (c) The client folder popped, close, about types.ts.
+  {
+    const { page, close } = await open(browser, origin, { snapshot: { view: "map", perspective: "3d", spatialLayout: "connections", openDirectories: new Set([CLIENT]) } });
+    const bubble = (await renderedBodyCarriers(page)).find(body => body.id.endsWith(CLIENT));
+    if (bubble) {
+      await page.mouse.click(bubble.x, bubble.y);
+      await page.waitForTimeout(500);
+      await settled3d(page);
+      await page.mouse.move(VIEWPORT.width - 5, VIEWPORT.height - 5);
+      await page.waitForTimeout(600);
+      await report(page, `matched ${label}, the client folder popped`);
+      const centre = (await marks(page)).find(mark => mark.id === PINNED)!;
+      say(`  types.ts at (${centre.x.toFixed(1)}, ${centre.y.toFixed(1)}), ${centre.r.toFixed(2)} px`);
+      await shot(page, file("client-close"), around(centre.x, centre.y, 420));
+    }
+    await close();
+  }
+}
+
+/** The matched sheet from both sides' pictures. */
+async function matchedSheet(browser: Browser): Promise<void> {
+  const side = (label: string, name: string): string => path.join(MATCHED, `${label}-${name}.png`);
+  const titles = { built: "As built: 2 px from 8 px radius, a quarter of the radius below, cut at 5 px", proportional: "Proportional: 2 px from 12 px radius, a sixth below, fading in from 5 to 6.5 px" };
+  await grid(browser, "matched-sizes.png", (["built", "proportional"] as const).map(label => ({ title: titles[label],
+    pictures: [...SIZES].reverse().map(size => ({ file: side(label, `size-${size}`), caption: `about ${size} px` })) })), 4);
+  await grid(browser, "matched-pinned-whole.png", [{ title: "types.ts pinned at one hop", pictures: (["built", "proportional"] as const).map(label => ({ file: side(label, "pinned-whole"), caption: titles[label] })) }], .6);
+  for (const [name, title] of [["pinned-close-edge", "types.ts pinned, close"], ["client-close", "The client folder popped, close"], ["pinned-close-rings", "types.ts pinned, close, under Rings"]] as const) {
+    await grid(browser, `matched-${name}.png`, [{ title, pictures: (["built", "proportional"] as const).map(label => ({ file: side(label, name), caption: titles[label] })) }]);
+  }
+}
+
 const parts: Record<string, (browser: Browser, origin: string) => Promise<void>> = {
+  "matched:built": (browser, origin) => matched(browser, origin, "built"),
+  "matched:proportional": (browser, origin) => matched(browser, origin, "proportional"),
+  "matched:sheet": browser => matchedSheet(browser),
   /** palette.ts in 2D and in 3D under each choice, whole and close, and the 3D key. */
   async sheets(browser, origin) {
     for (const choice of ["edge", "rings"] as const) await subjectSheet(browser, origin, choice);

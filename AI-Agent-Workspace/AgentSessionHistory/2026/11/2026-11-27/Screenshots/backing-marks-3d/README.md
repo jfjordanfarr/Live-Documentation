@@ -9,7 +9,7 @@ What was built:
 - **Edge and ring**, the default. A documented sphere wears a rim on its silhouette in `hasDocs.mark`: the twin of the card's own edge. A test-backed sphere wears a ring outside it, turned to the viewer, in `hasTests.mark` at 0.8 as the card's ring line is: the twin of the ring outside the card. Between the sphere and the ring there is 1.5 lines of room with the tests' wash, and outside the ring a soft glow of 4 px.
 - **Rings.** One ring for each kind, the tests' inside and the documentation's outside, and no rim. A documented-only sphere wears the documentation's ring.
 - **Where no mark is drawn.** At a moment of the history before today. With Group Wrappers Off, no ring of backing is drawn, and the documented keep their rim. On a sphere under 5 px in radius on screen. On the cells inside a bubble.
-- **The line.** 2 px on a sphere 8 px in radius or more. Below that it is a quarter of the radius, so 1.25 px at the 5 px cut-off. It is never under 1 px.
+- **The line, in the first build.** 2 px on a sphere 8 px in radius or more. Below that it is a quarter of the radius, so 1.25 px at the 5 px cut-off. It is never under 1 px. The same evening this gave way to the proportional rule ([below](#a-mark-never-outweighs-what-it-marks-as-built-and-proportional)). Only that section's pairs show the proportional rule; every other picture here shows the first build.
 - **The rest.** The marks fade with their sphere's opacity. They are drawn by a batch that takes no pointer. The key names them in the shapes drawn, and the change of perspective carries them on its tokens.
 
 ## The twin: `palette.ts`, test-backed and documented, as the subject
@@ -29,7 +29,30 @@ What was built:
 | [After one press on its bubble](client-popped.png) ([close](client-popped-close.png)) | 33 spheres stand free, and 16 of them wear marks that can be seen (measurements). The marks single the backed files out of the unbacked ones well: a file with no ring and no rim reads as plainer. Uncharitably, with this many marked spheres the picture becomes a field of green halos, busier than the 2D grid. Purple rims on spheres of 5 to 7 px look like purple dots with a blue heart. A green ring near the green test cells could pass for a test file at a glance; it is the same green, as in 2D. |
 | [`types.ts` pinned, at one hop](state-pinned-whole.png) | 57 of 88 spheres wear a mark: in this repository most files of the client are both tested and documented. When almost everything is marked, the mark stops singling anything out, and the eye goes to the few unmarked spheres instead. That is the strongest argument against Edge and ring as a default in 3D for this repository. It holds for the 2D grid too, but the grid shows fewer cards at once. |
 
-## Size: where the marks stop
+## A mark never outweighs what it marks: as built and proportional
+
+The root's second round, the same evening. Uncharitably, the root saw the first build's rim take 44% of a 6 px sphere. On a 7 px sphere its ring and glow reached 15 px, more than twice the sphere. The marks also popped in at a single size while zooming. Most spheres of a real picture are 5 to 9 px in radius, so the small end is the common case. The alternative, **proportional**:
+
+- the line is a sixth of the radius, from 1 px to 2 px, so 2 px from 12 px of radius;
+- the gap stays 1.5 lines, and the glow reaches 2 lines;
+- the marks come in linearly between 5 and 6.5 px of radius.
+
+The rim's share of the disc is then at most 31% wherever it stands at full strength. This is a unit test, which the first build's rule fails (44% at 6.5 px).
+
+Each pair below was taken by two builds of the page with the same camera, the same wheel steps and the same crops (`matched:built` and `matched:proportional` in [capture.ts](capture.ts)). The two sides measured the same radii and positions to the hundredth ([measurements.txt](measurements.txt)). Pictures are at 1× unless said. The single pictures of each side are in [matched/](matched/).
+
+| Pair | What I see |
+| --- | --- |
+| [The sizes, about 5, 6, 7, 8.5 and 12.5 px, magnified four times](matched-sizes.png) | **At 5.2 px**, as built draws a 1.3 px rim and ring, purple swallowing the dot. Proportional draws nothing visible: its strength there is 0.12, so the dot is plain blue. **At 6.3 px**, as built is "purple with a blue heart". Proportional is a blue dot with a thin purple edge and a thin green ring, faint because it has just come in. **At 7.1 px**, proportional's 1.2 px rim is a clear edge and the dot is clearly blue; as built is still mostly purple. **At 8.6 px**, the two differ only in weight: as built's 2 px rim against proportional's 1.4 px. **At 12.5 px** both are 2 px and the same. |
+| [`types.ts` pinned, close](matched-pinned-close-edge.png) ([whole](matched-pinned-whole.png), at 0.6 times) | **The 1× question: can a 1 to 1.4 px purple rim on a 6 to 8 px blue sphere still be seen?** Yes, though not instantly. On the right, most small spheres show a purple edge on a blue body, and they are told from the unmarked ones (e.g. the plain blue dots near `forceGraphLayout.ts`). The edge is thinner and lighter than on the left, and at a glance the green ring carries more of the "backed" signal than the rim does. The field of halos is calmer: the rings stand closer and thinner, and the blue bodies read first, as the kinds' colours should. Neither side solves the deeper fault I reported, that 61 of 100 spheres are marked here. |
+| [The client folder popped, close](matched-client-close.png) | The large spheres (`palette.ts` 15 px, `types.ts` 20 px) look the same on both sides. The difference is on the 5 to 8 px spheres at the bottom and the right. As built they are purple-ringed beads; proportional, blue beads with a purple line. |
+| [`types.ts` pinned, close, under Rings](matched-pinned-close-rings.png) | Under Rings the gain is largest. As built, the two rings of a 6 px sphere and their glow reach 17.5 px from its centre, and the picture is a field of purple targets. Proportional's two 1 px rings stand 1.5 px apart and with their glow reach 13 px, so each sphere reads as a small dot in a thin double ring rather than a target. The purple outer ring is still the loudest thing on screen. |
+
+**What I left in the code: proportional.** It is not worse to my eye at 1×. The rim on 6 to 8 px spheres is thinner and fainter but still seen. The kinds' colours read first at the sizes most spheres have. The pop at the cut-off is gone. Under Rings it is clearly better. What it costs is that a documented-only sphere of 6 to 7 px now says so in a 1 px purple line, which an inattentive eye can miss where the old build could not be missed. The test-backed ring, wider and further out, does not have that cost.
+
+The section below shows the first build, kept as it was taken. Its numbers are the first build's.
+
+## Size: where the marks stop (the first build)
 
 [The sizes, magnified four times](sizes.png): the subject zoomed out step by step, at 12.5, 8.6, 5.9 and 4.9 px in radius.
 

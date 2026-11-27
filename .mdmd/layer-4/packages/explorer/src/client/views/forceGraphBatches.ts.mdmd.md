@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphBatches.ts`
-- Generated At: 2026-11-27T18:59:53.422Z
+- Generated At: 2026-11-27T19:37:57.802Z
 
 ## Authored
 ### Purpose
@@ -76,14 +76,14 @@ Geometry shares a GPU batch; numeric working arrays keep preparation independent
 
 #### `SpatialDrawStyle` {#symbol-spatialdrawstyle}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L62)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L63)
 
 ##### `SpatialDrawStyle` — Summary
 Values with visual meaning, supplied by the view without involving the force model.
 
 #### `SpatialWrapperStyle` {#symbol-spatialwrapperstyle}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L100)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L102)
 
 ##### `SpatialWrapperStyle` — Summary
 How the wrapped groups are drawn this frame (2026-11-05): each wrapper's opacity, as its seed's, and the growth of one
@@ -92,7 +92,7 @@ seeds bursting open, drawn but no longer picked.
 
 #### `SpatialWrapperUnit` {#symbol-spatialwrapperunit}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L120)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L122)
 
 ##### `SpatialWrapperUnit` — Summary
 One unit a wrapper shows within its skin (2026-11-06), relative to its centre: a file, drawn as a sphere in its colour
@@ -101,7 +101,7 @@ skin's look.
 
 #### `createSpatialBuffers` {#symbol-createspatialbuffers}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L146)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L148)
 - Parameters: `scene`: `Scene`; `style`: [`SpatialDrawStyle`](#symbol-spatialdrawstyle); `renderer`: `WebGLRenderer`
 - Constraints: [`SpatialNode`](./forceGraphLayout.ts.mdmd.md#symbol-spatialnode), [`SpatialDrawLink`](#symbol-spatialdrawlink)
 
@@ -110,7 +110,7 @@ Pack documented nodes and wires straight into three instance buffers; camera cha
 
 #### `drawSpatialGraphOnChange` {#symbol-drawspatialgraphonchange}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L865)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L870)
 - Parameters: `camera`: `Camera`; `renderer`: `WebGLRenderer`
 
 ##### `drawSpatialGraphOnChange` — Summary
@@ -118,7 +118,7 @@ Draw when the camera or the caller's picture revision changes, leaving stationar
 
 #### `screenWireIntersectsFrustum` {#symbol-screenwireintersectsfrustum}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L895)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L900)
 - Parameters: `clipMatrix`: `Matrix4`; `viewport`: `Vector2`
 
 ##### `screenWireIntersectsFrustum` — Summary
@@ -126,7 +126,7 @@ Clip a unit wire's axis in homogeneous coordinates, projecting its compensated w
 
 #### `pickedAt` {#symbol-pickedat}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L939)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L944)
 - Returns: `N`
 
 ##### `pickedAt` — Summary
@@ -153,10 +153,13 @@ skin met first took the point, and a file seen through a directory's shell could
 - [`forceGraphAppearance.MARBLE_VERTEX`](./forceGraphAppearance.ts.mdmd.md#symbol-marble_vertex)
 - [`forceGraphAppearance.MARBLE_VERTEX_PARS`](./forceGraphAppearance.ts.mdmd.md#symbol-marble_vertex_pars)
 - [`forceGraphAppearance.Marble`](./forceGraphAppearance.ts.mdmd.md#symbol-marble) (type-only)
+- [`forceGraphBackingMarks.BACKING_GAP_LINES`](./forceGraphBackingMarks.ts.mdmd.md#symbol-backing_gap_lines)
+- [`forceGraphBackingMarks.BACKING_GLOW_LINES`](./forceGraphBackingMarks.ts.mdmd.md#symbol-backing_glow_lines)
 - [`forceGraphBackingMarks.NO_BACKING`](./forceGraphBackingMarks.ts.mdmd.md#symbol-no_backing)
 - [`forceGraphBackingMarks.SphereBacking`](./forceGraphBackingMarks.ts.mdmd.md#symbol-spherebacking-interface) (type-only)
 - [`forceGraphBackingMarks.backingLine`](./forceGraphBackingMarks.ts.mdmd.md#symbol-backingline)
 - [`forceGraphBackingMarks.backingRingCode`](./forceGraphBackingMarks.ts.mdmd.md#symbol-backingringcode)
+- [`forceGraphBackingMarks.backingStrength`](./forceGraphBackingMarks.ts.mdmd.md#symbol-backingstrength)
 - [`forceGraphLayout.Placed`](./forceGraphLayout.ts.mdmd.md#symbol-placed) (type-only)
 - [`forceGraphLayout.SpatialNode`](./forceGraphLayout.ts.mdmd.md#symbol-spatialnode) (type-only)
 - [`forceGraphSizing.clipSpatialWireDepth`](./forceGraphSizing.ts.mdmd.md#symbol-clipspatialwiredepth)

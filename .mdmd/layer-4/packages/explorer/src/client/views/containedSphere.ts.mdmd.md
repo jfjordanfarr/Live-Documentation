@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/containedSphere.ts`
-- Generated At: 2026-11-27T18:59:53.355Z
+- Generated At: 2026-11-27T19:37:57.738Z
 
 ## Authored
 ### Purpose
@@ -66,20 +66,21 @@ Choose the compatible native primitive before any shader compilation on unsuppor
 
 #### `CHANGED_RIM_FRAGMENT` {#symbol-changed_rim_fragment}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L125)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L126)
 
 ##### `CHANGED_RIM_FRAGMENT` — Summary
 The rim a sphere wears on its silhouette, by its `vChanged`: 1 for a sphere changed at the displayed history step
 (2026-11-24), a Fresnel and pixel-width rim in `uChanged`; 2 plus a width in CSS pixels for a documented sphere (the
 backing marks' trial, 2026-11-27), a line of that width on its silhouette in `uDocumented`, the 3D twin of a documented
-2D card's own edge, with no glow, fading with its sphere. Runs in linear light after `MARBLE_SHINE` and outside
-`#ifdef MARBLES`, so a rimmed sphere keeps its kind colour and marble veins inside a crisp rim whatever its screen size.
-A true sphere's facing rises as the square root of the distance in from its silhouette, so that distance in pixels
-is `facing / (2 fwidth(facing))`.
+2D card's own edge, with no glow, fading with its sphere and drawn at the strength its size on screen gives it
+(`vChanged.y`, `backingStrength`). Runs in linear light after `MARBLE_SHINE` and outside `#ifdef MARBLES`, so a rimmed
+sphere keeps its kind colour and marble veins inside a crisp rim whatever its screen size. A true sphere's facing
+rises as the square root of the distance in from its silhouette, so that distance in pixels is
+`facing / (2 fwidth(facing))`.
 
 #### `ContainedSphereMaterial` {#symbol-containedspherematerial}
 - Type: class
-- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L144)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/containedSphere.ts#L145)
 - Extends: `RawShaderMaterial`
 
 ##### `ContainedSphereMaterial` — Summary

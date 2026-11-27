@@ -5,7 +5,7 @@ import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js
 import { activePalette, marblesDrawn, unitChannels } from "../palette";
 import { CHANGED_RIM_FRAGMENT, containedSpherePrimitive, ContainedSphereMaterial } from "./containedSphere";
 import { MARBLE_COLOUR, MARBLE_FRAGMENT_PARS, MARBLE_SHINE, MARBLE_VERTEX, MARBLE_VERTEX_PARS, type Marble } from "./forceGraphAppearance";
-import { backingLine, backingRingCode, NO_BACKING, type SphereBacking } from "./forceGraphBackingMarks";
+import { BACKING_GAP_LINES, BACKING_GLOW_LINES, backingLine, backingRingCode, backingStrength, NO_BACKING, type SphereBacking } from "./forceGraphBackingMarks";
 import type { Placed, SpatialNode } from "./forceGraphLayout";
 import { clipSpatialWireDepth, pickSpatialWire, spatialSizeScale } from "./forceGraphSizing";
 import { hullExit, mergeWrappers, wrapperAt, type GroupWrappers, type WrapperGeometry, type WrapperHull } from "./forceGraphWrappers";
@@ -44,8 +44,9 @@ export interface SpatialDrawBatch<T> {
    */
   marbles?: Float64Array;
   /**
-   * The rim each sphere carries this frame, in membership order, present on sphere batches: 0 none, 1 the history's change
-   * rim (2026-11-24), 2 plus its line's width in CSS pixels for the documentation's (2026-11-27; `CHANGED_RIM_FRAGMENT`).
+   * The rim each sphere carries this frame, two values a sphere in membership order, present on sphere batches: the rim,
+   * 0 none, 1 the history's change rim (2026-11-24), 2 plus its line's width in CSS pixels for the documentation's
+   * (2026-11-27); and the documentation's rim's strength by the sphere's size on screen (`CHANGED_RIM_FRAGMENT`).
    */
   changed?: Float32Array;
   /** Whether each instance is exempt from distant aerial-perspective depth fog (2026-11-25), in membership order. */
@@ -78,7 +79,8 @@ export interface SpatialDrawStyle<N, L> {
   /**
    * The marks of its backing a sphere wears (the trial of 2026-11-27, `forceGraphBackingMarks.ts`): the documentation's rim
    * on its silhouette, drawn unless it wears the history's, and its rings outside it, held in pixels on screen and drawn
-   * only on a sphere large enough on screen to carry them (`backingLine`). None when absent.
+   * only on a sphere large enough on screen to carry them, at the weight and strength its size gives them (`backingLine`,
+   * `backingStrength`). None when absent.
    */
   backing?: (node: N) => SphereBacking;
   /** Whether a sphere stays at full colour and contrast regardless of camera depth (2026-11-25). */
@@ -173,13 +175,13 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     const material = lit ? new MeshLambertMaterial({ transparent: true }) : new MeshBasicMaterial({ transparent: true, depthWrite: false });
     material.onBeforeCompile = shader => {
       shader.vertexShader = shader.vertexShader
-        .replace("#include <common>", `#include <common>\nattribute float spatialOpacity;\nvarying float vSpatialOpacity;${marbled ? `\nattribute float spatialChanged;\nvarying float vChanged;${MARBLE_VERTEX_PARS}\n${MARBLE_LOCAL_PARS}` : ""}${fogged ? "\nattribute float spatialFogExempt;\nvarying float vFogExempt;\nvarying float vViewDepth;" : ""}`)
+        .replace("#include <common>", `#include <common>\nattribute float spatialOpacity;\nvarying float vSpatialOpacity;${marbled ? `\nattribute vec2 spatialChanged;\nvarying vec2 vChanged;${MARBLE_VERTEX_PARS}\n${MARBLE_LOCAL_PARS}` : ""}${fogged ? "\nattribute float spatialFogExempt;\nvarying float vFogExempt;\nvarying float vViewDepth;" : ""}`)
         .replace("#include <begin_vertex>", `#include <begin_vertex>\nvSpatialOpacity = spatialOpacity;${marbled ? `\nvChanged = spatialChanged;${MARBLE_VERTEX}\n#ifdef MARBLES\nvMarbleLocal = position;\n#endif` : ""}${fogged ? "\nvFogExempt = spatialFogExempt;" : ""}`);
       if (fogged) {
         shader.vertexShader = shader.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\nvViewDepth = -mvPosition.z;");
       }
       shader.fragmentShader = shader.fragmentShader
-        .replace("#include <common>", `#include <common>\nvarying float vSpatialOpacity;${marbled ? `\nuniform vec3 uChanged;\nuniform vec3 uDocumented;\nvarying float vChanged;${MARBLE_FRAGMENT_PARS}\n${MARBLE_LOCAL_PARS}\n#define MARBLE_LOCAL normalize(vMarbleLocal)` : ""}${fogged ? "\nuniform vec3 uSceneGround;\nuniform float uFogNear;\nuniform float uFogFar;\nvarying float vFogExempt;\nvarying float vViewDepth;" : ""}`)
+        .replace("#include <common>", `#include <common>\nvarying float vSpatialOpacity;${marbled ? `\nuniform vec3 uChanged;\nuniform vec3 uDocumented;\nvarying vec2 vChanged;${MARBLE_FRAGMENT_PARS}\n${MARBLE_LOCAL_PARS}\n#define MARBLE_LOCAL normalize(vMarbleLocal)` : ""}${fogged ? "\nuniform vec3 uSceneGround;\nuniform float uFogNear;\nuniform float uFogFar;\nvarying float vFogExempt;\nvarying float vViewDepth;" : ""}`)
         .replace("#include <color_fragment>", `#include <color_fragment>\ndiffuseColor.a *= vSpatialOpacity;${marbled ? MARBLE_COLOUR : ""}`);
       const fogFragment = fogged
         ? "\nfloat fogFactor = (1.0 - vFogExempt) * clamp((vViewDepth - uFogNear) / max(1.0, uFogFar - uFogNear), 0.0, 1.0) * 0.52;\noutgoingLight = mix(outgoingLight, uSceneGround, fogFactor);"
@@ -221,9 +223,9 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       mesh.geometry.setAttribute("spatialWidth", new InstancedBufferAttribute(new Float32Array(batch.capacity), 1).setUsage(DynamicDrawUsage));
     }
     if (batch.marbles) { marbleAttributes(mesh.geometry, batch.capacity); batch.marbles = new Float64Array(MARBLE_VALUES * batch.capacity); }
-    if (batch.changed) { mesh.geometry.setAttribute("spatialChanged", new InstancedBufferAttribute(new Float32Array(batch.capacity), 1).setUsage(DynamicDrawUsage)); batch.changed = new Float32Array(batch.capacity); }
-    // A backing ring's code, its line's width and its sphere's radius on screen (2026-11-27).
-    if (mesh.geometry.getAttribute("spatialBacking")) mesh.geometry.setAttribute("spatialBacking", new InstancedBufferAttribute(new Float32Array(3 * batch.capacity), 3).setUsage(DynamicDrawUsage));
+    if (batch.changed) { mesh.geometry.setAttribute("spatialChanged", new InstancedBufferAttribute(new Float32Array(2 * batch.capacity), 2).setUsage(DynamicDrawUsage)); batch.changed = new Float32Array(2 * batch.capacity); }
+    // A backing ring's code, its line's width, its sphere's radius on screen and its strength (2026-11-27).
+    if (mesh.geometry.getAttribute("spatialBacking")) mesh.geometry.setAttribute("spatialBacking", new InstancedBufferAttribute(new Float32Array(4 * batch.capacity), 4).setUsage(DynamicDrawUsage));
     if (batch.fogExempt) { mesh.geometry.setAttribute("spatialFogExempt", new InstancedBufferAttribute(new Float32Array(batch.capacity), 1).setUsage(DynamicDrawUsage)); batch.fogExempt = new Uint8Array(batch.capacity); }
     batch.depths = new Float64Array(batch.capacity); batch.serials = new Float64Array(batch.capacity);
     batch.appearance = new Float64Array(5 * batch.capacity); batch.enabled = new Uint8Array(batch.capacity);
@@ -261,7 +263,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   // the spheres' order, enabled while the sphere wears a ring of its backing. Its rings are held in pixels on screen, where
   // the sign of more is drawn in its sphere's radii, so it has a shader of its own; it takes no pointer, as no ring does.
   const backingGeometry = new PlaneGeometry(2, 2);
-  backingGeometry.setAttribute("spatialBacking", new InstancedBufferAttribute(new Float32Array(3), 3));
+  backingGeometry.setAttribute("spatialBacking", new InstancedBufferAttribute(new Float32Array(4), 4));
   const backing = make<N>("backing", backingGeometry, backingRingMaterial(backingColours), 11);
   const nodeEntries = new WeakMap<N, SpatialDrawEntry<N>>(), linkEntries = new WeakMap<L, SpatialDrawEntry<L>>(), arrowEntries = new WeakMap<L, SpatialDrawEntry<L>>();
   const ringEntries = new WeakMap<N, SpatialDrawEntry<N>>(), backingEntries = new WeakMap<N, SpatialDrawEntry<N>>();
@@ -307,7 +309,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   if (containedFile.material) Object.assign(containedFile.material.uniforms, sphereColours);
   const unitFiles = unitMesh("Spatial shell files", containedFile.geometry, containedFile.material ?? alphaMaterial(true, true), 10);
   marbleAttributes(unitFiles.geometry, 1);
-  unitFiles.geometry.setAttribute("spatialChanged", new InstancedBufferAttribute(new Float32Array(1), 1).setUsage(DynamicDrawUsage));
+  unitFiles.geometry.setAttribute("spatialChanged", new InstancedBufferAttribute(new Float32Array(2), 2).setUsage(DynamicDrawUsage));
   /**
    * The two materials that may draw a marble compile its code in only while marbles are drawn (`MARBLES`, which every
    * chunk of the marble stands inside): with marbles off their programs are what they were before marbles, at no cost
@@ -470,7 +472,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       alphas[slot] = appearance[at + 3];
       if (widths) widths[slot] = appearance[at + 4];
       if (marbles) writeMarble(mesh.geometry, slot, marbles, MARBLE_VALUES * index);
-      if (changedValues && changed) changedValues[slot] = changed[index];
+      if (changedValues && changed) { changedValues[2 * slot] = changed[2 * index]; changedValues[2 * slot + 1] = changed[2 * index + 1]; }
       if (fogExemptValues && fogExempt) fogExemptValues[slot] = fogExempt[index];
     }
     mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor!.needsUpdate = true; opacity.needsUpdate = true;
@@ -503,8 +505,9 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       const tangent = (x - eye.x) ** 2 + (y - eye.y) ** 2 + (z - eye.z) ** 2 - r * r;
       silhouettes[i] = tangent > 0 ? r * Math.sqrt((tangent + r * r) / tangent) : r;
       pixelRadii[i] = tangent > 0 && clipStart.w > 0 ? silhouettes[i] * pixelScale / clipStart.w : Infinity;
-      const line = nodeRims[i] === 2 ? backingLine(pixelRadii[i]) : 0;
-      changed[i] = nodeRims[i] === 2 ? (line > 0 ? 2 + line : 0) : nodeRims[i];
+      const strength = nodeRims[i] === 2 ? backingStrength(pixelRadii[i]) : 0;
+      changed[2 * i] = nodeRims[i] === 2 ? (strength > 0 ? 2 + backingLine(pixelRadii[i]) : 0) : nodeRims[i];
+      changed[2 * i + 1] = strength;
     }
     // Calibrate aerial-perspective depth fog dynamically to the visible cluster's true view-space depth (2026-11-25):
     // front ~15% of the cluster stays crisp and vivid while the rear recedes smoothly behind foreground spheres.
@@ -588,7 +591,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     // A backing ring likewise, on a sphere large enough on screen to carry it.
     for (const i of backing.ordered) {
       backing.depths[i] = nodes.depths[i];
-      (backing.enabled[i] && nodeSeen[i] && backingLine(pixelRadii[i]) > 0 ? backing.visible : backing.unseen).push(i);
+      (backing.enabled[i] && nodeSeen[i] && backingStrength(pixelRadii[i]) > 0 ? backing.visible : backing.unseen).push(i);
     }
     sort(nodes); sort(lines); sort(arrows); sort(rings); sort(backing);
     upload(rings, (array, at, i) => {
@@ -596,14 +599,15 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       matrix.compose(point.fromArray(positions, i * 3), billboard, scale.set(r, r, r)).toArray(array, at);
     });
     // Its shader turns its square to the camera and grows it to hold its rings in pixels, so its instance carries only
-    // its sphere's centre and silhouette, and beside them its code, its line's width and its sphere's radius on screen.
+    // its sphere's centre and silhouette, and beside them its code, its line's width, its sphere's radius on screen and
+    // the strength that radius gives it.
     const backingValues = backing.mesh.geometry.getAttribute("spatialBacking") as InstancedBufferAttribute;
     upload(backing, (array, at, i) => {
       const s = silhouettes[i], p = i * 3, slot = at / 16;
       array.fill(0, at, at + 16);
       array[at] = array[at + 5] = array[at + 10] = s; array[at + 15] = 1;
       array[at + 12] = positions[p]; array[at + 13] = positions[p + 1]; array[at + 14] = positions[p + 2];
-      backingValues.setXYZ(slot, ringCodes[i], backingLine(pixelRadii[i]), Math.min(pixelRadii[i], 1e6));
+      backingValues.setXYZW(slot, ringCodes[i], backingLine(pixelRadii[i]), Math.min(pixelRadii[i], 1e6), backingStrength(pixelRadii[i]));
     });
     backingValues.needsUpdate = true;
     upload(nodes, (array, at, i) => {
@@ -722,7 +726,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
         mesh.geometry.setAttribute("spatialOpacity", new InstancedBufferAttribute(new Float32Array(capacity), 1).setUsage(DynamicDrawUsage));
         if (mesh === unitFiles) {
           marbleAttributes(mesh.geometry, capacity);
-          mesh.geometry.setAttribute("spatialChanged", new InstancedBufferAttribute(new Float32Array(capacity), 1).setUsage(DynamicDrawUsage));
+          mesh.geometry.setAttribute("spatialChanged", new InstancedBufferAttribute(new Float32Array(2 * capacity), 2).setUsage(DynamicDrawUsage));
         }
       }
       // The balloons' own values, veiled and lit, each grown with the instances.
@@ -748,7 +752,8 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
           marbleValues[0] = glass?.r ?? 0; marbleValues[1] = glass?.g ?? 0; marbleValues[2] = glass?.b ?? 0;
           marbleValues[3] = marble?.offers ?? 0; marbleValues[4] = marble?.uses ?? 0; marbleValues[5] = marble?.seed ?? 0; marbleValues[6] = marble ? 1 : 0;
           writeMarble(mesh.geometry, slot, marbleValues, 0);
-          fileChanged!.array[slot] = unit.lit;
+          // A cell wears the history's rim alone; the documentation's is not drawn on cells.
+          fileChanged!.array[2 * slot] = unit.lit; fileChanged!.array[2 * slot + 1] = 0;
         }
       });
       if (values) for (const value of values) value.needsUpdate = true;
@@ -1077,37 +1082,36 @@ function wrapperShader(instanced: boolean): ShaderMaterial {
   });
 }
 
-/** How far a backing ring's glow reaches past its outer line, in CSS pixels. */
-const BACKING_GLOW = 4;
-
 /**
  * The backing rings' material (the trial of 2026-11-27): a square turned to the camera at its sphere's centre, grown in
  * its vertex shader to hold its rings, on which each fragment reads how many pixels it stands outside the sphere's
- * silhouette and draws the 2D card's ring at that distance (view-shared.css): a line `backingLine` wide, one and a half
- * lines off the silhouette with the kind's wash between, and a soft glow outside. Code 1 is the tests' ring, its line at
- * 0.8 as a card's `--has-tests-line`; 2 the documentation's alone, under Rings, at full strength as its edge is; 3 both,
- * the tests' inside and the documentation's outside with one glow, in the documentation's colour, round the whole, as
- * Rings draws a card with both. Unlit, so that it reads the same from every side; it writes no depth, so it cuts no
- * wire, and is drawn after the spheres, which hide what of it stands behind them.
+ * silhouette and draws the 2D card's ring at that distance (view-shared.css): a line `backingLine` wide,
+ * `BACKING_GAP_LINES` lines off the silhouette with the kind's wash between, and a soft glow outside reaching
+ * `BACKING_GLOW_LINES` lines, all at the strength the sphere's size on screen gives it (`backingStrength`). Code 1 is the
+ * tests' ring, its line at 0.8 as a card's `--has-tests-line`; 2 the documentation's alone, under Rings, at full strength
+ * as its edge is; 3 both, the tests' inside and the documentation's outside with one glow, in the documentation's colour,
+ * round the whole, as Rings draws a card with both. Unlit, so that it reads the same from every side; it writes no depth,
+ * so it cuts no wire, and is drawn after the spheres, which hide what of it stands behind them.
  */
 function backingRingMaterial(colours: { uTests: { value: Vector3 }; uDocs: { value: Vector3 } }): ShaderMaterial {
+  const gapLines = BACKING_GAP_LINES.toFixed(3), glowLines = BACKING_GLOW_LINES.toFixed(3);
   return new ShaderMaterial({
     transparent: true, depthWrite: false,
     uniforms: { ...colours },
     vertexShader: `
       attribute float spatialOpacity;
-      attribute vec3 spatialBacking;
+      attribute vec4 spatialBacking;
       varying vec2 vLocal;
       varying float vAlpha;
-      varying vec3 vBacking;
+      varying vec4 vBacking;
       void main() {
         mat4 placed = modelViewMatrix * instanceMatrix;
         vec4 centre = placed * vec4(0.0, 0.0, 0.0, 1.0);
         float radius = length(placed[0].xyz), line = spatialBacking.y, pixels = max(spatialBacking.z, 1.0);
-        // Two lines and their two gaps of one and a half lines each, the glow, and a pixel to spare.
-        float reach = 1.0 + (5.0 * line + ${BACKING_GLOW.toFixed(1)} + 1.0) / pixels;
+        // Two gaps and two lines, the glow, and a pixel to spare.
+        float reach = 1.0 + ((2.0 * ${gapLines} + 2.0 + ${glowLines}) * line + 1.0) / pixels;
         vLocal = position.xy * reach;
-        vAlpha = spatialOpacity;
+        vAlpha = spatialOpacity * spatialBacking.w;
         vBacking = spatialBacking;
         gl_Position = projectionMatrix * (centre + vec4(position.xy * reach * radius, 0.0, 0.0));
       }`,
@@ -1116,19 +1120,19 @@ function backingRingMaterial(colours: { uTests: { value: Vector3 }; uDocs: { val
       uniform vec3 uDocs;
       varying vec2 vLocal;
       varying float vAlpha;
-      varying vec3 vBacking;
+      varying vec4 vBacking;
       float band(float d, float from, float to) { return clamp(d - from + 0.5, 0.0, 1.0) * clamp(to - d + 0.5, 0.0, 1.0); }
       void main() {
         // Pixels outside the sphere's silhouette.
         float d = (length(vLocal) - 1.0) * vBacking.z;
-        float line = vBacking.y, gap = 1.5 * line;
+        float line = vBacking.y, gap = ${gapLines} * line;
         bool docsAlone = vBacking.x > 1.5 && vBacking.x < 2.5, both = vBacking.x > 2.5;
         vec3 first = docsAlone ? uDocs : uTests, glowColour = both ? uDocs : first;
         float inner = band(d, gap, gap + line) * (docsAlone ? 1.0 : 0.8);
         float outer = both ? band(d, 2.0 * gap + line, 2.0 * gap + 2.0 * line) : 0.0;
         float edge = both ? 2.0 * gap + 2.0 * line : gap + line;
         float wash = band(d, 0.0, gap) * (docsAlone ? 0.24 : 0.18);
-        float glow = 0.32 * (1.0 - smoothstep(0.0, ${BACKING_GLOW.toFixed(1)}, d - edge)) * step(edge, d);
+        float glow = 0.32 * (1.0 - smoothstep(0.0, ${glowLines} * line, d - edge)) * step(edge, d);
         float alpha = inner + outer + wash + glow;
         if (alpha < 0.004) discard;
         vec3 colour = (first * (inner + wash) + uDocs * outer + glowColour * glow) / alpha;
