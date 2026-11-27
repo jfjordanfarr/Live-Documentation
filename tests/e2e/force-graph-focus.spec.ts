@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
-import { getDefaultTuning } from "../../packages/explorer/src/client/persistence/local-storage";
+import { getDefaultTuning, PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { spatialGraphOf } from "../../packages/explorer/src/client/views/forceGraphData";
 import { linkPulls } from "../../packages/explorer/src/client/views/forceGraphLayout";
 import { spatialScope, startHops, startOf } from "../../packages/explorer/src/client/views/forceGraphScope";
@@ -13,6 +13,22 @@ import { currentSnapshot } from "./search-bar";
 
 const GRAPH = "packages/engine/src/live-docs/graph.ts";
 const DOCUMENT = "packages/engine/src/live-docs/document.ts";
+
+/**
+ * These cases point at, press and focus a subject's neighbours as spheres of their own: the picture at one hop, the
+ * default they were written at. Since zero became the default (the owner's word, 2026-11-27) the neighbours stand in
+ * bubbles, so every case here says one hop, merged into what the suite saves; a link that carries its own hop count says
+ * its own.
+ */
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(({ key, version }) => {
+    let saved: { version?: number; tuning?: { forceGraph?: Record<string, unknown> } } = { version };
+    try { saved = JSON.parse(localStorage.getItem(key) ?? "") ?? saved; } catch { /* nothing saved yet */ }
+    saved.version = version;
+    saved.tuning = { ...saved.tuning, forceGraph: { ...saved.tuning?.forceGraph, hops: 1 } };
+    localStorage.setItem(key, JSON.stringify(saved));
+  }, { key: PERSISTED_UI_KEY, version: PERSISTED_UI_VERSION });
+});
 
 /**
  * The subject's name is shown, and the point it names stands within 8 px of the centre of the room the controls leave.
@@ -440,7 +456,8 @@ test("direct labels release independent pins, preserve required neighbors, and s
   test.setTimeout(60_000);
   await observeGraph(page);
   const file = "Portal/Services/GatewayClient.cs", solution = "Estate.sln";
-  await page.goto(`/samples/estate/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d",
+  // At one hop, so that the file's neighbours stand as spheres of their own (zero, the default since 2026-11-27, holds them in bubbles).
+  await page.goto(`/samples/estate/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", layout: { forceGraph: { hops: 1 } },
     pinSet: { entries: [{ nodeId: file, symbol: "*" }, { nodeId: solution, symbol: "*" }] } })}`);
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
   const label = (id: string) => page.locator(`.force-graph-label[data-node-id="${id}"], .force-graph-focus[data-node-id="${id}"]`);

@@ -88,19 +88,22 @@ describe("persisted history tuning (2026-10-18)", () => {
 });
 
 describe("persisted 3D discovery defaults", () => {
-  it("starts with Skin and one hop without saved preferences", () => {
+  // Zero hops is the default since the owner's word of 2026-11-27; one from 2026-11-07, two before that.
+  it("starts with Skin and zero hops without saved preferences", () => {
     vi.stubGlobal("window", { localStorage: { getItem: () => null, removeItem: vi.fn() } });
     expect(applyPersistedUi({ filters: getDefaultFilters(), tuning: getDefaultTuning() }, readPersistedUi()).tuning.forceGraph)
-      .toMatchObject({ groupWrappers: "skin", hops: 1 });
+      .toMatchObject({ groupWrappers: "skin", hops: 0 });
   });
 
-  it.each(['{}', '{"gravity":0.03}', '{"shellDepth":4}'])("fills sparse settings %s with Skin and one hop", saved => {
-    expect(restoreTuning("forceGraph", saved).forceGraph).toMatchObject({ groupWrappers: "skin", hops: 1, ...JSON.parse(saved) });
+  it.each(['{}', '{"gravity":0.03}', '{"shellDepth":4}'])("fills sparse settings %s with Skin and zero hops", saved => {
+    expect(restoreTuning("forceGraph", saved).forceGraph).toMatchObject({ groupWrappers: "skin", hops: 0, ...JSON.parse(saved) });
   });
 
   it("retains each explicit choice while filling its missing companion from the new defaults", () => {
-    expect(restoreTuning("forceGraph", '{"groupWrappers":"off"}').forceGraph).toMatchObject({ groupWrappers: "off", hops: 1 });
+    expect(restoreTuning("forceGraph", '{"groupWrappers":"off"}').forceGraph).toMatchObject({ groupWrappers: "off", hops: 0 });
     expect(restoreTuning("forceGraph", '{"hops":2}').forceGraph).toMatchObject({ groupWrappers: "skin", hops: 2 });
+    // A count saved as a choice is kept, one among them (saved so before 2026-11-07, when two was the default).
+    expect(restoreTuning("forceGraph", '{"hops":1}').forceGraph).toMatchObject({ groupWrappers: "skin", hops: 1 });
     expect(restoreTuning("forceGraph", '{"groupWrappers":"cloud-rim","gravity":0.03}').forceGraph)
       .toMatchObject({ groupWrappers: "cloud-rim", gravity: 0.03 });
   });

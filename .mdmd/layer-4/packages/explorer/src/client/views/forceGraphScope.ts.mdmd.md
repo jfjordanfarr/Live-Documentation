@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphScope.ts`
-- Generated At: 2026-11-27T15:39:00.667Z
+- Generated At: 2026-11-27T16:59:35.736Z
 
 ## Authored
 ### Purpose
@@ -109,9 +109,9 @@ stays. Everything else is as given.
 - Parameters: `directories`: `Iterable`
 
 ##### `pinnedDirectories` — Summary
-The directories a picture at zero hops draws as bubbles of their own (a trial, 2026-11-27): each directory asked about,
-opened or explored, but the scan root, which asks for every file, and any directory inside another asked about, whose
-files the outer bubble holds. In path order.
+The directories a picture at zero hops draws as bubbles of their own (2026-11-27): each directory asked about, opened
+or explored, but the scan root, which asks for every file, and any directory inside another asked about, whose files
+the outer bubble holds; so none while the scan root is opened (Whole). In path order.
 
 #### `wiresFromAsked` {#symbol-wiresfromasked}
 - Type: function
@@ -164,15 +164,17 @@ no start.
 
 #### `startHops` {#symbol-starthops}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L250)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L254)
 - Parameters: `layout`: [`SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout)
 
 ##### `startHops` — Summary
-How many hops a layout's start shows around itself: a tree's root with its children, an archipelago's seeds alone.
+How many hops a layout's start shows around itself: a tree's root with its children, at least one level and more if
+the Hops lever is raised, and an archipelago's seeds alone. Zero hops, the default since the owner's word of 2026-11-27,
+is a rule for what is asked about; the start, with nothing asked, keeps the root's children it showed at one hop.
 
 #### `structureSeeds` {#symbol-structureseeds}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L260)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L264)
 - Parameters: `asked`: `ReadonlySet`
 - Constraints: [`StartableNode`](#symbol-startablenode)
 

@@ -169,13 +169,13 @@ export function withoutUnreachedSeeds(scope: SpatialScope, hops: number): Spatia
 }
 
 /**
- * The directories a picture at zero hops draws as bubbles of their own (a trial, 2026-11-27): each directory asked about,
- * opened or explored, but the scan root, which asks for every file, and any directory inside another asked about, whose
- * files the outer bubble holds. In path order.
+ * The directories a picture at zero hops draws as bubbles of their own (2026-11-27): each directory asked about, opened
+ * or explored, but the scan root, which asks for every file, and any directory inside another asked about, whose files
+ * the outer bubble holds; so none while the scan root is opened (Whole). In path order.
  */
 export function pinnedDirectories(directories: Iterable<string>): string[] {
-  const asked = [...new Set(directories)].filter(directory => directory !== "").sort();
-  return asked.filter(directory => !asked.some(other => other !== directory && under(directory, other)));
+  const asked = [...new Set(directories)].sort();
+  return asked.filter(directory => directory !== "" && !asked.some(other => other !== directory && under(directory, other)));
 }
 
 /**
@@ -246,9 +246,13 @@ export function startOf<N extends StartableNode>(nodes: readonly N[], links: rea
     .filter(([, members]) => !members.every(id => hubs.has(id))).map(([seed]) => seed));
 }
 
-/** How many hops a layout's start shows around itself: a tree's root with its children, an archipelago's seeds alone. */
+/**
+ * How many hops a layout's start shows around itself: a tree's root with its children, at least one level and more if
+ * the Hops lever is raised, and an archipelago's seeds alone. Zero hops, the default since the owner's word of 2026-11-27,
+ * is a rule for what is asked about; the start, with nothing asked, keeps the root's children it showed at one hop.
+ */
 export function startHops(layout: SpatialLayout, hops: number): number {
-  return layout === "structure" ? hops : 0;
+  return layout === "structure" ? Math.max(1, hops) : 0;
 }
 
 /**

@@ -757,9 +757,11 @@ describe("the reveal of a picture", () => {
   });
 
   it("shows the tuning's hops around what was asked about, the archipelago when nothing in the picture was, and the whole when asked for as members", () => {
-    const around = easeSpatialLayout(crowd, ring, tuning, "connections", { maxTicks: 400, reveal: { asked: new Set(["n5"]) } });
+    const around = easeSpatialLayout(crowd, ring, { ...tuning, hops: 1 }, "connections", { maxTicks: 400, reveal: { asked: new Set(["n5"]) } });
     expect(around.nodes.map(file => file.id)).toEqual(["n4", "n5", "n6"]);
-    expect(around.links.length, "the wires among the spheres shown at the one-hop default").toBe(2);
+    expect(around.links.length, "the wires among the spheres shown at one hop").toBe(2);
+    // At the default of zero hops (since 2026-11-27) what was asked about stands alone.
+    expect(easeSpatialLayout(crowd, ring, tuning, "connections", { maxTicks: 400, reveal: { asked: new Set(["n5"]) } }).nodes.map(file => file.id)).toEqual(["n5"]);
     // The ring is one group: its seed alone, nothing grown (2026-11-02); every sphere has two neighbours, ties by id.
     const start = easeSpatialLayout(crowd, ring, tuning, "connections", { maxTicks: 400, reveal: { asked: new Set(["elsewhere"]) } });
     expect(start.nodes.map(file => file.id)).toEqual(["n0"]);

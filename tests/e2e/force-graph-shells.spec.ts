@@ -23,15 +23,17 @@ import { loadGraph, localMapSettled } from "./still-picture";
 test.use({ viewport: { width: 1280, height: 800 } });
 
 const REPO_PIN = "packages/explorer/src/client/views/forceGraphView.ts";
+/** The shells around a pin are held at one hop, the default these cases were written at until zero became it (2026-11-27). */
+const HOPS = 1;
 const ESTATE_PIN = "PaymentService/PaymentService.cs";
 const entry = (base: string, pin: string): string => `${base}?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "connections",
   filters: { showTests: true, showAssets: false }, pinSet: { entries: [{ nodeId: pin, symbol: "*" }] } })}`;
 
-/** Choose the wrappers and the shells' depth before the page starts, as saved Tuning choices, keeping the suite's still Local Map search, its arrival at reading size, and full-group shells (beyondHops: "everything") for full-tree shell geometry checks. */
+/** Choose the wrappers and the shells' depth before the page starts, as saved Tuning choices, keeping the suite's still Local Map search, its arrival at reading size, full-group shells (beyondHops: "everything") for full-tree shell geometry checks, and one hop. */
 async function choose(page: Page, look: GroupWrappers, shellDepth = getDefaultTuning().forceGraph.shellDepth): Promise<void> {
-  await page.addInitScript(([key, version, wrappers, depth]) => {
-    localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { searchStarts: 0, arrival: "reading" }, forceGraph: { groupWrappers: wrappers, shellDepth: depth, beyondHops: "everything" } } }));
-  }, [PERSISTED_UI_KEY, PERSISTED_UI_VERSION, look, shellDepth] as const);
+  await page.addInitScript(([key, version, wrappers, depth, hops]) => {
+    localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { searchStarts: 0, arrival: "reading" }, forceGraph: { groupWrappers: wrappers, shellDepth: depth, beyondHops: "everything", hops } } }));
+  }, [PERSISTED_UI_KEY, PERSISTED_UI_VERSION, look, shellDepth, HOPS] as const);
 }
 
 /** The shells a pinned picture holds, by the page's own pure functions over the bundle, with some directories popped. */
@@ -39,7 +41,7 @@ async function expectedShells(page: Page, base: string, pin: string, depth: numb
   const graph = await loadGraph(page, base);
   const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], "connections");
   const pulls = (link: { kind?: string }): boolean => linkPulls(link, "connections");
-  const scope = spatialScope(data.nodes, data.links, new Set([pin]), getDefaultTuning().forceGraph.hops, pulls);
+  const scope = spatialScope(data.nodes, data.links, new Set([pin]), HOPS, pulls);
   return shellPicture({ nodes: data.nodes, links: data.links, shown: new Set(scope.hops.keys()), hidden: scope.hidden, depth, popped: new Set(popped),
     beside: connectedNeighbours(data.nodes, data.links, pulls), bundles: link => pulls(link) && link.kind !== "related-doc" && link.kind !== "cited-by" });
 }
@@ -256,8 +258,8 @@ test("the one file of a directory beyond the hops stands as itself, dimmed like 
   const pinned = nodes.find(node => node.id === pin)!;
   const graph = await loadGraph(page, "/");
   const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], "connections");
-  const scope = spatialScope(data.nodes, data.links, new Set([pin]), getDefaultTuning().forceGraph.hops, link => linkPulls(link, "connections"));
-  const frontier = nodes.find(node => scope.hops.get(node.id) === getDefaultTuning().forceGraph.hops && node.id !== pin && !node.id.startsWith("shell:"))!;
+  const scope = spatialScope(data.nodes, data.links, new Set([pin]), HOPS, link => linkPulls(link, "connections"));
+  const frontier = nodes.find(node => scope.hops.get(node.id) === HOPS && node.id !== pin && !node.id.startsWith("shell:"))!;
   for (const id of expected.lone) {
     const lone = nodes.find(node => node.id === id)!;
     expect(lone.opacity, `${id} is dimmed`).toBeLessThan(pinned.opacity);
@@ -293,15 +295,15 @@ test("the one file of a directory beyond the hops stands as itself, dimmed like 
 test("Beyond the Hops at the next step (default) holds only what is one step past the picture and draws no unreached seed; at everything all hidden files are shelled", async ({ page }) => {
   test.setTimeout(150_000);
   await observeGraph(page);
-  await page.addInitScript(([key, version]) => {
-    localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { searchStarts: 0, arrival: "reading" }, forceGraph: { groupWrappers: "skin" } } }));
-  }, [PERSISTED_UI_KEY, PERSISTED_UI_VERSION] as const);
+  await page.addInitScript(([key, version, hops]) => {
+    localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { searchStarts: 0, arrival: "reading" }, forceGraph: { groupWrappers: "skin", hops } } }));
+  }, [PERSISTED_UI_KEY, PERSISTED_UI_VERSION, HOPS] as const);
   await page.goto(entry("/", REPO_PIN));
   await expect(page.locator("#tuning-force-beyond-hops")).toHaveValue("next-step");
   const graph = await loadGraph(page, "/");
   const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], "connections");
   const pulls = (link: { kind?: string }): boolean => linkPulls(link, "connections");
-  const hops = getDefaultTuning().forceGraph.hops;
+  const hops = HOPS;
   const reached = spatialScope(data.nodes, data.links, new Set([REPO_PIN]), hops, pulls);
   const scope = withoutUnreachedSeeds(reached, hops);
   const beside = connectedNeighbours(data.nodes, data.links, pulls);

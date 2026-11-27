@@ -4,7 +4,7 @@ import { getDefaultTuning } from "../persistence/local-storage";
 import { linkPulls, spatialNodeRadius, type SpatialLink } from "./forceGraphLayout";
 import { connectedNeighbours, spatialScope, startHops, startOf, type StartableNode } from "./forceGraphScope";
 import { bodyShape, shellPicture } from "./forceGraphShells";
-import { burstProgress, GROUP_WRAPPERS, mergeWrappers, ringedSpheres, wrappedSeeds, wrapperAt, wrapperHull, wrapperPadding, type GroupShape,
+import { burstProgress, GROUP_WRAPPERS, hullExit, mergeWrappers, ringedSpheres, wrappedSeeds, wrapperAt, wrapperHull, wrapperPadding, type GroupShape,
   type WrapperHull } from "./forceGraphWrappers";
 
 const tuning = getDefaultTuning().forceGraph;
@@ -47,9 +47,11 @@ describe("which groups are wrapped", () => {
     for (const [seed, files] of start.groupFiles) expect(files.length, seed).toBe(start.groups.get(seed));
     expect(start.groupFiles.get("a/hub.ts")).toEqual(["a/four.ts", "a/hub.ts", "a/one.ts", "a/three.ts", "a/two.ts"]);
     // Pinned, a group grown by its hops is no longer wrapped; the groups the hops do not reach stay wrapped, a lone file never is.
-    const pinned = spatialScope(nodes, links, new Set(["a/hub.ts"]), tuning.hops, pulls);
+    const pinned = spatialScope(nodes, links, new Set(["a/hub.ts"]), 1, pulls);
     expect(wrappedSeeds(pinned.groups)).toEqual(["b/y.ts", "c/p.ts"]);
     expect(pinned.groups.get("lone.ts")).toBe(1);
+    // At the default of zero hops (since 2026-11-27) a pinned seed stands for itself, its group not wrapped about it.
+    expect(wrappedSeeds(spatialScope(nodes, links, new Set(["a/hub.ts"]), tuning.hops, pulls, { question: true }).groups)).toEqual(["b/y.ts", "c/p.ts"]);
   });
 });
 
@@ -153,6 +155,61 @@ describe("a group's hull", () => {
     expect(farthestBeyond(wrapped, 30, 0, 0) + 8).toBeLessThanOrEqual(1e-6);
     expect(wrapped.triangles.length / 3).toBeLessThanOrEqual(2 * wrapped.positions.length / 3 - 4);
     expect(() => wrapperHull(pair, -1)).toThrow(/padding/);
+  });
+});
+
+describe("where a wire meets a skin (2026-11-27)", () => {
+  /** A box from -4 to 4 along x and -1 to 1 along y and z, about `at`, its twelve triangles wound outward. */
+  const box = (at = { x: 0, y: 0, z: 0 }): WrapperHull => {
+    const corners = [0, 1, 2, 3, 4, 5, 6, 7].map(bits => [bits & 1 ? 4 : -4, bits & 2 ? 1 : -1, bits & 4 ? 1 : -1]);
+    const quads = [[0, 2, 6, 4], [1, 5, 7, 3], [0, 4, 5, 1], [2, 3, 7, 6], [0, 1, 3, 2], [4, 6, 7, 5]];
+    const triangles: number[] = [];
+    for (const [a, b, c, d] of quads) for (const [p, q, r] of [[a, b, c], [a, c, d]]) {
+      // Wound outward: the face's normal points away from the box's middle.
+      const u = [0, 1, 2].map(k => corners[q][k] - corners[p][k]), v = [0, 1, 2].map(k => corners[r][k] - corners[p][k]);
+      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      triangles.push(...(n[0] * corners[p][0] + n[1] * corners[p][1] + n[2] * corners[p][2] > 0 ? [p, q, r] : [p, r, q]));
+    }
+    const positions = Float64Array.from(corners.flatMap(([x, y, z]) => [x + at.x, y + at.y, z + at.z]));
+    return { seed: "box", positions, normals: new Float64Array(positions.length), triangles: Uint32Array.from(triangles), radius: Math.hypot(4, 1, 1) };
+  };
+
+  it("is where the ray from the centre leaves the hull, short of the sphere that holds it where the hull is narrow", () => {
+    const hull = box();
+    expect(hullExit(hull, 1, 0, 0)).toBeCloseTo(4, 9);
+    expect(hullExit(hull, 0, -3, 0)).toBeCloseTo(1, 9);
+    expect(hullExit(hull, 0, 0, 0.5)).toBeCloseTo(1, 9);
+    // Along the diagonal of x and y the ray meets the face y = 1 first, at x = 1.
+    expect(hullExit(hull, 1, 1, 0)).toBeCloseTo(Math.SQRT2, 9);
+    // The holding sphere stands a little beyond the skin along the long axis, and over four times as far across it.
+    expect(hull.radius / hullExit(hull, 0, 1, 0)!).toBeGreaterThan(4);
+  });
+
+  it("is unknown for no direction, or when the centre stands outside the hull", () => {
+    expect(hullExit(box(), 0, 0, 0)).toBeUndefined();
+    expect(hullExit(box({ x: 10, y: 0, z: 0 }), 1, 0, 0)).toBeUndefined();
+  });
+
+  it("lies on the skin of a body's own hull, never outside it, along every direction", () => {
+    const shape: GroupShape = { seed: "p", members: [{ id: "p", x: -12, y: 0, z: 0, radius: 4 }, { id: "q", x: 14, y: 3, z: -2, radius: 6 }, { id: "r", x: 1, y: 9, z: 4, radius: 3 }] };
+    const hull = wrapperHull(shape, 2);
+    for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0.3, -0.7, 0.2], [-0.5, 0.5, -0.5]]) {
+      const t = hullExit(hull, dx, dy, dz)!, length = Math.hypot(dx, dy, dz);
+      const point = [dx / length * t, dy / length * t, dz / length * t];
+      // On the skin: inside or on every face's plane, and on one of them.
+      let nearest = Infinity;
+      for (let i = 0; i < hull.triangles.length; i += 3) {
+        const [a, b, c] = [0, 1, 2].map(k => 3 * hull.triangles[i + k]);
+        const u = [0, 1, 2].map(k => hull.positions[b + k] - hull.positions[a + k]), v = [0, 1, 2].map(k => hull.positions[c + k] - hull.positions[a + k]);
+        const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], norm = Math.hypot(n[0], n[1], n[2]);
+        if (!norm) continue;
+        const above = (n[0] * (point[0] - hull.positions[a]) + n[1] * (point[1] - hull.positions[a + 1]) + n[2] * (point[2] - hull.positions[a + 2])) / norm;
+        expect(above, `${[dx, dy, dz]}`).toBeLessThanOrEqual(1e-6);
+        nearest = Math.min(nearest, Math.abs(above));
+      }
+      expect(nearest, `${[dx, dy, dz]}`).toBeLessThan(1e-6);
+      expect(t).toBeLessThanOrEqual(hull.radius + 1e-9);
+    }
   });
 });
 

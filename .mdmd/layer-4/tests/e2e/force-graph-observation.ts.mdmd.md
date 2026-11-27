@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/force-graph-observation.ts`
-- Generated At: 2026-11-25T15:22:15.320Z
+- Generated At: 2026-11-27T16:26:14.804Z
 
 ## Authored
 ### Purpose
@@ -161,9 +161,21 @@ sphere as the true sphere its instance matrix says, and every triangle of the wr
 picker's own answer is read beside it, so a case can find a point where a skin stands before a sphere and hold what
 the picker does there (`AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-23/Probes/picking/README.md`).
 
+#### `wireEndsAtSkins` {#symbol-wireendsatskins}
+- Type: function
+- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L396)
+- Parameters: `page`: `Page`
+
+##### `wireEndsAtSkins` — Summary
+How far each drawn wire's end stands outside the skin of the bubble it runs to (2026-11-27), read from the uploaded
+picture alone: the wire's end from its instance, the skin from the wrappers' one mesh, each face's plane turned away
+from its bubble's centre so that no winding is trusted. An end inside or on the skin stands 0 outside it; an end
+outside it stands as far as the line from the end toward the bubble's centre runs before it enters the skin, in the
+picture's units and in pixels on screen. One reading for each end of a visible wire at a bubble.
+
 #### `renderedBodyCarriers` {#symbol-renderedbodycarriers}
 - Type: function
-- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L390)
+- Source: [source](../../../../tests/e2e/force-graph-observation.ts#L458)
 - Parameters: `page`: `Page`
 
 ##### `renderedBodyCarriers` — Summary

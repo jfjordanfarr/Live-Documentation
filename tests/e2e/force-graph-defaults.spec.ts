@@ -48,12 +48,17 @@ async function skin(page: Page): Promise<{ look: string; wrappers: number; trian
   });
 }
 
+/** The default Hops Shown: zero since the owner's word of 2026-11-27, one from 2026-11-07 until then. */
+const DEFAULT_HOPS = 0;
+
 for (const layout of ["structure", "connections"] as const) {
-  test(`a fresh ${layout} arrival draws Skin and its contained files at one hop`, async ({ page }) => {
+  // With nothing asked about, the start is the same at the default of zero as it was at one: the root with its children
+  // in Structure, the archipelago in Connections; so the default skin holds files either way.
+  test(`a fresh ${layout} arrival draws Skin and its contained files at the default of zero hops`, async ({ page }) => {
     await observeGraph(page);
     await page.goto(entry(layout));
     await settled(page);
-    await choices(page, "skin", 1);
+    await choices(page, "skin", DEFAULT_HOPS);
     const drawn = await skin(page);
     expect(drawn.look).toBe("skin");
     expect(drawn.wrappers).toBeGreaterThan(0);
@@ -62,11 +67,11 @@ for (const layout of ["structure", "connections"] as const) {
   });
 }
 
-test("sparse preferences inherit Skin and one hop without losing independent saved tuning", async ({ page }) => {
+test("sparse preferences inherit Skin and the default of zero hops without losing independent saved tuning", async ({ page }) => {
   await saved(page, { forceGraph: { gravity: 0.03 }, history: { playRate: 0.5 } });
   await page.goto(entry());
   await settled(page);
-  await choices(page, "skin", 1);
+  await choices(page, "skin", DEFAULT_HOPS);
   const tuning = JSON.parse((await page.locator("#graph-svg").getAttribute("data-layout-settings"))!);
   expect(tuning.gravity).toBe(0.03);
   await expect(page.locator("#tuning-history-play-rate")).toHaveValue("0.5");

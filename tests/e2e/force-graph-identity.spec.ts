@@ -142,7 +142,8 @@ test("an unselected 3D arrival frames the estate without inventing pins", async 
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25000 });
   const frame = (await page.locator("#graph-svg canvas").boundingBox())!;
   const nodes = await renderedNodes(page);
-  // The fresh Skin/one-hop start frames the root's own file and its six top-level directory cells.
+  // The fresh Skin start frames the root's own file and its six top-level directory cells: at the default of zero hops
+  // (since 2026-11-27) the Structure start keeps the root's children it showed at one hop, never the root alone.
   await expect(page.getByRole("button", { name: "Structure", exact: true })).toHaveAttribute("aria-pressed", "true");
   const files = nodes.filter(node => node.directory === undefined);
   expect(files.map(node => node.id)).toEqual(["Estate.sln"]);
@@ -164,6 +165,8 @@ test("an unselected 3D arrival frames the estate without inventing pins", async 
 test.describe("names beside visible rings", () => {
   // This is the owner's ordinary journey: the 2D search and all motion retain their product defaults.
   test.use({ storageState: { cookies: [], origins: [] }, viewport: { width: 1440, height: 960 }, deviceScaleFactor: 1 });
+  /** A shell one step from the opened `PaymentService` at the default of zero hops, popped and wrapped again on the journey. */
+  const NEXT_STEP = "shell:Contracts";
 
   // Since 2026-11-18 no ring is drawn while Group Wrappers are on, the product's default (the owner's "Didn't we replace
   // ringed nodes with membranes?", Turn 12 of the November 16 record): the journey's pictures under Skin hold none, and
@@ -213,10 +216,11 @@ test.describe("names beside visible rings", () => {
       });
       await testInfo.attach(`${name}-geometry`, { body: JSON.stringify(picture, null, 2), contentType: "application/json" });
       if (wrappers === "skin") {
-        // Under the default Beyond the Hops = Next step (promoted 2026-11-24), only shells one step past the open
-        // directory (shell:Gateway) stand on the horizon, and no sphere wears a ring.
+        // Under the default Beyond the Hops = Next step (promoted 2026-11-24) and the default of zero hops (2026-11-27),
+        // the open directory stands as its own bubble and the shells one step from it stand on the horizon (among them
+        // shell:Contracts; at one hop, the default until then, it was shell:Gateway, a step further), and no sphere wears a ring.
         expect(picture.labels.map(label => label.id), `${name} names its next-step shell`)
-          .toEqual(expect.arrayContaining(["shell:Gateway"]));
+          .toEqual(expect.arrayContaining(["shell:PaymentService", NEXT_STEP]));
         expect(picture.rings.map(ring => ring.id), `${name} draws no ring with the wrappers on`).toEqual([]);
       } else {
         expect(picture.rings.length, `${name}: with the wrappers Off the frontier wears its rings`).toBeGreaterThan(0);
@@ -239,11 +243,11 @@ test.describe("names beside visible rings", () => {
     await checkRings("connections-ending", "skin");
 
     // Repacking changes the projected obstacles; a remembered name side must be checked against the new picture.
-    await page.locator('.force-graph-label[data-node-id="shell:Gateway"]').click();
+    await page.locator(`.force-graph-label[data-node-id="${NEXT_STEP}"]`).click();
     await settled();
-    await page.getByRole("button", { name: "Wrap Gateway again", exact: true }).click();
+    await page.getByRole("button", { name: "Wrap Contracts again", exact: true }).click();
     await settled();
-    await checkRings("gateway-rewrapped", "skin");
+    await checkRings("contracts-rewrapped", "skin");
 
     // The wrappers Off, chosen in Tuning: the picture of before the membranes, whose only sign of more is the ring.
     await page.evaluate(() => {

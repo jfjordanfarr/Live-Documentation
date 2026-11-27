@@ -4,11 +4,11 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/force-graph-zero-hops.spec.ts`
-- Generated At: 2026-11-27T15:53:43.451Z
+- Generated At: 2026-11-27T16:26:14.875Z
 
 ## Authored
 ### Purpose
-Holds, in the browser on this repository's bundle, what the 3D Local Map draws at zero hops, a trial of 2026-11-27: for a file, for a file that is its group's seed and for a directory, opened by a shared link that carries zero, the free spheres, the bubbles with the files each holds and the wires, read from the scene's own buffers; the directory's bubble opened one level by a click and wrapped again by its name; and one to four hops around a file drawing what they drew before zero was offered.
+Holds, in the browser on this repository's bundle, what the 3D Local Map draws at zero hops, a trial of 2026-11-27: for a file, for a file that is its group's seed and for a directory, opened by a shared link that carries zero, the free spheres, the bubbles with the files each holds and the wires, read from the scene's own buffers; the directory's bubble opened one level by a click and wrapped again by its name; every wire to a bubble ending on its skin, within three pixels on screen, around the directory at zero hops and around the hub at one hop; the lone files one step away named at rest; and one to four hops around a file drawing what they drew before zero was offered.
 
 ### Notes
 - Written for the owner's complaint of 2026-11-27 about the 3D map around a pinned directory ([Turn 3 of the November 27 record](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/2026-11-27.1.record.md#turn-3)). The pictures and counts the trial was judged by are in [its evidence](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/Screenshots/zero-hops-trial/README.md).
@@ -37,5 +37,6 @@ _No public symbols detected_
 - [`types.ExplorerGraphPayload`](../../packages/explorer/src/shared/types.ts.mdmd.md#symbol-explorergraphpayload) (type-only)
 - [`force-graph-observation.observeGraph`](./force-graph-observation.ts.mdmd.md#symbol-observegraph)
 - [`force-graph-observation.renderedNodes`](./force-graph-observation.ts.mdmd.md#symbol-renderednodes)
+- [`force-graph-observation.wireEndsAtSkins`](./force-graph-observation.ts.mdmd.md#symbol-wireendsatskins)
 - [`still-picture.loadGraph`](./still-picture.ts.mdmd.md#symbol-loadgraph)
 <!-- LIVE-DOC:END Dependencies -->

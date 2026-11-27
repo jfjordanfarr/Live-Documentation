@@ -358,6 +358,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let pinnedNow: readonly string[] = [];
   let pinnedShells = new Set<string>();
   let pinnedPopped = new Set<string>();
+  /**
+   * The lone files one step away at zero hops, named at rest whatever size they draw (2026-11-27): the picture holds a
+   * handful of things, and a lone file there is as much a neighbour as a bubble, whose name its body's size always shows.
+   * Until then such a file waited, as every file past what was asked about does, until its sphere drew at the tuning's
+   * Name At, and around a directory's bubble, framed from far off, three stood unnamed. None at one hop or more.
+   */
+  let namedAtRest = new Set<string>();
   /** Whether a directory is one drawn as a pinned bubble, or stands inside one, so that its pop is the pinned bubble's. */
   const inPinned = (directory: string): boolean => pinnedNow.some(root => under(directory, root));
   /** Every pop the picture draws now: the shells', and the pinned bubbles' while any is drawn. */
@@ -967,7 +974,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       if (x < 0 || y < 0 || x > frame.width || y > frame.height) continue;
       // Disclosure follows proximity, at the tuning's size (2026-11-02; six pixels before, which named far too much):
       // resistance changes the sphere's outline, not when a name becomes useful.
-      if (priority >= 5 && perspectiveRadius < state.tuning.forceGraph.nameAt) continue;
+      if (priority >= 5 && perspectiveRadius < state.tuning.forceGraph.nameAt && !namedAtRest.has(node.id)) continue;
       let label = node.id === focusedId ? focusLabel : nameLabels.get(node.id);
       if (!label) {
         label = document.createElement("button");
@@ -1752,6 +1759,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         // A pinned directory's bubble stands for its files where they stood, at hop 0, what was asked about; its files
         // are its cells, not spheres of their own (2026-11-27).
         pinnedShells = new Set(held.pinned.shells.map(shell => shell.id));
+        namedAtRest = hasQuestion && hopsShown === 0 ? new Set(held.lone) : new Set();
         for (const shell of held.pinned.shells) for (const file of shell.files) scopeHops.delete(file);
         for (const shell of [...held.shells, ...held.pinned.shells]) {
           const body = bodies.get(nextWrapped.get(shell.id)!)!.shape;
@@ -1761,7 +1769,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         }
       } else {
         // A bubble is its hub's node, at its body's size and named by what it holds; its skin says there is more.
-        shells = new Map(); released = new Set(); poppingCells = new Set(); pinnedShells = new Set();
+        shells = new Map(); released = new Set(); poppingCells = new Set(); pinnedShells = new Set(); namedAtRest = new Set();
         cells = new Map(heldCells.map(cell => [cell.id, cell]));
         scopeHops = new Map(scope.hops);
         for (const cell of heldCells) {
@@ -1787,7 +1795,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       scopeHops = scope.hops;
       scopeBeyond = scope.beyond;
       shells = new Map(); released = new Set(); cells = new Map(); loneNames = new Map(); directoryRepresentatives = new Map(); spokesOf = null;
-      pinnedShells = new Set();
+      pinnedShells = new Set(); namedAtRest = new Set();
     }
     // A pinned directory's bubble is what was asked about, as a pinned file is (2026-11-27).
     if (pinnedShells.size) askedAbout = new Set([...askedAbout, ...pinnedShells]);
