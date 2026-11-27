@@ -7,8 +7,15 @@ import * as fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+/**
+ * What a build, a package manager or an indexer leaves in a working copy, which git ignores and a fresh checkout does
+ * not hold. An editor makes some of it unasked: the C# extension's design-time builds keep `obj` beside every project
+ * of the C# samples in a checkout it has opened.
+ */
+export const BUILD_OUTPUT = new Set(["bin", "obj", "target", "node_modules", "__pycache__", "index.scip"]);
+
 /** What is never part of a fixture: build outputs, and its own `expected/` directory. */
-export const NOT_FIXTURE = new Set(["bin", "obj", "target", "node_modules", "__pycache__", "expected", "index.scip"]);
+export const NOT_FIXTURE = new Set([...BUILD_OUTPUT, "expected"]);
 
 /** Copies the fixture, minus build outputs and its own `expected/` directory, to a fresh temporary directory. */
 export function copyFixture(fixtureDir: string, prefix: string): string {

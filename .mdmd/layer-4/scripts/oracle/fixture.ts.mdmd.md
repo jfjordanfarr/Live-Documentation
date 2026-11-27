@@ -4,36 +4,46 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/oracle/fixture.ts`
-- Generated At: 2026-11-22T03:01:21.308Z
+- Generated At: 2026-11-27T17:35:21.761Z
 
 ## Authored
 ### Purpose
 Copies a sample program to a temporary directory and lists its files, leaving out build outputs and the program's own `expected/` directory, so that neither `oracle:index` nor `oracle:compare` reads or writes a fixture in place.
 
 ### Notes
-- The skip list names what compilers and indexers leave behind (`bin`, `obj`, `target`, `node_modules`, `__pycache__`); git ignores the same directories, so a fixture never carries them.
+- The skip list names what compilers and indexers leave behind (`bin`, `obj`, `target`, `node_modules`, `__pycache__`, `index.scip`); git ignores the same names, so no commit carries them, but a working copy can: the C# editor extension's design-time builds keep `obj` beside every project of the C# samples in a checkout it has opened.
+- `BUILD_OUTPUT` is that list alone, for a copy that keeps a sample's `expected/` (the CLI twin's cases leave `expected/` out by a rule of their own); `NOT_FIXTURE` adds `expected` to it (2026-11-27).
 - `listFixtureFiles` is what `oracle:index` uses to choose an indexer, so a project file inside a build output can never be chosen.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
+#### `BUILD_OUTPUT` {#symbol-build_output}
+- Type: const
+- Source: [source](../../../../scripts/oracle/fixture.ts#L15)
+
+##### `BUILD_OUTPUT` — Summary
+What a build, a package manager or an indexer leaves in a working copy, which git ignores and a fresh checkout does
+not hold. An editor makes some of it unasked: the C# extension's design-time builds keep `obj` beside every project
+of the C# samples in a checkout it has opened.
+
 #### `NOT_FIXTURE` {#symbol-not_fixture}
 - Type: const
-- Source: [source](../../../../scripts/oracle/fixture.ts#L11)
+- Source: [source](../../../../scripts/oracle/fixture.ts#L18)
 
 ##### `NOT_FIXTURE` — Summary
 What is never part of a fixture: build outputs, and its own `expected/` directory.
 
 #### `copyFixture` {#symbol-copyfixture}
 - Type: function
-- Source: [source](../../../../scripts/oracle/fixture.ts#L14)
+- Source: [source](../../../../scripts/oracle/fixture.ts#L21)
 
 ##### `copyFixture` — Summary
 Copies the fixture, minus build outputs and its own `expected/` directory, to a fresh temporary directory.
 
 #### `listFixtureFiles` {#symbol-listfixturefiles}
 - Type: function
-- Source: [source](../../../../scripts/oracle/fixture.ts#L24)
+- Source: [source](../../../../scripts/oracle/fixture.ts#L31)
 
 ##### `listFixtureFiles` — Summary
 Every file of the fixture as a POSIX path relative to its root, minus build outputs and `expected/`.
