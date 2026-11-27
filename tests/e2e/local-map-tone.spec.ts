@@ -146,6 +146,49 @@ test("an opened directory's outline can be seen against the map, is no stronger 
   expect(parseColour(read.fill)[3], "a membrane's fill stays a trace: it is no card").toBeLessThan(0.05);
 });
 
+/** This repository's folder grid of the client directory, which holds cards of every kind of backing, none the subject. */
+async function openClientGrid(page: Page): Promise<void> {
+  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", openDirectories: new Set(["packages/explorer/src/client"]) })}`);
+  await page.locator("#map-container .node-card.test-backed").first().waitFor({ timeout: 60_000 });
+  await localMapStill(page);
+  await page.mouse.move(700, 880);
+  await page.waitForTimeout(300);
+}
+
+/**
+ * The 2D legend's two samples of a card's backing beside the cards they name, as computed: the test-backed sample a
+ * small card in its border inside the ring, and the documented one a small card in its edge (Backing Marks' default,
+ * 2026-11-27) or in its border inside its ring (Rings).
+ */
+const backingSamples = (page: Page) => page.evaluate(() => {
+  const style = (selector: string, pseudo?: string): CSSStyleDeclaration => {
+    const element = document.querySelector(selector);
+    if (!element) throw new Error(`Nothing matches ${selector}`);
+    return getComputedStyle(element, pseudo);
+  };
+  // A card in its border, inside a ring: the card's ground and border, and the ring's wash and line. The documented
+  // mark under the default is the card's edge, drawn on its ::after over its border, and so read there.
+  const card = (selector: string, ring: "::before" | "::after", edge: boolean) => ({
+    background: style(selector).backgroundColor,
+    border: edge ? style(selector, "::after").borderTopColor : style(selector).borderTopColor,
+    ringBackground: style(selector, ring).content === "none" || edge ? "none" : style(selector, ring).backgroundColor,
+    ringBorder: style(selector, ring).content === "none" || edge ? "none" : style(selector, ring).borderTopColor
+  });
+  // The sample: its ::after is the small card, the sample's own box the ring round it; a box drawn transparent is none.
+  const sample = (selector: string) => {
+    const ring = style(selector), clear = ring.backgroundColor === "rgba(0, 0, 0, 0)" && ring.borderTopColor === "rgba(0, 0, 0, 0)";
+    return { background: style(selector, "::after").backgroundColor, border: style(selector, "::after").borderTopColor, ringBackground: clear ? "none" : ring.backgroundColor, ringBorder: clear ? "none" : ring.borderTopColor };
+  };
+  const edge = document.documentElement.dataset.backingMarks !== "rings";
+  return {
+    // Cards other than the subject, whose border is the selection's.
+    card: card("#map-container .node-card.test-backed:not(.doc-backed):not(.selected)", "::before", false),
+    cardSample: sample("#local-legend .legend-shadow:not(.legend-shadow--doc)"),
+    docCard: card("#map-container .node-card.doc-backed:not(.test-backed):not(.selected)", "::after", edge),
+    docSample: sample("#local-legend .legend-shadow--doc")
+  };
+});
+
 test("each sample of the 2D legend is drawn as the mark it names", async ({ page }) => {
   test.setTimeout(90_000);
   await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", selectedNodeId: wordSeams })}`);
@@ -168,33 +211,12 @@ test("each sample of the 2D legend is drawn as the mark it names", async ({ page
       wire: { offers: stops[0], uses: stops[stops.length - 1], opacity: wire.opacity, glows: wire.filter !== "none", width: parseFloat(wire.strokeWidth) },
       sample: sample("#local-legend .legend-swatch"),
       dots: { offers: box(style("#map-container .symbol-anchor.dot.outbound:not(.internals-anchor)")), uses: box(style("#map-container .symbol-anchor.dot.inbound:not(.internals-anchor)")) },
-      dotSamples: { offers: box(style("#local-legend .legend-symbol--outbound")), uses: box(style("#local-legend .legend-symbol--inbound")) },
-      card: {
-        background: style("#map-container .node-card.test-backed:not(.doc-backed)").backgroundColor,
-        border: style("#map-container .node-card.test-backed:not(.doc-backed)").borderTopColor,
-        haloBackground: style("#map-container .node-card.test-backed:not(.doc-backed)", "::before").backgroundColor,
-        haloBorder: style("#map-container .node-card.test-backed:not(.doc-backed)", "::before").borderTopColor
-      },
-      cardSample: {
-        background: style("#local-legend .legend-shadow:not(.legend-shadow--doc)", "::after").backgroundColor,
-        border: style("#local-legend .legend-shadow:not(.legend-shadow--doc)", "::after").borderTopColor,
-        haloBackground: style("#local-legend .legend-shadow:not(.legend-shadow--doc)").backgroundColor,
-        haloBorder: style("#local-legend .legend-shadow:not(.legend-shadow--doc)").borderTopColor
-      },
-      docCard: {
-        background: style("#map-container .node-card.doc-backed:not(.test-backed)").backgroundColor,
-        border: style("#map-container .node-card.doc-backed:not(.test-backed)").borderTopColor,
-        haloBackground: style("#map-container .node-card.doc-backed:not(.test-backed)", "::after").backgroundColor,
-        haloBorder: style("#map-container .node-card.doc-backed:not(.test-backed)", "::after").borderTopColor
-      },
-      docSample: {
-        background: style("#local-legend .legend-shadow--doc", "::after").backgroundColor,
-        border: style("#local-legend .legend-shadow--doc", "::after").borderTopColor,
-        haloBackground: style("#local-legend .legend-shadow--doc").backgroundColor,
-        haloBorder: style("#local-legend .legend-shadow--doc").borderTopColor
-      }
+      dotSamples: { offers: box(style("#local-legend .legend-symbol--outbound")), uses: box(style("#local-legend .legend-symbol--inbound")) }
     };
   });
+  // The backing samples beside cards of each kind that are not the subject, whose own border is the selection's.
+  await openClientGrid(page);
+  const backing = await backingSamples(page);
   // A wire's two ends: the gradient's first and last colours, at a wire's own opacity, glowing only if a wire does.
   // Every sample is judged and all that differ are reported.
   expect.soft(read.sample.ends, "the wire runs from its offering end's colour to its using end's").toEqual([read.wire.offers, read.wire.uses]);
@@ -202,7 +224,23 @@ test("each sample of the 2D legend is drawn as the mark it names", async ({ page
   expect.soft(read.sample.glow !== "none", "the wire glows only if a wire does").toBe(read.wire.glows);
   expect.soft(Math.abs(read.sample.height - read.wire.width), "the wire is as thick as a wire, to half a pixel").toBeLessThanOrEqual(0.5);
   for (const end of ["offers", "uses"] as const) expect.soft(read.dotSamples[end], `the ${end} dot`).toEqual(read.dots[end]);
-  expect.soft(read.cardSample, "a test-backed card: the card in its border, inside its green halo").toEqual(read.card);
-  expect.soft(read.docSample, "a documented card: the card in its border, inside its purple halo").toEqual(read.docCard);
-  expect.soft(read.docSample.haloBorder, "documented and test-backed legend halos use distinct colours").not.toBe(read.cardSample.haloBorder);
+  // Backing Marks' default (2026-11-27): the tests' ring round a card whose border is a card's, and the documentation's
+  // edge on a card with no ring.
+  expect.soft(backing.cardSample, "a test-backed card: the card in its own border, inside the green ring").toEqual(backing.card);
+  expect.soft(backing.docSample, "a documented card: the card in its purple edge, and no ring").toEqual(backing.docCard);
+  expect.soft(backing.docSample.ringBorder, "a documented card wears no ring").toBe("none");
+  expect.soft(backing.docSample.border, "the documented edge is not the tests' ring's colour").not.toBe(backing.cardSample.ringBorder);
+});
+
+test("under Backing Marks' Rings each backing sample of the 2D legend is drawn as the ring it names", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { backingMarks: "rings" } } })
+  });
+  await openClientGrid(page);
+  await expect(page.locator("html")).toHaveAttribute("data-backing-marks", "rings");
+  const backing = await backingSamples(page);
+  expect.soft(backing.cardSample, "a test-backed card: the card in its green border, inside its green ring").toEqual(backing.card);
+  expect.soft(backing.docSample, "a documented card: the card in its purple border, inside its purple ring").toEqual(backing.docCard);
+  expect.soft(backing.docSample.ringBorder, "the two rings are told apart by colour").not.toBe(backing.cardSample.ringBorder);
 });

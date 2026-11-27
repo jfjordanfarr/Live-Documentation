@@ -76,7 +76,7 @@ export function buildTestCoverageMap(
  * Build a map of source file IDs to their linked hand-authored documentation entries.
  *
  * Collects every unique `{ path, direction }` from `relatedDocLinks` (both `"cites"` and `"cited-by"`),
- * symmetric with {@link buildTestCoverageMap} for 2D Documented card halos.
+ * symmetric with {@link buildTestCoverageMap} for the 2D documented card's mark.
  */
 export function buildDocCoverageMap(
   relatedDocLinks: readonly RelatedDocLink[] | undefined

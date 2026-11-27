@@ -7,7 +7,7 @@ import { announce } from "./announce";
 import { inferDefaultEntryNodeId } from "./bootstrap";
 import { landingOf } from "./bootstrap/landing";
 import { createDetailPanel, type DetailPanelAction } from "./detailPanel";
-import { applyMarbles, applyPalette, giveFocus, requireElement, setActiveView, settleViews, syncDetailDrawerState } from "./dom";
+import { applyBackingMarks, applyMarbles, applyPalette, giveFocus, requireElement, setActiveView, settleViews, syncDetailDrawerState } from "./dom";
 import { downloadDocs, downloadFactsJson, type DownloadBundleType, type DownloadFormat } from "./download";
 import { attachGlobalErrorHandler, ExplorerRefusal, OPENED_AS_FILE, reportFatalExplorerError } from "./errors";
 import { buildDocCoverageMap, buildTestCoverageMap, resolveLinkEndpoint, getInputById } from "./graph-helpers";
@@ -257,6 +257,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   };
   applyPalette(state.tuning.appearance.palette);
   applyMarbles(state.tuning.appearance.marbles);
+  applyBackingMarks(state.tuning.localMap.backingMarks);
 
   const persistUi = createPersistUiScheduler(() => ({
     filters: state.filters,

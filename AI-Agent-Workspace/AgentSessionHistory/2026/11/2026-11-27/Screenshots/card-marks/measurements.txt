@@ -1,0 +1,49 @@
+[edge] reading size: look reading, control scale 1.000, camera 1.000
+  documented tsconfig.json: card border rgb(63, 63, 70) 1px; ::after 2px rgb(169, 94, 201) at -1px, 2.00 px on screen
+  test-backed reading-state.ts: card border rgb(63, 63, 70); ::before 1px rgba(128, 184, 58, 0.45) at -8px, the ring 8.00 px out on screen
+  both graph-helpers.ts: card border rgb(63, 63, 70); ::before 1px at -8px; ::after 2px rgb(169, 94, 201) at -1px
+  cards 30 {"both":8,"tests":4,"docs":6,"neither":12}
+  least room between stacked cards' marks: graph-helpers.ts / palette.ts (both / both) gap 23.7, clear 7.7; reading-state.ts / types.ts (tests / both) gap 23.7, clear 7.7; errors.ts / markdown.ts (both / both) gap 23.7, clear 7.7; reader-sections.ts / styles.css (tests / docs) gap 23.7, clear 14.7
+  two cards with both, stacked: graph-helpers.ts / palette.ts gap 23.7, clear 7.7; errors.ts / markdown.ts gap 23.7, clear 7.7
+  hovered palette.ts in the grid: 26 cards faded; marked among them: graph-helpers.ts (TD) card 0.5 ring 0 edge 0 border rgb(63, 63, 70); tsconfig.json (D) card 0.5 ring - edge 0 border rgb(63, 63, 70); detailPanel.test.ts (D) card 0.5 ring - edge 0 border rgb(63, 63, 70); index.ts (D) card 0.5 ring - edge 0 border rgb(63, 63, 70); reading-state.ts (T) card 0.5 ring 0 edge - border rgb(63, 63, 70); detailPanel.ts (TD) card 0.5 ring 0 edge 0 border rgb(63, 63, 70); pathfind.ts (TD) card 0.5 ring 0 edge 0 border rgb(63, 63, 70); layout-presets.ts (TD) card 0.5 ring 0 edge 0 border rgb(63, 63, 70); download.ts (D) card 0.5 ring - edge 0 border rgb(63, 63, 70); reader-links.ts (T) card 0.5 ring 0 edge - border rgb(63, 63, 70); errors.ts (TD) card 0.5 ring 0 edge 0 border rgb(63, 63, 70); markdown.ts (TD) card 0.5 ring 0 edge 0 border rgb(63, 63, 70); stored-scan.ts (T) card 0.5 ring 0 edge - border rgb(63, 63, 70); reader-sections.ts (T) card 0.5 ring 0 edge - border rgb(63, 63, 70); styles.css (D) card 0.5 ring - edge 0 border rgb(63, 63, 70)
+[edge] four presses out: look connections, control scale 2.200, camera 0.482
+  documented tsconfig.json: card border rgb(63, 63, 70) 1px; ::after 4px rgb(169, 94, 201) at -1px, 1.93 px on screen
+  test-backed reading-state.ts: card border rgb(63, 63, 70); ::before 1px rgba(128, 184, 58, 0.45) at -8px, the ring 3.86 px out on screen
+  both graph-helpers.ts: card border rgb(63, 63, 70); ::before 1px at -8px; ::after 4px rgb(169, 94, 201) at -1px
+[edge] seven presses out: look overview, control scale 3.600, camera 0.279
+  documented tsconfig.json: card border rgb(63, 63, 70) 1px; ::after 7px rgb(169, 94, 201) at -1px, 1.95 px on screen
+  test-backed reading-state.ts: card border rgb(63, 63, 70); ::before 1px rgba(128, 184, 58, 0.45) at -8px, the ring 2.23 px out on screen
+  both graph-helpers.ts: card border rgb(63, 63, 70); ::before 1px at -8px; ::after 7px rgb(169, 94, 201) at -1px
+[edge] ten presses out, the farthest: look overview, control scale 3.600, camera 0.162
+  documented tsconfig.json: card border rgb(63, 63, 70) 1px; ::after 7px rgb(169, 94, 201) at -1px, 1.13 px on screen
+  test-backed reading-state.ts: card border rgb(63, 63, 70); ::before 1px rgba(128, 184, 58, 0.45) at -8px, the ring 1.29 px out on screen
+  both graph-helpers.ts: card border rgb(63, 63, 70); ::before 1px at -8px; ::after 7px rgb(169, 94, 201) at -1px
+[edge] subject palette.ts (both): border 2px rgb(201, 206, 216); ::after 2px rgb(169, 94, 201) at 0px; ::before 1px at -8px
+  hovered the subject's first row: 0 cards faded; marked among them: none
+  no returning lace on this map
+[rings] reading size: look reading, control scale 1.000, camera 1.000
+  documented tsconfig.json: card border rgba(169, 94, 201, 0.62) 1px; ::after 1px rgba(169, 94, 201, 0.62) at -8px, 1.00 px on screen
+  test-backed reading-state.ts: card border rgba(128, 184, 58, 0.45); ::before 1px rgba(128, 184, 58, 0.45) at -8px, the ring 8.00 px out on screen
+  both graph-helpers.ts: card border rgb(63, 63, 70); ::before 2px at -5px; ::after 2px rgba(169, 94, 201, 0.9) at -9px
+  cards 30 {"both":8,"tests":4,"docs":6,"neither":12}
+  least room between stacked cards' marks: graph-helpers.ts / palette.ts (both / both) gap 23.7, clear 5.7; errors.ts / markdown.ts (both / both) gap 23.7, clear 5.7; reading-state.ts / types.ts (tests / both) gap 23.7, clear 6.7; reader-sections.ts / styles.css (tests / docs) gap 23.7, clear 7.7
+  two cards with both, stacked: graph-helpers.ts / palette.ts gap 23.7, clear 5.7; errors.ts / markdown.ts gap 23.7, clear 5.7
+  hovered palette.ts in the grid: 26 cards faded; marked among them: graph-helpers.ts (TD) card 0.5 ring 0 edge 0 border rgb(63, 63, 70); tsconfig.json (D) card 0.5 ring - edge 0 border rgb(63, 63, 70); detailPanel.test.ts (D) card 0.5 ring - edge 0 border rgb(63, 63, 70); index.ts (D) card 0.5 ring - edge 0 border rgb(63, 63, 70); reading-state.ts (T) card 0.5 ring 0 edge - border rgb(63, 63, 70); detailPanel.ts (TD) card 0.5 ring 0 edge 0 border rgb(63, 63, 70); pathfind.ts (TD) card 0.5 ring 0 edge 0 border rgb(63, 63, 70); layout-presets.ts (TD) card 0.5 ring 0 edge 0 border rgb(63, 63, 70); download.ts (D) card 0.5 ring - edge 0 border rgb(63, 63, 70); reader-links.ts (T) card 0.5 ring 0 edge - border rgb(63, 63, 70); errors.ts (TD) card 0.5 ring 0 edge 0 border rgb(63, 63, 70); markdown.ts (TD) card 0.5 ring 0 edge 0 border rgb(63, 63, 70); stored-scan.ts (T) card 0.5 ring 0 edge - border rgb(63, 63, 70); reader-sections.ts (T) card 0.5 ring 0 edge - border rgb(63, 63, 70); styles.css (D) card 0.5 ring - edge 0 border rgb(63, 63, 70)
+[rings] four presses out: look connections, control scale 2.200, camera 0.482
+  documented tsconfig.json: card border rgba(169, 94, 201, 0.62) 1px; ::after 1px rgba(169, 94, 201, 0.62) at -8px, 0.48 px on screen
+  test-backed reading-state.ts: card border rgba(128, 184, 58, 0.45); ::before 1px rgba(128, 184, 58, 0.45) at -8px, the ring 3.86 px out on screen
+  both graph-helpers.ts: card border rgb(63, 63, 70); ::before 2px at -5px; ::after 2px rgba(169, 94, 201, 0.9) at -9px
+[rings] seven presses out: look overview, control scale 3.600, camera 0.279
+  documented tsconfig.json: card border rgba(169, 94, 201, 0.62) 1px; ::after 1px rgba(169, 94, 201, 0.62) at -8px, 0.28 px on screen
+  test-backed reading-state.ts: card border rgba(128, 184, 58, 0.45); ::before 1px rgba(128, 184, 58, 0.45) at -8px, the ring 2.23 px out on screen
+  both graph-helpers.ts: card border rgb(63, 63, 70); ::before 2px at -5px; ::after 2px rgba(169, 94, 201, 0.9) at -9px
+[rings] ten presses out, the farthest: look overview, control scale 3.600, camera 0.162
+  documented tsconfig.json: card border rgba(169, 94, 201, 0.62) 1px; ::after 1px rgba(169, 94, 201, 0.62) at -8px, 0.16 px on screen
+  test-backed reading-state.ts: card border rgba(128, 184, 58, 0.45); ::before 1px rgba(128, 184, 58, 0.45) at -8px, the ring 1.29 px out on screen
+  both graph-helpers.ts: card border rgb(63, 63, 70); ::before 2px at -5px; ::after 2px rgba(169, 94, 201, 0.9) at -9px
+[rings] subject palette.ts (both): border 2px rgb(201, 206, 216); ::after 2px rgba(169, 94, 201, 0.9) at -9px; ::before 2px at -5px
+  hovered the subject's first row: 0 cards faded; marked among them: none
+  no returning lace on this map
+[history] step 6: tests/main.test.ts; lib/huge.ts; src/app/screen.ts; src/app/main.ts documented test-backed; src/engine/model.ts changed; src/engine/util.ts; .live-docs.config.json
+[history] step 2: tests/main.test.ts; lib/big.ts; lib/legacy.ts; src/app/screen.ts changed; src/app/main.ts changed; src/engine/model.ts; src/engine/util.ts; .live-docs.config.json
+[history] step 4: tests/main.test.ts; lib/huge.ts; src/app/screen.ts; src/app/main.ts changed; src/engine/model.ts; src/engine/util.ts; .live-docs.config.json

@@ -898,7 +898,7 @@ function* visualCopyStepsWithStyle(
   // display:none contributes neither layout nor pixels to this frozen picture. Do not expand an invisible subtree.
   // visibility:hidden and opacity:0 still occupy layout, so they retain the sparse copy below.
   if (style.display === "none") { copy.style.cssText = "display:none"; return { copy, ownValues: parentValues }; }
-  // Capture visible CSS ::before / ::after boxes (held zoom-look card titles, test-backed halos, +N connections frames,
+  // Capture visible CSS ::before / ::after boxes (held zoom-look card titles, backing rings and edges, +N connections frames,
   // Internals dashed boxes) before stripping live classes and data-* attributes.
   const beforePseudo = deep ? visiblePseudoStyle(root, "::before") : null;
   const afterPseudo = deep ? visiblePseudoStyle(root, "::after") : null;

@@ -121,14 +121,14 @@ export interface Palette {
     oneGrey: Colour;
     oneGreyRim: Colour;
   };
-  /** A 2D card whose file tests use: its halo and border, and the words naming the tests. */
+  /** A 2D card whose file tests use: the ring outside the card, and the words naming the tests. */
   hasTests: {
     mark: Colour;
     text: Colour;
     textMuted: Colour;
     label: Colour;
   };
-  /** A 2D card whose file hand-authored documentation cites or links to: its halo and border, and complementary text tints. */
+  /** A 2D card whose file hand-authored documentation cites or links to: the card's own edge (a ring under Rings), and complementary text tints. */
   hasDocs: {
     mark: Colour;
     text: Colour;
@@ -249,7 +249,7 @@ const PLAIN_TYPE_REF: Palette["typeRef"] = {
 /**
  * The classic Explorer look, upgraded (2026-11-25) to a fully valid OKLab/CVD semantic palette: dark charcoal 2D
  * grounds, midnight-navy 3D space, blue-chrome selection with WCAG-compliant dark ink, classic blue implementation,
- * emerald test and test-backed halo, purple document and documented halo, solar gold history changes, coral-amber cue,
+ * emerald test and test-backed ring, purple document and documented edge, solar gold history changes, coral-amber cue,
  * and zero `secondValues` drift.
  */
 export const TODAY: Palette = {
@@ -306,8 +306,8 @@ export const TODAY: Palette = {
 
 /**
  * The default palette (promoted 2026-11-25, OKLab/CVD & marble verified): neutral graphite grounds in 2D and 3D,
- * silver skins and quiet chrome, electric-blue implementation, warm meadow-green test and test-backed card halo
- * (distinct from implementation blue at small 3D dot sizes), amethyst-purple document and documented card halo,
+ * silver skins and quiet chrome, electric-blue implementation, warm meadow-green test and test-backed card ring
+ * (distinct from implementation blue at small 3D dot sizes), amethyst-purple document and documented card edge,
  * warm burnt-orange directory, lemon-solar-gold history changes, and coral-amber returning-connection cue.
  */
 export const GRAPHITE_VIVID: Palette = {
@@ -342,7 +342,7 @@ export const GRAPHITE_VIVID: Palette = {
 /**
  * Moonlit ink (refined 2026-11-25, OKLab/CVD verified): deep cool-ink 2D aesthetic with calm cyan/mint wires and warm
  * ivory documents preserved, paired with sharpened 3D quick-read distinction — luminous ice-periwinkle implementation
- * (apart from grey shells and white wires), brightened moonlit amethyst-lavender test/halo, solar gold history changes,
+ * (apart from grey shells and white wires), brightened moonlit amethyst-lavender test and test ring, solar gold history changes,
  * and coral-amber cue.
  */
 export const MOONLIT_INK: Palette = {

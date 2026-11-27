@@ -9,7 +9,7 @@
 ## Authored
 ### Purpose
 
-The colours derived from the palette's meanings, each in one place: what is selected as a fill, the 2D pins' glows, the wires' opacity, the has-tests halo, the quiet separator and the frosted panels, written as `rgba(var(--meaning-rgb), alpha)` over the palette's custom properties; and the body's base rules. The palette itself (`client/palette.ts`) is written by the build as `styles/palette.css`, imported before this file.
+The colours derived from the palette's meanings, each in one place: what is selected as a fill, the 2D pins' glows, the wires' opacity, the tests' ring round a 2D card and the documentation's ring under Backing Marks → Rings, the quiet separator and the frosted panels, written as `rgba(var(--meaning-rgb), alpha)` over the palette's custom properties; and the body's base rules. The palette itself (`client/palette.ts`) is written by the build as `styles/palette.css`, imported before this file.
 
 ### Notes
 

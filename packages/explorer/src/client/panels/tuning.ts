@@ -5,10 +5,10 @@
  * for bezier curves, click behavior, visual options, and Local Map settings.
  */
 
-import { applyMarbles, applyPalette } from "../dom";
+import { applyBackingMarks, applyMarbles, applyPalette } from "../dom";
 import { layoutSettingsOf } from "../layout-presets";
 import { DEFAULT_PALETTE, isPaletteName } from "../palette";
-import { ARRIVAL_WAITS, ARRIVALS, CUT_COUNTED, DIRECTION_MARKS, FLOW_ANCESTORS, MIRROR_TURNS, STRUCTURE_LINES, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, FRAMINGS, STEPS, CHANGE_EMPHASES, CLOSED_CELL_COLOURS, CLOSED_DIRECTORY_LOOKS, CLOSED_DIRECTORY_SHAPES, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, GROUP_WRAPPERS, BEYOND_HOPS, SCAN_GROWTHS, SCAN_PACES, FRAME_CHOICES, HIDDEN_FILES_LOOKS, MARBLE_CHOICES, OVERVIEW_FILES, type ExplorerState, type FrameChoice } from "../types";
+import { ARRIVAL_WAITS, ARRIVALS, BACKING_MARKS, CUT_COUNTED, DIRECTION_MARKS, FLOW_ANCESTORS, MIRROR_TURNS, STRUCTURE_LINES, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, FRAMINGS, STEPS, CHANGE_EMPHASES, CLOSED_CELL_COLOURS, CLOSED_DIRECTORY_LOOKS, CLOSED_DIRECTORY_SHAPES, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, GROUP_WRAPPERS, BEYOND_HOPS, SCAN_GROWTHS, SCAN_PACES, FRAME_CHOICES, HIDDEN_FILES_LOOKS, MARBLE_CHOICES, OVERVIEW_FILES, type ExplorerState, type FrameChoice } from "../types";
 import { TUNING_HELP, tuningHelpId } from "./tuning-levers";
 import { initTuningReset } from "./tuning-reset";
 
@@ -97,6 +97,7 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
   const wayDownSelect = document.getElementById("tuning-way-down") as HTMLSelectElement | null;
   const mirrorTurnSelect = document.getElementById("tuning-mirror-turn") as HTMLSelectElement | null;
   const unconnectedSelect = document.getElementById("tuning-unconnected") as HTMLSelectElement | null;
+  const backingMarksSelect = document.getElementById("tuning-backing-marks") as HTMLSelectElement | null;
   const paletteSelect = document.getElementById("tuning-palette") as HTMLSelectElement | null;
   const marblesSelect = document.getElementById("tuning-marbles") as HTMLSelectElement | null;
   const frameSelect = document.getElementById("tuning-frame") as HTMLSelectElement | null;
@@ -234,6 +235,8 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
     if (wayDownSelect) wayDownSelect.value = state.tuning.localMap.wayDown;
     if (mirrorTurnSelect) mirrorTurnSelect.value = state.tuning.localMap.mirrorTurn;
     if (unconnectedSelect) unconnectedSelect.value = state.tuning.localMap.unconnected;
+    if (backingMarksSelect) backingMarksSelect.value = state.tuning.localMap.backingMarks;
+    applyBackingMarks(state.tuning.localMap.backingMarks);
     if (paletteSelect) paletteSelect.value = state.tuning.appearance.palette;
     if (marblesSelect) marblesSelect.value = state.tuning.appearance.marbles;
     if (frameSelect) frameSelect.value = state.tuning.appearance.frame;
@@ -410,6 +413,14 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
       state.tuning.localMap.unconnected = UNCONNECTED_ROWS.find(choice => choice === unconnectedSelect.value) ?? UNCONNECTED_ROWS[0];
       onTuningChange();
       if (state.view === "map" && state.perspective === "2d") onRender();
+    });
+  }
+  // How a card marks its backing changes only how its marks are drawn, never a box: taken at once, nothing laid out.
+  if (backingMarksSelect) {
+    backingMarksSelect.addEventListener("change", () => {
+      state.tuning.localMap.backingMarks = BACKING_MARKS.find(choice => choice === backingMarksSelect.value) ?? BACKING_MARKS[0];
+      applyBackingMarks(state.tuning.localMap.backingMarks);
+      onTuningChange();
     });
   }
   // The way down changes no picture: the next way down from the World Map reads it, and the board's panels and bar with it.

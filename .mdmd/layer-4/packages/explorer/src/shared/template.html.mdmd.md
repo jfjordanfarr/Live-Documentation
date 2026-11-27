@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/template.html`
-- Generated At: 2026-11-25T15:22:14.246Z
+- Generated At: 2026-11-27T16:23:13.186Z
 
 ## Authored
 ### Purpose
@@ -211,6 +211,9 @@ Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../AI-Agent
 - Type: variable
 
 #### `tuning-arrival-waits` {#symbol-tuning-arrival-waits}
+- Type: variable
+
+#### `tuning-backing-marks` {#symbol-tuning-backing-marks}
 - Type: variable
 
 #### `tuning-band-gap` {#symbol-tuning-band-gap}

@@ -15,13 +15,15 @@
        hover fades the others. */
     --wire-opacity: 0.7;
 
-    /* A 2D card whose file tests use: a halo, border and glow in hasTests.mark (green in Graphite vivid). */
+    /* A 2D card whose file tests use: the ring outside the card, its wash and its glow in hasTests.mark (green in
+       Graphite vivid); the card's border too under Backing Marks → Rings. */
     --has-tests-wash: rgba(var(--has-tests-mark-rgb), 0.18);
     --has-tests-border: rgba(var(--has-tests-mark-rgb), 0.45);
     --has-tests-glow: rgba(var(--has-tests-mark-rgb), 0.32);
 
-    /* A 2D card whose file hand-authored documentation cites or links to: a halo, border and glow in hasDocs.mark (purple in Graphite vivid),
-       perceptually balanced to match the higher-luminance green test-backed halo across zoom levels. */
+    /* A 2D card whose file hand-authored documentation cites or links to, under Backing Marks → Rings: a ring, wash,
+       border and glow in hasDocs.mark (purple in Graphite vivid), perceptually balanced to match the higher-luminance
+       green test ring across zoom levels. Under Edge and Ring, the default, the card's own edge is hasDocs.mark itself. */
     --has-docs-wash: rgba(var(--has-docs-mark-rgb), 0.24);
     --has-docs-border: rgba(var(--has-docs-mark-rgb), 0.62);
     --has-docs-glow: rgba(var(--has-docs-mark-rgb), 0.48);

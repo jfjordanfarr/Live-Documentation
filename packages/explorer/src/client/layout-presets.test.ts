@@ -326,6 +326,21 @@ describe("shared packing preferences", () => {
     }
   });
 
+  it("carries Backing Marks only when it is the Rings trial, and reads its absence as Edge and Ring (2026-11-27)", () => {
+    const plain = getDefaultTuning();
+    expect(plain.localMap.backingMarks).toBe("edge");
+    expect(layoutSettingsOf(plain).localMap).not.toHaveProperty("backingMarks");
+    expect(readLayoutSettings({ localMap: { backingMarks: "edge" } })).toBeUndefined();
+    expect(readLayoutSettings({ localMap: { backingMarks: "halo" } })).toBeUndefined();
+    const chosen = getDefaultTuning();
+    chosen.localMap.backingMarks = "rings";
+    const carried = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(chosen) }));
+    expect(carried.layout?.localMap?.backingMarks).toBe("rings");
+    expect(applyLayoutSettings(getDefaultTuning(), carried.layout).localMap.backingMarks).toBe("rings");
+    const unsaid = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(plain) }));
+    expect(applyLayoutSettings(chosen, unsaid.layout).localMap.backingMarks).toBe("edge");
+  });
+
   it("opens a link in the three looks unless it says the ladder, which it carries only when chosen (2026-11-13)", () => {
     // The default is the three looks, and a link made with it does not write it.
     const three = getDefaultTuning();

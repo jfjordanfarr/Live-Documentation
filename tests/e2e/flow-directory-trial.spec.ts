@@ -193,11 +193,11 @@ test("2D Structure card hover highlights connected partner cards and fades unrel
   expect(hoverState.dimmedCards.length, "unrelated cards fade").toBeGreaterThan(0);
   for (const dimmed of hoverState.dimmedCards) {
     expect(dimmed.opacity, dimmed.id).toBeLessThan(0.8);
-    if (dimmed.testBacked) expect(dimmed.testHaloOpacity, `${dimmed.id} suppresses green test-backed halo while dimmed`).toBe(0);
-    if (dimmed.docBacked) expect(dimmed.docHaloOpacity, `${dimmed.id} suppresses purple doc-backed halo while dimmed`).toBe(0);
+    if (dimmed.testBacked) expect(dimmed.testHaloOpacity, `${dimmed.id} sheds the tests' green ring while dimmed`).toBe(0);
+    if (dimmed.docBacked) expect(dimmed.docHaloOpacity, `${dimmed.id} sheds the documentation's purple edge while dimmed`).toBe(0);
   }
-  expect(hoverState.dimmedCards.some(card => card.testBacked), "at least one dimmed card is test-backed to exercise halo suppression").toBe(true);
-  expect(hoverState.dimmedCards.some(card => card.docBacked), "at least one dimmed card is doc-backed to exercise halo suppression").toBe(true);
+  expect(hoverState.dimmedCards.some(card => card.testBacked), "at least one dimmed card is test-backed to exercise the ring's fade").toBe(true);
+  expect(hoverState.dimmedCards.some(card => card.docBacked), "at least one dimmed card is documented to exercise the edge's fade").toBe(true);
   for (const boxOpacity of hoverState.boxes) expect(boxOpacity).toBeLessThan(0.8);
 
   await page.mouse.move(0, 0);
