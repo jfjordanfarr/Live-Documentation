@@ -50,7 +50,8 @@ test("every tuning control explains what changing it does, as its tooltip and it
   // Drag left the 3D forces the same day: the owner chose Swings, which every drag now does.
   // Flow Ancestors (2D layout) and Structure Lines (3D appearance) joined on 2026-11-24 for the Flow & Directory trial.
   // Wire Routing left on 2026-11-25 when curved 3D bundling was removed in favour of straight wires and occlusion.
-  await expect(controls).toHaveCount(85);
+  // Backing Marks joined the 2D layout group on 2026-11-27 (the owner's chosen marks of a card's backing, and Rings, a trial).
+  await expect(controls).toHaveCount(86);
   const facts = await controls.evaluateAll(elements => elements.map(element => {
     const describedBy = element.getAttribute("aria-describedby") ?? "";
     const description = document.getElementById(describedBy);

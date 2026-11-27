@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/palette.ts`
-- Generated At: 2026-11-25T15:22:12.701Z
+- Generated At: 2026-11-27T16:24:30.419Z
 
 ## Authored
 ### Purpose
@@ -58,7 +58,7 @@ One palette: every meaning the Explorer draws in colour.
 ##### `TODAY` — Summary
 The classic Explorer look, upgraded (2026-11-25) to a fully valid OKLab/CVD semantic palette: dark charcoal 2D
 grounds, midnight-navy 3D space, blue-chrome selection with WCAG-compliant dark ink, classic blue implementation,
-emerald test and test-backed halo, purple document and documented halo, solar gold history changes, coral-amber cue,
+emerald test and test-backed ring, purple document and documented edge, solar gold history changes, coral-amber cue,
 and zero `secondValues` drift.
 
 #### `GRAPHITE_VIVID` {#symbol-graphite_vivid}
@@ -68,8 +68,8 @@ and zero `secondValues` drift.
 
 ##### `GRAPHITE_VIVID` — Summary
 The default palette (promoted 2026-11-25, OKLab/CVD & marble verified): neutral graphite grounds in 2D and 3D,
-silver skins and quiet chrome, electric-blue implementation, warm meadow-green test and test-backed card halo
-(distinct from implementation blue at small 3D dot sizes), amethyst-purple document and documented card halo,
+silver skins and quiet chrome, electric-blue implementation, warm meadow-green test and test-backed card ring
+(distinct from implementation blue at small 3D dot sizes), amethyst-purple document and documented card edge,
 warm burnt-orange directory, lemon-solar-gold history changes, and coral-amber returning-connection cue.
 
 #### `MOONLIT_INK` {#symbol-moonlit_ink}
@@ -80,7 +80,7 @@ warm burnt-orange directory, lemon-solar-gold history changes, and coral-amber r
 ##### `MOONLIT_INK` — Summary
 Moonlit ink (refined 2026-11-25, OKLab/CVD verified): deep cool-ink 2D aesthetic with calm cyan/mint wires and warm
 ivory documents preserved, paired with sharpened 3D quick-read distinction — luminous ice-periwinkle implementation
-(apart from grey shells and white wires), brightened moonlit amethyst-lavender test/halo, solar gold history changes,
+(apart from grey shells and white wires), brightened moonlit amethyst-lavender test and test ring, solar gold history changes,
 and coral-amber cue.
 
 #### `SLATE_STRUCTURE` {#symbol-slate_structure}

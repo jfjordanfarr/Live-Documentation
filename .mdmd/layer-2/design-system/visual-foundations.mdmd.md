@@ -57,7 +57,7 @@ Six principles stand over every foundation. Each foundation's rules apply one or
 
 - **Why.** Owner, 2025-12-03: "it's far better EQ practice to trim what you don't need versus boost what you like". Owner, 2025-12-07: "we definitely have an overall color excess problem". Both are in [owner.md](../../../AI-Agent-Workspace/Memory/owner.md#formatting-and-visual-taste).
 - **The limits.** Fading is the default, not a ban. The owner has asked for a glow on a pinned thing and on a commit's changed files. Those two glows are meant to be the exceptions.
-- **Status of the limits.** *Broken*: more things glow than the two. A test-backed card glows violet (`styles/view-shared.css:102`, `:309`), the subject card wears a blue glow (`view-shared.css:86`), and there are glows at `view-shared.css:511` (`0 0 6px currentColor`) and `:533` (the Internals pin), on the legend's samples and on the 3D button's cue. See [the glow rule](#glow-as-distinct-from-shadow).
+- **Status of the limits.** *Broken*: more things glow than the two. A test-backed card's ring glows in the tests' colour (`.node-card.test-backed::before`, `styles/view-shared.css`, and its legend sample), the subject card wears a glow in the selection's colour (`.node-card.local-focus`, `view-shared.css`), and there are glows at `view-shared.css` (`0 0 6px currentColor`) and on the Internals pin, on the legend's samples and on the 3D button's cue. Under Tuning → 2D Layout → Backing Marks → Rings, a trial, a documented card's ring glows too, and a card with both kinds of backing wears one glow round its two rings. A documented card no longer glows under the default, Edge and Ring (2026-11-27): its mark is the card's own edge, with no halo, wash or glow. See [the glow rule](#glow-as-distinct-from-shadow).
 - **Where it shows.** Hovering a symbol in the 2D map fades the other wires to a tenth and leaves the hovered symbol's own wires at their resting strength (`styles/local.css:191–196`).
 - **What was asked about is never the irrelevant.** A fade that serves one question never fades the subject of another the person has already asked. The history's step dims what it did not change, and still leaves the pins, the subject and a drawn path's files at their ordinary look. Inside a wrapper, the dot, bubble or skin that stands for one of them keeps its alpha.
   - Why: owner, 2026-11-19, watching a pinned file through the history: "temporal scrubbing wouldn't highlight the pinned note (or wouldn't un-dim it), which made watching the changes as I scrubbed past points it touched difficult" ([Turn 24 of the November 18 record](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-24)).
@@ -112,7 +112,7 @@ There is no primitive tier (no `blue-500`). That is deliberate: a primitive tier
 
 **Palettes and their status.** Four palettes exist, chosen in Tuning → Colour. The viewer's choice is their own setting and is not carried by a link ([the owner, 2026-11-16](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-16/2026-11-16.1.record.md#turn-3)). On 2026-11-25 the owner retired `Proposed` and `Vivid kinds`, promoted the refined `Graphite Vivid` to the default, and kept four distinct choices:
 
-- **Graphite Vivid** is the default (`DEFAULT_PALETTE`, `palette.ts`): dark graphite interior with crisp saturated kind accents, meadow-green tests (`#80b83a`) and green test-backed 2D halos (`hasTests`), amethyst-purple documentation (`#a95ec9`) and purple documented 2D halos (`hasDocs`, combinable cleanly with green `test-backed` via top-purple / bottom-green split halos), coral-amber backward cues (`#f5a06f`) distinct from lemon-solar-gold history (`#ffe638`), and zero token shortfalls.
+- **Graphite Vivid** is the default (`DEFAULT_PALETTE`, `palette.ts`): dark graphite interior with crisp saturated kind accents, meadow-green tests (`#80b83a`) and the green ring round a test-backed 2D card (`hasTests`), amethyst-purple documentation (`#a95ec9`) and the purple edge of a documented 2D card (`hasDocs`; a card with both wears both marks, see the rule for a card's backing in [the data encodings](#data-encodings-in-the-maps)), coral-amber backward cues (`#f5a06f`) distinct from lemon-solar-gold history (`#ffe638`), and zero token shortfalls.
 - **Moonlit Ink** is a deep blue-black obsidian palette with ice-periwinkle implementation and luminous amethyst tests.
 - **Slate Structure** is a cool blue-slate twilight palette with distinct structural grounds across both 2D and 3D.
 - **Today** preserves the pre-pass palette, upgraded on 2026-11-25 to pass every contrast and perceptual separation floor (`shortfalls(TODAY) === []`).
@@ -223,7 +223,8 @@ From `palette.ts`. **Identity colours** are hues that tell one category from ano
 | Asset | `kind.asset` | `#e83e8c` | `#db547e` | `#db547e` | the same |
 | Document | `kind.document` | `#9966cc` | `#f1d96e` | `#f1d96e` | the same, and its 3D wires |
 | Directory | `kind.directory` | `#e9984d` | `#e9984d` | `#e9984d` | 3D hub and containment line |
-| Has tests (2D card) | `hasTests.mark` | `#8a5cff` | `#8a5cff` | `#8a5cff` | halo, border and chip |
+| Has tests (2D card) | `hasTests.mark` | `#46c320` | retired | retired | the ring outside the card, its wash and glow, and the chip; under Backing Marks → Rings also the card's border (Graphite Vivid `#80b83a`; corrected 2026-11-27, the table had kept the violet of 2026-11-18) |
+| Documented (2D card) | `hasDocs.mark` | `#b395d7` | retired | retired | the card's own edge, 2 px at reading size and held at the look's control scale, with no halo, wash or glow; under Backing Marks → Rings a ring, wash, border and glow (Graphite Vivid `#a95ec9`; row added 2026-11-27) |
 | Changed in this commit | `history.changed` | `#ffffff` | `#ffffff` | `#ffffff` | the changed sphere under Glow |
 | The 3D button's cue | `signal.cue` | `#e9b86d` | `#e9b86d` | `#e9b86d` | an amber rise on the 3D button; on the 2D map, what it counts: a returning connection's laces and route, a forward wire that doubles back |
 
@@ -340,7 +341,7 @@ Each value below is a meaning, not decoration. Values are read from the files na
 
 - **Why.** Principle: one visual variable, one job (Bertin). Here a glow is a meaning's halo, never a depth cue.
 - **Where.**
-  - Glows: `--offers-pin-glow` and `--uses-pin-glow` (`styles/theme.css:10–11`), `--has-tests-glow` (`theme.css:21`), and `--backward-glow` (`styles/local.css:321–324`).
+  - Glows: `--offers-pin-glow` and `--uses-pin-glow` (`styles/theme.css:10–11`), `--has-tests-glow` (`theme.css`), `--has-docs-glow` (`theme.css`, drawn only under Backing Marks → Rings since 2026-11-27), and `--backward-glow` (`styles/local.css:321–324`).
   - Shadows: see [Layering](#layering-and-elevation).
 - **Checked by.** Nothing.
 - **Status.** *Broken.*
@@ -466,7 +467,7 @@ The values of `border-radius` in the stylesheets on 2026-11-18: 14 distinct valu
 | 12px | 4 | Large containers: the reading card, the closed directory box, the directory ancestor preview, the Knowledge Sources panel |
 | 5px | 3 | A focus outline's shape round a 4px thing; a directory cell; the reading counts |
 | 999px | 3 | Pills: the view toolbar, the filter toggles; the ring around a cell under the pointer |
-| 10px | 3 | The reading dialog; the has-tests halo; the closed directory's tab shape |
+| 10px | 3 | The reading dialog; the tests' ring round a card; the closed directory's tab shape |
 | 0, 9px, 24px, `7px 7px 3px 7px` | 1 each | A cell; the ancestry bar; the round closed shape; the ancestor tab |
 
 ### Rules for shape
@@ -743,10 +744,22 @@ Each motion takes its band's one value, and one unit (ms).
 | A reference's weight | Wire width, `1 + 0.375 log2(count)`, at most 3×; a path's wires twice as wide | `views/forceGraphView.ts:1906–1907` | No owner word found; see the findings |
 | Containment | Enclosure: a membrane in 2D; a skin, bubble or shell in 3D; a skin with cells for a closed directory | both maps | Principle: Gestalt common region. Owner, 2026-11-07: "cells in an embryo" |
 | A file a closed directory holds | A round cell, one size everywhere | 2D cells | Owner, 2026-11-15: "there's a bit in the visuals here that I struggle to understand the meaning of (likely folders in folders)", of smaller marks for inner directories ([Turn 2 of the November 15 record](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/2026-11-15.1.record.md#turn-2)); "one kind of mark at one size" is the Explorer design's wording of the remedy ("How a closed directory looks") |
-| Tests cover this file | A violet halo and border on the 2D card | `hasTests.*` | No owner word found for the hue; violet chosen to avoid the roles. Under Proposed it is also the test kind's colour |
+| Tests cover this file | A ring outside the 2D card, with its wash and glow, in the tests' colour (green in Graphite Vivid) | `hasTests.*`; `.node-card.test-backed::before` | No owner word found for the hue; it is the test kind's colour in every palette. The ring is the tests' alone: the owner, 2026-11-27, chose one mark for each fact (below) |
+| Hand-authored documentation cites or links to this file | The 2D card's own edge in the documentation's colour (purple in Graphite Vivid), 2 px at reading size | `hasDocs.*`; `.node-card.doc-backed::after` | Owner, 2026-11-27, choosing the root's form C over the split halo of 2026-11-25 (below) |
 | Attention, the frontier, beyond | Lightness and opacity | the table of strengths above | Principle 2 |
 | Changed in the commit shown | Lightness: the others dim (Dim, the default), or the changed glow white (Glow) | `views/forceGraphEmphasis.ts` | Owner, 2026-10-31, and the dimming they caught in playback on 2026-11-01 |
 | The flow from offers to uses on the World Map | Motion: dashes along the wire, as well as the wire's gradient (except under reduced motion, where the flow stops and the gradient alone is left) | `styles/world.css:143, 153` | Owner, 2026-09-28: "I absolutely adore the motion from outputs to inputs" |
+
+**Rule: a card's backing is two marks of two kinds.** Two yes-or-no facts about one 2D card, that tests use its file and that hand-authored documentation cites it, are each told by a mark of its own kind, so that either is read without the other. The ring outside the card is the tests' alone, with its wash and glow. The card's own edge is the documentation's alone: a line 2 px strong at reading size in `hasDocs.mark`, drawn over the card's border, with no halo, wash or glow. A card with both wears both, and there is no third look to learn. The term is **separable channels**: two facts read fastest when each has its own visual variable (one visual variable, one job; Bertin).
+
+- **Why.** Owner, 2026-11-27, of the split halo of 2026-11-25, purple over a card's top half and green over its bottom: "I'm not 100% sure I love the green-to-purple or purple-to-green card backing ... (I thought we might just end up with an additional border or something)". Shown four forms on the real page ([the probe](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/Probes/glows-and-zero-hops/README.md)), they chose the root's form C and asked to see the two rings beside it ([Turn 4 of the November 27 record](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/2026-11-27.1.record.md#turn-4)): "Let's go with C but I admit I'd like to see what 'B' looks like ... the instant-but-_neutral_ understandability you propose with C rings to me as an option which doesn't imbue so much of my own opinions into the visuals."
+- **The subject.** The selection keeps the card's own border, 2 px in `state.selected` with its ring; the documentation's edge stands just inside it, so the subject that is documented shows both, side by side, each its own colour.
+- **Far out.** The edge is held as a card's dots are, at the look's control scale (2.2 at the connections look, 3.6 at the overview), so that it stays an edge in its colour on screen at every look: 2 px at reading size, about 1.9 px four and seven presses out, 1.1 px at the farthest press (measured 2026-11-27, [the pictures](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/Screenshots/card-marks/README.md)). The ring is not held: far out it is a faint rim and glow round the card.
+- **When a hover fades a card**, both marks fade by their opacity alone, with the card (`styles/local.css`).
+- **Rings, the trial beside it.** Tuning → 2D Layout → Backing Marks → Rings draws a ring for each kind of backing: a card with one wears that kind's ring, wash, glow and border, as both were drawn until 2026-11-27; a card with both wears two rings of equal weight, heavier than a lone ring, the tests' inside the documentation's, with one glow round the whole. Its outer ring ends 9 px out so that two such cards stacked at the folder grid's least gap keep 5.7 px between their rings. It is the owner's to keep or drop by eye.
+- **Where.** `styles/view-shared.css` (the marks and the legend's samples), `styles/local.css` (the fades), the 2D legend in `shared/template.html`; the choice in `types.ts` (`BACKING_MARKS`) and on the page's root (`dom.ts`, `applyBackingMarks`).
+- **Checked by.** `tests/e2e/backing-marks.spec.ts`; the legend's samples by `local-map-tone.spec.ts`; the fades also by `flow-directory-trial.spec.ts`.
+- **Status.** Holds under Graphite Vivid, Today and Slate Structure. *Broken* under Moonlit Ink for the documented subject: its documentation's colour `#fef4e1` stands 6.5 (OKLab × 100) from its selection's `#dfe5ef`, so the two edges read as one; the other palettes stand 28.9, 15.4 and 17.0 apart. The remedy is a palette's colour, not yet chosen.
 
 **Rule: an encoding is judged at an ordinary scene's density.** An encoding carried by one wire or one mark is judged on the whole web with nothing pinned, not on the few marks a hover isolates.
 
@@ -780,7 +793,8 @@ Each motion takes its band's one value, and one unit (ms).
 - **Status by fact.**
   - **Role:** holds. In 2D it is also told by side, left or right. On the marble it is told by hue alone, but the key names it.
   - **Kind:** partly holds. A file's own name usually says its kind: `.test.ts`, `.spec.ts` and `.md` are the reader's own words. Where no name is drawn (a far 3D map, a closed directory's cells), kind is told by hue alone, with the name on hover.
-  - **Has tests:** holds. The card's halo comes with a chip that names the tests.
+  - **Has tests:** holds. The card's ring comes with a chip that names the tests.
+  - **Documented:** told by colour and by position alone, the card's own edge where the tests' mark is a ring outside it; no chip names the documents on the card. The card's tooltip lists them (`card-factory.ts`).
 
   The findings weigh what this means without proposing a drab map, which the owner refused.
 

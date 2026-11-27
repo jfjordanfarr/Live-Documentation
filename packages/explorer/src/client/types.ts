@@ -202,6 +202,14 @@ export interface LocalMapTuning {
    */
   unconnected: UnconnectedRows;
   /**
+   * How a 2D card says that tests use its file and that hand-authored documentation cites it (2026-11-27, the owner's
+   * choice of the root's form C, with the two rings beside it as a trial): "edge", the default, one mark for each fact,
+   * the ring outside the card the tests' and the card's own edge the documentation's, so that a card with both wears
+   * both; "rings", a ring for each kind of backing, tests inside and documentation outside, so that a card with both
+   * wears the heaviest frame on the map. Looks only: no card moves or changes its size for it.
+   */
+  backingMarks: BackingMarks;
+  /**
    * With the three looks, what the overview look draws (a trial for the owner's eye, 2026-11-13): "keep", the default,
    * every card at the size its rows give it, as at the closer looks; "files", every file card in the compact form an
    * opened directory's member has in Flow, one line for each pair of cards where one uses the other, laid out again for
@@ -585,6 +593,15 @@ export type UnconnectedRows = "shown" | "dimmed" | "folded";
 /** Every Unconnected choice, in the order the control offers them; the first, folded, is the default (owner, 2026-11-23). */
 export const UNCONNECTED_ROWS: readonly UnconnectedRows[] = ["folded", "dimmed", "shown"];
 
+/** How a 2D card marks its test and documentation backing: the tests' ring and the documentation's edge, or a ring for each. */
+export type BackingMarks = "edge" | "rings";
+
+/**
+ * Every Backing Marks choice, in the order the control offers them; the first, Edge and Ring, is the default (the owner,
+ * 2026-11-27: "Let's go with C but I admit I'd like to see what 'B' looks like"), and Rings is the trial beside it.
+ */
+export const BACKING_MARKS: readonly BackingMarks[] = ["edge", "rings"];
+
 /**
  * Which way a 2D picture reads (2026-11-22): what offers first from the left, the rule since December 2025, or what
  * uses first, the same picture mirrored. The colours never change with it.
@@ -792,7 +809,7 @@ export interface ExplorerState {
 /** Map from implementation file path → covering test node(s). */
 export type TestCoverageMap = Map<string, ExplorerNodePayload[]>;
 
-/** A hand-authored document linked to or citing a source file, for 2D Documented card halos (2026-11-25). */
+/** A hand-authored document linked to or citing a source file, for the 2D documented card's mark (2026-11-25; its edge since 2026-11-27). */
 export interface DocBackingEntry {
   path: string;
   direction: "cites" | "cited-by";

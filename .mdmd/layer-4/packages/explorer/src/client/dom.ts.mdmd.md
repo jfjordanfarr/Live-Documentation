@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/dom.ts`
-- Generated At: 2026-11-24T09:10:38.335Z
+- Generated At: 2026-11-27T16:23:09.437Z
 
 ## Authored
 ### Purpose
@@ -55,9 +55,19 @@ views draw again in it at once where they drew a colour themselves (`whenPalette
 Draws files as marbles or not (the marble trial, 2026-11-17): the page's root says which, for the stylesheets that
 tint the 2D map's cells, and the maps' scripts draw again as for a palette chosen, with nothing moving.
 
+#### `applyBackingMarks` {#symbol-applybackingmarks}
+- Type: function
+- Source: [source](../../../../../../packages/explorer/src/client/dom.ts#L55)
+- Parameters: `choice`: [`BackingMarks`](./types.ts.mdmd.md#symbol-backingmarks)
+
+##### `applyBackingMarks` — Summary
+Marks a 2D card's backing as Tuning's Backing Marks says (2026-11-27): the page's root says which, for the stylesheet
+that draws the cards' marks and the legend's samples of them. Looks only, so nothing is laid out or drawn again; the
+root is written only when the choice changes, since every render asks.
+
 #### `settleViews` {#symbol-settleviews}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/dom.ts#L69)
+- Source: [source](../../../../../../packages/explorer/src/client/dom.ts#L79)
 
 ##### `settleViews` — Summary
 Give each view the state its place calls for; the one way a view is put away, for every view, for the sidebar's
@@ -73,14 +83,14 @@ is inert, focus offered to it is given back ({@link keepFocusInTheViewShown}).
 
 #### `giveFocus` {#symbol-givefocus}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/dom.ts#L89)
+- Source: [source](../../../../../../packages/explorer/src/client/dom.ts#L99)
 
 ##### `giveFocus` — Summary
 Give focus to the first of these that takes it; a disabled control does not, nor one in a view not shown.
 
 #### `setActiveView` {#symbol-setactiveview}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/dom.ts#L115)
+- Source: [source](../../../../../../packages/explorer/src/client/dom.ts#L125)
 - Parameters: `view`: [`ViewName`](./types.ts.mdmd.md#symbol-viewname); `perspective`: [`LocalMapPerspective`](./types.ts.mdmd.md#symbol-localmapperspective)
 
 ##### `setActiveView` — Summary
@@ -89,7 +99,7 @@ goes to the sidebar's control of the view shown: a view on its way out is not in
 
 #### `setSeamedText` {#symbol-setseamedtext}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/dom.ts#L166)
+- Source: [source](../../../../../../packages/explorer/src/client/dom.ts#L176)
 
 ##### `setSeamedText` — Summary
 Write a name into an element with a soft break at each of its seams (`seamsOf`), so that a name wider than its box
@@ -102,6 +112,7 @@ wraps at a seam rather than at whatever letter the box ran out at; the element's
 - [`palette.choosePalette`](./palette.ts.mdmd.md#symbol-choosepalette)
 - [`palette.customProperties`](./palette.ts.mdmd.md#symbol-customproperties)
 - [`palette.paletteNamed`](./palette.ts.mdmd.md#symbol-palettenamed)
+- [`types.BackingMarks`](./types.ts.mdmd.md#symbol-backingmarks) (type-only)
 - [`types.LocalMapPerspective`](./types.ts.mdmd.md#symbol-localmapperspective) (type-only)
 - [`types.MarbleChoice`](./types.ts.mdmd.md#symbol-marblechoice) (type-only)
 - [`types.ViewName`](./types.ts.mdmd.md#symbol-viewname) (type-only)

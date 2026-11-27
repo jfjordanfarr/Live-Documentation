@@ -95,7 +95,7 @@ describe("today's palette preserves its classic charcoal and midnight-navy frame
 /**
  * What makes a palette valid (the colour pass, 2026-11-16, strengthened 2026-11-25): the colours that tell a fact apart
  * stand apart, for full colour vision and under simulated red-green colour blindness; returning-connection cues stand
- * off-orthogonally apart from solar gold changes and directory orange; test-backed halos stand clear of role wires;
+ * off-orthogonally apart from solar gold changes and directory orange; the test-backed ring and documented edge stand clear of role wires;
  * every mark stands out from its ground, words from a card (and unconnected symbol text from card hover as well),
  * text on selection clears WCAG AA, and every `secondValues` alias equals its true semantic meaning. Distances are
  * OKLab x100; protanopia and deuteranopia are simulated after Machado, Oliveira and Fernandes (2009) at full severity;
@@ -226,7 +226,7 @@ describe("a valid palette", () => {
     }
   });
 
-  it("gives Graphite vivid its meadow-green test-backed glow and amethyst-purple documented glow", () => {
+  it("gives Graphite vivid its meadow-green test-backed ring and amethyst-purple documented edge", () => {
     expect(GRAPHITE_VIVID.kind.test).toBe("#80b83a");
     expect(GRAPHITE_VIVID.kind.document).toBe("#a95ec9");
     expect(GRAPHITE_VIVID.scene.citedBy).toBe("#d9c5f0");

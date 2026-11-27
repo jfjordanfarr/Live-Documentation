@@ -19,6 +19,8 @@ Files only is the default of Zoomed Out Fully since 2026-11-15, by the owner's e
 
 Since 2026-11-16 ([Turn 10 of the November 15 record](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/2026-11-15.1.record.md#turn-10)) the legend's wire is one sample between the two roles' dots, so the last case reads the wire's two ends from the sample's gradient where it read a sample for each end; what it compares, the ends' colours, the opacity, the absence of a glow, the thickness and the dots, is unchanged.
 
+Since 2026-11-27 ([Turn 4 of that day's record](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/2026-11-27.1.record.md#turn-4)) the legend's backing samples are read beside cards of this repository's folder grid of `packages/explorer/src/client`, none of them the subject, whose border is the selection's since then. Under Backing Marks' default the test-backed sample is a card in its own border inside the green ring, and the documented sample a card in its purple edge with no ring. A second case holds the samples under the Rings trial, where each is a card in its colour inside a ring of its colour.
+
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols

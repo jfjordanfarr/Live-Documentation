@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/graph-helpers.ts`
-- Generated At: 2026-11-25T15:22:12.529Z
+- Generated At: 2026-11-27T16:24:30.211Z
 
 ## Authored
 ### Purpose
@@ -44,7 +44,7 @@ This allows showing test coverage badges on non-test nodes.
 Build a map of source file IDs to their linked hand-authored documentation entries.
 
 Collects every unique `{ path, direction }` from `relatedDocLinks` (both `"cites"` and `"cited-by"`),
-symmetric with {@link buildTestCoverageMap} for 2D Documented card halos.
+symmetric with {@link buildTestCoverageMap} for the 2D documented card's mark.
 
 #### `resolveLinkEndpoint` {#symbol-resolvelinkendpoint}
 - Type: const

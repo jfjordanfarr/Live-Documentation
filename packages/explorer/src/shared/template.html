@@ -73,14 +73,15 @@
           <span class="legend-word">Uses</span>
         </div>
         <div class="legend-row" role="listitem"
-          title="A card in this green border and halo: tests use the file, and the card names them."
-          aria-description="A card in this green border and halo: tests use the file, and the card names them.">
+          title="A card in this green ring: tests use the file, and the card names them."
+          aria-description="A card in this green ring: tests use the file, and the card names them.">
           <span class="legend-shadow" aria-hidden="true"></span>
           <span class="legend-word">Test-backed</span>
         </div>
+        <!-- Under Backing Marks' default the sample is a card with a purple edge and no ring; under Rings, a purple ring (view-shared.css). The words are true of both. -->
         <div class="legend-row" role="listitem"
-          title="A card in this purple border and halo: hand-authored documentation cites or is linked from this file."
-          aria-description="A card in this purple border and halo: hand-authored documentation cites or is linked from this file.">
+          title="A card marked in this purple: hand-authored documentation cites or is linked from this file."
+          aria-description="A card marked in this purple: hand-authored documentation cites or is linked from this file.">
           <span class="legend-shadow legend-shadow--doc" aria-hidden="true"></span>
           <span class="legend-word">Documented</span>
         </div>
@@ -316,6 +317,13 @@
               <option value="folded" selected>Folded</option>
               <option value="dimmed">Dimmed</option>
               <option value="shown">Shown</option>
+            </select>
+          </label>
+          <label class="tuning-slider">
+            <span>Backing Marks</span>
+            <select id="tuning-backing-marks">
+              <option value="edge" selected>Edge and ring</option>
+              <option value="rings">Rings (a trial)</option>
             </select>
           </label>
           <label class="tuning-slider">

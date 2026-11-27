@@ -86,11 +86,15 @@
     box-shadow: 0 0 0 2px rgba(var(--second-values-selected-ring-rgb), 0.4), 0 12px 30px rgba(var(--state-selected-rgb), 0.22);
 }
 
-.node-card.test-backed {
-    border-color: var(--has-tests-border);
-}
-
-/* Test-backed outer halo rendered via ::before pseudo-element */
+/* A card's backing (2026-11-27, Tuning → 2D Layout → Backing Marks, "Edge and ring", the default): one mark for each
+   fact, each of its own kind, so that either is read without the other (one visual variable, one job; Bertin). The ring
+   outside the card is the tests' alone, with its wash and glow, on ::before. The card's own edge is the documentation's
+   alone, a line in hasDocs.mark on ::after laid over the card's border, so that no box changes; no halo, wash or glow. A
+   card with both wears both, and there is no third look. The edge is held as a card's dots are, at the look's control
+   scale (2 px at reading size), so that it stays an edge in its colour at the overview. The subject keeps the
+   selection's edge, the card's 2 px border, and the documentation's edge stands just inside it. Both marks fade by their
+   opacity alone where a hover dims their card (local.css). Until 2026-11-27 a documented card wore a purple halo and
+   border of its own, and a card with both split one halo, purple over its top half and green over its bottom half. */
 .node-card.test-backed::before {
     content: "";
     position: absolute;
@@ -104,48 +108,52 @@
     transition: opacity 0.15s ease-out;
 }
 
-.node-card.doc-backed {
-    border-color: var(--has-docs-border);
-}
-
-/* Documented outer halo rendered via ::after pseudo-element */
 .node-card.doc-backed::after {
     content: "";
     position: absolute;
+    inset: -1px;
+    border-radius: 6px;
+    border: calc(2px * var(--control-scale, 1)) solid rgb(var(--has-docs-mark-rgb));
+    pointer-events: none;
+    transition: opacity 0.15s ease-out;
+}
+
+.node-card.local-focus.doc-backed::after {
+    inset: 0;
+    border-radius: 4px;
+}
+
+/* Rings, the trial beside it (the owner, 2026-11-27: "I do want to see if B is sufficiently cool as to be worth it"): a
+   ring outside the card for each kind of backing. A card with one kind wears that kind's ring, wash and glow, and its
+   border in that kind's colour, as both kinds were drawn until 2026-11-27. A card with both wears two rings of equal
+   weight, each plainly its own colour and heavier than a lone ring, the tests' inside and the documentation's outside,
+   with one glow round the whole: the heaviest frame on the map. The outer ring ends 9 px out, inside the 12 px a
+   directory's outline keeps round its cards, so that two such cards stacked at the folder grid's least gap, 23.7 px at
+   reading size (measured 2026-11-27), keep 5.7 px of map between their rings; the root's sketch ended it 13 px out,
+   where they met. The selection's edge stays the subject's. */
+html[data-backing-marks="rings"] .node-card.test-backed:not(.selected) { border-color: var(--has-tests-border); }
+html[data-backing-marks="rings"] .node-card.doc-backed:not(.selected) { border-color: var(--has-docs-border); }
+html[data-backing-marks="rings"] .node-card.doc-backed::after {
     inset: -8px;
     border-radius: 10px;
     background: var(--has-docs-wash);
     border: 1px solid var(--has-docs-border);
-    pointer-events: none;
     box-shadow: 0 12px 24px var(--has-docs-glow);
     z-index: -1;
-    transition: opacity 0.15s ease-out;
 }
-
-/* Both test-backed AND documented (2026-11-25): split cleanly across the same inset: -8px footprint so ::before and
-   ::after never paint solidly over one another into muddy olive. Top half wears the Documented halo (::after, glowing
-   upward); bottom half wears the Test-backed halo (::before, wrapping around .node-tests and glowing downward). */
-.node-card.test-backed.doc-backed {
-    border-top-color: var(--has-docs-border);
-    border-right-color: var(--has-tests-border);
-    border-bottom-color: var(--has-tests-border);
-    border-left-color: var(--has-docs-border);
+html[data-backing-marks="rings"] .node-card.test-backed.doc-backed:not(.selected) { border-color: var(--line-interactive); }
+html[data-backing-marks="rings"] .node-card.test-backed.doc-backed::before {
+    inset: -5px;
+    border-radius: 9px;
+    border: 2px solid rgba(var(--has-tests-mark-rgb), 0.85);
+    box-shadow: none;
 }
-
-.node-card.test-backed.doc-backed::after {
-    inset: -8px -8px 50% -8px;
-    border-radius: 10px 10px 0 0;
-    border-bottom: 0;
-    background: linear-gradient(to bottom, var(--has-docs-wash) 0%, var(--has-docs-wash) 70%, transparent 100%);
-    box-shadow: 0 -8px 20px var(--has-docs-glow);
-}
-
-.node-card.test-backed.doc-backed::before {
-    inset: 50% -8px -8px -8px;
-    border-radius: 0 0 10px 10px;
-    border-top: 0;
-    background: linear-gradient(to top, var(--has-tests-wash) 0%, var(--has-tests-wash) 70%, transparent 100%);
-    box-shadow: 0 10px 22px var(--has-tests-glow);
+html[data-backing-marks="rings"] .node-card.test-backed.doc-backed::after {
+    inset: -9px;
+    border-radius: 12px;
+    border: 2px solid rgba(var(--has-docs-mark-rgb), 0.9);
+    background: transparent;
+    box-shadow: 0 0 14px 2px var(--has-docs-glow);
 }
 
 .node-title {
@@ -375,18 +383,29 @@ body.zoom-controls-active #controls {
     inset: 2px;
     border-radius: 2px;
     background: var(--ground-card);
-    border: 1px solid var(--has-tests-border);
+    border: 1px solid var(--line-interactive);
 }
 
+/* The documented sample draws what Backing Marks draws (2026-11-27): under Edge and Ring the small card's own edge in
+   the documentation's colour and no ring; under Rings its ring, wash and glow round a card in its border, as a lone
+   test-backed sample is drawn there. */
 .legend-shadow--doc {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+}
+
+.legend-shadow--doc::after {
+    border: 2px solid rgb(var(--has-docs-mark-rgb));
+}
+
+html[data-backing-marks="rings"] .legend-shadow::after { border-color: var(--has-tests-border); }
+html[data-backing-marks="rings"] .legend-shadow--doc {
     background: var(--has-docs-wash);
     border-color: var(--has-docs-border);
     box-shadow: 0 3px 6px var(--has-docs-glow);
 }
-
-.legend-shadow--doc::after {
-    border-color: var(--has-docs-border);
-}
+html[data-backing-marks="rings"] .legend-shadow--doc::after { border: 1px solid var(--has-docs-border); }
 
 .control-btn {
     width: 36px;

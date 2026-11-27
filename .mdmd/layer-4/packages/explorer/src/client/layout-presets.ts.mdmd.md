@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/layout-presets.ts`
-- Generated At: 2026-11-25T15:22:12.673Z
+- Generated At: 2026-11-27T16:23:09.849Z
 
 ## Authored
 ### Purpose
@@ -91,7 +91,7 @@ Return a fresh tuning record with both representations' packing set together.
 
 #### `readLayoutSettings` {#symbol-readlayoutsettings}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L76)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L77)
 - Returns: [`LayoutSettings`](#symbol-layoutsettings)
 
 ##### `readLayoutSettings` — Summary
@@ -119,11 +119,12 @@ Scan Growth and Scan Pace (2026-11-22, a trial of the 3D map): only an order of 
 carried, their absence reading as off and as measured. Drag (the same day, a trial of the 3D map) carried only Swings
 until the owner chose it on 2026-11-23 and the lever went: a link or a saved tuning that still says either value
 opens, the value unread, since a drag swings whatever it says. Unconnected (2026-11-23, a trial of the 2D map) likewise: only Dimmed or Folded is carried, and its
-absence reads as Shown.
+absence reads as Shown. Backing Marks (2026-11-27, a trial of the 2D map) likewise: only Rings is carried, and its
+absence reads as Edge and Ring.
 
 #### `layoutSettingsOf` {#symbol-layoutsettingsof}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L137)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L139)
 - Returns: [`LayoutSettings`](#symbol-layoutsettings)
 - Parameters: `tuning`: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig)
 
@@ -132,7 +133,7 @@ Snapshot the controls that affect packing and spatial encodings, independent of 
 
 #### `applyLayoutSettings` {#symbol-applylayoutsettings}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L152)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L154)
 - Returns: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig)
 - Parameters: `tuning`: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig); `settings`: [`LayoutSettings`](#symbol-layoutsettings)
 
@@ -152,6 +153,7 @@ picture). So a link made with the defaults shows them in a browser whose own tun
 ### Dependencies
 - [`types.ARRIVALS`](./types.ts.mdmd.md#symbol-arrivals)
 - [`types.ARRIVAL_WAITS`](./types.ts.mdmd.md#symbol-arrival_waits)
+- [`types.BACKING_MARKS`](./types.ts.mdmd.md#symbol-backing_marks)
 - [`types.BEYOND_HOPS`](./types.ts.mdmd.md#symbol-beyond_hops)
 - [`types.CLOSED_CELL_COLOURS`](./types.ts.mdmd.md#symbol-closed_cell_colours)
 - [`types.CLOSED_DIRECTORY_LOOKS`](./types.ts.mdmd.md#symbol-closed_directory_looks)
