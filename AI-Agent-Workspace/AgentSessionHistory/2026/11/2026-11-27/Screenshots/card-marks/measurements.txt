@@ -1,47 +1,59 @@
 [edge] reading size: look reading, control scale 1.000, camera 1.000
-  documented tsconfig.json: card border rgb(63, 63, 70) 1px; ::after 2px rgb(169, 94, 201) at -1px, 2.00 px on screen
-  test-backed reading-state.ts: card border rgb(63, 63, 70); ::before 1px rgba(128, 184, 58, 0.45) at -8px, the ring 8.00 px out on screen
-  both graph-helpers.ts: card border rgb(63, 63, 70); ::before 1px at -8px; ::after 2px rgb(169, 94, 201) at -1px
+  documented tsconfig.json: its mark line 2.0 map, 2.00 px on screen, contrast 3.83, the card's own edge
+  test-backed reading-state.ts: ring line 2.0 map, 2.00 px on screen, contrast 3.82, from 5.0 map, 5.00 px to 7.0 map, 7.00 px outside the card
+  both graph-helpers.ts: tests' line 2.0 map, 2.00 px on screen, contrast 3.82, from 5.0 map, 5.00 px to 7.0 map, 7.00 px outside the card; documentation's line 2.0 map, 2.00 px on screen, contrast 3.83, the card's own edge
+  least room to the next card or closed directory: 9.72 px on screen (9.7 map), graph-helpers.ts / palette.ts
+  least room to the directory's outline: 5.72 px on screen (5.7 map), types.ts
   cards 30 {"both":8,"tests":4,"docs":6,"neither":12}
-  least room between stacked cards' marks: graph-helpers.ts / palette.ts (both / both) gap 23.7, clear 7.7; reading-state.ts / types.ts (tests / both) gap 23.7, clear 7.7; errors.ts / markdown.ts (both / both) gap 23.7, clear 7.7; reader-sections.ts / styles.css (tests / docs) gap 23.7, clear 14.7
-  two cards with both, stacked: graph-helpers.ts / palette.ts gap 23.7, clear 7.7; errors.ts / markdown.ts gap 23.7, clear 7.7
   hovered palette.ts in the grid: 26 cards faded; marked among them: graph-helpers.ts (TD) card 0.5 ring 0 edge 0 border rgb(63, 63, 70); tsconfig.json (D) card 0.5 ring - edge 0 border rgb(63, 63, 70); detailPanel.test.ts (D) card 0.5 ring - edge 0 border rgb(63, 63, 70); index.ts (D) card 0.5 ring - edge 0 border rgb(63, 63, 70); reading-state.ts (T) card 0.5 ring 0 edge - border rgb(63, 63, 70); detailPanel.ts (TD) card 0.5 ring 0 edge 0 border rgb(63, 63, 70); pathfind.ts (TD) card 0.5 ring 0 edge 0 border rgb(63, 63, 70); layout-presets.ts (TD) card 0.5 ring 0 edge 0 border rgb(63, 63, 70); download.ts (D) card 0.5 ring - edge 0 border rgb(63, 63, 70); reader-links.ts (T) card 0.5 ring 0 edge - border rgb(63, 63, 70); errors.ts (TD) card 0.5 ring 0 edge 0 border rgb(63, 63, 70); markdown.ts (TD) card 0.5 ring 0 edge 0 border rgb(63, 63, 70); stored-scan.ts (T) card 0.5 ring 0 edge - border rgb(63, 63, 70); reader-sections.ts (T) card 0.5 ring 0 edge - border rgb(63, 63, 70); styles.css (D) card 0.5 ring - edge 0 border rgb(63, 63, 70)
 [edge] four presses out: look connections, control scale 2.200, camera 0.482
-  documented tsconfig.json: card border rgb(63, 63, 70) 1px; ::after 4px rgb(169, 94, 201) at -1px, 1.93 px on screen
-  test-backed reading-state.ts: card border rgb(63, 63, 70); ::before 1px rgba(128, 184, 58, 0.45) at -8px, the ring 3.86 px out on screen
-  both graph-helpers.ts: card border rgb(63, 63, 70); ::before 1px at -8px; ::after 4px rgb(169, 94, 201) at -1px
+  documented tsconfig.json: its mark line 4.0 map, 1.93 px on screen, contrast 3.83, the card's own edge
+  test-backed reading-state.ts: ring line 4.0 map, 1.93 px on screen, contrast 3.82, from 3.0 map, 1.45 px to 7.0 map, 3.38 px outside the card
+  both graph-helpers.ts: tests' line 4.0 map, 1.93 px on screen, contrast 3.82, from 3.0 map, 1.45 px to 7.0 map, 3.38 px outside the card; documentation's line 4.0 map, 1.93 px on screen, contrast 3.83, the card's own edge
+  least room to the next card or closed directory: 4.69 px on screen (9.7 map), graph-helpers.ts / palette.ts
+  least room to the directory's outline: 2.76 px on screen (5.7 map), types.ts
 [edge] seven presses out: look overview, control scale 3.600, camera 0.279
-  documented tsconfig.json: card border rgb(63, 63, 70) 1px; ::after 7px rgb(169, 94, 201) at -1px, 1.95 px on screen
-  test-backed reading-state.ts: card border rgb(63, 63, 70); ::before 1px rgba(128, 184, 58, 0.45) at -8px, the ring 2.23 px out on screen
-  both graph-helpers.ts: card border rgb(63, 63, 70); ::before 1px at -8px; ::after 7px rgb(169, 94, 201) at -1px
+  documented tsconfig.json: its mark line 7.0 map, 1.95 px on screen, contrast 3.83, the card's own edge
+  test-backed reading-state.ts: ring line 7.0 map, 1.95 px on screen, contrast 3.82, from 2.2 map, 0.61 px to 9.2 map, 2.57 px outside the card
+  both graph-helpers.ts: tests' line 7.0 map, 1.95 px on screen, contrast 3.82, from 2.2 map, 0.61 px to 9.2 map, 2.57 px outside the card; documentation's line 7.0 map, 1.95 px on screen, contrast 3.83, the card's own edge
+  least room to the next card or closed directory: 1.48 px on screen (5.3 map), reading-state.ts / types.ts
+  least room to the directory's outline: 0.98 px on screen (3.5 map), types.ts
 [edge] ten presses out, the farthest: look overview, control scale 3.600, camera 0.162
-  documented tsconfig.json: card border rgb(63, 63, 70) 1px; ::after 7px rgb(169, 94, 201) at -1px, 1.13 px on screen
-  test-backed reading-state.ts: card border rgb(63, 63, 70); ::before 1px rgba(128, 184, 58, 0.45) at -8px, the ring 1.29 px out on screen
-  both graph-helpers.ts: card border rgb(63, 63, 70); ::before 1px at -8px; ::after 7px rgb(169, 94, 201) at -1px
-[edge] subject palette.ts (both): border 2px rgb(201, 206, 216); ::after 2px rgb(169, 94, 201) at 0px; ::before 1px at -8px
+  documented tsconfig.json: its mark line 7.0 map, 1.13 px on screen, contrast 3.83, the card's own edge
+  test-backed reading-state.ts: ring line 7.0 map, 1.13 px on screen, contrast 3.82, from 2.2 map, 0.36 px to 9.2 map, 1.49 px outside the card
+  both graph-helpers.ts: tests' line 7.0 map, 1.13 px on screen, contrast 3.82, from 2.2 map, 0.36 px to 9.2 map, 1.49 px outside the card; documentation's line 7.0 map, 1.13 px on screen, contrast 3.83, the card's own edge
+  least room to the next card or closed directory: 0.86 px on screen (5.3 map), graph-helpers.ts / palette.ts
+  least room to the directory's outline: 0.57 px on screen (3.5 map), types.ts
+[edge] subject palette.ts (both): border 2px rgb(201, 206, 216); ::after 2px rgb(169, 94, 201) at 0px; ::before 2px at -8px
   hovered the subject's first row: 0 cards faded; marked among them: none
   no returning lace on this map
 [rings] reading size: look reading, control scale 1.000, camera 1.000
-  documented tsconfig.json: card border rgba(169, 94, 201, 0.62) 1px; ::after 1px rgba(169, 94, 201, 0.62) at -8px, 1.00 px on screen
-  test-backed reading-state.ts: card border rgba(128, 184, 58, 0.45); ::before 1px rgba(128, 184, 58, 0.45) at -8px, the ring 8.00 px out on screen
-  both graph-helpers.ts: card border rgb(63, 63, 70); ::before 2px at -5px; ::after 2px rgba(169, 94, 201, 0.9) at -9px
+  documented tsconfig.json: its mark line 2.0 map, 2.00 px on screen, contrast 4.07, from 5.0 map, 5.00 px to 7.0 map, 7.00 px outside the card
+  test-backed reading-state.ts: ring line 2.0 map, 2.00 px on screen, contrast 3.82, from 5.0 map, 5.00 px to 7.0 map, 7.00 px outside the card
+  both graph-helpers.ts: tests' line 2.0 map, 2.00 px on screen, contrast 3.82, from 2.0 map, 2.00 px to 4.0 map, 4.00 px outside the card; documentation's line 2.0 map, 2.00 px on screen, contrast 4.07, from 6.0 map, 6.00 px to 8.0 map, 8.00 px outside the card
+  least room to the next card or closed directory: 7.72 px on screen (7.7 map), graph-helpers.ts / palette.ts
+  least room to the directory's outline: 4.72 px on screen (4.7 map), types.ts
   cards 30 {"both":8,"tests":4,"docs":6,"neither":12}
-  least room between stacked cards' marks: graph-helpers.ts / palette.ts (both / both) gap 23.7, clear 5.7; errors.ts / markdown.ts (both / both) gap 23.7, clear 5.7; reading-state.ts / types.ts (tests / both) gap 23.7, clear 6.7; reader-sections.ts / styles.css (tests / docs) gap 23.7, clear 7.7
-  two cards with both, stacked: graph-helpers.ts / palette.ts gap 23.7, clear 5.7; errors.ts / markdown.ts gap 23.7, clear 5.7
   hovered palette.ts in the grid: 26 cards faded; marked among them: graph-helpers.ts (TD) card 0.5 ring 0 edge 0 border rgb(63, 63, 70); tsconfig.json (D) card 0.5 ring - edge 0 border rgb(63, 63, 70); detailPanel.test.ts (D) card 0.5 ring - edge 0 border rgb(63, 63, 70); index.ts (D) card 0.5 ring - edge 0 border rgb(63, 63, 70); reading-state.ts (T) card 0.5 ring 0 edge - border rgb(63, 63, 70); detailPanel.ts (TD) card 0.5 ring 0 edge 0 border rgb(63, 63, 70); pathfind.ts (TD) card 0.5 ring 0 edge 0 border rgb(63, 63, 70); layout-presets.ts (TD) card 0.5 ring 0 edge 0 border rgb(63, 63, 70); download.ts (D) card 0.5 ring - edge 0 border rgb(63, 63, 70); reader-links.ts (T) card 0.5 ring 0 edge - border rgb(63, 63, 70); errors.ts (TD) card 0.5 ring 0 edge 0 border rgb(63, 63, 70); markdown.ts (TD) card 0.5 ring 0 edge 0 border rgb(63, 63, 70); stored-scan.ts (T) card 0.5 ring 0 edge - border rgb(63, 63, 70); reader-sections.ts (T) card 0.5 ring 0 edge - border rgb(63, 63, 70); styles.css (D) card 0.5 ring - edge 0 border rgb(63, 63, 70)
 [rings] four presses out: look connections, control scale 2.200, camera 0.482
-  documented tsconfig.json: card border rgba(169, 94, 201, 0.62) 1px; ::after 1px rgba(169, 94, 201, 0.62) at -8px, 0.48 px on screen
-  test-backed reading-state.ts: card border rgba(128, 184, 58, 0.45); ::before 1px rgba(128, 184, 58, 0.45) at -8px, the ring 3.86 px out on screen
-  both graph-helpers.ts: card border rgb(63, 63, 70); ::before 2px at -5px; ::after 2px rgba(169, 94, 201, 0.9) at -9px
+  documented tsconfig.json: its mark line 4.0 map, 1.93 px on screen, contrast 4.07, from 3.0 map, 1.45 px to 7.0 map, 3.38 px outside the card
+  test-backed reading-state.ts: ring line 4.0 map, 1.93 px on screen, contrast 3.82, from 3.0 map, 1.45 px to 7.0 map, 3.38 px outside the card
+  both graph-helpers.ts: tests' line 3.0 map, 1.45 px on screen, contrast 3.82, from 1.0 map, 0.48 px to 4.0 map, 1.93 px outside the card; documentation's line 3.0 map, 1.45 px on screen, contrast 4.07, from 7.0 map, 3.38 px to 10.0 map, 4.82 px outside the card
+  least room to the next card or closed directory: 1.79 px on screen (3.7 map), graph-helpers.ts / palette.ts
+  least room to the directory's outline: 1.31 px on screen (2.7 map), types.ts
 [rings] seven presses out: look overview, control scale 3.600, camera 0.279
-  documented tsconfig.json: card border rgba(169, 94, 201, 0.62) 1px; ::after 1px rgba(169, 94, 201, 0.62) at -8px, 0.28 px on screen
-  test-backed reading-state.ts: card border rgba(128, 184, 58, 0.45); ::before 1px rgba(128, 184, 58, 0.45) at -8px, the ring 2.23 px out on screen
-  both graph-helpers.ts: card border rgb(63, 63, 70); ::before 2px at -5px; ::after 2px rgba(169, 94, 201, 0.9) at -9px
+  documented tsconfig.json: its mark line 7.0 map, 1.95 px on screen, contrast 4.07, from 2.2 map, 0.61 px to 9.2 map, 2.57 px outside the card
+  test-backed reading-state.ts: ring line 7.0 map, 1.95 px on screen, contrast 3.82, from 2.2 map, 0.61 px to 9.2 map, 2.57 px outside the card
+  both graph-helpers.ts: tests' line 7.0 map, 1.95 px on screen, contrast 3.82, from 2.2 map, 0.61 px to 9.2 map, 2.57 px outside the card; documentation's line 7.0 map, 1.95 px on screen, contrast 3.83, the card's own edge
+  least room to the next card or closed directory: 1.48 px on screen (5.3 map), reading-state.ts / types.ts
+  least room to the directory's outline: 0.98 px on screen (3.5 map), types.ts
 [rings] ten presses out, the farthest: look overview, control scale 3.600, camera 0.162
-  documented tsconfig.json: card border rgba(169, 94, 201, 0.62) 1px; ::after 1px rgba(169, 94, 201, 0.62) at -8px, 0.16 px on screen
-  test-backed reading-state.ts: card border rgba(128, 184, 58, 0.45); ::before 1px rgba(128, 184, 58, 0.45) at -8px, the ring 1.29 px out on screen
-  both graph-helpers.ts: card border rgb(63, 63, 70); ::before 2px at -5px; ::after 2px rgba(169, 94, 201, 0.9) at -9px
-[rings] subject palette.ts (both): border 2px rgb(201, 206, 216); ::after 2px rgba(169, 94, 201, 0.9) at -9px; ::before 2px at -5px
+  documented tsconfig.json: its mark line 7.0 map, 1.13 px on screen, contrast 4.07, from 2.2 map, 0.36 px to 9.2 map, 1.49 px outside the card
+  test-backed reading-state.ts: ring line 7.0 map, 1.13 px on screen, contrast 3.82, from 2.2 map, 0.36 px to 9.2 map, 1.49 px outside the card
+  both graph-helpers.ts: tests' line 7.0 map, 1.13 px on screen, contrast 3.82, from 2.2 map, 0.36 px to 9.2 map, 1.49 px outside the card; documentation's line 7.0 map, 1.13 px on screen, contrast 3.83, the card's own edge
+  least room to the next card or closed directory: 0.86 px on screen (5.3 map), graph-helpers.ts / palette.ts
+  least room to the directory's outline: 0.57 px on screen (3.5 map), types.ts
+[rings] subject palette.ts (both): border 2px rgb(201, 206, 216); ::after 2px rgb(169, 94, 201) at -9px; ::before 2px at -5px
   hovered the subject's first row: 0 cards faded; marked among them: none
   no returning lace on this map
 [history] step 6: tests/main.test.ts; lib/huge.ts; src/app/screen.ts; src/app/main.ts documented test-backed; src/engine/model.ts changed; src/engine/util.ts; .live-docs.config.json
