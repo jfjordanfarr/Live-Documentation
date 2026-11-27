@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphScope.ts`
-- Generated At: 2026-11-24T18:30:17.303Z
+- Generated At: 2026-11-27T15:39:00.667Z
 
 ## Authored
 ### Purpose
@@ -73,7 +73,7 @@ Each node's connected neighbours over the links that connect in the layout, coun
 
 #### `spatialScope (function)` {#symbol-spatialscope-function}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L112)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L118)
 - Returns: [`SpatialScope`](#symbol-spatialscope-interface)
 - Parameters: `attention`: `ReadonlySet`; `link`: [`SpatialLink`](./forceGraphLayout.ts.mdmd.md#symbol-spatiallink)
 - Constraints: [`SpatialNode`](./forceGraphLayout.ts.mdmd.md#symbol-spatialnode)
@@ -85,9 +85,15 @@ Attention that is not among the nodes is ignored, as the reveal ignores it. With
 shown. The counts beyond say, for each shown sphere, how many of its connected spheres the picture leaves out: the
 frontier's "more here".
 
+`question` says that the attention is what a person asked about (pins, a subject, a directory, a path) rather than a
+layout's start. A start's seeds stand for their groups, each named by its size and wrapped whole; a file asked about
+stands for itself, so that a group's seed pinned at zero hops is the file with its group left out, as any other file
+is (a trial, 2026-11-27), never the bubble of its whole group. At one hop or more a seed asked about always shows its
+neighbours, so the flag changes nothing there.
+
 #### `withoutUnreachedSeeds` {#symbol-withoutunreachedseeds}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L158)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L164)
 - Returns: [`SpatialScope`](#symbol-spatialscope-interface)
 - Parameters: `scope`: [`SpatialScope`](#symbol-spatialscope-interface)
 
@@ -97,9 +103,30 @@ horizon of Beyond the Hops): with something asked about, what is not one step fr
 group no hop reaches is no step from it. A group shown by its seed alone that the hops reached or that was asked about
 stays. Everything else is as given.
 
+#### `pinnedDirectories` {#symbol-pinneddirectories}
+- Type: function
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L176)
+- Parameters: `directories`: `Iterable`
+
+##### `pinnedDirectories` — Summary
+The directories a picture at zero hops draws as bubbles of their own (a trial, 2026-11-27): each directory asked about,
+opened or explored, but the scan root, which asks for every file, and any directory inside another asked about, whose
+files the outer bubble holds. In path order.
+
+#### `wiresFromAsked` {#symbol-wiresfromasked}
+- Type: function
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L186)
+- Returns: `L`[]
+- Parameters: `hops`: `ReadonlyMap`
+
+##### `wiresFromAsked` — Summary
+The wires a picture at zero hops draws (a trial, 2026-11-27): those with an end at what was asked about, hop 0 in
+`hops`, and no other, so that each thing one step away hangs on one wire from the subject and the wires among the
+neighbours, which answer no question asked, are left out. In the order given.
+
 #### `mostConnectedFirst` {#symbol-mostconnectedfirst}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L166)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L192)
 - Parameters: `beside`: `ReadonlyMap`
 
 ##### `mostConnectedFirst` — Summary
@@ -107,7 +134,7 @@ Most connected first, then by id, so that a choice is the same on every machine.
 
 #### `componentMembers` {#symbol-componentmembers}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L184)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L210)
 - Parameters: `beside`: `ReadonlyMap`
 
 ##### `componentMembers` — Summary
@@ -117,7 +144,7 @@ connected member. The walk visits every node once, so a picture of thousands of 
 
 #### `componentLandmarks` {#symbol-componentlandmarks}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L203)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L229)
 - Parameters: `beside`: `ReadonlyMap`
 
 ##### `componentLandmarks` — Summary
@@ -125,7 +152,7 @@ One real file and member count for each disconnected component, including isolat
 
 #### `startOf` {#symbol-startof}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L213)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L239)
 - Parameters: `layout`: [`SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout); `link`: [`SpatialLink`](./forceGraphLayout.ts.mdmd.md#symbol-spatiallink)
 - Constraints: [`StartableNode`](#symbol-startablenode)
 
@@ -137,7 +164,7 @@ no start.
 
 #### `startHops` {#symbol-starthops}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L224)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L250)
 - Parameters: `layout`: [`SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout)
 
 ##### `startHops` — Summary
@@ -145,7 +172,7 @@ How many hops a layout's start shows around itself: a tree's root with its child
 
 #### `structureSeeds` {#symbol-structureseeds}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L234)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L260)
 - Parameters: `asked`: `ReadonlySet`
 - Constraints: [`StartableNode`](#symbol-startablenode)
 

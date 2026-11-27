@@ -170,6 +170,19 @@ export interface ShellPicture<T extends string = string> extends ShellPartition 
    * counts them in its title, and no ring is drawn for them while the wrappers are on (`ringedSpheres`).
    */
   beyond: Map<string, number>;
+  /**
+   * The directories asked about whole at zero hops, as drawn (a trial, 2026-11-27): the shells that hold their files,
+   * one for each such directory until a pop opens it, and the files of theirs that stand for themselves, which a pop
+   * releases, in id order. Empty when none is asked about so.
+   */
+  pinned: { shells: DirectoryShell[]; standing: string[] };
+}
+
+/** A directory asked about whole at zero hops (a trial, 2026-11-27): the files of it the picture holds in its bubble. */
+export interface PinnedDirectory {
+  directory: string;
+  /** Its files the picture asks about, but those asked about directly, which stand for themselves. */
+  files: readonly string[];
 }
 
 /** What the shells of a picture are read from. */
@@ -193,6 +206,15 @@ export interface ShellSource<N extends ShellCandidate, T extends string = string
    * to the edge of what stands; or everything, every file of `hidden` held or lone, which an absent reach also gives.
    */
   reach?: BeyondHops;
+  /**
+   * The directories asked about whole at zero hops (a trial, 2026-11-27), each drawn as one bubble of its files: they are
+   * held as a shell's are, cut at the directory itself, so that it is one bubble with its subdirectories as bubbles
+   * inside it and no wire among its own cells, and a pop of it opens it one level as a shell's pop does. Its files are
+   * among `shown`, and reach the next step as shown files do. Directories none of whose files are given are not drawn.
+   */
+  pinned?: readonly PinnedDirectory[];
+  /** The pops of the pinned directories and of the bubbles inside them, kept apart from `popped`, whose shells they never cut. */
+  pinnedPopped?: ReadonlySet<string>;
 }
 
 /**
@@ -239,11 +261,20 @@ export function shellPicture<N extends ShellCandidate, T extends string>(source:
   };
   const held = source.reach === "next-step" ? nextStepFiles(source.hidden, source.shown, source.beside, pathOf, source.depth, source.popped) : source.hidden;
   const partition = partitionBy(held, pathOf, source.depth, source.popped);
+  // A directory asked about whole, cut at itself: one shell until popped, then its own files and its subdirectories' shells.
+  const pinned: ShellPicture["pinned"] = { shells: [], standing: [] };
+  for (const { directory, files } of source.pinned ?? []) {
+    const part = partitionBy(files, pathOf, depthOf(directory), source.pinnedPopped ?? new Set());
+    pinned.shells.push(...part.shells);
+    pinned.standing.push(...part.released, ...part.lone);
+  }
+  pinned.standing.sort();
   // Each end a link can have: a held file its shell's, a standing file its own. Read once a link, the T3 sample's 80,108.
   const ends = new Map<string, string>();
   for (const shell of partition.shells) for (const file of shell.files) ends.set(file, shell.id);
   for (const id of source.shown) ends.set(id, id);
   for (const id of [...partition.released, ...partition.lone]) ends.set(id, id);
+  for (const shell of pinned.shells) for (const file of shell.files) ends.set(file, shell.id);
   const wires = new Map<string, FileConnection<T>>();
   for (const link of source.links) {
     const a = ends.get(link.source), b = ends.get(link.target);
@@ -258,11 +289,13 @@ export function shellPicture<N extends ShellCandidate, T extends string>(source:
   }
   const beyond = new Map<string, number>();
   for (const id of [...source.shown, ...partition.released, ...partition.lone]) {
+    // A file of a pinned directory's bubble is drawn as a cell, not a sphere of its own, and wears no count.
+    if (ends.get(id) !== id) continue;
     let count = 0;
     for (const neighbour of source.beside.get(id) ?? []) if (!ends.has(neighbour)) count++;
     if (count) beyond.set(id, count);
   }
-  return { ...partition, wires: [...wires.values()].sort((x, y) => (x.source < y.source ? -1 : x.source > y.source ? 1 : x.target < y.target ? -1 : x.target > y.target ? 1 : 0)), beyond };
+  return { ...partition, wires: [...wires.values()].sort((x, y) => (x.source < y.source ? -1 : x.source > y.source ? 1 : x.target < y.target ? -1 : x.target > y.target ? 1 : 0)), beyond, pinned };
 }
 
 /** The golden angle, the turn between successive points of a Fibonacci sphere. */

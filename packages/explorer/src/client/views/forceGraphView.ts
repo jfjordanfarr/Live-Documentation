@@ -76,7 +76,7 @@ import { placeSpatialLabels, spatialLabelAttention, type SpatialLabel, type Spat
 import { linkPulls, motionForce, placeNewSpheres, spatialNodeRadius, symbolCountOf, type MotionForce, type MotionStart, type Placed } from "./forceGraphLayout";
 import { SPATIAL_DRAG_SLOP, SpatialRenderer } from "./forceGraphRenderer";
 import { nextRevealCount, REVEAL, revealCorresponding, revealLayers } from "./forceGraphReveal";
-import { componentLandmarks, connectedNeighbours, directoryHubOf, directoryMembersWithinHops, spatialScope, startHops, startOf, structureSeeds, withoutUnreachedSeeds } from "./forceGraphScope";
+import { componentLandmarks, connectedNeighbours, directoryHubOf, directoryMembersWithinHops, pinnedDirectories, spatialScope, startHops, startOf, structureSeeds, wiresFromAsked, withoutUnreachedSeeds } from "./forceGraphScope";
 import { bodySteps, pictureVeils, poppedAfter, releaseOf, shellId, shellPicture, structureCells, structureSpokes, veiledUnits, type BodyBuilding, type DirectoryShell, type Spoke,
   type StructureCell } from "./forceGraphShells";
 import { spatialSizeScale } from "./forceGraphSizing";
@@ -349,6 +349,19 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   const bursts = new Map<string, { started: number | null; key: string; fit: number; place?: Placed }>();
   const bornAt = new Map<string, Placed>();
   let popped = new Set<string>();
+  /**
+   * Zero hops, a trial (2026-11-27): the directories the picture draws as bubbles of their own, asked about whole at zero
+   * hops in the connections layout, none otherwise; the shells that draw them, at hop 0; and the pops of those bubbles and
+   * of the bubbles inside them, kept apart from `popped` so that opening what was asked about never cuts the shells of
+   * what stands around it, and ignored while no directory is drawn so.
+   */
+  let pinnedNow: readonly string[] = [];
+  let pinnedShells = new Set<string>();
+  let pinnedPopped = new Set<string>();
+  /** Whether a directory is one drawn as a pinned bubble, or stands inside one, so that its pop is the pinned bubble's. */
+  const inPinned = (directory: string): boolean => pinnedNow.some(root => under(directory, root));
+  /** Every pop the picture draws now: the shells', and the pinned bubbles' while any is drawn. */
+  const poppedNow = (): Set<string> => new Set([...popped, ...[...pinnedPopped].filter(inPinned)]);
   /** The directory shells of the picture, by id, and the names a popped directory keeps, a click on which wraps it again. */
   let shells = new Map<string, DirectoryShell>();
   /** The hidden files the pops show (2026-11-06): with the shells, drawn as bright as a shown file. */
@@ -994,7 +1007,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       label.dataset.priority = String(priority);
       label.dataset.hovered = String(isHovered);
       label.dataset.lit = String(isHovered || isPartner);
-      const isFrontierShell = node.shellFiles !== undefined && askedAbout.size > 0;
+      const isFrontierShell = node.shellFiles !== undefined && askedAbout.size > 0 && !askedAbout.has(node.id);
       const isCoreLandmark = priority <= 4 && node.shellFiles === undefined;
       label.dataset.context = String(isHovered || isPartner ? false : isFadedByHover || isFrontierShell || (!isCoreLandmark && atFrontier(node.id)));
       const hoverRole = isPartner ? (hoverPartnerRoles.get(node.id) ?? "") : "";
@@ -1014,8 +1027,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // whose own name stood beside it at nearly one place, and the names of directories popped one inside another stand
     // apart at their skins' sizes. What it released is the hidden files the pops show and the shells under it, never a
     // file the picture showed anyway, which may stand anywhere in it.
-    for (const [directory, chip] of poppedChips) if (!shelling() || !popped.has(directory)) { chip.remove(); poppedChips.delete(directory); }
-    if (shelling()) for (const directory of [...popped].sort()) {
+    const poppedShown = shelling() ? poppedNow() : new Set<string>();
+    for (const [directory, chip] of poppedChips) if (!poppedShown.has(directory)) { chip.remove(); poppedChips.delete(directory); }
+    for (const directory of [...poppedShown].sort()) {
       const beneath = instance.graphData().nodes.filter(node => Number.isFinite(node.x) && under(node.codeRelativePath, directory));
       const releasedHere = beneath.filter(node => released.has(node.id) || node.shellFiles !== undefined);
       const inside = releasedHere.length ? releasedHere : beneath;
@@ -1588,8 +1602,14 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // so that the directory stands whole with its tree, the root opened with every hub.
     const members = new Set<string>();
     if (discovery?.kind === "directory" && state.spatialLayout === "connections") {
-      const tree = spatialGraphOf(source, includeNode, shownDocLinks, "structure");
-      for (const id of directoryMembersWithinHops(tree.nodes, tree.links, directoryAt(discovery.directory), state.tuning.forceGraph.hops)) members.add(id);
+      const explored = directoryAt(discovery.directory);
+      // At zero hops a directory is one thing (a trial, 2026-11-27): explored, as opened, it asks about every file under it.
+      if (state.tuning.forceGraph.hops === 0) {
+        for (const node of data.nodes) if (node.directoryPath === undefined && under(node.id, explored)) members.add(node.id);
+      } else {
+        const tree = spatialGraphOf(source, includeNode, shownDocLinks, "structure");
+        for (const id of directoryMembersWithinHops(tree.nodes, tree.links, explored, state.tuning.forceGraph.hops)) members.add(id);
+      }
     }
     // The bag of cells (2026-11-07): in the structure layout with Group Wrappers on, an opened directory is asked about as
     // its hub alone, so that it stands with its hops around it, its files and its subdirectories' bubbles, as the 2D opens
@@ -1622,7 +1642,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const scopeSeeds = state.spatialLayout === "structure" && hasQuestion && !path?.length
       ? new Set([...structureSeeds(data.nodes, data.links, asked), ...members])
       : new Set([...asked, ...members]);
-    const reached = spatialScope(data.nodes, data.links, scopeSeeds, hopsShown, pulls);
+    const reached = spatialScope(data.nodes, data.links, scopeSeeds, hopsShown, pulls, { question: hasQuestion });
+    // Zero hops in the connections layout with the wrappers on (a trial, 2026-11-27): each directory asked about whole,
+    // opened or explored, is drawn as one bubble of its files, its subdirectories bubbles inside it and no wire among its
+    // own cells, wired once to each thing one step away; a file asked about directly stands for itself.
+    const pinnedRoots = hasQuestion && hopsShown === 0 && shelling() && !path?.length
+      ? pinnedDirectories([...directories, ...(discovery?.kind === "directory" ? [directoryAt(discovery.directory)] : [])]) : [];
+    pinnedNow = pinnedRoots;
     const scope = horizon ? withoutUnreachedSeeds(reached, hopsShown) : reached;
     // While a scan fills the picture, a group's seed is whichever of its files is the most connected so far, so a group
     // changes its seed as it grows and two groups become one under a third file. The new seed is born where the group
@@ -1675,8 +1701,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         }
         held = shellPicture({ nodes: byId, links: data.links, shown: new Set(scope.hops.keys()), hidden: scope.hidden,
           depth: tuning.shellDepth, popped, beside: scope.beside, reach: horizon ? "next-step" : "everything",
-          bundles: link => pulls(link) && link.kind !== "related-doc" && link.kind !== "cited-by" });
-        for (const shell of held.shells) named.push({ id: shell.id, key: `shell\0${shell.directory}\0${keyOf(shell.files)}`, files: shell.files, directory: shell.directory });
+          bundles: link => pulls(link) && link.kind !== "related-doc" && link.kind !== "cited-by",
+          pinned: pinnedRoots.map(directory => ({ directory, files: [...members].filter(id => !asked.has(id) && under(id, directory)).sort() })), pinnedPopped });
+        for (const shell of [...held.shells, ...held.pinned.shells]) named.push({ id: shell.id, key: `shell\0${shell.directory}\0${keyOf(shell.files)}`, files: shell.files, directory: shell.directory });
       }
       // A body's packing is built from the leaves before the picture that names it, since its radius is its node's size in
       // the field (2026-11-07, third round): what fits in the frame's budget at once, the rest a few bubbles a frame while
@@ -1720,17 +1747,21 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         // it was not drawn, and its shown neighbour wore a ring for it.
         for (const id of [...held.released, ...held.lone]) scopeHops.set(id, hopsShown + 1);
         scopeBeyond = held.beyond;
-        shells = new Map(held.shells.map(shell => [shell.id, shell]));
+        shells = new Map([...held.shells, ...held.pinned.shells].map(shell => [shell.id, shell]));
         cells = new Map(); loneNames = new Map(); directoryRepresentatives = new Map(); spokesOf = null;
-        for (const shell of held.shells) {
+        // A pinned directory's bubble stands for its files where they stood, at hop 0, what was asked about; its files
+        // are its cells, not spheres of their own (2026-11-27).
+        pinnedShells = new Set(held.pinned.shells.map(shell => shell.id));
+        for (const shell of held.pinned.shells) for (const file of shell.files) scopeHops.delete(file);
+        for (const shell of [...held.shells, ...held.pinned.shells]) {
           const body = bodies.get(nextWrapped.get(shell.id)!)!.shape;
-          scopeHops.set(shell.id, hopsShown + 1);
+          scopeHops.set(shell.id, pinnedShells.has(shell.id) ? 0 : hopsShown + 1);
           shellNodes.push({ id: shell.id, name: shell.name, codePath: shell.directory, codeRelativePath: shell.directory,
             docPath: "", docRelativePath: "", archetype: "shell", shellFiles: shell.files.length, shellBody: body.radius, publicSymbols: [], dependencies: [], dependents: [], missingDependencies: [] });
         }
       } else {
         // A bubble is its hub's node, at its body's size and named by what it holds; its skin says there is more.
-        shells = new Map(); released = new Set(); poppingCells = new Set();
+        shells = new Map(); released = new Set(); poppingCells = new Set(); pinnedShells = new Set();
         cells = new Map(heldCells.map(cell => [cell.id, cell]));
         scopeHops = new Map(scope.hops);
         for (const cell of heldCells) {
@@ -1756,7 +1787,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       scopeHops = scope.hops;
       scopeBeyond = scope.beyond;
       shells = new Map(); released = new Set(); cells = new Map(); loneNames = new Map(); directoryRepresentatives = new Map(); spokesOf = null;
+      pinnedShells = new Set();
     }
+    // A pinned directory's bubble is what was asked about, as a pinned file is (2026-11-27).
+    if (pinnedShells.size) askedAbout = new Set([...askedAbout, ...pinnedShells]);
     ringed = ringedSpheres(scopeBeyond, state.tuning.forceGraph.groupWrappers);
     scopeGroups = scope.groups;
     frontierHop = hopsShown;
@@ -1765,6 +1799,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // a shell at the nearest hop of a shown file its wires join, or one past a shell's that joins it, or none.
     const bodyHop = new Map<string, number>();
     for (const id of wrapped.keys()) if (!shells.has(id) && scope.hops.has(id)) bodyHop.set(id, scope.hops.get(id)!);
+    for (const id of pinnedShells) bodyHop.set(id, 0);
     const between: Array<[string, string]> = [];
     for (const wire of shellWires) {
       const [a, b] = [wire.source, wire.target];
@@ -1800,8 +1835,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const hasFrontier = [...scopeHops.keys()].some(atFrontier);
     // The repository's groups over its references, whatever the layout: how many, and how many files stand alone.
     const groupSizes = [...componentLandmarks(connectedNeighbours(data.nodes.filter(node => node.directoryPath === undefined && node.archetype !== "related-doc"), data.links, link => linkPulls(link, "connections"))).values()];
+    const shownLinks = [...data.links.filter(link => scopeHops.has(link.source) && scopeHops.has(link.target)), ...shellWires];
+    // At zero hops (a trial, 2026-11-27) only the wires from what was asked about are drawn: one to each thing one step
+    // away, none among them.
     const picture: SpatialGraphData = { nodes: [...data.nodes.filter(node => scopeHops.has(node.id)), ...shellNodes],
-      links: [...data.links.filter(link => scopeHops.has(link.source) && scopeHops.has(link.target)), ...shellWires] };
+      links: hasQuestion && hopsShown === 0 ? wiresFromAsked(shownLinks, scopeHops) : shownLinks };
     // A scan that has finished no file yet shows no absence: its own sign says what it is doing.
     emptyHint.hidden = picture.nodes.length > 0 || (!!arriving && !moment);
     deeperDirectory = !picture.nodes.length && discovery?.kind === "directory" && state.spatialLayout === "connections"
@@ -2002,7 +2040,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (membershipChanged) {
       const kept = reveal.order.slice(0, reveal.shown).filter(id => liveNodes.has(id));
       const keptIds = new Set(kept);
-      const layers = revealLayers(graphNodes, graphLinks, { asked, members }, link => linkPulls(link, state.spatialLayout, state.tuning.forceGraph));
+      // A pinned directory's bubble enters first, as what was asked about directly does (2026-11-27).
+      const enteringFirst = pinnedShells.size ? new Set([...asked, ...pinnedShells]) : asked;
+      const layers = revealLayers(graphNodes, graphLinks, { asked: enteringFirst, members }, link => linkPulls(link, state.spatialLayout, state.tuning.forceGraph));
       // What a pop releases, the popped shell's files and its subdirectories' shells, or a shell wrapped again, enters at
       // once where the skin showed it (2026-11-06), so that the pop removes the skin and leaves standing what was inside.
       const born = layers.flat().filter(id => !keptIds.has(id) && bornAt.has(id));
@@ -2010,8 +2050,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const order = kept.concat(born, layers.flat().filter(id => !keptIds.has(id) && !bornIds.has(id)));
       // What was asked about directly is on screen at once, with its first hop when it was asked about directly, so that
       // the 2D picture's neighbourhood crosses into 3D together; the rest, an open directory's files among them, at the pace.
-      const entering = [...asked].filter(id => liveNodes.has(id) && !keptIds.has(id)).length;
-      const first = (layers[0]?.length ?? 0) + (asked.size ? layers[1]?.length ?? 0 : 0);
+      const entering = [...enteringFirst].filter(id => liveNodes.has(id) && !keptIds.has(id)).length;
+      const first = (layers[0]?.length ?? 0) + (enteringFirst.size ? layers[1]?.length ?? 0 : 0);
       const shown = Math.min(order.length, Math.max(kept.length ? nextRevealCount(kept.length, order.length, state.tuning.forceGraph.revealFrames) : first, kept.length + born.length + entering));
       reveal = { order, nodes: liveNodes, links: graphLinks, shown };
     }
@@ -2056,6 +2096,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         const aAsked = askedAbout.has(a), bAsked = askedAbout.has(b);
         if (aAsked === bAsked) continue;
         const other = aAsked ? b : a;
+        // What stands past the hops is the frontier, dimmed as such, never graded as a partner: at zero hops the files one
+        // step away (2026-11-27), so that none outshines what was asked about. At one hop or more none is a direct partner.
+        if ((scopeHops.get(other) ?? 0) > hopsShown) continue;
         const prev = directSalience.get(other);
         const mutual = (link.forward > 0 && link.backward > 0) || Boolean(prev?.mutual);
         directSalience.set(other, { refs: (prev?.refs ?? 0) + link.count, mutual });
@@ -2083,7 +2126,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // hubs (>= 10 direct partners) surface up to 5 strongest non-test partners at priority 4; the rest, the archipelago's
     // seeds and every landmark among them, are named only on approach, at the tuning's size.
     labelPriorities = new Map(graphNodes.map(node => [node.id,
-      pins.entries.some(pin => pin.nodeId === node.id) || node.id === inspected || !hasQuestion && asked.has(node.id) && state.spatialLayout === "structure"
+      pins.entries.some(pin => pin.nodeId === node.id) || node.id === inspected || pinnedShells.has(node.id) || !hasQuestion && asked.has(node.id) && state.spatialLayout === "structure"
         || node.id === path?.[0] || node.id === path?.[path.length - 1] ? 1
       : state.tuning.history.changeEmphasis !== "none" && changedNames.has(node.id) ? 2
       : node.directoryPath !== undefined ? directoryRoots.has(node.id) ? 1 : 5
@@ -2243,7 +2286,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const frontier = atFrontier;
       // A wrapper takes its seed's attention: faded for hover/path isolation; frontier directory shells calm down behind
       // an asked subject's active 1-hop neighbourhood (0.38) while jumping to 1.0 on hover or on the unpinned archipelago (2026-11-25).
-      attentionAlpha = id => attention ? (attention.has(id) ? 1 : 0.14) : (askedAbout.size > 0 && shells.has(id)) ? 0.38 : frontier(id) ? 0.6 : 1;
+      // A pinned directory's bubble, asked about itself at zero hops (2026-11-27), stands at full strength as a pinned file does.
+      attentionAlpha = id => attention ? (attention.has(id) ? 1 : 0.14) : askedAbout.has(id) ? 1 : (askedAbout.size > 0 && shells.has(id)) ? 0.38 : frontier(id) ? 0.6 : 1;
       styleWrappers();
       forceGraphInstance?.nodeColor((node: ForceGraphNode) => {
         const color = fileLook(node.id, node.archetype).color;
@@ -2855,24 +2899,27 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       releaseAt(key, place);
       burst(id, key, place);
     }
-    popped = poppedAfter(popped, directory, true);
+    if (inPinned(directory)) pinnedPopped = poppedAfter(pinnedPopped, directory, true);
+    else popped = poppedAfter(popped, directory, true);
     render();
   }
 
   /** Wrap a popped directory's files again, with every directory popped beneath it. */
   function wrapShell(directory: string): void {
-    popped = poppedAfter(popped, directory, false);
+    if (inPinned(directory)) pinnedPopped = poppedAfter(pinnedPopped, directory, false);
+    else popped = poppedAfter(popped, directory, false);
     render();
   }
 
   /** The directories popped open where the picture draws shells; none where it draws none. */
   function poppedGroups(): ReadonlySet<string> {
-    return shelling() ? new Set(popped) : new Set();
+    return shelling() ? poppedNow() : new Set();
   }
 
   /** Keep only these pops, for Fold others away and Unpin others (2026-11-19); drawn at the next render. */
   function keepPoppedGroups(kept: ReadonlySet<string>): void {
     popped = new Set([...popped].filter(directory => kept.has(directory)));
+    pinnedPopped = new Set([...pinnedPopped].filter(directory => kept.has(directory) || !inPinned(directory)));
   }
 
   /** The nearest popped directory a shown file stands inside, whose pop a menu can wrap again; null when none. */
