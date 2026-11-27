@@ -12,6 +12,9 @@
  * @module tuning-levers
  */
 
+import type { GroupWrappers, SpatialLayout } from "../types";
+import { leastHopsDrawn } from "../views/forceGraphScope";
+
 /** One short sentence per tuning control, keyed by the control's element id. */
 export const TUNING_HELP: Readonly<Record<string, string>> = {
   // 2D wires: the curve every wire between two pins follows (`curveTo` in branch-routing.ts).
@@ -117,11 +120,23 @@ export const TUNING_HELP: Readonly<Record<string, string>> = {
 };
 
 /**
- * Why zero hops is not offered while Group Wrappers is Off (2026-11-27, `leastHopsDrawn` in forceGraphScope.ts): added
- * to the sentence of Tuning's Hops Shown and to the title of the toolbar's Hops while the wrappers are Off, as a choice
- * not offered here says why on its control rather than on the page.
+ * Why zero hops is not offered in the connections layout while Group Wrappers is Off (2026-11-27, `leastHopsDrawn` in
+ * forceGraphScope.ts): added to the sentence of Tuning's Hops Shown and to the title of the toolbar's Hops, as a choice
+ * not offered here says why on its control rather than on the page (`whyFewestHops`).
  */
 export const FEWEST_HOPS_WITHOUT_WRAPPERS = "With Group Wrappers Off, one hop is the fewest: zero shows what is one step away only as bubbles.";
+
+/** Why zero hops is not offered in the structure layout, whatever the wrappers (2026-11-27), said as Off's reason is. */
+export const FEWEST_HOPS_IN_STRUCTURE = "In Structure, one hop is the fewest: at zero a file stands alone with its folder and nothing to open.";
+
+/**
+ * Why zero hops is not offered under the layout and the wrappers given, or null where it is offered: in the structure
+ * layout its own reason, which holds whatever the wrappers; in the connections layout, Off's.
+ */
+export function whyFewestHops(groupWrappers: GroupWrappers, layout: SpatialLayout): string | null {
+  if (leastHopsDrawn(groupWrappers, layout) === 0) return null;
+  return layout === "structure" ? FEWEST_HOPS_IN_STRUCTURE : FEWEST_HOPS_WITHOUT_WRAPPERS;
+}
 
 /** The id of the visually hidden element that carries a control's sentence. */
 export const tuningHelpId = (controlId: string): string => `${controlId}-help`;

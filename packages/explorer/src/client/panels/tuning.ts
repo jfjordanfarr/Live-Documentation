@@ -10,7 +10,7 @@ import { layoutSettingsOf } from "../layout-presets";
 import { DEFAULT_PALETTE, isPaletteName } from "../palette";
 import { ARRIVAL_WAITS, ARRIVALS, BACKING_MARKS, CUT_COUNTED, DIRECTION_MARKS, FLOW_ANCESTORS, MIRROR_TURNS, STRUCTURE_LINES, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, FRAMINGS, STEPS, CHANGE_EMPHASES, CLOSED_CELL_COLOURS, CLOSED_DIRECTORY_LOOKS, CLOSED_DIRECTORY_SHAPES, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, GROUP_WRAPPERS, BEYOND_HOPS, SCAN_GROWTHS, SCAN_PACES, FRAME_CHOICES, HIDDEN_FILES_LOOKS, MARBLE_CHOICES, OVERVIEW_FILES, type ExplorerState, type FrameChoice } from "../types";
 import { hopsDrawn, leastHopsDrawn } from "../views/forceGraphScope";
-import { FEWEST_HOPS_WITHOUT_WRAPPERS, TUNING_HELP, tuningHelpId } from "./tuning-levers";
+import { TUNING_HELP, tuningHelpId, whyFewestHops } from "./tuning-levers";
 import { initTuningReset } from "./tuning-reset";
 
 /** Callback for when tuning values change */
@@ -67,19 +67,20 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
   const hopsInput = document.getElementById("tuning-force-hops") as HTMLInputElement | null;
   /**
    * Hops Shown reads the hops the picture is drawn at (`hopsDrawn`, 2026-11-27), as the toolbar's Hops does. With Group
-   * Wrappers Off zero is not offered: the range reads one where zero is chosen, its track below one is faded as a control
-   * not offered is and the thumb does not rest there, and its sentence says why. The choice itself is kept, so zero is zero again once a wrapper is on.
+   * Wrappers Off, and in the structure layout, zero is not offered: the range reads one where zero is chosen, its track
+   * below one is faded as a control not offered is and the thumb does not rest there, and its sentence says why
+   * (`whyFewestHops`). The choice itself is kept, so zero is zero again in Connections with a wrapper on.
    */
   const syncHops = (): void => {
     if (!hopsInput) return;
     const tuning = state.tuning.forceGraph;
     tuning.hops = clampToInput(hopsInput, tuning.hops);
-    setSlider(hopsInput, "tuning-force-hops-value", hopsDrawn(tuning));
-    const least = Number(hopsInput.min), fewest = leastHopsDrawn(tuning.groupWrappers);
-    const withheld = fewest > least;
+    setSlider(hopsInput, "tuning-force-hops-value", hopsDrawn(tuning, state.spatialLayout));
+    const least = Number(hopsInput.min), fewest = leastHopsDrawn(tuning.groupWrappers, state.spatialLayout);
+    const withheld = fewest > least, why = whyFewestHops(tuning.groupWrappers, state.spatialLayout);
     hopsInput.toggleAttribute("data-fewest", withheld);
     hopsInput.style.setProperty("--unoffered", String(withheld ? (fewest - least) / (Number(hopsInput.max) - least) : 0));
-    sayOfControl("tuning-force-hops", withheld ? `${TUNING_HELP["tuning-force-hops"]} ${FEWEST_HOPS_WITHOUT_WRAPPERS}` : TUNING_HELP["tuning-force-hops"]);
+    sayOfControl("tuning-force-hops", why ? `${TUNING_HELP["tuning-force-hops"]} ${why}` : TUNING_HELP["tuning-force-hops"]);
   };
 
   const stubFactorInput = document.getElementById("tuning-stub-factor") as HTMLInputElement | null;
@@ -642,8 +643,8 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
   // A reach below the fewest hops offered is a reach for the fewest; where the picture is drawn at the fewest already,
   // nothing is chosen, the thumb goes back, and the choice that stands is kept.
   hopsInput?.addEventListener("input", () => {
-    const tuning = state.tuning.forceGraph, fewest = leastHopsDrawn(tuning.groupWrappers), chosen = Number(hopsInput.value);
-    if (chosen < fewest && hopsDrawn(tuning) === fewest) { syncHops(); return; }
+    const tuning = state.tuning.forceGraph, fewest = leastHopsDrawn(tuning.groupWrappers, state.spatialLayout), chosen = Number(hopsInput.value);
+    if (chosen < fewest && hopsDrawn(tuning, state.spatialLayout) === fewest) { syncHops(); return; }
     tuning.hops = Math.max(fewest, chosen);
     syncTuningControlsFromState();
     onTuningChange();

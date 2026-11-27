@@ -37,7 +37,7 @@ async function expected(page: Page, layout: SpatialLayout, attention: ReadonlySe
   const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], layout);
   const pulls = (link: { kind?: string }): boolean => linkPulls(link, layout);
   const asked = attention.size ? attention : startOf(data.nodes, data.links, layout, pulls);
-  const scope = spatialScope(data.nodes, data.links, asked, attention.size ? hops : startHops(layout, hops), pulls);
+  const scope = spatialScope(data.nodes, data.links, asked, attention.size ? hops : startHops(layout, { groupWrappers: "off", hops }), pulls);
   return { asked, scope, files: data.nodes.filter(node => node.directoryPath === undefined).length };
 }
 

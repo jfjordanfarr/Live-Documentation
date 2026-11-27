@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/tuning.ts`
-- Generated At: 2026-11-27T18:29:53.498Z
+- Generated At: 2026-11-27T19:07:17.036Z
 
 ## Authored
 ### Purpose
@@ -88,7 +88,7 @@ Initialize the tuning panel with all slider and checkbox controls.
 
 #### `withholdThreeDLayout` {#symbol-withholdthreedlayout}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L702)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L703)
 
 ##### `withholdThreeDLayout` — Summary
 Where the browser cannot draw 3D (2026-11-21), the 3D layout's group is not offered, as the 3D control is not: its
@@ -100,7 +100,7 @@ once, when the browser is known to refuse WebGL, which may be after the page's f
 
 #### `withholdFirstCommitOrder` {#symbol-withholdfirstcommitorder}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L718)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L719)
 
 ##### `withholdFirstCommitOrder` — Summary
 Where the bundle carries no history (2026-11-22), the scan trial's first-commit order is not offered, since only a
@@ -116,9 +116,9 @@ description say why, as the 3D control does where the browser refuses WebGL. A s
 - [`layout-presets.layoutSettingsOf`](../layout-presets.ts.mdmd.md#symbol-layoutsettingsof)
 - [`palette.DEFAULT_PALETTE`](../palette.ts.mdmd.md#symbol-default_palette)
 - [`palette.isPaletteName`](../palette.ts.mdmd.md#symbol-ispalettename)
-- [`tuning-levers.FEWEST_HOPS_WITHOUT_WRAPPERS`](./tuning-levers.ts.mdmd.md#symbol-fewest_hops_without_wrappers)
 - [`tuning-levers.TUNING_HELP`](./tuning-levers.ts.mdmd.md#symbol-tuning_help)
 - [`tuning-levers.tuningHelpId`](./tuning-levers.ts.mdmd.md#symbol-tuninghelpid)
+- [`tuning-levers.whyFewestHops`](./tuning-levers.ts.mdmd.md#symbol-whyfewesthops)
 - [`tuning-reset.initTuningReset`](./tuning-reset.ts.mdmd.md#symbol-inittuningreset)
 - [`types.ARRIVALS`](../types.ts.mdmd.md#symbol-arrivals)
 - [`types.ARRIVAL_WAITS`](../types.ts.mdmd.md#symbol-arrival_waits)

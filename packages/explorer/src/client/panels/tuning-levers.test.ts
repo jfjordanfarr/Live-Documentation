@@ -3,8 +3,8 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { getDefaultTuning } from "../persistence/local-storage";
-import type { TuningConfig } from "../types";
-import { FEWEST_HOPS_WITHOUT_WRAPPERS, TUNING_HELP, tuningHelpId } from "./tuning-levers";
+import { GROUP_WRAPPERS, type TuningConfig } from "../types";
+import { FEWEST_HOPS_IN_STRUCTURE, FEWEST_HOPS_WITHOUT_WRAPPERS, TUNING_HELP, tuningHelpId, whyFewestHops } from "./tuning-levers";
 
 const template = readFileSync(path.resolve(__dirname, "../../shared/template.html"), "utf8");
 
@@ -45,9 +45,18 @@ describe("tuning help", () => {
     }
   });
 
-  it("says why zero hops is not offered with the wrappers Off in one short sentence of its own", () => {
-    expect(FEWEST_HOPS_WITHOUT_WRAPPERS).toMatch(/^[A-Z][^.!?]*\.$/);
-    expect(FEWEST_HOPS_WITHOUT_WRAPPERS.length).toBeLessThanOrEqual(120);
+  it("says why zero hops is not offered, with the wrappers Off and in Structure, each in one short sentence of its own", () => {
+    for (const sentence of [FEWEST_HOPS_WITHOUT_WRAPPERS, FEWEST_HOPS_IN_STRUCTURE]) {
+      expect(sentence).toMatch(/^[A-Z][^.!?]*\.$/);
+      expect(sentence.length).toBeLessThanOrEqual(120);
+    }
+  });
+
+  it("gives the reason that is true where zero is not offered, and none where it is", () => {
+    // In Structure its own reason, whatever the wrappers, Off among them; in Connections Off's, and none with a wrapper on.
+    for (const groupWrappers of GROUP_WRAPPERS) expect(whyFewestHops(groupWrappers, "structure"), groupWrappers).toBe(FEWEST_HOPS_IN_STRUCTURE);
+    expect(whyFewestHops("off", "connections")).toBe(FEWEST_HOPS_WITHOUT_WRAPPERS);
+    for (const groupWrappers of GROUP_WRAPPERS.filter(choice => choice !== "off")) expect(whyFewestHops(groupWrappers, "connections"), groupWrappers).toBeNull();
   });
 
   it("leaves the sentences to the table: the template carries none of its own", () => {

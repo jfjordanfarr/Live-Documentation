@@ -874,7 +874,7 @@ test("hover peeks outside the retained scope, leaving restores it, and clearing 
   const data = spatialGraphOf(graph, () => true, [], "connections");
   const pulls = (link: { kind?: string }): boolean => linkPulls(link, "connections");
   // The start shows what a start shows: in Connections the archipelago of seeds, nothing grown (2026-11-02).
-  const start = spatialScope(data.nodes, data.links, startOf(data.nodes, data.links, "connections", pulls), startHops("connections", getDefaultTuning().forceGraph.hops), pulls);
+  const start = spatialScope(data.nodes, data.links, startOf(data.nodes, data.links, "connections", pulls), startHops("connections", getDefaultTuning().forceGraph), pulls);
   expect((await renderedNodes(page)).map(node => node.id).sort()).toEqual([...start.hops.keys()].sort());
 });
 

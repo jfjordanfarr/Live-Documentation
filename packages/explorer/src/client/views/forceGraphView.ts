@@ -1625,8 +1625,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // so that the directory stands whole with its tree, the root opened with every hub.
     const members = new Set<string>();
     // The hops drawn: the Hops Shown chosen, but one at least with Group Wrappers Off, which has no bubble to stand for
-    // what is one step away (2026-11-27, `hopsDrawn`); the toolbar and Tuning read the same.
-    const hops = hopsDrawn(state.tuning.forceGraph);
+    // what is one step away, and in the structure layout, where zero around a file leaves nothing to open (2026-11-27,
+    // `hopsDrawn`); the toolbar and Tuning read the same.
+    const hops = hopsDrawn(state.tuning.forceGraph, state.spatialLayout);
     if (discovery?.kind === "directory" && state.spatialLayout === "connections") {
       const explored = directoryAt(discovery.directory);
       // At zero hops a directory is one thing (a trial, 2026-11-27): explored, as opened, it asks about every file under it.
@@ -1658,9 +1659,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const absentRequest = hasQuestion && asked.size === 0 && members.size === 0;
     askedAbout = hasQuestion ? new Set(asked) : new Set();
     if (!hasQuestion) for (const id of startOf(data.nodes, data.links, state.spatialLayout, pulls)) asked.add(id);
-    // The hops shown: around a question the tuning's; around a start what the start shows, the archipelago's seeds
-    // alone and the root with its children (2026-11-02).
-    const hopsShown = hasQuestion ? hops : startHops(state.spatialLayout, hops);
+    // The hops shown: around a question the hops drawn; around a start what the start shows, the archipelago's seeds
+    // alone and the root with the hops drawn, its children at least (2026-11-02).
+    const hopsShown = hasQuestion ? hops : startHops(state.spatialLayout, state.tuning.forceGraph);
     // Beyond the Hops at the next step, a trial (2026-11-18, the horizon): with wrappers on in the connections layout while
     // something is asked about, the unreached groups' seeds are not drawn and the shells hold only the files one step
     // past what stands (`nextStepFiles`). The start, the structure layout and Group Wrappers Off are as before.
