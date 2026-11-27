@@ -386,7 +386,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
    * The lone files one step away at zero hops, named at rest whatever size they draw (2026-11-27): the picture holds a
    * handful of things, and a lone file there is as much a neighbour as a bubble, whose name its body's size always shows.
    * Until then such a file waited, as every file past what was asked about does, until its sphere drew at the tuning's
-   * Name At, and around a directory's bubble, framed from far off, three stood unnamed. None at one hop or more.
+   * Name At, and around a directory's bubble, framed from far off, three stood unnamed. None at one hop or more. The
+   * documents one step away at zero hops join them (the root's ruling of the same evening on the builder's matched pair):
+   * unnamed, the seven of `types.ts` were anonymous violet dots, the switch's promise half kept.
    */
   let namedAtRest = new Set<string>();
   /** Whether a directory is one drawn as a pinned bubble, or stands inside one, so that its pop is the pinned bubble's. */
@@ -1816,9 +1818,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         for (const shell of held.pinned.shells) for (const file of shell.files) scopeHops.delete(file);
         // A document one step from what was asked about stands as itself at zero hops, as a lone file does (2026-11-27,
         // `documentsBesideAsked`): a shell holds files and never a document, so until then a document switch drew none.
+        // It is named at rest by the lone file's rule, the other thing that stands alone one step away there.
         if (hasQuestion && hopsShown === 0) {
           const documents = documentsBesideAsked({ hops: scopeHops, beyond: scopeBeyond }, scope.beside, isDocument);
-          for (const id of documents.documents) scopeHops.set(id, hopsShown + 1);
+          for (const id of documents.documents) { scopeHops.set(id, hopsShown + 1); namedAtRest.add(id); }
           scopeBeyond = documents.beyond;
         }
         for (const shell of [...held.shells, ...held.pinned.shells]) {

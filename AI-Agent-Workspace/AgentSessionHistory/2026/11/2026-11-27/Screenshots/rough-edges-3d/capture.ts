@@ -265,12 +265,13 @@ async function neighbours(browser: Browser, origin: string): Promise<void> {
 }
 
 async function neighboursSheet(browser: Browser): Promise<void> {
-  // The same rectangle of both frames, wide enough for the subject, the lone file, both bubbles and every name.
-  const clip = around(1000, 520, 760, 600);
+  // The same rectangle of every frame, wide enough for the subject, the lone file, both bubbles and every name.
+  const clip = around(1060, 530, 620, 500);
   for (const suffix of ["", "-moonlitInk"]) {
     await sheet(browser, `neighbours-matched${suffix}.png`, [
       { file: `neighbours-built${suffix}.png`, caption: "As built: one step away dimmed as the frontier", clip },
-      { file: `neighbours-full${suffix}.png`, caption: "At full strength: one step away as strong as the subject", clip }
+      { file: `neighbours-middle${suffix}.png`, caption: "Middle: names at full, bodies at 0.6", clip },
+      { file: `neighbours-full${suffix}.png`, caption: "Full: one step away as strong as the subject", clip }
     ]);
   }
 }
