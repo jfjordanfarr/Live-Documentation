@@ -66,7 +66,7 @@ Grouped by the value each issue serves first (the owner, 2026-11-22: "Sure! Meta
 | Order | Issue | State | What it rests on |
 | --- | --- | --- | --- |
 | 10 | [Their kinds of code read truthfully: the readers on `main`](readers-on-main.md) | active | Three public codebases, too narrow a base by the owner's word; breadth ranks what is mended next. Also serves: It meets you where you are |
-| 40 | [Proven on real repositories, on Linux and on Windows](proven-on-real-repositories.md) | open | Stands; its report can no longer be carried home from work. Also serves: It meets you where you are |
+| 40 | [Proven on real repositories, on Linux and on Windows](proven-on-real-repositories.md) | open | The run exists since 2026-11-27 as one command over seven pinned repositories, on Linux; the Windows job, the CI schedule and agreement with each language's own parser are not begun. Its report can no longer be carried home from work. Also serves: It meets you where you are |
 
 **It is yours**
 
