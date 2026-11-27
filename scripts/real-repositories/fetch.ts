@@ -2,8 +2,9 @@
  * Fetches one pinned corpus: an anonymous, shallow fetch of exactly its commit into a cache folder of its own.
  *
  * Git is run with none of this machine's configuration (no user, no credential helper, no extra header, no rewritten
- * address), with no terminal to prompt on and with the environment cut to what a fetch needs, so that a request
- * carries git's own user agent and nothing of this project or its owner. The checkout is the same bytes on every
+ * address), with a home of its own that holds nothing (so that curl finds no `.netrc` to send credentials from), with
+ * no terminal to prompt on and with the environment cut to what a fetch needs, so that a request carries git's own
+ * user agent and nothing of this project or its owner. The checkout is the same bytes on every
  * platform: line endings as stored, unless the repository's own attributes ask otherwise; symbolic links written as
  * plain files, so that nothing a corpus holds points the scan outside it; no hooks. Nothing of a corpus is built or run.
  *
@@ -29,8 +30,11 @@ const GIT_SETTINGS = [
   "-c", "init.defaultBranch=fetched"
 ];
 
-/** The environment variables a fetch keeps: where programs and temporary files are, and a proxy the machine needs. */
-const KEPT_ENVIRONMENT = /^(?:PATH|PATHEXT|SYSTEMROOT|SYSTEMDRIVE|WINDIR|COMSPEC|TEMP|TMP|TMPDIR|HOME|USERPROFILE|LANG|LC_ALL|(?:HTTPS?|ALL|NO)_PROXY)$/iu;
+/**
+ * The environment variables a fetch keeps: where programs and temporary files are, and a proxy the machine needs.
+ * Not the home folders, which git and curl read configuration and credentials from ({@link gitEnvironment}).
+ */
+const KEPT_ENVIRONMENT = /^(?:PATH|PATHEXT|SYSTEMROOT|SYSTEMDRIVE|WINDIR|COMSPEC|TEMP|TMP|TMPDIR|LANG|LC_ALL|(?:HTTPS?|ALL|NO)_PROXY)$/iu;
 
 /**
  * Makes sure `<cache>/<name>` holds the corpus's commit exactly as fetched: kept as it is when it already does, with
@@ -98,23 +102,46 @@ async function asFetched(folder: string, commit: string, cache: string): Promise
   return changed !== undefined && changed.length === 0;
 }
 
-/** Runs git with no configuration of this machine's, no prompt, and only the environment a fetch needs. */
-async function git(args: string[], cache: string): Promise<{ code: number; stdout: string; stderr: string }> {
-  const emptyConfiguration = path.join(cache, "empty.gitconfig");
-  await fs.mkdir(cache, { recursive: true });
-  await fs.writeFile(emptyConfiguration, "", { flag: "a" });
+/**
+ * The environment every git command of the fetch runs with, from this process's and the cache folder alone: the
+ * kept variables of {@link KEPT_ENVIRONMENT}, an empty global configuration, no system configuration, no prompt, no
+ * askpass, and a home of its own that holds nothing (`<cache>/git-home`, as `HOME`, `USERPROFILE` and
+ * `XDG_CONFIG_HOME`). The home is given rather than dropped: without one, curl would look for a `.netrc` in the
+ * account's own home and send the credentials it holds for the host (the root's review of 2026-11-27).
+ */
+export function gitEnvironment(machine: NodeJS.ProcessEnv, cache: string): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {};
-  for (const [key, value] of Object.entries(process.env)) {
+  for (const [key, value] of Object.entries(machine)) {
     if (KEPT_ENVIRONMENT.test(key)) env[key] = value;
   }
-  Object.assign(env, {
-    GIT_CONFIG_GLOBAL: emptyConfiguration,
+  const home = path.join(cache, GIT_HOME);
+  return {
+    ...env,
+    HOME: home,
+    USERPROFILE: home,
+    XDG_CONFIG_HOME: home,
+    GIT_CONFIG_GLOBAL: path.join(cache, EMPTY_CONFIGURATION),
     GIT_CONFIG_NOSYSTEM: "1",
     GIT_TERMINAL_PROMPT: "0",
     GIT_ASKPASS: "",
     SSH_ASKPASS: "",
     GCM_INTERACTIVE: "never"
-  });
+  };
+}
+
+/** The folder of the cache that is git's home, kept empty. */
+const GIT_HOME = "git-home";
+/** The file of the cache that is git's global configuration, kept empty. */
+const EMPTY_CONFIGURATION = "empty.gitconfig";
+
+/** Runs git with no configuration of this machine's, no prompt, an empty home, and only the environment a fetch needs. */
+async function git(args: string[], cache: string): Promise<{ code: number; stdout: string; stderr: string }> {
+  await fs.mkdir(cache, { recursive: true });
+  await fs.writeFile(path.join(cache, EMPTY_CONFIGURATION), "");
+  // Emptied before every command, so that nothing written there, by git or anyone, is read by the next.
+  await fs.rm(path.join(cache, GIT_HOME), { recursive: true, force: true });
+  await fs.mkdir(path.join(cache, GIT_HOME));
+  const env = gitEnvironment(process.env, cache);
   return new Promise((resolve) => {
     const child = spawn("git", [...GIT_SETTINGS, ...args], { env, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
     let stdout = "";
