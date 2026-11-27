@@ -194,21 +194,27 @@ describe("the read's window ahead", () => {
       // The strings hold every path, so that the paths are no longer than the strings that hold them.
       const strings = { kind: 2, count: files, raw: Buffer.concat(names.map((n) => text(n))) };
       const bytes = await framed([{ kind: 1, count: 0, raw: head("", "", ".md") }, strings, ...records, { kind: 4, count: files, raw: paths(coded) }, { kind: 5, count: files, raw: new Uint8Array(files) }, { kind: 6, count: 0, raw: new Uint8Array(32) }]);
-      const used = (): number => {
-        const m = process.memoryUsage();
-        return m.arrayBuffers + m.external;
+      // What is held at a moment, not what was let go and not yet collected: the inflation's own copies (the inflater's
+      // chunks, the stream's copies of them, the joining) are three times the bytes it inflates, and whether a
+      // collection had come to them decided this case until 2026-11-27. So each sample is taken after two forced
+      // collections: V8 frees a dead ArrayBuffer's memory on a thread of its own after the collection that finds it,
+      // and the next collection waits for that. `external` holds every ArrayBuffer's bytes and the inflaters' native
+      // memory; `arrayBuffers` is a part of it, and the two summed count each buffer twice.
+      const held = (): number => {
+        gc();
+        gc();
+        return process.memoryUsage().external;
       };
-      gc();
-      const baseline = used();
+      const baseline = held();
       let peak = baseline;
       const sampler = setInterval(() => {
-        peak = Math.max(peak, used());
+        peak = Math.max(peak, held());
       }, 1);
       const read = await readScan(bytes);
       // What the window started may still be finishing: wait for it, sampling, so that the peak is all of it.
       await new Promise((resolve) => setTimeout(resolve, 300));
       clearInterval(sampler);
-      peak = Math.max(peak, used());
+      peak = Math.max(peak, held());
       expect(read.ok ? "read" : read.reason).toMatch(/a string numbered 5/u);
       const extra = peak - baseline;
       // The window, the section being read, and room for the inflater's own buffers: far under the 48 MiB the
