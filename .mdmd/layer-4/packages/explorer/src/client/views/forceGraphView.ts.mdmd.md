@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphView.ts`
-- Generated At: 2026-11-27T18:59:53.716Z
+- Generated At: 2026-11-27T21:17:04.307Z
 
 ## Authored
 ### Purpose
@@ -94,19 +94,21 @@ Since 2026-11-20 a sphere's actions go with their sphere whenever keyboard focus
 
 Since 2026-11-22, a trial (Tuning's Scan Growth, off by default): `setArrived` hands the view today's graph cut to the files a scan would have finished so far, and `render` reads it in place of today's graph through the one update path, as it reads a moment of the history; [`scanGrowthPlay.ts`](scanGrowthPlay.ts.mdmd.md) feeds it. While a cut is held, three things differ, each only then: the building rule is suspended (`updateBuilding`), so that the nodes take hover and press for the length of a scan; a group's new seed, when the most connected file changes or two groups join, is born where the group stood and not outside the mass as a stranger is; and a body that replaces a drawn one has its hull built in the same render, within the frame's share for hulls, so that a growing skin does not blink. With no cut held none of the three runs and the picture is as it was. The owner's wish, what was seen and the frame times are in [the day's pictures](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Screenshots/scan-growth/README.md).
 
+Since 2026-11-27 ([Turn 10 of that day's record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/2026-11-27.1.record.md#turn-10)) a document a Display switch shows is never dimmed for standing at the last hop (`atFrontier`), since the switch asked for it as a pop asks for what it releases, and at zero hops the documents one step from what was asked about stand as themselves (`documentsBesideAsked` in [`forceGraphDocuments.ts`](forceGraphDocuments.ts.mdmd.md)); with the folders' size they take from [`forceGraphLayout.ts`](forceGraphLayout.ts.mdmd.md), the seven documents of `types.ts`, which nobody could find by eye at one hop and which zero hops did not draw at all, stand as violet spheres at the subject's strength ([the pictures](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/Screenshots/rough-edges-3d/README.md)).
+
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `ForceGraphLink` {#symbol-forcegraphlink}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L118)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L122)
 
 ##### `ForceGraphLink` — Summary
 A link in the Force Graph between two nodes.
 
 #### `ForceGraphNode` {#symbol-forcegraphnode}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L131)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L135)
 - Returns: [`SpatialGraphNode`](./forceGraphData.ts.mdmd.md#symbol-spatialgraphnode)
 
 ##### `ForceGraphNode` — Summary
@@ -114,28 +116,28 @@ A node in the Force Graph, extending the payload with optional archetype.
 
 #### `ForceGraphData` {#symbol-forcegraphdata}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L140)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L144)
 
 ##### `ForceGraphData` — Summary
 Complete data structure for the Force Graph view.
 
 #### `ForceGraphViewOptions` {#symbol-forcegraphviewoptions}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L151)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L155)
 
 ##### `ForceGraphViewOptions` — Summary
 Options passed to the Force Graph view factory.
 
 #### `ForceGraphViewApi` {#symbol-forcegraphviewapi}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L188)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L192)
 
 ##### `ForceGraphViewApi` — Summary
 Public API surface of the Force Graph view.
 
 #### `createForceGraphView` {#symbol-createforcegraphview}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L234)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L238)
 - Returns: [`ForceGraphViewApi`](#symbol-forcegraphviewapi)
 - Parameters: `options`: [`ForceGraphViewOptions`](#symbol-forcegraphviewoptions)
 
@@ -200,6 +202,7 @@ Creates the Force Graph (3D) view for the Live Docs Explorer.
 - [`forceGraphData.directoryNodeId`](./forceGraphData.ts.mdmd.md#symbol-directorynodeid)
 - [`forceGraphData.labelNamesOf`](./forceGraphData.ts.mdmd.md#symbol-labelnamesof)
 - [`forceGraphData.spatialGraphOf`](./forceGraphData.ts.mdmd.md#symbol-spatialgraphof)
+- [`forceGraphDocuments.documentsBesideAsked`](./forceGraphDocuments.ts.mdmd.md#symbol-documentsbesideasked)
 - [`forceGraphEmphasis.bodyChanges`](./forceGraphEmphasis.ts.mdmd.md#symbol-bodychanges-function)
 - [`forceGraphEmphasis.deletionHomes`](./forceGraphEmphasis.ts.mdmd.md#symbol-deletionhomes)
 - [`forceGraphEmphasis.emphasizedSkin`](./forceGraphEmphasis.ts.mdmd.md#symbol-emphasizedskin)

@@ -72,6 +72,7 @@ import { SPATIAL_RING_OUTER_RADIUS, type SpatialWrapperUnit } from "./forceGraph
 import { buildingPhase, nextBuilding, nodePointer, NOT_BUILDING, type Building } from "./forceGraphBuilding";
 import { cornerPanelInsets, focusedCameraPosition, frameCameraSpheres, screenAnchorTranslation, wheelZoomCamera, type CameraPoint } from "./forceGraphCamera";
 import { directoryNodeId, labelNamesOf, spatialGraphOf, type SpatialGraphData, type SpatialGraphNode, type SpatialLinkKind } from "./forceGraphData";
+import { documentsBesideAsked } from "./forceGraphDocuments";
 import { bodyChanges, deletionHomes, emphasizedSkin, emphasizedSphere, emphasizedUnits, emphasizedWireAlpha, glows, pairKey, rimmed } from "./forceGraphEmphasis";
 import { placeSpatialLabels, spatialLabelAttention, type SpatialLabel, type SpatialLabelBody, type LabelBox } from "./forceGraphLabels";
 import { linkPulls, motionForce, placeNewSpheres, spatialNodeRadius, symbolCountOf, type MotionForce, type MotionStart, type Placed } from "./forceGraphLayout";
@@ -109,6 +110,9 @@ const WRAPPER_BUDGET = 8;
  * how the packing is spread over frames changes nothing of the picture or its motion, only when it begins.
  */
 const PACKING_BUDGET = 24;
+
+/** Whether a sphere is a hand-authored document a Related Docs or Citing Docs switch shows (`spatialGraphOf` names them so). */
+const isDocument = (id: string): boolean => id.startsWith("related:");
 
 // ─────────────────────────────────────────────────────────────────────────
 // Force Graph Types
@@ -514,10 +518,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
    * (2026-11-18); never at hop 0. A directory shell and the files a pop shows stand one past the hops too, and are
    * never dimmed for it (2026-11-06): the shell is a body the eye should find at once, and what a pop releases is what was
    * asked to be seen. Nor is a bubble of the structure layout, which stands at the frontier as a shell does (2026-11-07).
+   * Nor is a document (2026-11-27): a switch asked for it, as a pop asks for what it releases; dimmed at the last hop and
+   * drawn as small as a file with no symbols, the seven of `types.ts` at one hop could not be found by eye.
    */
   const atFrontier = (id: string): boolean => {
     const hop = scopeHops.get(id);
-    return hop !== undefined && hop > 0 && hop >= frontierHop && !shells.has(id) && !released.has(id) && !cells.has(id) && !loneNames.has(id);
+    return hop !== undefined && hop > 0 && hop >= frontierHop && !shells.has(id) && !released.has(id) && !cells.has(id) && !loneNames.has(id) && !isDocument(id);
   };
   let actionStrip: HTMLDivElement | null = null;
   let actionTargetId: string | null = null;
@@ -1781,6 +1787,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         pinnedShells = new Set(held.pinned.shells.map(shell => shell.id));
         namedAtRest = hasQuestion && hopsShown === 0 ? new Set(held.lone) : new Set();
         for (const shell of held.pinned.shells) for (const file of shell.files) scopeHops.delete(file);
+        // A document one step from what was asked about stands as itself at zero hops, as a lone file does (2026-11-27,
+        // `documentsBesideAsked`): a shell holds files and never a document, so until then a document switch drew none.
+        if (hasQuestion && hopsShown === 0) {
+          const documents = documentsBesideAsked({ hops: scopeHops, beyond: scopeBeyond }, scope.beside, isDocument);
+          for (const id of documents.documents) scopeHops.set(id, hopsShown + 1);
+          scopeBeyond = documents.beyond;
+        }
         for (const shell of [...held.shells, ...held.pinned.shells]) {
           const body = bodies.get(nextWrapped.get(shell.id)!)!.shape;
           scopeHops.set(shell.id, pinnedShells.has(shell.id) ? 0 : hopsShown + 1);
@@ -2337,7 +2350,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
               alpha = salience.refs >= 4 || salience.mutual ? 0.95
                 : salience.refs >= 2 ? 0.76
                 : (node.archetype || "").toLowerCase() === "test" ? 0.50 : 0.56;
-            } else if (released.has(node.id)) {
+            } else if (released.has(node.id) || isDocument(node.id)) {
+              // What a pop releases, and a document a switch shows (2026-11-27): each was asked to be seen.
               alpha = 1;
             } else {
               alpha = frontier(node.id) ? 0.36 : 0.56;

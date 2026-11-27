@@ -44,6 +44,20 @@ describe("spatial layout grammar", () => {
     expect(spatialNodeRadius(node("file", 63), tuning)).toBe(16);
   });
 
+  it("draws every document at the folders' size, whatever symbols a payload names, and a file with none at its own least size (2026-11-27)", () => {
+    const tuning = getDefaultTuning().forceGraph;
+    const hub: SpatialNode = { id: "directory:src", directoryPath: "src", publicSymbols: [] };
+    for (const symbols of [0, 1, 40]) {
+      const document: SpatialNode = { ...node(`related:docs/${symbols}.md`, symbols), archetype: "related-doc" };
+      expect(spatialNodeValue(document, tuning)).toBe(4);
+      expect(spatialNodeRadius(document, tuning)).toBe(spatialNodeRadius(hub, tuning));
+      expect(spatialNodeRadius(document, { ...tuning, symbolScale: 0 })).toBe(spatialNodeRadius(document, tuning));
+    }
+    // A file with no symbols keeps the least size; only a document is lifted to the folders'.
+    expect(spatialNodeRadius({ ...node("empty.ts", 0), archetype: "implementation" }, tuning)).toBe(tuning.nodeSize);
+    expect(spatialNodeRadius(hub, tuning)).toBeGreaterThan(tuning.nodeSize);
+  });
+
   it("sizes a sphere whose count cannot be read as one with no symbols, so that a bad history file cannot stop the motion", () => {
     // The no-network spec feeds the page a history whose count is markup; the field refuses a radius that is not a number.
     const tuning = getDefaultTuning().forceGraph;

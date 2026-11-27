@@ -36,6 +36,15 @@ it("adds the path, the frontier, the rings, the folders' size rule and containme
   expect(shapes(spatialLegendRows({ ...graph, nodes: [] }, 0, { references: true, path: false, frontier: false, rings: false }))).toEqual(["width", "wire"]);
 });
 
+it("says documents are one size, and the folders' and documents' one size together, while each is drawn (2026-11-27)", () => {
+  const none = { references: true, path: false, frontier: false, rings: false };
+  const file = node("src/a.ts", "implementation"), folder = node("src", "directory"), document = node("related:docs/a.md", "related-doc");
+  const sentence = (nodes: SpatialGraphData["nodes"]): string => spatialLegendRows({ nodes, links: [] }, 1, none).find(row => row.shape === "size")!.description;
+  expect(sentence([file, document])).toBe("Size: the number of public symbols a file offers. Documents are all one size.");
+  expect(sentence([file, folder, document])).toBe("Size: the number of public symbols a file offers. Folders and documents are all one size.");
+  expect(sentence([file, folder])).toBe("Size: the number of public symbols a file offers. Folders are all one size.");
+});
+
 it("names a wrapped group, after the ring, only while a group is drawn wrapped (2026-11-05)", () => {
   const graph: SpatialGraphData = { nodes: [node("a.ts", "implementation")], links: [] };
   const drawn = { references: true, path: false, frontier: true, rings: true };

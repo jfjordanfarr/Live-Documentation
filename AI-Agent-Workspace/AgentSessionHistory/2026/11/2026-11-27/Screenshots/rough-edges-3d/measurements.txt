@@ -1,0 +1,120 @@
+documents-after-1-hop-neither: 96 spheres, 0 documents (radius none px, opacity none, 0 named), 0 document wires
+  types.ts at 850,443, 14.5 px, opacity 0.94
+  1,412 files, 9,109 references, 1,516 dependencies outside the scan · 92 of 1,398 files shown · 51 groups, 91 alone
+  key: ImplementationTest | Test-backed | Documented | Symbols | References | Beyond | Directory shell
+documents-after-1-hop-related: 109 spheres, 7 documents (radius 4.2 to 5.8 px, opacity 0.94 to 0.94, 0 named), 58 document wires
+  types.ts at 850,443, 12.4 px, opacity 0.94
+  1,412 files, 9,109 references, 1,516 dependencies outside the scan · 92 of 1,398 files shown · 51 groups, 91 alone
+  key: ImplementationTestDocument | Test-backed | Documented | Symbols | References | Beyond | Directory shell | Cites
+  .mdmd/layer-3/architectural-decisions.mdmd.md: 4.4 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/10/Summarized/2026-10-19.1.SUMMARIZED.md: 5.3 px, opacity 0.94
+  .mdmd/layer-3/change-over-time.mdmd.md: 4.7 px, opacity 0.94
+  .mdmd/layer-3/live-documentation-explorer.mdmd.md: 4.2 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/Screenshots/descriptions-kept/README.md: 5.8 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-12/Screenshots/directory-flow-trial/README.md: 4.3 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-13/Screenshots/descriptions-zoomed-out/README.md: 5.5 px, opacity 0.94
+documents-after-1-hop-both: 109 spheres, 7 documents (radius 4.4 to 6.2 px, opacity 0.94 to 0.94, 0 named), 127 document wires
+  types.ts at 851,443, 12.7 px, opacity 0.94
+  1,412 files, 9,109 references, 1,516 dependencies outside the scan · 92 of 1,398 files shown · 51 groups, 91 alone
+  key: ImplementationTestDocument | Test-backed | Documented | Symbols | References | Beyond | Directory shell | Cites | Cited by
+  .mdmd/layer-3/architectural-decisions.mdmd.md: 4.7 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/10/Summarized/2026-10-19.1.SUMMARIZED.md: 5.7 px, opacity 0.94
+  .mdmd/layer-3/change-over-time.mdmd.md: 4.4 px, opacity 0.94
+  .mdmd/layer-3/live-documentation-explorer.mdmd.md: 4.7 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/Screenshots/descriptions-kept/README.md: 6.2 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-12/Screenshots/directory-flow-trial/README.md: 4.7 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-13/Screenshots/descriptions-zoomed-out/README.md: 4.6 px, opacity 0.94
+documents-after-0-hop-neither: 4 spheres, 0 documents (radius none px, opacity none, 0 named), 0 document wires
+  types.ts at 851,443, 18.3 px, opacity 0.94
+  1,412 files, 9,109 references, 1,516 dependencies outside the scan · 1 of 1,398 files shown · 51 groups, 91 alone
+  key: ImplementationTest | Test-backed | Documented | Symbols | Directory shell
+documents-after-0-hop-related: 11 spheres, 7 documents (radius 4.6 to 5.5 px, opacity 0.94 to 0.94, 0 named), 7 document wires
+  types.ts at 850,443, 13.9 px, opacity 0.94
+  1,412 files, 9,109 references, 1,516 dependencies outside the scan · 1 of 1,398 files shown · 51 groups, 91 alone
+  key: ImplementationTestDocument | Test-backed | Documented | Symbols | Directory shell | Cites
+  .mdmd/layer-3/architectural-decisions.mdmd.md: 5.3 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/10/Summarized/2026-10-19.1.SUMMARIZED.md: 5.5 px, opacity 0.94
+  .mdmd/layer-3/change-over-time.mdmd.md: 4.8 px, opacity 0.94
+  .mdmd/layer-3/live-documentation-explorer.mdmd.md: 5.1 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/Screenshots/descriptions-kept/README.md: 4.8 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-12/Screenshots/directory-flow-trial/README.md: 5.1 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-13/Screenshots/descriptions-zoomed-out/README.md: 4.6 px, opacity 0.94
+documents-after-0-hop-both: 11 spheres, 7 documents (radius 4.6 to 5.5 px, opacity 0.94 to 0.94, 0 named), 10 document wires
+  types.ts at 850,443, 13.9 px, opacity 0.94
+  1,412 files, 9,109 references, 1,516 dependencies outside the scan · 1 of 1,398 files shown · 51 groups, 91 alone
+  key: ImplementationTestDocument | Test-backed | Documented | Symbols | Directory shell | Cites | Cited by
+  .mdmd/layer-3/architectural-decisions.mdmd.md: 5.3 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/10/Summarized/2026-10-19.1.SUMMARIZED.md: 5.5 px, opacity 0.94
+  .mdmd/layer-3/change-over-time.mdmd.md: 4.8 px, opacity 0.94
+  .mdmd/layer-3/live-documentation-explorer.mdmd.md: 5.1 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/Screenshots/descriptions-kept/README.md: 4.8 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-12/Screenshots/directory-flow-trial/README.md: 5.1 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-13/Screenshots/descriptions-zoomed-out/README.md: 4.6 px, opacity 0.94
+documents-after-1-hop-related-moonlitInk: 109 spheres, 7 documents (radius 4.2 to 5.8 px, opacity 0.94 to 0.94, 0 named), 58 document wires
+  types.ts at 850,443, 12.4 px, opacity 0.94
+  1,412 files, 9,109 references, 1,516 dependencies outside the scan · 92 of 1,398 files shown · 51 groups, 91 alone
+  key: ImplementationTestDocument | Test-backed | Documented | Symbols | References | Beyond | Directory shell | Cites
+  .mdmd/layer-3/architectural-decisions.mdmd.md: 4.4 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/10/Summarized/2026-10-19.1.SUMMARIZED.md: 5.3 px, opacity 0.94
+  .mdmd/layer-3/change-over-time.mdmd.md: 4.7 px, opacity 0.94
+  .mdmd/layer-3/live-documentation-explorer.mdmd.md: 4.2 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/Screenshots/descriptions-kept/README.md: 5.8 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-12/Screenshots/directory-flow-trial/README.md: 4.3 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-13/Screenshots/descriptions-zoomed-out/README.md: 5.5 px, opacity 0.94
+documents-after-1-hop-both-moonlitInk: 109 spheres, 7 documents (radius 4.4 to 6.2 px, opacity 0.94 to 0.94, 0 named), 127 document wires
+  types.ts at 851,443, 12.7 px, opacity 0.94
+  1,412 files, 9,109 references, 1,516 dependencies outside the scan · 92 of 1,398 files shown · 51 groups, 91 alone
+  key: ImplementationTestDocument | Test-backed | Documented | Symbols | References | Beyond | Directory shell | Cites | Cited by
+  .mdmd/layer-3/architectural-decisions.mdmd.md: 4.7 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/10/Summarized/2026-10-19.1.SUMMARIZED.md: 5.7 px, opacity 0.94
+  .mdmd/layer-3/change-over-time.mdmd.md: 4.4 px, opacity 0.94
+  .mdmd/layer-3/live-documentation-explorer.mdmd.md: 4.7 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/Screenshots/descriptions-kept/README.md: 6.2 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-12/Screenshots/directory-flow-trial/README.md: 4.7 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-13/Screenshots/descriptions-zoomed-out/README.md: 4.6 px, opacity 0.94
+documents-after-0-hop-related-moonlitInk: 11 spheres, 7 documents (radius 4.6 to 5.5 px, opacity 0.94 to 0.94, 0 named), 7 document wires
+  types.ts at 850,443, 13.9 px, opacity 0.94
+  1,412 files, 9,109 references, 1,516 dependencies outside the scan · 1 of 1,398 files shown · 51 groups, 91 alone
+  key: ImplementationTestDocument | Test-backed | Documented | Symbols | Directory shell | Cites
+  .mdmd/layer-3/architectural-decisions.mdmd.md: 5.3 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/10/Summarized/2026-10-19.1.SUMMARIZED.md: 5.5 px, opacity 0.94
+  .mdmd/layer-3/change-over-time.mdmd.md: 4.8 px, opacity 0.94
+  .mdmd/layer-3/live-documentation-explorer.mdmd.md: 5.1 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/Screenshots/descriptions-kept/README.md: 4.8 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-12/Screenshots/directory-flow-trial/README.md: 5.1 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-13/Screenshots/descriptions-zoomed-out/README.md: 4.6 px, opacity 0.94
+documents-after-0-hop-both-moonlitInk: 11 spheres, 7 documents (radius 4.6 to 5.5 px, opacity 0.94 to 0.94, 0 named), 10 document wires
+  types.ts at 850,443, 13.9 px, opacity 0.94
+  1,412 files, 9,109 references, 1,516 dependencies outside the scan · 1 of 1,398 files shown · 51 groups, 91 alone
+  key: ImplementationTestDocument | Test-backed | Documented | Symbols | Directory shell | Cites | Cited by
+  .mdmd/layer-3/architectural-decisions.mdmd.md: 5.3 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/10/Summarized/2026-10-19.1.SUMMARIZED.md: 5.5 px, opacity 0.94
+  .mdmd/layer-3/change-over-time.mdmd.md: 4.8 px, opacity 0.94
+  .mdmd/layer-3/live-documentation-explorer.mdmd.md: 5.1 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/Screenshots/descriptions-kept/README.md: 4.8 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-12/Screenshots/directory-flow-trial/README.md: 5.1 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-13/Screenshots/descriptions-zoomed-out/README.md: 4.6 px, opacity 0.94
+naming-built: 11 spheres, 7 documents (radius 4.6 to 5.5 px, opacity 0.94 to 0.94, 0 named), 7 document wires
+  types.ts at 850,443, 13.9 px, opacity 0.94
+  1,412 files, 9,109 references, 1,516 dependencies outside the scan · 1 of 1,398 files shown · 51 groups, 91 alone
+  key: ImplementationTestDocument | Test-backed | Documented | Symbols | Directory shell | Cites
+  .mdmd/layer-3/architectural-decisions.mdmd.md: 5.3 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/10/Summarized/2026-10-19.1.SUMMARIZED.md: 5.5 px, opacity 0.94
+  .mdmd/layer-3/change-over-time.mdmd.md: 4.8 px, opacity 0.94
+  .mdmd/layer-3/live-documentation-explorer.mdmd.md: 5.1 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/Screenshots/descriptions-kept/README.md: 4.8 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-12/Screenshots/directory-flow-trial/README.md: 5.1 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-13/Screenshots/descriptions-zoomed-out/README.md: 4.6 px, opacity 0.94
+  names at rest: types.ts, explorer/src · 61, layout-lab · 8, e2e · 19
+naming-at-rest: 11 spheres, 7 documents (radius 4.6 to 5.5 px, opacity 0.94 to 0.94, 5 named), 7 document wires
+  types.ts at 851,443, 13.9 px, opacity 0.94
+  1,415 files, 9,120 references, 1,518 dependencies outside the scan · 1 of 1,401 files shown · 51 groups, 91 alone
+  key: ImplementationTestDocument | Test-backed | Documented | Symbols | Directory shell | Cites
+  .mdmd/layer-3/architectural-decisions.mdmd.md: 5.3 px, opacity 0.94, named
+  AI-Agent-Workspace/AgentSessionHistory/2026/10/Summarized/2026-10-19.1.SUMMARIZED.md: 5.5 px, opacity 0.94, named
+  .mdmd/layer-3/change-over-time.mdmd.md: 4.8 px, opacity 0.94, named
+  .mdmd/layer-3/live-documentation-explorer.mdmd.md: 5.1 px, opacity 0.94, named
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/Screenshots/descriptions-kept/README.md: 4.8 px, opacity 0.94
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-12/Screenshots/directory-flow-trial/README.md: 5.1 px, opacity 0.94, named
+  AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-13/Screenshots/descriptions-zoomed-out/README.md: 4.6 px, opacity 0.94
+  names at rest: types.ts, architectural-decisions.mdmd.md, 2026-10-19.1.SUMMARIZED.md, change-over-time.mdmd.md, live-documentation-explorer.mdmd.md, directory-flow-trial/README.md, explorer/src · 61, layout-lab · 8, e2e · 19
