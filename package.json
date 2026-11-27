@@ -68,6 +68,7 @@
     "oracle:sqlite": "tsx --tsconfig ./tsconfig.base.json scripts/oracle/sql-sqlite.ts",
     "oracle:powershell": "tsx --tsconfig ./tsconfig.base.json scripts/oracle/powershell-compare.ts",
     "oracle:csharp": "tsx --tsconfig ./tsconfig.base.json scripts/oracle/csharp-compare.ts",
+    "proof:real-repositories": "tsx --tsconfig ./tsconfig.base.json scripts/real-repositories/real-repositories.ts",
     "live-docs:orphans": "tsx --tsconfig ./tsconfig.base.json scripts/live-docs/find-orphans.ts",
     "contact:sheet": "tsx --tsconfig ./tsconfig.base.json scripts/contact-sheet/contact-sheet.ts",
     "layout:lab": "tsx --tsconfig ./tsconfig.base.json scripts/layout-lab/lab.ts",

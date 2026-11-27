@@ -1,0 +1,225 @@
+#!/usr/bin/env node
+/**
+ * The standing run over real repositories: `npm run proof:real-repositories`.
+ *
+ * Reads the pinned list (`corpora.json`), fetches each corpus at its commit into a cache outside this checkout, scans
+ * each one cold with this checkout's command line as a stranger would, one at a time, and writes one table as
+ * Markdown and as JSON. A corpus that cannot be fetched, or whose scan crashes, is a row of the table; the command
+ * exits 0 whenever it wrote the table, and 1 only when the run itself could not be made (a refused option, a list
+ * that breaks its rules, a table that cannot be written). It asks nothing mid-run.
+ *
+ * @module
+ */
+import * as fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import process from "node:process";
+
+import { optionValue, runCommand, typedPath, UsageError } from "../live-docs/cli";
+import { SAMPLE_MILLISECONDS } from "./child";
+import { readCorpusList, type Corpus, type CorpusList } from "./corpora";
+import { fetchCorpus, gitVersion, headOf, pathsChanged } from "./fetch";
+import { scanFolder, STRANGER_COMMANDS } from "./scan";
+import { cutMessage, renderTable, type CorpusResult, type RunReport } from "./table";
+
+const COMMAND = "proof:real-repositories";
+const HERE = __dirname;
+const CHECKOUT = path.resolve(HERE, "..", "..");
+
+interface ParsedArgs {
+  help: boolean;
+  list: string;
+  cache: string;
+  output: string;
+  only: string[];
+}
+
+function parseArgs(argv: string[]): ParsedArgs {
+  const parsed: ParsedArgs = {
+    help: false,
+    list: path.join(HERE, "corpora.json"),
+    cache: path.join(os.homedir(), ".cache", "live-documentation", "real-repositories"),
+    output: path.join(CHECKOUT, "dist", "real-repositories"),
+    only: []
+  };
+  for (let index = 0; index < argv.length; index += 1) {
+    const current = argv[index];
+    switch (current) {
+      case "-h":
+      case "--help":
+        parsed.help = true;
+        break;
+      case "--list":
+        parsed.list = typedPath(optionValue(argv, ++index, current));
+        break;
+      case "--cache":
+        parsed.cache = typedPath(optionValue(argv, ++index, current));
+        break;
+      case "--output":
+        parsed.output = typedPath(optionValue(argv, ++index, current));
+        break;
+      case "--only":
+        parsed.only.push(optionValue(argv, ++index, current));
+        break;
+      default:
+        throw new UsageError(`${current} is not an option.`);
+    }
+  }
+  return parsed;
+}
+
+function usage(): string {
+  return [
+    `Usage: npm run ${COMMAND} -- [options]`,
+    "",
+    "Fetches each public repository of the pinned list at its commit, scans it cold with this checkout's",
+    "command line, writing nothing into it, and writes one table of what happened as Markdown and JSON.",
+    "No score is given: whether each scan finished, its time and peak memory under the list's limits,",
+    "what was left out, what could not be mapped and why, and counts by kind of file.",
+    "",
+    "Options:",
+    "  --list <file>     The pinned list (default: corpora.json beside this command).",
+    "  --cache <folder>  Where the corpora are fetched and each scan's own output is kept",
+    "                    (default: ~/.cache/live-documentation/real-repositories).",
+    "  --output <folder> Where real-repositories.md and real-repositories.json are written",
+    "                    (default: dist/real-repositories in this checkout).",
+    "  --only <name>     Scan only this corpus of the list (can repeat).",
+    "  -h, --help        Print this help.",
+    "",
+    "Exit code 0 when the table was written, whatever the corpora did; 1 when the run could not be made.",
+    "",
+    "Examples:",
+    `  npm run ${COMMAND}`,
+    `  npm run ${COMMAND} -- --only dbatools --only tsqlt --output ../tables`
+  ].join("\n");
+}
+
+async function readList(file: string): Promise<CorpusList> {
+  let text: string;
+  try {
+    text = await fs.readFile(file, "utf8");
+  } catch (error) {
+    throw new Error(`cannot read the list at ${file}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch (error) {
+    throw new Error(`the list at ${file} is not JSON: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+  }
+  const reading = readCorpusList(parsed);
+  if (!reading.ok) {
+    throw new Error(`the list at ${file} breaks its rules: ${reading.problems.join("; ")}`);
+  }
+  return reading.list;
+}
+
+async function main(): Promise<void> {
+  const args = parseArgs(process.argv.slice(2));
+  if (args.help) {
+    console.log(usage());
+    return;
+  }
+
+  const list = await readList(args.list);
+  const unknown = args.only.filter((name) => !list.corpora.some((corpus) => corpus.name === name));
+  if (unknown.length > 0) {
+    throw new UsageError(`${unknown.join(", ")} ${unknown.length === 1 ? "is" : "are"} not in the list; it holds ${list.corpora.map((corpus) => corpus.name).join(", ")}.`);
+  }
+  const chosen = args.only.length === 0 ? list.corpora : list.corpora.filter((corpus) => args.only.includes(corpus.name));
+  await fs.mkdir(args.output, { recursive: true });
+  await fs.mkdir(args.cache, { recursive: true });
+
+  const startedAt = new Date().toISOString();
+  const git = await gitVersion(args.cache);
+  const ourCommit = await headOf(CHECKOUT, args.cache);
+  const ourChanges = await pathsChanged(CHECKOUT, args.cache, false);
+  const memoryMeasured = process.platform === "linux";
+  console.log(`[real-repositories] ${chosen.length} ${chosen.length === 1 ? "corpus" : "corpora"} from ${args.list}; cache ${args.cache}.`);
+  if (!memoryMeasured) {
+    console.log(`[real-repositories] On ${process.platform}, memory is not measured and the memory cap is not held.`);
+  }
+
+  const corpora: CorpusResult[] = [];
+  for (const corpus of chosen) {
+    corpora.push(await runCorpus(corpus, list, args.cache, git !== undefined));
+    console.log(`[real-repositories] ${summaryLine(corpora[corpora.length - 1])}`);
+  }
+
+  const report: RunReport = {
+    format: 1,
+    startedAt,
+    finishedAt: new Date().toISOString(),
+    ours: {
+      ...(ourCommit !== undefined ? { commit: ourCommit } : {}),
+      // Untracked and changed files of this checkout: a table made by uncommitted code says so.
+      ...(ourChanges !== undefined ? { changedFiles: ourChanges.length } : {})
+    },
+    machine: {
+      platform: process.platform,
+      arch: process.arch,
+      cpus: os.cpus().length,
+      memoryBytes: os.totalmem(),
+      node: process.version,
+      ...(git !== undefined ? { git } : {}),
+      memoryMeasured
+    },
+    limits: list.limits,
+    commands: STRANGER_COMMANDS,
+    corpora
+  };
+  const markdownPath = path.join(args.output, "real-repositories.md");
+  const jsonPath = path.join(args.output, "real-repositories.json");
+  await fs.writeFile(jsonPath, `${JSON.stringify(report, null, 2)}\n`);
+  await fs.writeFile(markdownPath, renderTable(report));
+  console.log(`[real-repositories] Wrote ${markdownPath} and ${jsonPath}. Memory was read every ${SAMPLE_MILLISECONDS} ms.`);
+}
+
+/** Fetches and scans one corpus; whatever befalls it becomes its row. */
+async function runCorpus(corpus: Corpus, list: CorpusList, cache: string, haveGit: boolean): Promise<CorpusResult> {
+  const row = {
+    name: corpus.name,
+    url: corpus.url,
+    commit: corpus.commit,
+    licence: corpus.licence,
+    standsFor: corpus.standsFor,
+    ...(corpus.path !== undefined ? { path: corpus.path } : {})
+  };
+  const empty = { couldNotMap: [], couldNotRead: [], notReadKinds: [], notices: [], warnings: [], kinds: [] };
+  console.log(`[real-repositories] ${corpus.name}: fetching ${corpus.commit.slice(0, 12)} from ${corpus.url}`);
+  const fetched = haveGit
+    ? await fetchCorpus(corpus, cache)
+    : { ok: false as const, reason: "git could not be run, so nothing could be fetched" };
+  if (!fetched.ok) {
+    return { ...row, ...empty, fetch: { failed: cutMessage(fetched.reason) }, ending: "not-run", error: cutMessage(`the fetch failed: ${fetched.reason}`) };
+  }
+  const fetch = { fromCache: fetched.fromCache, seconds: fetched.seconds };
+  const workspace = corpus.path === undefined ? fetched.folder : path.join(fetched.folder, ...corpus.path.split("/"));
+  console.log(`[real-repositories] ${corpus.name}: scanning ${workspace}`);
+  try {
+    const facts = await scanFolder(workspace, { checkout: CHECKOUT, runFolder: path.join(cache, "runs", corpus.name), limits: list.limits });
+    const changed = await pathsChanged(fetched.folder, cache);
+    return {
+      ...row,
+      fetch,
+      ...facts,
+      ...(changed !== undefined ? { leftInCorpus: { count: changed.length, first: changed.slice(0, 5) } } : {})
+    };
+  } catch (error) {
+    // A fault of this command's own, not of the tool's or the corpus's: said as such, and the run goes on.
+    return { ...row, ...empty, fetch, ending: "failed", error: cutMessage(`the standing run's own step failed: ${error instanceof Error ? error.message : String(error)}`) };
+  }
+}
+
+function summaryLine(corpus: CorpusResult): string {
+  const parts = [`${corpus.name}: ${corpus.ending}`];
+  if (corpus.wallSeconds !== undefined) parts.push(`${corpus.wallSeconds.toFixed(1)} s`);
+  if (corpus.peakResidentBytes !== undefined) parts.push(`peak ${Math.round(corpus.peakResidentBytes / 1048576)} MiB`);
+  if (corpus.mapped !== undefined) parts.push(`${corpus.mapped} mapped`);
+  const notMapped = corpus.couldNotMap.length + corpus.couldNotRead.length;
+  if (notMapped > 0) parts.push(`${notMapped} not mapped`);
+  if (corpus.error !== undefined) parts.push(corpus.error.text);
+  return parts.join(", ");
+}
+
+runCommand(COMMAND, main);

@@ -1,0 +1,146 @@
+/**
+ * Scans one folder as a stranger would, from this checkout's command line, and gathers what the table says of it.
+ *
+ * Two commands, each in a child process held to the machine's limits: the leave-out preview, seeded from the folder's
+ * own ignore files, which writes the list it would use; then the generator, reading that list and writing only the
+ * stored form, so that nothing is written into the folder. Both lists and the stored form go to a run folder outside
+ * it. What the table holds of the files mapped is counted from that stored form, the facts the tool itself wrote.
+ *
+ * @module
+ */
+import * as fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import process from "node:process";
+
+import { readScan, type StoredFile } from "@live-documentation/stored-form";
+
+import { npmInvocation } from "../steps.mjs";
+import { runChild, type ChildOutcome } from "./child";
+import type { RunLimits } from "./corpora";
+import { cutMessage, type CorpusResult, type KindCount } from "./table";
+import { endingOf, readGeneratorOutput, readLeaveOutOutput, type LeaveOutReport } from "./toolOutput";
+
+/** The facts of one scan: a corpus's result from the leave-out preview on. */
+export type ScanFacts = Pick<CorpusResult,
+  "ending" | "error" | "exitCode" | "signal" | "wallSeconds" | "peakResidentBytes" | "loadAverage" | "leaveOut" | "processed" | "mapped" |
+  "couldNotMap" | "couldNotRead" | "notReadKinds" | "readings" | "notices" | "warnings" | "warningsNotKept" | "kinds">;
+
+/** The two command lines of a scan, as a stranger types them, with the folders named in angle brackets. */
+export const STRANGER_COMMANDS = [
+  "npm run live-docs:leave-out -- --workspace <corpus> --use-gitignore --write <run>/leave-out.txt --json",
+  "npm run live-docs:generate -- --workspace <corpus> --leave-out <run>/leave-out.txt --stored-form <run>/scan.fpk --stored-form-only"
+];
+
+/** How many lines of the error stream the table keeps; a crash's trace beyond them is counted, and kept in the run folder. */
+const WARNINGS_KEPT = 12;
+
+/**
+ * Scans `workspace` with the tool of `checkout`, keeping its lists, its output and its stored form in `runFolder`,
+ * which is emptied first. Every outcome of the tool's is a result; this throws only for a fault of its own.
+ */
+export async function scanFolder(workspace: string, options: { checkout: string; runFolder: string; limits: RunLimits }): Promise<ScanFacts> {
+  const { checkout, runFolder, limits } = options;
+  await fs.rm(runFolder, { recursive: true, force: true });
+  await fs.mkdir(runFolder, { recursive: true });
+  const leaveOutFile = path.join(runFolder, "leave-out.txt");
+  const storedForm = path.join(runFolder, "scan.fpk");
+  const childLimits = { ceilingSeconds: limits.ceilingSeconds, residentBytes: limits.residentMegabytes * 1048576 };
+  // The heap V8 would give itself on the owner's machine, for every Node process of the command, npm's among them.
+  const env: NodeJS.ProcessEnv = { ...process.env, NODE_OPTIONS: `--max-old-space-size=${limits.heapMegabytes}` };
+  const run = async (script: string, args: string[], name: string): Promise<ChildOutcome> => {
+    const npm = npmInvocation(["run", "-s", script, "--", ...args]);
+    const outcome = await runChild(npm.command, npm.args, { cwd: checkout, env, limits: childLimits, shell: npm.shell });
+    await fs.writeFile(path.join(runFolder, `${name}.stdout.txt`), outcome.stdout);
+    await fs.writeFile(path.join(runFolder, `${name}.stderr.txt`), outcome.stderr);
+    return outcome;
+  };
+  const empty = { couldNotMap: [], couldNotRead: [], notReadKinds: [], notices: [], warnings: [], kinds: [] };
+
+  const preview = await run("live-docs:leave-out", ["--workspace", workspace, "--use-gitignore", "--write", leaveOutFile, "--json"], "leave-out");
+  let leaveOut: LeaveOutReport;
+  try {
+    if (preview.stoppedAt !== undefined || preview.exitCode !== 0) throw new Error(firstSaid(preview));
+    leaveOut = readLeaveOutOutput(preview.stdout);
+  } catch (error) {
+    return {
+      ...empty,
+      ending: preview.stoppedAt === "time" ? "time-ceiling" : preview.stoppedAt === "memory" ? "memory-cap" : "failed",
+      error: cutMessage(`the leave-out preview failed: ${error instanceof Error ? error.message : String(error)}`),
+      exitCode: preview.exitCode,
+      signal: preview.signal,
+      wallSeconds: preview.wallSeconds,
+      ...(preview.peakResidentBytes !== undefined ? { peakResidentBytes: preview.peakResidentBytes } : {})
+    };
+  }
+
+  const loadBefore = os.loadavg()[0];
+  const scan = await run("live-docs:generate", ["--workspace", workspace, "--leave-out", leaveOutFile, "--stored-form", storedForm, "--stored-form-only"], "generate");
+  const loadAfter = os.loadavg()[0];
+  const said = readGeneratorOutput(scan.stdout, scan.stderr);
+  const { ending, error } = endingOf(scan, said);
+
+  const allWarnings = said.warnings.filter((line) => line.trim() !== error);
+  const warnings = allWarnings.slice(0, WARNINGS_KEPT).map(cutMessage);
+  let kinds: KindCount[] = [];
+  let mapped: number | undefined;
+  if (said.storedFormWritten) {
+    const read = await readScan(new Uint8Array(await fs.readFile(storedForm)));
+    if (read.ok) {
+      kinds = kindsOf(read.value.files);
+      mapped = read.value.files.length;
+    } else {
+      warnings.push(cutMessage(`the stored form the scan wrote could not be read back: ${read.reason}`));
+    }
+  }
+
+  return {
+    ending,
+    ...(error !== undefined ? { error: cutMessage(error) } : {}),
+    exitCode: scan.exitCode,
+    signal: scan.signal,
+    wallSeconds: scan.wallSeconds,
+    ...(scan.peakResidentBytes !== undefined ? { peakResidentBytes: scan.peakResidentBytes } : {}),
+    loadAverage: [loadBefore, loadAfter],
+    leaveOut: { ...leaveOut, seconds: preview.wallSeconds },
+    ...(said.processed !== undefined ? { processed: said.processed } : {}),
+    ...(mapped !== undefined ? { mapped } : {}),
+    couldNotMap: said.couldNotMap.map((file) => ({ path: file.path, reason: cutMessage(file.reason) })),
+    couldNotRead: said.couldNotRead.map((file) => ({ path: file.path, reason: cutMessage(file.reason) })),
+    notReadKinds: said.notReadKinds,
+    readings: { utf16: said.utf16, windows1252: said.windows1252, notText: said.notText.map((file) => ({ path: file.path, reason: cutMessage(file.reason) })) },
+    notices: said.notices,
+    warnings,
+    ...(allWarnings.length > WARNINGS_KEPT ? { warningsNotKept: allWarnings.length - WARNINGS_KEPT } : {}),
+    kinds
+  };
+}
+
+/**
+ * The files of a stored form counted by kind: the extension in lower case, or the whole name of a file without one,
+ * as the tool's own count of what no reader reads names a kind. Most files first.
+ */
+export function kindsOf(files: readonly StoredFile[]): KindCount[] {
+  const kinds = new Map<string, KindCount>();
+  for (const file of files) {
+    const name = file.codePath.slice(file.codePath.lastIndexOf("/") + 1);
+    const dot = name.lastIndexOf(".");
+    const kind = (dot > 0 ? name.slice(dot) : name).toLowerCase();
+    const tally = kinds.get(kind) ?? { kind, files: 0, withSymbols: 0, dependencyLines: 0, linkedLines: 0 };
+    tally.files += 1;
+    tally.withSymbols += file.symbols.length > 0 ? 1 : 0;
+    tally.dependencyLines += file.dependencies.length;
+    tally.linkedLines += file.dependencies.filter((dependency) => dependency.link !== undefined).length;
+    kinds.set(kind, tally);
+  }
+  return [...kinds.values()].sort((a, b) => b.files - a.files || (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0));
+}
+
+/** What a failed child said first, for a refusal's reason. */
+function firstSaid(outcome: ChildOutcome): string {
+  if (outcome.startError !== undefined) return `the command could not be started: ${outcome.startError}`;
+  if (outcome.stoppedAt === "time") return "stopped at the time ceiling";
+  if (outcome.stoppedAt === "memory") return "stopped at the memory cap";
+  const line = outcome.stderr.split(/\r?\n/u).find((text) => text.trim() !== "");
+  return line ?? `exit code ${outcome.exitCode}`;
+}
