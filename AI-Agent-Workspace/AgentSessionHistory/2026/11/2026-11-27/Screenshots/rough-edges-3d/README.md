@@ -82,3 +82,30 @@ The 2D card of `palette.ts` pinned, [Graphite Vivid](pinned-2d-card.png) and [Mo
 **Is it the card's twin?** Half of one. The glyph is the same drawing in the same pressed colour, and it follows the file's name as the card's Pin follows the card's name in its head. But on the card the Pin is a control of its own, always there among Read, More and Close, muted until pressed; on the sphere's name it is a mark that appears only once pinned, inside the name, which presses as its sphere does, with the strip's Pin the control. The card's head says "this can be pinned, and is"; the name says only "this is pinned".
 
 **Read uncharitably.** At one to one the glyph reads as a pin, small, beside words of 13 and 14 px; at Graphite Vivid's and Moonlit Ink's pale selection colours it stands hardly apart from the words by colour, so it is the shape that says "pinned", and a person who has not met the pin in the strip or the tray has to learn it. A name that stands for the subject is told from a name that stands for a pin by the chip, larger and opaque for the subject, and by the glyph for the pin; a pinned subject wears both, which reads as "the subject, pinned". What it does not mend: a pinned file whose name finds no room is still not named, and so shows no glyph; and the tray's toggle draws a slightly different pin from this one and the strip's (`panels/pin-tray.ts`, already recorded in the design system), which I left alone as not mine.
+
+## How strong the neighbours stand at zero hops: a matched pair, the product unchanged
+
+The owner, of `palette.ts` at zero hops: "the neighbors only undim when I hover over palette.ts." At zero hops everything but what was asked about is one step away, and all of it is dimmed as the frontier is. This is a pair for the owner's eye, not a change: the left side is the page as built in this work; the right side is a build of my own, made to scratch and not committed, in which what is one step away is drawn at full strength at zero hops (the lone file's sphere as the subject's, the bubbles' skins and cells at full, and their names not faded as context), while the subject keeps its name, its pin and its marks. The same link (`palette.ts` selected and pinned, zero hops), the same settle and camera, the same rectangle of both frames; the pointer away.
+
+| | `palette.ts` | `contact-sheet.ts`, a lone file one step away | The two bubbles, `explorer · 17` and `e2e · 5` | Their names |
+| --- | --- | --- | --- | --- |
+| As built ([whole](neighbours-built.png)) | 0.94 | 0.34 | skins at the wrappers' 0.38, cells dimmed with them | faded as context |
+| At full strength ([whole](neighbours-full.png)) | 0.94 | 0.94 | skins and cells at full | at full |
+
+(The bubbles' own entries in the sphere buffer read 0.53 on both sides; a bubble is drawn as its skin, which the buffer does not hold.)
+
+![As built and at full strength, Graphite Vivid](neighbours-matched.png)
+
+Under Moonlit Ink ([as built](neighbours-built-moonlitInk.png), [at full strength](neighbours-full-moonlitInk.png)):
+
+![As built and at full strength, Moonlit Ink](neighbours-matched-moonlitInk.png)
+
+**Read uncharitably, both sides.** As built, the dimming does separate one thing: the subject from all the rest. It separates nothing among the rest, and it costs the rest its legibility: `contact-sheet.ts`'s sphere is a dark dot, the cells in the `explorer` bubble are murky blue on murky skin, and the three names around the subject are faded to the point that `e2e · 5` is barely read. At full strength the neighbours read at once, their names as clearly as the subject's, and the `explorer` bubble's cells are as bright as the subject's own sphere; the subject is told from them by its name's chip, larger and opaque, by its pin and by its rim and ring, not by strength. The cost there: the brightest and largest thing in the picture is now the `explorer` bubble, not `palette.ts`, and an eye arriving goes to it first. Under Moonlit Ink the same: as built the neighbours sink into the ink; at full strength the pale blue cells and the bubble crowd the subject. A middle form (one step away at, say, three quarters, the names not faded) was not drawn.
+
+## Links for the owner
+
+Each pins its subject as a 3D press pins it (a whole-file pin), and was opened against this work's build (the `links` part of the script) before it was given:
+
+- `types.ts` at zero hops with Show Related Docs: `/?s=N4IgbiBcDMA0IBsqgGYHsBOBjApgcQwEMAHAC2RFLWIGcoAGAX0fgygBcMBXHeAKygpCCGrxABHKCGgATEPAB2U4oSwBrQgHMcNAPQ4AHsQSYcGXTWy6sCAJY4F7XewCexHQDp2deMSgBtUCVIEBV1LR19IxMMMwsrG3tHZzdPb3kQOhCAKhBGAF1GIA`. It drew 11 spheres, the seven documents among them; one pin; `types.ts` named with the pin's glyph, and the three bubbles named.
+- `types.ts` at one hop with Show Related Docs, the owner's link of Turn 10, pinned: `/?s=N4IgbiBcDMA0IBsqgGYHsBOBjApgcQwEMAHAC2RFLWIGcoBGAX0fgygBcMBXHeAKygpCCGrxABHKCGgATEPAB2U4oSwBrQgHMcNAPQ4AHsQSYcGXTWy6sCAJY4F7XewCexHQDp2deMSgBtUCVIEBV1LR19IxMMMwsrG3tHZzdPb3kQOhCAKhBGAF1GIA`. It drew 109 spheres, the seven documents among them; one pin; `client/types.ts` named with the glyph.
+- `palette.ts` at zero hops: `/?s=N4IgbiBcDMA0IBsqgGYHsBOBjApgcQwEMAHAC2RFLWIGcoAGAX0fgyhUIRp3gCt3O3eAEcoIaABMQ8AHZjihLAGtCAcxw0A9DgAexBJhwZNNbJqwIAljhkAXTQoQ5btnADpbdeMSgBtUHKQIArKahraegYYRiZmFtZ2DpzOrh5eIHRBAFQgjAC6jEA`. It drew 4 spheres; one pin; `palette.ts` named with the glyph. A press on it takes the pin and the glyph away and keeps the picture; a second puts them back.

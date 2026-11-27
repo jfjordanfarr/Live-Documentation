@@ -258,17 +258,19 @@ async function neighbours(browser: Browser, origin: string): Promise<void> {
     const { page, close } = await open(browser, origin, { palette, snapshot: subject3d(PALETTE, 0, { pinSet: { entries: [{ nodeId: PALETTE, symbol: "*" }] } }) });
     const nodes = await renderedNodes(page), subject = nodes.find(node => node.id === PALETTE)!;
     say(`neighbours ${label}${suffix}: ${nodes.map(node => `${shortName(node.id)} ${node.opacity.toFixed(2)}`).join(", ")}; names ${JSON.stringify((await names(page)).map(name => [name.text, name.context]))}`);
+    say(`  palette.ts at ${subject.x.toFixed(0)},${subject.y.toFixed(0)}`);
     await shot(page, `neighbours-${label}${suffix}.png`);
-    await shot(page, `neighbours-${label}${suffix}-close.png`, around(subject.x + 120, subject.y + 60, 640, 480));
     await close();
   }
 }
 
 async function neighboursSheet(browser: Browser): Promise<void> {
+  // The same rectangle of both frames, wide enough for the subject, the lone file, both bubbles and every name.
+  const clip = around(1000, 520, 760, 600);
   for (const suffix of ["", "-moonlitInk"]) {
     await sheet(browser, `neighbours-matched${suffix}.png`, [
-      { file: `neighbours-built${suffix}-close.png`, caption: "As built: one step away dimmed as the frontier" },
-      { file: `neighbours-full${suffix}-close.png`, caption: "At full strength: one step away as strong as the subject" }
+      { file: `neighbours-built${suffix}.png`, caption: "As built: one step away dimmed as the frontier", clip },
+      { file: `neighbours-full${suffix}.png`, caption: "At full strength: one step away as strong as the subject", clip }
     ]);
   }
 }
