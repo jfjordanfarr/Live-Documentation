@@ -20,6 +20,9 @@
     --has-tests-wash: rgba(var(--has-tests-mark-rgb), 0.18);
     --has-tests-border: rgba(var(--has-tests-mark-rgb), 0.45);
     --has-tests-glow: rgba(var(--has-tests-mark-rgb), 0.32);
+    /* The line of the tests' ring, as strong as the documentation's edge: under Graphite vivid it stands 3.8 to 1
+       against the wash inside it, as the edge stands against the card (the root's review, 2026-11-27). */
+    --has-tests-line: rgba(var(--has-tests-mark-rgb), 0.8);
 
     /* A 2D card whose file hand-authored documentation cites or links to, under Backing Marks → Rings: a ring, wash,
        border and glow in hasDocs.mark (purple in Graphite vivid), perceptually balanced to match the higher-luminance
