@@ -7,7 +7,9 @@
  *
  *   node scripts/browser-lane.mjs --label <who> -- npx tsx --tsconfig tsconfig.base.json AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/Screenshots/rough-edges-3d/capture.ts <part> [label]
  *
- * Parts: documents, pins, pinned, neighbours (with a label naming the build), neighbours:sheet, links.
+ * Parts: documents <label>, documents:sheet <x> <y>, naming <label>, naming:sheet, pins <label>, pinned, pinned:sheet,
+ * neighbours <label>, neighbours:sheet, links. A label names the build; ROUGH_EDGES_SITE points at another build's site
+ * (`npm run live-docs:visualize -- --output <dir>`) for one side of a matched pair.
  */
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -19,6 +21,7 @@ import { chromium, type Browser, type Page } from "@playwright/test";
 
 import { compressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../../../../../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../../../../../../packages/explorer/src/client/persistence/local-storage";
+import { EMPTY_PIN_SET, retainFile } from "../../../../../../../packages/explorer/src/client/views/pin-state";
 import { browserLaunchOptions } from "../../../../../../../tests/e2e/browser-launch";
 import { observeGraph, renderedLinks, renderedNodes } from "../../../../../../../tests/e2e/force-graph-observation";
 
@@ -44,7 +47,8 @@ async function open(browser: Browser, origin: string, { palette, snapshot }: Ope
   const page = await context.newPage();
   await observeGraph(page);
   await page.goto(`${origin}/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, ...snapshot })}`);
-  await settled(page);
+  if (snapshot.perspective === "2d") await page.waitForSelector("#map-container .node-card", { timeout: 60_000 }).then(() => page.waitForTimeout(4000));
+  else await settled(page);
   await page.mouse.move(VIEWPORT.width - 5, VIEWPORT.height - 5);
   await page.waitForTimeout(600);
   return { page, close: () => context.close() };
@@ -120,15 +124,15 @@ async function documents(browser: Browser, origin: string): Promise<void> {
  * Lay pictures side by side in one sheet, each under its caption; a picture may be a crop of a saved one, so that a
  * picture of a build no longer at hand is cropped as its twin is.
  */
-async function sheet(browser: Browser, name: string, pictures: Array<{ file: string; caption: string; clip?: { x: number; y: number; width: number; height: number } }>): Promise<void> {
+async function sheet(browser: Browser, name: string, pictures: Array<{ file: string; caption: string; clip?: { x: number; y: number; width: number; height: number } }>, zoom = 1): Promise<void> {
   const context = await browser.newContext({ viewport: { width: 400, height: 300 }, deviceScaleFactor: 1 });
   const page = await context.newPage();
   const cells = pictures.map(({ file, caption, clip }) => {
     const source = `data:image/png;base64,${fs.readFileSync(path.join(OUT, file)).toString("base64")}`;
-    const image = clip ? `<div style="width:${clip.width}px;height:${clip.height}px;overflow:hidden"><img style="margin:${-clip.y}px 0 0 ${-clip.x}px" src="${source}"></div>` : `<img src="${source}">`;
+    const image = clip ? `<div style="zoom:${zoom};width:${clip.width}px;height:${clip.height}px;overflow:hidden"><img style="margin:${-clip.y}px 0 0 ${-clip.x}px" src="${source}"></div>` : `<img src="${source}">`;
     return `<figure>${image}<figcaption>${caption}</figcaption></figure>`;
   }).join("");
-  await page.setContent(`<!doctype html><style>body{margin:0;background:#202024;font:14px system-ui;color:#ddd;display:flex;gap:12px;padding:12px;width:max-content}figure{margin:0;max-width:min-content}img{display:block}figcaption{padding:6px 2px}</style>${cells}`);
+  await page.setContent(`<!doctype html><style>body{margin:0;background:#202024;font:14px system-ui;color:#ddd;display:flex;gap:12px;padding:12px;width:max-content}figure{margin:0;max-width:min-content}img{display:block;image-rendering:pixelated}figcaption{padding:6px 2px}</style>${cells}`);
   await page.locator("body").screenshot({ path: path.join(OUT, name) });
   await context.close();
 }
@@ -166,6 +170,15 @@ async function namingSheet(browser: Browser): Promise<void> {
   ]);
 }
 
+/** The subject's name after one press, as the page stood before the glyph and with it, three times its size. */
+async function pinnedSheet(browser: Browser): Promise<void> {
+  const clip = around(851, 487, 200, 64);
+  await sheet(browser, "pinned-matched-one-press.png", [
+    { file: "pins-after-2-one-press.png", caption: "One press, before the glyph", clip },
+    { file: "pins-glyph-2-one-press.png", caption: "One press, with the glyph", clip }
+  ], 3);
+}
+
 /** A press on the subject, and a second, from "subject, not pinned" and from nothing asked about. */
 async function pins(browser: Browser, origin: string): Promise<void> {
   const label = process.argv[3] ?? "now";
@@ -197,6 +210,91 @@ async function pins(browser: Browser, origin: string): Promise<void> {
   }
 }
 
+/**
+ * The pin on the sphere's name: `palette.ts` the subject and not pinned beside `types.ts` pinned, the subject's name and a
+ * pin's side by side; the same after a press on `palette.ts`; and the 2D card of `palette.ts` pinned, whose Pin the
+ * glyph is meant to be the twin of. Under Graphite Vivid and Moonlit Ink.
+ */
+async function pinned(browser: Browser, origin: string): Promise<void> {
+  for (const palette of ["graphiteVivid", "moonlitInk"]) {
+    const suffix = palette === "moonlitInk" ? "-moonlitInk" : "";
+    const { page, close } = await open(browser, origin, { palette, snapshot: subject3d(PALETTE, 0, { pinSet: { entries: [{ nodeId: TYPES, symbol: "*" }] } }) });
+    const both = async (): Promise<{ x: number; y: number }> => {
+      const nodes = await renderedNodes(page), a = nodes.find(node => node.id === PALETTE)!, b = nodes.find(node => node.id === TYPES)!;
+      return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    };
+    say(`pinned${suffix}, palette.ts the subject, types.ts pinned: ${JSON.stringify(await names(page))}`);
+    await shot(page, `pinned-subject-and-pin${suffix}.png`);
+    let centre = await both();
+    await shot(page, `pinned-subject-and-pin${suffix}-close.png`, around(centre.x, centre.y, 560, 420));
+    const subject = (await renderedNodes(page)).find(node => node.id === PALETTE)!;
+    await page.mouse.move(subject.x, subject.y);
+    await page.waitForTimeout(700);
+    await page.mouse.click(subject.x, subject.y);
+    await settled(page);
+    await page.mouse.move(VIEWPORT.width - 5, VIEWPORT.height - 5);
+    await page.waitForTimeout(800);
+    say(`pinned${suffix}, after a press on palette.ts: ${await pinCount(page)}; ${JSON.stringify(await names(page))}`);
+    centre = await both();
+    await shot(page, `pinned-both${suffix}-close.png`, around(centre.x, centre.y, 560, 420));
+    await close();
+    const card = await open(browser, origin, { palette, snapshot: { view: "map", perspective: "2d", selectedNodeId: PALETTE, pinSet: { entries: [{ nodeId: PALETTE, symbol: "*" }] } } });
+    const box = await card.page.locator(`#map-container .node-card[data-id="${PALETTE}"]`).first().boundingBox();
+    // The card's head, its name at the left and its Pin among the actions at the right.
+    if (box) await shot(card.page, `pinned-2d-card${suffix}.png`, around(box.x + box.width / 2, box.y + 45, Math.min(VIEWPORT.width, Math.ceil(box.width) + 40), 110));
+    await card.close();
+  }
+}
+
+/**
+ * One side of the neighbours' pair (pictures only, the product unchanged): `palette.ts` pinned at zero hops, as built, or
+ * on a build of my own that draws what is one step away at full strength, the label naming the build. The same link,
+ * settle and camera on both sides; the pointer away, then the pointer resting on the subject.
+ */
+async function neighbours(browser: Browser, origin: string): Promise<void> {
+  const label = process.argv[3] ?? "built";
+  for (const palette of ["graphiteVivid", "moonlitInk"]) {
+    const suffix = palette === "moonlitInk" ? "-moonlitInk" : "";
+    const { page, close } = await open(browser, origin, { palette, snapshot: subject3d(PALETTE, 0, { pinSet: { entries: [{ nodeId: PALETTE, symbol: "*" }] } }) });
+    const nodes = await renderedNodes(page), subject = nodes.find(node => node.id === PALETTE)!;
+    say(`neighbours ${label}${suffix}: ${nodes.map(node => `${shortName(node.id)} ${node.opacity.toFixed(2)}`).join(", ")}; names ${JSON.stringify((await names(page)).map(name => [name.text, name.context]))}`);
+    await shot(page, `neighbours-${label}${suffix}.png`);
+    await shot(page, `neighbours-${label}${suffix}-close.png`, around(subject.x + 120, subject.y + 60, 640, 480));
+    await close();
+  }
+}
+
+async function neighboursSheet(browser: Browser): Promise<void> {
+  for (const suffix of ["", "-moonlitInk"]) {
+    await sheet(browser, `neighbours-matched${suffix}.png`, [
+      { file: `neighbours-built${suffix}-close.png`, caption: "As built: one step away dimmed as the frontier" },
+      { file: `neighbours-full${suffix}-close.png`, caption: "At full strength: one step away as strong as the subject" }
+    ]);
+  }
+}
+
+/** The owner's links, each with its subject pinned as a 3D press pins it (`retainFile`), opened as they are given: what each draws. */
+async function links(browser: Browser, origin: string): Promise<void> {
+  const linkOf = (id: string, hops: number, docs: boolean): string => `/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "3d", spatialLayout: "connections",
+    selectedNodeId: id, pinSet: retainFile(EMPTY_PIN_SET, id), layout: { forceGraph: { hops } } as UrlStateSnapshot["layout"],
+    filters: { showTests: true, showAssets: false, showRelatedDocs: docs, showCitingDocs: false } })}`;
+  for (const [name, address] of [["types.ts, zero hops, Show Related Docs", linkOf(TYPES, 0, true)], ["types.ts, one hop, Show Related Docs", linkOf(TYPES, 1, true)],
+    ["palette.ts, zero hops", linkOf(PALETTE, 0, false)]] as const) {
+    const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1 });
+    await context.addInitScript("globalThis.__name = target => target;");
+    const page = await context.newPage();
+    await observeGraph(page);
+    await page.goto(`${origin}${address}`);
+    await settled(page);
+    await page.mouse.move(VIEWPORT.width - 5, VIEWPORT.height - 5);
+    await page.waitForTimeout(600);
+    const nodes = await renderedNodes(page), shown = await names(page);
+    say(`link ${name}: ${address}`);
+    say(`  ${nodes.length} spheres, ${nodes.filter(node => node.id.startsWith("related:")).length} documents; ${await pinCount(page)}; names: ${shown.map(label => `${label.text}${label.pinned ? " (pin glyph)" : ""}`).join(", ")}`);
+    await context.close();
+  }
+}
+
 async function main(): Promise<void> {
   fs.mkdirSync(OUT, { recursive: true });
   const port = await new Promise<number>((resolve, reject) => {
@@ -208,7 +306,8 @@ async function main(): Promise<void> {
   await new Promise(resolve => setTimeout(resolve, 1500));
   const browser = await chromium.launch(browserLaunchOptions());
   const origin = `http://127.0.0.1:${port}`;
-  const parts: Record<string, (browser: Browser, origin: string) => Promise<void>> = { documents, "documents:sheet": documentsSheet, naming, "naming:sheet": namingSheet, pins };
+  const parts: Record<string, (browser: Browser, origin: string) => Promise<void>> = { documents, "documents:sheet": documentsSheet, naming, "naming:sheet": namingSheet, pins, pinned, "pinned:sheet": pinnedSheet,
+    neighbours, "neighbours:sheet": neighboursSheet, links };
   try {
     const part = parts[process.argv[2] ?? ""];
     if (!part) throw new Error(`Name a part: ${Object.keys(parts).join(", ")}`);

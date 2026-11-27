@@ -95,6 +95,36 @@ test("from the subject pinned, a press takes back the pin and keeps the subject,
   expect(asked(page)).toEqual(before.asked);
 });
 
+/** A sphere's name as drawn: shown or not, whether it carries the pin's glyph, and whether the glyph is drawn in the pressed colour. */
+const nameOf = (page: Page, id: string) => page.evaluate(id => {
+  const label = [...document.querySelectorAll<HTMLElement>("#graph-svg .force-graph-label, #graph-svg .force-graph-focus")]
+    .find(each => each.dataset.nodeId === id && !each.hidden);
+  if (!label) return null;
+  const glyph = label.querySelector<HTMLElement>(".force-graph-pin");
+  const box = glyph?.getBoundingClientRect();
+  return { text: label.textContent, subject: label.classList.contains("force-graph-focus"), pressed: label.getAttribute("aria-pressed"),
+    glyph: !!glyph && !!box && box.width >= 10 && box.height >= 10, after: !!glyph && label.lastElementChild === glyph,
+    colour: glyph ? getComputedStyle(glyph).color : null, selected: getComputedStyle(document.documentElement).getPropertyValue("--state-selected").trim() };
+}, id);
+
+test("a pinned sphere's name carries the pin's glyph after its words, the subject's only while it is pinned, and a second press takes it away", async ({ page }) => {
+  test.setTimeout(120_000);
+  const TYPES = "packages/explorer/src/client/types.ts";
+  // palette.ts the subject and not pinned; types.ts pinned beside it: the subject's name and a pin's name side by side.
+  await arrive(page, { selectedNodeId: PALETTE, pinSet: { entries: [{ nodeId: TYPES, symbol: "*" }] } }, "palette.ts selected, types.ts pinned");
+  const subject = await nameOf(page, PALETTE), pin = await nameOf(page, TYPES);
+  expect(subject, "the subject is named at rest").toMatchObject({ text: "palette.ts", subject: true, glyph: false, pressed: "false" });
+  expect(pin, "a pinned file is named at rest, with the pin's glyph after its words").toMatchObject({ text: "types.ts", subject: false, glyph: true, after: true, pressed: "true" });
+  // The glyph wears the colour a pressed Pin wears, the selection's, and no colour of its own.
+  const probe = await page.evaluate(colour => { const swatch = document.createElement("span"); swatch.style.color = colour; document.body.append(swatch); const drawn = getComputedStyle(swatch).color; swatch.remove(); return drawn; }, pin!.selected);
+  expect(pin!.colour).toBe(probe);
+  await press(page, PALETTE, "the subject pressed");
+  expect(await nameOf(page, PALETTE), "pinned, the subject's name carries the glyph too").toMatchObject({ text: "palette.ts", subject: true, glyph: true, after: true, pressed: "true" });
+  await press(page, PALETTE, "the subject pressed again");
+  expect(await nameOf(page, PALETTE), "a second press takes the glyph away with the pin").toMatchObject({ text: "palette.ts", subject: true, glyph: false, pressed: "false" });
+  expect(await nameOf(page, TYPES), "and leaves the other pin's").toMatchObject({ glyph: true });
+});
+
 test("a press on a file discovered through Inspect, not pinned, lets the discovery go and keeps the subject and the pins", async ({ page }) => {
   test.setTimeout(120_000);
   // types.ts selected and pinned; palette.ts discovered, as More's Inspect leaves it once the reader is closed.

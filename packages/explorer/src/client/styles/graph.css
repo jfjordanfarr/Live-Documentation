@@ -155,6 +155,14 @@
     background: linear-gradient(90deg, var(--role-offers) 50%, var(--role-uses) 50%);
 }
 .force-graph-focus[aria-pressed="true"], .force-graph-label[aria-pressed="true"] { border-color: var(--state-selected); }
+/*
+ * A pinned file's name carries the pin's glyph after its words (2026-11-27), where the 2D card's Pin follows the card's
+ * name and in the colour a pressed Pin wears there and in the sphere's actions: a press that pins changes what the
+ * sphere's name says, and the subject's own name, which stands for the subject and not a pin, carries it only once pinned.
+ */
+.force-graph-pin { display: inline-block; width: 12px; height: 12px; margin-left: 5px; vertical-align: -1px; color: var(--state-selected); }
+.force-graph-pin svg { display: block; width: 100%; height: 100%; }
+.force-graph-focus[data-hover-role] .force-graph-pin, .force-graph-label[data-hover-role] .force-graph-pin { margin-left: 0; }
 .force-graph-focus[hidden], .force-graph-label[hidden] { display: none; }
 
 /*

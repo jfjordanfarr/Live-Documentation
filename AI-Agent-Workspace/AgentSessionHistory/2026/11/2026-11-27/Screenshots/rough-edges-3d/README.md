@@ -57,3 +57,28 @@ The owner, on a link that selected `palette.ts` without pinning it: "Clicking to
 | A second press | [142 spheres, 0 pins, no subject: the Connections start](../../Probes/documents-in-3d/pins-after-a-second-press-pointer-away.png) | [4 spheres, 0 pins, `palette.ts` still the subject](pins-after-3-second-press.png), the address the same 647 characters as it landed |
 
 **Read uncharitably.** The second picture is the first again, which is the point, and so is the middle one: a press that pins a file already asked about changes nothing in the picture but the tray's count and the search field, which now names `palette.ts`; the sphere itself still does not say it is pinned (the next section). What this costs: a press never releases the subject now. From a link that pins its subject, press and press go "not pinned, pinned", and the picture stands throughout; to let the subject go, the tray's Clear all does it, and it is offered with no pin. One journey still does not return: a file discovered through Inspect and then pinned with its Pin button, where the first press takes back the pin and the second lets the discovery go.
+
+## A pinned sphere says it is pinned
+
+The owner: "Clicking to pin makes no visible change." After a press the tray's count read "1 pin" and the search field named the file, and on the sphere only the name's border changed, to the selection's colour, which under Graphite Vivid is a pale grey (`#c9ced8`) a shade from the border it replaced.
+
+**What was built.** A pinned file's name carries the pin's glyph after its words (`writeName` and `pinGlyph` in `forceGraphView.ts`, `.force-graph-pin` in `styles/graph.css`): `PIN_ICON`, the glyph the sphere's actions draw, at 12 px and stroke 2, in `--state-selected`, the colour a pressed Pin wears in both maps. No new colour and no ring. The subject's own name, which stands in its own look (the larger, opaque chip), carries it only while the subject is pinned. The glyph is hidden from assistive technology, which already hears the name's `aria-pressed`. A name's words are unchanged, so every reader of its text reads the same file name.
+
+`palette.ts` the subject, not pinned, beside `types.ts` pinned, at zero hops ([whole](pinned-subject-and-pin.png)), then after a press on `palette.ts`:
+
+| | Graphite Vivid | Moonlit Ink |
+| --- | --- | --- |
+| The subject's name and a pin's | ![](pinned-subject-and-pin-close.png) | ![](pinned-subject-and-pin-moonlitInk-close.png) |
+| Both pinned | ![](pinned-both-close.png) | ![](pinned-both-moonlitInk-close.png) |
+
+The subject's name after one press on it, before the glyph and with it, three times its size ([the whole frames](pins-after-2-one-press.png) and [with the glyph](pins-glyph-2-one-press.png); a second press takes the glyph away, [as it lands](pins-glyph-1-lands.png) and [after the second press](pins-glyph-3-second-press.png)):
+
+![One press, before the glyph and with it](pinned-matched-one-press.png)
+
+The 2D card of `palette.ts` pinned, [Graphite Vivid](pinned-2d-card.png) and [Moonlit Ink](pinned-2d-card-moonlitInk.png):
+
+![The 2D card's head](pinned-2d-card.png)
+
+**Is it the card's twin?** Half of one. The glyph is the same drawing in the same pressed colour, and it follows the file's name as the card's Pin follows the card's name in its head. But on the card the Pin is a control of its own, always there among Read, More and Close, muted until pressed; on the sphere's name it is a mark that appears only once pinned, inside the name, which presses as its sphere does, with the strip's Pin the control. The card's head says "this can be pinned, and is"; the name says only "this is pinned".
+
+**Read uncharitably.** At one to one the glyph reads as a pin, small, beside words of 13 and 14 px; at Graphite Vivid's and Moonlit Ink's pale selection colours it stands hardly apart from the words by colour, so it is the shape that says "pinned", and a person who has not met the pin in the strip or the tray has to learn it. A name that stands for the subject is told from a name that stands for a pin by the chip, larger and opaque for the subject, and by the glyph for the pin; a pinned subject wears both, which reads as "the subject, pinned". What it does not mend: a pinned file whose name finds no room is still not named, and so shows no glyph; and the tray's toggle draws a slightly different pin from this one and the strip's (`panels/pin-tray.ts`, already recorded in the design system), which I left alone as not mine.

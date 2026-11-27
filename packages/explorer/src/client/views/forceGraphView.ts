@@ -115,6 +115,15 @@ const PACKING_BUDGET = 24;
 /** Whether a sphere is a hand-authored document a Related Docs or Citing Docs switch shows (`spatialGraphOf` names them so). */
 const isDocument = (id: string): boolean => id.startsWith("related:");
 
+/** The pin's glyph a pinned file's name carries (2026-11-27), the application's own drawing, hidden from assistive technology, which hears `aria-pressed`. */
+function pinGlyph(): HTMLSpanElement {
+  const glyph = document.createElement("span");
+  glyph.className = "force-graph-pin";
+  glyph.setAttribute("aria-hidden", "true");
+  glyph.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${PIN_ICON}</svg>`;
+  return glyph;
+}
+
 // ─────────────────────────────────────────────────────────────────────────
 // Force Graph Types
 // ─────────────────────────────────────────────────────────────────────────
@@ -1016,11 +1025,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         nameLabels.set(node.id, label);
       }
       const name = labelNames.get(node.id) ?? node.name;
-      if (label.textContent !== name) { label.textContent = name; labelSizes.delete(label); }
       const count = symbolCountOf(node);
       const more = scopeBeyond.get(node.id);
       const action = currentAction(node.id);
       const retained = action?.kind === "file" && isRetainedFile(action.node.id);
+      writeName(label, name, retained);
       const discovered = action?.kind === "file" ? state.discovery?.kind === "file" && state.discovery.nodeId === action.node.id
         : action?.kind === "directory" && state.discovery?.kind === "directory" && state.discovery.directory === action.directory;
       const title = (node.shellFiles !== undefined ? `${node.codeRelativePath || "Scan root"} · ${node.shellFiles.toLocaleString("en-US")} files`
@@ -1127,6 +1136,20 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         label.style.transform = `translate(${box.x}px, ${box.y}px)`;
       }
     }
+  }
+
+  /**
+   * A name's words, and after them the pin's glyph while its file is pinned (2026-11-27): the owner found that a press
+   * that pinned "makes no visible change", the name's border alone changing colour. The glyph is the one the sphere's
+   * actions and the tray's count show, in the colour a pressed Pin wears in both maps, after the words as the 2D card's
+   * Pin follows its name; the subject's own name, which stands for the subject, carries it only while the subject is pinned.
+   */
+  function writeName(label: HTMLButtonElement, name: string, pinned: boolean): void {
+    label.dataset.pinned = String(pinned);
+    const carries = label.lastElementChild?.classList.contains("force-graph-pin") ?? false;
+    if (label.textContent === name && carries === pinned) return;
+    label.replaceChildren(name, ...(pinned ? [pinGlyph()] : []));
+    labelSizes.delete(label);
   }
 
   function focusSelection(force = false): void {

@@ -603,10 +603,11 @@ Only the middle one is today's: `0 8px 24px` at 0.4 recurs three times (`styles/
 | 20 by 16 px | the three view icons (`shared/template.html:28–34`) |
 | 14 px | a card's Pin, More, Close, Recentre and Read (`views/localView/card-factory.ts:194–227, 327`; `card-reading.ts:71`; `branch-renderer.ts:687`) |
 | 13 px | a symbol row's Pin and More (`card-factory.ts:890, 900`), at stroke 1.7; a directory's controls are held at 13 px by CSS (`styles/local.css:447`) |
+| 12 px | the pin a pinned file's 3D name carries after its words (`pinGlyph` in `views/forceGraphView.ts`, `.force-graph-pin` in `styles/graph.css`), at stroke 2, since 2026-11-27 |
 | 11 px | the reveal-connections mark (`branch-renderer.ts:1713`) |
 | variable | the disclosure chevron (`directory-handle.ts:53`) |
 
-Their strokes are 1.5 (most), 1.6 (the view icons), 1.7 (a symbol row's Pin and More; the reveal mark) and 2.5 (the chevron). More is a filled glyph of three dots. Pin is drawn in three places, and the pin tray's toggle draws a different pin from the other two (`panels/pin-tray.ts:56`, against `PIN_ICON` and `PIN_GLYPH`).
+Their strokes are 1.5 (most), 1.6 (the view icons), 1.7 (a symbol row's Pin and More; the reveal mark), 2 (the pin on a pinned 3D name, where 1.5 at 12 px drew a line under a pixel) and 2.5 (the chevron). More is a filled glyph of three dots. Pin is drawn in four places, and the pin tray's toggle draws a different pin from the other three (`panels/pin-tray.ts:62`, against `PIN_ICON`, which the 3D actions and since 2026-11-27 a pinned 3D name draw, and `PIN_GLYPH`, the cards', the same path written twice).
 
 **Text glyphs used as icons.** These render in whatever font the system gives (`template.html` is `packages/explorer/src/shared/template.html`):
 
