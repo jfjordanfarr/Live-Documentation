@@ -57,6 +57,17 @@ Source inventory, maintained by the root agent. The October 31 session that ende
 - [Linked summary](Summarized/2026-11-16.1.SUMMARIZED.md): written by the session's root from a full read of the record. One table of what each colour means, a second and a third palette, files as marbles, and a trial of cells for what a drawn directory hides; five full gates, none green, the last 478 of 488 browser cases with every red case a 3D case that was red or on its time limit before.
 - [The owner's screenshots](2026-11-16/2026-11-16.1.images/), kept as received and named by root for what each shows; the record lists them under the turns they came with.
 
+## November 27, session 1 — Claude Code, Fable 5.2
+
+- [Maintained root record](2026-11-27/2026-11-27.1.record.md): opened by the owner on November 27 as "this 11/27 dev day", to close the November 25 chat, set the day's order, and hear root's judgment of whether this model line can judge motion. In progress; no summary yet. No session ran on November 26.
+- Evidence filed by the session: [the blind motion-reading trial](2026-11-27/Probes/motion-reading/), real Explorer transitions as stamped frame sheets with defects planted at capture time, read by judges who never see the key.
+
+## November 25, session 1 — Antigravity, Gemini 4 Neon
+
+- [Maintained root record](2026-11-25/2026-11-25.1.record.md): opened by the owner at 00:45 UTC on November 25 after pushing `main` and `day/2026-11-24`; six owner turns, the last at 14:39 UTC. Agent-maintained by the Antigravity root; 647 lines. **It holds no closing reply for Turn 6,** and its Resumption stops before the day's last two commits. No harness export or transcript of the session is in the repository.
+- [Linked summary](Summarized/2026-11-25.1.SUMMARIZED.md): written on November 27 by the next session's root (Claude Code, Fable 5.2) from a full read of the record, since that session wrote no close. Five commits, `c579a2b85` to `632d4a70c`, all on `main`.
+- Pictures of the built Explorer: listed under [Pictures of the Explorer](#2026-11-25). Two slowed clips are among them (`motion-mirror-clamped-0.2x.webm`, `motion-2d-flow-and-portal-0.25x.webm`) and a third in wave 4 (`motion-3d-pop-and-orbit.webm`); a Claude Code root cannot open a `.webm`, so none was looked at by the summarizer.
+
 ## November 24, session 1 — Antigravity, Gemini 4 Neon
 
 - [Maintained root record](2026-11-24/2026-11-24.1.record.md): opened by the owner at 22:35 UTC on November 23 (5:35 PM on November 23 by their clock) as "the 11/24 dev day", trying Gemini 4 Neon in Antigravity with an initial 1-subagent cap, and closed at their Turn 16 wrap-up request at ~23:55 UTC on November 24. Sixteen owner turns on `day/2026-11-24` (cut from `main` at `8f96de5de`), **landed twice onto `main`** by fast-forward: Phase 1 at `b7401c967` (16 commits — Nov 23 close-out, Memory/AGENTS rules, `Unconnected = Folded` default, Flow Option C, README gallery + standalone PowerShell/Tidepool samples + Layer-1 audit, Flow & Directory trial, transition perf & `:has()` removal, mirrored routes, and Engine Steps 5–9 deleting all 11 browser stand-ins with 51/51 Chromium `page-scan.spec.ts` green) and Phase 2 at `23cfa2caa` (6 commits — Visual Polish Passes 1–3 driven by `0.2×`-slowed `.webm` captures, 6 Tier-1 Tuning defaults, Work Item sync, cross-model Opus 5.5 / Neon 4 −61-line hardening pass, three OKLab holistic palettes with linear-light "Change is Golden" Fresnel rim & 2D glow, and Landing Gate 3 product mends).
@@ -220,6 +231,16 @@ The evidence collections are [tap reading](2026-11-05/Screenshots/tap-reading/RE
 ## Pictures of the Explorer
 
 Each day's pictures of the built Explorer, as the index `Screenshots/README.md` listed them until 2026-11-18, when it was carried into the month inventories. The convention, and the owner's standing request behind it, are in [the archive's README](../../README.md#where-things-are). Newest first.
+
+### 2026-11-25
+
+[Wave 1: the four palettes and the quick UX items](2026-11-25/Screenshots/wave1-palettes-and-ux/README.md): four-palette contact sheets in 2D and 3D after `Graphite Vivid` became the default, the neutral corner dot, the four-case card pills with dimmed unconnected rows, and the clamped Mirror glide slowed to a fifth.
+
+[Wave 2: the spatial modalities](2026-11-25/Screenshots/wave2-spatial-modalities/README.md): 3D bundled against straight wires (the bundling and the taper were deleted two commits later, so these show a look the product no longer has), depth fog and role dots on hover labels, 2D exit portals, folder conduits and flow pulses.
+
+[Wave 3: the page that scans](2026-11-25/Screenshots/wave3-scanning-page/README.md): six stills from a page opened by `file://`: the welcome screen, the one-list leave-out screen, the Explorer filled from the scan, the Save Copy dialog, and a saved copy reopened in 2D and 3D.
+
+[Wave 4: 3D salience and the two glows](2026-11-25/Screenshots/wave4-3d-salience-and-dual-halos/README.md): the archipelago, a popped hub at one hop with neighbour-to-neighbour wires hidden, the same orbited and hovered, and 2D cards carrying the green test-backed glow, the purple documented glow, or both.
 
 ### 2026-11-24
 
