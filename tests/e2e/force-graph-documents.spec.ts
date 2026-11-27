@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { buildDocCoverageMap } from "../../packages/explorer/src/client/graph-helpers";
 import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
+import { getDefaultTuning } from "../../packages/explorer/src/client/persistence/local-storage";
 import { explorerGraphOf } from "../../packages/explorer/src/shared/graph";
 import type { StaticExplorerData } from "../../packages/explorer/src/shared/staticExplorerData";
 import { cameToRest, observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
@@ -12,7 +13,9 @@ import { cameToRest, observeGraph, renderedLinks, renderedNodes } from "./force-
  * each the least sphere there is (a file with no symbols), dimmed as the frontier and unnamed, and nobody could find one
  * by eye; at zero hops, the default since that morning, none was drawn at all, since a shell holds files and never a
  * document. Now every document is one size, the folders' four units of volume, a document a switch shows is never dimmed
- * for standing at the last hop, and at zero hops each document one step from what was asked about stands as itself.
+ * for standing at the last hop, and at zero hops each document one step from what was asked about stands as itself,
+ * named at rest by the rule that names a lone file one step away there (the root's ruling of the same evening). At one
+ * hop and beyond a document's name waits for Name At, as any file's past what was asked about.
  *
  * The expectation is the bundle's own: the documented files and their documents by the map the 2D cards read their
  * Documented mark from (`buildDocCoverageMap` over `relatedDocLinks`), each kind by its switch, and the sizes by the rule
@@ -84,11 +87,40 @@ async function holdDocuments(page: Page, asked: readonly string[], switches: Swi
   return held;
 }
 
+/**
+ * Hold the documents' names to the rule, the pointer away from the picture: at zero hops every document drawn inside the
+ * frame is a name at rest, standing wherever the placing finds it room, and at least one does; at one hop a document whose
+ * sphere draws under Name At carries no name. Says how many stood.
+ */
+async function holdDocumentNames(page: Page, hops: number, label: string): Promise<void> {
+  const frame = (await page.locator("#graph-svg canvas").boundingBox())!;
+  const read = (): Promise<Array<{ id: string; shown: boolean }>> => page.evaluate(() => [...document.querySelectorAll<HTMLElement>("#graph-svg .force-graph-label")]
+    .filter(name => (name.dataset.nodeId ?? "").startsWith("related:")).map(name => ({ id: name.dataset.nodeId!, shown: !name.hidden })));
+  // Names are placed on the frames after the picture comes to rest.
+  if (hops === 0) await expect.poll(async () => (await read()).filter(name => name.shown).length, { message: `${label}: a document's name stands at rest` }).toBeGreaterThan(0);
+  const drawn = (await renderedNodes(page)).filter(node => node.id.startsWith("related:"));
+  const names = await read();
+  const shown = new Set(names.filter(name => name.shown).map(name => name.id)), candidates = new Set(names.map(name => name.id));
+  console.log(`${label}, ${hops} hops: ${shown.size} of ${drawn.length} documents named at rest`);
+  if (hops === 0) {
+    for (const document of drawn.filter(node => node.x > frame.x && node.x < frame.x + frame.width && node.y > frame.y && node.y < frame.y + frame.height)) {
+      expect.soft(candidates.has(document.id), `${label}: ${document.id}, one step away at zero hops, is named at rest where its name finds room`).toBe(true);
+    }
+    expect(shown.size, `${label}: at zero hops the documents' names stand at rest`).toBeGreaterThan(0);
+  } else {
+    const nameAt = getDefaultTuning().forceGraph.nameAt;
+    // A sphere drawn under Name At on screen is under it unresisted too: the zoom's resistance only enlarges a far picture's spheres.
+    for (const document of drawn.filter(node => node.screenRadius < nameAt)) {
+      expect.soft(shown.has(document.id), `${label}: ${document.id}, ${document.screenRadius.toFixed(1)} px, waits for Name At at one hop`).toBe(false);
+    }
+  }
+}
+
 const documentIds = async (page: Page): Promise<string[]> => (await renderedNodes(page)).map(sphere => sphere.id).filter(id => id.startsWith("related:"));
 const documentWires = async (page: Page): Promise<number> => (await renderedLinks(page)).filter(wire => wire.kind === "related-doc" || wire.kind === "cited-by").length;
 
 for (const hops of [0, 1]) {
-  test(`at ${hops} ${hops === 1 ? "hop" : "hops"}, each document switch draws every document of what was asked about, at the folders' size and full strength; with both off, none`, async ({ page }) => {
+  test(`at ${hops} ${hops === 1 ? "hop" : "hops"}, each document switch draws every document of what was asked about, at the folders' size and full strength, ${hops === 0 ? "named at rest" : "named by Name At"}; with both off, none`, async ({ page }) => {
     test.setTimeout(240_000);
     await observeGraph(page);
     const facts = await bundleFacts(page);
@@ -103,6 +135,7 @@ for (const hops of [0, 1]) {
 
     await press(page, "related-docs", true, "Show Related Docs on");
     expect(await holdDocuments(page, asked, { showRelatedDocs: true, showCitingDocs: false }, facts, "Show Related Docs")).toBeGreaterThan(0);
+    await holdDocumentNames(page, hops, "Show Related Docs");
     expect((await renderedLinks(page)).some(wire => wire.kind === "cited-by"), "the citing documents' wires wait for their own switch").toBe(false);
     // The key says the documents' size rule while a document is drawn.
     await expect(page.locator("#spatial-legend .legend-row").filter({ hasText: /^Symbols$/ })).toHaveAttribute("title", /Documents are all one size\./);
@@ -112,6 +145,7 @@ for (const hops of [0, 1]) {
 
     await press(page, "related-docs", false, "Show Citing Docs alone");
     expect(await holdDocuments(page, asked, { showRelatedDocs: false, showCitingDocs: true }, facts, "Show Citing Docs")).toBeGreaterThan(0);
+    await holdDocumentNames(page, hops, "Show Citing Docs");
     expect((await renderedLinks(page)).some(wire => wire.kind === "related-doc"), "the cited documents' wires wait for their own switch").toBe(false);
 
     await press(page, "citing-docs", false, "both switches off again");
