@@ -11,7 +11,7 @@
 Runs one of the tool's commands for the standing run in a child process, held to a wall-clock ceiling and to a cap on resident memory the size of the owner's machine, and measures its wall time and the peak resident memory of its largest process. Built on 2026-11-27 ([the first table](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/Probes/real-repositories/README.md)).
 
 ### Notes
-- The peak is the kernel's own high-water mark of each process (`VmHWM`), read every 100 ms, so no peak between two readings is missed; only growth in the last interval before a process exits is. Checked on 2026-11-27 against each process's own `getrusage` peak, written at its exit, on six corpora: the two agreed within 1 MiB on every one.
+- The peak is the kernel's own high-water mark of each process (`VmHWM`), read every 100 ms, so no peak between two readings is missed; only growth in the last interval before a process exits is. Checked on 2026-11-27 against each process's own `getrusage` peak, written at its exit, on all seven corpora of the list: the two agreed within 1 MiB on every one.
 - The cap is held against the sum of the processes' present resident memory, since they share the machine; the command's processes are one group, so a run stopped at a limit is stopped whole.
 - Linux alone has these readings. Elsewhere the outcome says memory was not measured and the cap not held, and the table says so, rather than a figure being guessed. On Windows a run is stopped by `taskkill /T`, which has not been run; the Windows job is the work item's next task.
 

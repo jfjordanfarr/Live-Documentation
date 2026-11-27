@@ -1,0 +1,2993 @@
+{
+  "format": 1,
+  "startedAt": "2026-11-27T15:25:23.374Z",
+  "finishedAt": "2026-11-27T15:26:57.651Z",
+  "ours": {
+    "commit": "79f52ee1268d35e09078ec8572739d0f6146eeca",
+    "changedFiles": 0
+  },
+  "machine": {
+    "platform": "linux",
+    "arch": "x64",
+    "cpus": 20,
+    "memoryBytes": 67358216192,
+    "node": "v26.13.1",
+    "git": "git version 2.56.1",
+    "memoryMeasured": true
+  },
+  "limits": {
+    "residentMegabytes": 8192,
+    "heapMegabytes": 2048,
+    "ceilingSeconds": 1800
+  },
+  "commands": [
+    "npm run live-docs:leave-out -- --workspace <corpus> --use-gitignore --write <run>/leave-out.txt --json",
+    "npm run live-docs:generate -- --workspace <corpus> --leave-out <run>/leave-out.txt --stored-form <run>/scan.fpk --stored-form-only"
+  ],
+  "corpora": [
+    {
+      "name": "dbatools",
+      "url": "https://github.com/dataplat/dbatools",
+      "commit": "067b215bf843ec3573a79226ac9d2b871d1440cb",
+      "licence": "MIT, in license",
+      "standsFor": "Windows PowerShell 5.1: a module of about 840 function files and 770 Pester tests that talks to SQL Server",
+      "fetch": {
+        "fromCache": true,
+        "seconds": 0.013527107999999998
+      },
+      "ending": "finished",
+      "exitCode": 0,
+      "signal": null,
+      "wallSeconds": 13.965375916,
+      "peakResidentBytes": 587452416,
+      "loadAverage": [
+        0.86,
+        1.04
+      ],
+      "leaveOut": {
+        "kept": 1996,
+        "leftOut": 6,
+        "foldersNotLookedInside": 1,
+        "byRule": [
+          {
+            "rule": "version control",
+            "files": 0,
+            "folders": 1
+          },
+          {
+            "rule": "the list's lines",
+            "files": 6,
+            "folders": 1
+          }
+        ],
+        "ignoreFiles": 1,
+        "proposals": 0,
+        "seconds": 1.004367031
+      },
+      "processed": 1973,
+      "mapped": 1973,
+      "couldNotMap": [],
+      "couldNotRead": [],
+      "notReadKinds": [
+        {
+          "kind": ".xml",
+          "files": 54
+        },
+        {
+          "kind": ".yml",
+          "files": 27
+        },
+        {
+          "kind": ".sh",
+          "files": 22
+        },
+        {
+          "kind": ".txt",
+          "files": 4
+        },
+        {
+          "kind": "Dockerfile",
+          "files": 3
+        },
+        {
+          "kind": ".ps1xml",
+          "files": 2
+        },
+        {
+          "kind": ".csv",
+          "files": 1
+        },
+        {
+          "kind": ".example",
+          "files": 1
+        },
+        {
+          "kind": ".gitattributes",
+          "files": 1
+        },
+        {
+          "kind": ".gitignore",
+          "files": 1
+        },
+        {
+          "kind": ".yaml",
+          "files": 1
+        },
+        {
+          "kind": "CODEOWNERS",
+          "files": 1
+        }
+      ],
+      "readings": {
+        "utf16": 8,
+        "windows1252": 13,
+        "notText": []
+      },
+      "notices": [
+        {
+          "reason": "loads whose path the text fixes but no file of the workspace holds, left unlinked",
+          "count": 4
+        },
+        {
+          "reason": "dot-sources and imports whose path the text does not fix, left unlinked",
+          "count": 22
+        }
+      ],
+      "warnings": [],
+      "kinds": [
+        {
+          "kind": ".ps1",
+          "files": 1790,
+          "withSymbols": 968,
+          "dependencyLines": 7416,
+          "linkedLines": 6622
+        },
+        {
+          "kind": ".xml",
+          "files": 54,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".json",
+          "files": 31,
+          "withSymbols": 16,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".yml",
+          "files": 27,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".sql",
+          "files": 25,
+          "withSymbols": 10,
+          "dependencyLines": 199,
+          "linkedLines": 50
+        },
+        {
+          "kind": ".sh",
+          "files": 22,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".psd1",
+          "files": 4,
+          "withSymbols": 1,
+          "dependencyLines": 2,
+          "linkedLines": 1
+        },
+        {
+          "kind": ".txt",
+          "files": 4,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".psm1",
+          "files": 3,
+          "withSymbols": 3,
+          "dependencyLines": 903,
+          "linkedLines": 902
+        },
+        {
+          "kind": "dockerfile",
+          "files": 3,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".png",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".ps1xml",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".csv",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".example",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".gitattributes",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".gitignore",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".yaml",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": "codeowners",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        }
+      ],
+      "leftInCorpus": {
+        "count": 0,
+        "first": []
+      }
+    },
+    {
+      "name": "azurestack-tools",
+      "url": "https://github.com/Azure/AzureStack-Tools",
+      "commit": "0e4a9f32c4677e2ee3b687032e0472b890a772b6",
+      "licence": "MIT, in LICENSE.txt",
+      "standsFor": "Windows PowerShell 5.1: operators' scripts and modules for a Windows server product",
+      "fetch": {
+        "fromCache": true,
+        "seconds": 0.009866947000000436
+      },
+      "ending": "finished",
+      "exitCode": 0,
+      "signal": null,
+      "wallSeconds": 2.028833907999999,
+      "peakResidentBytes": 599334912,
+      "loadAverage": [
+        1.04,
+        1.04
+      ],
+      "leaveOut": {
+        "kept": 314,
+        "leftOut": 0,
+        "foldersNotLookedInside": 1,
+        "byRule": [
+          {
+            "rule": "version control",
+            "files": 0,
+            "folders": 1
+          }
+        ],
+        "ignoreFiles": 0,
+        "proposals": 0,
+        "seconds": 0.9408989700000002
+      },
+      "processed": 274,
+      "mapped": 274,
+      "couldNotMap": [],
+      "couldNotRead": [],
+      "notReadKinds": [
+        {
+          "kind": ".dll",
+          "files": 133
+        },
+        {
+          "kind": ".xml",
+          "files": 53
+        },
+        {
+          "kind": ".sh",
+          "files": 8
+        },
+        {
+          "kind": ".conf",
+          "files": 3
+        },
+        {
+          "kind": ".txt",
+          "files": 3
+        },
+        {
+          "kind": ".service",
+          "files": 2
+        },
+        {
+          "kind": ".xlsx",
+          "files": 2
+        },
+        {
+          "kind": ".dockerignore",
+          "files": 1
+        },
+        {
+          "kind": ".list",
+          "files": 1
+        },
+        {
+          "kind": ".yaml",
+          "files": 1
+        },
+        {
+          "kind": "Dockerfile",
+          "files": 1
+        }
+      ],
+      "readings": {
+        "utf16": 3,
+        "windows1252": 0,
+        "notText": []
+      },
+      "notices": [
+        {
+          "reason": "loads whose path the text fixes but no file of the workspace holds, left unlinked",
+          "count": 1
+        },
+        {
+          "reason": "dot-sources and imports whose path the text does not fix, left unlinked",
+          "count": 1
+        }
+      ],
+      "warnings": [],
+      "kinds": [
+        {
+          "kind": ".dll",
+          "files": 133,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".xml",
+          "files": 53,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".ps1",
+          "files": 19,
+          "withSymbols": 10,
+          "dependencyLines": 12,
+          "linkedLines": 5
+        },
+        {
+          "kind": ".psm1",
+          "files": 18,
+          "withSymbols": 18,
+          "dependencyLines": 35,
+          "linkedLines": 24
+        },
+        {
+          "kind": ".config",
+          "files": 8,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".json",
+          "files": 8,
+          "withSymbols": 6,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".sh",
+          "files": 8,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".gif",
+          "files": 5,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".psd1",
+          "files": 5,
+          "withSymbols": 4,
+          "dependencyLines": 4,
+          "linkedLines": 4
+        },
+        {
+          "kind": ".conf",
+          "files": 3,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".txt",
+          "files": 3,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".png",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".service",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".xlsx",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".dockerignore",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".list",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".mp4",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".yaml",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": "dockerfile",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        }
+      ],
+      "leftInCorpus": {
+        "count": 0,
+        "first": []
+      }
+    },
+    {
+      "name": "al-go",
+      "url": "https://github.com/microsoft/AL-Go",
+      "commit": "403f36ab563291207687c513c8dedd93f683f8ce",
+      "licence": "MIT, in LICENSE",
+      "standsFor": "PowerShell: scripts dot-sourcing helpers and importing modules, run as build actions",
+      "fetch": {
+        "fromCache": true,
+        "seconds": 0.010364169999997102
+      },
+      "ending": "finished",
+      "exitCode": 0,
+      "signal": null,
+      "wallSeconds": 3.941979937,
+      "peakResidentBytes": 610930688,
+      "loadAverage": [
+        1.04,
+        1.04
+      ],
+      "leaveOut": {
+        "kept": 508,
+        "leftOut": 0,
+        "foldersNotLookedInside": 1,
+        "byRule": [
+          {
+            "rule": "version control",
+            "files": 0,
+            "folders": 1
+          }
+        ],
+        "ignoreFiles": 3,
+        "proposals": 0,
+        "seconds": 0.9233377740000033
+      },
+      "processed": 380,
+      "mapped": 380,
+      "couldNotMap": [],
+      "couldNotRead": [],
+      "notReadKinds": [
+        {
+          "kind": ".yaml",
+          "files": 93
+        },
+        {
+          "kind": ".yml",
+          "files": 11
+        },
+        {
+          "kind": ".al",
+          "files": 7
+        },
+        {
+          "kind": ".txt",
+          "files": 4
+        },
+        {
+          "kind": ".xml",
+          "files": 4
+        },
+        {
+          "kind": "CODEOWNERS",
+          "files": 4
+        },
+        {
+          "kind": ".gitignore",
+          "files": 3
+        },
+        {
+          "kind": ".code-workspace",
+          "files": 2
+        },
+        {
+          "kind": ".gitattributes",
+          "files": 1
+        },
+        {
+          "kind": ".proj",
+          "files": 1
+        }
+      ],
+      "readings": {
+        "utf16": 0,
+        "windows1252": 0,
+        "notText": []
+      },
+      "notices": [
+        {
+          "reason": "dot-sources and imports whose path the text does not fix, left unlinked",
+          "count": 74
+        },
+        {
+          "reason": "loads whose path the text fixes but no file of the workspace holds, left unlinked",
+          "count": 2
+        }
+      ],
+      "warnings": [],
+      "kinds": [
+        {
+          "kind": ".ps1",
+          "files": 172,
+          "withSymbols": 74,
+          "dependencyLines": 990,
+          "linkedLines": 979
+        },
+        {
+          "kind": ".yaml",
+          "files": 93,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".json",
+          "files": 49,
+          "withSymbols": 42,
+          "dependencyLines": 2,
+          "linkedLines": 1
+        },
+        {
+          "kind": ".psm1",
+          "files": 26,
+          "withSymbols": 26,
+          "dependencyLines": 142,
+          "linkedLines": 141
+        },
+        {
+          "kind": ".yml",
+          "files": 11,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".al",
+          "files": 7,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".txt",
+          "files": 4,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".xml",
+          "files": 4,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": "codeowners",
+          "files": 4,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".gitignore",
+          "files": 3,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".code-workspace",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".png",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".config",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".gitattributes",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".proj",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        }
+      ],
+      "leftInCorpus": {
+        "count": 0,
+        "first": []
+      }
+    },
+    {
+      "name": "tsqlt",
+      "url": "https://github.com/tSQLt-org/tSQLt",
+      "commit": "4a921d0dacfb1d66b3db124c58158c80e5e910e6",
+      "licence": "Apache 2.0, in Build/License.txt",
+      "standsFor": "SQL Server scripts: one object per file, procedures calling procedures; with PowerShell build scripts and a little C#",
+      "fetch": {
+        "fromCache": true,
+        "seconds": 0.007649244000000181
+      },
+      "ending": "finished",
+      "exitCode": 0,
+      "signal": null,
+      "wallSeconds": 1.9371033229999994,
+      "peakResidentBytes": 588087296,
+      "loadAverage": [
+        1.04,
+        1.04
+      ],
+      "leaveOut": {
+        "kept": 471,
+        "leftOut": 0,
+        "foldersNotLookedInside": 1,
+        "byRule": [
+          {
+            "rule": "version control",
+            "files": 0,
+            "folders": 1
+          }
+        ],
+        "ignoreFiles": 1,
+        "proposals": 0,
+        "seconds": 0.8632693699999981
+      },
+      "processed": 465,
+      "mapped": 465,
+      "couldNotMap": [],
+      "couldNotRead": [],
+      "notReadKinds": [
+        {
+          "kind": ".sqlpromptsnippet",
+          "files": 37
+        },
+        {
+          "kind": ".txt",
+          "files": 11
+        },
+        {
+          "kind": ".XXXX",
+          "files": 10
+        },
+        {
+          "kind": ".yml",
+          "files": 10
+        },
+        {
+          "kind": ".sqlproj",
+          "files": 9
+        },
+        {
+          "kind": ".bat",
+          "files": 4
+        },
+        {
+          "kind": ".bicep",
+          "files": 4
+        },
+        {
+          "kind": ".cab",
+          "files": 4
+        },
+        {
+          "kind": ".ssmssqlproj",
+          "files": 4
+        },
+        {
+          "kind": ".pfx",
+          "files": 3
+        },
+        {
+          "kind": ".sh",
+          "files": 2
+        },
+        {
+          "kind": ".xslt",
+          "files": 2
+        },
+        {
+          "kind": ".code-workspace",
+          "files": 1
+        },
+        {
+          "kind": ".crt",
+          "files": 1
+        },
+        {
+          "kind": ".doc",
+          "files": 1
+        },
+        {
+          "kind": ".docx",
+          "files": 1
+        },
+        {
+          "kind": ".editorconfig",
+          "files": 1
+        },
+        {
+          "kind": ".gitignore",
+          "files": 1
+        },
+        {
+          "kind": ".key",
+          "files": 1
+        },
+        {
+          "kind": ".mssql2012",
+          "files": 1
+        },
+        {
+          "kind": ".mssql2014",
+          "files": 1
+        },
+        {
+          "kind": ".mssql2016",
+          "files": 1
+        },
+        {
+          "kind": ".mssql2017",
+          "files": 1
+        },
+        {
+          "kind": ".mssql2019",
+          "files": 1
+        },
+        {
+          "kind": ".ssmssln",
+          "files": 1
+        },
+        {
+          "kind": ".tdf",
+          "files": 1
+        },
+        {
+          "kind": ".xlsx",
+          "files": 1
+        },
+        {
+          "kind": ".XML",
+          "files": 1
+        },
+        {
+          "kind": "CNAME",
+          "files": 1
+        },
+        {
+          "kind": "CODEOWNERS",
+          "files": 1
+        },
+        {
+          "kind": "Dockerfile",
+          "files": 1
+        }
+      ],
+      "readings": {
+        "utf16": 0,
+        "windows1252": 0,
+        "notText": []
+      },
+      "notices": [
+        {
+          "reason": "dot-sources and imports whose path the text does not fix, left unlinked",
+          "count": 3
+        },
+        {
+          "reason": "loads whose path the text fixes but no file of the workspace holds, left unlinked",
+          "count": 2
+        }
+      ],
+      "warnings": [],
+      "kinds": [
+        {
+          "kind": ".sql",
+          "files": 281,
+          "withSymbols": 228,
+          "dependencyLines": 1023,
+          "linkedLines": 921
+        },
+        {
+          "kind": ".ps1",
+          "files": 38,
+          "withSymbols": 8,
+          "dependencyLines": 57,
+          "linkedLines": 47
+        },
+        {
+          "kind": ".sqlpromptsnippet",
+          "files": 37,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".cs",
+          "files": 17,
+          "withSymbols": 17,
+          "dependencyLines": 23,
+          "linkedLines": 13
+        },
+        {
+          "kind": ".txt",
+          "files": 11,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".xxxx",
+          "files": 10,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".yml",
+          "files": 10,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".sqlproj",
+          "files": 9,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".bat",
+          "files": 4,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".bicep",
+          "files": 4,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".cab",
+          "files": 4,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".csproj",
+          "files": 4,
+          "withSymbols": 4,
+          "dependencyLines": 3,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".ssmssqlproj",
+          "files": 4,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".pfx",
+          "files": 3,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".json",
+          "files": 2,
+          "withSymbols": 2,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".sh",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".xslt",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".code-workspace",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".crt",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".doc",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".docx",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".editorconfig",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".gitignore",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".jpg",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".key",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".mssql2012",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".mssql2014",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".mssql2016",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".mssql2017",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".mssql2019",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".png",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".psm1",
+          "files": 1,
+          "withSymbols": 1,
+          "dependencyLines": 2,
+          "linkedLines": 2
+        },
+        {
+          "kind": ".sln",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 4,
+          "linkedLines": 4
+        },
+        {
+          "kind": ".ssmssln",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".tdf",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".xlsx",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".xml",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": "cname",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": "codeowners",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": "dockerfile",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        }
+      ],
+      "leftInCorpus": {
+        "count": 0,
+        "first": []
+      }
+    },
+    {
+      "name": "dnn-platform",
+      "url": "https://github.com/dnnsoftware/Dnn.Platform",
+      "commit": "9bc6b06f4f15d11f6e52446505ec3117a7c84200",
+      "licence": "MIT, in LICENSE",
+      "standsFor": ".NET Framework 4.8 Web Forms: solutions, classic and SDK-style projects, web.config, pages and user controls with code-behind, and SQL Server scripts in provider form",
+      "fetch": {
+        "fromCache": true,
+        "seconds": 0.043730868999999076
+      },
+      "ending": "finished",
+      "exitCode": 0,
+      "signal": null,
+      "wallSeconds": 36.544637435,
+      "peakResidentBytes": 1439617024,
+      "loadAverage": [
+        1.04,
+        1.23
+      ],
+      "leaveOut": {
+        "kept": 10914,
+        "leftOut": 26,
+        "foldersNotLookedInside": 1,
+        "byRule": [
+          {
+            "rule": "version control",
+            "files": 0,
+            "folders": 1
+          },
+          {
+            "rule": "the list's lines",
+            "files": 26,
+            "folders": 2
+          }
+        ],
+        "ignoreFiles": 26,
+        "proposals": 1,
+        "seconds": 1.3745989379999992
+      },
+      "processed": 10750,
+      "mapped": 10750,
+      "couldNotMap": [],
+      "couldNotRead": [],
+      "notReadKinds": [
+        {
+          "kind": ".less",
+          "files": 305
+        },
+        {
+          "kind": ".SqlDataProvider",
+          "files": 299
+        },
+        {
+          "kind": ".resx",
+          "files": 200
+        },
+        {
+          "kind": ".txt",
+          "files": 157
+        },
+        {
+          "kind": ".scss",
+          "files": 99
+        },
+        {
+          "kind": ".csv",
+          "files": 94
+        },
+        {
+          "kind": ".xml",
+          "files": 92
+        },
+        {
+          "kind": ".vb",
+          "files": 87
+        },
+        {
+          "kind": ".resources",
+          "files": 66
+        },
+        {
+          "kind": ".dnn",
+          "files": 59
+        },
+        {
+          "kind": ".build",
+          "files": 41
+        },
+        {
+          "kind": ".gitignore",
+          "files": 26
+        },
+        {
+          "kind": ".yml",
+          "files": 18
+        },
+        {
+          "kind": ".editorconfig",
+          "files": 7
+        },
+        {
+          "kind": ".props",
+          "files": 7
+        },
+        {
+          "kind": ".xsd",
+          "files": 7
+        },
+        {
+          "kind": ".browser",
+          "files": 6
+        },
+        {
+          "kind": ".template",
+          "files": 6
+        },
+        {
+          "kind": ".targets",
+          "files": 5
+        },
+        {
+          "kind": ".xslt",
+          "files": 5
+        },
+        {
+          "kind": ".DotSettings",
+          "files": 4
+        },
+        {
+          "kind": ".bat",
+          "files": 3
+        },
+        {
+          "kind": ".map",
+          "files": 3
+        },
+        {
+          "kind": ".cur",
+          "files": 2
+        },
+        {
+          "kind": ".dnndb",
+          "files": 2
+        },
+        {
+          "kind": ".esproj",
+          "files": 2
+        },
+        {
+          "kind": ".gitattributes",
+          "files": 2
+        },
+        {
+          "kind": ".mdf",
+          "files": 2
+        },
+        {
+          "kind": ".npmignore",
+          "files": 2
+        },
+        {
+          "kind": ".nuspec",
+          "files": 2
+        },
+        {
+          "kind": ".zip",
+          "files": 2
+        },
+        {
+          "kind": ".bmp",
+          "files": 1
+        },
+        {
+          "kind": ".browserslistrc",
+          "files": 1
+        },
+        {
+          "kind": ".bundle",
+          "files": 1
+        },
+        {
+          "kind": ".cd",
+          "files": 1
+        },
+        {
+          "kind": ".cmd",
+          "files": 1
+        },
+        {
+          "kind": ".dat",
+          "files": 1
+        },
+        {
+          "kind": ".dll",
+          "files": 1
+        },
+        {
+          "kind": ".gitkeep",
+          "files": 1
+        },
+        {
+          "kind": ".hintrc",
+          "files": 1
+        },
+        {
+          "kind": ".node-version",
+          "files": 1
+        },
+        {
+          "kind": ".npmrc",
+          "files": 1
+        },
+        {
+          "kind": ".pdb",
+          "files": 1
+        },
+        {
+          "kind": ".prettierrc",
+          "files": 1
+        },
+        {
+          "kind": ".sh",
+          "files": 1
+        },
+        {
+          "kind": ".slnf",
+          "files": 1
+        },
+        {
+          "kind": ".snap",
+          "files": 1
+        },
+        {
+          "kind": ".xsl",
+          "files": 1
+        },
+        {
+          "kind": ".xsx",
+          "files": 1
+        },
+        {
+          "kind": ".yarnclean",
+          "files": 1
+        }
+      ],
+      "readings": {
+        "utf16": 0,
+        "windows1252": 3,
+        "notText": []
+      },
+      "notices": [
+        {
+          "reason": "imports of a path the scan left out, left unread and marked (left out)",
+          "count": 4
+        },
+        {
+          "reason": "imports of a path where the scan finds no file, left unread and labelled as written",
+          "count": 479
+        },
+        {
+          "reason": "type names declared only outside the project's reach, left unlinked",
+          "count": 1
+        },
+        {
+          "reason": "paths no file in the workspace holds, left unlinked",
+          "count": 7
+        },
+        {
+          "reason": "re-exports of everything a path offers where the scan finds no file, their names unknown",
+          "count": 2
+        }
+      ],
+      "warnings": [],
+      "kinds": [
+        {
+          "kind": ".cs",
+          "files": 3973,
+          "withSymbols": 3891,
+          "dependencyLines": 23889,
+          "linkedLines": 21986
+        },
+        {
+          "kind": ".js",
+          "files": 1330,
+          "withSymbols": 461,
+          "dependencyLines": 1032,
+          "linkedLines": 692
+        },
+        {
+          "kind": ".png",
+          "files": 1324,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".gif",
+          "files": 671,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".jsx",
+          "files": 482,
+          "withSymbols": 462,
+          "dependencyLines": 3104,
+          "linkedLines": 1004
+        },
+        {
+          "kind": ".less",
+          "files": 305,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".sqldataprovider",
+          "files": 299,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".svg",
+          "files": 281,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".resx",
+          "files": 200,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".css",
+          "files": 196,
+          "withSymbols": 0,
+          "dependencyLines": 295,
+          "linkedLines": 223
+        },
+        {
+          "kind": ".html",
+          "files": 175,
+          "withSymbols": 156,
+          "dependencyLines": 1270,
+          "linkedLines": 732
+        },
+        {
+          "kind": ".ascx",
+          "files": 161,
+          "withSymbols": 141,
+          "dependencyLines": 224,
+          "linkedLines": 217
+        },
+        {
+          "kind": ".txt",
+          "files": 157,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".scss",
+          "files": 99,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".csv",
+          "files": 94,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".xml",
+          "files": 92,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".ts",
+          "files": 89,
+          "withSymbols": 78,
+          "dependencyLines": 259,
+          "linkedLines": 93
+        },
+        {
+          "kind": ".vb",
+          "files": 87,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".csproj",
+          "files": 82,
+          "withSymbols": 82,
+          "dependencyLines": 1026,
+          "linkedLines": 358
+        },
+        {
+          "kind": ".json",
+          "files": 74,
+          "withSymbols": 69,
+          "dependencyLines": 579,
+          "linkedLines": 25
+        },
+        {
+          "kind": ".tsx",
+          "files": 71,
+          "withSymbols": 70,
+          "dependencyLines": 286,
+          "linkedLines": 174
+        },
+        {
+          "kind": ".resources",
+          "files": 66,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".dnn",
+          "files": 59,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".config",
+          "files": 51,
+          "withSymbols": 3,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".build",
+          "files": 41,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".cshtml",
+          "files": 30,
+          "withSymbols": 9,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".gitignore",
+          "files": 26,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".jpg",
+          "files": 21,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".mjs",
+          "files": 20,
+          "withSymbols": 20,
+          "dependencyLines": 61,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".yml",
+          "files": 18,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".htm",
+          "files": 15,
+          "withSymbols": 4,
+          "dependencyLines": 14,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".aspx",
+          "files": 13,
+          "withSymbols": 6,
+          "dependencyLines": 28,
+          "linkedLines": 28
+        },
+        {
+          "kind": ".sql",
+          "files": 12,
+          "withSymbols": 4,
+          "dependencyLines": 29,
+          "linkedLines": 19
+        },
+        {
+          "kind": ".woff",
+          "files": 11,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".ttf",
+          "files": 9,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".woff2",
+          "files": 8,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".editorconfig",
+          "files": 7,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".props",
+          "files": 7,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".xsd",
+          "files": 7,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".browser",
+          "files": 6,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".template",
+          "files": 6,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".sln",
+          "files": 5,
+          "withSymbols": 0,
+          "dependencyLines": 89,
+          "linkedLines": 89
+        },
+        {
+          "kind": ".targets",
+          "files": 5,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".xslt",
+          "files": 5,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".dotsettings",
+          "files": 4,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".ps1",
+          "files": 4,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".ashx",
+          "files": 3,
+          "withSymbols": 0,
+          "dependencyLines": 3,
+          "linkedLines": 3
+        },
+        {
+          "kind": ".bat",
+          "files": 3,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".eot",
+          "files": 3,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".map",
+          "files": 3,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".cur",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".dnndb",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".esproj",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".gitattributes",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".ico",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".mdf",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".npmignore",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".nuspec",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".vbproj",
+          "files": 2,
+          "withSymbols": 2,
+          "dependencyLines": 12,
+          "linkedLines": 7
+        },
+        {
+          "kind": ".zip",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".asax",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".bmp",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".browserslistrc",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".bundle",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".cd",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".cmd",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".dat",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".dll",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".gitkeep",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".hintrc",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".node-version",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".npmrc",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".pdb",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".prettierrc",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".sh",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".slnf",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".snap",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".xsl",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".xsx",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".yarnclean",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        }
+      ],
+      "leftInCorpus": {
+        "count": 0,
+        "first": []
+      }
+    },
+    {
+      "name": "mojoportal",
+      "url": "https://github.com/i7MEDIA/mojoportal",
+      "commit": "ecbaf7f406ad656ed13b7fb3390ffc881a79f9a3",
+      "licence": "Eclipse Public License 1.0, in LICENSE.md and licenses/license-epl.txt",
+      "standsFor": ".NET Framework Web Forms in a second house style: pages, user controls, master pages and handlers; procedures called by name; SQL Server scripts kept as .config files",
+      "fetch": {
+        "fromCache": true,
+        "seconds": 0.03594965699999739
+      },
+      "ending": "finished",
+      "exitCode": 0,
+      "signal": null,
+      "wallSeconds": 25.97303129900001,
+      "peakResidentBytes": 968757248,
+      "loadAverage": [
+        1.23,
+        1.39
+      ],
+      "leaveOut": {
+        "kept": 7943,
+        "leftOut": 21,
+        "foldersNotLookedInside": 1,
+        "byRule": [
+          {
+            "rule": "version control",
+            "files": 0,
+            "folders": 1
+          },
+          {
+            "rule": "the list's lines",
+            "files": 21,
+            "folders": 2
+          }
+        ],
+        "ignoreFiles": 1,
+        "proposals": 0,
+        "seconds": 1.1084980629999992
+      },
+      "processed": 7890,
+      "mapped": 7890,
+      "couldNotMap": [],
+      "couldNotRead": [],
+      "notReadKinds": [
+        {
+          "kind": ".dll",
+          "files": 230
+        },
+        {
+          "kind": ".less",
+          "files": 105
+        },
+        {
+          "kind": ".resx",
+          "files": 57
+        },
+        {
+          "kind": ".xsd",
+          "files": 49
+        },
+        {
+          "kind": ".xml",
+          "files": 45
+        },
+        {
+          "kind": ".txt",
+          "files": 15
+        },
+        {
+          "kind": ".sfMarkup",
+          "files": 11
+        },
+        {
+          "kind": ".sfFields",
+          "files": 10
+        },
+        {
+          "kind": ".targets",
+          "files": 6
+        },
+        {
+          "kind": ".ai",
+          "files": 5
+        },
+        {
+          "kind": ".xsl",
+          "files": 5
+        },
+        {
+          "kind": ".pubxml",
+          "files": 4
+        },
+        {
+          "kind": ".browser",
+          "files": 3
+        },
+        {
+          "kind": ".bmp",
+          "files": 2
+        },
+        {
+          "kind": ".db",
+          "files": 2
+        },
+        {
+          "kind": ".map",
+          "files": 2
+        },
+        {
+          "kind": ".mds",
+          "files": 2
+        },
+        {
+          "kind": ".php",
+          "files": 2
+        },
+        {
+          "kind": ".sfHelp",
+          "files": 2
+        },
+        {
+          "kind": ".skin",
+          "files": 2
+        },
+        {
+          "kind": ".webmanifest",
+          "files": 2
+        },
+        {
+          "kind": ".def",
+          "files": 1
+        },
+        {
+          "kind": ".editorconfig",
+          "files": 1
+        },
+        {
+          "kind": ".exe",
+          "files": 1
+        },
+        {
+          "kind": ".gitignore",
+          "files": 1
+        },
+        {
+          "kind": ".gz",
+          "files": 1
+        },
+        {
+          "kind": ".manifest",
+          "files": 1
+        },
+        {
+          "kind": ".patch",
+          "files": 1
+        },
+        {
+          "kind": ".proj",
+          "files": 1
+        },
+        {
+          "kind": ".props",
+          "files": 1
+        },
+        {
+          "kind": ".sample",
+          "files": 1
+        },
+        {
+          "kind": ".swf",
+          "files": 1
+        },
+        {
+          "kind": ".tasks",
+          "files": 1
+        },
+        {
+          "kind": ".yml",
+          "files": 1
+        }
+      ],
+      "readings": {
+        "utf16": 2,
+        "windows1252": 29,
+        "notText": [
+          {
+            "path": "Web/Data/sqlitedb/mojo-seed.db.config",
+            "reason": {
+              "text": "it holds zero bytes, as no text in UTF-8 or Windows-1252 does, and is not UTF-16 that can be told without a byte-order mark",
+              "cut": false
+            }
+          }
+        ]
+      },
+      "notices": [
+        {
+          "reason": "type names several projects in reach declare, left unlinked",
+          "count": 874
+        },
+        {
+          "reason": "type names declared only outside the project's reach, left unlinked",
+          "count": 19
+        },
+        {
+          "reason": "paths several projects hold, left unlinked",
+          "count": 149
+        },
+        {
+          "reason": "paths from the site's root, left unlinked",
+          "count": 6
+        },
+        {
+          "reason": "paths no file in the workspace holds, left unlinked",
+          "count": 11
+        }
+      ],
+      "warnings": [],
+      "kinds": [
+        {
+          "kind": ".config",
+          "files": 2427,
+          "withSymbols": 5,
+          "dependencyLines": 96,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".cs",
+          "files": 1900,
+          "withSymbols": 1864,
+          "dependencyLines": 12744,
+          "linkedLines": 11750
+        },
+        {
+          "kind": ".js",
+          "files": 1136,
+          "withSymbols": 3,
+          "dependencyLines": 7,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".png",
+          "files": 528,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".gif",
+          "files": 387,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".css",
+          "files": 317,
+          "withSymbols": 0,
+          "dependencyLines": 539,
+          "linkedLines": 498
+        },
+        {
+          "kind": ".dll",
+          "files": 230,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".aspx",
+          "files": 192,
+          "withSymbols": 176,
+          "dependencyLines": 372,
+          "linkedLines": 227
+        },
+        {
+          "kind": ".ascx",
+          "files": 125,
+          "withSymbols": 118,
+          "dependencyLines": 143,
+          "linkedLines": 142
+        },
+        {
+          "kind": ".less",
+          "files": 105,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".html",
+          "files": 62,
+          "withSymbols": 47,
+          "dependencyLines": 175,
+          "linkedLines": 153
+        },
+        {
+          "kind": ".resx",
+          "files": 57,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".xsd",
+          "files": 49,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".sql",
+          "files": 46,
+          "withSymbols": 32,
+          "dependencyLines": 870,
+          "linkedLines": 845
+        },
+        {
+          "kind": ".xml",
+          "files": 45,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".cshtml",
+          "files": 40,
+          "withSymbols": 11,
+          "dependencyLines": 10,
+          "linkedLines": 3
+        },
+        {
+          "kind": ".ashx",
+          "files": 32,
+          "withSymbols": 0,
+          "dependencyLines": 30,
+          "linkedLines": 28
+        },
+        {
+          "kind": ".svg",
+          "files": 26,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".csproj",
+          "files": 25,
+          "withSymbols": 25,
+          "dependencyLines": 565,
+          "linkedLines": 69
+        },
+        {
+          "kind": ".jpg",
+          "files": 25,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".json",
+          "files": 20,
+          "withSymbols": 18,
+          "dependencyLines": 1,
+          "linkedLines": 1
+        },
+        {
+          "kind": ".txt",
+          "files": 15,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".sfmarkup",
+          "files": 11,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".sffields",
+          "files": 10,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".master",
+          "files": 6,
+          "withSymbols": 6,
+          "dependencyLines": 12,
+          "linkedLines": 1
+        },
+        {
+          "kind": ".targets",
+          "files": 6,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".ai",
+          "files": 5,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".ttf",
+          "files": 5,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".xsl",
+          "files": 5,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".pubxml",
+          "files": 4,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".woff2",
+          "files": 4,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".browser",
+          "files": 3,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".bmp",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".db",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".htm",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 1,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".ico",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".map",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".mds",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".php",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".sfhelp",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".skin",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".sln",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 38,
+          "linkedLines": 35
+        },
+        {
+          "kind": ".svc",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".webmanifest",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".asax",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 1,
+          "linkedLines": 1
+        },
+        {
+          "kind": ".asmx",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 1,
+          "linkedLines": 1
+        },
+        {
+          "kind": ".def",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".editorconfig",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".eot",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".exe",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".gitignore",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".gz",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".manifest",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".patch",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".proj",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".props",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".sample",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".swf",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".tasks",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".ts",
+          "files": 1,
+          "withSymbols": 1,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".woff",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".yml",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        }
+      ],
+      "leftInCorpus": {
+        "count": 0,
+        "first": []
+      }
+    },
+    {
+      "name": "utplsql",
+      "url": "https://github.com/utPLSQL/utPLSQL",
+      "commit": "01a89eae1b359b858a41224327670e9b4d32bdc9",
+      "licence": "Apache 2.0, in LICENSE",
+      "standsFor": "Oracle PL/SQL: package specs and bodies in separate files, packages calling packages, SQL*Plus install scripts",
+      "fetch": {
+        "fromCache": true,
+        "seconds": 0.014750564999994822
+      },
+      "ending": "finished",
+      "exitCode": 0,
+      "signal": null,
+      "wallSeconds": 1.4645358720000077,
+      "peakResidentBytes": 231350272,
+      "loadAverage": [
+        1.39,
+        1.76
+      ],
+      "leaveOut": {
+        "kept": 613,
+        "leftOut": 0,
+        "foldersNotLookedInside": 1,
+        "byRule": [
+          {
+            "rule": "version control",
+            "files": 0,
+            "folders": 1
+          }
+        ],
+        "ignoreFiles": 1,
+        "proposals": 0,
+        "seconds": 0.9611988649999985
+      },
+      "processed": 589,
+      "mapped": 589,
+      "couldNotMap": [],
+      "couldNotRead": [],
+      "notReadKinds": [
+        {
+          "kind": ".tps",
+          "files": 138
+        },
+        {
+          "kind": ".pks",
+          "files": 94
+        },
+        {
+          "kind": ".pkb",
+          "files": 92
+        },
+        {
+          "kind": ".tpb",
+          "files": 87
+        },
+        {
+          "kind": ".sh",
+          "files": 24
+        },
+        {
+          "kind": ".syn",
+          "files": 17
+        },
+        {
+          "kind": ".yml",
+          "files": 10
+        },
+        {
+          "kind": ".pck",
+          "files": 3
+        },
+        {
+          "kind": ".pkg",
+          "files": 2
+        },
+        {
+          "kind": ".xsd",
+          "files": 2
+        },
+        {
+          "kind": ".br",
+          "files": 1
+        },
+        {
+          "kind": ".env",
+          "files": 1
+        },
+        {
+          "kind": ".gitattributes",
+          "files": 1
+        },
+        {
+          "kind": ".gitignore",
+          "files": 1
+        },
+        {
+          "kind": ".gitmodules",
+          "files": 1
+        },
+        {
+          "kind": ".jar",
+          "files": 1
+        },
+        {
+          "kind": ".properties",
+          "files": 1
+        },
+        {
+          "kind": ".trg",
+          "files": 1
+        },
+        {
+          "kind": "BUILD_NO",
+          "files": 1
+        },
+        {
+          "kind": "VERSION",
+          "files": 1
+        }
+      ],
+      "readings": {
+        "utf16": 0,
+        "windows1252": 0,
+        "notText": []
+      },
+      "notices": [],
+      "warnings": [],
+      "kinds": [
+        {
+          "kind": ".tps",
+          "files": 138,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".pks",
+          "files": 94,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".pkb",
+          "files": 92,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".tpb",
+          "files": 87,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".sql",
+          "files": 78,
+          "withSymbols": 18,
+          "dependencyLines": 112,
+          "linkedLines": 9
+        },
+        {
+          "kind": ".png",
+          "files": 27,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".sh",
+          "files": 24,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".syn",
+          "files": 17,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".yml",
+          "files": 10,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".gif",
+          "files": 3,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".pck",
+          "files": 3,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".pkg",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".xsd",
+          "files": 2,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".br",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".css",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".env",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".gitattributes",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".gitignore",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".gitmodules",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".html",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".jar",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".properties",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": ".trg",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": "build_no",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        },
+        {
+          "kind": "version",
+          "files": 1,
+          "withSymbols": 0,
+          "dependencyLines": 0,
+          "linkedLines": 0
+        }
+      ],
+      "leftInCorpus": {
+        "count": 0,
+        "first": []
+      }
+    }
+  ]
+}
