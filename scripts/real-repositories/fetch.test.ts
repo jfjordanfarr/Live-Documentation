@@ -6,8 +6,8 @@ import path from "node:path";
 
 import { fetchCorpus, gitEnvironment } from "./fetch";
 
-/** The variables of this process that name a home or a proxy, as they stand, to put back after a case changes them. */
-const HOME_VARIABLES = ["HOME", "USERPROFILE", "XDG_CONFIG_HOME", "NO_PROXY", "no_proxy"] as const;
+/** The variables of this process that name a home, a proxy or a locale, as they stand, to put back after a case changes them. */
+const MACHINE_VARIABLES = ["HOME", "USERPROFILE", "XDG_CONFIG_HOME", "NO_PROXY", "no_proxy", "LANG", "LANGUAGE", "LC_ALL", "LC_MESSAGES"] as const;
 
 describe("the fetcher's git", () => {
   const made: string[] = [];
@@ -15,7 +15,7 @@ describe("the fetcher's git", () => {
     for (const folder of made) fs.rmSync(folder, { recursive: true, force: true });
   });
 
-  it("is given a home of its own in the cache, and none of the machine's homes, configuration or askpass", () => {
+  it("is given a home of its own in the cache, the C locale, and none of the machine's homes, locale, configuration or askpass", () => {
     const machine = {
       PATH: "/usr/bin",
       HOME: "/home/someone",
@@ -24,17 +24,24 @@ describe("the fetcher's git", () => {
       NETRC: "/home/someone/.netrc",
       GIT_ASKPASS: "/home/someone/askpass",
       GIT_CONFIG_PARAMETERS: "'http.extraHeader=X-Someone: 1'",
-      HTTPS_PROXY: "http://proxy.example:3128"
+      HTTPS_PROXY: "http://proxy.example:3128",
+      LANG: "de_DE.UTF-8",
+      LANGUAGE: "de_DE:de",
+      LC_ALL: "de_DE.UTF-8",
+      LC_MESSAGES: "de_DE.UTF-8",
+      LC_CTYPE: "de_DE.UTF-8"
     };
     const env = gitEnvironment(machine, path.join("/cache"));
     const home = path.join("/cache", "git-home");
-    expect(env).toMatchObject({ HOME: home, USERPROFILE: home, XDG_CONFIG_HOME: home, GIT_CONFIG_GLOBAL: path.join("/cache", "empty.gitconfig"), GIT_ASKPASS: "", PATH: "/usr/bin", HTTPS_PROXY: "http://proxy.example:3128" });
-    expect(Object.values(env).filter((value) => value?.includes("someone"))).toEqual([]);
+    expect(env).toMatchObject({ HOME: home, USERPROFILE: home, XDG_CONFIG_HOME: home, GIT_CONFIG_GLOBAL: path.join("/cache", "empty.gitconfig"), GIT_ASKPASS: "", PATH: "/usr/bin", HTTPS_PROXY: "http://proxy.example:3128", LC_ALL: "C" });
+    expect(Object.values(env).filter((value) => value?.includes("someone") || value?.includes("de_DE"))).toEqual([]);
+    // Git reads LANGUAGE before any locale setting, LC_ALL=C included, so it must not be there at all.
+    expect(Object.keys(env).filter((key) => key === "LANG" || key === "LANGUAGE" || (key.startsWith("LC_") && key !== "LC_ALL"))).toEqual([]);
     expect(Object.keys(env)).not.toContain("NETRC");
     expect(Object.keys(env)).not.toContain("GIT_CONFIG_PARAMETERS");
   });
 
-  it("sends a host that asks for credentials none of a decoy home's .netrc, and reads none of its .gitconfig", async () => {
+  it("sends a host that asks for credentials none of a decoy home's .netrc, none of its .gitconfig, and not the machine's language", async () => {
     // A host on this machine that asks for credentials on every request, and remembers what each request carried.
     const seen: http.IncomingHttpHeaders[] = [];
     const server = http.createServer((request, response) => {
@@ -58,13 +65,17 @@ describe("the fetcher's git", () => {
     fs.writeFileSync(path.join(decoy, ".config", "git", "config"), header);
     const cache = path.join(root, "cache");
 
-    const saved = Object.fromEntries(HOME_VARIABLES.map((name) => [name, process.env[name]]));
+    const saved = Object.fromEntries(MACHINE_VARIABLES.map((name) => [name, process.env[name]]));
     Object.assign(process.env, { HOME: decoy, USERPROFILE: decoy, XDG_CONFIG_HOME: path.join(decoy, ".config"), NO_PROXY: "127.0.0.1", no_proxy: "127.0.0.1" });
+    // A machine set to a language of its own. German is named where git reads the name as written (LANGUAGE); where
+    // git asks the system for the locale (LC_ALL, then LC_MESSAGES, then LANG), a locale this machine has installed
+    // is named, since an uninstalled one falls back to C and would send nothing whatever the fetcher passed.
+    Object.assign(process.env, { LANGUAGE: "de_DE:de", LC_ALL: "en_US.UTF-8", LC_MESSAGES: "de_DE.UTF-8", LANG: "de_DE.UTF-8" });
     let outcome: Awaited<ReturnType<typeof fetchCorpus>>;
     try {
       outcome = await fetchCorpus({ name: "probe", url: `http://127.0.0.1:${port}/probe.git`, commit: "0123456789abcdef0123456789abcdef01234567" }, cache);
     } finally {
-      for (const name of HOME_VARIABLES) {
+      for (const name of MACHINE_VARIABLES) {
         if (saved[name] === undefined) delete process.env[name];
         else process.env[name] = saved[name];
       }
@@ -76,6 +87,8 @@ describe("the fetcher's git", () => {
     expect(seen.length).toBeGreaterThan(0);
     expect(seen.filter((headers) => headers.authorization !== undefined).map((headers) => headers.authorization)).toEqual([]);
     expect(seen.filter((headers) => headers["x-decoy"] !== undefined)).toEqual([]);
+    // Under the C locale git names no language at all.
+    expect(seen.filter((headers) => headers["accept-language"] !== undefined).map((headers) => headers["accept-language"])).toEqual([]);
     // The home git was given is the cache's own, and it still holds nothing.
     expect(fs.readdirSync(path.join(cache, "git-home"))).toEqual([]);
   }, 30_000);

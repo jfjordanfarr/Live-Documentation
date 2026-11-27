@@ -32,9 +32,10 @@ const GIT_SETTINGS = [
 
 /**
  * The environment variables a fetch keeps: where programs and temporary files are, and a proxy the machine needs.
- * Not the home folders, which git and curl read configuration and credentials from ({@link gitEnvironment}).
+ * Not the home folders, which git and curl read configuration and credentials from, and no locale variable, from
+ * which git names the machine's language in every request ({@link gitEnvironment}).
  */
-const KEPT_ENVIRONMENT = /^(?:PATH|PATHEXT|SYSTEMROOT|SYSTEMDRIVE|WINDIR|COMSPEC|TEMP|TMP|TMPDIR|LANG|LC_ALL|(?:HTTPS?|ALL|NO)_PROXY)$/iu;
+const KEPT_ENVIRONMENT = /^(?:PATH|PATHEXT|SYSTEMROOT|SYSTEMDRIVE|WINDIR|COMSPEC|TEMP|TMP|TMPDIR|(?:HTTPS?|ALL|NO)_PROXY)$/iu;
 
 /**
  * Makes sure `<cache>/<name>` holds the corpus's commit exactly as fetched: kept as it is when it already does, with
@@ -108,6 +109,11 @@ async function asFetched(folder: string, commit: string, cache: string): Promise
  * askpass, and a home of its own that holds nothing (`<cache>/git-home`, as `HOME`, `USERPROFILE` and
  * `XDG_CONFIG_HOME`). The home is given rather than dropped: without one, curl would look for a `.netrc` in the
  * account's own home and send the credentials it holds for the host (the root's review of 2026-11-27).
+ *
+ * And the C locale, `LC_ALL=C`, with none of the machine's locale variables. Git sends `Accept-Language` from
+ * `LANGUAGE` as written, else from the locale of its messages, which `LC_ALL`, then `LC_MESSAGES`, then `LANG` set,
+ * and sends none when that locale is C. `LC_ALL` overrides the other two; `LANGUAGE` it does not, so it is never
+ * passed. Git's messages are then English too, so the table's reasons read the same on every machine.
  */
 export function gitEnvironment(machine: NodeJS.ProcessEnv, cache: string): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {};
@@ -120,6 +126,7 @@ export function gitEnvironment(machine: NodeJS.ProcessEnv, cache: string): NodeJ
     HOME: home,
     USERPROFILE: home,
     XDG_CONFIG_HOME: home,
+    LC_ALL: "C",
     GIT_CONFIG_GLOBAL: path.join(cache, EMPTY_CONFIGURATION),
     GIT_CONFIG_NOSYSTEM: "1",
     GIT_TERMINAL_PROMPT: "0",
