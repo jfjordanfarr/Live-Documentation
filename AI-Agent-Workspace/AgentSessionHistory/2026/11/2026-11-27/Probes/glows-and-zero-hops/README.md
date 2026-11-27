@@ -25,6 +25,20 @@ Root's recommendation is C. The principle is the one designers call separable ch
 
 The sheets were laid out and captioned outside the page, with ImageMagick, from the probe's captures at one crop.
 
+### The owner chose C and asked to see B
+
+[Turn 4](../../2026-11-27.1.record.md#turn-4): "Let's go with C but I admit I'd like to see what 'B' looks like. ... A file which has **two other files** backing it is very very justified to exist. Such files are probably more like "epic items" in a video game." So B was drawn again at its best, beside C, on the same cards:
+
+- [Zoomed out](compare-two-rings-zoomed-out.png)
+- [At reading size](compare-two-rings-reading-size.png)
+
+| | The mark for a card with both | Root's reading, uncharitably |
+| --- | --- | --- |
+| C | The test ring, and the card's own edge in the documentation's colour | As above: two marks, neither louder than the other. |
+| B | As first drawn: a hairline test ring inside a thick documented band | Reads "very documented", not "backed twice". |
+| B2 | Two rings of equal, heavier weight, tests inside and documentation outside, with a glow round the whole | The only form of B that does what the owner hopes: both colours read, and the card with both is the loudest thing on the map. Where two such cards are stacked their outer rings nearly touch, and 8 of these 30 cards wear it. |
+| B3 | Two rings at a lone ring's own weight, no added glow | Fails: the outer ring reads grey, and a card with both is quieter than a card that is only documented. |
+
 ## Part 2: what the 3D map draws at one hop and at zero
 
 Zero hops is refused in two places, the control's range in the page's script (`hops: [1, 4, 1]` in `layout-presets.ts`) and in its markup (`min="1"`); the scope beneath, `spatialScope`, already takes zero. The probe changes both in transit for its own page and chooses "0 hops" in the dropdown. Counts are read from the scene the page drew.

@@ -4,7 +4,7 @@
  * the page; (b) offers the 3D map a "0 hops" choice the page does not yet offer, by adding the option to the dropdown,
  * and photographs what the existing machinery draws for it.
  *
- *   node scripts/browser-lane.mjs --label root -- npx tsx --tsconfig ./tsconfig.base.json <this file> <out dir> [glows|hops|all]
+ *   node scripts/browser-lane.mjs --label root -- npx tsx --tsconfig ./tsconfig.base.json <this file> <out dir> [glows|hops|rings|all]
  */
 import { chromium, type Browser, type Page } from "@playwright/test";
 import { spawn, type ChildProcess } from "node:child_process";
@@ -72,9 +72,28 @@ html[data-glow-trial="D"] .node-card.test-backed.doc-backed::before {
   inset: -8px; border-radius: 10px; border: 1px solid var(--has-tests-border); background: var(--has-tests-wash);
   box-shadow: 0 12px 24px var(--has-tests-glow);
 }
+/* B2 (Turn 4). Two rings of equal weight, each plainly its own colour, heavier than a lone ring: the card with both
+   kinds of backing wears the heaviest frame on the map. Tests inside, documentation outside, a glow round the whole. */
+html[data-glow-trial="B2"] .node-card.test-backed.doc-backed { border-color: var(--line-interactive); }
+html[data-glow-trial="B2"] .node-card.test-backed.doc-backed::before {
+  inset: -7px; border-radius: 10px; border: 2px solid rgba(var(--has-tests-mark-rgb), 0.85); background: var(--has-tests-wash); box-shadow: none;
+}
+html[data-glow-trial="B2"] .node-card.test-backed.doc-backed::after {
+  inset: -13px; border-radius: 15px; border: 2px solid rgba(var(--has-docs-mark-rgb), 0.9); background: transparent;
+  box-shadow: 0 0 20px 3px var(--has-docs-glow);
+}
+/* B3 (Turn 4). The same two rings at a lone ring's own weight and no added glow: the count of rings is the count of
+   kinds of backing, and nothing more is said. */
+html[data-glow-trial="B3"] .node-card.test-backed.doc-backed { border-color: var(--line-interactive); }
+html[data-glow-trial="B3"] .node-card.test-backed.doc-backed::before {
+  inset: -7px; border-radius: 10px; border: 1px solid var(--has-tests-border); background: var(--has-tests-wash); box-shadow: none;
+}
+html[data-glow-trial="B3"] .node-card.test-backed.doc-backed::after {
+  inset: -13px; border-radius: 15px; border: 1px solid var(--has-docs-border); background: transparent; box-shadow: none;
+}
 `;
 
-async function glows(browser: Browser, origin: string): Promise<void> {
+async function glows(browser: Browser, origin: string, trials: readonly string[], prefix: string): Promise<void> {
   const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
   const page = await context.newPage();
   await page.goto(`${origin}/?view=local&dir=packages/explorer/src/client`);
@@ -93,10 +112,10 @@ async function glows(browser: Browser, origin: string): Promise<void> {
   console.log("on screen", onScreen.map(card => `${card.name}:${card.tests ? "T" : ""}${card.docs ? "D" : ""}@${card.x},${card.y} ${card.w}x${card.h}`).join(" | "));
   const clip = { x: 270, y: 60, width: 1330, height: 880 };
   const shoot = async (scale: string): Promise<void> => {
-    for (const trial of ["A", "B", "C", "D"]) {
+    for (const trial of trials) {
       await page.evaluate(value => { document.documentElement.dataset.glowTrial = value; }, trial);
       await page.waitForTimeout(300);
-      await page.screenshot({ path: path.join(OUT, `glows-${scale}-${trial}.png`), clip });
+      await page.screenshot({ path: path.join(OUT, `${prefix}-${scale}-${trial}.png`), clip });
     }
   };
   await shoot("reading");
@@ -177,7 +196,8 @@ async function main(): Promise<void> {
   const site = await serve();
   const browser = await chromium.launch(browserLaunchOptions());
   try {
-    if (WHAT === "glows" || WHAT === "all") await glows(browser, site.origin);
+    if (WHAT === "glows" || WHAT === "all") await glows(browser, site.origin, ["A", "B", "C", "D"], "glows");
+    if (WHAT === "rings") await glows(browser, site.origin, ["C", "B", "B2", "B3"], "rings");
     if (WHAT === "hops" || WHAT === "all") await hops(browser, site.origin);
   } finally {
     await browser.close();
