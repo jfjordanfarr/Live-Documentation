@@ -59,8 +59,19 @@ Source inventory, maintained by the root agent. The October 31 session that ende
 
 ## November 27, session 1 — Claude Code, Fable 5.2
 
-- [Maintained root record](2026-11-27/2026-11-27.1.record.md): opened by the owner on November 27 as "this 11/27 dev day", to close the November 25 chat, set the day's order, and hear root's judgment of whether this model line can judge motion. In progress; no summary yet. No session ran on November 26.
-- Evidence filed by the session: [the blind motion-reading trial](2026-11-27/Probes/motion-reading/), real Explorer transitions as stamped frame sheets with defects planted at capture time, read by judges who never see the key.
+- [Maintained root record](2026-11-27/2026-11-27.1.record.md): opened by the owner at 14:31 UTC on November 27 as "this 11/27 dev day", to close the November 25 chat, set the day's order, and hear root's judgment of whether this model line can judge motion; twelve owner turns, the last at 04:09 UTC on November 28, asking for the close. Agent-maintained by root; the owner's turns verbatim and root's replies as the session's log shows them delivered, each stretch saying which mid-turn lines the harness did not show. Its closing reply was sent after the record's last line and is for the next chat to copy from the session's log. No session ran on November 26.
+- [Linked summary](Summarized/2026-11-27.1.SUMMARIZED.md): written at the close by the session's root from a full read of the record. Zero hops in the 3D map and as its default; a file's two backing marks, on 2D cards and on 3D spheres, shown whatever kinds are switched on; a blind trial of reading motion from frames; the standing run over seven public repositories; 85 commits, `main` moved twice, the second time on a whole gate green.
+- No harness export of the session is in the repository.
+- The owner's screenshots, kept as sent: [three of Turn 3](2026-11-27/Screenshots/owner-turn-3/), [one of Turn 8](2026-11-27/Screenshots/owner-turn-8/), [three of Turn 10](2026-11-27/Screenshots/owner-turn-10/). Turn 6's picture was shown to root and not written to disk by the harness; the record describes it.
+- Evidence filed by the session, beside the pictures listed under [Pictures of the Explorer](#2026-11-27):
+  - [The blind motion-reading trial](2026-11-27/Probes/motion-reading/results/README.md): sixteen real Explorer transitions as stamped frame sheets, nine with a fault planted at capture time, read by two judges who never saw the key; the clips, the key apart from them, and the score.
+  - [What zero hops drew before, and four marks for a card](2026-11-27/Probes/glows-and-zero-hops/README.md), with the two-ring forms drawn at their best and the scripts that made and checked the day's first links.
+  - [Six colourings of a card's two marks, and a less yellow green](2026-11-27/Probes/calmer-backing-colours/README.md).
+  - [The standing run's first table over seven public repositories](2026-11-27/Probes/real-repositories/README.md): paths, kinds, counts and reasons, and no line of any corpus's source.
+  - [Two unsound tests, measured](2026-11-27/Probes/two-unsound-tests/README.md): what the stored form's reader holds, counted independently.
+  - [The owner's three findings on the day's links, reproduced](2026-11-27/Probes/documents-in-3d/README.md), with the script that makes links whose subjects arrive pinned.
+  - [What a file-kind switch does to the 3D spheres that stay](2026-11-27/Probes/switch-shake/README.md): the shake a frame at a time, its cause, and two designs for a mend.
+  - `2026-11-27/Probes/gate-reds/`: the measures behind two corrected browser cases (a layout's column count by commit, the price of each shape, a pixel read's runs). `2026-11-27/Probes/backing-marks-links/`: the script that opened seven links for the owner, and what each drew.
 
 ## November 25, session 1 — Antigravity, Gemini 4 Neon
 
@@ -231,6 +242,18 @@ The evidence collections are [tap reading](2026-11-05/Screenshots/tap-reading/RE
 ## Pictures of the Explorer
 
 Each day's pictures of the built Explorer, as the index `Screenshots/README.md` listed them until 2026-11-18, when it was carried into the month inventories. The convention, and the owner's standing request behind it, are in [the archive's README](../../README.md#where-things-are). Newest first.
+
+### 2026-11-27
+
+[The zero-hop trial](2026-11-27/Screenshots/zero-hops-trial/README.md): a pinned directory, a hub file, an ordinary file and the estate's `Portal` at zero hops beside one hop, with the builder's own uncharitable notes; the wires that stopped short of their bubbles are in these.
+
+[A card's two backing marks](2026-11-27/Screenshots/card-marks/README.md): `Edge and ring` beside `Rings` at reading size and zoomed out, before and after the two marks were made equals at every zoom look.
+
+[The floors of one hop](2026-11-27/Screenshots/wrappers-off-floor/README.md): the Hops control with Group Wrappers Off and in the Structure layout, zero shown as unavailable with its reason.
+
+[The backing marks on 3D spheres](2026-11-27/Screenshots/backing-marks-3d/README.md): the documentation's rim and the tests' ring at five sizes and under both choices, and matched pairs of the first build beside the lighter one.
+
+[What a person meets pressing a file in 3D](2026-11-27/Screenshots/rough-edges-3d/README.md): documents before and after they could be seen, their names at zero hops, a pinned name with its glyph, and the neighbours at zero hops at three strengths, of which only the first is built.
 
 ### 2026-11-25
 
