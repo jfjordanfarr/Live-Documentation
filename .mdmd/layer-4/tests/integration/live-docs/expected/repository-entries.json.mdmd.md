@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/expected/repository-entries.json`
-- Generated At: 2026-11-27T15:41:29.792Z
+- Generated At: 2026-11-29T22:29:31.750Z
 
 ## Authored
 ### Purpose
@@ -122,6 +122,9 @@ The hand's reading of this repository's own entry points, with the reasons as th
 - Type: key
 
 #### `entries:scripts/live-docs/leave-out.ts` {#symbol-entriesscriptslive-docsleave-outts}
+- Type: key
+
+#### `entries:scripts/live-docs/link.ts` {#symbol-entriesscriptslive-docslinkts}
 - Type: key
 
 #### `entries:scripts/live-docs/lint.ts` {#symbol-entriesscriptslive-docslintts}

@@ -10,7 +10,7 @@ import path from "node:path";
 import type { LiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { symbolName } from "@live-documentation/engine/live-docs/document";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
-import { symbolMatchesAnchor, type SymbolReference } from "@live-documentation/engine/live-docs/pathfind";
+import { symbolMatchesAnchor, under, type SymbolReference } from "@live-documentation/engine/live-docs/pathfind";
 import { normalizeWorkspacePath } from "@live-documentation/engine/tooling/pathUtils";
 
 import { UsageError } from "../cli";
@@ -55,6 +55,43 @@ export function resolveArtifactIdentifier(
     }
   }
   return undefined;
+}
+
+/**
+ * An end of a path or a reach: a file the docs know, or else a directory holding some, standing for every file under
+ * it by the engine's `under`, the rule the Explorer's path ends use. A directory is named as typed, with or without a
+ * closing slash, and found in any case when not as spelled; its label ends in a slash. `inspect` reads its path's ends
+ * by it, and `link` its pins, opened directories and destination (2026-11-29), so that both commands take a typed
+ * name the same way.
+ */
+export function resolveEnd(typed: string, workspaceRoot: string, config: LiveDocumentationConfig, graph: LiveDocGraph): { label: string; files: string[]; directory?: string } | undefined {
+  const file = resolveArtifactIdentifier(typed, workspaceRoot, config, graph);
+  if (file) {
+    return { label: file, files: [file] };
+  }
+  const directory = typed.replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/+$/, "");
+  // The scan root, typed as "." or "./", is an end like any directory: every file (the page takes it so).
+  if (directory === "" || directory === ".") {
+    const all = Object.keys(graph.files).sort();
+    return all.length > 0 ? { label: "./", files: all, directory: "" } : undefined;
+  }
+  const ids = Object.keys(graph.files).sort();
+  let files = ids.filter((id) => under(id, directory));
+  let spelled = directory;
+  if (files.length === 0) {
+    // In another case: one directory answering to the name is that directory, named back as it is spelled; two or
+    // more are named back to the person, as two files that differ by case are (the engine review of 2026-11-22).
+    const folded = directory.toLowerCase();
+    const spellings = [...new Set(ids.filter((id) => under(id.toLowerCase(), folded)).map((id) => id.slice(0, directory.length)))].sort();
+    if (spellings.length > 1) {
+      throw new UsageError(`${typed} names ${spellings.length} directories that differ only in case: ${spellings.join(", ")}; give one as it is spelled.`);
+    }
+    if (spellings.length === 1) {
+      spelled = spellings[0];
+      files = ids.filter((id) => under(id, spelled));
+    }
+  }
+  return files.length > 0 ? { label: `${spelled}/`, files, directory: spelled } : undefined;
 }
 
 /**

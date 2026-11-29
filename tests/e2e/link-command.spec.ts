@@ -1,0 +1,137 @@
+import { expect, test, type Page } from "@playwright/test";
+import { spawnSync } from "node:child_process";
+import path from "node:path";
+
+import { retainedKey, type RetainedItem } from "../../packages/explorer/src/client/views/retained-state";
+import { localMapSettled } from "./still-picture";
+
+/**
+ * The link command against the page itself, its oracle (2026-11-29; the owner, 2026-11-27, on a link an agent handed
+ * them: "Link loaded without the pin set though"). For each state of the table the command is run as a process over
+ * this repository's Live Docs, the address it prints is opened in a fresh browser context on the bundle built from the
+ * same docs, and, once the map is at rest, the page is read for what it shows: the pin tray's rows and count, the
+ * subject, the perspective, the 3D layout, the Hops control, the Display switches and the destination. Each must be
+ * what the table asks, written here by hand and not taken from the command, and the command's own `--json` must say
+ * the same. One more case states a fact of today's plain form, `?view=local&node=<path>`: it opens the file as the
+ * subject with no pin, so that a change to that form is a deliberate one.
+ */
+
+const repoRoot = path.resolve(__dirname, "..", "..");
+const tsxCli = path.join(repoRoot, "node_modules", "tsx", "dist", "cli.mjs");
+const SRC = "tests/integration/programs/typescript/rosetta/src";
+const MAIN = `${SRC}/main.ts`;
+const PROCESSOR = `${SRC}/processor.ts`;
+const TYPES = `${SRC}/types.ts`;
+
+test.use({ viewport: { width: 1440, height: 900 } });
+
+/** What a page shows, read back from it; also the table's expectation of each state, and the command's `--json` state. */
+interface Shown {
+  perspective: "2d" | "3d";
+  layout: "connections" | "structure" | null;
+  hops: number | null;
+  subject: string | null;
+  pins: Array<{ file: string; symbol?: string } | { directory: string }>;
+  destination: { file: string; symbol?: string } | { directory: string } | null;
+  display: { tests: boolean; assets: boolean; relatedDocs: boolean; citingDocs: boolean };
+}
+
+const DISPLAY = { tests: true, assets: false, relatedDocs: false, citingDocs: false };
+
+const STATES: ReadonlyArray<{ name: string; args: string[]; expected: Shown }> = [
+  { name: "a file pinned in 3D at zero hops", args: ["--pin", MAIN, "--3d", "--hops", "0"],
+    expected: { perspective: "3d", layout: "connections", hops: 0, subject: MAIN, pins: [{ file: MAIN }], destination: null, display: DISPLAY } },
+  { name: "a file pinned in 3D at one hop", args: ["--pin", MAIN, "--3d", "--hops", "1"],
+    expected: { perspective: "3d", layout: "connections", hops: 1, subject: MAIN, pins: [{ file: MAIN }], destination: null, display: DISPLAY } },
+  { name: "a symbol pinned in 2D", args: ["--pin", `${PROCESSOR}#run`],
+    expected: { perspective: "2d", layout: null, hops: null, subject: PROCESSOR, pins: [{ file: PROCESSOR, symbol: "run" }], destination: null, display: DISPLAY } },
+  { name: "two pins and a destination", args: ["--pin", MAIN, "--pin", `${PROCESSOR}#run`, "--to", TYPES],
+    expected: { perspective: "2d", layout: null, hops: null, subject: PROCESSOR, pins: [{ file: MAIN }, { file: PROCESSOR, symbol: "run" }], destination: { file: TYPES }, display: DISPLAY } },
+  { name: "an opened directory", args: ["--open", SRC],
+    expected: { perspective: "2d", layout: null, hops: null, subject: null, pins: [{ directory: SRC }], destination: null, display: DISPLAY } },
+  { name: "a file pinned in Structure", args: ["--pin", MAIN, "--3d", "--layout", "structure"],
+    expected: { perspective: "3d", layout: "structure", hops: 1, subject: MAIN, pins: [{ file: MAIN }], destination: null, display: DISPLAY } },
+  { name: "related documents shown", args: ["--pin", MAIN, "--3d", "--related-docs", "shown"],
+    expected: { perspective: "3d", layout: "connections", hops: 0, subject: MAIN, pins: [{ file: MAIN }], destination: null, display: { ...DISPLAY, relatedDocs: true } } },
+  { name: "tests hidden", args: ["--pin", PROCESSOR, "--tests", "hidden"],
+    expected: { perspective: "2d", layout: null, hops: null, subject: PROCESSOR, pins: [{ file: PROCESSOR }], destination: null, display: { ...DISPLAY, tests: false } } }
+];
+
+/** Runs the command as a process over this repository's docs, as an agent does. */
+function link(args: string[]): { address: string; state: Shown } {
+  const run = spawnSync(process.execPath, [tsxCli, "--tsconfig", path.join(repoRoot, "tsconfig.base.json"), path.join(repoRoot, "scripts", "live-docs", "link.ts"),
+    "--workspace", repoRoot, "--json", ...args], { cwd: repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  expect(run.status, `live-docs:link ${args.join(" ")}: ${run.stderr}`).toBe(0);
+  return JSON.parse(run.stdout) as { address: string; state: Shown };
+}
+
+/** The pin tray's rows as their keys, newest first, as the tray lists them. */
+const trayKeys = (pins: Shown["pins"]): string[] => pins.map((pin): RetainedItem => "directory" in pin ? { kind: "directory", directory: pin.directory }
+  : { kind: "pin", pin: { nodeId: pin.file, symbol: pin.symbol ?? "*" } }).map(retainedKey).reverse();
+
+/** Waits for the map the page shows to come to rest, by the suite's own signs. */
+async function atRest(page: Page): Promise<void> {
+  const threeD = await page.locator(".perspective-controls button", { hasText: /^3D$/u }).getAttribute("aria-pressed") === "true";
+  if (threeD) await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 120_000 });
+  else await localMapSettled(page);
+}
+
+/** What the page shows, read from the page alone. */
+async function readPage(page: Page): Promise<Omit<Shown, "pins" | "destination"> & { tray: string[]; count: string; destination: { name: string; context: string } | null }> {
+  return page.evaluate(() => {
+    const pressed = (name: string): boolean => document.querySelector(`.perspective-controls button[aria-label="${name}"], .perspective-controls button[title="${name}"]`)?.getAttribute("aria-pressed") === "true";
+    const perspectiveButton = (text: string) => [...document.querySelectorAll<HTMLButtonElement>(".perspective-controls button")].find(button => button.textContent === text);
+    const threeD = perspectiveButton("3D")?.getAttribute("aria-pressed") === "true";
+    const hops = document.querySelector<HTMLSelectElement>('select[aria-label="Hops shown"]');
+    const subject = threeD ? document.querySelector<HTMLElement>(".force-graph-focus")?.dataset.nodeId || null
+      : document.querySelector<HTMLElement>("#map-container .node-card.selected")?.dataset.id ?? null;
+    const destinationField = document.querySelector<HTMLElement>("#search-destination-field");
+    const destination = document.querySelector<HTMLInputElement>("#search-destination");
+    const checked = (id: string): boolean => document.querySelector<HTMLInputElement>(`#${id}`)!.checked;
+    return {
+      perspective: threeD ? "3d" as const : "2d" as const,
+      layout: !threeD ? null : pressed("Structure") ? "structure" as const : pressed("Connections") ? "connections" as const : null,
+      hops: threeD && hops && !hops.hidden ? Number(hops.value) : null,
+      subject,
+      tray: [...document.querySelectorAll<HTMLElement>(".pin-tray-row")].map(row => row.dataset.retainedKey ?? ""),
+      count: document.querySelector("#pin-tray-count")?.textContent ?? "",
+      destination: destinationField && !destinationField.hidden && destination?.value ? { name: destination.value, context: destination.title } : null,
+      display: { tests: checked("filter-toggle-tests"), assets: checked("filter-toggle-assets"), relatedDocs: checked("filter-toggle-related-docs"), citingDocs: checked("filter-toggle-citing-docs") }
+    };
+  });
+}
+
+/** The destination field's words for a destination: its name, and where it stands. */
+const destinationWords = (destination: Shown["destination"]): { name: string; context: string } | null => !destination ? null
+  : "directory" in destination ? { name: destination.directory.split("/").pop() || "Scan root", context: destination.directory || "Directory" }
+    : { name: destination.symbol ?? destination.file.split("/").pop()!, context: destination.file };
+
+for (const { name, args, expected } of STATES) {
+  // Each case's page is a browser context of its own, so that nothing an earlier case saved is read.
+  test(`the link the command prints for ${name} opens on it`, async ({ page }) => {
+    test.setTimeout(expected.perspective === "3d" ? 180_000 : 90_000);
+    const answer = link(args);
+    await page.goto(answer.address);
+    await atRest(page);
+    const shown = await readPage(page);
+    expect(shown.tray, "the pin tray's rows, newest first").toEqual(trayKeys(expected.pins));
+    expect(shown.count, "the pin tray's count").toBe(`${expected.pins.length} ${expected.pins.length === 1 ? "pin" : "pins"}`);
+    expect(shown.subject, "the subject").toBe(expected.subject);
+    expect(shown.perspective, "the perspective").toBe(expected.perspective);
+    expect(shown.layout, "the 3D layout").toBe(expected.layout);
+    expect(shown.hops, "the Hops control's choice").toBe(expected.hops);
+    expect(shown.display, "the Display switches").toEqual(expected.display);
+    expect(shown.destination, "the destination").toEqual(destinationWords(expected.destination));
+    // The page is the oracle and is read first; then the command's word for what it printed must agree with both.
+    expect(answer.state, "the command's --json says what the table asks").toEqual(expected);
+  });
+}
+
+test("the plain address with a file opens it as the subject with no pin, today's form", async ({ page }) => {
+  await page.goto(`/?view=local&node=${encodeURIComponent(MAIN)}`);
+  await atRest(page);
+  const shown = await readPage(page);
+  expect(shown.subject).toBe(MAIN);
+  expect(shown.tray, "no pin is set by node=").toEqual([]);
+  expect(shown.count).toBe("0 pins");
+});

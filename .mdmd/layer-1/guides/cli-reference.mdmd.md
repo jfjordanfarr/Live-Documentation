@@ -1,6 +1,6 @@
 # CLI Reference
 
-_Current as of 2026-11-24._
+_Current as of 2026-11-29._
 
 ## Metadata
 
@@ -211,6 +211,49 @@ npm run live-docs:visualize -- --workspace <folder>
 | `--board <file>` | A board file (see `live-docs:board`) to draw the World Map from, in place of the configuration's `board`; the bundle then opens on it |
 | `--history none\|all\|since <date>\|last <n>` | Choose how much generated history is included in the Explorer bundle (default: `all` when `live-docs:history` has written one) |
 | `-p, --pretty` | Pretty-print JSON for debugging |
+
+### Links into the Explorer
+
+| Command | Purpose |
+| --- | --- |
+| `npm run live-docs:link` | Print the Explorer's address for a Local Map view, its pins included |
+
+#### `live-docs:link`
+
+Prints, on one line, the address of a Local Map view: the pins, the opened directories, the subject, 2D or 3D, the 3D layout and Hops, a path's destination and the Display switches, so that a person opens the same view on their own screen. The address is the share link the Explorer itself writes (`/?s=…`), made by the page's own code, and the page opens it as asked whatever the visitor's own Display switches say. Every name is checked against the Live Docs first, since the page drops a name it does not hold without a word: a file or directory the docs do not hold, a symbol its file does not expose, Hops fewer than the layout draws and options that contradict each other are each refused in one line on standard error, with exit 1. The same command line prints the same address. The examples name files of this repository, served as `live-docs:visualize` above says.
+
+```bash
+# A file pinned, for the Explorer served on port 8766 (-s keeps npm's own lines out of the output)
+npm run -s live-docs:link -- --pin packages/explorer/src/client/palette.ts --base http://localhost:8766
+
+# A symbol pinned beside a file, and a directory opened; the last given is the newest pin
+npm run live-docs:link -- --pin packages/engine/src/live-docs/graph.ts#GraphFile --open packages/explorer/src/shared
+
+# The 3D map at one hop, its related documents shown
+npm run live-docs:link -- --pin packages/explorer/src/client/palette.ts --3d --hops 1 --related-docs shown
+
+# A path from a pinned file, with the view it opens as data
+npm run live-docs:link -- --pin scripts/live-docs/generate.ts --to packages/engine/src/live-docs/core.ts --json
+```
+
+**Options:**
+| Flag | Description |
+|------|-------------|
+| `--pin <path[#symbol]>` | Pin a file whole, or one symbol it exposes (`path#Symbol` or `path:Symbol`; a bare name answers for a symbol whose kind the doc adds, as `Widget` for `Widget (interface)`, when only one does). Repeat for more; the last given is the newest pin, where a path starts. A file and one of its own symbols cannot both be pinned |
+| `--open <directory>` | Open a directory, `.` for the scan root. The pin tray counts it among the pins; repeat for more, in order with `--pin` |
+| `--subject <path>` | The map's subject (default: the newest pinned file). A subject given alone is not pinned, as the page holds it |
+| `--to <path[#symbol]>` | The end of a path from the newest pin or opened directory: a file, a symbol or a directory; refused without a pin, or when it is the newest pin itself |
+| `--3d` | The 3D Local Map (default: 2D, as a fresh page opens) |
+| `--layout <connections\|structure>` | With `--3d`, the layout (default: `connections`) |
+| `--hops <0-4>` | With `--3d`, the Hops shown (default: the fewest the layout draws). Structure draws at least one hop, so `--hops 0` there is refused rather than shown as 1. Zero is drawn under the Group Wrappers a fresh page has; a visitor who set them Off sees one |
+| `--tests <shown\|hidden>`, `--assets <shown\|hidden>` | Show Tests (default: shown) and Show Assets (default: hidden) |
+| `--related-docs <shown\|hidden>`, `--citing-docs <shown\|hidden>` | Show Related Docs and Show Citing Docs (default: hidden); shown only with `--3d`, the map that draws them |
+| `--base <address>` | The address the query follows: a web address (`http://localhost:8766`) or a path of the site (`/samples/estate/`), with no query or fragment of its own (default: none, so `/?s=…`) |
+| `--json` | Print `{ kind: "link", address, state }`, the state read back from the address by the page's own reader: `perspective`, `layout` and `hops` (null in 2D), `subject`, `pins` (the pin tray's rows, oldest first, each `{ file, symbol? }` or `{ directory }`), `destination` and `display` |
+| `--workspace <path>`, `--config <file>`, `--root <path>`, `--base-layer <name>`, `--extension <suffix>` | Where the docs are, as for `live-docs:inspect` |
+| `-v, --version` | Print the engine's version |
+
+The plain address `/?view=local&node=<path>` opens a file as the map's subject with no pin, the pin tray reading "0 pins", and `/?view=local&dir=<path>` opens a directory, which the tray counts as one pin; to hand over a view with its subject pinned, print it with this command.
 
 ---
 

@@ -31,10 +31,12 @@ The guide to the command is [cli-reference](../../../.mdmd/layer-1/guides/cli-re
 ## 3. Answer, then hand over the picture
 
 - Answer in plain words and cite the doc: the file, the section, the symbol, the dependency line. Keep what the docs observed apart from what you inferred by reading the code, and say which is which.
-- Build the Explorer when `dist/explorer/index.html` is missing or older than the docs: `npm run live-docs:visualize`. Serve it: `npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1`. Then give the address with the subject pinned:
-  - a file: `http://localhost:8766/?view=local&node=<path>`
-  - a directory: `http://localhost:8766/?view=local&dir=<path>`
+- Build the Explorer when `dist/explorer/index.html` is missing or older than the docs: `npm run live-docs:visualize`. Serve it: `npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1`. Then give the address with the subject pinned, printed by the link command, which checks every name against the docs and refuses one they do not hold:
+  - a file: `npm run -s live-docs:link -- --pin <path> --base http://localhost:8766`
+  - a symbol: `--pin <path>#<Symbol>`; a directory: `--open <path>`; repeat either for more, the last given being the newest pin, where a path starts
+  - the 3D map: add `--3d`, and `--hops <n>` or `--layout structure`; a path: `--to <path>`; `--help` lists the Display switches
   - the inventory, the entry points and what nothing reaches: `http://localhost:8766/?view=sources`
+- Do not hand over `?view=local&node=<path>` as a pinned file: it opens the file as the map's subject with no pin, and the pin tray reads "0 pins". `?view=local&dir=<path>` opens the directory, which the tray counts as one pin.
 - The person can take the picture further: the Explorer's share link carries their pins, and the Knowledge Sources panel downloads the docs as markdown or a zip and this panel's facts as JSON.
 
 ## 4. Say what the docs cannot see

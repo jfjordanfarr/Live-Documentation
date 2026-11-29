@@ -52,6 +52,7 @@
     "live-docs:scanner": "tsx --tsconfig ./tsconfig.base.json scripts/live-docs/build-scanner.ts",
     "live-docs:lint": "tsx --tsconfig ./tsconfig.base.json scripts/live-docs/lint.ts",
     "live-docs:inspect": "tsx --tsconfig ./tsconfig.base.json scripts/live-docs/inspect.ts",
+    "live-docs:link": "tsx --tsconfig ./tsconfig.base.json scripts/live-docs/link.ts",
     "live-docs:history": "tsx --tsconfig ./tsconfig.base.json scripts/live-docs/history.ts",
     "live-docs:board": "tsx --tsconfig ./tsconfig.base.json scripts/live-docs/board.ts",
     "live-docs:visualize": "tsx --tsconfig ./tsconfig.base.json scripts/live-docs/visualize-static.ts",

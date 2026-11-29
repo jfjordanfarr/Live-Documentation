@@ -1,0 +1,209 @@
+/**
+ * The link command's mapping from a command line to the page's state, and its refusals, over the docs of a small
+ * workspace generated with a configuration that is not this repository's (its docs under `docs/mirror`, ending
+ * `.md`), so that a name is resolved through the configuration and never through this repository's layout. The
+ * address is read back with the page's own reader, which is what the page will see.
+ */
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { normalizeLiveDocumentationConfig, type LiveDocumentationConfig } from "../../../packages/engine/src/config/liveDocumentationConfig";
+import type { LiveDocGraph } from "../../../packages/engine/src/live-docs/graph";
+import { readLiveDocGraph } from "../../../packages/engine/src/live-docs/graphFiles";
+import { decompressSnapshot } from "../../../packages/explorer/src/client/persistence/compressed-url-state";
+import { retainedKey } from "../../../packages/explorer/src/client/views/retained-state";
+import { generateLiveDocs } from "../../../packages/generator/src/generator";
+import { UsageError } from "../cli";
+import { addressOf, parseLinkArgs, snapshotOf, stateOf } from "./address";
+
+const CONFIG = { root: "docs", baseLayer: "mirror", extension: ".md" };
+let workspace = "";
+let config: LiveDocumentationConfig;
+let graph: LiveDocGraph;
+
+beforeAll(async () => {
+  workspace = fs.mkdtempSync(path.join(os.tmpdir(), "link-address-"));
+  const files: Record<string, string> = {
+    "package.json": '{ "name": "link-address", "private": true }\n',
+    ".live-docs.config.json": JSON.stringify(CONFIG),
+    "src/a.ts": "export interface Widget { size: number }\nexport function Widget(): Widget { return { size: 1 }; }\nexport function alpha(): number { return 1; }\n",
+    "src/b.ts": 'import { alpha } from "./a";\nexport const beta = alpha() + 1;\n',
+    "src/quiet.ts": 'import { beta } from "./b";\nconsole.log(beta);\n',
+    "lib/d.ts": 'import { beta } from "../src/b";\nexport function delta(): number { return beta; }\n'
+  };
+  for (const [file, text] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(workspace, file)), { recursive: true });
+    fs.writeFileSync(path.join(workspace, file), text);
+  }
+  config = normalizeLiveDocumentationConfig(CONFIG);
+  await generateLiveDocs({ workspaceRoot: workspace, config, logger: { info: () => undefined, warn: () => undefined, error: (message) => { throw new Error(message); } } });
+  graph = await readLiveDocGraph({ workspaceRoot: workspace, config });
+}, 120_000);
+
+afterAll(() => {
+  fs.rmSync(workspace, { recursive: true, force: true });
+});
+
+const snapshot = (...argv: string[]) => snapshotOf(parseLinkArgs(argv), graph, workspace, config);
+const refusal = (...argv: string[]): string => {
+  try {
+    snapshot(...argv);
+  } catch (error) {
+    expect(error).toBeInstanceOf(UsageError);
+    return (error as Error).message;
+  }
+  throw new Error(`${argv.join(" ")} was not refused`);
+};
+const state = (...argv: string[]) => stateOf(addressOf(snapshot(...argv)));
+const COLD = { tests: true, assets: false, relatedDocs: false, citingDocs: false };
+
+describe("parseLinkArgs", () => {
+  it("keeps the pins and the opened directories in the order given", () => {
+    expect(parseLinkArgs(["--open", "src", "--pin", "src/a.ts", "--pin", "src/b.ts#beta"]).retained).toEqual([
+      { kind: "open", typed: "src" }, { kind: "pin", typed: "src/a.ts" }, { kind: "pin", typed: "src/b.ts#beta" }
+    ]);
+  });
+
+  it("refuses Hops the page does not offer, a layout and a switch value it does not know, an option twice, and words that are no option", () => {
+    for (const hops of ["5", "-1", "1.5", "one"]) expect(() => parseLinkArgs(["--hops", hops])).toThrow(hops === "-1" ? "--hops takes a value." : "--hops takes a whole number from 0 to 4");
+    expect(() => parseLinkArgs(["--layout", "tree"])).toThrow("--layout takes connections or structure.");
+    expect(() => parseLinkArgs(["--tests", "off"])).toThrow("--tests takes shown or hidden.");
+    expect(() => parseLinkArgs(["--subject", "src/a.ts", "--subject", "src/b.ts"])).toThrow("--subject is given twice; give it once.");
+    expect(() => parseLinkArgs(["--hops", "1", "--hops", "2"])).toThrow("--hops is given twice");
+    expect(() => parseLinkArgs(["--link"])).toThrow("--link is not an option.");
+    expect(() => parseLinkArgs(["src/a.ts"])).toThrow("src/a.ts is not an option; pin a file with --pin.");
+  });
+});
+
+describe("snapshotOf", () => {
+  it("pins a file whole as the newest pin and the subject, in 2D with every Display switch as a fresh page has it", () => {
+    const made = snapshot("--pin", "src/a.ts");
+    expect(made.pinSet.entries).toEqual([{ nodeId: "src/a.ts", symbol: "*" }]);
+    expect(made.retentionOrder).toEqual([retainedKey({ kind: "pin", pin: { nodeId: "src/a.ts", symbol: "*" } })]);
+    expect(made.selectedNodeId).toBe("src/a.ts");
+    expect(made.layout).toBeUndefined();
+    expect(state("--pin", "src/a.ts")).toEqual({
+      perspective: "2d", layout: null, hops: null, subject: "src/a.ts", pins: [{ file: "src/a.ts" }], destination: null, display: COLD
+    });
+  });
+
+  it("reads a file named by its Live Doc's path, through the configuration", () => {
+    expect(snapshot("--pin", "docs/mirror/src/a.ts.md").pinSet.entries).toEqual([{ nodeId: "src/a.ts", symbol: "*" }]);
+  });
+
+  it("pins a symbol by the name the page gives it, and by its bare name when one symbol answers", () => {
+    expect(snapshot("--pin", "src/a.ts#alpha").pinSet.entries).toEqual([{ nodeId: "src/a.ts", symbol: "alpha" }]);
+    expect(snapshot("--pin", "src/a.ts:alpha").pinSet.entries).toEqual([{ nodeId: "src/a.ts", symbol: "alpha" }]);
+    expect(snapshot("--pin", "src/a.ts#Widget (interface)").pinSet.entries).toEqual([{ nodeId: "src/a.ts", symbol: "Widget (interface)" }]);
+  });
+
+  it("refuses a symbol its file does not expose, naming what it does, and a bare name two symbols share, naming both", () => {
+    expect(refusal("--pin", "src/a.ts#gamma")).toBe("src/a.ts exposes no symbol gamma; it exposes Widget (interface), Widget (function), alpha.");
+    expect(refusal("--pin", "src/a.ts#Widget")).toBe("src/a.ts exposes 2 symbols named Widget: Widget (interface), Widget (function); give one in full, as src/a.ts#Widget (interface).");
+    expect(refusal("--pin", "src/quiet.ts#beta")).toBe("src/quiet.ts exposes no symbol, so beta cannot be pinned; pin the file whole with --pin src/quiet.ts.");
+  });
+
+  it("refuses a name the docs do not hold, a directory pinned and a file opened, each saying what to do instead", () => {
+    expect(refusal("--pin", "src/nothing.ts")).toBe("The Live Docs hold no file or directory at src/nothing.ts: name one by its path from the workspace's root, or run npm run live-docs:generate if it is new.");
+    expect(refusal("--open", "nowhere")).toContain("hold no file or directory at nowhere");
+    expect(refusal("--to", "src/nothing.ts", "--pin", "src/a.ts")).toContain("hold no file or directory at src/nothing.ts");
+    expect(refusal("--pin", "src")).toBe("src is a directory: open it with --open src.");
+    expect(refusal("--open", "src/a.ts")).toBe("src/a.ts is a file: pin it with --pin src/a.ts.");
+    expect(refusal("--subject", "src")).toBe("--subject names a file; open the directory with --open src.");
+    expect(refusal("--subject", "src/a.ts#alpha")).toBe("--subject names a file; pin the symbol with --pin src/a.ts#alpha.");
+  });
+
+  it("refuses nothing asked, a name given twice, and a file pinned whole beside its own symbol", () => {
+    expect(refusal("--3d")).toBe("Name what the link shows: --pin a file or file#Symbol, --open a directory, or --subject a file.");
+    expect(refusal("--pin", "src/a.ts", "--pin", "src/a.ts")).toBe("src/a.ts is named twice; name it once.");
+    expect(refusal("--open", "src", "--open", "src/")).toBe("src/ is named twice; name it once.");
+    expect(refusal("--pin", "src/a.ts", "--pin", "src/a.ts#alpha")).toContain("src/a.ts is pinned whole and by its symbol alpha");
+  });
+
+  it("makes the newest pinned file the subject, keeps a subject asked, and leaves none for opened directories alone", () => {
+    expect(state("--pin", "src/a.ts", "--pin", "src/b.ts#beta", "--open", "lib").subject).toBe("src/b.ts");
+    expect(state("--pin", "src/a.ts", "--subject", "lib/d.ts").subject).toBe("lib/d.ts");
+    expect(state("--subject", "lib/d.ts")).toMatchObject({ subject: "lib/d.ts", pins: [] });
+    expect(state("--open", "src", "--open", ".")).toMatchObject({ subject: null, pins: [{ directory: "src" }, { directory: "" }] });
+  });
+
+  it("keeps the pins and the opened directories in the order given, as the tray counts them", () => {
+    expect(state("--open", "lib", "--pin", "src/a.ts", "--pin", "src/b.ts#beta").pins).toEqual([
+      { directory: "lib" }, { file: "src/a.ts" }, { file: "src/b.ts", symbol: "beta" }
+    ]);
+  });
+
+  it("in 3D carries the Hops the layout draws, the fewest when none is asked, and refuses fewer than it draws", () => {
+    expect(state("--pin", "src/a.ts", "--3d")).toMatchObject({ perspective: "3d", layout: "connections", hops: 0 });
+    expect(snapshot("--pin", "src/a.ts", "--3d").layout).toEqual({ forceGraph: { hops: 0 } });
+    expect(state("--pin", "src/a.ts", "--3d", "--hops", "2")).toMatchObject({ hops: 2 });
+    expect(state("--pin", "src/a.ts", "--3d", "--layout", "structure")).toMatchObject({ layout: "structure", hops: 1 });
+    expect(state("--pin", "src/a.ts", "--3d", "--layout", "structure", "--hops", "3")).toMatchObject({ layout: "structure", hops: 3 });
+    expect(refusal("--pin", "src/a.ts", "--3d", "--layout", "structure", "--hops", "0"))
+      .toBe("The Structure layout draws at least 1 hop, so the page would show 1 for --hops 0; give --hops 1 or more, or leave it out.");
+  });
+
+  it("refuses what only the 3D map draws when 2D is asked", () => {
+    expect(refusal("--pin", "src/a.ts", "--hops", "1")).toBe("--hops shapes the 3D map; add --3d, or leave it out for the 2D map.");
+    expect(refusal("--pin", "src/a.ts", "--layout", "structure")).toBe("--layout shapes the 3D map; add --3d, or leave it out for the 2D map.");
+    expect(refusal("--pin", "src/a.ts", "--related-docs", "shown")).toBe("--related-docs shown draws documents in the 3D map only; add --3d.");
+    expect(refusal("--pin", "src/a.ts", "--citing-docs", "shown")).toBe("--citing-docs shown draws documents in the 3D map only; add --3d.");
+    expect(state("--pin", "src/a.ts", "--related-docs", "hidden").display.relatedDocs).toBe(false);
+  });
+
+  it("writes every Display switch as asked", () => {
+    expect(state("--pin", "src/a.ts", "--3d", "--tests", "hidden", "--assets", "shown", "--related-docs", "shown", "--citing-docs", "shown").display)
+      .toEqual({ tests: false, assets: true, relatedDocs: true, citingDocs: true });
+  });
+
+  it("asks a path from the newest pin or opened directory to a file, a symbol or a directory, and refuses one with no start or one end", () => {
+    expect(state("--pin", "lib/d.ts", "--to", "src/a.ts").destination).toEqual({ file: "src/a.ts" });
+    expect(state("--pin", "lib/d.ts", "--to", "src/a.ts#alpha").destination).toEqual({ file: "src/a.ts", symbol: "alpha" });
+    expect(state("--open", "lib", "--to", "src").destination).toEqual({ directory: "src" });
+    expect(refusal("--to", "src/a.ts")).toBe("--to names the end of a path from the newest pin; give --pin or --open for its start.");
+    expect(refusal("--subject", "lib/d.ts", "--to", "src/a.ts")).toContain("give --pin or --open for its start");
+    expect(refusal("--pin", "src/a.ts", "--to", "src/a.ts")).toBe("--to src/a.ts is the newest pin, where the path starts, so the path would have one end; name another end.");
+    expect(refusal("--open", "src", "--to", "src")).toContain("is the newest pin");
+    expect(refusal("--pin", "lib/d.ts", "--to", "src#alpha")).toBe("src is a directory and has no symbol alpha; name a file of it.");
+    // The start is the newest item, so a path back to an older pin is a path.
+    expect(state("--pin", "src/a.ts", "--pin", "lib/d.ts", "--to", "src/a.ts").destination).toEqual({ file: "src/a.ts" });
+  });
+
+  it("writes an address the page's own reader reads back as the state made", () => {
+    const made = snapshot("--open", "lib", "--pin", "src/a.ts#alpha", "--3d", "--hops", "1", "--to", "src/b.ts");
+    const read = decompressSnapshot(new URLSearchParams(addressOf(made).slice(1)).get("s")!);
+    expect(read.pinSet).toEqual(made.pinSet);
+    expect([...read.openDirectories]).toEqual([...made.openDirectories]);
+    expect(read.retentionOrder).toEqual(made.retentionOrder);
+    expect(read.selectedNodeId).toBe(made.selectedNodeId);
+    expect(read.destination).toEqual(made.destination);
+    expect(read.filters).toEqual(made.filters);
+    expect(read.layout).toEqual(made.layout);
+    expect(read.perspective).toBe("3d");
+  });
+});
+
+describe("addressOf", () => {
+  const made = () => snapshot("--pin", "src/a.ts");
+  it("prints the path and query alone with no base, and after a base given, with or without its closing slash", () => {
+    const query = addressOf(made()).slice(1);
+    expect(addressOf(made())).toMatch(/^\/\?s=[A-Za-z0-9+$-]+$/u);
+    expect(addressOf(made(), "http://localhost:8766")).toBe(`http://localhost:8766/${query}`);
+    expect(addressOf(made(), "http://localhost:8766/")).toBe(`http://localhost:8766/${query}`);
+    expect(addressOf(made(), "https://example.org/samples/estate/")).toBe(`https://example.org/samples/estate/${query}`);
+    expect(addressOf(made(), "/samples/estate")).toBe(`/samples/estate/${query}`);
+  });
+
+  it("refuses a base that is no address, is not served over http, or carries a query or fragment of its own", () => {
+    expect(() => addressOf(made(), "localhost")).toThrow("--base takes a web address");
+    expect(() => addressOf(made(), "file:///tmp/explorer")).toThrow("--base takes an http or https address");
+    expect(() => addressOf(made(), "http://localhost:8766/?data=x")).toThrow("carries a query or fragment of its own");
+    expect(() => addressOf(made(), "/samples/#top")).toThrow("carries a query or fragment of its own");
+  });
+
+  it("is the same for the same request", () => {
+    expect(addressOf(snapshot("--pin", "src/a.ts", "--open", "lib", "--3d"))).toBe(addressOf(snapshot("--pin", "src/a.ts", "--open", "lib", "--3d")));
+  });
+});

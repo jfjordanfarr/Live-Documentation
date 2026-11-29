@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/live-docs/inspect.ts`
 - Entry: command `live-docs:inspect` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-11-22T07:12:57.753Z
+- Generated At: 2026-11-29T22:17:05.966Z
 
 ## Authored
 ### Purpose
@@ -21,6 +21,7 @@ Trace Live Documentation dependencies from the command line, supporting outbound
 - A fan-out from a file (2026-10-22, [the decision](../../../../.mdmd/layer-3/architectural-decisions.mdmd.md#related-documents-run-both-ways-a-docs-cited-by-section-is-generated-from-the-documents-own-links-recorded-2026-10-22)) also names the file's documents both ways, `Cites:` from its doc's authored words by `relatedDocsOf` and `Cited by:` from its doc's `Cited By` section, and `--json` carries them as `documents`; the headless form of the reader's Cited By list and the 3D picture's citation lines.
 - `--groups` (2026-11-02) is the headless form of the Knowledge Sources panel's Groups section, from the engine's `fileGroups`: how many files hang together in how many groups and how many stand alone, each group by its seed and size, largest first, then the lone files; `--json` prints `{ kind, files, groups: [{ seed, size, members }], alone }`. The groups are of the whole graph as today's docs say, so it refuses `--from`, `--to`, `--direction`, `--reachable`, `--at` and `--between`. The ask and the owner's answers are in [Turns 2 to 4 of the November 2 record](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-02/2026-11-02.1.record.md#turn-2).
 - Since 2026-11-12 a refused argument ends through `runCommand` in [cli.ts](cli.ts.mdmd.md), one line with the command that lists the options, and an option is never taken as the value of another (`--from --to` read `--to` as a path). The usage says that a symbol in `--from` needs `--to`, which the fan-out refuses for a symbol; the CLI reference's positional "quick summary" form, which the command never accepted, went from the guide the same day.
+- Since 2026-11-29 a path's ends are read by `resolveEnd` in [resolve.ts](inspect/resolve.ts.mdmd.md), moved there unchanged so that [the link command](link.ts.mdmd.md) reads a typed name by the same rule.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
@@ -35,7 +36,6 @@ _No public symbols detected_
 - [`LiveDocumentationConfig`](../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationconfig) (type-only)
 - [`liveDocumentationConfig.normalizeLiveDocumentationConfig`](../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-normalizelivedocumentationconfig)
 - [`graph.GraphFile`](../../packages/engine/src/live-docs/graph.ts.mdmd.md#symbol-graphfile) (type-only)
-- [`graph.LiveDocGraph`](../../packages/engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph) (type-only)
 - [`graph.resolveDocLink`](../../packages/engine/src/live-docs/graph.ts.mdmd.md#symbol-resolvedoclink)
 - [`graphFiles.readLiveDocGraph`](../../packages/engine/src/live-docs/graphFiles.ts.mdmd.md#symbol-readlivedocgraph)
 - [`pathfind.Direction`](../../packages/engine/src/live-docs/pathfind.ts.mdmd.md#symbol-direction) (type-only)
@@ -47,7 +47,6 @@ _No public symbols detected_
 - [`pathfind.reachability`](../../packages/engine/src/live-docs/pathfind.ts.mdmd.md#symbol-reachability-function)
 - [`pathfind.searchGraph`](../../packages/engine/src/live-docs/pathfind.ts.mdmd.md#symbol-searchgraph)
 - [`pathfind.searchSymbolPath`](../../packages/engine/src/live-docs/pathfind.ts.mdmd.md#symbol-searchsymbolpath)
-- [`pathfind.under`](../../packages/engine/src/live-docs/pathfind.ts.mdmd.md#symbol-under)
 - [`relatedDocs.relatedDocsOf`](../../packages/engine/src/live-docs/relatedDocs.ts.mdmd.md#symbol-relateddocsof)
 - [`cli.UsageError`](./cli.ts.mdmd.md#symbol-usageerror)
 - [`cli.endQuietlyWhenThePipeCloses`](./cli.ts.mdmd.md#symbol-endquietlywhenthepipecloses)
@@ -78,7 +77,7 @@ _No public symbols detected_
 - [`history.resolveStep`](./inspect/history.ts.mdmd.md#symbol-resolvestep)
 - [`resolve.hasSymbolReference`](./inspect/resolve.ts.mdmd.md#symbol-hassymbolreference)
 - [`resolve.parseSymbolReference`](./inspect/resolve.ts.mdmd.md#symbol-parsesymbolreference)
-- [`resolve.resolveArtifactIdentifier`](./inspect/resolve.ts.mdmd.md#symbol-resolveartifactidentifier)
+- [`resolve.resolveEnd`](./inspect/resolve.ts.mdmd.md#symbol-resolveend)
 - [`resolve.resolveSymbolReference`](./inspect/resolve.ts.mdmd.md#symbol-resolvesymbolreference)
 <!-- LIVE-DOC:END Dependencies -->
 
