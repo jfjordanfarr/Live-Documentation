@@ -172,9 +172,9 @@ A map of code is an old idea, and many tools draw one. Google CodeWiki, Windsurf
 The map of a single repository is what works today, and it is still changing week to week. The World Map, which draws several systems on one board, is younger. What is not there yet:
 
 - **The readers differ in depth.** Ruby is not yet measured against anything. C and C++ do not yet connect a call to the file that implements it. SQL scripts are read as if a folder were one database, and Oracle PL/SQL is read poorly.
-- **Real code has been one-off runs.** DNN Platform, mojoPortal, dbatools, tSQLt and others were each mapped once, inside an investigation. [A standing run](AI-Agent-Workspace/Work/proven-on-real-repositories.md) over real repositories, and a run on Windows, are not in place.
+- **Real code is run as a standing check, on Linux only.** One command, `npm run proof:real-repositories`, maps seven public repositories, each pinned to a commit, and writes down what a person would not see on the map. [That run](AI-Agent-Workspace/Work/proven-on-real-repositories.md) is not yet scheduled, has not run on Windows, and is not yet compared with each language's own parser.
 - **The 3D view is slow on a large picture.** It takes a while to settle on a repository of a thousand files.
-- **You need a command line today.** A single page that maps a folder you pick, with nothing to install, is being designed and is not built.
+- **The page that maps a folder you pick is new and unproven.** `npm run live-docs:scanner` builds one HTML file that scans a folder in the browser, with nothing to install and nothing sent anywhere. It has been tried only on the samples here, not on Windows and not on a weak machine, so the command line is still the proven way.
 
 [The vision](.mdmd/layer-1/vision.mdmd.md) says where it is going.
 
