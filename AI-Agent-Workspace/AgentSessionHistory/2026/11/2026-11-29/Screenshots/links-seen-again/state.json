@@ -1,0 +1,4251 @@
+{
+  "record": "2026-11-29, historical",
+  "page": {
+    "build": "dist/explorer built 2026-11-27 23:11 UTC from cbf4f8287",
+    "servedOn": "http://localhost:8910"
+  },
+  "links": {
+    "L01": {
+      "link": "http://localhost:8999/?view=local&dir=packages/explorer/src/client",
+      "visited": "http://localhost:8910/?view=local&dir=packages/explorer/src/client",
+      "decoded": {
+        "query": {
+          "view": "local",
+          "dir": "packages/explorer/src/client"
+        }
+      },
+      "statement": {
+        "view": "Local Map",
+        "perspective": "2d",
+        "layout3d": "connections",
+        "subject": null,
+        "openDirectories": [
+          "packages/explorer/src/client"
+        ],
+        "pins": [],
+        "hops": null,
+        "backingMarks": null,
+        "filters": null,
+        "related": null,
+        "citing": null
+      },
+      "pictures": [
+        "L01.png"
+      ],
+      "rest": {
+        "rule": "2D: localMapSettled (180 s) then localMapStill, tests/e2e/still-picture.ts",
+        "still": true,
+        "error": null,
+        "seconds": 0.164
+      },
+      "earlyPictureAtMsAfterLoad": null,
+      "pageReadBack": {
+        "finalHref": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI%2BgMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfE6EmkuNgAGJOOyB8bwHTKeUAERB6u5L1QK2VzXw7MDFw6axAFSqOSg1WwOi48AAVqXy5WQKgoABtEBNgA6IEkbFy6A4dWiHdgHdB6A6mGGOgA9FwseE6uzJzp6pP0BFAR2ALogDfwYWQFsjscT6eztC5ByL5ertiA7cVIA",
+        "finalAddressDecoded": {
+          "v": 3,
+          "l": {
+            "localMap": {
+              "columnGap": 100,
+              "itemGap": 24,
+              "bandGap": 28,
+              "heightCost": 5,
+              "widthCost": 5,
+              "membraneEvenness": 2,
+              "membraneSimplicity": 200,
+              "rowLevelness": 2,
+              "returnCost": 1500
+            },
+            "forceGraph": {
+              "linkGap": 110,
+              "charge": 160,
+              "collisionGap": 8,
+              "coupling": 1.6,
+              "nodeSize": 4,
+              "symbolScale": 1,
+              "gravity": 0.015,
+              "componentSeparation": 0.2,
+              "chargeRange": 0,
+              "approximation": 0.3,
+              "linkStrength": 0.3,
+              "updateEnergy": 1,
+              "tether": 0.02,
+              "settleHold": 0.02,
+              "citedByPull": 1,
+              "linkWidth": 1.5,
+              "nodeZoomResistance": 0.3,
+              "wireZoomResistance": 0.9,
+              "nameAt": 12,
+              "hops": 0,
+              "revealFrames": 60,
+              "shellDepth": 2,
+              "groupWrappers": "skin"
+            }
+          },
+          "r": false,
+          "j": false,
+          "o": [
+            "[\"directory\",\"packages/explorer/src/client\"]"
+          ],
+          "d": [
+            "packages/explorer/src/client"
+          ]
+        },
+        "view": "Local Map",
+        "perspective": "2d",
+        "layout3d": "connections",
+        "layout3dControlVisible": false,
+        "layout2d": "grid",
+        "hopsDropdown": "0 hops",
+        "hopsDropdownVisible": false,
+        "hopsDisabledOptions": [],
+        "hopsTuningRange": "0",
+        "display": {
+          "showTests": {
+            "checked": true,
+            "shown": true
+          },
+          "showAssets": {
+            "checked": false,
+            "shown": true
+          },
+          "showRelatedDocs": {
+            "checked": false,
+            "shown": false
+          },
+          "showCitingDocs": {
+            "checked": false,
+            "shown": false
+          }
+        },
+        "palette": "Graphite vivid",
+        "backingMarks": "Edge and ring",
+        "tuningChangedCount": "0",
+        "pinTray": {
+          "label": "1 pin",
+          "rows": [
+            "packages/explorer/src/client"
+          ]
+        },
+        "context": "packages/explorer/src/client",
+        "statsLine": "1,416 files, 9,128 references, 1,519 dependencies outside the scan",
+        "threeDButton": {
+          "title": "Local Map in 3D",
+          "backwardCue": null
+        },
+        "flowButtonTitle": "46 connections among shown files. Switch to Flow to arrange opened directories by them.",
+        "connectionsButtonTitle": "Connections: files placed by their analyzed references",
+        "detailPanel": null,
+        "pathReport": null,
+        "cardsIn2D": 30,
+        "hiddenOrMoreCuesInFrame": [
+          "p.: : visually hidden, with",
+          "button.local-disclosure local-foot-held: +2 connected",
+          "button.local-disclosure local-reveal-connections local-foot-held: +6 connections",
+          "span.node-tests__more: +1",
+          "button.local-disclosure local-foot-held: +5 connected",
+          "button.local-disclosure local-reveal-connections local-foot-held: +32 connections",
+          "span.node-tests__more: +3",
+          "button.local-disclosure local-foot-held: Connected +28",
+          "button.local-disclosure local-foot-held: All +29",
+          "button.local-disclosure local-reveal-connections local-foot-held: +87 connections",
+          "button.local-disclosure local-reveal-connections local-foot-held: +4 connections",
+          "button.local-disclosure local-foot-held: +2 connected",
+          "button.local-disclosure local-reveal-connections local-foot-held: +158 connections",
+          "button.local-disclosure local-reveal-connections local-foot-held: +5 connections"
+        ],
+        "graphContainer": {
+          "ariaBusy": null
+        }
+      },
+      "comparison": [
+        {
+          "field": "view",
+          "link": "Local Map",
+          "page": "Local Map",
+          "agrees": true
+        },
+        {
+          "field": "2D or 3D",
+          "link": "2d",
+          "page": "2d",
+          "agrees": true
+        },
+        {
+          "field": "open directory packages/explorer/src/client (in pin tray)",
+          "link": "open",
+          "page": "listed in pin tray",
+          "agrees": true
+        },
+        {
+          "field": "pin tray count",
+          "link": 1,
+          "page": 1,
+          "agrees": true
+        }
+      ],
+      "divergences": [],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "failedRequests": []
+    },
+    "L02": {
+      "link": "http://localhost:8999/?view=local&node=packages/explorer/src/client/views/forceGraphLayout.ts",
+      "visited": "http://localhost:8910/?view=local&node=packages/explorer/src/client/views/forceGraphLayout.ts",
+      "decoded": {
+        "query": {
+          "view": "local",
+          "node": "packages/explorer/src/client/views/forceGraphLayout.ts"
+        }
+      },
+      "statement": {
+        "view": "Local Map",
+        "perspective": "2d",
+        "layout3d": "connections",
+        "subject": "packages/explorer/src/client/views/forceGraphLayout.ts",
+        "openDirectories": [],
+        "pins": [],
+        "hops": null,
+        "backingMarks": null,
+        "filters": null,
+        "related": null,
+        "citing": null
+      },
+      "pictures": [
+        "L02.png"
+      ],
+      "rest": {
+        "rule": "2D: localMapSettled (180 s) then localMapStill, tests/e2e/still-picture.ts",
+        "still": true,
+        "error": null,
+        "seconds": 8.719
+      },
+      "earlyPictureAtMsAfterLoad": null,
+      "pageReadBack": {
+        "finalHref": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI%2BgMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfE6EmkuNgAGJOOyB8bwHTKeUAERB6u5L1QK2VzXw7MDFw6axAFSqOSg1WwOi48AAVqXy5XtVAQKD0B1MMMdAB6LhY8J1dkdnT1DvoCKAjtvLjGTu1eqNZqKZKYaLpjibDi%2BCpAA",
+        "finalAddressDecoded": {
+          "v": 3,
+          "l": {
+            "localMap": {
+              "columnGap": 100,
+              "itemGap": 24,
+              "bandGap": 28,
+              "heightCost": 5,
+              "widthCost": 5,
+              "membraneEvenness": 2,
+              "membraneSimplicity": 200,
+              "rowLevelness": 2,
+              "returnCost": 1500
+            },
+            "forceGraph": {
+              "linkGap": 110,
+              "charge": 160,
+              "collisionGap": 8,
+              "coupling": 1.6,
+              "nodeSize": 4,
+              "symbolScale": 1,
+              "gravity": 0.015,
+              "componentSeparation": 0.2,
+              "chargeRange": 0,
+              "approximation": 0.3,
+              "linkStrength": 0.3,
+              "updateEnergy": 1,
+              "tether": 0.02,
+              "settleHold": 0.02,
+              "citedByPull": 1,
+              "linkWidth": 1.5,
+              "nodeZoomResistance": 0.3,
+              "wireZoomResistance": 0.9,
+              "nameAt": 12,
+              "hops": 0,
+              "revealFrames": 60,
+              "shellDepth": 2,
+              "groupWrappers": "skin"
+            }
+          },
+          "r": false,
+          "j": false,
+          "n": "packages/explorer/src/client/views/forceGraphLayout.ts"
+        },
+        "view": "Local Map",
+        "perspective": "2d",
+        "layout3d": "connections",
+        "layout3dControlVisible": false,
+        "layout2d": "flow",
+        "hopsDropdown": "0 hops",
+        "hopsDropdownVisible": false,
+        "hopsDisabledOptions": [],
+        "hopsTuningRange": "0",
+        "display": {
+          "showTests": {
+            "checked": true,
+            "shown": true
+          },
+          "showAssets": {
+            "checked": false,
+            "shown": true
+          },
+          "showRelatedDocs": {
+            "checked": false,
+            "shown": false
+          },
+          "showCitingDocs": {
+            "checked": false,
+            "shown": false
+          }
+        },
+        "palette": "Graphite vivid",
+        "backingMarks": "Edge and ring",
+        "tuningChangedCount": "0",
+        "pinTray": {
+          "label": "0 pins",
+          "rows": []
+        },
+        "context": "packages/explorer/src/client/views/forceGraphLayout.ts",
+        "statsLine": "1,416 files, 9,128 references, 1,519 dependencies outside the scan",
+        "threeDButton": {
+          "title": "10 connections run backward in 2D. Explore this scope in 3D.",
+          "backwardCue": "many"
+        },
+        "flowButtonTitle": "Flow: pinned files and paths stand in flow order",
+        "connectionsButtonTitle": "Connections: files placed by their analyzed references",
+        "detailPanel": null,
+        "pathReport": null,
+        "cardsIn2D": 34,
+        "hiddenOrMoreCuesInFrame": [
+          "button.local-disclosure local-foot-held: +6 connected",
+          "button.local-disclosure local-reveal-connections local-foot-held: +22 connections",
+          "button.local-disclosure local-foot-held: Connected +3",
+          "button.local-disclosure local-foot-held: All +5",
+          "button.local-disclosure local-foot-held: +4 unconnected",
+          "button.local-disclosure local-foot-held: Connected +13",
+          "button.local-disclosure local-foot-held: All +15",
+          "button.local-disclosure local-reveal-connections local-foot-held: +2 connections",
+          "span.local-row-kept: The reveal's constants: the hundred hidden ticks the library has given the first picture since 2026-10-03 (6b881f00).",
+          "span.local-row-kept: What a reveal is paced by: how many ticks the first piece settles hidden before the rest enters.",
+          "button.local-disclosure local-foot-held: +1 connected",
+          "button.local-disclosure local-reveal-connections local-foot-held: +2 connections",
+          "button.local-disclosure local-foot-held: Connected +9",
+          "button.local-disclosure local-foot-held: All +10",
+          "button.local-disclosure local-reveal-connections local-foot-held: +33 connections",
+          "button.local-disclosure local-reveal-connections local-foot-held: +1 connection",
+          "button.local-disclosure local-foot-held: Connected +25",
+          "button.local-disclosure local-foot-held: All +26",
+          "button.local-disclosure local-reveal-connections local-foot-held: +4 connections",
+          "button.local-disclosure local-reveal-connections local-foot-held: +1 connection",
+          "button.local-disclosure local-foot-held: Connected +1",
+          "button.local-disclosure local-foot-held: All +2",
+          "button.local-disclosure local-reveal-connections local-foot-held: +6 connections",
+          "button.local-disclosure local-reveal-connections local-foot-held: +6 connections",
+          "button.local-disclosure local-foot-held: Connected +4",
+          "button.local-disclosure local-foot-held: All +6",
+          "button.local-disclosure local-reveal-connections local-foot-held: +82 connections",
+          "button.local-disclosure local-foot-held: Connected +73",
+          "button.local-disclosure local-foot-held: All +77",
+          "button.local-disclosure local-reveal-connections local-foot-held: +271 connections",
+          "button.local-disclosure local-foot-held: +2 connected",
+          "button.local-disclosure local-reveal-connections local-foot-held: +12 connections",
+          "button.local-disclosure local-foot-held: Connected +7",
+          "button.local-disclosure local-foot-held: All +9",
+          "button.local-disclosure local-reveal-connections local-foot-held: +11 connections",
+          "button.local-disclosure local-foot-held: Connected +13",
+          "button.local-disclosure local-foot-held: All +15",
+          "button.local-disclosure local-reveal-connections local-foot-held: +34 connections",
+          "button.local-disclosure local-reveal-connections local-foot-held: +5 connections",
+          "button.local-disclosure local-reveal-connections local-foot-held: +3 connections"
+        ],
+        "graphContainer": {
+          "ariaBusy": null
+        }
+      },
+      "comparison": [
+        {
+          "field": "view",
+          "link": "Local Map",
+          "page": "Local Map",
+          "agrees": true
+        },
+        {
+          "field": "2D or 3D",
+          "link": "2d",
+          "page": "2d",
+          "agrees": true
+        },
+        {
+          "field": "subject (context line)",
+          "link": "packages/explorer/src/client/views/forceGraphLayout.ts",
+          "page": "packages/explorer/src/client/views/forceGraphLayout.ts",
+          "agrees": true
+        },
+        {
+          "field": "pin tray count",
+          "link": 0,
+          "page": 0,
+          "agrees": true
+        }
+      ],
+      "divergences": [],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "failedRequests": []
+    },
+    "L03": {
+      "link": "http://localhost:8999/?view=graph&node=packages/engine/src/config/liveDocumentationConfig.ts",
+      "visited": "http://localhost:8910/?view=graph&node=packages/engine/src/config/liveDocumentationConfig.ts",
+      "decoded": {
+        "query": {
+          "view": "graph",
+          "node": "packages/engine/src/config/liveDocumentationConfig.ts"
+        }
+      },
+      "statement": {
+        "view": "Local Map",
+        "perspective": "3d",
+        "layout3d": "connections",
+        "subject": "packages/engine/src/config/liveDocumentationConfig.ts",
+        "openDirectories": [],
+        "pins": [],
+        "hops": null,
+        "backingMarks": null,
+        "filters": null,
+        "related": null,
+        "citing": null
+      },
+      "pictures": [
+        "L03-early.png",
+        "L03.png"
+      ],
+      "rest": {
+        "rule": "3D: #graph-svg aria-busy=false (cameToRest's condition)",
+        "still": true,
+        "seconds": 0.515,
+        "substeps": 29
+      },
+      "earlyPictureAtMsAfterLoad": 1637,
+      "pageReadBack": {
+        "finalHref": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI%2BgMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfE6EmkuNgAGJOOyB8bwHTKeUAERB6u5L1QK2VzXw7MDFw6axAFSqOSg1WwOi48AAVqXy5WQABHKAgaDC3bN0HoDqYYY6AD0HlUay4fZ09T7JCo1TUfYi7gTGEogLxc20U7Umw4vgqQA",
+        "finalAddressDecoded": {
+          "v": 3,
+          "l": {
+            "localMap": {
+              "columnGap": 100,
+              "itemGap": 24,
+              "bandGap": 28,
+              "heightCost": 5,
+              "widthCost": 5,
+              "membraneEvenness": 2,
+              "membraneSimplicity": 200,
+              "rowLevelness": 2,
+              "returnCost": 1500
+            },
+            "forceGraph": {
+              "linkGap": 110,
+              "charge": 160,
+              "collisionGap": 8,
+              "coupling": 1.6,
+              "nodeSize": 4,
+              "symbolScale": 1,
+              "gravity": 0.015,
+              "componentSeparation": 0.2,
+              "chargeRange": 0,
+              "approximation": 0.3,
+              "linkStrength": 0.3,
+              "updateEnergy": 1,
+              "tether": 0.02,
+              "settleHold": 0.02,
+              "citedByPull": 1,
+              "linkWidth": 1.5,
+              "nodeZoomResistance": 0.3,
+              "wireZoomResistance": 0.9,
+              "nameAt": 12,
+              "hops": 0,
+              "revealFrames": 60,
+              "shellDepth": 2,
+              "groupWrappers": "skin"
+            }
+          },
+          "r": false,
+          "j": false,
+          "q": "3d",
+          "n": "packages/engine/src/config/liveDocumentationConfig.ts"
+        },
+        "view": "Local Map",
+        "perspective": "3d",
+        "layout3d": "connections",
+        "layout3dControlVisible": true,
+        "layout2d": "flow",
+        "hopsDropdown": "0 hops",
+        "hopsDropdownVisible": true,
+        "hopsDisabledOptions": [],
+        "hopsTuningRange": "0",
+        "display": {
+          "showTests": {
+            "checked": true,
+            "shown": true
+          },
+          "showAssets": {
+            "checked": false,
+            "shown": true
+          },
+          "showRelatedDocs": {
+            "checked": false,
+            "shown": true
+          },
+          "showCitingDocs": {
+            "checked": false,
+            "shown": true
+          }
+        },
+        "palette": "Graphite vivid",
+        "backingMarks": "Edge and ring",
+        "tuningChangedCount": "0",
+        "pinTray": {
+          "label": "0 pins",
+          "rows": []
+        },
+        "context": "packages/engine/src/config/liveDocumentationConfig.ts",
+        "statsLine": "1,416 files, 9,128 references, 1,519 dependencies outside the scan · 3 of 1,402 files shown · 51 groups, 91 alone",
+        "threeDButton": {
+          "title": "Local Map in 3D",
+          "backwardCue": null
+        },
+        "flowButtonTitle": "Flow: pinned files and paths stand in flow order",
+        "connectionsButtonTitle": "Connections: files placed by their analyzed references",
+        "detailPanel": null,
+        "pathReport": null,
+        "cardsIn2D": 0,
+        "hiddenOrMoreCuesInFrame": [
+          "span.legend-word: Beyond"
+        ],
+        "graphContainer": {
+          "directoryScope": "",
+          "historyStep": "",
+          "hoveredNode": "false",
+          "layoutSettings": "{\"linkGap\":110,\"charge\":160,\"collisionGap\":8,\"coupling\":1.6,\"nodeSize\":4,\"symbolScale\":1,\"gravity\":0.015,\"componentSeparation\":0.2,\"chargeRange\":0,\"approximation\":0.3,\"linkStrength\":0.3,\"updateEnergy\":1,\"tether\":0.02,\"settleHold\":0.02,\"citedByPull\":1,\"linkWidth\":1.5,\"nodeZoomResistance\":0.3,\"wireZoomResistance\":0.9,\"nameAt\":12,\"hops\":0,\"revealFrames\":60,\"shellDepth\":2,\"groupWrappers\":\"skin\"}",
+          "spatialLayout": "connections",
+          "motionSubsteps": "175",
+          "ariaBusy": "false"
+        }
+      },
+      "comparison": [
+        {
+          "field": "view",
+          "link": "Local Map",
+          "page": "Local Map",
+          "agrees": true
+        },
+        {
+          "field": "2D or 3D",
+          "link": "3d",
+          "page": "3d",
+          "agrees": true
+        },
+        {
+          "field": "3D layout (Connections/Structure)",
+          "link": "connections",
+          "page": "connections",
+          "agrees": true
+        },
+        {
+          "field": "subject (context line)",
+          "link": "packages/engine/src/config/liveDocumentationConfig.ts",
+          "page": "packages/engine/src/config/liveDocumentationConfig.ts",
+          "agrees": true
+        },
+        {
+          "field": "pin tray count",
+          "link": 0,
+          "page": 0,
+          "agrees": true
+        }
+      ],
+      "divergences": [],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "failedRequests": []
+    },
+    "L04": {
+      "link": "http://localhost:8999/?s=N4IgbiBcDMA0IBsqgGYHsBOBjApgcQwEMAHAC2RFLWIGcoAGAX0fgEcoRoATEeHyANohihLAGtCAcxw0A9DgAexBJhwZZNbLKwIAljgB2AFxABdRkA",
+      "visited": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgGYHsBOBjApgcQwEMAHAC2RFLWIGcoAGAX0fgEcoRoATEeHyANohihLAGtCAcxw0A9DgAexBJhwZZNbLKwIAljgB2AFxABdRkA",
+      "decoded": {
+        "payload": {
+          "v": 3,
+          "l": {
+            "forceGraph": {
+              "hops": 0
+            }
+          },
+          "q": "3d",
+          "d": [
+            "packages/explorer/src/client"
+          ]
+        },
+        "productReading": {
+          "view": "map",
+          "perspective": "3d",
+          "spatialLayout": "connections",
+          "selectedNodeId": null,
+          "inspection": null,
+          "pinSet": {
+            "entries": []
+          },
+          "openDirectories": [
+            "packages/explorer/src/client"
+          ],
+          "filters": {
+            "showTests": true,
+            "showAssets": false
+          },
+          "layout": {
+            "forceGraph": {
+              "hops": 0
+            }
+          },
+          "destination": null,
+          "reachFrom": null,
+          "commit": null,
+          "authors": false
+        }
+      },
+      "statement": {
+        "view": "Local Map",
+        "perspective": "3d",
+        "layout3d": "connections",
+        "subject": null,
+        "openDirectories": [
+          "packages/explorer/src/client"
+        ],
+        "pins": [],
+        "hops": 0,
+        "backingMarks": null,
+        "filters": null,
+        "related": null,
+        "citing": null
+      },
+      "pictures": [
+        "L04-early.png",
+        "L04.png"
+      ],
+      "rest": {
+        "rule": "3D: #graph-svg aria-busy=false (cameToRest's condition)",
+        "still": true,
+        "seconds": 2.268,
+        "substeps": 127
+      },
+      "earlyPictureAtMsAfterLoad": 1643,
+      "pageReadBack": {
+        "finalHref": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI%2BgMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfE6EmkuNgAGJOOyB8bwHTKeUAERB6u5L1QK2VzXw7MDFw6axAFSqOSg1WwOi48AAVqXy5WQKgoABtEBNgA6IEkbFy6A4dWiHdgHdB6A6mGGOgA9FwseE6uzJzp6pP0BFAR2ALogDfwACOUBA0GF8GFkBbI7HE%2Bns7QuQci%2BXq7YgO3FSAA",
+        "finalAddressDecoded": {
+          "v": 3,
+          "l": {
+            "localMap": {
+              "columnGap": 100,
+              "itemGap": 24,
+              "bandGap": 28,
+              "heightCost": 5,
+              "widthCost": 5,
+              "membraneEvenness": 2,
+              "membraneSimplicity": 200,
+              "rowLevelness": 2,
+              "returnCost": 1500
+            },
+            "forceGraph": {
+              "linkGap": 110,
+              "charge": 160,
+              "collisionGap": 8,
+              "coupling": 1.6,
+              "nodeSize": 4,
+              "symbolScale": 1,
+              "gravity": 0.015,
+              "componentSeparation": 0.2,
+              "chargeRange": 0,
+              "approximation": 0.3,
+              "linkStrength": 0.3,
+              "updateEnergy": 1,
+              "tether": 0.02,
+              "settleHold": 0.02,
+              "citedByPull": 1,
+              "linkWidth": 1.5,
+              "nodeZoomResistance": 0.3,
+              "wireZoomResistance": 0.9,
+              "nameAt": 12,
+              "hops": 0,
+              "revealFrames": 60,
+              "shellDepth": 2,
+              "groupWrappers": "skin"
+            }
+          },
+          "r": false,
+          "j": false,
+          "o": [
+            "[\"directory\",\"packages/explorer/src/client\"]"
+          ],
+          "q": "3d",
+          "d": [
+            "packages/explorer/src/client"
+          ]
+        },
+        "view": "Local Map",
+        "perspective": "3d",
+        "layout3d": "connections",
+        "layout3dControlVisible": true,
+        "layout2d": "grid",
+        "hopsDropdown": "0 hops",
+        "hopsDropdownVisible": true,
+        "hopsDisabledOptions": [],
+        "hopsTuningRange": "0",
+        "display": {
+          "showTests": {
+            "checked": true,
+            "shown": true
+          },
+          "showAssets": {
+            "checked": false,
+            "shown": true
+          },
+          "showRelatedDocs": {
+            "checked": false,
+            "shown": true
+          },
+          "showCitingDocs": {
+            "checked": false,
+            "shown": true
+          }
+        },
+        "palette": "Graphite vivid",
+        "backingMarks": "Edge and ring",
+        "tuningChangedCount": "0",
+        "pinTray": {
+          "label": "1 pin",
+          "rows": [
+            "packages/explorer/src/client"
+          ]
+        },
+        "context": "packages/explorer/src/client",
+        "statsLine": "1,416 files, 9,128 references, 1,519 dependencies outside the scan · 3 of 1,402 files shown · 51 groups, 91 alone",
+        "threeDButton": {
+          "title": "Local Map in 3D",
+          "backwardCue": null
+        },
+        "flowButtonTitle": "Flow: opened directories arranged in flow order with pair lines",
+        "connectionsButtonTitle": "Connections: files placed by their analyzed references",
+        "detailPanel": null,
+        "pathReport": null,
+        "cardsIn2D": 0,
+        "hiddenOrMoreCuesInFrame": [
+          "span.legend-word: Beyond"
+        ],
+        "graphContainer": {
+          "directoryScope": "[\"packages/explorer/src/client\"]",
+          "historyStep": "",
+          "hoveredNode": "false",
+          "layoutSettings": "{\"linkGap\":110,\"charge\":160,\"collisionGap\":8,\"coupling\":1.6,\"nodeSize\":4,\"symbolScale\":1,\"gravity\":0.015,\"componentSeparation\":0.2,\"chargeRange\":0,\"approximation\":0.3,\"linkStrength\":0.3,\"updateEnergy\":1,\"tether\":0.02,\"settleHold\":0.02,\"citedByPull\":1,\"linkWidth\":1.5,\"nodeZoomResistance\":0.3,\"wireZoomResistance\":0.9,\"nameAt\":12,\"hops\":0,\"revealFrames\":60,\"shellDepth\":2,\"groupWrappers\":\"skin\"}",
+          "spatialLayout": "connections",
+          "motionSubsteps": "269",
+          "ariaBusy": "false"
+        }
+      },
+      "comparison": [
+        {
+          "field": "view",
+          "link": "Local Map",
+          "page": "Local Map",
+          "agrees": true
+        },
+        {
+          "field": "2D or 3D",
+          "link": "3d",
+          "page": "3d",
+          "agrees": true
+        },
+        {
+          "field": "3D layout (Connections/Structure)",
+          "link": "connections",
+          "page": "connections",
+          "agrees": true
+        },
+        {
+          "field": "open directory packages/explorer/src/client (in pin tray)",
+          "link": "open",
+          "page": "listed in pin tray",
+          "agrees": true
+        },
+        {
+          "field": "pin tray count",
+          "link": 1,
+          "page": 1,
+          "agrees": true
+        },
+        {
+          "field": "Hops dropdown",
+          "link": "0 hops",
+          "page": "0 hops",
+          "agrees": true
+        },
+        {
+          "field": "Hops (Tuning's Hops Shown)",
+          "link": "0",
+          "page": "0",
+          "agrees": true
+        },
+        {
+          "field": "Hops (the 3D map's own data-layout-settings)",
+          "link": 0,
+          "page": 0,
+          "agrees": true
+        },
+        {
+          "field": "Hops (address the page rewrote)",
+          "link": 0,
+          "page": 0,
+          "agrees": true
+        }
+      ],
+      "divergences": [],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "failedRequests": []
+    },
+    "L05": {
+      "link": "http://localhost:8999/?s=N4IgbiBcDMA0IBsqgGYHsBOBjApgcQwEMAHAC2RFLWIGcoAGAX0fgEcoRoATEeAOw7FCWANaEA5jhoB6HH3EBLPjmk1s0rGj4oF46QgVgcAETRYArgFs5AF0I2FWgMJad4gHQ26jIA",
+      "visited": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgGYHsBOBjApgcQwEMAHAC2RFLWIGcoAGAX0fgEcoRoATEeAOw7FCWANaEA5jhoB6HH3EBLPjmk1s0rGj4oF46QgVgcAETRYArgFs5AF0I2FWgMJad4gHQ26jIA",
+      "decoded": {
+        "payload": {
+          "v": 3,
+          "l": {
+            "forceGraph": {
+              "hops": 0
+            }
+          },
+          "q": "3d",
+          "n": "packages/engine/src/config/liveDocumentationConfig.ts"
+        },
+        "productReading": {
+          "view": "map",
+          "perspective": "3d",
+          "spatialLayout": "connections",
+          "selectedNodeId": "packages/engine/src/config/liveDocumentationConfig.ts",
+          "inspection": null,
+          "pinSet": {
+            "entries": []
+          },
+          "openDirectories": [],
+          "filters": {
+            "showTests": true,
+            "showAssets": false
+          },
+          "layout": {
+            "forceGraph": {
+              "hops": 0
+            }
+          },
+          "destination": null,
+          "reachFrom": null,
+          "commit": null,
+          "authors": false
+        }
+      },
+      "statement": {
+        "view": "Local Map",
+        "perspective": "3d",
+        "layout3d": "connections",
+        "subject": "packages/engine/src/config/liveDocumentationConfig.ts",
+        "openDirectories": [],
+        "pins": [],
+        "hops": 0,
+        "backingMarks": null,
+        "filters": null,
+        "related": null,
+        "citing": null
+      },
+      "pictures": [
+        "L05-early.png",
+        "L05.png"
+      ],
+      "rest": {
+        "rule": "3D: #graph-svg aria-busy=false (cameToRest's condition)",
+        "still": true,
+        "seconds": 0.518,
+        "substeps": 31
+      },
+      "earlyPictureAtMsAfterLoad": 1635,
+      "pageReadBack": {
+        "finalHref": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI%2BgMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfE6EmkuNgAGJOOyB8bwHTKeUAERB6u5L1QK2VzXw7MDFw6axAFSqOSg1WwOi48AAVqXy5WQABHKAgaDC3bN0HoDqYYY6AD0HlUay4fZ09T7JCo1TUfYi7gTGEogLxc20U7Umw4vgqQA",
+        "finalAddressDecoded": {
+          "v": 3,
+          "l": {
+            "localMap": {
+              "columnGap": 100,
+              "itemGap": 24,
+              "bandGap": 28,
+              "heightCost": 5,
+              "widthCost": 5,
+              "membraneEvenness": 2,
+              "membraneSimplicity": 200,
+              "rowLevelness": 2,
+              "returnCost": 1500
+            },
+            "forceGraph": {
+              "linkGap": 110,
+              "charge": 160,
+              "collisionGap": 8,
+              "coupling": 1.6,
+              "nodeSize": 4,
+              "symbolScale": 1,
+              "gravity": 0.015,
+              "componentSeparation": 0.2,
+              "chargeRange": 0,
+              "approximation": 0.3,
+              "linkStrength": 0.3,
+              "updateEnergy": 1,
+              "tether": 0.02,
+              "settleHold": 0.02,
+              "citedByPull": 1,
+              "linkWidth": 1.5,
+              "nodeZoomResistance": 0.3,
+              "wireZoomResistance": 0.9,
+              "nameAt": 12,
+              "hops": 0,
+              "revealFrames": 60,
+              "shellDepth": 2,
+              "groupWrappers": "skin"
+            }
+          },
+          "r": false,
+          "j": false,
+          "q": "3d",
+          "n": "packages/engine/src/config/liveDocumentationConfig.ts"
+        },
+        "view": "Local Map",
+        "perspective": "3d",
+        "layout3d": "connections",
+        "layout3dControlVisible": true,
+        "layout2d": "flow",
+        "hopsDropdown": "0 hops",
+        "hopsDropdownVisible": true,
+        "hopsDisabledOptions": [],
+        "hopsTuningRange": "0",
+        "display": {
+          "showTests": {
+            "checked": true,
+            "shown": true
+          },
+          "showAssets": {
+            "checked": false,
+            "shown": true
+          },
+          "showRelatedDocs": {
+            "checked": false,
+            "shown": true
+          },
+          "showCitingDocs": {
+            "checked": false,
+            "shown": true
+          }
+        },
+        "palette": "Graphite vivid",
+        "backingMarks": "Edge and ring",
+        "tuningChangedCount": "0",
+        "pinTray": {
+          "label": "0 pins",
+          "rows": []
+        },
+        "context": "packages/engine/src/config/liveDocumentationConfig.ts",
+        "statsLine": "1,416 files, 9,128 references, 1,519 dependencies outside the scan · 3 of 1,402 files shown · 51 groups, 91 alone",
+        "threeDButton": {
+          "title": "Local Map in 3D",
+          "backwardCue": null
+        },
+        "flowButtonTitle": "Flow: pinned files and paths stand in flow order",
+        "connectionsButtonTitle": "Connections: files placed by their analyzed references",
+        "detailPanel": null,
+        "pathReport": null,
+        "cardsIn2D": 0,
+        "hiddenOrMoreCuesInFrame": [
+          "span.legend-word: Beyond"
+        ],
+        "graphContainer": {
+          "directoryScope": "",
+          "historyStep": "",
+          "hoveredNode": "false",
+          "layoutSettings": "{\"linkGap\":110,\"charge\":160,\"collisionGap\":8,\"coupling\":1.6,\"nodeSize\":4,\"symbolScale\":1,\"gravity\":0.015,\"componentSeparation\":0.2,\"chargeRange\":0,\"approximation\":0.3,\"linkStrength\":0.3,\"updateEnergy\":1,\"tether\":0.02,\"settleHold\":0.02,\"citedByPull\":1,\"linkWidth\":1.5,\"nodeZoomResistance\":0.3,\"wireZoomResistance\":0.9,\"nameAt\":12,\"hops\":0,\"revealFrames\":60,\"shellDepth\":2,\"groupWrappers\":\"skin\"}",
+          "spatialLayout": "connections",
+          "motionSubsteps": "175",
+          "ariaBusy": "false"
+        }
+      },
+      "comparison": [
+        {
+          "field": "view",
+          "link": "Local Map",
+          "page": "Local Map",
+          "agrees": true
+        },
+        {
+          "field": "2D or 3D",
+          "link": "3d",
+          "page": "3d",
+          "agrees": true
+        },
+        {
+          "field": "3D layout (Connections/Structure)",
+          "link": "connections",
+          "page": "connections",
+          "agrees": true
+        },
+        {
+          "field": "subject (context line)",
+          "link": "packages/engine/src/config/liveDocumentationConfig.ts",
+          "page": "packages/engine/src/config/liveDocumentationConfig.ts",
+          "agrees": true
+        },
+        {
+          "field": "pin tray count",
+          "link": 0,
+          "page": 0,
+          "agrees": true
+        },
+        {
+          "field": "Hops dropdown",
+          "link": "0 hops",
+          "page": "0 hops",
+          "agrees": true
+        },
+        {
+          "field": "Hops (Tuning's Hops Shown)",
+          "link": "0",
+          "page": "0",
+          "agrees": true
+        },
+        {
+          "field": "Hops (the 3D map's own data-layout-settings)",
+          "link": 0,
+          "page": 0,
+          "agrees": true
+        },
+        {
+          "field": "Hops (address the page rewrote)",
+          "link": 0,
+          "page": 0,
+          "agrees": true
+        }
+      ],
+      "divergences": [],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "failedRequests": []
+    },
+    "L06": {
+      "link": "http://localhost:8999/?s=N4IgbiBcDMA0IBsqgGYHsBOBjApgcQwEMAHAC2RFLWIGcoAGAX0fgEcoRoATEeAOw7FCWANaEA5jhoB6HAA9iCTDgzSa2aVgQBLHHwAu0oftIptfLgDp9dRkA",
+      "visited": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgGYHsBOBjApgcQwEMAHAC2RFLWIGcoAGAX0fgEcoRoATEeAOw7FCWANaEA5jhoB6HAA9iCTDgzSa2aVgQBLHHwAu0oftIptfLgDp9dRkA",
+      "decoded": {
+        "payload": {
+          "v": 3,
+          "l": {
+            "forceGraph": {
+              "hops": 0
+            }
+          },
+          "q": "3d",
+          "n": "packages/explorer/src/client/pathfind.ts"
+        },
+        "productReading": {
+          "view": "map",
+          "perspective": "3d",
+          "spatialLayout": "connections",
+          "selectedNodeId": "packages/explorer/src/client/pathfind.ts",
+          "inspection": null,
+          "pinSet": {
+            "entries": []
+          },
+          "openDirectories": [],
+          "filters": {
+            "showTests": true,
+            "showAssets": false
+          },
+          "layout": {
+            "forceGraph": {
+              "hops": 0
+            }
+          },
+          "destination": null,
+          "reachFrom": null,
+          "commit": null,
+          "authors": false
+        }
+      },
+      "statement": {
+        "view": "Local Map",
+        "perspective": "3d",
+        "layout3d": "connections",
+        "subject": "packages/explorer/src/client/pathfind.ts",
+        "openDirectories": [],
+        "pins": [],
+        "hops": 0,
+        "backingMarks": null,
+        "filters": null,
+        "related": null,
+        "citing": null
+      },
+      "pictures": [
+        "L06-early.png",
+        "L06.png"
+      ],
+      "rest": {
+        "rule": "3D: #graph-svg aria-busy=false (cameToRest's condition)",
+        "still": true,
+        "seconds": 0.507,
+        "substeps": 30
+      },
+      "earlyPictureAtMsAfterLoad": 1634,
+      "pageReadBack": {
+        "finalHref": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI%2BgMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfE6EmkuNgAGJOOyB8bwHTKeUAERB6u5L1QK2VzXw7MDFw6axAFSqOSg1WwOi48AAVqXy5WQABHKAgaDC3bN0HoDqYYY6AD0XCx4Tq7L7OnqffQEUBfdBFmqa0kmw4vgqQA",
+        "finalAddressDecoded": {
+          "v": 3,
+          "l": {
+            "localMap": {
+              "columnGap": 100,
+              "itemGap": 24,
+              "bandGap": 28,
+              "heightCost": 5,
+              "widthCost": 5,
+              "membraneEvenness": 2,
+              "membraneSimplicity": 200,
+              "rowLevelness": 2,
+              "returnCost": 1500
+            },
+            "forceGraph": {
+              "linkGap": 110,
+              "charge": 160,
+              "collisionGap": 8,
+              "coupling": 1.6,
+              "nodeSize": 4,
+              "symbolScale": 1,
+              "gravity": 0.015,
+              "componentSeparation": 0.2,
+              "chargeRange": 0,
+              "approximation": 0.3,
+              "linkStrength": 0.3,
+              "updateEnergy": 1,
+              "tether": 0.02,
+              "settleHold": 0.02,
+              "citedByPull": 1,
+              "linkWidth": 1.5,
+              "nodeZoomResistance": 0.3,
+              "wireZoomResistance": 0.9,
+              "nameAt": 12,
+              "hops": 0,
+              "revealFrames": 60,
+              "shellDepth": 2,
+              "groupWrappers": "skin"
+            }
+          },
+          "r": false,
+          "j": false,
+          "q": "3d",
+          "n": "packages/explorer/src/client/pathfind.ts"
+        },
+        "view": "Local Map",
+        "perspective": "3d",
+        "layout3d": "connections",
+        "layout3dControlVisible": true,
+        "layout2d": "flow",
+        "hopsDropdown": "0 hops",
+        "hopsDropdownVisible": true,
+        "hopsDisabledOptions": [],
+        "hopsTuningRange": "0",
+        "display": {
+          "showTests": {
+            "checked": true,
+            "shown": true
+          },
+          "showAssets": {
+            "checked": false,
+            "shown": true
+          },
+          "showRelatedDocs": {
+            "checked": false,
+            "shown": true
+          },
+          "showCitingDocs": {
+            "checked": false,
+            "shown": true
+          }
+        },
+        "palette": "Graphite vivid",
+        "backingMarks": "Edge and ring",
+        "tuningChangedCount": "0",
+        "pinTray": {
+          "label": "0 pins",
+          "rows": []
+        },
+        "context": "packages/explorer/src/client/pathfind.ts",
+        "statsLine": "1,416 files, 9,128 references, 1,519 dependencies outside the scan · 3 of 1,402 files shown · 51 groups, 91 alone",
+        "threeDButton": {
+          "title": "Local Map in 3D",
+          "backwardCue": null
+        },
+        "flowButtonTitle": "Flow: pinned files and paths stand in flow order",
+        "connectionsButtonTitle": "Connections: files placed by their analyzed references",
+        "detailPanel": null,
+        "pathReport": null,
+        "cardsIn2D": 0,
+        "hiddenOrMoreCuesInFrame": [
+          "span.legend-word: Beyond"
+        ],
+        "graphContainer": {
+          "directoryScope": "",
+          "historyStep": "",
+          "hoveredNode": "false",
+          "layoutSettings": "{\"linkGap\":110,\"charge\":160,\"collisionGap\":8,\"coupling\":1.6,\"nodeSize\":4,\"symbolScale\":1,\"gravity\":0.015,\"componentSeparation\":0.2,\"chargeRange\":0,\"approximation\":0.3,\"linkStrength\":0.3,\"updateEnergy\":1,\"tether\":0.02,\"settleHold\":0.02,\"citedByPull\":1,\"linkWidth\":1.5,\"nodeZoomResistance\":0.3,\"wireZoomResistance\":0.9,\"nameAt\":12,\"hops\":0,\"revealFrames\":60,\"shellDepth\":2,\"groupWrappers\":\"skin\"}",
+          "spatialLayout": "connections",
+          "motionSubsteps": "179",
+          "ariaBusy": "false"
+        }
+      },
+      "comparison": [
+        {
+          "field": "view",
+          "link": "Local Map",
+          "page": "Local Map",
+          "agrees": true
+        },
+        {
+          "field": "2D or 3D",
+          "link": "3d",
+          "page": "3d",
+          "agrees": true
+        },
+        {
+          "field": "3D layout (Connections/Structure)",
+          "link": "connections",
+          "page": "connections",
+          "agrees": true
+        },
+        {
+          "field": "subject (context line)",
+          "link": "packages/explorer/src/client/pathfind.ts",
+          "page": "packages/explorer/src/client/pathfind.ts",
+          "agrees": true
+        },
+        {
+          "field": "pin tray count",
+          "link": 0,
+          "page": 0,
+          "agrees": true
+        },
+        {
+          "field": "Hops dropdown",
+          "link": "0 hops",
+          "page": "0 hops",
+          "agrees": true
+        },
+        {
+          "field": "Hops (Tuning's Hops Shown)",
+          "link": "0",
+          "page": "0",
+          "agrees": true
+        },
+        {
+          "field": "Hops (the 3D map's own data-layout-settings)",
+          "link": 0,
+          "page": 0,
+          "agrees": true
+        },
+        {
+          "field": "Hops (address the page rewrote)",
+          "link": 0,
+          "page": 0,
+          "agrees": true
+        }
+      ],
+      "divergences": [],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "failedRequests": []
+    },
+    "L07": {
+      "link": "http://localhost:8999/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkQAjTdAawEsA7AczwCdyBnKEBm21gX2-gBMoAbRD4y5TLQCmzAPRSAHvjQMpDWcwbpZ6BJSnUALiAC63IA",
+      "visited": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkQAjTdAawEsA7AczwCdyBnKEBm21gX2-gBMoAbRD4y5TLQCmzAPRSAHvjQMpDWcwbpZ6BJSnUALiAC63IA",
+      "decoded": {
+        "payload": {
+          "v": 3,
+          "l": {
+            "localMap": {
+              "backingMarks": "rings"
+            }
+          },
+          "d": [
+            "packages/explorer/src/client"
+          ]
+        },
+        "productReading": {
+          "view": "map",
+          "perspective": "2d",
+          "spatialLayout": "connections",
+          "selectedNodeId": null,
+          "inspection": null,
+          "pinSet": {
+            "entries": []
+          },
+          "openDirectories": [
+            "packages/explorer/src/client"
+          ],
+          "filters": {
+            "showTests": true,
+            "showAssets": false
+          },
+          "layout": {
+            "localMap": {
+              "backingMarks": "rings"
+            }
+          },
+          "destination": null,
+          "reachFrom": null,
+          "commit": null,
+          "authors": false
+        }
+      },
+      "statement": {
+        "view": "Local Map",
+        "perspective": "2d",
+        "layout3d": "connections",
+        "subject": null,
+        "openDirectories": [
+          "packages/explorer/src/client"
+        ],
+        "pins": [],
+        "hops": null,
+        "backingMarks": "rings",
+        "filters": null,
+        "related": null,
+        "citing": null
+      },
+      "pictures": [
+        "L07.png"
+      ],
+      "rest": {
+        "rule": "2D: localMapSettled (180 s) then localMapStill, tests/e2e/still-picture.ts",
+        "still": true,
+        "error": null,
+        "seconds": 0.187
+      },
+      "earlyPictureAtMsAfterLoad": null,
+      "pageReadBack": {
+        "finalHref": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAbxIOLoANZsVKp4DtW%2BkDl1qr4AvvAAZqgO6Fw0TviKRBFU1TKlzPDoipgOqlyMAGysxKQROmyotPSQCptk4e2MAHSr8FSoklwhAF4rkCIgOtEUoqRBWAjPDPBVE4wDEoExzkwynNUGE9h4OEEuPhFpgOLsqGDzgI5gsllwAEoSZZg%2BAEfCJAAeoVR6MxcEQdWqQQ4uXqFjp8BOklRri8S1ipXg3AsXAcmKY2LeeQ4fwAEqRJOLJVFuJIAELRAAKZAQSEFDMmAHUzOzSucjCAbncAFqoGH47xsPQSQYckCmXK2%2B2O51UV2QcEATmumDsAEESgxJYpUPgWhtcu5sAAxJx2FrreA6ZS6gAiSNNkqBqBOhpG%2BFFLTetQxnW6OSgPWwOi48AAVo3m62QKgoABtEB9gA6IEkbFy6A4-WiI9gI%2BRNUwyx0AHouBTwv1RSudAMV%2BgIvCRwBdEDH%2BCKyADhfVJfeNcbtC5Bw7vcHtjws%2BdIA",
+        "finalAddressDecoded": {
+          "v": 3,
+          "l": {
+            "localMap": {
+              "columnGap": 100,
+              "itemGap": 24,
+              "bandGap": 28,
+              "heightCost": 5,
+              "widthCost": 5,
+              "membraneEvenness": 2,
+              "membraneSimplicity": 200,
+              "rowLevelness": 2,
+              "returnCost": 1500,
+              "backingMarks": "rings"
+            },
+            "forceGraph": {
+              "linkGap": 110,
+              "charge": 160,
+              "collisionGap": 8,
+              "coupling": 1.6,
+              "nodeSize": 4,
+              "symbolScale": 1,
+              "gravity": 0.015,
+              "componentSeparation": 0.2,
+              "chargeRange": 0,
+              "approximation": 0.3,
+              "linkStrength": 0.3,
+              "updateEnergy": 1,
+              "tether": 0.02,
+              "settleHold": 0.02,
+              "citedByPull": 1,
+              "linkWidth": 1.5,
+              "nodeZoomResistance": 0.3,
+              "wireZoomResistance": 0.9,
+              "nameAt": 12,
+              "hops": 0,
+              "revealFrames": 60,
+              "shellDepth": 2,
+              "groupWrappers": "skin"
+            }
+          },
+          "r": false,
+          "j": false,
+          "o": [
+            "[\"directory\",\"packages/explorer/src/client\"]"
+          ],
+          "d": [
+            "packages/explorer/src/client"
+          ]
+        },
+        "view": "Local Map",
+        "perspective": "2d",
+        "layout3d": "connections",
+        "layout3dControlVisible": false,
+        "layout2d": "grid",
+        "hopsDropdown": "0 hops",
+        "hopsDropdownVisible": false,
+        "hopsDisabledOptions": [],
+        "hopsTuningRange": "0",
+        "display": {
+          "showTests": {
+            "checked": true,
+            "shown": true
+          },
+          "showAssets": {
+            "checked": false,
+            "shown": true
+          },
+          "showRelatedDocs": {
+            "checked": false,
+            "shown": false
+          },
+          "showCitingDocs": {
+            "checked": false,
+            "shown": false
+          }
+        },
+        "palette": "Graphite vivid",
+        "backingMarks": "Rings (a trial)",
+        "tuningChangedCount": "11 setting changed from its default",
+        "pinTray": {
+          "label": "1 pin",
+          "rows": [
+            "packages/explorer/src/client"
+          ]
+        },
+        "context": "packages/explorer/src/client",
+        "statsLine": "1,416 files, 9,128 references, 1,519 dependencies outside the scan",
+        "threeDButton": {
+          "title": "Local Map in 3D",
+          "backwardCue": null
+        },
+        "flowButtonTitle": "46 connections among shown files. Switch to Flow to arrange opened directories by them.",
+        "connectionsButtonTitle": "Connections: files placed by their analyzed references",
+        "detailPanel": null,
+        "pathReport": null,
+        "cardsIn2D": 30,
+        "hiddenOrMoreCuesInFrame": [
+          "p.: : visually hidden, with",
+          "button.local-disclosure local-foot-held: +2 connected",
+          "button.local-disclosure local-reveal-connections local-foot-held: +6 connections",
+          "span.node-tests__more: +1",
+          "button.local-disclosure local-foot-held: +5 connected",
+          "button.local-disclosure local-reveal-connections local-foot-held: +32 connections",
+          "span.node-tests__more: +3",
+          "button.local-disclosure local-foot-held: Connected +28",
+          "button.local-disclosure local-foot-held: All +29",
+          "button.local-disclosure local-reveal-connections local-foot-held: +87 connections",
+          "button.local-disclosure local-reveal-connections local-foot-held: +4 connections",
+          "button.local-disclosure local-foot-held: +2 connected",
+          "button.local-disclosure local-reveal-connections local-foot-held: +158 connections",
+          "button.local-disclosure local-reveal-connections local-foot-held: +5 connections"
+        ],
+        "graphContainer": {
+          "ariaBusy": null
+        }
+      },
+      "comparison": [
+        {
+          "field": "view",
+          "link": "Local Map",
+          "page": "Local Map",
+          "agrees": true
+        },
+        {
+          "field": "2D or 3D",
+          "link": "2d",
+          "page": "2d",
+          "agrees": true
+        },
+        {
+          "field": "open directory packages/explorer/src/client (in pin tray)",
+          "link": "open",
+          "page": "listed in pin tray",
+          "agrees": true
+        },
+        {
+          "field": "pin tray count",
+          "link": 1,
+          "page": 1,
+          "agrees": true
+        },
+        {
+          "field": "Backing Marks (Tuning)",
+          "link": "rings",
+          "page": "rings (\"Rings (a trial)\")",
+          "agrees": true
+        }
+      ],
+      "divergences": [],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "failedRequests": []
+    },
+    "L08": {
+      "link": "http://localhost:8999/?view=graph&dir=packages/explorer/src/client",
+      "visited": "http://localhost:8910/?view=graph&dir=packages/explorer/src/client",
+      "decoded": {
+        "query": {
+          "view": "graph",
+          "dir": "packages/explorer/src/client"
+        }
+      },
+      "statement": {
+        "view": "Local Map",
+        "perspective": "3d",
+        "layout3d": "connections",
+        "subject": null,
+        "openDirectories": [
+          "packages/explorer/src/client"
+        ],
+        "pins": [],
+        "hops": null,
+        "backingMarks": null,
+        "filters": null,
+        "related": null,
+        "citing": null
+      },
+      "pictures": [
+        "L08-early.png",
+        "L08.png"
+      ],
+      "rest": {
+        "rule": "3D: #graph-svg aria-busy=false (cameToRest's condition)",
+        "still": true,
+        "seconds": 2.268,
+        "substeps": 129
+      },
+      "earlyPictureAtMsAfterLoad": 1633,
+      "pageReadBack": {
+        "finalHref": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI%2BgMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfE6EmkuNgAGJOOyB8bwHTKeUAERB6u5L1QK2VzXw7MDFw6axAFSqOSg1WwOi48AAVqXy5WQKgoABtEBNgA6IEkbFy6A4dWiHdgHdB6A6mGGOgA9FwseE6uzJzp6pP0BFAR2ALogDfwACOUBA0GF8GFkBbI7HE%2Bns7QuQci%2BXq7YgO3FSAA",
+        "finalAddressDecoded": {
+          "v": 3,
+          "l": {
+            "localMap": {
+              "columnGap": 100,
+              "itemGap": 24,
+              "bandGap": 28,
+              "heightCost": 5,
+              "widthCost": 5,
+              "membraneEvenness": 2,
+              "membraneSimplicity": 200,
+              "rowLevelness": 2,
+              "returnCost": 1500
+            },
+            "forceGraph": {
+              "linkGap": 110,
+              "charge": 160,
+              "collisionGap": 8,
+              "coupling": 1.6,
+              "nodeSize": 4,
+              "symbolScale": 1,
+              "gravity": 0.015,
+              "componentSeparation": 0.2,
+              "chargeRange": 0,
+              "approximation": 0.3,
+              "linkStrength": 0.3,
+              "updateEnergy": 1,
+              "tether": 0.02,
+              "settleHold": 0.02,
+              "citedByPull": 1,
+              "linkWidth": 1.5,
+              "nodeZoomResistance": 0.3,
+              "wireZoomResistance": 0.9,
+              "nameAt": 12,
+              "hops": 0,
+              "revealFrames": 60,
+              "shellDepth": 2,
+              "groupWrappers": "skin"
+            }
+          },
+          "r": false,
+          "j": false,
+          "o": [
+            "[\"directory\",\"packages/explorer/src/client\"]"
+          ],
+          "q": "3d",
+          "d": [
+            "packages/explorer/src/client"
+          ]
+        },
+        "view": "Local Map",
+        "perspective": "3d",
+        "layout3d": "connections",
+        "layout3dControlVisible": true,
+        "layout2d": "grid",
+        "hopsDropdown": "0 hops",
+        "hopsDropdownVisible": true,
+        "hopsDisabledOptions": [],
+        "hopsTuningRange": "0",
+        "display": {
+          "showTests": {
+            "checked": true,
+            "shown": true
+          },
+          "showAssets": {
+            "checked": false,
+            "shown": true
+          },
+          "showRelatedDocs": {
+            "checked": false,
+            "shown": true
+          },
+          "showCitingDocs": {
+            "checked": false,
+            "shown": true
+          }
+        },
+        "palette": "Graphite vivid",
+        "backingMarks": "Edge and ring",
+        "tuningChangedCount": "0",
+        "pinTray": {
+          "label": "1 pin",
+          "rows": [
+            "packages/explorer/src/client"
+          ]
+        },
+        "context": "packages/explorer/src/client",
+        "statsLine": "1,416 files, 9,128 references, 1,519 dependencies outside the scan · 3 of 1,402 files shown · 51 groups, 91 alone",
+        "threeDButton": {
+          "title": "Local Map in 3D",
+          "backwardCue": null
+        },
+        "flowButtonTitle": "Flow: opened directories arranged in flow order with pair lines",
+        "connectionsButtonTitle": "Connections: files placed by their analyzed references",
+        "detailPanel": null,
+        "pathReport": null,
+        "cardsIn2D": 0,
+        "hiddenOrMoreCuesInFrame": [
+          "span.legend-word: Beyond"
+        ],
+        "graphContainer": {
+          "directoryScope": "[\"packages/explorer/src/client\"]",
+          "historyStep": "",
+          "hoveredNode": "false",
+          "layoutSettings": "{\"linkGap\":110,\"charge\":160,\"collisionGap\":8,\"coupling\":1.6,\"nodeSize\":4,\"symbolScale\":1,\"gravity\":0.015,\"componentSeparation\":0.2,\"chargeRange\":0,\"approximation\":0.3,\"linkStrength\":0.3,\"updateEnergy\":1,\"tether\":0.02,\"settleHold\":0.02,\"citedByPull\":1,\"linkWidth\":1.5,\"nodeZoomResistance\":0.3,\"wireZoomResistance\":0.9,\"nameAt\":12,\"hops\":0,\"revealFrames\":60,\"shellDepth\":2,\"groupWrappers\":\"skin\"}",
+          "spatialLayout": "connections",
+          "motionSubsteps": "269",
+          "ariaBusy": "false"
+        }
+      },
+      "comparison": [
+        {
+          "field": "view",
+          "link": "Local Map",
+          "page": "Local Map",
+          "agrees": true
+        },
+        {
+          "field": "2D or 3D",
+          "link": "3d",
+          "page": "3d",
+          "agrees": true
+        },
+        {
+          "field": "3D layout (Connections/Structure)",
+          "link": "connections",
+          "page": "connections",
+          "agrees": true
+        },
+        {
+          "field": "open directory packages/explorer/src/client (in pin tray)",
+          "link": "open",
+          "page": "listed in pin tray",
+          "agrees": true
+        },
+        {
+          "field": "pin tray count",
+          "link": 1,
+          "page": 1,
+          "agrees": true
+        }
+      ],
+      "divergences": [],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "failedRequests": []
+    },
+    "L09": {
+      "link": "http://localhost:8999/?s=N4IgbiBcDMA0IBsqgGYHsBOBjApgcQwEMAHAC2RFLWIGcoAGAX0fgEcoRoATEeAOw7FCWANaEA5jhoB6HAA9iCTDgzSa2aVgQBLHHwAu0oQhz79OAHT66jIA",
+      "visited": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgGYHsBOBjApgcQwEMAHAC2RFLWIGcoAGAX0fgEcoRoATEeAOw7FCWANaEA5jhoB6HAA9iCTDgzSa2aVgQBLHHwAu0oQhz79OAHT66jIA",
+      "decoded": {
+        "payload": {
+          "v": 3,
+          "l": {
+            "forceGraph": {
+              "hops": 0
+            }
+          },
+          "q": "3d",
+          "n": "packages/explorer/src/client/palette.ts"
+        },
+        "productReading": {
+          "view": "map",
+          "perspective": "3d",
+          "spatialLayout": "connections",
+          "selectedNodeId": "packages/explorer/src/client/palette.ts",
+          "inspection": null,
+          "pinSet": {
+            "entries": []
+          },
+          "openDirectories": [],
+          "filters": {
+            "showTests": true,
+            "showAssets": false
+          },
+          "layout": {
+            "forceGraph": {
+              "hops": 0
+            }
+          },
+          "destination": null,
+          "reachFrom": null,
+          "commit": null,
+          "authors": false
+        }
+      },
+      "statement": {
+        "view": "Local Map",
+        "perspective": "3d",
+        "layout3d": "connections",
+        "subject": "packages/explorer/src/client/palette.ts",
+        "openDirectories": [],
+        "pins": [],
+        "hops": 0,
+        "backingMarks": null,
+        "filters": null,
+        "related": null,
+        "citing": null
+      },
+      "pictures": [
+        "L09-early.png",
+        "L09.png"
+      ],
+      "rest": {
+        "rule": "3D: #graph-svg aria-busy=false (cameToRest's condition)",
+        "still": true,
+        "seconds": 2.019,
+        "substeps": 113
+      },
+      "earlyPictureAtMsAfterLoad": 1646,
+      "pageReadBack": {
+        "finalHref": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI%2BgMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfE6EmkuNgAGJOOyB8bwHTKeUAERB6u5L1QK2VzXw7MDFw6axAFSqOSg1WwOi48AAVqXy5WQABHKAgaDC3bN0HoDqYYY6AD0XCx4Tq7L7OnqffQEUBfdBDw43E2HF8FSAA",
+        "finalAddressDecoded": {
+          "v": 3,
+          "l": {
+            "localMap": {
+              "columnGap": 100,
+              "itemGap": 24,
+              "bandGap": 28,
+              "heightCost": 5,
+              "widthCost": 5,
+              "membraneEvenness": 2,
+              "membraneSimplicity": 200,
+              "rowLevelness": 2,
+              "returnCost": 1500
+            },
+            "forceGraph": {
+              "linkGap": 110,
+              "charge": 160,
+              "collisionGap": 8,
+              "coupling": 1.6,
+              "nodeSize": 4,
+              "symbolScale": 1,
+              "gravity": 0.015,
+              "componentSeparation": 0.2,
+              "chargeRange": 0,
+              "approximation": 0.3,
+              "linkStrength": 0.3,
+              "updateEnergy": 1,
+              "tether": 0.02,
+              "settleHold": 0.02,
+              "citedByPull": 1,
+              "linkWidth": 1.5,
+              "nodeZoomResistance": 0.3,
+              "wireZoomResistance": 0.9,
+              "nameAt": 12,
+              "hops": 0,
+              "revealFrames": 60,
+              "shellDepth": 2,
+              "groupWrappers": "skin"
+            }
+          },
+          "r": false,
+          "j": false,
+          "q": "3d",
+          "n": "packages/explorer/src/client/palette.ts"
+        },
+        "view": "Local Map",
+        "perspective": "3d",
+        "layout3d": "connections",
+        "layout3dControlVisible": true,
+        "layout2d": "flow",
+        "hopsDropdown": "0 hops",
+        "hopsDropdownVisible": true,
+        "hopsDisabledOptions": [],
+        "hopsTuningRange": "0",
+        "display": {
+          "showTests": {
+            "checked": true,
+            "shown": true
+          },
+          "showAssets": {
+            "checked": false,
+            "shown": true
+          },
+          "showRelatedDocs": {
+            "checked": false,
+            "shown": true
+          },
+          "showCitingDocs": {
+            "checked": false,
+            "shown": true
+          }
+        },
+        "palette": "Graphite vivid",
+        "backingMarks": "Edge and ring",
+        "tuningChangedCount": "0",
+        "pinTray": {
+          "label": "0 pins",
+          "rows": []
+        },
+        "context": "packages/explorer/src/client/palette.ts",
+        "statsLine": "1,416 files, 9,128 references, 1,519 dependencies outside the scan · 2 of 1,402 files shown · 51 groups, 91 alone",
+        "threeDButton": {
+          "title": "Local Map in 3D",
+          "backwardCue": null
+        },
+        "flowButtonTitle": "Flow: pinned files and paths stand in flow order",
+        "connectionsButtonTitle": "Connections: files placed by their analyzed references",
+        "detailPanel": null,
+        "pathReport": null,
+        "cardsIn2D": 0,
+        "hiddenOrMoreCuesInFrame": [
+          "span.legend-word: Beyond"
+        ],
+        "graphContainer": {
+          "directoryScope": "",
+          "historyStep": "",
+          "hoveredNode": "false",
+          "layoutSettings": "{\"linkGap\":110,\"charge\":160,\"collisionGap\":8,\"coupling\":1.6,\"nodeSize\":4,\"symbolScale\":1,\"gravity\":0.015,\"componentSeparation\":0.2,\"chargeRange\":0,\"approximation\":0.3,\"linkStrength\":0.3,\"updateEnergy\":1,\"tether\":0.02,\"settleHold\":0.02,\"citedByPull\":1,\"linkWidth\":1.5,\"nodeZoomResistance\":0.3,\"wireZoomResistance\":0.9,\"nameAt\":12,\"hops\":0,\"revealFrames\":60,\"shellDepth\":2,\"groupWrappers\":\"skin\"}",
+          "spatialLayout": "connections",
+          "motionSubsteps": "260",
+          "ariaBusy": "false"
+        }
+      },
+      "comparison": [
+        {
+          "field": "view",
+          "link": "Local Map",
+          "page": "Local Map",
+          "agrees": true
+        },
+        {
+          "field": "2D or 3D",
+          "link": "3d",
+          "page": "3d",
+          "agrees": true
+        },
+        {
+          "field": "3D layout (Connections/Structure)",
+          "link": "connections",
+          "page": "connections",
+          "agrees": true
+        },
+        {
+          "field": "subject (context line)",
+          "link": "packages/explorer/src/client/palette.ts",
+          "page": "packages/explorer/src/client/palette.ts",
+          "agrees": true
+        },
+        {
+          "field": "pin tray count",
+          "link": 0,
+          "page": 0,
+          "agrees": true
+        },
+        {
+          "field": "Hops dropdown",
+          "link": "0 hops",
+          "page": "0 hops",
+          "agrees": true
+        },
+        {
+          "field": "Hops (Tuning's Hops Shown)",
+          "link": "0",
+          "page": "0",
+          "agrees": true
+        },
+        {
+          "field": "Hops (the 3D map's own data-layout-settings)",
+          "link": 0,
+          "page": 0,
+          "agrees": true
+        },
+        {
+          "field": "Hops (address the page rewrote)",
+          "link": 0,
+          "page": 0,
+          "agrees": true
+        }
+      ],
+      "divergences": [],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "failedRequests": []
+    },
+    "L10": {
+      "link": "http://localhost:8999/?s=N4IgbiBcDMA0IBsqgGYHsBOBjApgcQwEMAHAC2RFLWIGcoAGAX0fgEcoRoATEeAOw7FCWANaEA5jhoB6HAA9iCTDgzSa2aVgQBLHHwAu0oQhz79OAHT668FFADa9WPQC6jIA",
+      "visited": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgGYHsBOBjApgcQwEMAHAC2RFLWIGcoAGAX0fgEcoRoATEeAOw7FCWANaEA5jhoB6HAA9iCTDgzSa2aVgQBLHHwAu0oQhz79OAHT668FFADa9WPQC6jIA",
+      "decoded": {
+        "payload": {
+          "v": 3,
+          "l": {
+            "forceGraph": {
+              "hops": 0
+            }
+          },
+          "q": "3d",
+          "n": "packages/explorer/src/client/palette.ts",
+          "f": [
+            0,
+            0
+          ]
+        },
+        "productReading": {
+          "view": "map",
+          "perspective": "3d",
+          "spatialLayout": "connections",
+          "selectedNodeId": "packages/explorer/src/client/palette.ts",
+          "inspection": null,
+          "pinSet": {
+            "entries": []
+          },
+          "openDirectories": [],
+          "filters": {
+            "showTests": false,
+            "showAssets": false
+          },
+          "layout": {
+            "forceGraph": {
+              "hops": 0
+            }
+          },
+          "destination": null,
+          "reachFrom": null,
+          "commit": null,
+          "authors": false
+        }
+      },
+      "statement": {
+        "view": "Local Map",
+        "perspective": "3d",
+        "layout3d": "connections",
+        "subject": "packages/explorer/src/client/palette.ts",
+        "openDirectories": [],
+        "pins": [],
+        "hops": 0,
+        "backingMarks": null,
+        "filters": {
+          "showTests": false,
+          "showAssets": false
+        },
+        "related": null,
+        "citing": null
+      },
+      "pictures": [
+        "L10-early.png",
+        "L10.png"
+      ],
+      "rest": {
+        "rule": "3D: #graph-svg aria-busy=false (cameToRest's condition)",
+        "still": true,
+        "seconds": 1.265,
+        "substeps": 66
+      },
+      "earlyPictureAtMsAfterLoad": 1642,
+      "pageReadBack": {
+        "finalHref": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI%2BgMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfE6EmkuNgAGJOOyB8bwHTKeUAERB6u5L1QK2VzXw7MDFw6axAFSqOSg1WwOi48AAVqXy5WQABHKAgaDC3bN0HoDqYYY6AD0XCx4Tq7L7OnqffQEUBfdBDw43E2HF8NSgAG1WEwALoVIA",
+        "finalAddressDecoded": {
+          "v": 3,
+          "l": {
+            "localMap": {
+              "columnGap": 100,
+              "itemGap": 24,
+              "bandGap": 28,
+              "heightCost": 5,
+              "widthCost": 5,
+              "membraneEvenness": 2,
+              "membraneSimplicity": 200,
+              "rowLevelness": 2,
+              "returnCost": 1500
+            },
+            "forceGraph": {
+              "linkGap": 110,
+              "charge": 160,
+              "collisionGap": 8,
+              "coupling": 1.6,
+              "nodeSize": 4,
+              "symbolScale": 1,
+              "gravity": 0.015,
+              "componentSeparation": 0.2,
+              "chargeRange": 0,
+              "approximation": 0.3,
+              "linkStrength": 0.3,
+              "updateEnergy": 1,
+              "tether": 0.02,
+              "settleHold": 0.02,
+              "citedByPull": 1,
+              "linkWidth": 1.5,
+              "nodeZoomResistance": 0.3,
+              "wireZoomResistance": 0.9,
+              "nameAt": 12,
+              "hops": 0,
+              "revealFrames": 60,
+              "shellDepth": 2,
+              "groupWrappers": "skin"
+            }
+          },
+          "r": false,
+          "j": false,
+          "q": "3d",
+          "n": "packages/explorer/src/client/palette.ts",
+          "f": [
+            0,
+            0
+          ]
+        },
+        "view": "Local Map",
+        "perspective": "3d",
+        "layout3d": "connections",
+        "layout3dControlVisible": true,
+        "layout2d": "flow",
+        "hopsDropdown": "0 hops",
+        "hopsDropdownVisible": true,
+        "hopsDisabledOptions": [],
+        "hopsTuningRange": "0",
+        "display": {
+          "showTests": {
+            "checked": false,
+            "shown": true
+          },
+          "showAssets": {
+            "checked": false,
+            "shown": true
+          },
+          "showRelatedDocs": {
+            "checked": false,
+            "shown": true
+          },
+          "showCitingDocs": {
+            "checked": false,
+            "shown": true
+          }
+        },
+        "palette": "Graphite vivid",
+        "backingMarks": "Edge and ring",
+        "tuningChangedCount": "0",
+        "pinTray": {
+          "label": "0 pins",
+          "rows": []
+        },
+        "context": "packages/explorer/src/client/palette.ts",
+        "statsLine": "1,416 files, 9,128 references, 1,519 dependencies outside the scan · 2 of 888 files shown · 46 groups, 74 alone",
+        "threeDButton": {
+          "title": "Local Map in 3D",
+          "backwardCue": null
+        },
+        "flowButtonTitle": "Flow: pinned files and paths stand in flow order",
+        "connectionsButtonTitle": "Connections: files placed by their analyzed references",
+        "detailPanel": null,
+        "pathReport": null,
+        "cardsIn2D": 0,
+        "hiddenOrMoreCuesInFrame": [
+          "span.legend-word: Beyond"
+        ],
+        "graphContainer": {
+          "directoryScope": "",
+          "historyStep": "",
+          "hoveredNode": "false",
+          "layoutSettings": "{\"linkGap\":110,\"charge\":160,\"collisionGap\":8,\"coupling\":1.6,\"nodeSize\":4,\"symbolScale\":1,\"gravity\":0.015,\"componentSeparation\":0.2,\"chargeRange\":0,\"approximation\":0.3,\"linkStrength\":0.3,\"updateEnergy\":1,\"tether\":0.02,\"settleHold\":0.02,\"citedByPull\":1,\"linkWidth\":1.5,\"nodeZoomResistance\":0.3,\"wireZoomResistance\":0.9,\"nameAt\":12,\"hops\":0,\"revealFrames\":60,\"shellDepth\":2,\"groupWrappers\":\"skin\"}",
+          "spatialLayout": "connections",
+          "motionSubsteps": "214",
+          "ariaBusy": "false"
+        }
+      },
+      "comparison": [
+        {
+          "field": "view",
+          "link": "Local Map",
+          "page": "Local Map",
+          "agrees": true
+        },
+        {
+          "field": "2D or 3D",
+          "link": "3d",
+          "page": "3d",
+          "agrees": true
+        },
+        {
+          "field": "3D layout (Connections/Structure)",
+          "link": "connections",
+          "page": "connections",
+          "agrees": true
+        },
+        {
+          "field": "subject (context line)",
+          "link": "packages/explorer/src/client/palette.ts",
+          "page": "packages/explorer/src/client/palette.ts",
+          "agrees": true
+        },
+        {
+          "field": "pin tray count",
+          "link": 0,
+          "page": 0,
+          "agrees": true
+        },
+        {
+          "field": "Hops dropdown",
+          "link": "0 hops",
+          "page": "0 hops",
+          "agrees": true
+        },
+        {
+          "field": "Hops (Tuning's Hops Shown)",
+          "link": "0",
+          "page": "0",
+          "agrees": true
+        },
+        {
+          "field": "Hops (the 3D map's own data-layout-settings)",
+          "link": 0,
+          "page": 0,
+          "agrees": true
+        },
+        {
+          "field": "Hops (address the page rewrote)",
+          "link": 0,
+          "page": 0,
+          "agrees": true
+        },
+        {
+          "field": "Show Tests",
+          "link": false,
+          "page": false,
+          "agrees": true
+        },
+        {
+          "field": "Show Assets",
+          "link": false,
+          "page": false,
+          "agrees": true
+        }
+      ],
+      "divergences": [],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "failedRequests": []
+    },
+    "L11": {
+      "link": "http://localhost:8999/?s=N4IgbiBcDMA0IDsogA4EMDGBrNBzApgM4D0+AHigDYD2ATvrcYbRsRpQJb4IAux6lfDx74AdD0Ih4AMygBtAAywFAXQC+QA",
+      "visited": "http://localhost:8910/?s=N4IgbiBcDMA0IDsogA4EMDGBrNBzApgM4D0+AHigDYD2ATvrcYbRsRpQJb4IAux6lfDx74AdD0Ih4AMygBtAAywFAXQC+QA",
+      "decoded": {
+        "payload": {
+          "v": 3,
+          "n": "packages/explorer/src/client/palette.ts",
+          "f": [
+            0,
+            0
+          ]
+        },
+        "productReading": {
+          "view": "map",
+          "perspective": "2d",
+          "spatialLayout": "connections",
+          "selectedNodeId": "packages/explorer/src/client/palette.ts",
+          "inspection": null,
+          "pinSet": {
+            "entries": []
+          },
+          "openDirectories": [],
+          "filters": {
+            "showTests": false,
+            "showAssets": false
+          },
+          "destination": null,
+          "reachFrom": null,
+          "commit": null,
+          "authors": false
+        }
+      },
+      "statement": {
+        "view": "Local Map",
+        "perspective": "2d",
+        "layout3d": "connections",
+        "subject": "packages/explorer/src/client/palette.ts",
+        "openDirectories": [],
+        "pins": [],
+        "hops": null,
+        "backingMarks": null,
+        "filters": {
+          "showTests": false,
+          "showAssets": false
+        },
+        "related": null,
+        "citing": null
+      },
+      "pictures": [
+        "L11.png"
+      ],
+      "rest": {
+        "rule": "2D: localMapSettled (180 s) then localMapStill, tests/e2e/still-picture.ts",
+        "still": true,
+        "error": null,
+        "seconds": 3.15
+      },
+      "earlyPictureAtMsAfterLoad": null,
+      "pageReadBack": {
+        "finalHref": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI%2BgMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfE6EmkuNgAGJOOyB8bwHTKeUAERB6u5L1QK2VzXw7MDFw6axAFSqOSg1WwOi48AAVqXy5XtVAQKD0B1MMMdAB6LhY8J1dkdnT1DvoCKAjugh4cbibDi%2BGpQADarCYAF0KkA",
+        "finalAddressDecoded": {
+          "v": 3,
+          "l": {
+            "localMap": {
+              "columnGap": 100,
+              "itemGap": 24,
+              "bandGap": 28,
+              "heightCost": 5,
+              "widthCost": 5,
+              "membraneEvenness": 2,
+              "membraneSimplicity": 200,
+              "rowLevelness": 2,
+              "returnCost": 1500
+            },
+            "forceGraph": {
+              "linkGap": 110,
+              "charge": 160,
+              "collisionGap": 8,
+              "coupling": 1.6,
+              "nodeSize": 4,
+              "symbolScale": 1,
+              "gravity": 0.015,
+              "componentSeparation": 0.2,
+              "chargeRange": 0,
+              "approximation": 0.3,
+              "linkStrength": 0.3,
+              "updateEnergy": 1,
+              "tether": 0.02,
+              "settleHold": 0.02,
+              "citedByPull": 1,
+              "linkWidth": 1.5,
+              "nodeZoomResistance": 0.3,
+              "wireZoomResistance": 0.9,
+              "nameAt": 12,
+              "hops": 0,
+              "revealFrames": 60,
+              "shellDepth": 2,
+              "groupWrappers": "skin"
+            }
+          },
+          "r": false,
+          "j": false,
+          "n": "packages/explorer/src/client/palette.ts",
+          "f": [
+            0,
+            0
+          ]
+        },
+        "view": "Local Map",
+        "perspective": "2d",
+        "layout3d": "connections",
+        "layout3dControlVisible": false,
+        "layout2d": "flow",
+        "hopsDropdown": "0 hops",
+        "hopsDropdownVisible": false,
+        "hopsDisabledOptions": [],
+        "hopsTuningRange": "0",
+        "display": {
+          "showTests": {
+            "checked": false,
+            "shown": true
+          },
+          "showAssets": {
+            "checked": false,
+            "shown": true
+          },
+          "showRelatedDocs": {
+            "checked": false,
+            "shown": false
+          },
+          "showCitingDocs": {
+            "checked": false,
+            "shown": false
+          }
+        },
+        "palette": "Graphite vivid",
+        "backingMarks": "Edge and ring",
+        "tuningChangedCount": "0",
+        "pinTray": {
+          "label": "0 pins",
+          "rows": []
+        },
+        "context": "packages/explorer/src/client/palette.ts",
+        "statsLine": "1,416 files, 9,128 references, 1,519 dependencies outside the scan",
+        "threeDButton": {
+          "title": "Local Map in 3D",
+          "backwardCue": null
+        },
+        "flowButtonTitle": "Flow: pinned files and paths stand in flow order",
+        "connectionsButtonTitle": "Connections: files placed by their analyzed references",
+        "detailPanel": null,
+        "pathReport": null,
+        "cardsIn2D": 18,
+        "hiddenOrMoreCuesInFrame": [
+          "button.local-disclosure local-foot-held: +2 connected",
+          "button.local-disclosure local-reveal-connections local-foot-held: +2 connections",
+          "button.local-disclosure local-foot-held: Connected +5",
+          "button.local-disclosure local-foot-held: All +6",
+          "button.local-disclosure local-reveal-connections local-foot-held: +6 connections",
+          "button.local-disclosure local-foot-held: Connected +15",
+          "button.local-disclosure local-foot-held: All +17",
+          "button.local-disclosure local-reveal-connections local-foot-held: +165 connections",
+          "button.local-disclosure local-foot-held: Connected +4",
+          "button.local-disclosure local-foot-held: All +6",
+          "button.local-disclosure local-reveal-connections local-foot-held: +75 connections",
+          "button.local-disclosure local-foot-held: Connected +6",
+          "button.local-disclosure local-foot-held: All +7",
+          "button.local-disclosure local-reveal-connections local-foot-held: +13 connections",
+          "button.local-disclosure local-foot-held: Connected +4",
+          "button.local-disclosure local-foot-held: All +5",
+          "button.local-disclosure local-reveal-connections local-foot-held: +76 connections",
+          "button.local-disclosure local-foot-held: Connected +12",
+          "button.local-disclosure local-foot-held: All +15",
+          "button.local-disclosure local-reveal-connections local-foot-held: +40 connections",
+          "button.local-disclosure local-foot-held: +19 connected",
+          "button.local-disclosure local-reveal-connections local-foot-held: +23 connections",
+          "button.local-disclosure local-foot-held: Connected +10",
+          "button.local-disclosure local-foot-held: All +11",
+          "button.local-disclosure local-reveal-connections local-foot-held: +33 connections",
+          "button.local-disclosure local-foot-held: +12 connected",
+          "button.local-disclosure local-reveal-connections local-foot-held: +13 connections",
+          "button.local-disclosure local-foot-held: +7 connected",
+          "button.local-disclosure local-reveal-connections local-foot-held: +20 connections",
+          "button.local-disclosure local-foot-held: Connected +2",
+          "button.local-disclosure local-foot-held: All +3",
+          "button.local-disclosure local-reveal-connections local-foot-held: +9 connections",
+          "button.local-disclosure local-foot-held: Connected +4",
+          "button.local-disclosure local-foot-held: All +6",
+          "button.local-disclosure local-foot-held: +1 unconnected",
+          "button.local-disclosure local-reveal-connections local-foot-held: +34 connections",
+          "button.local-disclosure local-foot-held: Connected +75",
+          "button.local-disclosure local-foot-held: All +79",
+          "button.local-disclosure local-reveal-connections local-foot-held: +246 connections",
+          "button.local-disclosure local-foot-held: +8 connected",
+          "button.local-disclosure local-reveal-connections local-foot-held: +16 connections"
+        ],
+        "graphContainer": {
+          "ariaBusy": null
+        }
+      },
+      "comparison": [
+        {
+          "field": "view",
+          "link": "Local Map",
+          "page": "Local Map",
+          "agrees": true
+        },
+        {
+          "field": "2D or 3D",
+          "link": "2d",
+          "page": "2d",
+          "agrees": true
+        },
+        {
+          "field": "subject (context line)",
+          "link": "packages/explorer/src/client/palette.ts",
+          "page": "packages/explorer/src/client/palette.ts",
+          "agrees": true
+        },
+        {
+          "field": "pin tray count",
+          "link": 0,
+          "page": 0,
+          "agrees": true
+        },
+        {
+          "field": "Show Tests",
+          "link": false,
+          "page": false,
+          "agrees": true
+        },
+        {
+          "field": "Show Assets",
+          "link": false,
+          "page": false,
+          "agrees": true
+        }
+      ],
+      "divergences": [],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "failedRequests": []
+    },
+    "L12": {
+      "link": "http://localhost:8999/?s=N4IgbiBcDMA0IBsqgGYHsBOBjApgcQwEMAHAC2RFLWIGcoBGAX0fgEcoRoATEeAOw7FCWANaEA5jhoB6HAA9iCTDgzSa2aVgQBLHHwAu0-QE9iUgHT66jIA",
+      "visited": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgGYHsBOBjApgcQwEMAHAC2RFLWIGcoBGAX0fgEcoRoATEeAOw7FCWANaEA5jhoB6HAA9iCTDgzSa2aVgQBLHHwAu0-QE9iUgHT66jIA",
+      "decoded": {
+        "payload": {
+          "v": 3,
+          "l": {
+            "forceGraph": {
+              "hops": 1
+            }
+          },
+          "q": "3d",
+          "n": "packages/explorer/src/client/types.ts"
+        },
+        "productReading": {
+          "view": "map",
+          "perspective": "3d",
+          "spatialLayout": "connections",
+          "selectedNodeId": "packages/explorer/src/client/types.ts",
+          "inspection": null,
+          "pinSet": {
+            "entries": []
+          },
+          "openDirectories": [],
+          "filters": {
+            "showTests": true,
+            "showAssets": false
+          },
+          "layout": {
+            "forceGraph": {
+              "hops": 1
+            }
+          },
+          "destination": null,
+          "reachFrom": null,
+          "commit": null,
+          "authors": false
+        }
+      },
+      "statement": {
+        "view": "Local Map",
+        "perspective": "3d",
+        "layout3d": "connections",
+        "subject": "packages/explorer/src/client/types.ts",
+        "openDirectories": [],
+        "pins": [],
+        "hops": 1,
+        "backingMarks": null,
+        "filters": null,
+        "related": null,
+        "citing": null
+      },
+      "pictures": [
+        "L12-early.png",
+        "L12.png"
+      ],
+      "rest": {
+        "rule": "3D: #graph-svg aria-busy=false (cameToRest's condition)",
+        "still": true,
+        "seconds": 2.532,
+        "substeps": 285
+      },
+      "earlyPictureAtMsAfterLoad": 1670,
+      "pageReadBack": {
+        "finalHref": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI%2BgMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfIrcu5sAAxJx2QPjeA6ZTygAiIPV3JeqBWyua%2BHZgYuHTWIAqVRyUGq2B0XHgACsS2WKyAAI5QEDQYW7Jug9AdTDDHQAei4WPCdXZvZ09V76AigN7HGiWZ0mw4vgqQA",
+        "finalAddressDecoded": {
+          "v": 3,
+          "l": {
+            "localMap": {
+              "columnGap": 100,
+              "itemGap": 24,
+              "bandGap": 28,
+              "heightCost": 5,
+              "widthCost": 5,
+              "membraneEvenness": 2,
+              "membraneSimplicity": 200,
+              "rowLevelness": 2,
+              "returnCost": 1500
+            },
+            "forceGraph": {
+              "linkGap": 110,
+              "charge": 160,
+              "collisionGap": 8,
+              "coupling": 1.6,
+              "nodeSize": 4,
+              "symbolScale": 1,
+              "gravity": 0.015,
+              "componentSeparation": 0.2,
+              "chargeRange": 0,
+              "approximation": 0.3,
+              "linkStrength": 0.3,
+              "updateEnergy": 1,
+              "tether": 0.02,
+              "settleHold": 0.02,
+              "citedByPull": 1,
+              "linkWidth": 1.5,
+              "nodeZoomResistance": 0.3,
+              "wireZoomResistance": 0.9,
+              "nameAt": 12,
+              "hops": 1,
+              "revealFrames": 60,
+              "shellDepth": 2,
+              "groupWrappers": "skin"
+            }
+          },
+          "r": false,
+          "j": false,
+          "q": "3d",
+          "n": "packages/explorer/src/client/types.ts"
+        },
+        "view": "Local Map",
+        "perspective": "3d",
+        "layout3d": "connections",
+        "layout3dControlVisible": true,
+        "layout2d": "flow",
+        "hopsDropdown": "1 hop",
+        "hopsDropdownVisible": true,
+        "hopsDisabledOptions": [],
+        "hopsTuningRange": "1",
+        "display": {
+          "showTests": {
+            "checked": true,
+            "shown": true
+          },
+          "showAssets": {
+            "checked": false,
+            "shown": true
+          },
+          "showRelatedDocs": {
+            "checked": false,
+            "shown": true
+          },
+          "showCitingDocs": {
+            "checked": false,
+            "shown": true
+          }
+        },
+        "palette": "Graphite vivid",
+        "backingMarks": "Edge and ring",
+        "tuningChangedCount": "11 setting changed from its default",
+        "pinTray": {
+          "label": "0 pins",
+          "rows": []
+        },
+        "context": "packages/explorer/src/client/types.ts",
+        "statsLine": "1,416 files, 9,128 references, 1,519 dependencies outside the scan · 92 of 1,402 files shown · 51 groups, 91 alone",
+        "threeDButton": {
+          "title": "Local Map in 3D",
+          "backwardCue": null
+        },
+        "flowButtonTitle": "Flow: pinned files and paths stand in flow order",
+        "connectionsButtonTitle": "Connections: files placed by their analyzed references",
+        "detailPanel": null,
+        "pathReport": null,
+        "cardsIn2D": 0,
+        "hiddenOrMoreCuesInFrame": [
+          "span.legend-word: Beyond"
+        ],
+        "graphContainer": {
+          "directoryScope": "",
+          "historyStep": "",
+          "hoveredNode": "false",
+          "layoutSettings": "{\"linkGap\":110,\"charge\":160,\"collisionGap\":8,\"coupling\":1.6,\"nodeSize\":4,\"symbolScale\":1,\"gravity\":0.015,\"componentSeparation\":0.2,\"chargeRange\":0,\"approximation\":0.3,\"linkStrength\":0.3,\"updateEnergy\":1,\"tether\":0.02,\"settleHold\":0.02,\"citedByPull\":1,\"linkWidth\":1.5,\"nodeZoomResistance\":0.3,\"wireZoomResistance\":0.9,\"nameAt\":12,\"hops\":1,\"revealFrames\":60,\"shellDepth\":2,\"groupWrappers\":\"skin\"}",
+          "spatialLayout": "connections",
+          "motionSubsteps": "554",
+          "ariaBusy": "false"
+        }
+      },
+      "comparison": [
+        {
+          "field": "view",
+          "link": "Local Map",
+          "page": "Local Map",
+          "agrees": true
+        },
+        {
+          "field": "2D or 3D",
+          "link": "3d",
+          "page": "3d",
+          "agrees": true
+        },
+        {
+          "field": "3D layout (Connections/Structure)",
+          "link": "connections",
+          "page": "connections",
+          "agrees": true
+        },
+        {
+          "field": "subject (context line)",
+          "link": "packages/explorer/src/client/types.ts",
+          "page": "packages/explorer/src/client/types.ts",
+          "agrees": true
+        },
+        {
+          "field": "pin tray count",
+          "link": 0,
+          "page": 0,
+          "agrees": true
+        },
+        {
+          "field": "Hops dropdown",
+          "link": "1 hop",
+          "page": "1 hop",
+          "agrees": true
+        },
+        {
+          "field": "Hops (Tuning's Hops Shown)",
+          "link": "1",
+          "page": "1",
+          "agrees": true
+        },
+        {
+          "field": "Hops (the 3D map's own data-layout-settings)",
+          "link": 1,
+          "page": 1,
+          "agrees": true
+        },
+        {
+          "field": "Hops (address the page rewrote)",
+          "link": 1,
+          "page": 1,
+          "agrees": true
+        }
+      ],
+      "divergences": [],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "failedRequests": []
+    },
+    "L13": {
+      "link": "http://localhost:8999/?s=N4IgbiBcDMA0IBsqgGYHsBOBjApgcQwEMAHAC2RFLWIGcoAGAX0fgEcoRoATEeATw40ALhgCuWIaIw5eIAHYdihLAGtCAcxw0A9DgAexBJhwZtNbNqwIAljjlDtSoaRTW5XAHRC6jIA",
+      "visited": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgGYHsBOBjApgcQwEMAHAC2RFLWIGcoAGAX0fgEcoRoATEeATw40ALhgCuWIaIw5eIAHYdihLAGtCAcxw0A9DgAexBJhwZtNbNqwIAljjlDtSoaRTW5XAHRC6jIA",
+      "decoded": {
+        "payload": {
+          "v": 3,
+          "l": {
+            "forceGraph": {
+              "hops": 0
+            }
+          },
+          "q": "3d",
+          "y": "structure",
+          "n": "packages/explorer/src/client/pathfind.ts"
+        },
+        "productReading": {
+          "view": "map",
+          "perspective": "3d",
+          "spatialLayout": "structure",
+          "selectedNodeId": "packages/explorer/src/client/pathfind.ts",
+          "inspection": null,
+          "pinSet": {
+            "entries": []
+          },
+          "openDirectories": [],
+          "filters": {
+            "showTests": true,
+            "showAssets": false
+          },
+          "layout": {
+            "forceGraph": {
+              "hops": 0
+            }
+          },
+          "destination": null,
+          "reachFrom": null,
+          "commit": null,
+          "authors": false
+        }
+      },
+      "statement": {
+        "view": "Local Map",
+        "perspective": "3d",
+        "layout3d": "structure",
+        "subject": "packages/explorer/src/client/pathfind.ts",
+        "openDirectories": [],
+        "pins": [],
+        "hops": 0,
+        "backingMarks": null,
+        "filters": null,
+        "related": null,
+        "citing": null
+      },
+      "pictures": [
+        "L13-early.png",
+        "L13.png"
+      ],
+      "rest": {
+        "rule": "3D: #graph-svg aria-busy=false (cameToRest's condition)",
+        "still": true,
+        "seconds": 2.77,
+        "substeps": 321
+      },
+      "earlyPictureAtMsAfterLoad": 1665,
+      "pageReadBack": {
+        "finalHref": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI%2BgMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfE6EmkuNgAGJOOyB8bwHTKeUAERB6u5L1QK2VzXw7MDFw6axAFSqOSg1WwOi48AAVqXy5WQABHKAgaDC%2BBMi5ksjofK5EC7Zug9AdTDDHQAei4WPCdXZ4509XH6AigPHoIs1TWkk2HF8FSAA",
+        "finalAddressDecoded": {
+          "v": 3,
+          "l": {
+            "localMap": {
+              "columnGap": 100,
+              "itemGap": 24,
+              "bandGap": 28,
+              "heightCost": 5,
+              "widthCost": 5,
+              "membraneEvenness": 2,
+              "membraneSimplicity": 200,
+              "rowLevelness": 2,
+              "returnCost": 1500
+            },
+            "forceGraph": {
+              "linkGap": 110,
+              "charge": 160,
+              "collisionGap": 8,
+              "coupling": 1.6,
+              "nodeSize": 4,
+              "symbolScale": 1,
+              "gravity": 0.015,
+              "componentSeparation": 0.2,
+              "chargeRange": 0,
+              "approximation": 0.3,
+              "linkStrength": 0.3,
+              "updateEnergy": 1,
+              "tether": 0.02,
+              "settleHold": 0.02,
+              "citedByPull": 1,
+              "linkWidth": 1.5,
+              "nodeZoomResistance": 0.3,
+              "wireZoomResistance": 0.9,
+              "nameAt": 12,
+              "hops": 0,
+              "revealFrames": 60,
+              "shellDepth": 2,
+              "groupWrappers": "skin"
+            }
+          },
+          "r": false,
+          "j": false,
+          "q": "3d",
+          "y": "structure",
+          "n": "packages/explorer/src/client/pathfind.ts"
+        },
+        "view": "Local Map",
+        "perspective": "3d",
+        "layout3d": "structure",
+        "layout3dControlVisible": true,
+        "layout2d": "flow",
+        "hopsDropdown": "1 hop",
+        "hopsDropdownVisible": true,
+        "hopsDisabledOptions": [
+          "0 hops"
+        ],
+        "hopsTuningRange": "1",
+        "display": {
+          "showTests": {
+            "checked": true,
+            "shown": true
+          },
+          "showAssets": {
+            "checked": false,
+            "shown": true
+          },
+          "showRelatedDocs": {
+            "checked": false,
+            "shown": true
+          },
+          "showCitingDocs": {
+            "checked": false,
+            "shown": true
+          }
+        },
+        "palette": "Graphite vivid",
+        "backingMarks": "Edge and ring",
+        "tuningChangedCount": "0",
+        "pinTray": {
+          "label": "0 pins",
+          "rows": []
+        },
+        "context": "packages/explorer/src/client/pathfind.ts",
+        "statsLine": "1,416 files, 9,128 references, 1,519 dependencies outside the scan · 30 of 1,402 files shown · 51 groups, 91 alone",
+        "threeDButton": {
+          "title": "Local Map in 3D",
+          "backwardCue": null
+        },
+        "flowButtonTitle": "Flow: pinned files and paths stand in flow order",
+        "connectionsButtonTitle": "46 references among shown files. Switch to Connections to arrange by them.",
+        "detailPanel": null,
+        "pathReport": null,
+        "cardsIn2D": 0,
+        "hiddenOrMoreCuesInFrame": [
+          "span.legend-word: Beyond"
+        ],
+        "graphContainer": {
+          "directoryScope": "",
+          "historyStep": "",
+          "hoveredNode": "false",
+          "layoutSettings": "{\"linkGap\":110,\"charge\":160,\"collisionGap\":8,\"coupling\":1.6,\"nodeSize\":4,\"symbolScale\":1,\"gravity\":0.015,\"componentSeparation\":0.2,\"chargeRange\":0,\"approximation\":0.3,\"linkStrength\":0.3,\"updateEnergy\":1,\"tether\":0.02,\"settleHold\":0.02,\"citedByPull\":1,\"linkWidth\":1.5,\"nodeZoomResistance\":0.3,\"wireZoomResistance\":0.9,\"nameAt\":12,\"hops\":0,\"revealFrames\":60,\"shellDepth\":2,\"groupWrappers\":\"skin\"}",
+          "spatialLayout": "structure",
+          "motionSubsteps": "464",
+          "ariaBusy": "false"
+        }
+      },
+      "comparison": [
+        {
+          "field": "view",
+          "link": "Local Map",
+          "page": "Local Map",
+          "agrees": true
+        },
+        {
+          "field": "2D or 3D",
+          "link": "3d",
+          "page": "3d",
+          "agrees": true
+        },
+        {
+          "field": "3D layout (Connections/Structure)",
+          "link": "structure",
+          "page": "structure",
+          "agrees": true
+        },
+        {
+          "field": "subject (context line)",
+          "link": "packages/explorer/src/client/pathfind.ts",
+          "page": "packages/explorer/src/client/pathfind.ts",
+          "agrees": true
+        },
+        {
+          "field": "pin tray count",
+          "link": 0,
+          "page": 0,
+          "agrees": true
+        },
+        {
+          "field": "Hops dropdown",
+          "link": "0 hops",
+          "page": "1 hop",
+          "agrees": false
+        },
+        {
+          "field": "Hops (Tuning's Hops Shown)",
+          "link": "0",
+          "page": "1",
+          "agrees": false
+        },
+        {
+          "field": "Hops (the 3D map's own data-layout-settings)",
+          "link": 0,
+          "page": 0,
+          "agrees": true
+        },
+        {
+          "field": "Hops (address the page rewrote)",
+          "link": 0,
+          "page": 0,
+          "agrees": true
+        }
+      ],
+      "divergences": [
+        {
+          "field": "Hops dropdown",
+          "link": "0 hops",
+          "page": "1 hop",
+          "agrees": false
+        },
+        {
+          "field": "Hops (Tuning's Hops Shown)",
+          "link": "0",
+          "page": "1",
+          "agrees": false
+        }
+      ],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "failedRequests": []
+    },
+    "L14": {
+      "link": "http://localhost:8999/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkQAjTdAawEsA7AczwCdyBnKEBm21gX3gDNUDdAFMA4gwIALIpNT5WkAAzdeIAI5toAExDxqbfGXKZaw5gHphAD3xoGwhueZDz6BJWHUALucMJhXl7CAHRePEA",
+      "visited": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkQAjTdAawEsA7AczwCdyBnKEBm21gX3gDNUDdAFMA4gwIALIpNT5WkAAzdeIAI5toAExDxqbfGXKZaw5gHphAD3xoGwhueZDz6BJWHUALucMJhXl7CAHRePEA",
+      "decoded": {
+        "payload": {
+          "v": 3,
+          "l": {
+            "localMap": {
+              "backingMarks": "rings"
+            },
+            "forceGraph": {
+              "hops": 0
+            }
+          },
+          "q": "3d",
+          "n": "packages/explorer/src/client/palette.ts"
+        },
+        "productReading": {
+          "view": "map",
+          "perspective": "3d",
+          "spatialLayout": "connections",
+          "selectedNodeId": "packages/explorer/src/client/palette.ts",
+          "inspection": null,
+          "pinSet": {
+            "entries": []
+          },
+          "openDirectories": [],
+          "filters": {
+            "showTests": true,
+            "showAssets": false
+          },
+          "layout": {
+            "localMap": {
+              "backingMarks": "rings"
+            },
+            "forceGraph": {
+              "hops": 0
+            }
+          },
+          "destination": null,
+          "reachFrom": null,
+          "commit": null,
+          "authors": false
+        }
+      },
+      "statement": {
+        "view": "Local Map",
+        "perspective": "3d",
+        "layout3d": "connections",
+        "subject": "packages/explorer/src/client/palette.ts",
+        "openDirectories": [],
+        "pins": [],
+        "hops": 0,
+        "backingMarks": "rings",
+        "filters": null,
+        "related": null,
+        "citing": null
+      },
+      "pictures": [
+        "L14-early.png",
+        "L14.png"
+      ],
+      "rest": {
+        "rule": "3D: #graph-svg aria-busy=false (cameToRest's condition)",
+        "still": true,
+        "seconds": 2.032,
+        "substeps": 113
+      },
+      "earlyPictureAtMsAfterLoad": 1636,
+      "pageReadBack": {
+        "finalHref": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAbxIOLoANZsVKp4DtW%2BkDl1qr4AvvAAZqgO6Fw0TviKRBFU1TKlzPDoipgOqlyMAGysxKQROmyotPSQCptk4e2MAHSr8FSoklwhAF4rkCIgOtEUoqRBWAjPDPBVE4wDEoExzkwynNUGE9h4OEEuPhFpgOLsqGDzgI5gsllwAEoSZZg%2BAEfCJAAeoVR6MxcEQdWqQQ4uXqFjp8BOklRri8S1ipXg3AsXAcmKY2LeeQ4fwAEqRJOLJVFuJIAELRAAKZAQSEFDMmAHUzOzSucjCAbncAFqoGH47xsPQSQYckCmXK2%2B2O51UV2QcEATmumDsAEESgxJYpUPgWhtcu5sAAxJx2FrreA6ZS6gAiSNNkqBqBOhpG%2BFFLTetQxnW6OSgPWwOi48AAVo3m62QABHKAgaCK6795E1TDLHQAei4FPC-VFk50A0n6Ai8MnyL%2BHG45w4XSAA",
+        "finalAddressDecoded": {
+          "v": 3,
+          "l": {
+            "localMap": {
+              "columnGap": 100,
+              "itemGap": 24,
+              "bandGap": 28,
+              "heightCost": 5,
+              "widthCost": 5,
+              "membraneEvenness": 2,
+              "membraneSimplicity": 200,
+              "rowLevelness": 2,
+              "returnCost": 1500,
+              "backingMarks": "rings"
+            },
+            "forceGraph": {
+              "linkGap": 110,
+              "charge": 160,
+              "collisionGap": 8,
+              "coupling": 1.6,
+              "nodeSize": 4,
+              "symbolScale": 1,
+              "gravity": 0.015,
+              "componentSeparation": 0.2,
+              "chargeRange": 0,
+              "approximation": 0.3,
+              "linkStrength": 0.3,
+              "updateEnergy": 1,
+              "tether": 0.02,
+              "settleHold": 0.02,
+              "citedByPull": 1,
+              "linkWidth": 1.5,
+              "nodeZoomResistance": 0.3,
+              "wireZoomResistance": 0.9,
+              "nameAt": 12,
+              "hops": 0,
+              "revealFrames": 60,
+              "shellDepth": 2,
+              "groupWrappers": "skin"
+            }
+          },
+          "r": false,
+          "j": false,
+          "q": "3d",
+          "n": "packages/explorer/src/client/palette.ts"
+        },
+        "view": "Local Map",
+        "perspective": "3d",
+        "layout3d": "connections",
+        "layout3dControlVisible": true,
+        "layout2d": "flow",
+        "hopsDropdown": "0 hops",
+        "hopsDropdownVisible": true,
+        "hopsDisabledOptions": [],
+        "hopsTuningRange": "0",
+        "display": {
+          "showTests": {
+            "checked": true,
+            "shown": true
+          },
+          "showAssets": {
+            "checked": false,
+            "shown": true
+          },
+          "showRelatedDocs": {
+            "checked": false,
+            "shown": true
+          },
+          "showCitingDocs": {
+            "checked": false,
+            "shown": true
+          }
+        },
+        "palette": "Graphite vivid",
+        "backingMarks": "Rings (a trial)",
+        "tuningChangedCount": "11 setting changed from its default",
+        "pinTray": {
+          "label": "0 pins",
+          "rows": []
+        },
+        "context": "packages/explorer/src/client/palette.ts",
+        "statsLine": "1,416 files, 9,128 references, 1,519 dependencies outside the scan · 2 of 1,402 files shown · 51 groups, 91 alone",
+        "threeDButton": {
+          "title": "Local Map in 3D",
+          "backwardCue": null
+        },
+        "flowButtonTitle": "Flow: pinned files and paths stand in flow order",
+        "connectionsButtonTitle": "Connections: files placed by their analyzed references",
+        "detailPanel": null,
+        "pathReport": null,
+        "cardsIn2D": 0,
+        "hiddenOrMoreCuesInFrame": [
+          "span.legend-word: Beyond"
+        ],
+        "graphContainer": {
+          "directoryScope": "",
+          "historyStep": "",
+          "hoveredNode": "false",
+          "layoutSettings": "{\"linkGap\":110,\"charge\":160,\"collisionGap\":8,\"coupling\":1.6,\"nodeSize\":4,\"symbolScale\":1,\"gravity\":0.015,\"componentSeparation\":0.2,\"chargeRange\":0,\"approximation\":0.3,\"linkStrength\":0.3,\"updateEnergy\":1,\"tether\":0.02,\"settleHold\":0.02,\"citedByPull\":1,\"linkWidth\":1.5,\"nodeZoomResistance\":0.3,\"wireZoomResistance\":0.9,\"nameAt\":12,\"hops\":0,\"revealFrames\":60,\"shellDepth\":2,\"groupWrappers\":\"skin\"}",
+          "spatialLayout": "connections",
+          "motionSubsteps": "260",
+          "ariaBusy": "false"
+        }
+      },
+      "comparison": [
+        {
+          "field": "view",
+          "link": "Local Map",
+          "page": "Local Map",
+          "agrees": true
+        },
+        {
+          "field": "2D or 3D",
+          "link": "3d",
+          "page": "3d",
+          "agrees": true
+        },
+        {
+          "field": "3D layout (Connections/Structure)",
+          "link": "connections",
+          "page": "connections",
+          "agrees": true
+        },
+        {
+          "field": "subject (context line)",
+          "link": "packages/explorer/src/client/palette.ts",
+          "page": "packages/explorer/src/client/palette.ts",
+          "agrees": true
+        },
+        {
+          "field": "pin tray count",
+          "link": 0,
+          "page": 0,
+          "agrees": true
+        },
+        {
+          "field": "Hops dropdown",
+          "link": "0 hops",
+          "page": "0 hops",
+          "agrees": true
+        },
+        {
+          "field": "Hops (Tuning's Hops Shown)",
+          "link": "0",
+          "page": "0",
+          "agrees": true
+        },
+        {
+          "field": "Hops (the 3D map's own data-layout-settings)",
+          "link": 0,
+          "page": 0,
+          "agrees": true
+        },
+        {
+          "field": "Hops (address the page rewrote)",
+          "link": 0,
+          "page": 0,
+          "agrees": true
+        },
+        {
+          "field": "Backing Marks (Tuning)",
+          "link": "rings",
+          "page": "rings (\"Rings (a trial)\")",
+          "agrees": true
+        }
+      ],
+      "divergences": [],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "failedRequests": []
+    },
+    "L15": {
+      "link": "http://localhost:8999/?s=N4IgbiBcDMA0IBsqgGYHsBOBjApgcQwEMAHAC2RFLWIGcoAGAX0fgygBcMBXHeARyghoAExDwAdoOKEsAa0IBzHDQD0OAB7EEmHBhU1sKrAgCWOcexXsAnsWUA6dnXjEoAbVCTIIaXMXK1TW0MXX1DYzMLK1sHJzEQOm8AKhBGAF1GIA",
+      "visited": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgGYHsBOBjApgcQwEMAHAC2RFLWIGcoAGAX0fgygBcMBXHeARyghoAExDwAdoOKEsAa0IBzHDQD0OAB7EEmHBhU1sKrAgCWOcexXsAnsWUA6dnXjEoAbVCTIIaXMXK1TW0MXX1DYzMLK1sHJzEQOm8AKhBGAF1GIA",
+      "decoded": {
+        "payload": {
+          "v": 3,
+          "l": {
+            "forceGraph": {
+              "hops": 0
+            }
+          },
+          "r": true,
+          "q": "3d",
+          "n": "packages/explorer/src/client/types.ts",
+          "p": [
+            {
+              "n": "packages/explorer/src/client/types.ts",
+              "s": "*"
+            }
+          ]
+        },
+        "productReading": {
+          "view": "map",
+          "perspective": "3d",
+          "spatialLayout": "connections",
+          "selectedNodeId": "packages/explorer/src/client/types.ts",
+          "inspection": null,
+          "pinSet": {
+            "entries": [
+              {
+                "nodeId": "packages/explorer/src/client/types.ts",
+                "symbol": "*"
+              }
+            ]
+          },
+          "openDirectories": [],
+          "filters": {
+            "showTests": true,
+            "showAssets": false,
+            "showRelatedDocs": true
+          },
+          "layout": {
+            "forceGraph": {
+              "hops": 0
+            }
+          },
+          "destination": null,
+          "reachFrom": null,
+          "commit": null,
+          "authors": false
+        }
+      },
+      "statement": {
+        "view": "Local Map",
+        "perspective": "3d",
+        "layout3d": "connections",
+        "subject": "packages/explorer/src/client/types.ts",
+        "openDirectories": [],
+        "pins": [
+          "packages/explorer/src/client/types.ts"
+        ],
+        "hops": 0,
+        "backingMarks": null,
+        "filters": null,
+        "related": true,
+        "citing": null
+      },
+      "pictures": [
+        "L15-early.png",
+        "L15.png"
+      ],
+      "rest": {
+        "rule": "3D: #graph-svg aria-busy=false (cameToRest's condition)",
+        "still": true,
+        "seconds": 0.767,
+        "substeps": 32
+      },
+      "earlyPictureAtMsAfterLoad": 1649,
+      "pageReadBack": {
+        "finalHref": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI%2BgMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfE6EmkuNgAGJOOyB8bwHTKeUAERB6u5L1QK2VzXw7MDFw6axAFSqOSgZLIXHgACsoNVsDoKyBUFAANogZsAHRA%2BDWndgndB6A6mGGOgA9FwseE6uzRzp6qP0BFAaOONFszpNhwdL3OwAqTsAXRAB-gAEcoCBoMLdheB0OR%2BPJ2hcg5Z-PF2xl6v15vfPB%2BM2oBQpAXaYIOw7eI%2BU4vm%2B6ALkuVAcCua7eL%2BICxheu6FgeFRAA",
+        "finalAddressDecoded": {
+          "v": 3,
+          "l": {
+            "localMap": {
+              "columnGap": 100,
+              "itemGap": 24,
+              "bandGap": 28,
+              "heightCost": 5,
+              "widthCost": 5,
+              "membraneEvenness": 2,
+              "membraneSimplicity": 200,
+              "rowLevelness": 2,
+              "returnCost": 1500
+            },
+            "forceGraph": {
+              "linkGap": 110,
+              "charge": 160,
+              "collisionGap": 8,
+              "coupling": 1.6,
+              "nodeSize": 4,
+              "symbolScale": 1,
+              "gravity": 0.015,
+              "componentSeparation": 0.2,
+              "chargeRange": 0,
+              "approximation": 0.3,
+              "linkStrength": 0.3,
+              "updateEnergy": 1,
+              "tether": 0.02,
+              "settleHold": 0.02,
+              "citedByPull": 1,
+              "linkWidth": 1.5,
+              "nodeZoomResistance": 0.3,
+              "wireZoomResistance": 0.9,
+              "nameAt": 12,
+              "hops": 0,
+              "revealFrames": 60,
+              "shellDepth": 2,
+              "groupWrappers": "skin"
+            }
+          },
+          "r": true,
+          "j": false,
+          "o": [
+            "[\"pin\",\"packages/explorer/src/client/types.ts\",\"*\"]"
+          ],
+          "q": "3d",
+          "n": "packages/explorer/src/client/types.ts",
+          "p": [
+            {
+              "n": "packages/explorer/src/client/types.ts",
+              "s": "*"
+            }
+          ]
+        },
+        "view": "Local Map",
+        "perspective": "3d",
+        "layout3d": "connections",
+        "layout3dControlVisible": true,
+        "layout2d": "flow",
+        "hopsDropdown": "0 hops",
+        "hopsDropdownVisible": true,
+        "hopsDisabledOptions": [],
+        "hopsTuningRange": "0",
+        "display": {
+          "showTests": {
+            "checked": true,
+            "shown": true
+          },
+          "showAssets": {
+            "checked": false,
+            "shown": true
+          },
+          "showRelatedDocs": {
+            "checked": true,
+            "shown": true
+          },
+          "showCitingDocs": {
+            "checked": false,
+            "shown": true
+          }
+        },
+        "palette": "Graphite vivid",
+        "backingMarks": "Edge and ring",
+        "tuningChangedCount": "0",
+        "pinTray": {
+          "label": "1 pin",
+          "rows": [
+            "packages/explorer/src/client/types.ts"
+          ]
+        },
+        "context": "packages/explorer/src/client/types.ts",
+        "statsLine": "1,416 files, 9,128 references, 1,519 dependencies outside the scan · 1 of 1,402 files shown · 51 groups, 91 alone",
+        "threeDButton": {
+          "title": "Local Map in 3D",
+          "backwardCue": null
+        },
+        "flowButtonTitle": "Flow: pinned files and paths stand in flow order",
+        "connectionsButtonTitle": "Connections: files placed by their analyzed references",
+        "detailPanel": null,
+        "pathReport": null,
+        "cardsIn2D": 0,
+        "hiddenOrMoreCuesInFrame": [],
+        "graphContainer": {
+          "directoryScope": "",
+          "historyStep": "",
+          "hoveredNode": "false",
+          "layoutSettings": "{\"linkGap\":110,\"charge\":160,\"collisionGap\":8,\"coupling\":1.6,\"nodeSize\":4,\"symbolScale\":1,\"gravity\":0.015,\"componentSeparation\":0.2,\"chargeRange\":0,\"approximation\":0.3,\"linkStrength\":0.3,\"updateEnergy\":1,\"tether\":0.02,\"settleHold\":0.02,\"citedByPull\":1,\"linkWidth\":1.5,\"nodeZoomResistance\":0.3,\"wireZoomResistance\":0.9,\"nameAt\":12,\"hops\":0,\"revealFrames\":60,\"shellDepth\":2,\"groupWrappers\":\"skin\"}",
+          "spatialLayout": "connections",
+          "motionSubsteps": "173",
+          "ariaBusy": "false"
+        }
+      },
+      "comparison": [
+        {
+          "field": "view",
+          "link": "Local Map",
+          "page": "Local Map",
+          "agrees": true
+        },
+        {
+          "field": "2D or 3D",
+          "link": "3d",
+          "page": "3d",
+          "agrees": true
+        },
+        {
+          "field": "3D layout (Connections/Structure)",
+          "link": "connections",
+          "page": "connections",
+          "agrees": true
+        },
+        {
+          "field": "subject (context line)",
+          "link": "packages/explorer/src/client/types.ts",
+          "page": "packages/explorer/src/client/types.ts",
+          "agrees": true
+        },
+        {
+          "field": "pin packages/explorer/src/client/types.ts (in pin tray)",
+          "link": "pinned",
+          "page": "listed in pin tray",
+          "agrees": true
+        },
+        {
+          "field": "pin tray count",
+          "link": 1,
+          "page": 1,
+          "agrees": true
+        },
+        {
+          "field": "Hops dropdown",
+          "link": "0 hops",
+          "page": "0 hops",
+          "agrees": true
+        },
+        {
+          "field": "Hops (Tuning's Hops Shown)",
+          "link": "0",
+          "page": "0",
+          "agrees": true
+        },
+        {
+          "field": "Hops (the 3D map's own data-layout-settings)",
+          "link": 0,
+          "page": 0,
+          "agrees": true
+        },
+        {
+          "field": "Hops (address the page rewrote)",
+          "link": 0,
+          "page": 0,
+          "agrees": true
+        },
+        {
+          "field": "Show Related Docs",
+          "link": true,
+          "page": true,
+          "agrees": true
+        }
+      ],
+      "divergences": [],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "failedRequests": []
+    },
+    "L16": {
+      "link": "http://localhost:8999/?s=N4IgbiBcDMA0IBsqgGYHsBOBjApgcQwEMAHAC2RFLWIGcoBGAX0fgygBcMBXHeARyghoAExDwAdoOKEsAa0IBzHDQD0OAB7EEmHBhU1sKrAgCWOcexXsAnsWUA6dnXjEoAbVCTIIaXMXK1TW0MXX1DYzMLK1sHJzEQOm8AKhBGAF1GIA",
+      "visited": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgGYHsBOBjApgcQwEMAHAC2RFLWIGcoBGAX0fgygBcMBXHeARyghoAExDwAdoOKEsAa0IBzHDQD0OAB7EEmHBhU1sKrAgCWOcexXsAnsWUA6dnXjEoAbVCTIIaXMXK1TW0MXX1DYzMLK1sHJzEQOm8AKhBGAF1GIA",
+      "decoded": {
+        "payload": {
+          "v": 3,
+          "l": {
+            "forceGraph": {
+              "hops": 1
+            }
+          },
+          "r": true,
+          "q": "3d",
+          "n": "packages/explorer/src/client/types.ts",
+          "p": [
+            {
+              "n": "packages/explorer/src/client/types.ts",
+              "s": "*"
+            }
+          ]
+        },
+        "productReading": {
+          "view": "map",
+          "perspective": "3d",
+          "spatialLayout": "connections",
+          "selectedNodeId": "packages/explorer/src/client/types.ts",
+          "inspection": null,
+          "pinSet": {
+            "entries": [
+              {
+                "nodeId": "packages/explorer/src/client/types.ts",
+                "symbol": "*"
+              }
+            ]
+          },
+          "openDirectories": [],
+          "filters": {
+            "showTests": true,
+            "showAssets": false,
+            "showRelatedDocs": true
+          },
+          "layout": {
+            "forceGraph": {
+              "hops": 1
+            }
+          },
+          "destination": null,
+          "reachFrom": null,
+          "commit": null,
+          "authors": false
+        }
+      },
+      "statement": {
+        "view": "Local Map",
+        "perspective": "3d",
+        "layout3d": "connections",
+        "subject": "packages/explorer/src/client/types.ts",
+        "openDirectories": [],
+        "pins": [
+          "packages/explorer/src/client/types.ts"
+        ],
+        "hops": 1,
+        "backingMarks": null,
+        "filters": null,
+        "related": true,
+        "citing": null
+      },
+      "pictures": [
+        "L16-early.png",
+        "L16.png"
+      ],
+      "rest": {
+        "rule": "3D: #graph-svg aria-busy=false (cameToRest's condition)",
+        "still": true,
+        "seconds": 3.033,
+        "substeps": 335
+      },
+      "earlyPictureAtMsAfterLoad": 1661,
+      "pageReadBack": {
+        "finalHref": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI%2BgMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfIrcu5sAAxJx2QPjeA6ZTygAiIPV3JeqBWyua%2BHZgYuHTWIAqVRyUDJZC48AAVlBqtgdOWQKgoABtEBNgA6IHwaw7sA7oPQHUwwx0AHouFjwnV2SOdPUR%2BgIoCRxxolmdJsODoex2AFQdgC6IH38AAjlAQNBhbtz-3B8OxxO0LkHDO5wu2EuV2uN754Pwm6AUKQJ2mADkO3gPpOz6vug86LlQHDLqu3g-iAMbnjuBb7hUQA",
+        "finalAddressDecoded": {
+          "v": 3,
+          "l": {
+            "localMap": {
+              "columnGap": 100,
+              "itemGap": 24,
+              "bandGap": 28,
+              "heightCost": 5,
+              "widthCost": 5,
+              "membraneEvenness": 2,
+              "membraneSimplicity": 200,
+              "rowLevelness": 2,
+              "returnCost": 1500
+            },
+            "forceGraph": {
+              "linkGap": 110,
+              "charge": 160,
+              "collisionGap": 8,
+              "coupling": 1.6,
+              "nodeSize": 4,
+              "symbolScale": 1,
+              "gravity": 0.015,
+              "componentSeparation": 0.2,
+              "chargeRange": 0,
+              "approximation": 0.3,
+              "linkStrength": 0.3,
+              "updateEnergy": 1,
+              "tether": 0.02,
+              "settleHold": 0.02,
+              "citedByPull": 1,
+              "linkWidth": 1.5,
+              "nodeZoomResistance": 0.3,
+              "wireZoomResistance": 0.9,
+              "nameAt": 12,
+              "hops": 1,
+              "revealFrames": 60,
+              "shellDepth": 2,
+              "groupWrappers": "skin"
+            }
+          },
+          "r": true,
+          "j": false,
+          "o": [
+            "[\"pin\",\"packages/explorer/src/client/types.ts\",\"*\"]"
+          ],
+          "q": "3d",
+          "n": "packages/explorer/src/client/types.ts",
+          "p": [
+            {
+              "n": "packages/explorer/src/client/types.ts",
+              "s": "*"
+            }
+          ]
+        },
+        "view": "Local Map",
+        "perspective": "3d",
+        "layout3d": "connections",
+        "layout3dControlVisible": true,
+        "layout2d": "flow",
+        "hopsDropdown": "1 hop",
+        "hopsDropdownVisible": true,
+        "hopsDisabledOptions": [],
+        "hopsTuningRange": "1",
+        "display": {
+          "showTests": {
+            "checked": true,
+            "shown": true
+          },
+          "showAssets": {
+            "checked": false,
+            "shown": true
+          },
+          "showRelatedDocs": {
+            "checked": true,
+            "shown": true
+          },
+          "showCitingDocs": {
+            "checked": false,
+            "shown": true
+          }
+        },
+        "palette": "Graphite vivid",
+        "backingMarks": "Edge and ring",
+        "tuningChangedCount": "11 setting changed from its default",
+        "pinTray": {
+          "label": "1 pin",
+          "rows": [
+            "packages/explorer/src/client/types.ts"
+          ]
+        },
+        "context": "packages/explorer/src/client/types.ts",
+        "statsLine": "1,416 files, 9,128 references, 1,519 dependencies outside the scan · 92 of 1,402 files shown · 51 groups, 91 alone",
+        "threeDButton": {
+          "title": "Local Map in 3D",
+          "backwardCue": null
+        },
+        "flowButtonTitle": "Flow: pinned files and paths stand in flow order",
+        "connectionsButtonTitle": "Connections: files placed by their analyzed references",
+        "detailPanel": null,
+        "pathReport": null,
+        "cardsIn2D": 0,
+        "hiddenOrMoreCuesInFrame": [
+          "span.legend-word: Beyond"
+        ],
+        "graphContainer": {
+          "directoryScope": "",
+          "historyStep": "",
+          "hoveredNode": "false",
+          "layoutSettings": "{\"linkGap\":110,\"charge\":160,\"collisionGap\":8,\"coupling\":1.6,\"nodeSize\":4,\"symbolScale\":1,\"gravity\":0.015,\"componentSeparation\":0.2,\"chargeRange\":0,\"approximation\":0.3,\"linkStrength\":0.3,\"updateEnergy\":1,\"tether\":0.02,\"settleHold\":0.02,\"citedByPull\":1,\"linkWidth\":1.5,\"nodeZoomResistance\":0.3,\"wireZoomResistance\":0.9,\"nameAt\":12,\"hops\":1,\"revealFrames\":60,\"shellDepth\":2,\"groupWrappers\":\"skin\"}",
+          "spatialLayout": "connections",
+          "motionSubsteps": "589",
+          "ariaBusy": "false"
+        }
+      },
+      "comparison": [
+        {
+          "field": "view",
+          "link": "Local Map",
+          "page": "Local Map",
+          "agrees": true
+        },
+        {
+          "field": "2D or 3D",
+          "link": "3d",
+          "page": "3d",
+          "agrees": true
+        },
+        {
+          "field": "3D layout (Connections/Structure)",
+          "link": "connections",
+          "page": "connections",
+          "agrees": true
+        },
+        {
+          "field": "subject (context line)",
+          "link": "packages/explorer/src/client/types.ts",
+          "page": "packages/explorer/src/client/types.ts",
+          "agrees": true
+        },
+        {
+          "field": "pin packages/explorer/src/client/types.ts (in pin tray)",
+          "link": "pinned",
+          "page": "listed in pin tray",
+          "agrees": true
+        },
+        {
+          "field": "pin tray count",
+          "link": 1,
+          "page": 1,
+          "agrees": true
+        },
+        {
+          "field": "Hops dropdown",
+          "link": "1 hop",
+          "page": "1 hop",
+          "agrees": true
+        },
+        {
+          "field": "Hops (Tuning's Hops Shown)",
+          "link": "1",
+          "page": "1",
+          "agrees": true
+        },
+        {
+          "field": "Hops (the 3D map's own data-layout-settings)",
+          "link": 1,
+          "page": 1,
+          "agrees": true
+        },
+        {
+          "field": "Hops (address the page rewrote)",
+          "link": 1,
+          "page": 1,
+          "agrees": true
+        },
+        {
+          "field": "Show Related Docs",
+          "link": true,
+          "page": true,
+          "agrees": true
+        }
+      ],
+      "divergences": [],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "failedRequests": []
+    },
+    "L17": {
+      "link": "http://localhost:8999/?s=N4IgbiBcDMA0IBsqgGYHsBOBjApgcQwEMAHAC2RFLWIGcoAGAX0fgEcoRoATEeAOw7FCWANaEA5jhoB6HAA9iCTDgzSa2aVgQBLHHwAu0oQhz79OAHT668YlADaoAZBBDREqbIVKMKtRq1dAyNCEzNLa14QOhcAKhBGAF1GIA",
+      "visited": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgGYHsBOBjApgcQwEMAHAC2RFLWIGcoAGAX0fgEcoRoATEeAOw7FCWANaEA5jhoB6HAA9iCTDgzSa2aVgQBLHHwAu0oQhz79OAHT668YlADaoAZBBDREqbIVKMKtRq1dAyNCEzNLa14QOhcAKhBGAF1GIA",
+      "decoded": {
+        "payload": {
+          "v": 3,
+          "l": {
+            "forceGraph": {
+              "hops": 0
+            }
+          },
+          "q": "3d",
+          "n": "packages/explorer/src/client/palette.ts",
+          "p": [
+            {
+              "n": "packages/explorer/src/client/palette.ts",
+              "s": "*"
+            }
+          ]
+        },
+        "productReading": {
+          "view": "map",
+          "perspective": "3d",
+          "spatialLayout": "connections",
+          "selectedNodeId": "packages/explorer/src/client/palette.ts",
+          "inspection": null,
+          "pinSet": {
+            "entries": [
+              {
+                "nodeId": "packages/explorer/src/client/palette.ts",
+                "symbol": "*"
+              }
+            ]
+          },
+          "openDirectories": [],
+          "filters": {
+            "showTests": true,
+            "showAssets": false
+          },
+          "layout": {
+            "forceGraph": {
+              "hops": 0
+            }
+          },
+          "destination": null,
+          "reachFrom": null,
+          "commit": null,
+          "authors": false
+        }
+      },
+      "statement": {
+        "view": "Local Map",
+        "perspective": "3d",
+        "layout3d": "connections",
+        "subject": "packages/explorer/src/client/palette.ts",
+        "openDirectories": [],
+        "pins": [
+          "packages/explorer/src/client/palette.ts"
+        ],
+        "hops": 0,
+        "backingMarks": null,
+        "filters": null,
+        "related": null,
+        "citing": null
+      },
+      "pictures": [
+        "L17-early.png",
+        "L17.png"
+      ],
+      "rest": {
+        "rule": "3D: #graph-svg aria-busy=false (cameToRest's condition)",
+        "still": true,
+        "seconds": 2.018,
+        "substeps": 114
+      },
+      "earlyPictureAtMsAfterLoad": 1650,
+      "pageReadBack": {
+        "finalHref": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI%2BgMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfE6EmkuNgAGJOOyB8bwHTKeUAERB6u5L1QK2VzXw7MDFw6axAFSqOSg1WwOi48AAVqXy5WQKgoABtEBNgA6IHwaw7sA7oPQHUwwx0AHouFjwnV2SOdPUR%2BgIoCR6CHhxuJsODoex2AFQdgC6IH38AAjlAQNBhbtz-3B8OxxO0LkHDO5wu2EuV7yuBvfPB%2BE2oBQpAnaYAOQ7eA%2Bk7Pq%2B6DzouVAcMu2Dfr%2BICxueO6FvuFRAA",
+        "finalAddressDecoded": {
+          "v": 3,
+          "l": {
+            "localMap": {
+              "columnGap": 100,
+              "itemGap": 24,
+              "bandGap": 28,
+              "heightCost": 5,
+              "widthCost": 5,
+              "membraneEvenness": 2,
+              "membraneSimplicity": 200,
+              "rowLevelness": 2,
+              "returnCost": 1500
+            },
+            "forceGraph": {
+              "linkGap": 110,
+              "charge": 160,
+              "collisionGap": 8,
+              "coupling": 1.6,
+              "nodeSize": 4,
+              "symbolScale": 1,
+              "gravity": 0.015,
+              "componentSeparation": 0.2,
+              "chargeRange": 0,
+              "approximation": 0.3,
+              "linkStrength": 0.3,
+              "updateEnergy": 1,
+              "tether": 0.02,
+              "settleHold": 0.02,
+              "citedByPull": 1,
+              "linkWidth": 1.5,
+              "nodeZoomResistance": 0.3,
+              "wireZoomResistance": 0.9,
+              "nameAt": 12,
+              "hops": 0,
+              "revealFrames": 60,
+              "shellDepth": 2,
+              "groupWrappers": "skin"
+            }
+          },
+          "r": false,
+          "j": false,
+          "o": [
+            "[\"pin\",\"packages/explorer/src/client/palette.ts\",\"*\"]"
+          ],
+          "q": "3d",
+          "n": "packages/explorer/src/client/palette.ts",
+          "p": [
+            {
+              "n": "packages/explorer/src/client/palette.ts",
+              "s": "*"
+            }
+          ]
+        },
+        "view": "Local Map",
+        "perspective": "3d",
+        "layout3d": "connections",
+        "layout3dControlVisible": true,
+        "layout2d": "flow",
+        "hopsDropdown": "0 hops",
+        "hopsDropdownVisible": true,
+        "hopsDisabledOptions": [],
+        "hopsTuningRange": "0",
+        "display": {
+          "showTests": {
+            "checked": true,
+            "shown": true
+          },
+          "showAssets": {
+            "checked": false,
+            "shown": true
+          },
+          "showRelatedDocs": {
+            "checked": false,
+            "shown": true
+          },
+          "showCitingDocs": {
+            "checked": false,
+            "shown": true
+          }
+        },
+        "palette": "Graphite vivid",
+        "backingMarks": "Edge and ring",
+        "tuningChangedCount": "0",
+        "pinTray": {
+          "label": "1 pin",
+          "rows": [
+            "packages/explorer/src/client/palette.ts"
+          ]
+        },
+        "context": "packages/explorer/src/client/palette.ts",
+        "statsLine": "1,416 files, 9,128 references, 1,519 dependencies outside the scan · 2 of 1,402 files shown · 51 groups, 91 alone",
+        "threeDButton": {
+          "title": "Local Map in 3D",
+          "backwardCue": null
+        },
+        "flowButtonTitle": "Flow: pinned files and paths stand in flow order",
+        "connectionsButtonTitle": "Connections: files placed by their analyzed references",
+        "detailPanel": null,
+        "pathReport": null,
+        "cardsIn2D": 0,
+        "hiddenOrMoreCuesInFrame": [
+          "span.legend-word: Beyond"
+        ],
+        "graphContainer": {
+          "directoryScope": "",
+          "historyStep": "",
+          "hoveredNode": "false",
+          "layoutSettings": "{\"linkGap\":110,\"charge\":160,\"collisionGap\":8,\"coupling\":1.6,\"nodeSize\":4,\"symbolScale\":1,\"gravity\":0.015,\"componentSeparation\":0.2,\"chargeRange\":0,\"approximation\":0.3,\"linkStrength\":0.3,\"updateEnergy\":1,\"tether\":0.02,\"settleHold\":0.02,\"citedByPull\":1,\"linkWidth\":1.5,\"nodeZoomResistance\":0.3,\"wireZoomResistance\":0.9,\"nameAt\":12,\"hops\":0,\"revealFrames\":60,\"shellDepth\":2,\"groupWrappers\":\"skin\"}",
+          "spatialLayout": "connections",
+          "motionSubsteps": "260",
+          "ariaBusy": "false"
+        }
+      },
+      "comparison": [
+        {
+          "field": "view",
+          "link": "Local Map",
+          "page": "Local Map",
+          "agrees": true
+        },
+        {
+          "field": "2D or 3D",
+          "link": "3d",
+          "page": "3d",
+          "agrees": true
+        },
+        {
+          "field": "3D layout (Connections/Structure)",
+          "link": "connections",
+          "page": "connections",
+          "agrees": true
+        },
+        {
+          "field": "subject (context line)",
+          "link": "packages/explorer/src/client/palette.ts",
+          "page": "packages/explorer/src/client/palette.ts",
+          "agrees": true
+        },
+        {
+          "field": "pin packages/explorer/src/client/palette.ts (in pin tray)",
+          "link": "pinned",
+          "page": "listed in pin tray",
+          "agrees": true
+        },
+        {
+          "field": "pin tray count",
+          "link": 1,
+          "page": 1,
+          "agrees": true
+        },
+        {
+          "field": "Hops dropdown",
+          "link": "0 hops",
+          "page": "0 hops",
+          "agrees": true
+        },
+        {
+          "field": "Hops (Tuning's Hops Shown)",
+          "link": "0",
+          "page": "0",
+          "agrees": true
+        },
+        {
+          "field": "Hops (the 3D map's own data-layout-settings)",
+          "link": 0,
+          "page": 0,
+          "agrees": true
+        },
+        {
+          "field": "Hops (address the page rewrote)",
+          "link": 0,
+          "page": 0,
+          "agrees": true
+        }
+      ],
+      "divergences": [],
+      "consoleErrors": [],
+      "consoleWarnings": [],
+      "failedRequests": []
+    }
+  },
+  "storedSettings": {
+    "P1": {
+      "opened": "L01",
+      "url": "http://localhost:8910/?view=local&dir=packages/explorer/src/client",
+      "rest": {
+        "rule": "2D",
+        "still": true
+      },
+      "localStorage": {
+        "live-docs-explorer:nav:v1": "{\"version\":1,\"view\":\"map\",\"perspective\":\"2d\",\"spatialLayout\":\"connections\",\"openDirectories\":[\"packages/explorer/src/client\"],\"nodeId\":null,\"inspection\":null,\"discovery\":null}"
+      },
+      "sessionStorage": {},
+      "settings": {
+        "view": "Local Map",
+        "perspective": "2d",
+        "context": "packages/explorer/src/client",
+        "pinTray": {
+          "label": "1 pin",
+          "rows": [
+            "packages/explorer/src/client"
+          ]
+        },
+        "backingMarks": "Edge and ring",
+        "hopsDropdown": "0 hops",
+        "hopsTuningRange": "0",
+        "tuningChangedCount": "0",
+        "palette": "Graphite vivid",
+        "display": {
+          "showTests": {
+            "checked": true,
+            "shown": true
+          },
+          "showAssets": {
+            "checked": false,
+            "shown": true
+          },
+          "showRelatedDocs": {
+            "checked": false,
+            "shown": false
+          },
+          "showCitingDocs": {
+            "checked": false,
+            "shown": false
+          }
+        },
+        "finalHref": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI%2BgMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfE6EmkuNgAGJOOyB8bwHTKeUAERB6u5L1QK2VzXw7MDFw6axAFSqOSg1WwOi48AAVqXy5WQKgoABtEBNgA6IEkbFy6A4dWiHdgHdB6A6mGGOgA9FwseE6uzJzp6pP0BFAR2ALogDfwYWQFsjscT6eztC5ByL5ertiA7cVIA"
+      },
+      "consoleErrors": [],
+      "picture": null
+    },
+    "P2": {
+      "opened": "L14",
+      "url": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkQAjTdAawEsA7AczwCdyBnKEBm21gX3gDNUDdAFMA4gwIALIpNT5WkAAzdeIAI5toAExDxqbfGXKZaw5gHphAD3xoGwhueZDz6BJWHUALucMJhXl7CAHRePEA",
+      "rest": {
+        "rule": "3D",
+        "still": true,
+        "seconds": 2.283,
+        "substeps": 125
+      },
+      "localStorage": {
+        "live-docs-explorer:nav:v1": "{\"version\":1,\"view\":\"map\",\"perspective\":\"3d\",\"spatialLayout\":\"connections\",\"openDirectories\":[],\"nodeId\":\"packages/explorer/src/client/palette.ts\",\"inspection\":null,\"discovery\":null}"
+      },
+      "sessionStorage": {},
+      "settings": {
+        "view": "Local Map",
+        "perspective": "3d",
+        "context": "packages/explorer/src/client/palette.ts",
+        "pinTray": {
+          "label": "0 pins",
+          "rows": []
+        },
+        "backingMarks": "Rings (a trial)",
+        "hopsDropdown": "0 hops",
+        "hopsTuningRange": "0",
+        "tuningChangedCount": "11 setting changed from its default",
+        "palette": "Graphite vivid",
+        "display": {
+          "showTests": {
+            "checked": true,
+            "shown": true
+          },
+          "showAssets": {
+            "checked": false,
+            "shown": true
+          },
+          "showRelatedDocs": {
+            "checked": false,
+            "shown": true
+          },
+          "showCitingDocs": {
+            "checked": false,
+            "shown": true
+          }
+        },
+        "finalHref": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAbxIOLoANZsVKp4DtW%2BkDl1qr4AvvAAZqgO6Fw0TviKRBFU1TKlzPDoipgOqlyMAGysxKQROmyotPSQCptk4e2MAHSr8FSoklwhAF4rkCIgOtEUoqRBWAjPDPBVE4wDEoExzkwynNUGE9h4OEEuPhFpgOLsqGDzgI5gsllwAEoSZZg%2BAEfCJAAeoVR6MxcEQdWqQQ4uXqFjp8BOklRri8S1ipXg3AsXAcmKY2LeeQ4fwAEqRJOLJVFuJIAELRAAKZAQSEFDMmAHUzOzSucjCAbncAFqoGH47xsPQSQYckCmXK2%2B2O51UV2QcEATmumDsAEESgxJYpUPgWhtcu5sAAxJx2FrreA6ZS6gAiSNNkqBqBOhpG%2BFFLTetQxnW6OSgPWwOi48AAVo3m62QABHKAgaCK6795E1TDLHQAei4FPC-VFk50A0n6Ai8MnyL%2BHG45w4XSAA"
+      },
+      "consoleErrors": [],
+      "picture": null
+    },
+    "P3": {
+      "opened": "L01 again",
+      "url": "http://localhost:8910/?view=local&dir=packages/explorer/src/client",
+      "rest": {
+        "rule": "2D",
+        "still": true
+      },
+      "localStorage": {
+        "live-docs-explorer:nav:v1": "{\"version\":1,\"view\":\"map\",\"perspective\":\"2d\",\"spatialLayout\":\"connections\",\"openDirectories\":[\"packages/explorer/src/client\"],\"nodeId\":null,\"inspection\":null,\"discovery\":null}"
+      },
+      "sessionStorage": {},
+      "settings": {
+        "view": "Local Map",
+        "perspective": "2d",
+        "context": "packages/explorer/src/client",
+        "pinTray": {
+          "label": "1 pin",
+          "rows": [
+            "packages/explorer/src/client"
+          ]
+        },
+        "backingMarks": "Edge and ring",
+        "hopsDropdown": "0 hops",
+        "hopsTuningRange": "0",
+        "tuningChangedCount": "0",
+        "palette": "Graphite vivid",
+        "display": {
+          "showTests": {
+            "checked": true,
+            "shown": true
+          },
+          "showAssets": {
+            "checked": false,
+            "shown": true
+          },
+          "showRelatedDocs": {
+            "checked": false,
+            "shown": false
+          },
+          "showCitingDocs": {
+            "checked": false,
+            "shown": false
+          }
+        },
+        "finalHref": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI%2BgMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfE6EmkuNgAGJOOyB8bwHTKeUAERB6u5L1QK2VzXw7MDFw6axAFSqOSg1WwOi48AAVqXy5WQKgoABtEBNgA6IEkbFy6A4dWiHdgHdB6A6mGGOgA9FwseE6uzJzp6pP0BFAR2ALogDfwYWQFsjscT6eztC5ByL5ertiA7cVIA"
+      },
+      "consoleErrors": [],
+      "picture": "P3.png"
+    },
+    "P4": {
+      "opened": "bare address /",
+      "url": "http://localhost:8910/",
+      "rest": {
+        "rule": "2D",
+        "still": true
+      },
+      "localStorage": {
+        "live-docs-explorer:nav:v1": "{\"version\":1,\"view\":\"map\",\"perspective\":\"2d\",\"spatialLayout\":\"connections\",\"openDirectories\":[\"packages/explorer/src/client\"],\"nodeId\":null,\"inspection\":null,\"discovery\":null}"
+      },
+      "sessionStorage": {},
+      "settings": {
+        "view": "Local Map",
+        "perspective": "2d",
+        "context": "packages/explorer/src/client",
+        "pinTray": {
+          "label": "1 pin",
+          "rows": [
+            "packages/explorer/src/client"
+          ]
+        },
+        "backingMarks": "Edge and ring",
+        "hopsDropdown": "0 hops",
+        "hopsTuningRange": "0",
+        "tuningChangedCount": "0",
+        "palette": "Graphite vivid",
+        "display": {
+          "showTests": {
+            "checked": true,
+            "shown": true
+          },
+          "showAssets": {
+            "checked": false,
+            "shown": true
+          },
+          "showRelatedDocs": {
+            "checked": false,
+            "shown": false
+          },
+          "showCitingDocs": {
+            "checked": false,
+            "shown": false
+          }
+        },
+        "finalHref": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI%2BgMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfE6EmkuNgAGJOOyB8bwHTKeUAERB6u5L1QK2VzXw7MDFw6axAFSqOSg1WwOi48AAVqXy5WQKgoABtEBNgA6IEkbFy6A4dWiHdgHdB6A6mGGOgA9FwseE6uzJzp6pP0BFAR2ALogDfwYWQFsjscT6eztC5ByL5ertiA7cVIA"
+      },
+      "consoleErrors": [],
+      "picture": "P4.png"
+    },
+    "P5": {
+      "opened": "L01",
+      "url": "http://localhost:8910/?view=local&dir=packages/explorer/src/client",
+      "rest": {
+        "rule": "2D",
+        "still": true
+      },
+      "localStorage": {
+        "live-docs-explorer:nav:v1": "{\"version\":1,\"view\":\"map\",\"perspective\":\"2d\",\"spatialLayout\":\"connections\",\"openDirectories\":[\"packages/explorer/src/client\"],\"nodeId\":null,\"inspection\":null,\"discovery\":null}"
+      },
+      "sessionStorage": {},
+      "settings": {
+        "view": "Local Map",
+        "perspective": "2d",
+        "context": "packages/explorer/src/client",
+        "pinTray": {
+          "label": "1 pin",
+          "rows": [
+            "packages/explorer/src/client"
+          ]
+        },
+        "backingMarks": "Edge and ring",
+        "hopsDropdown": "0 hops",
+        "hopsTuningRange": "0",
+        "tuningChangedCount": "0",
+        "palette": "Graphite vivid",
+        "display": {
+          "showTests": {
+            "checked": true,
+            "shown": true
+          },
+          "showAssets": {
+            "checked": false,
+            "shown": true
+          },
+          "showRelatedDocs": {
+            "checked": false,
+            "shown": false
+          },
+          "showCitingDocs": {
+            "checked": false,
+            "shown": false
+          }
+        },
+        "finalHref": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI%2BgMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfE6EmkuNgAGJOOyB8bwHTKeUAERB6u5L1QK2VzXw7MDFw6axAFSqOSg1WwOi48AAVqXy5WQKgoABtEBNgA6IEkbFy6A4dWiHdgHdB6A6mGGOgA9FwseE6uzJzp6pP0BFAR2ALogDfwYWQFsjscT6eztC5ByL5ertiA7cVIA"
+      },
+      "consoleErrors": [],
+      "picture": null
+    },
+    "P6": {
+      "opened": "L12",
+      "url": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgGYHsBOBjApgcQwEMAHAC2RFLWIGcoBGAX0fgEcoRoATEeAOw7FCWANaEA5jhoB6HAA9iCTDgzSa2aVgQBLHHwAu0-QE9iUgHT66jIA",
+      "rest": {
+        "rule": "3D",
+        "still": true,
+        "seconds": 2.549,
+        "substeps": 303
+      },
+      "localStorage": {
+        "live-docs-explorer:nav:v1": "{\"version\":1,\"view\":\"map\",\"perspective\":\"3d\",\"spatialLayout\":\"connections\",\"openDirectories\":[],\"nodeId\":\"packages/explorer/src/client/types.ts\",\"inspection\":null,\"discovery\":null}"
+      },
+      "sessionStorage": {},
+      "settings": {
+        "view": "Local Map",
+        "perspective": "3d",
+        "context": "packages/explorer/src/client/types.ts",
+        "pinTray": {
+          "label": "0 pins",
+          "rows": []
+        },
+        "backingMarks": "Edge and ring",
+        "hopsDropdown": "1 hop",
+        "hopsTuningRange": "1",
+        "tuningChangedCount": "11 setting changed from its default",
+        "palette": "Graphite vivid",
+        "display": {
+          "showTests": {
+            "checked": true,
+            "shown": true
+          },
+          "showAssets": {
+            "checked": false,
+            "shown": true
+          },
+          "showRelatedDocs": {
+            "checked": false,
+            "shown": true
+          },
+          "showCitingDocs": {
+            "checked": false,
+            "shown": true
+          }
+        },
+        "finalHref": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI%2BgMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfIrcu5sAAxJx2QPjeA6ZTygAiIPV3JeqBWyua%2BHZgYuHTWIAqVRyUGq2B0XHgACsS2WKyAAI5QEDQYW7Jug9AdTDDHQAei4WPCdXZvZ09V76AigN7HGiWZ0mw4vgqQA"
+      },
+      "consoleErrors": [],
+      "picture": null
+    },
+    "P7": {
+      "opened": "L01 again",
+      "url": "http://localhost:8910/?view=local&dir=packages/explorer/src/client",
+      "rest": {
+        "rule": "2D",
+        "still": true
+      },
+      "localStorage": {
+        "live-docs-explorer:nav:v1": "{\"version\":1,\"view\":\"map\",\"perspective\":\"2d\",\"spatialLayout\":\"connections\",\"openDirectories\":[\"packages/explorer/src/client\"],\"nodeId\":null,\"inspection\":null,\"discovery\":null}"
+      },
+      "sessionStorage": {},
+      "settings": {
+        "view": "Local Map",
+        "perspective": "2d",
+        "context": "packages/explorer/src/client",
+        "pinTray": {
+          "label": "1 pin",
+          "rows": [
+            "packages/explorer/src/client"
+          ]
+        },
+        "backingMarks": "Edge and ring",
+        "hopsDropdown": "0 hops",
+        "hopsTuningRange": "0",
+        "tuningChangedCount": "0",
+        "palette": "Graphite vivid",
+        "display": {
+          "showTests": {
+            "checked": true,
+            "shown": true
+          },
+          "showAssets": {
+            "checked": false,
+            "shown": true
+          },
+          "showRelatedDocs": {
+            "checked": false,
+            "shown": false
+          },
+          "showCitingDocs": {
+            "checked": false,
+            "shown": false
+          }
+        },
+        "finalHref": "http://localhost:8910/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI%2BgMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfE6EmkuNgAGJOOyB8bwHTKeUAERB6u5L1QK2VzXw7MDFw6axAFSqOSg1WwOi48AAVqXy5WQKgoABtEBNgA6IEkbFy6A4dWiHdgHdB6A6mGGOgA9FwseE6uzJzp6pP0BFAR2ALogDfwYWQFsjscT6eztC5ByL5ertiA7cVIA"
+      },
+      "consoleErrors": [],
+      "picture": "P7.png"
+    }
+  }
+}

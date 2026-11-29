@@ -57,6 +57,12 @@ Source inventory, maintained by the root agent. The October 31 session that ende
 - [Linked summary](Summarized/2026-11-16.1.SUMMARIZED.md): written by the session's root from a full read of the record. One table of what each colour means, a second and a third palette, files as marbles, and a trial of cells for what a drawn directory hides; five full gates, none green, the last 478 of 488 browser cases with every red case a 3D case that was red or on its time limit before.
 - [The owner's screenshots](2026-11-16/2026-11-16.1.images/), kept as received and named by root for what each shows; the record lists them under the turns they came with.
 
+## November 29, session 1 — Claude Code, Fable 5.2
+
+- [Maintained root record](2026-11-29/2026-11-29.1.record.md): opened by the owner at 21:41 UTC on November 29, after their push of `main` at `30b424faa`, to cut the new day's branch, to see again the links the November 27 session had given them, to catch up, and to learn what a push of 107.90 MiB was made of. Open; no summary yet.
+- No harness export of this session is in the repository yet.
+- Evidence filed by the session is listed under [Pictures of the Explorer](#2026-11-29).
+
 ## November 27, session 1 — Claude Code, Fable 5.2
 
 - [Maintained root record](2026-11-27/2026-11-27.1.record.md): opened by the owner at 14:31 UTC on November 27 as "this 11/27 dev day", to close the November 25 chat, set the day's order, and hear root's judgment of whether this model line can judge motion; twelve owner turns, the last at 04:09 UTC on November 28, asking for the close. Agent-maintained by root; the owner's turns verbatim and root's replies as the session's log shows them delivered, each stretch saying which mid-turn lines the harness did not show. Its closing reply was sent after the record's last line and is for the next chat to copy from the session's log. No session ran on November 26.
@@ -242,6 +248,10 @@ The evidence collections are [tap reading](2026-11-05/Screenshots/tap-reading/RE
 ## Pictures of the Explorer
 
 Each day's pictures of the built Explorer, as the index `Screenshots/README.md` listed them until 2026-11-18, when it was carried into the month inventories. The convention, and the owner's standing request behind it, are in [the archive's README](../../README.md#where-things-are). Newest first.
+
+### 2026-11-29
+
+[Seventeen links opened again, cold](2026-11-29/Screenshots/links-seen-again/README.md): every preview link the November 27 session gave the owner, opened in a fresh browser profile on that day's build, each with its picture at rest, what its token says, what the page said of itself, and a description written blind to what had been claimed; and a measurement of what opening a link leaves in the browser's storage. Ten of the seventeen arrive with nothing pinned; none stores a setting.
 
 ### 2026-11-27
 
