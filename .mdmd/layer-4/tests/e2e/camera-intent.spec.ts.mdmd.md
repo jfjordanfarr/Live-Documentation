@@ -13,6 +13,8 @@ The browser's proof of the 2D camera's intent: a cell's press brings its new car
 ### Notes
 Written on 2026-11-19. Six of its seven cases were run against main before the change and failed there; the seventh, an input ending the arrival, cannot fail where nothing eases back. See [the camera-intent pictures](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/Screenshots/camera-intent/README.md).
 
+On 2026-11-29 the case that following keeps two pins' names in view under the continuing search moved from this repository's `graph.ts` and `pathfind.ts` to the estate's `Contracts/IPaymentService.cs` and `PaymentService/PaymentService.cs`, its assertion unchanged: the repository had gained two files that use `graph.ts` that day, the two no longer fitted, and the page left the oldest out, as the next case says it must, so the premise and not the product had broken (root's guard of 2026-11-23, that a case asserting an arrangement belongs on a sample that does not grow). The estate pair does not fit at reading size, so following frames it below (about 0.76 against 1.45), as the repository's pair did; a pair that fits at reading size zooms in during the arrival and would not test the search's re-frame. Seen red with following made to frame the newest pin alone, a scratch edit of the client: the scale rose to reading size, 1.45 against 1.37 first read. The next case, the oldest pin left out when the pins cannot all be framed, still takes its "cannot fit" from five of this repository's files ([Turn 1 of that day's record](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-29/2026-11-29.1.record.md#turn-1)).
+
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
