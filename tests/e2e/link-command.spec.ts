@@ -2,6 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 
+import { decompressSnapshot, type UrlStateSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
+import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { retainedKey, type RetainedItem } from "../../packages/explorer/src/client/views/retained-state";
 import { localMapSettled } from "./still-picture";
 
@@ -101,6 +103,12 @@ async function readPage(page: Page): Promise<Omit<Shown, "pins" | "destination">
   });
 }
 
+/** The state an address carries, read by the page's own reader. */
+const snapshotIn = (address: string): UrlStateSnapshot => decompressSnapshot(new URL(address, "http://localhost").searchParams.get("s") ?? "");
+
+/** A snapshot as plain data, its set of opened directories as a sorted list, so that two compare field by field. */
+const comparable = (snapshot: UrlStateSnapshot): Record<string, unknown> => JSON.parse(JSON.stringify({ ...snapshot, openDirectories: [...snapshot.openDirectories].sort() })) as Record<string, unknown>;
+
 /** The destination field's words for a destination: its name, and where it stands. */
 const destinationWords = (destination: Shown["destination"]): { name: string; context: string } | null => !destination ? null
   : "directory" in destination ? { name: destination.directory.split("/").pop() || "Scan root", context: destination.directory || "Directory" }
@@ -122,6 +130,9 @@ for (const { name, args, expected } of STATES) {
     expect(shown.hops, "the Hops control's choice").toBe(expected.hops);
     expect(shown.display, "the Display switches").toEqual(expected.display);
     expect(shown.destination, "the destination").toEqual(destinationWords(expected.destination));
+    // Completeness: the page rewrites its address from what it shows, and that address must say what the command's says.
+    await expect.poll(() => new URL(page.url()).searchParams.has("s"), { message: "the page has written its own address" }).toBe(true);
+    expect(comparable(snapshotIn(page.url())), "the address the page writes for what it shows").toEqual(comparable(snapshotIn(answer.address)));
     // The page is the oracle and is read first; then the command's word for what it printed must agree with both.
     expect(answer.state, "the command's --json says what the table asks").toEqual(expected);
   });
@@ -134,4 +145,36 @@ test("the plain address with a file opens it as the subject with no pin, today's
   expect(shown.subject).toBe(MAIN);
   expect(shown.tray, "no pin is set by node=").toEqual([]);
   expect(shown.count).toBe("0 pins");
+});
+
+/**
+ * A visitor whose own Tuning differs from a fresh page's (Hops 2, Group Wrappers Off, Backing Marks Rings) sees what a
+ * command-made link says, not what they saved: the link names every layout setting, as an address the page writes
+ * does (root's ruling of 2026-11-29). The link governs that visit only: a plain address opened after it shows the
+ * visitor's own settings again, and the stored tuning is byte for byte what was seeded. The tuning is seeded as the
+ * suite's configuration seeds it, in the context's storage state, once.
+ */
+test("a link the command prints opens as it says for a visitor whose own Tuning differs, and leaves their Tuning as it was", async ({ browser, baseURL }) => {
+  test.setTimeout(180_000);
+  const seeded = JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0, backingMarks: "rings" }, forceGraph: { hops: 2, groupWrappers: "off" } } });
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [{ origin: new URL(baseURL!).origin, localStorage: [{ name: PERSISTED_UI_KEY, value: seeded }] }] } });
+  try {
+    const page = await context.newPage();
+    const hops = page.getByRole("combobox", { name: "Hops shown", exact: true });
+    const marks = (): Promise<string | undefined> => page.evaluate(() => document.documentElement.dataset.backingMarks);
+
+    await page.goto(link(["--pin", MAIN, "--3d", "--hops", "0"]).address);
+    await atRest(page);
+    await expect(hops, "the link's zero hops, not the visitor's two").toHaveValue("0");
+    expect(await marks(), "the link's Edge and ring, not the visitor's Rings").toBe("edge");
+    await expect(page.locator("#tuning-backing-marks")).toHaveValue("edge");
+
+    await page.goto(`/?view=local&mode=3d&node=${encodeURIComponent(MAIN)}`);
+    await atRest(page);
+    await expect(hops, "the visitor's own two hops are back").toHaveValue("2");
+    expect(await marks(), "the visitor's own Rings are back").toBe("rings");
+    expect(await page.evaluate(key => localStorage.getItem(key), PERSISTED_UI_KEY), "the stored tuning is what was seeded").toBe(seeded);
+  } finally {
+    await context.close();
+  }
 });

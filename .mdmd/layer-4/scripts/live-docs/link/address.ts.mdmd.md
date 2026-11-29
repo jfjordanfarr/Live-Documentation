@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/live-docs/link/address.ts`
-- Generated At: 2026-11-29T22:17:06.010Z
+- Generated At: 2026-11-29T23:30:52.492Z
 
 ## Authored
 ### Purpose
@@ -14,7 +14,7 @@ What [the link command](../link.ts.mdmd.md) makes, apart from its process: the c
 - Made on 2026-11-29 ([Turn 1 of that day's record](../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-29/2026-11-29.1.record.md#turn-1)); the [command's doc](../link.ts.mdmd.md) says why.
 - Everything the page decides is the page's own code, imported from the Explorer's client: its writer and reader of the address (`compressSnapshot`, `decompressSnapshot`), its key and order of the pin tray's rows (`retainedKey`, `retainedItems`), the symbol names its pins carry (`explorerGraphOf`'s `publicSymbols`), its Display switches and Hops as a fresh page has them (`getDefaultFilters`, `getDefaultTuning`), the range of Hops it offers (`LAYOUT_RANGES`) and the fewest Hops a layout draws (`leastHopsDrawn`, `hopsDrawn`). A typed path is read by `resolveEnd` in [resolve.ts](../inspect/resolve.ts.mdmd.md), the rule `inspect` reads its ends by, which takes a code path or a Live Doc path, in any case when one file answers.
 - It refuses, each in one line that says what to do instead, what the page would drop without a word or draw otherwise: a file or directory the docs do not hold, a symbol its file does not expose (naming those it does, at most twelve), a directory given as a pin or a file as an opened directory, a file pinned whole beside one of its own symbols, a name given twice, a destination with no pin to start from or that is the newest pin itself, Hops fewer than the layout draws (Structure draws at least one), and the 3D map's options without `--3d`. No neighbour had a helper that finds the nearest names to a mistyped one, so none is offered.
-- In the address it writes all four Display switches, so that the link opens with them as asked whatever the visitor's own say, and in 3D the Hops, the fewest the layout draws when none is asked; it writes no other tuning. The Group Wrappers are left to the visitor, so zero hops in Connections is drawn as zero under a fresh page's wrappers and as one for a visitor who set them Off; `--help` says so.
+- In the address it writes all four Display switches and every layout setting, as an address the page writes does (root's ruling of 2026-11-29, after the first form, which wrote only the Hops, left every other lever to the visitor's saved Tuning, so that a visitor with Group Wrappers Off saw one hop for a zero-hop link). The settings are the page's own `layoutSettingsOf` over a fresh page's `getDefaultTuning()`, with the Hops asked, the fewest the layout draws when none is: nine numbers of the 2D map's packing, the 3D map's twenty-two numbers and its Group Wrappers, and any named trial choice only where it is not its default, which a fresh page's never is. The palette, the marbles, the frame and the mirror (`appearance`) are not in it, nor are the curves and the history's tuning. A link governs the visit it opens and changes nothing the visitor saved. The owner's words for why: "see the same thing on two different screens" (2026-11-12).
 - The subject is the newest pinned file unless `--subject` names one; a subject given alone is not pinned, as the page holds `?view=local&node=`.
 
 ## Generated
@@ -55,7 +55,7 @@ The page's state for the view asked: what the page will read from the link, chec
 
 #### `addressOf` {#symbol-addressof}
 - Type: function
-- Source: [source](../../../../../scripts/live-docs/link/address.ts#L324)
+- Source: [source](../../../../../scripts/live-docs/link/address.ts#L329)
 - Parameters: `snapshot`: [`UrlStateSnapshot`](../../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-urlstatesnapshot)
 
 ##### `addressOf` — Summary
@@ -64,14 +64,14 @@ fragment of its own, since the page reads only its own; with none, the path and 
 
 #### `LinkState` {#symbol-linkstate}
 - Type: interface
-- Source: [source](../../../../../scripts/live-docs/link/address.ts#L347)
+- Source: [source](../../../../../scripts/live-docs/link/address.ts#L352)
 
 ##### `LinkState` — Summary
 The view an address opens, as the page reads it back from the address: the `--json` answer's `state`.
 
 #### `stateOf` {#symbol-stateof}
 - Type: function
-- Source: [source](../../../../../scripts/live-docs/link/address.ts#L364)
+- Source: [source](../../../../../scripts/live-docs/link/address.ts#L369)
 - Returns: [`LinkState`](#symbol-linkstate)
 
 ##### `stateOf` — Summary
@@ -84,6 +84,7 @@ The view an address opens, read back from its query by the page's own reader.
 - [`document.symbolName`](../../../packages/engine/src/live-docs/document.ts.mdmd.md#symbol-symbolname)
 - [`graph.LiveDocGraph`](../../../packages/engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph) (type-only)
 - [`layout-presets.LAYOUT_RANGES`](../../../packages/explorer/src/client/layout-presets.ts.mdmd.md#symbol-layout_ranges)
+- [`layout-presets.layoutSettingsOf`](../../../packages/explorer/src/client/layout-presets.ts.mdmd.md#symbol-layoutsettingsof)
 - [`compressed-url-state.DEFAULT_SNAPSHOT`](../../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-default_snapshot)
 - [`compressed-url-state.UrlStateSnapshot`](../../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-urlstatesnapshot) (type-only)
 - [`compressed-url-state.compressSnapshot`](../../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-compresssnapshot)

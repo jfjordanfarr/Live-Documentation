@@ -14,7 +14,7 @@ import { symbolName } from "@live-documentation/engine/live-docs/document";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { explorerGraphOf } from "@live-documentation/explorer/shared/graph";
 
-import { LAYOUT_RANGES } from "../../../packages/explorer/src/client/layout-presets";
+import { LAYOUT_RANGES, layoutSettingsOf } from "../../../packages/explorer/src/client/layout-presets";
 import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../../packages/explorer/src/client/persistence/compressed-url-state";
 import { getDefaultFilters, getDefaultTuning } from "../../../packages/explorer/src/client/persistence/local-storage";
 import type { PathDestination, SpatialLayout } from "../../../packages/explorer/src/client/types";
@@ -200,8 +200,10 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
   }
 
   const layout: SpatialLayout = request.layout ?? "connections";
-  // The Hops the page draws depend on the Group Wrappers, which a link leaves to the visitor; a fresh page's are read.
-  const wrappers = getDefaultTuning().forceGraph.groupWrappers;
+  // The link names every layout setting a fresh page writes for its view (root's ruling of 2026-11-29), the Group
+  // Wrappers among them, so the fewest Hops the page draws is known exactly.
+  const fresh = getDefaultTuning();
+  const wrappers = fresh.forceGraph.groupWrappers;
   const fewest = leastHopsDrawn(wrappers, layout);
   if (request.hops !== undefined && hopsDrawn({ hops: request.hops, groupWrappers: wrappers }, layout) !== request.hops) {
     throw new UsageError(`The ${layout === "structure" ? "Structure" : "Connections"} layout draws at least ${fewest} hop${fewest === 1 ? "" : "s"}, so the page would show ${fewest} for --hops ${request.hops}; give --hops ${fewest} or more, or leave it out.`);
@@ -224,7 +226,10 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
       showRelatedDocs: request.display.relatedDocs ?? cold.showRelatedDocs ?? false,
       showCitingDocs: request.display.citingDocs ?? cold.showCitingDocs ?? false
     },
-    ...(request.threeD ? { layout: { forceGraph: { hops: request.hops ?? fewest } } } : {}),
+    // Every layout setting, as the page writes them (`layoutSettingsOf`) over a fresh page's Tuning, with the Hops asked:
+    // so that the link is seen the same on every screen, whatever the visitor saved. It governs the visit only; the
+    // visitor's saved Tuning is not changed by it. The palette and the mirror are the viewer's and are not written.
+    layout: layoutSettingsOf({ ...fresh, forceGraph: { ...fresh.forceGraph, hops: request.hops ?? fewest } }),
     destination
   };
 }

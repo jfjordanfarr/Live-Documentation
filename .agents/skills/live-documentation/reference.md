@@ -78,7 +78,7 @@ The JSON of `--reachable` without `--from`: `{ kind: "reachable", maxDepth, from
 | `--base <address>` | What the query follows, as `http://localhost:8766`; without it, `/?s=…` |
 | `--json` | `{ kind: "link", address, state }`, the state as the page reads it back: `perspective`, `layout`, `hops`, `subject`, `pins` (oldest first), `destination`, `display` |
 
-A name the docs do not hold, a symbol its file does not expose, and options that contradict each other are refused in one line on standard error, with exit 1.
+The link names every Display switch and every layout setting as a fresh page has them (but the Hops asked), as an address the page writes does, so the person sees what you saw whatever they saved; opening it changes nothing they saved. A name the docs do not hold, a symbol its file does not expose, and options that contradict each other are refused in one line on standard error, with exit 1.
 
 Other commands: `npm run live-docs:generate` (regenerate the docs and the graph; `--dry-run` reports drift, `--changed` limits scope), `npm run live-docs:lint` (structural and link checks on the docs), `npm run live-docs:visualize` (build the static Explorer into `dist/explorer/`), `npm run live-docs:board -- <board.md>` (read a board of systems and join it to the docs).
 

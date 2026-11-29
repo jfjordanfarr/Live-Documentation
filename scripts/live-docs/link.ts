@@ -68,13 +68,13 @@ function usage(): string {
     `  --3d                     The 3D Local Map (default: 2D, as a fresh page opens).\n` +
     `  --layout <layout>        With --3d: connections (default) or structure.\n` +
     `  --hops <n>               With --3d: the Hops shown, 0 to 4 (default: the fewest the layout draws, 0 for\n` +
-    `                           connections and 1 for structure, which draws no fewer). Drawn for the Group Wrappers\n` +
-    `                           a fresh page has; a visitor who set them Off sees at least 1.\n` +
+    `                           connections and 1 for structure, which draws no fewer).\n` +
     `  --tests <shown|hidden>   Show Tests (default: shown).\n` +
     `  --assets <shown|hidden>  Show Assets (default: hidden).\n` +
     `  --related-docs <shown|hidden>  With --3d: Show Related Docs (default: hidden).\n` +
     `  --citing-docs <shown|hidden>   With --3d: Show Citing Docs (default: hidden).\n` +
-    `  Every switch is written into the link, so it opens as asked whatever the visitor's own say.\n` +
+    `  Every switch, and every layout setting as a fresh page writes them, is written into the link, so that it\n` +
+    `  opens the same on every screen whatever the visitor saved; it changes nothing the visitor saved.\n` +
     `Where and how it is printed:\n` +
     `  --base <address>         The address the query follows, as http://localhost:8766 or /samples/estate/\n` +
     `                           (default: none, so the path and query alone, /?s=...).\n` +

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/live-docs/link/address.test.ts`
-- Generated At: 2026-11-29T22:17:06.004Z
+- Generated At: 2026-11-29T23:30:52.483Z
 
 ## Authored
 ### Purpose
@@ -31,7 +31,9 @@ _No public symbols detected_
 - [`liveDocumentationConfig.normalizeLiveDocumentationConfig`](../../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-normalizelivedocumentationconfig)
 - [`graph.LiveDocGraph`](../../../packages/engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph) (type-only)
 - [`graphFiles.readLiveDocGraph`](../../../packages/engine/src/live-docs/graphFiles.ts.mdmd.md#symbol-readlivedocgraph)
+- [`layout-presets.layoutSettingsOf`](../../../packages/explorer/src/client/layout-presets.ts.mdmd.md#symbol-layoutsettingsof)
 - [`compressed-url-state.decompressSnapshot`](../../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-decompresssnapshot)
+- [`local-storage.getDefaultTuning`](../../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-getdefaulttuning)
 - [`retained-state.retainedKey`](../../../packages/explorer/src/client/views/retained-state.ts.mdmd.md#symbol-retainedkey)
 - [`generator.generateLiveDocs`](../../../packages/generator/src/generator.ts.mdmd.md#symbol-generatelivedocs)
 - [`cli.UsageError`](../cli.ts.mdmd.md#symbol-usageerror)

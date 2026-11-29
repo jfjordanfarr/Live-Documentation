@@ -12,7 +12,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { normalizeLiveDocumentationConfig, type LiveDocumentationConfig } from "../../../packages/engine/src/config/liveDocumentationConfig";
 import type { LiveDocGraph } from "../../../packages/engine/src/live-docs/graph";
 import { readLiveDocGraph } from "../../../packages/engine/src/live-docs/graphFiles";
+import { layoutSettingsOf } from "../../../packages/explorer/src/client/layout-presets";
 import { decompressSnapshot } from "../../../packages/explorer/src/client/persistence/compressed-url-state";
+import { getDefaultTuning } from "../../../packages/explorer/src/client/persistence/local-storage";
 import { retainedKey } from "../../../packages/explorer/src/client/views/retained-state";
 import { generateLiveDocs } from "../../../packages/generator/src/generator";
 import { UsageError } from "../cli";
@@ -83,7 +85,7 @@ describe("snapshotOf", () => {
     expect(made.pinSet.entries).toEqual([{ nodeId: "src/a.ts", symbol: "*" }]);
     expect(made.retentionOrder).toEqual([retainedKey({ kind: "pin", pin: { nodeId: "src/a.ts", symbol: "*" } })]);
     expect(made.selectedNodeId).toBe("src/a.ts");
-    expect(made.layout).toBeUndefined();
+    expect(made.layout, "every layout setting a fresh page writes").toEqual(layoutSettingsOf(getDefaultTuning()));
     expect(state("--pin", "src/a.ts")).toEqual({
       perspective: "2d", layout: null, hops: null, subject: "src/a.ts", pins: [{ file: "src/a.ts" }], destination: null, display: COLD
     });
@@ -137,7 +139,11 @@ describe("snapshotOf", () => {
 
   it("in 3D carries the Hops the layout draws, the fewest when none is asked, and refuses fewer than it draws", () => {
     expect(state("--pin", "src/a.ts", "--3d")).toMatchObject({ perspective: "3d", layout: "connections", hops: 0 });
-    expect(snapshot("--pin", "src/a.ts", "--3d").layout).toEqual({ forceGraph: { hops: 0 } });
+    expect(snapshot("--pin", "src/a.ts", "--3d").layout).toEqual(layoutSettingsOf(getDefaultTuning()));
+    const fresh = getDefaultTuning();
+    expect(snapshot("--pin", "src/a.ts", "--3d", "--hops", "2").layout, "the Hops asked, every other setting a fresh page's")
+      .toEqual(layoutSettingsOf({ ...fresh, forceGraph: { ...fresh.forceGraph, hops: 2 } }));
+    expect(snapshot("--pin", "src/a.ts", "--3d").layout?.forceGraph?.groupWrappers, "the Group Wrappers named, so the floor is exact").toBe("skin");
     expect(state("--pin", "src/a.ts", "--3d", "--hops", "2")).toMatchObject({ hops: 2 });
     expect(state("--pin", "src/a.ts", "--3d", "--layout", "structure")).toMatchObject({ layout: "structure", hops: 1 });
     expect(state("--pin", "src/a.ts", "--3d", "--layout", "structure", "--hops", "3")).toMatchObject({ layout: "structure", hops: 3 });
