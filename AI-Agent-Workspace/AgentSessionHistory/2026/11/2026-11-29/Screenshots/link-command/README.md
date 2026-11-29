@@ -1,0 +1,53 @@
+# Four links made by the link command, opened and photographed
+
+_A record of 2026-11-29: historical, not a current document. The addresses open on the Explorer as it was built that day; a later build or later docs may draw them otherwise._
+
+Four addresses printed by `npm run live-docs:link` over this repository, for the owner's server on port 8999. Each was opened cold, in a fresh browser context at 1440×900 on the builder's worktree build served on a private port (8937), the address's `http://localhost:8999` exchanged for it; the picture was taken once the map was at rest, by the signs the link command's browser spec waits for (the 3D map's `aria-busy` false; the 2D map's `localMapSettled`). What the page said was read from the page: the pin tray's count and rows (each row's accessible name), the Hops control, and the four Display switches. The addresses name every layout setting as a fresh page has them, so they open the same whatever the person opening them saved.
+
+## 1. `palette.ts` pinned, 3D, zero hops
+
+`npm run -s live-docs:link -- --pin packages/explorer/src/client/palette.ts --3d --hops 0 --base http://localhost:8999`
+
+[http://localhost:8999/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI+gMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfE6EmkuNgAGJOOyB8bwHTKeUAERB6u5L1QK2VzXw7MDFw6axAFSqOSg1WwOi48AAVqXy5WQKgoABtEBNgA6IHwaw7sA7oPQHUwwx0AHouFjwnV2SOdPUR+gIoCR6CHhxuJsODoex2AFQdgC6IH38AAjlAQNBhbtz-3B8OxxO0LkHDO5wu2EuV7yuBvfPB+E2oBQpAnaYAOQ7eA+k7Pq+6DzouVAcMu2Dfr+ICxueO6FvuFRAA](http://localhost:8999/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI+gMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfE6EmkuNgAGJOOyB8bwHTKeUAERB6u5L1QK2VzXw7MDFw6axAFSqOSg1WwOi48AAVqXy5WQKgoABtEBNgA6IHwaw7sA7oPQHUwwx0AHouFjwnV2SOdPUR+gIoCR6CHhxuJsODoex2AFQdgC6IH38AAjlAQNBhbtz-3B8OxxO0LkHDO5wu2EuV7yuBvfPB+E2oBQpAnaYAOQ7eA+k7Pq+6DzouVAcMu2Dfr+ICxueO6FvuFRAA)
+
+![palette.ts pinned in 3D at zero hops](palette-3d-zero-hops.png)
+
+The page said: tray "1 pin", one row, "Show packages/explorer/src/client/palette.ts"; Hops 0; Show Tests on, Show Assets, Show Related Docs and Show Citing Docs off.
+
+A large blue sphere labelled `palette.ts` with a pin mark, ringed in green, sits left of centre. Three things are wired to it: a lone dim sphere `contact-sheet.ts` above, a big grey bubble `explorer · 17` holding many small spheres, and a small bubble `e2e · 5` of green spheres to the right. The rest of the 1,407 files are not drawn; the status line says 2 of them are shown as spheres of their own.
+
+## 2. `types.ts` pinned, 3D, one hop, related documents shown
+
+`npm run -s live-docs:link -- --pin packages/explorer/src/client/types.ts --3d --hops 1 --related-docs shown --base http://localhost:8999`
+
+[http://localhost:8999/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI+gMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfIrcu5sAAxJx2QPjeA6ZTygAiIPV3JeqBWyua+HZgYuHTWIAqVRyUDJZC48AAVlBqtgdOWQKgoABtEBNgA6IHwaw7sA7oPQHUwwx0AHouFjwnV2SOdPUR+gIoCRxxolmdJsODoex2AFQdgC6IH38AAjlAQNBhbtz-3B8OxxO0LkHDO5wu2EuV2uN754Pwm6AUKQJ2mADkO3gPpOz6vug86LlQHDLqu3g-iAMbnjuBb7hUQA](http://localhost:8999/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI+gMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfIrcu5sAAxJx2QPjeA6ZTygAiIPV3JeqBWyua+HZgYuHTWIAqVRyUDJZC48AAVlBqtgdOWQKgoABtEBNgA6IHwaw7sA7oPQHUwwx0AHouFjwnV2SOdPUR+gIoCRxxolmdJsODoex2AFQdgC6IH38AAjlAQNBhbtz-3B8OxxO0LkHDO5wu2EuV2uN754Pwm6AUKQJ2mADkO3gPpOz6vug86LlQHDLqu3g-iAMbnjuBb7hUQA)
+
+![types.ts pinned in 3D at one hop with related documents shown](types-3d-one-hop-related-docs.png)
+
+The page said: tray "1 pin", one row, "Show packages/explorer/src/client/types.ts"; Hops 1; Show Tests and Show Related Docs on, Show Assets and Show Citing Docs off. Tuning's heading carries a "1": one lever, the Hops, differs from a fresh page's.
+
+A dense starburst of grey wires around `client/types.ts`, centred, with `layout-presets.ts`, `tuning.ts` and `local-storage.ts` named beside it. Around it are bubbles named by directory and count: `explorer · 150`, `engine · 53`, `integration · 29`, `layout-lab · 17`, `generator/src · 6`, `oracle · 2`, `Scan root · 4`. A few purple dots, the related documents, sit among the spheres; at this size they are hard to tell from the blue ones. The status line says 93 of 1,407 files are shown as spheres.
+
+## 3. `snapshotOf` of `scripts/live-docs/link/address.ts` pinned, 2D
+
+`npm run -s live-docs:link -- --pin scripts/live-docs/link/address.ts#snapshotOf --base http://localhost:8999`
+
+[http://localhost:8999/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI+gMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfE6EmkuNgAGJOOyB8bwHTKeUAERB6u5L1QK2VzXw7MDFw6axAFSqOSg1WwOi48AAVqXy5WQKgoABtEBNgA6IHwaw7sA7OnQDjY+A4OgA9BF3ABaSQYMftDqjzCSSS5HybEc9vtUAhx1AcADy1Q7AF0QMfdlALgOhyPx2wpzP0HPiYvl6udOvfPB+E3QFDIFeg7Ds+D6znenSviu3gfiOICxpeOjbgGfoHtUhbHhUQA](http://localhost:8999/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI+gMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfE6EmkuNgAGJOOyB8bwHTKeUAERB6u5L1QK2VzXw7MDFw6axAFSqOSg1WwOi48AAVqXy5WQKgoABtEBNgA6IHwaw7sA7OnQDjY+A4OgA9BF3ABaSQYMftDqjzCSSS5HybEc9vtUAhx1AcADy1Q7AF0QMfdlALgOhyPx2wpzP0HPiYvl6udOvfPB+E3QFDIFeg7Ds+D6znenSviu3gfiOICxpeOjbgGfoHtUhbHhUQA)
+
+![snapshotOf pinned in 2D](snapshotOf-2d.png)
+
+The page said: tray "1 pin", one row, "Show snapshotOf in scripts/live-docs/link/address.ts"; Hops not shown (2D); Show Tests on, Show Assets off (the two 3D switches are not shown in 2D and were off).
+
+A screenful of small cards and bright green and blue wires, the map pulled back to its neighbours. The pinned card, `address.ts`, sits at the right edge with its row `snapsh…` boxed, but its name and every row are cut short at this size, so what is pinned is read from the search field (`snapshotOf`) and not from the card. The cards it uses fill the middle and left (`liveDocumentationConfig.ts`, `graph.ts`, `resolve.ts`, `layout-presets.ts`, `local-storage.ts`, `compressed-url-state.ts`, `forceGraphScope.ts`, `retained-state.ts`), and the cards at the left edge are cut off by the frame.
+
+## 4. `scripts/live-docs/link` opened as a directory, 2D
+
+`npm run -s live-docs:link -- --open scripts/live-docs/link --base http://localhost:8999`
+
+[http://localhost:8999/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI+gMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfE6EmkuNgAGJOOyB8bwHTKeUAERB6u5L1QK2VzXw7MDFw6axAFSqOSg1WwOi48AAVqXy5WQKgoABtEBNgA6IEkbFy6A4dWiHdgHZ06AcbHwHB0AHoIu4ALSSDDT9odDsAXRAa-gwsgLZHY4ny7Y88X6CPnU3FSAA](http://localhost:8999/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI+gMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfE6EmkuNgAGJOOyB8bwHTKeUAERB6u5L1QK2VzXw7MDFw6axAFSqOSg1WwOi48AAVqXy5WQKgoABtEBNgA6IEkbFy6A4dWiHdgHZ06AcbHwHB0AHoIu4ALSSDDT9odDsAXRAa-gwsgLZHY4ny7Y88X6CPnU3FSAA)
+
+![scripts/live-docs/link opened in 2D](link-directory-2d.png)
+
+The page said: tray "1 pin", one row, "Show directory scripts/live-docs/link"; Hops not shown (2D); Show Tests on, Show Assets off.
+
+One box titled `scripts/live-docs/link` holds two readable cards side by side: `address.test.ts` and `address.ts`, the second in a green ring with a `TEST address.test.ts` tag. No wire joins them; the toolbar's Folder Grid button is pressed and the Flow button beside it carries a small dot, the page's sign that connections among the shown files are not drawn in the grid. The rest of the window is empty.

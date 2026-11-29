@@ -1,6 +1,6 @@
 # Parity: the page, the command line and the pipeline
 
-_Current, authored. As of 2026-11-22. A proposal in its reading of parity; its rows are held to the commands by a test, as the last section says._
+_Current, authored. As of 2026-11-22, the Links row and its counts as of 2026-11-29. A proposal in its reading of parity; its rows are held to the commands by a test, as the last section says._
 
 ## Metadata
 
@@ -11,7 +11,7 @@ _Current, authored. As of 2026-11-22. A proposal in its reading of parity; its r
 
 The owner, 2026-11-21: "The primary user of the browser form is human users. The primary user of the CLI form is AI agents. Both need everything we give. They just enjoy it in different formats", and in the next message, that the command line "should also have an audience of _CICD pipelines_!" The guide's fourth value says each gets everything in its own form. Until this table nobody could say how far that is true. Each row is something a person can learn or do in the Explorer, set against the command, file or exported data that gives an agent or a pipeline the same fact or the same effect. Equivalent means the same fact, not the same gesture.
 
-A row says "yes" only where the command was run and seen to answer, on the estate sample or this repository, on 2026-11-22. What was run, its output and its timing are in [the record](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Probes/parity/README.md), as are the 24 scored runs of agents given only the command line. The commands below are written `live-docs <command>`; today that is `npm --prefix <checkout> run live-docs:<command> --`, and the one-word form is a wrapper made for the test (see the gaps).
+A row says "yes" only where the command was run and seen to answer, on the estate sample or this repository, on 2026-11-22; the Links row on 2026-11-29, when `link` was built and each address it printed was opened in the page and read back by a browser test (`tests/e2e/link-command.spec.ts`). What was run, its output and its timing are in [the record](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Probes/parity/README.md), as are the 24 scored runs of agents given only the command line. The commands below are written `live-docs <command>`; today that is `npm --prefix <checkout> run live-docs:<command> --`, and the one-word form is a wrapper made for the test (see the gaps).
 
 ## The page against the command line
 
@@ -57,17 +57,17 @@ A row says "yes" only where the command was run and seen to answer, on the estat
 | A path at a moment | `inspect --at <commit> --from A --to B` gives the links between the two, not a path | no: lacks part |
 | Who made a step (the authors toggle) | none | no: no command |
 | **Links** | | |
-| A link that opens the same view for someone else | no command prints an Explorer address | no: no command |
+| A link that opens the same view for someone else | `link --pin <file>`: the page's own share link, its pins, subject, perspective, layout, Hops, destination and Display switches included (`--json`) | yes |
 | **Only the command line, for now** | | |
 | (not drawn yet) The declarations a file's documentation names, and the files whose documentation names it: the author's word, never counted as a use | `inspect --from <file>`, after the neighbours, under headings of their own (`--json`: `documentation.names`, `documentation.namedBy`) | the command line's own |
 
-**Totals:** 33 rows; 22 with an equivalent (4 of them only as files or JSON), 10 gaps: 7 with no command, 2 where a command lacks part, 1 where the page differs from the rule; and 1 the command line's own, which the page does not draw yet.
+**Totals:** 33 rows; 23 with an equivalent (4 of them only as files or JSON), 9 gaps: 6 with no command, 2 where a command lacks part, 1 where the page differs from the rule; and 1 the command line's own, which the page does not draw yet.
 
 <!-- end of the parity table -->
 
 ## The gaps by cause
 
-- **No command exists** (7): most used; symbols nothing references; a folder and how its files connect; the pinned set's references; search by words; the authors of a step; an Explorer link for a view.
+- **No command exists** (6): most used; symbols nothing references; a folder and how its files connect; the pinned set's references; search by words; the authors of a step. The seventh, an Explorer link for a view, was mended on 2026-11-29 by `link`, which prints the page's own share link with its pins, after links an agent handed the owner on 2026-11-27 opened with none (the owner that day: "Link loaded without the pin set though").
 - **A command exists and lacks part** (2): the totals of links and references; a path at a moment. Five were mended on 2026-11-22: the reverse question, which became the answer itself when the owner chose that a route is told as asked; a wire's files and a thing's files, which `board --files` lists; and a directory as a path's start and end and as the start of a reach, by the engine's `under`, the rule the Explorer's path ends read, checked in the built page (Knowledge Sources: "PaymentService reaches 8 of the other 30 files.", as `inspect --from PaymentService --reachable` counts 8).
 - **Output not of a stable or bounded shape:** none now. Two were mended on 2026-11-22: `lint` printed its warnings in another order each run, and now reports in the order of the docs' paths; `inspect --from <file>` without `--to` or `--reachable` printed every terminal path whole (ten paths of up to eleven files for one estate file, limit 200), and now lists the file's direct neighbours, counted, at most 200 a way.
 - **Asks a question mid-run or needs a network:** none found. Every command finished with its input closed, opened no network connection under `strace`, and gave the same exit in a namespace with no network.
@@ -99,6 +99,7 @@ Each command run twice on the same input, with its input closed (2026-11-22, est
 | `generate --dry-run` | 0, stale or not | yes | no | no |
 | `lint` | 0; 1 on a doc that does not parse | yes, since 2026-11-22 (before, warnings in another order each run) | no | no |
 | `inspect` (any, `--json`) | 0; 1 on an unknown file or option | yes | no | no |
+| `link` (`--json`; 2026-11-29, this repository) | 0; 1 on a name the docs do not hold, a symbol not exposed, Hops the layout does not draw or contradicting options | yes | no | no: its only sockets under `strace` were its runner's local pipe, and it gave the same bytes in a namespace with no network |
 | `board <file>` | 0; 1 on a missing or malformed board, with the line | yes | no | no |
 | `history` | 0 | yes, resumed and from nothing | no | no |
 | `visualize` | 0 | yes | no | no |

@@ -644,21 +644,32 @@ test("the person's wheel takes the camera: a new pin then only pans at the same 
   await context.close();
 });
 
+/**
+ * Two pins that fit together, on the estate, a sample that does not grow (2026-11-29). Until then the case pinned this
+ * repository's `graph.ts` and `pathfind.ts`, and the day the repository gained two files that use `graph.ts` the two no
+ * longer fitted: the page left the oldest out of the frame, as the next case says it must, and this case's premise, not
+ * the product, was broken (root's guard of 2026-11-23: a case that asserts an arrangement belongs on a sample that does
+ * not grow). The estate's contract and the service that implements it are pinned whole: measured that day, they do not
+ * fit together at reading size, so following frames them below it (about 0.76 against reading size's 1.45), and by hand
+ * the arrival frames the subject alone. A pair that fits at reading size (`PostPaymentRow.cs` with `PaymentsContext.cs`)
+ * would not do: following then zooms in to reading size during the arrival, which is no rearrangement of the search's.
+ */
 test("following, the continuing search's rearrangement never zooms in and keeps both pins' names in view; by hand it does not hold them", async ({ browser }) => {
   test.setTimeout(120_000);
-  const pins = ["packages/engine/src/live-docs/graph.ts", SUBJECT].map(nodeId => ({ nodeId, symbol: "*" }));
+  const subject = "PaymentService/PaymentService.cs";
+  const pins = ["Contracts/IPaymentService.cs", subject].map(nodeId => ({ nodeId, symbol: "*" }));
   for (const framing of ["hand", "follows"] as const) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
     await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
       key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 6, framing } } })
     });
     const page = await context.newPage();
-    await page.goto(link("/", pins, SUBJECT));
+    await page.goto(link(ESTATE, pins, subject));
     await page.waitForSelector("#map-container .node-card.local-focus", { timeout: 20_000 });
     const first = await scaleOf(page);
     await still(page);
     const frame = await frameOf(page);
-    const names = [inside(await boxOf(page, `${card(pins[0].nodeId)} .node-title`), frame), inside(await boxOf(page, `${card(SUBJECT)} .node-title`), frame)];
+    const names = [inside(await boxOf(page, `${card(pins[0].nodeId)} .node-title`), frame), inside(await boxOf(page, `${card(subject)} .node-title`), frame)];
     if (framing === "follows") {
       expect(await scaleOf(page), "the search's re-frame never zooms in").toBeLessThanOrEqual(first + 1e-6);
       expect(names, "both pins' names held").toEqual([true, true]);

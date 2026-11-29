@@ -104,6 +104,9 @@
     "scripts/live-docs/leave-out.ts": [
       "command live-docs:leave-out of package.json"
     ],
+    "scripts/live-docs/link.ts": [
+      "command live-docs:link of package.json"
+    ],
     "scripts/live-docs/lint.ts": [
       "command live-docs:lint of package.json"
     ],

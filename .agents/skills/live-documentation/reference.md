@@ -65,6 +65,21 @@ The symbol's docstring, when it has one.
 
 The JSON of `--reachable` without `--from`: `{ kind: "reachable", maxDepth, from: "entries", starts: [{ codePath, entries, test }], reached: [{ codePath, hops }], unreachable: [codePath], unread: [codePath], testsOnly: [codePath] }`, where `unread` holds the files nothing reaches whose kind no reader handles yet (a workflow, a shell script), which are not dead code. Other commands: run with `--json` once and read the shape.
 
+`npm run live-docs:link -- [options]` prints the Explorer's address for a Local Map view, on one line:
+
+| Option | Meaning |
+| --- | --- |
+| `--pin <path>[#Symbol]` | Pin a file whole, or one symbol it exposes; repeat for more, the last given the newest |
+| `--open <directory>` | Open a directory (`.` for the scan root), counted among the pins as the page counts it |
+| `--subject <path>` | The map's subject; default the newest pinned file |
+| `--to <path>[#Symbol]` | The end of a path from the newest pin: a file, a symbol or a directory |
+| `--3d`, `--layout connections\|structure`, `--hops <0-4>` | The 3D map, its layout and Hops; Hops fewer than the layout draws (one in Structure) are refused |
+| `--tests`, `--assets`, `--related-docs`, `--citing-docs` `shown\|hidden` | The Display switches, each written into the link; the last two only with `--3d` |
+| `--base <address>` | What the query follows, as `http://localhost:8766`; without it, `/?s=…` |
+| `--json` | `{ kind: "link", address, state }`, the state as the page reads it back: `perspective`, `layout`, `hops`, `subject`, `pins` (oldest first), `destination`, `display` |
+
+The link names every Display switch and every layout setting as a fresh page has them (but the Hops asked), as an address the page writes does, so the person sees what you saw whatever they saved; opening it changes nothing they saved. A name the docs do not hold, a symbol its file does not expose, and options that contradict each other are refused in one line on standard error, with exit 1.
+
 Other commands: `npm run live-docs:generate` (regenerate the docs and the graph; `--dry-run` reports drift, `--changed` limits scope), `npm run live-docs:lint` (structural and link checks on the docs), `npm run live-docs:visualize` (build the static Explorer into `dist/explorer/`), `npm run live-docs:board -- <board.md>` (read a board of systems and join it to the docs).
 
 ## The Explorer's addresses
@@ -74,10 +89,12 @@ Served from `dist/explorer/` (for example `npx http-server dist/explorer -a 127.
 | Address | Opens |
 | --- | --- |
 | `/?view=sources` | Knowledge Sources: the bundle's shape, most used and most using, the entry points with "Reachable from", what nothing reaches, what only tests reach, the unreferenced symbols, and the downloads |
-| `/?view=local&node=<path>` | The Local Map with that file pinned, its neighbourhood laid out |
-| `/?view=local&dir=<path>` | The Local Map with that directory opened |
+| `/?view=local&node=<path>` | The Local Map with that file as its subject, its neighbourhood laid out, and no pin: the pin tray reads "0 pins" |
+| `/?view=local&dir=<path>` | The Local Map with that directory opened, which the pin tray counts as one pin |
 | `/?view=local&mode=3d&node=<path>` | The same in the three-dimensional perspective |
 | `/?view=world` | The World Map, when the bundle carries a board |
-| `/?s=…` | A share link the Explorer writes: every pin, the perspective and the destination |
+| `/?s=…` | A share link, as the Explorer writes it and `live-docs:link` prints it: every pin and opened directory, the subject, the perspective, the 3D layout and Hops, the destination and the Display switches |
+
+To hand a person a view with its subject pinned, print the address with `npm run -s live-docs:link -- --pin <path> --base http://localhost:8766`, not the `node=` form.
 
 The search field at the top of every view finds directories, files and symbols and pins what it finds; once anything is pinned, the destination field beside it offers only what a path from the newest pin reaches.
