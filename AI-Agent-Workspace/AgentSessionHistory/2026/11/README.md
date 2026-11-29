@@ -62,6 +62,7 @@ Source inventory, maintained by the root agent. The October 31 session that ende
 - [Maintained root record](2026-11-29/2026-11-29.1.record.md): opened by the owner at 21:41 UTC on November 29, after their push of `main` at `30b424faa`, to cut the new day's branch, to see again the links the November 27 session had given them, to catch up, and to learn what a push of 107.90 MiB was made of. Open; no summary yet.
 - No harness export of this session is in the repository yet.
 - Evidence filed by the session is listed under [Pictures of the Explorer](#2026-11-29).
+- [The Memory documents measured and condensed](2026-11-29/Probes/memory-condensing/README.md): where the four files' 1.1 MB lies, the scripts that count the owner's quotations and where each is held, the script and pieces that built `direction.md`'s shorter Next from the old file without retyping the owner's words, two fresh readers' entry-by-entry comparisons of old and new, and the ledger of what was restored after them.
 
 ## November 27, session 1 — Claude Code, Fable 5.2
 
