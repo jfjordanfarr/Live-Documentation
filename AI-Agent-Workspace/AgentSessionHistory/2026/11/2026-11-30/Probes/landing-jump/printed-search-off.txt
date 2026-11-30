@@ -1,0 +1,1829 @@
+browser-lane: waiting behind cost
+browser-lane: landing holds the lane (waited 17.1 s, cap 300 s)
+
+=== Run 1, search off; load 1.7 before, 1.5 after; CPU profile on (500 us sampling)
+Long tasks (start, duration ms): 134+73, 516+2673, 3189+452, 3645+53, 5738+64, 5934+638, 6572+123, 6696+149, 6845+392, 7303+71, 7399+68
+Attribute changes as frames saw them (ms, element, attribute, before -> after):
+  222 container class: - -> dom-layer
+  488 container class: - -> cluster-host local-map-host
+  488 container data-step: (none) -> 0
+  488 container data-look: (none) -> reading
+  488 container data-lod: (none) -> reading
+  488 container data-arrival: (none) -> settling
+  488 container data-camera: (none) -> moving
+  488 root class: - -> local-layout branch-mode local-placed
+  488 root data-placement-cost: (none) -> 774702
+  488 root data-placement-optimal: (none) -> true
+  488 root data-order-start: (none) -> ranked
+  488 root data-order-starts: (none) -> 3
+  488 root data-order-score: (none) -> 3061999
+  488 root data-order-signals: (none) -> (121 chars)
+  488 root data-layout-ms: (none) -> 2061
+  488 root data-search-status: (none) -> capped
+  488 root data-search-cycle-tried: (none) -> 0
+  488 root data-search-cycle-adopted: (none) -> 0
+  488 root data-search-endpoints: (none) -> drawn
+  488 root data-search-cycle-trials: (none) -> []
+  488 root data-search-alignment-tried: (none) -> 0
+  488 root data-search-alignment-adopted: (none) -> 0
+  488 root data-search-tried: (none) -> 0
+  488 root data-search-next: (none) -> 3
+  488 root data-search-adopted: (none) -> 0
+  488 root data-search-shown: (none) -> 3061999
+  488 root data-search-best: (none) -> 3061999
+  3738 container data-arrival: settling -> resting
+  5238 container data-arrival: resting -> easing
+  6571 container class: - -> local-look-fading
+  6571 container data-step: 0 -> (gone)
+  6571 container data-look: reading -> connections
+  6571 container data-lod: reading -> far
+  6571 container data-arrival: easing -> (gone)
+  6571 container data-camera: moving -> (gone)
+  6571 container data-look-from: (none) -> reading
+  6671 container class: local-look-fading -> -
+Frames whose first dozen cards stand differently (ms, moving, arrival, look, change):
+  221.6 moving=false arrival=- look=- first pose (0 cards)
+  488.2 moving=false arrival=settling look=reading 0 of 12 moved (most 0 px), 0 resized, 12 new among the first dozen, the first dozen are other cards or in another order
+  3704.7 moving=false arrival=settling look=reading 12 of 12 moved (most 3674 px), 0 resized
+  5254.6 moving=false arrival=easing look=reading 0 of 12 moved (most 0 px), 0 resized
+  5288 moving=false arrival=easing look=reading 11 of 12 moved (most 2 px), 0 resized
+  5321.3 moving=false arrival=easing look=reading 12 of 12 moved (most 17 px), 12 resized
+  5338 moving=false arrival=easing look=reading 12 of 12 moved (most 46 px), 12 resized
+  5371.3 moving=false arrival=easing look=reading 12 of 12 moved (most 38 px), 12 resized
+  5388 moving=false arrival=easing look=reading 12 of 12 moved (most 113 px), 12 resized
+  5421.3 moving=false arrival=easing look=reading 12 of 12 moved (most 78 px), 12 resized
+  5471.3 moving=false arrival=easing look=reading 12 of 12 moved (most 202 px), 12 resized
+  5504.7 moving=false arrival=easing look=reading 12 of 12 moved (most 420 px), 12 resized
+  5554.6 moving=false arrival=easing look=reading 12 of 12 moved (most 352 px), 12 resized
+  5588 moving=false arrival=easing look=reading 12 of 12 moved (most 598 px), 12 resized
+  5638 moving=false arrival=easing look=reading 12 of 12 moved (most 403 px), 12 resized
+  5671.3 moving=false arrival=easing look=reading 12 of 12 moved (most 404 px), 12 resized
+  5721.3 moving=false arrival=easing look=reading 12 of 12 moved (most 172 px), 12 resized
+  5787.9 moving=false arrival=easing look=reading 12 of 12 moved (most 167 px), 12 resized
+  5838 moving=false arrival=easing look=reading 12 of 12 moved (most 112 px), 12 resized
+  5887.9 moving=false arrival=easing look=reading 12 of 12 moved (most 34 px), 12 resized
+  5921.3 moving=false arrival=easing look=reading 12 of 12 moved (most 10 px), 12 resized
+  6571.3 moving=false arrival=- look=connections 10 of 12 moved (most 1 px), 0 resized
+Camera: 21 frames with a new transform, the last at 6571.3 ms; frames in all 357
+Pictures presented from 400 ms after the ease began (5238 ms) on (ms, new or same, gap since the picture before, file):
+  5682 new +0 run1-p0213.jpg
+  5736.7 new +55 run1-p0214.jpg
+  5773.8 new +37 run1-p0215.jpg
+  5848.6 new +75 run1-p0216.jpg
+  5894 new +45 run1-p0217.jpg
+  5932.9 new +39 run1-p0218.jpg
+  5975.1 new +42 run1-p0219.jpg
+  6031.7 new +57 run1-p0220.jpg
+  6069.7 new +38 run1-p0221.jpg
+  6106.6 new +37 run1-p0222.jpg
+  6151.2 new +45 run1-p0223.jpg
+  7218.3 new +1067 run1-p0224.jpg
+  7285.5 new +67 run1-p0225.jpg
+  7350.6 new +65 run1-p0226.jpg
+  7397 new +46 run1-p0227.jpg
+  7442 same +45 
+  7488.2 new +46 run1-p0229.jpg
+  7531.5 new +43 run1-p0230.jpg
+The page's own probe lines (temporary instrumentation):
+  [probe] render 686.4 look=reading
+      Error
+      Rb.render @ explorer/src/client/views/localView/controller.ts:748
+      Object.render @ explorer/src/client/views/localView/index.ts:8
+      ni @ explorer/src/client/index.ts:2413
+      nF @ explorer/src/client/index.ts:1867 (renderCurrentView)
+      x8 @ explorer/src/client/index.ts:130 (startExplorer)
+  [probe] showScene 2762.7 previous=false moveMs=0
+  [probe] renderBranches 700.1 to 3154.2 previous=false moveMs=0 moving=false entering=0 leaving=0 overviewFiles=false start=ranked
+Profile aligned by the marker: yes
+
+  Long task at 3189 ms, 452 ms long. Heaviest call chains from the task's entry (ms):
+    21 ms: (anonymous)@card-factory.ts:753 > (anonymous)@card-factory.ts:712
+    10 ms: (anonymous)@controller.ts:2164 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > measureLayoutExtents@controller.ts:957 > measureLayoutExtents@controller.ts:2230 > K2@layout-measure.ts:123 > Pr@layout-measure.ts:101 > (anonymous)@layout-measure.ts:131
+    7 ms: (anonymous)@controller.ts:2164 > drawConnections@controller.ts:973 > refreshExitPortals@controller.ts:1114 > collectFocusedPortalWires@controller.ts:993
+    6 ms: (anonymous)@controller.ts:2164 > drawConnections@controller.ts:973 > refreshExitPortals@controller.ts:1114 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    6 ms: (anonymous)@controller.ts:2164 > drawConnections@controller.ts:973 > refreshExitPortals@controller.ts:1114 > collectFocusedPortalWires@controller.ts:993 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    6 ms: (anonymous)@controller.ts:2164 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:659 > Ad@connections.ts:346 > MI@connections.ts:429
+  Inclusive time by function (ms):
+    215  tick
+    213  (native)
+    100  drawConnections @ explorer/src/client/views/localView/controller.ts:973
+    100  (anonymous) @ explorer/src/client/views/localView/controller.ts:2164
+    99  (program)
+    80  gM @ explorer/src/client/views/localView/connections.ts:105 (drawConnections)
+    77  kW @ explorer/src/client/views/localView/connections.ts:558 (drawBranchConnections)
+    39  (anonymous) @ explorer/src/client/views/localView/connections.ts:659 (edge)
+    26  (anonymous) @ explorer/src/client/views/localView/card-factory.ts:753 (entries)
+    25  (anonymous) @ explorer/src/client/views/localView/card-factory.ts:712 (room)
+    20  refreshExitPortals @ explorer/src/client/views/localView/controller.ts:1114
+    19  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    19  querySelectorAll
+    19  bottomObstructions @ explorer/src/client/index.ts:417
+    19  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    14  collectFocusedPortalWires @ explorer/src/client/views/localView/controller.ts:993
+    12  xb @ explorer/src/client/views/localView/connections.ts:392 (attendWire)
+    11  Pr @ explorer/src/client/views/localView/layout-measure.ts:101 (withTransformReset)
+    11  K2 @ explorer/src/client/views/localView/layout-measure.ts:123 (computeLayoutExtents)
+    11  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:2230
+    11  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:957
+    11  (anonymous) @ explorer/src/client/views/localView/connections.ts:259 (anchor)
+    11  (anonymous) @ explorer/src/client/views/localView/layout-measure.ts:131 (containerRect)
+    11  Ad @ explorer/src/client/views/localView/connections.ts:346 (drawWire)
+    9  getAnchor @ explorer/src/client/views/localView/controller.ts:956
+    9  getAnchor @ explorer/src/client/views/localView/controller.ts:2143
+    8  updateMapTransform @ explorer/src/client/views/localView/controller.ts:2286
+    8  (anonymous) @ explorer/src/client/views/localView/controller.ts:2323
+    8  a @ explorer/src/client/views/localView/pan-zoom.ts:100 (now)
+    7  fD @ explorer/src/client/views/localView/runtime.ts:162 (getAnchor)
+  Self time (ms): (native) 213; (program) 99; (anonymous)@card-factory.ts:712 21; querySelectorAll 19; (anonymous)@layout-measure.ts:131 10; (anonymous)@connections.ts:259 9; collectFocusedPortalWires@controller.ts:993 7; xb@connections.ts:392 7; MI@connections.ts:429 6; fD@runtime.ts:162 4; fI@wire-answers.ts:70 4; wb@connections.ts:236 4
+
+  Long task at 3645 ms, 53 ms long. Heaviest call chains from the task's entry (ms):
+    3 ms: a@pan-zoom.ts:100 > (anonymous)@controller.ts:2323 > updateMapTransform@controller.ts:2286 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    3 ms: a@pan-zoom.ts:100 > (anonymous)@controller.ts:2323 > updateMapTransform@controller.ts:2286 > sayCut@controller.ts:1503 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    2 ms: a@spatial-legend.ts:154
+    1 ms: a@pan-zoom.ts:100 > (anonymous)@controller.ts:2323 > updateMapTransform@controller.ts:2286 > framePlace@controller.ts:2521
+    1 ms: a@pan-zoom.ts:100 > (anonymous)@controller.ts:2323 > updateMapTransform@controller.ts:2286 > sayCut@controller.ts:1503 > framePlace@controller.ts:2521 > coveredWidth@controller.ts:2534 > obstruction@index.ts:410
+  Inclusive time by function (ms):
+    42  (program)
+    7  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    7  updateMapTransform @ explorer/src/client/views/localView/controller.ts:2286
+    7  (anonymous) @ explorer/src/client/views/localView/controller.ts:2323
+    7  a @ explorer/src/client/views/localView/pan-zoom.ts:100 (now)
+    6  querySelectorAll
+    6  bottomObstructions @ explorer/src/client/index.ts:417
+    6  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    4  sayCut @ explorer/src/client/views/localView/controller.ts:1503
+    2  tick
+    2  a @ explorer/src/client/panels/spatial-legend.ts:154
+    1  obstruction @ explorer/src/client/index.ts:410
+    1  coveredWidth @ explorer/src/client/views/localView/controller.ts:2534
+  Self time (ms): (program) 42; querySelectorAll 6; tick 2; a@spatial-legend.ts:154 2; framePlace@controller.ts:2521 1; obstruction@index.ts:410 1
+
+  Long task at 5738 ms, 64 ms long. Heaviest call chains from the task's entry (ms):
+    4 ms: o@controller.ts:2808 > frameRect@controller.ts:2554 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    4 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    4 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > sayCut@controller.ts:1503 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    1 ms: a@spatial-legend.ts:154
+    1 ms: o@controller.ts:2808 > frameRect@controller.ts:2554 > Pr@layout-measure.ts:101
+    1 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > sayCut@controller.ts:1503 > update@cut-signs.ts:65
+  Inclusive time by function (ms):
+    47  (program)
+    14  o @ explorer/src/client/views/localView/controller.ts:2808 (now)
+    12  querySelectorAll
+    12  bottomObstructions @ explorer/src/client/index.ts:417
+    12  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    9  updateMapTransform @ explorer/src/client/views/localView/controller.ts:2286
+    8  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    5  frameRect @ explorer/src/client/views/localView/controller.ts:2554
+    4  sayCut @ explorer/src/client/views/localView/controller.ts:1503
+    2  tick
+    1  a @ explorer/src/client/panels/spatial-legend.ts:154
+    1  Pr @ explorer/src/client/views/localView/layout-measure.ts:101 (withTransformReset)
+    1  update @ explorer/src/client/views/localView/cut-signs.ts:65
+    1  attrsOf
+    1  update @ explorer/src/client/views/localView/edge-signs.ts:40
+  Self time (ms): (program) 47; querySelectorAll 12; tick 2; a@spatial-legend.ts:154 1; Pr@layout-measure.ts:101 1; update@cut-signs.ts:65 1; attrsOf 1; update@edge-signs.ts:40 1
+
+  Long task at 5934 ms, 638 ms long. Heaviest call chains from the task's entry (ms):
+    442 ms: o@controller.ts:2808 > releaseLook@controller.ts:2938 > updateMapTransform@controller.ts:2286 > applyLevelOfDetail@controller.ts:2373 > AM@branch-renderer.ts:879 > zW@branch-renderer.ts:888
+    9 ms: o@controller.ts:2808 > drawConnections@controller.ts:973 > refreshExitPortals@controller.ts:1114 > collectFocusedPortalWires@controller.ts:993
+    8 ms: (anonymous)@card-factory.ts:753 > (anonymous)@card-factory.ts:712
+    5 ms: o@controller.ts:2808 > releaseLook@controller.ts:2938 > updateMapTransform@controller.ts:2286 > applyLevelOfDetail@controller.ts:2373 > updatePresentation@card-reading.ts:289 > updateCard@card-reading.ts:347
+    4 ms: o@controller.ts:2808 > frameRect@controller.ts:2554 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    4 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > sayCut@controller.ts:1503 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+  Inclusive time by function (ms):
+    520  o @ explorer/src/client/views/localView/controller.ts:2808 (now)
+    467  updateMapTransform @ explorer/src/client/views/localView/controller.ts:2286
+    458  releaseLook @ explorer/src/client/views/localView/controller.ts:2938
+    451  applyLevelOfDetail @ explorer/src/client/views/localView/controller.ts:2373
+    442  AM @ explorer/src/client/views/localView/branch-renderer.ts:879 (syncHandleParents)
+    442  zW @ explorer/src/client/views/localView/branch-renderer.ts:888 (parentFit)
+    103  (program)
+    47  drawConnections @ explorer/src/client/views/localView/controller.ts:973
+    33  gM @ explorer/src/client/views/localView/connections.ts:105 (drawConnections)
+    33  kW @ explorer/src/client/views/localView/connections.ts:558 (drawBranchConnections)
+    25  querySelectorAll
+    25  bottomObstructions @ explorer/src/client/index.ts:417
+    25  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    21  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    17  (anonymous) @ explorer/src/client/views/localView/connections.ts:659 (edge)
+    14  refreshExitPortals @ explorer/src/client/views/localView/controller.ts:1114
+    12  collectFocusedPortalWires @ explorer/src/client/views/localView/controller.ts:993
+    10  (anonymous) @ explorer/src/client/views/localView/card-factory.ts:712 (room)
+    10  (anonymous) @ explorer/src/client/views/localView/card-factory.ts:753 (entries)
+    8  sayCut @ explorer/src/client/views/localView/controller.ts:1503
+    8  updatePresentation @ explorer/src/client/views/localView/card-reading.ts:289
+    7  updateCard @ explorer/src/client/views/localView/card-reading.ts:347
+    6  Pr @ explorer/src/client/views/localView/layout-measure.ts:101 (withTransformReset)
+    6  K2 @ explorer/src/client/views/localView/layout-measure.ts:123 (computeLayoutExtents)
+    6  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:2230
+    6  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:957
+    4  frameRect @ explorer/src/client/views/localView/controller.ts:2554
+    4  Ad @ explorer/src/client/views/localView/connections.ts:346 (drawWire)
+    4  (anonymous) @ explorer/src/client/views/localView/layout-measure.ts:131 (containerRect)
+    4  xb @ explorer/src/client/views/localView/connections.ts:392 (attendWire)
+  Self time (ms): zW@branch-renderer.ts:888 442; (program) 103; querySelectorAll 25; collectFocusedPortalWires@controller.ts:993 9; (anonymous)@card-factory.ts:712 8; updateCard@card-reading.ts:347 5; (anonymous)@layout-measure.ts:131 4; xb@connections.ts:392 3; fD@runtime.ts:162 2; (anonymous)@connections.ts:259 2; tick 2; Pr@layout-measure.ts:101 2
+
+  Long task at 6572 ms, 123 ms long. Heaviest call chains from the task's entry (ms):
+    6 ms: a@spatial-legend.ts:154
+    4 ms: (anonymous)@controller.ts:2411 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:659 > Ad@connections.ts:346 > MI@connections.ts:429
+    3 ms: (anonymous)@controller.ts:2312 > updatePresentation@card-reading.ts:289 > updateCard@card-reading.ts:347
+    3 ms: (anonymous)@controller.ts:2411 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > measureLayoutExtents@controller.ts:957 > measureLayoutExtents@controller.ts:2230 > K2@layout-measure.ts:123 > Pr@layout-measure.ts:101 > (anonymous)@layout-measure.ts:131
+    3 ms: (anonymous)@controller.ts:2411 > drawConnections@controller.ts:973 > refreshExitPortals@controller.ts:1114 > collectFocusedPortalWires@controller.ts:993
+    3 ms: (anonymous)@controller.ts:2411 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:659 > xb@connections.ts:392
+  Inclusive time by function (ms):
+    75  (program)
+    36  drawConnections @ explorer/src/client/views/localView/controller.ts:973
+    36  (anonymous) @ explorer/src/client/views/localView/controller.ts:2411
+    27  gM @ explorer/src/client/views/localView/connections.ts:105 (drawConnections)
+    26  kW @ explorer/src/client/views/localView/connections.ts:558 (drawBranchConnections)
+    13  (anonymous) @ explorer/src/client/views/localView/connections.ts:659 (edge)
+    9  refreshExitPortals @ explorer/src/client/views/localView/controller.ts:1114
+    6  Ad @ explorer/src/client/views/localView/connections.ts:346 (drawWire)
+    6  collectFocusedPortalWires @ explorer/src/client/views/localView/controller.ts:993
+    6  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    6  a @ explorer/src/client/panels/spatial-legend.ts:154
+    5  querySelectorAll
+    5  bottomObstructions @ explorer/src/client/index.ts:417
+    5  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    5  updatePresentation @ explorer/src/client/views/localView/card-reading.ts:289
+    5  (anonymous) @ explorer/src/client/views/localView/controller.ts:2312
+    4  xb @ explorer/src/client/views/localView/connections.ts:392 (attendWire)
+    4  updateCard @ explorer/src/client/views/localView/card-reading.ts:347
+    4  MI @ explorer/src/client/views/localView/connections.ts:429 (gradientFor)
+    4  (anonymous) @ explorer/src/client/views/localView/layout-measure.ts:131 (containerRect)
+    4  Pr @ explorer/src/client/views/localView/layout-measure.ts:101 (withTransformReset)
+    4  K2 @ explorer/src/client/views/localView/layout-measure.ts:123 (computeLayoutExtents)
+    4  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:2230
+    4  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:957
+    3  (anonymous) @ explorer/src/client/views/localView/connections.ts:259 (anchor)
+    3  fD @ explorer/src/client/views/localView/runtime.ts:162 (getAnchor)
+    3  getAnchor @ explorer/src/client/views/localView/controller.ts:2143
+    3  getAnchor @ explorer/src/client/views/localView/controller.ts:956
+    1  tick
+    1  wn @ explorer/src/client/views/localView/branches.ts:270 (edgeKey)
+  Self time (ms): (program) 75; a@spatial-legend.ts:154 6; querySelectorAll 5; MI@connections.ts:429 4; updateCard@card-reading.ts:347 3; (anonymous)@layout-measure.ts:131 3; collectFocusedPortalWires@controller.ts:993 3; xb@connections.ts:392 3; (anonymous)@connections.ts:259 3; kW@connections.ts:558 2; fD@runtime.ts:162 2; Ad@connections.ts:346 2
+
+  Long task at 6696 ms, 149 ms long. Heaviest call chains from the task's entry (ms):
+    100 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > measureLayoutExtents@controller.ts:957 > measureLayoutExtents@controller.ts:2230 > K2@layout-measure.ts:123 > Pr@layout-measure.ts:101
+    8 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > refreshExitPortals@controller.ts:1114 > collectFocusedPortalWires@controller.ts:993
+    5 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:659 > xb@connections.ts:392
+    4 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > measureLayoutExtents@controller.ts:957 > measureLayoutExtents@controller.ts:2230 > K2@layout-measure.ts:123 > Pr@layout-measure.ts:101 > (anonymous)@layout-measure.ts:131
+    4 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:659 > Ad@connections.ts:346
+    4 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:259
+  Inclusive time by function (ms):
+    148  drawConnections @ explorer/src/client/views/localView/controller.ts:973
+    148  (anonymous) @ explorer/src/client/views/localView/controller.ts:2457
+    134  gM @ explorer/src/client/views/localView/connections.ts:105 (drawConnections)
+    133  kW @ explorer/src/client/views/localView/connections.ts:558 (drawBranchConnections)
+    105  Pr @ explorer/src/client/views/localView/layout-measure.ts:101 (withTransformReset)
+    105  K2 @ explorer/src/client/views/localView/layout-measure.ts:123 (computeLayoutExtents)
+    105  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:2230
+    105  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:957
+    18  (anonymous) @ explorer/src/client/views/localView/connections.ts:659 (edge)
+    14  refreshExitPortals @ explorer/src/client/views/localView/controller.ts:1114
+    12  collectFocusedPortalWires @ explorer/src/client/views/localView/controller.ts:993
+    8  xb @ explorer/src/client/views/localView/connections.ts:392 (attendWire)
+    6  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    5  (anonymous) @ explorer/src/client/views/localView/connections.ts:259 (anchor)
+    5  Ad @ explorer/src/client/views/localView/connections.ts:346 (drawWire)
+    5  bottomObstructions @ explorer/src/client/index.ts:417
+    5  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    5  (anonymous) @ explorer/src/client/views/localView/layout-measure.ts:131 (containerRect)
+    5  querySelectorAll
+    2  wn @ explorer/src/client/views/localView/branches.ts:270 (edgeKey)
+    2  fI @ explorer/src/client/views/localView/wire-answers.ts:70 (setAnswer)
+    1  (anonymous) @ explorer/src/client/views/localView/returning-connections.ts:29 (edge)
+    1  tf @ explorer/src/client/views/localView/returning-connections.ts:24 (returningConnections)
+    1  TW @ explorer/src/client/views/localView/connections.ts:173 (settledReturning)
+    1  y @ explorer/src/client/views/localView/connections.ts:605
+    1  MI @ explorer/src/client/views/localView/connections.ts:429 (gradientFor)
+    1  uf @ explorer/src/client/views/localView/connections.ts:480 (drawLaces)
+    1  (anonymous) @ explorer/src/client/views/localView/connections.ts:578
+    1  X0 @ explorer/src/client/views/localView/branch-routing.ts:82 (threadedRoute)
+    1  v @ explorer/src/client/views/localView/connections.ts:622
+  Self time (ms): Pr@layout-measure.ts:101 100; collectFocusedPortalWires@controller.ts:993 8; xb@connections.ts:392 6; (anonymous)@connections.ts:259 5; querySelectorAll 5; (anonymous)@layout-measure.ts:131 4; Ad@connections.ts:346 4; wn@branches.ts:270 2; MI@connections.ts:429 1; fI@wire-answers.ts:70 1; X0@branch-routing.ts:82 1; (anonymous)@connections.ts:659 1
+
+  Long task at 6845 ms, 392 ms long. Heaviest call chains from the task's entry (ms):
+  Inclusive time by function (ms):
+    389  (program)
+    4  tick
+    2  (native)
+  Self time (ms): (program) 389; (native) 2; tick 1
+
+  Long task at 7303 ms, 71 ms long. Heaviest call chains from the task's entry (ms):
+  Inclusive time by function (ms):
+    61  (program)
+    9  tick
+    8  (native)
+  Self time (ms): (program) 61; (native) 8; tick 2
+
+  Long task at 7399 ms, 68 ms long. Heaviest call chains from the task's entry (ms):
+    1 ms: r@dom.ts:88
+  Inclusive time by function (ms):
+    38  (program)
+    29  tick
+    27  (native)
+    1  r @ explorer/src/client/dom.ts:88 (event)
+  Self time (ms): (program) 38; (native) 27; tick 3; r@dom.ts:88 1
+
+=== Run 2, search off; load 1.5 before, 1.9 after; CPU profile on (500 us sampling)
+Long tasks (start, duration ms): 523+2719, 3242+659, 3906+66, 4329+50, 5703+50, 5801+52, 5854+56, 5954+66, 6082+69, 6248+792, 7040+123, 7164+177, 7341+467, 7818+108, 7930+63
+Attribute changes as frames saw them (ms, element, attribute, before -> after):
+  62 container class: - -> dom-layer
+  512 container class: - -> cluster-host local-map-host
+  512 container data-step: (none) -> 0
+  512 container data-look: (none) -> reading
+  512 container data-lod: (none) -> reading
+  512 container data-arrival: (none) -> settling
+  512 container data-camera: (none) -> moving
+  512 root class: - -> local-layout branch-mode local-placed
+  512 root data-placement-cost: (none) -> 774702
+  512 root data-placement-optimal: (none) -> true
+  512 root data-order-start: (none) -> ranked
+  512 root data-order-starts: (none) -> 3
+  512 root data-order-score: (none) -> 3061999
+  512 root data-order-signals: (none) -> (121 chars)
+  512 root data-layout-ms: (none) -> 1998
+  512 root data-search-status: (none) -> capped
+  512 root data-search-cycle-tried: (none) -> 0
+  512 root data-search-cycle-adopted: (none) -> 0
+  512 root data-search-endpoints: (none) -> drawn
+  512 root data-search-cycle-trials: (none) -> []
+  512 root data-search-alignment-tried: (none) -> 0
+  512 root data-search-alignment-adopted: (none) -> 0
+  512 root data-search-tried: (none) -> 0
+  512 root data-search-next: (none) -> 3
+  512 root data-search-adopted: (none) -> 0
+  512 root data-search-shown: (none) -> 3061999
+  512 root data-search-best: (none) -> 3061999
+  4029 container data-arrival: settling -> resting
+  5512 container data-arrival: resting -> easing
+  7012 container class: - -> local-look-fading
+  7012 container data-step: 0 -> (gone)
+  7012 container data-look: reading -> connections
+  7012 container data-lod: reading -> far
+  7012 container data-arrival: easing -> (gone)
+  7012 container data-camera: moving -> (gone)
+  7012 container data-look-from: (none) -> reading
+  7145 container class: local-look-fading -> -
+Frames whose first dozen cards stand differently (ms, moving, arrival, look, change):
+  62.1 moving=false arrival=- look=- first pose (0 cards)
+  512.2 moving=false arrival=settling look=reading 0 of 12 moved (most 0 px), 0 resized, 12 new among the first dozen, the first dozen are other cards or in another order
+  3995.3 moving=false arrival=settling look=reading 12 of 12 moved (most 3674 px), 0 resized
+  5528.6 moving=false arrival=easing look=reading 0 of 12 moved (most 0 px), 0 resized
+  5561.9 moving=false arrival=easing look=reading 11 of 12 moved (most 2 px), 0 resized
+  5595.3 moving=false arrival=easing look=reading 12 of 12 moved (most 17 px), 12 resized
+  5628.6 moving=false arrival=easing look=reading 12 of 12 moved (most 46 px), 12 resized
+  5661.9 moving=false arrival=easing look=reading 12 of 12 moved (most 88 px), 12 resized
+  5695.3 moving=false arrival=easing look=reading 12 of 12 moved (most 141 px), 12 resized
+  5745.3 moving=false arrival=easing look=reading 12 of 12 moved (most 202 px), 12 resized
+  5795.2 moving=false arrival=easing look=reading 12 of 12 moved (most 420 px), 12 resized
+  5845.2 moving=false arrival=easing look=reading 12 of 12 moved (most 542 px), 12 resized
+  5895.2 moving=false arrival=easing look=reading 12 of 12 moved (most 617 px), 12 resized
+  5945.3 moving=false arrival=easing look=reading 12 of 12 moved (most 485 px), 12 resized
+  6011.9 moving=false arrival=easing look=reading 12 of 12 moved (most 284 px), 12 resized
+  6078.6 moving=false arrival=easing look=reading 12 of 12 moved (most 204 px), 12 resized
+  6145.2 moving=false arrival=easing look=reading 12 of 12 moved (most 90 px), 12 resized
+  6195.2 moving=false arrival=easing look=reading 12 of 12 moved (most 28 px), 12 resized
+  6245.2 moving=false arrival=easing look=reading 12 of 12 moved (most 2 px), 0 resized
+Camera: 18 frames with a new transform, the last at 6245.2 ms; frames in all 359
+Pictures presented from 400 ms after the ease began (5512 ms) on (ms, new or same, gap since the picture before, file):
+  5943.6 new +0 run2-p0224.jpg
+  6018.3 new +75 run2-p0225.jpg
+  6080.3 new +62 run2-p0226.jpg
+  6155.1 new +75 run2-p0227.jpg
+  6196 new +41 run2-p0228.jpg
+  6246.4 new +50 run2-p0229.jpg
+  6288.7 new +42 run2-p0230.jpg
+  6329 new +40 run2-p0231.jpg
+  6370.6 new +42 run2-p0232.jpg
+  6409.8 new +39 run2-p0233.jpg
+  6450.7 same +41 
+  7777.2 new +1327 run2-p0235.jpg
+  7842.8 new +66 run2-p0236.jpg
+  7897.9 new +55 run2-p0237.jpg
+  7981.8 new +84 run2-p0238.jpg
+  8028.9 new +47 run2-p0239.jpg
+  8061.4 new +33 run2-p0240.jpg
+The page's own probe lines (temporary instrumentation):
+  [probe] render 707.1 look=reading
+      Error
+      Rb.render @ explorer/src/client/views/localView/controller.ts:748
+      Object.render @ explorer/src/client/views/localView/index.ts:8
+      ni @ explorer/src/client/index.ts:2413
+      nF @ explorer/src/client/index.ts:1867 (renderCurrentView)
+      x8 @ explorer/src/client/index.ts:130 (startExplorer)
+  [probe] showScene 2718.3 previous=false moveMs=0
+  [probe] renderBranches 719.3 to 3190.1 previous=false moveMs=0 moving=false entering=0 leaving=0 overviewFiles=false start=ranked
+Profile aligned by the marker: yes
+
+  Long task at 3242 ms, 659 ms long. Heaviest call chains from the task's entry (ms):
+    28 ms: (anonymous)@card-factory.ts:753 > (anonymous)@card-factory.ts:712
+    14 ms: (anonymous)@controller.ts:2164 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:659 > xb@connections.ts:392
+    13 ms: (anonymous)@controller.ts:2164 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > measureLayoutExtents@controller.ts:957 > measureLayoutExtents@controller.ts:2230 > K2@layout-measure.ts:123 > Pr@layout-measure.ts:101 > (anonymous)@layout-measure.ts:131
+    12 ms: (anonymous)@controller.ts:2164 > drawConnections@controller.ts:973 > refreshExitPortals@controller.ts:1114 > collectFocusedPortalWires@controller.ts:993
+    10 ms: (anonymous)@controller.ts:2164 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:259
+    9 ms: (anonymous)@controller.ts:2164 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:659
+  Inclusive time by function (ms):
+    283  tick
+    282  (native)
+    175  drawConnections @ explorer/src/client/views/localView/controller.ts:973
+    175  (anonymous) @ explorer/src/client/views/localView/controller.ts:2164
+    148  gM @ explorer/src/client/views/localView/connections.ts:105 (drawConnections)
+    145  (program)
+    144  kW @ explorer/src/client/views/localView/connections.ts:558 (drawBranchConnections)
+    80  (anonymous) @ explorer/src/client/views/localView/connections.ts:659 (edge)
+    38  (anonymous) @ explorer/src/client/views/localView/card-factory.ts:753 (entries)
+    35  (anonymous) @ explorer/src/client/views/localView/card-factory.ts:712 (room)
+    27  refreshExitPortals @ explorer/src/client/views/localView/controller.ts:1114
+    25  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    25  xb @ explorer/src/client/views/localView/connections.ts:392 (attendWire)
+    25  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    24  bottomObstructions @ explorer/src/client/index.ts:417
+    23  querySelectorAll
+    21  (anonymous) @ explorer/src/client/views/localView/connections.ts:259 (anchor)
+    20  collectFocusedPortalWires @ explorer/src/client/views/localView/controller.ts:993
+    18  Ad @ explorer/src/client/views/localView/connections.ts:346 (drawWire)
+    17  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:2230
+    17  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:957
+    17  Pr @ explorer/src/client/views/localView/layout-measure.ts:101 (withTransformReset)
+    16  K2 @ explorer/src/client/views/localView/layout-measure.ts:123 (computeLayoutExtents)
+    15  (anonymous) @ explorer/src/client/views/localView/layout-measure.ts:131 (containerRect)
+    12  y @ explorer/src/client/views/localView/connections.ts:605
+    11  fD @ explorer/src/client/views/localView/runtime.ts:162 (getAnchor)
+    11  getAnchor @ explorer/src/client/views/localView/controller.ts:2143
+    11  getAnchor @ explorer/src/client/views/localView/controller.ts:956
+    11  a @ explorer/src/client/views/localView/pan-zoom.ts:100 (now)
+    11  updateMapTransform @ explorer/src/client/views/localView/controller.ts:2286
+  Self time (ms): (native) 282; (program) 145; (anonymous)@card-factory.ts:712 28; querySelectorAll 23; xb@connections.ts:392 19; (anonymous)@connections.ts:259 17; (anonymous)@layout-measure.ts:131 13; collectFocusedPortalWires@controller.ts:993 12; fD@runtime.ts:162 11; (anonymous)@connections.ts:659 9; MI@connections.ts:429 9; Ad@connections.ts:346 7
+
+  Long task at 3906 ms, 66 ms long. Heaviest call chains from the task's entry (ms):
+    4 ms: a@pan-zoom.ts:100 > (anonymous)@controller.ts:2323 > updateMapTransform@controller.ts:2286 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    3 ms: a@pan-zoom.ts:100 > (anonymous)@controller.ts:2323 > updateMapTransform@controller.ts:2286 > sayCut@controller.ts:1503 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    2 ms: a@spatial-legend.ts:154
+    1 ms: To@index.ts:2344
+    1 ms: To@index.ts:2344 > highlightSelection@index.ts:26 > highlightSelection@controller.ts:1220
+    1 ms: a@pan-zoom.ts:100 > (anonymous)@controller.ts:2323 > updateMapTransform@controller.ts:2286 > framePlace@controller.ts:2521
+  Inclusive time by function (ms):
+    52  (program)
+    9  updateMapTransform @ explorer/src/client/views/localView/controller.ts:2286
+    9  (anonymous) @ explorer/src/client/views/localView/controller.ts:2323
+    9  a @ explorer/src/client/views/localView/pan-zoom.ts:100 (now)
+    8  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    7  querySelectorAll
+    7  bottomObstructions @ explorer/src/client/index.ts:417
+    7  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    4  sayCut @ explorer/src/client/views/localView/controller.ts:1503
+    2  tick
+    2  a @ explorer/src/client/panels/spatial-legend.ts:154
+    1  To @ explorer/src/client/index.ts:2344 (highlightSelectedCards)
+    1  highlightSelection @ explorer/src/client/views/localView/controller.ts:1220
+    1  highlightSelection @ explorer/src/client/views/localView/index.ts:26
+    1  attrsOf
+  Self time (ms): (program) 52; querySelectorAll 7; a@spatial-legend.ts:154 2; tick 1; framePlace@controller.ts:2521 1; To@index.ts:2344 1; highlightSelection@controller.ts:1220 1; attrsOf 1; updateMapTransform@controller.ts:2286 1
+
+  Long task at 4329 ms, 50 ms long. Heaviest call chains from the task's entry (ms):
+  Inclusive time by function (ms):
+    46  (program)
+    3  tick
+    1  (native)
+    1  (idle)
+    1  requestAnimationFrame
+  Self time (ms): (program) 46; tick 2; (native) 1; (idle) 1; requestAnimationFrame 1
+
+  Long task at 5703 ms, 50 ms long. Heaviest call chains from the task's entry (ms):
+    4 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > sayCut@controller.ts:1503 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    3 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    3 ms: o@controller.ts:2808 > frameRect@controller.ts:2554 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    1 ms: a@spatial-legend.ts:154
+    1 ms: o@controller.ts:2808 > frameRect@controller.ts:2554 > Pr@layout-measure.ts:101
+    1 ms: o@controller.ts:2808 > frameRect@controller.ts:2554 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417 > (anonymous)@index.ts:418
+  Inclusive time by function (ms):
+    36  (program)
+    11  o @ explorer/src/client/views/localView/controller.ts:2808 (now)
+    11  bottomObstructions @ explorer/src/client/index.ts:417
+    11  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    10  querySelectorAll
+    7  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    7  updateMapTransform @ explorer/src/client/views/localView/controller.ts:2286
+    4  frameRect @ explorer/src/client/views/localView/controller.ts:2554
+    4  sayCut @ explorer/src/client/views/localView/controller.ts:1503
+    1  tick
+    1  a @ explorer/src/client/panels/spatial-legend.ts:154
+    1  Pr @ explorer/src/client/views/localView/layout-measure.ts:101 (withTransformReset)
+    1  (anonymous) @ explorer/src/client/index.ts:418 (element)
+    1  (native)
+  Self time (ms): (program) 36; querySelectorAll 10; a@spatial-legend.ts:154 1; tick 1; Pr@layout-measure.ts:101 1; (anonymous)@index.ts:418 1; (native) 1
+
+  Long task at 5801 ms, 52 ms long. Heaviest call chains from the task's entry (ms):
+    3 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    3 ms: o@controller.ts:2808 > frameRect@controller.ts:2554 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    3 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > sayCut@controller.ts:1503 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    1 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > sayCut@controller.ts:1503 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417 > (anonymous)@index.ts:418
+    1 ms: o@controller.ts:2808 > frameRect@controller.ts:2554
+    1 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286
+  Inclusive time by function (ms):
+    39  (program)
+    11  o @ explorer/src/client/views/localView/controller.ts:2808 (now)
+    10  bottomObstructions @ explorer/src/client/index.ts:417
+    10  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    9  querySelectorAll
+    7  updateMapTransform @ explorer/src/client/views/localView/controller.ts:2286
+    7  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    4  frameRect @ explorer/src/client/views/localView/controller.ts:2554
+    3  sayCut @ explorer/src/client/views/localView/controller.ts:1503
+    1  tick
+    1  (anonymous) @ explorer/src/client/index.ts:418 (element)
+    1  a @ explorer/src/client/panels/spatial-legend.ts:154
+  Self time (ms): (program) 39; querySelectorAll 9; tick 1; (anonymous)@index.ts:418 1; frameRect@controller.ts:2554 1; updateMapTransform@controller.ts:2286 1; a@spatial-legend.ts:154 1
+
+  Long task at 5854 ms, 56 ms long. Heaviest call chains from the task's entry (ms):
+    4 ms: o@controller.ts:2808 > frameRect@controller.ts:2554 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    3 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > sayCut@controller.ts:1503 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    3 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    1 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > framePlace@controller.ts:2521
+  Inclusive time by function (ms):
+    43  (program)
+    11  o @ explorer/src/client/views/localView/controller.ts:2808 (now)
+    10  querySelectorAll
+    10  bottomObstructions @ explorer/src/client/index.ts:417
+    10  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    7  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    7  updateMapTransform @ explorer/src/client/views/localView/controller.ts:2286
+    4  frameRect @ explorer/src/client/views/localView/controller.ts:2554
+    3  sayCut @ explorer/src/client/views/localView/controller.ts:1503
+    2  tick
+    1  attrsOf
+  Self time (ms): (program) 43; querySelectorAll 10; tick 1; framePlace@controller.ts:2521 1; attrsOf 1
+
+  Long task at 5954 ms, 66 ms long. Heaviest call chains from the task's entry (ms):
+    5 ms: o@controller.ts:2808 > frameRect@controller.ts:2554 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    5 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    4 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > sayCut@controller.ts:1503 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    1 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > sayCut@controller.ts:1503 > update@cut-signs.ts:65
+  Inclusive time by function (ms):
+    48  (program)
+    15  o @ explorer/src/client/views/localView/controller.ts:2808 (now)
+    15  querySelectorAll
+    15  bottomObstructions @ explorer/src/client/index.ts:417
+    15  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    10  updateMapTransform @ explorer/src/client/views/localView/controller.ts:2286
+    10  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    5  frameRect @ explorer/src/client/views/localView/controller.ts:2554
+    5  sayCut @ explorer/src/client/views/localView/controller.ts:1503
+    1  tick
+    1  attrsOf
+    1  (idle)
+    1  update @ explorer/src/client/views/localView/cut-signs.ts:65
+  Self time (ms): (program) 48; querySelectorAll 15; attrsOf 1; (idle) 1; tick 1; update@cut-signs.ts:65 1
+
+  Long task at 6082 ms, 69 ms long. Heaviest call chains from the task's entry (ms):
+    5 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    4 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > sayCut@controller.ts:1503 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    3 ms: o@controller.ts:2808 > frameRect@controller.ts:2554 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    1 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > framePlace@controller.ts:2521 > coveredWidth@controller.ts:2534 > obstruction@index.ts:410
+    1 ms: o@controller.ts:2808 > frameRect@controller.ts:2554 > Pr@layout-measure.ts:101
+  Inclusive time by function (ms):
+    55  (program)
+    13  o @ explorer/src/client/views/localView/controller.ts:2808 (now)
+    12  querySelectorAll
+    12  bottomObstructions @ explorer/src/client/index.ts:417
+    12  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    9  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    9  updateMapTransform @ explorer/src/client/views/localView/controller.ts:2286
+    4  frameRect @ explorer/src/client/views/localView/controller.ts:2554
+    4  sayCut @ explorer/src/client/views/localView/controller.ts:1503
+    1  (idle)
+    1  obstruction @ explorer/src/client/index.ts:410
+    1  coveredWidth @ explorer/src/client/views/localView/controller.ts:2534
+    1  Pr @ explorer/src/client/views/localView/layout-measure.ts:101 (withTransformReset)
+    1  tick
+  Self time (ms): (program) 55; querySelectorAll 12; (idle) 1; obstruction@index.ts:410 1; Pr@layout-measure.ts:101 1; tick 1
+
+  Long task at 6248 ms, 792 ms long. Heaviest call chains from the task's entry (ms):
+    563 ms: o@controller.ts:2808 > releaseLook@controller.ts:2938 > updateMapTransform@controller.ts:2286 > applyLevelOfDetail@controller.ts:2373 > AM@branch-renderer.ts:879 > zW@branch-renderer.ts:888
+    11 ms: (anonymous)@card-factory.ts:753 > (anonymous)@card-factory.ts:712
+    10 ms: o@controller.ts:2808 > drawConnections@controller.ts:973 > refreshExitPortals@controller.ts:1114 > collectFocusedPortalWires@controller.ts:993
+    4 ms: o@controller.ts:2808 > releaseLook@controller.ts:2938 > updateMapTransform@controller.ts:2286 > applyLevelOfDetail@controller.ts:2373 > updatePresentation@card-reading.ts:289 > updateCard@card-reading.ts:347
+    4 ms: o@controller.ts:2808 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > measureLayoutExtents@controller.ts:957 > measureLayoutExtents@controller.ts:2230 > K2@layout-measure.ts:123 > Pr@layout-measure.ts:101 > (anonymous)@layout-measure.ts:131
+    4 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+  Inclusive time by function (ms):
+    649  o @ explorer/src/client/views/localView/controller.ts:2808 (now)
+    588  updateMapTransform @ explorer/src/client/views/localView/controller.ts:2286
+    580  releaseLook @ explorer/src/client/views/localView/controller.ts:2938
+    572  applyLevelOfDetail @ explorer/src/client/views/localView/controller.ts:2373
+    563  zW @ explorer/src/client/views/localView/branch-renderer.ts:888 (parentFit)
+    563  AM @ explorer/src/client/views/localView/branch-renderer.ts:879 (syncHandleParents)
+    128  (program)
+    57  drawConnections @ explorer/src/client/views/localView/controller.ts:973
+    41  gM @ explorer/src/client/views/localView/connections.ts:105 (drawConnections)
+    40  kW @ explorer/src/client/views/localView/connections.ts:558 (drawBranchConnections)
+    25  bottomObstructions @ explorer/src/client/index.ts:417
+    25  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    24  querySelectorAll
+    22  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    20  (anonymous) @ explorer/src/client/views/localView/connections.ts:659 (edge)
+    16  refreshExitPortals @ explorer/src/client/views/localView/controller.ts:1114
+    13  collectFocusedPortalWires @ explorer/src/client/views/localView/controller.ts:993
+    11  (anonymous) @ explorer/src/client/views/localView/card-factory.ts:712 (room)
+    11  (anonymous) @ explorer/src/client/views/localView/card-factory.ts:753 (entries)
+    8  updateCard @ explorer/src/client/views/localView/card-reading.ts:347
+    8  updatePresentation @ explorer/src/client/views/localView/card-reading.ts:289
+    8  Pr @ explorer/src/client/views/localView/layout-measure.ts:101 (withTransformReset)
+    7  sayCut @ explorer/src/client/views/localView/controller.ts:1503
+    7  K2 @ explorer/src/client/views/localView/layout-measure.ts:123 (computeLayoutExtents)
+    7  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:2230
+    7  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:957
+    6  Ad @ explorer/src/client/views/localView/connections.ts:346 (drawWire)
+    6  (anonymous) @ explorer/src/client/views/localView/connections.ts:259 (anchor)
+    5  (anonymous) @ explorer/src/client/views/localView/layout-measure.ts:131 (containerRect)
+    5  xb @ explorer/src/client/views/localView/connections.ts:392 (attendWire)
+  Self time (ms): zW@branch-renderer.ts:888 563; (program) 128; querySelectorAll 24; (anonymous)@card-factory.ts:712 11; collectFocusedPortalWires@controller.ts:993 10; updateCard@card-reading.ts:347 4; (anonymous)@layout-measure.ts:131 4; fD@runtime.ts:162 4; xb@connections.ts:392 4; Ad@connections.ts:346 3; (anonymous)@connections.ts:259 3; Pr@layout-measure.ts:101 2
+
+  Long task at 7040 ms, 123 ms long. Heaviest call chains from the task's entry (ms):
+    7 ms: a@spatial-legend.ts:154
+    4 ms: (anonymous)@controller.ts:2411 > drawConnections@controller.ts:973 > refreshExitPortals@controller.ts:1114 > collectFocusedPortalWires@controller.ts:993
+    4 ms: (anonymous)@controller.ts:2312 > updatePresentation@card-reading.ts:289 > updateCard@card-reading.ts:347
+    4 ms: (anonymous)@controller.ts:2411 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:659 > xb@connections.ts:392
+    4 ms: (anonymous)@controller.ts:2411 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > measureLayoutExtents@controller.ts:957 > measureLayoutExtents@controller.ts:2230 > K2@layout-measure.ts:123 > Pr@layout-measure.ts:101 > (anonymous)@layout-measure.ts:131
+    3 ms: (anonymous)@controller.ts:2411 > drawConnections@controller.ts:973 > refreshExitPortals@controller.ts:1114 > collectFocusedPortalWires@controller.ts:993 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+  Inclusive time by function (ms):
+    67  (program)
+    41  drawConnections @ explorer/src/client/views/localView/controller.ts:973
+    41  (anonymous) @ explorer/src/client/views/localView/controller.ts:2411
+    30  gM @ explorer/src/client/views/localView/connections.ts:105 (drawConnections)
+    30  kW @ explorer/src/client/views/localView/connections.ts:558 (drawBranchConnections)
+    15  (anonymous) @ explorer/src/client/views/localView/connections.ts:659 (edge)
+    10  refreshExitPortals @ explorer/src/client/views/localView/controller.ts:1114
+    7  collectFocusedPortalWires @ explorer/src/client/views/localView/controller.ts:993
+    7  a @ explorer/src/client/panels/spatial-legend.ts:154
+    6  querySelectorAll
+    6  bottomObstructions @ explorer/src/client/index.ts:417
+    6  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    6  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    6  updateCard @ explorer/src/client/views/localView/card-reading.ts:347
+    6  updatePresentation @ explorer/src/client/views/localView/card-reading.ts:289
+    6  (anonymous) @ explorer/src/client/views/localView/controller.ts:2312
+    6  xb @ explorer/src/client/views/localView/connections.ts:392 (attendWire)
+    4  (anonymous) @ explorer/src/client/views/localView/layout-measure.ts:131 (containerRect)
+    4  Pr @ explorer/src/client/views/localView/layout-measure.ts:101 (withTransformReset)
+    4  K2 @ explorer/src/client/views/localView/layout-measure.ts:123 (computeLayoutExtents)
+    4  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:2230
+    4  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:957
+    4  (anonymous) @ explorer/src/client/views/localView/connections.ts:259 (anchor)
+    4  Ad @ explorer/src/client/views/localView/connections.ts:346 (drawWire)
+    3  getAnchor @ explorer/src/client/views/localView/controller.ts:2143
+    3  getAnchor @ explorer/src/client/views/localView/controller.ts:956
+    2  y @ explorer/src/client/views/localView/connections.ts:605
+    2  fD @ explorer/src/client/views/localView/runtime.ts:162 (getAnchor)
+    2  MI @ explorer/src/client/views/localView/connections.ts:429 (gradientFor)
+    2  _ @ explorer/src/client/views/localView/connections.ts:641
+  Self time (ms): (program) 67; a@spatial-legend.ts:154 7; querySelectorAll 6; xb@connections.ts:392 5; collectFocusedPortalWires@controller.ts:993 4; updateCard@card-reading.ts:347 4; (anonymous)@layout-measure.ts:131 4; MI@connections.ts:429 2; (anonymous)@connections.ts:259 2; bI@connections.ts:181 2; fD@runtime.ts:162 2; X0@branch-routing.ts:82 2
+
+  Long task at 7164 ms, 177 ms long. Heaviest call chains from the task's entry (ms):
+    117 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > measureLayoutExtents@controller.ts:957 > measureLayoutExtents@controller.ts:2230 > K2@layout-measure.ts:123 > Pr@layout-measure.ts:101
+    10 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > refreshExitPortals@controller.ts:1114 > collectFocusedPortalWires@controller.ts:993
+    6 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:659 > Ad@connections.ts:346 > MI@connections.ts:429
+    5 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:659 > xb@connections.ts:392
+    5 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:659 > Ad@connections.ts:346
+    4 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > measureLayoutExtents@controller.ts:957 > measureLayoutExtents@controller.ts:2230 > K2@layout-measure.ts:123 > Pr@layout-measure.ts:101 > (anonymous)@layout-measure.ts:131
+  Inclusive time by function (ms):
+    175  drawConnections @ explorer/src/client/views/localView/controller.ts:973
+    175  (anonymous) @ explorer/src/client/views/localView/controller.ts:2457
+    159  gM @ explorer/src/client/views/localView/connections.ts:105 (drawConnections)
+    157  kW @ explorer/src/client/views/localView/connections.ts:558 (drawBranchConnections)
+    122  Pr @ explorer/src/client/views/localView/layout-measure.ts:101 (withTransformReset)
+    122  K2 @ explorer/src/client/views/localView/layout-measure.ts:123 (computeLayoutExtents)
+    122  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:2230
+    122  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:957
+    23  (anonymous) @ explorer/src/client/views/localView/connections.ts:659 (edge)
+    16  refreshExitPortals @ explorer/src/client/views/localView/controller.ts:1114
+    13  collectFocusedPortalWires @ explorer/src/client/views/localView/controller.ts:993
+    11  Ad @ explorer/src/client/views/localView/connections.ts:346 (drawWire)
+    7  xb @ explorer/src/client/views/localView/connections.ts:392 (attendWire)
+    6  querySelectorAll
+    6  bottomObstructions @ explorer/src/client/index.ts:417
+    6  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    6  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    6  MI @ explorer/src/client/views/localView/connections.ts:429 (gradientFor)
+    5  (anonymous) @ explorer/src/client/views/localView/layout-measure.ts:131 (containerRect)
+    4  (anonymous) @ explorer/src/client/views/localView/connections.ts:259 (anchor)
+    2  fD @ explorer/src/client/views/localView/runtime.ts:162 (getAnchor)
+    2  getAnchor @ explorer/src/client/views/localView/controller.ts:2143
+    2  getAnchor @ explorer/src/client/views/localView/controller.ts:956
+    2  y @ explorer/src/client/views/localView/connections.ts:605
+    1  (garbage collector)
+    1  bP @ explorer/src/client/views/connection-geometry.ts:237 (computeSelfLoopStubs)
+    1  uf @ explorer/src/client/views/localView/connections.ts:480 (drawLaces)
+    1  ec @ explorer/src/client/views/localView/branch-routing.ts:41 (curveTo)
+    1  v @ explorer/src/client/views/localView/connections.ts:622
+    1  _ @ explorer/src/client/views/localView/connections.ts:641
+  Self time (ms): Pr@layout-measure.ts:101 117; collectFocusedPortalWires@controller.ts:993 10; xb@connections.ts:392 6; querySelectorAll 6; MI@connections.ts:429 6; Ad@connections.ts:346 5; (anonymous)@layout-measure.ts:131 4; (anonymous)@connections.ts:259 4; y@connections.ts:605 2; (garbage collector) 1; ec@branch-routing.ts:41 1; dD@runtime.ts:29 1
+
+  Long task at 7341 ms, 467 ms long. Heaviest call chains from the task's entry (ms):
+  Inclusive time by function (ms):
+    463  (program)
+    4  tick
+    2  (native)
+  Self time (ms): (program) 463; (native) 2; tick 2
+
+  Long task at 7818 ms, 108 ms long. Heaviest call chains from the task's entry (ms):
+  Inclusive time by function (ms):
+    98  (program)
+    10  tick
+    8  (native)
+    1  (idle)
+  Self time (ms): (program) 98; (native) 8; tick 2; (idle) 1
+
+  Long task at 7930 ms, 63 ms long. Heaviest call chains from the task's entry (ms):
+    1 ms: r@dom.ts:88
+  Inclusive time by function (ms):
+    34  (program)
+    28  tick
+    26  (native)
+    1  (idle)
+    1  r @ explorer/src/client/dom.ts:88 (event)
+  Self time (ms): (program) 34; (native) 26; tick 2; (idle) 1; r@dom.ts:88 1
+
+=== Run 3, search off; load 1.9 before, 1.8 after; CPU profile on (500 us sampling)
+Long tasks (start, duration ms): 492+2768, 3260+554, 3820+63, 5798+50, 6162+628, 6790+119, 6910+170, 7080+393, 7511+65, 7596+69
+Attribute changes as frames saw them (ms, element, attribute, before -> after):
+  64 container class: - -> dom-layer
+  480 container class: - -> cluster-host local-map-host
+  480 container data-step: (none) -> 0
+  480 container data-look: (none) -> reading
+  480 container data-lod: (none) -> reading
+  480 container data-arrival: (none) -> settling
+  480 container data-camera: (none) -> moving
+  480 root class: - -> local-layout branch-mode local-placed
+  480 root data-placement-cost: (none) -> 774702
+  480 root data-placement-optimal: (none) -> true
+  480 root data-order-start: (none) -> ranked
+  480 root data-order-starts: (none) -> 3
+  480 root data-order-score: (none) -> 3061999
+  480 root data-order-signals: (none) -> (121 chars)
+  480 root data-layout-ms: (none) -> 2029
+  480 root data-search-status: (none) -> capped
+  480 root data-search-cycle-tried: (none) -> 0
+  480 root data-search-cycle-adopted: (none) -> 0
+  480 root data-search-endpoints: (none) -> drawn
+  480 root data-search-cycle-trials: (none) -> []
+  480 root data-search-alignment-tried: (none) -> 0
+  480 root data-search-alignment-adopted: (none) -> 0
+  480 root data-search-tried: (none) -> 0
+  480 root data-search-next: (none) -> 3
+  480 root data-search-adopted: (none) -> 0
+  480 root data-search-shown: (none) -> 3061999
+  480 root data-search-best: (none) -> 3061999
+  3930 container data-arrival: settling -> resting
+  5430 container data-arrival: resting -> easing
+  6780 container class: - -> local-look-fading
+  6780 container data-step: 0 -> (gone)
+  6780 container data-look: reading -> connections
+  6780 container data-lod: reading -> far
+  6780 container data-arrival: easing -> (gone)
+  6780 container data-camera: moving -> (gone)
+  6780 container data-look-from: (none) -> reading
+  6897 container class: local-look-fading -> -
+Frames whose first dozen cards stand differently (ms, moving, arrival, look, change):
+  63.6 moving=false arrival=- look=- first pose (0 cards)
+  480.3 moving=false arrival=settling look=reading 0 of 12 moved (most 0 px), 0 resized, 12 new among the first dozen, the first dozen are other cards or in another order
+  3896.9 moving=false arrival=settling look=reading 12 of 12 moved (most 3674 px), 0 resized
+  5463.4 moving=false arrival=easing look=reading 0 of 12 moved (most 0 px), 0 resized
+  5480.1 moving=false arrival=easing look=reading 12 of 12 moved (most 8 px), 9 resized
+  5513.4 moving=false arrival=easing look=reading 12 of 12 moved (most 11 px), 12 resized
+  5530.1 moving=false arrival=easing look=reading 12 of 12 moved (most 46 px), 12 resized
+  5563.4 moving=false arrival=easing look=reading 12 of 12 moved (most 38 px), 12 resized
+  5596.7 moving=false arrival=easing look=reading 12 of 12 moved (most 113 px), 12 resized
+  5630.1 moving=false arrival=easing look=reading 12 of 12 moved (most 171 px), 12 resized
+  5663.4 moving=false arrival=easing look=reading 12 of 12 moved (most 234 px), 12 resized
+  5696.7 moving=false arrival=easing look=reading 12 of 12 moved (most 295 px), 12 resized
+  5746.7 moving=false arrival=easing look=reading 12 of 12 moved (most 351 px), 12 resized
+  5796.7 moving=false arrival=easing look=reading 12 of 12 moved (most 599 px), 12 resized
+  5830.1 moving=false arrival=easing look=reading 12 of 12 moved (most 561 px), 12 resized
+  5880 moving=false arrival=easing look=reading 12 of 12 moved (most 245 px), 12 resized
+  5946.7 moving=false arrival=easing look=reading 12 of 12 moved (most 238 px), 12 resized
+  5996.7 moving=false arrival=easing look=reading 12 of 12 moved (most 169 px), 12 resized
+  6030.1 moving=false arrival=easing look=reading 12 of 12 moved (most 59 px), 12 resized
+  6080 moving=false arrival=easing look=reading 12 of 12 moved (most 19 px), 12 resized
+  6113.3 moving=false arrival=easing look=reading 12 of 12 moved (most 10 px), 12 resized
+  6146.7 moving=false arrival=easing look=reading 10 of 12 moved (most 1 px), 0 resized
+Camera: 21 frames with a new transform, the last at 6146.7 ms; frames in all 364
+Pictures presented from 400 ms after the ease began (5430 ms) on (ms, new or same, gap since the picture before, file):
+  5837.6 new +0 run3-p0231.jpg
+  5892.8 new +55 run3-p0232.jpg
+  5958.6 new +66 run3-p0233.jpg
+  5996.2 new +38 run3-p0234.jpg
+  6044.1 new +48 run3-p0235.jpg
+  6081.1 new +37 run3-p0236.jpg
+  6123.1 new +42 run3-p0237.jpg
+  6161.3 new +38 run3-p0238.jpg
+  6197.2 new +36 run3-p0239.jpg
+  6230.4 new +33 run3-p0240.jpg
+  6266.7 new +36 run3-p0241.jpg
+  6303 new +36 run3-p0242.jpg
+  6340.8 same +38 
+  7456.8 new +1116 run3-p0244.jpg
+  7505.5 new +49 run3-p0245.jpg
+  7550.1 new +45 run3-p0246.jpg
+  7594.5 new +44 run3-p0247.jpg
+  7640 new +46 run3-p0248.jpg
+  7684.3 new +44 run3-p0249.jpg
+  7724.5 new +40 run3-p0250.jpg
+The page's own probe lines (temporary instrumentation):
+  [probe] render 665.2 look=reading
+      Error
+      Rb.render @ explorer/src/client/views/localView/controller.ts:748
+      Object.render @ explorer/src/client/views/localView/index.ts:8
+      ni @ explorer/src/client/index.ts:2413
+      nF @ explorer/src/client/index.ts:1867 (renderCurrentView)
+      x8 @ explorer/src/client/index.ts:130 (startExplorer)
+  [probe] showScene 2708.8 previous=false moveMs=0
+  [probe] renderBranches 677.6 to 3223.9 previous=false moveMs=0 moving=false entering=0 leaving=0 overviewFiles=false start=ranked
+Profile aligned by the marker: yes
+
+  Long task at 3260 ms, 554 ms long. Heaviest call chains from the task's entry (ms):
+    25 ms: (anonymous)@card-factory.ts:753 > (anonymous)@card-factory.ts:712
+    13 ms: (anonymous)@controller.ts:2164 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > measureLayoutExtents@controller.ts:957 > measureLayoutExtents@controller.ts:2230 > K2@layout-measure.ts:123 > Pr@layout-measure.ts:101 > (anonymous)@layout-measure.ts:131
+    11 ms: (anonymous)@controller.ts:2164 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:259
+    10 ms: (anonymous)@controller.ts:2164 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:659 > xb@connections.ts:392
+    9 ms: (anonymous)@controller.ts:2164 > drawConnections@controller.ts:973 > refreshExitPortals@controller.ts:1114 > collectFocusedPortalWires@controller.ts:993
+    7 ms: a@pan-zoom.ts:100 > (anonymous)@controller.ts:2323 > updateMapTransform@controller.ts:2286 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+  Inclusive time by function (ms):
+    217  tick
+    213  (native)
+    150  (program)
+    127  drawConnections @ explorer/src/client/views/localView/controller.ts:973
+    127  (anonymous) @ explorer/src/client/views/localView/controller.ts:2164
+    103  gM @ explorer/src/client/views/localView/connections.ts:105 (drawConnections)
+    100  kW @ explorer/src/client/views/localView/connections.ts:558 (drawBranchConnections)
+    45  (anonymous) @ explorer/src/client/views/localView/connections.ts:659 (edge)
+    34  (anonymous) @ explorer/src/client/views/localView/card-factory.ts:753 (entries)
+    34  (anonymous) @ explorer/src/client/views/localView/card-factory.ts:712 (room)
+    31  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    29  bottomObstructions @ explorer/src/client/index.ts:417
+    29  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    29  querySelectorAll
+    24  refreshExitPortals @ explorer/src/client/views/localView/controller.ts:1114
+    20  (anonymous) @ explorer/src/client/views/localView/connections.ts:259 (anchor)
+    19  updateMapTransform @ explorer/src/client/views/localView/controller.ts:2286
+    19  (anonymous) @ explorer/src/client/views/localView/controller.ts:2323
+    19  a @ explorer/src/client/views/localView/pan-zoom.ts:100 (now)
+    18  Pr @ explorer/src/client/views/localView/layout-measure.ts:101 (withTransformReset)
+    18  K2 @ explorer/src/client/views/localView/layout-measure.ts:123 (computeLayoutExtents)
+    18  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:2230
+    18  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:957
+    17  (anonymous) @ explorer/src/client/views/localView/layout-measure.ts:131 (containerRect)
+    17  collectFocusedPortalWires @ explorer/src/client/views/localView/controller.ts:993
+    17  xb @ explorer/src/client/views/localView/connections.ts:392 (attendWire)
+    14  Ad @ explorer/src/client/views/localView/connections.ts:346 (drawWire)
+    9  sayCut @ explorer/src/client/views/localView/controller.ts:1503
+    7  (anonymous) @ explorer/src/client/views/localView/connections.ts:578
+    5  (garbage collector)
+  Self time (ms): (native) 213; (program) 150; querySelectorAll 29; (anonymous)@card-factory.ts:712 25; (anonymous)@connections.ts:259 16; (anonymous)@layout-measure.ts:131 13; xb@connections.ts:392 13; collectFocusedPortalWires@controller.ts:993 9; Ad@connections.ts:346 6; (garbage collector) 5; MI@connections.ts:429 5; fD@runtime.ts:162 4
+
+  Long task at 3820 ms, 63 ms long. Heaviest call chains from the task's entry (ms):
+    1 ms: t@local-storage.ts:533 > (anonymous)@local-storage.ts:607
+    1 ms: To@index.ts:2344 > highlightSelection@index.ts:26 > highlightSelection@controller.ts:1220
+    1 ms: To@index.ts:2344
+    1 ms: To@index.ts:2344 > highlightSelection@index.ts:26 > highlightSelection@controller.ts:1220 > (anonymous)@controller.ts:1222
+  Inclusive time by function (ms):
+    47  (program)
+    14  (idle)
+    2  To @ explorer/src/client/index.ts:2344 (highlightSelectedCards)
+    1  highlightSelection @ explorer/src/client/views/localView/controller.ts:1220
+    1  highlightSelection @ explorer/src/client/views/localView/index.ts:26
+    1  (anonymous) @ explorer/src/client/persistence/local-storage.ts:607
+    1  t @ explorer/src/client/persistence/local-storage.ts:533
+    1  (anonymous) @ explorer/src/client/views/localView/controller.ts:1222 (element)
+  Self time (ms): (program) 47; (idle) 14; (anonymous)@local-storage.ts:607 1; highlightSelection@controller.ts:1220 1; To@index.ts:2344 1; (anonymous)@controller.ts:1222 1
+
+  Long task at 5798 ms, 50 ms long. Heaviest call chains from the task's entry (ms):
+    3 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > sayCut@controller.ts:1503 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    3 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    3 ms: o@controller.ts:2808 > frameRect@controller.ts:2554 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    1 ms: a@spatial-legend.ts:154
+    1 ms: o@controller.ts:2808 > frameRect@controller.ts:2554 > uncoveredHeight@controller.ts:2542
+  Inclusive time by function (ms):
+    37  (program)
+    10  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    10  o @ explorer/src/client/views/localView/controller.ts:2808 (now)
+    9  querySelectorAll
+    9  bottomObstructions @ explorer/src/client/index.ts:417
+    6  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    6  updateMapTransform @ explorer/src/client/views/localView/controller.ts:2286
+    4  frameRect @ explorer/src/client/views/localView/controller.ts:2554
+    3  sayCut @ explorer/src/client/views/localView/controller.ts:1503
+    2  tick
+    1  a @ explorer/src/client/panels/spatial-legend.ts:154
+    1  requestAnimationFrame
+  Self time (ms): (program) 37; querySelectorAll 9; tick 1; a@spatial-legend.ts:154 1; uncoveredHeight@controller.ts:2542 1; requestAnimationFrame 1
+
+  Long task at 6162 ms, 628 ms long. Heaviest call chains from the task's entry (ms):
+    444 ms: o@controller.ts:2808 > releaseLook@controller.ts:2938 > updateMapTransform@controller.ts:2286 > applyLevelOfDetail@controller.ts:2373 > AM@branch-renderer.ts:879 > zW@branch-renderer.ts:888
+    9 ms: o@controller.ts:2808 > drawConnections@controller.ts:973 > refreshExitPortals@controller.ts:1114 > collectFocusedPortalWires@controller.ts:993
+    7 ms: (anonymous)@card-factory.ts:753 > (anonymous)@card-factory.ts:712
+    4 ms: o@controller.ts:2808 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > measureLayoutExtents@controller.ts:957 > measureLayoutExtents@controller.ts:2230 > K2@layout-measure.ts:123 > Pr@layout-measure.ts:101 > (anonymous)@layout-measure.ts:131
+    3 ms: o@controller.ts:2808 > releaseLook@controller.ts:2938 > updateMapTransform@controller.ts:2286 > applyLevelOfDetail@controller.ts:2373 > updatePresentation@card-reading.ts:289 > updateCard@card-reading.ts:347
+    3 ms: o@controller.ts:2808 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:659 > xb@connections.ts:392
+  Inclusive time by function (ms):
+    502  o @ explorer/src/client/views/localView/controller.ts:2808 (now)
+    451  applyLevelOfDetail @ explorer/src/client/views/localView/controller.ts:2373
+    451  updateMapTransform @ explorer/src/client/views/localView/controller.ts:2286
+    451  releaseLook @ explorer/src/client/views/localView/controller.ts:2938
+    445  zW @ explorer/src/client/views/localView/branch-renderer.ts:888 (parentFit)
+    445  AM @ explorer/src/client/views/localView/branch-renderer.ts:879 (syncHandleParents)
+    115  (program)
+    52  drawConnections @ explorer/src/client/views/localView/controller.ts:973
+    37  gM @ explorer/src/client/views/localView/connections.ts:105 (drawConnections)
+    36  kW @ explorer/src/client/views/localView/connections.ts:558 (drawBranchConnections)
+    19  (anonymous) @ explorer/src/client/views/localView/connections.ts:659 (edge)
+    14  refreshExitPortals @ explorer/src/client/views/localView/controller.ts:1114
+    12  collectFocusedPortalWires @ explorer/src/client/views/localView/controller.ts:993
+    10  (anonymous) @ explorer/src/client/views/localView/card-factory.ts:712 (room)
+    10  (anonymous) @ explorer/src/client/views/localView/card-factory.ts:753 (entries)
+    6  Pr @ explorer/src/client/views/localView/layout-measure.ts:101 (withTransformReset)
+    6  K2 @ explorer/src/client/views/localView/layout-measure.ts:123 (computeLayoutExtents)
+    6  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:2230
+    6  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:957
+    6  (anonymous) @ explorer/src/client/views/localView/connections.ts:259 (anchor)
+    6  updatePresentation @ explorer/src/client/views/localView/card-reading.ts:289
+    6  xb @ explorer/src/client/views/localView/connections.ts:392 (attendWire)
+    5  fD @ explorer/src/client/views/localView/runtime.ts:162 (getAnchor)
+    5  getAnchor @ explorer/src/client/views/localView/controller.ts:2143
+    5  getAnchor @ explorer/src/client/views/localView/controller.ts:956
+    5  (anonymous) @ explorer/src/client/views/localView/layout-measure.ts:131 (containerRect)
+    5  updateCard @ explorer/src/client/views/localView/card-reading.ts:347
+    5  querySelectorAll
+    5  bottomObstructions @ explorer/src/client/index.ts:417
+    5  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+  Self time (ms): zW@branch-renderer.ts:888 444; (program) 115; collectFocusedPortalWires@controller.ts:993 9; (anonymous)@card-factory.ts:712 7; querySelectorAll 5; (anonymous)@connections.ts:259 4; fD@runtime.ts:162 4; (anonymous)@layout-measure.ts:131 4; xb@connections.ts:392 4; updateCard@card-reading.ts:347 3; MI@connections.ts:429 2; fI@wire-answers.ts:70 2
+
+  Long task at 6790 ms, 119 ms long. Heaviest call chains from the task's entry (ms):
+    16 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > measureLayoutExtents@controller.ts:957 > measureLayoutExtents@controller.ts:2230 > K2@layout-measure.ts:123 > Pr@layout-measure.ts:101
+    5 ms: a@spatial-legend.ts:154
+    4 ms: (anonymous)@controller.ts:2411 > drawConnections@controller.ts:973 > refreshExitPortals@controller.ts:1114 > collectFocusedPortalWires@controller.ts:993
+    3 ms: (anonymous)@controller.ts:2411 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > measureLayoutExtents@controller.ts:957 > measureLayoutExtents@controller.ts:2230 > K2@layout-measure.ts:123 > Pr@layout-measure.ts:101 > (anonymous)@layout-measure.ts:131
+    3 ms: (anonymous)@controller.ts:2411 > drawConnections@controller.ts:973 > refreshExitPortals@controller.ts:1114 > collectFocusedPortalWires@controller.ts:993 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    3 ms: (anonymous)@controller.ts:2411 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:259
+  Inclusive time by function (ms):
+    55  (program)
+    53  drawConnections @ explorer/src/client/views/localView/controller.ts:973
+    44  gM @ explorer/src/client/views/localView/connections.ts:105 (drawConnections)
+    43  kW @ explorer/src/client/views/localView/connections.ts:558 (drawBranchConnections)
+    37  (anonymous) @ explorer/src/client/views/localView/controller.ts:2411
+    20  Pr @ explorer/src/client/views/localView/layout-measure.ts:101 (withTransformReset)
+    20  K2 @ explorer/src/client/views/localView/layout-measure.ts:123 (computeLayoutExtents)
+    20  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:2230
+    20  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:957
+    16  (anonymous) @ explorer/src/client/views/localView/controller.ts:2457
+    14  (anonymous) @ explorer/src/client/views/localView/connections.ts:659 (edge)
+    9  refreshExitPortals @ explorer/src/client/views/localView/controller.ts:1114
+    6  collectFocusedPortalWires @ explorer/src/client/views/localView/controller.ts:993
+    5  updateCard @ explorer/src/client/views/localView/card-reading.ts:347
+    5  updatePresentation @ explorer/src/client/views/localView/card-reading.ts:289
+    5  (anonymous) @ explorer/src/client/views/localView/controller.ts:2312
+    5  a @ explorer/src/client/panels/spatial-legend.ts:154
+    5  querySelectorAll
+    5  bottomObstructions @ explorer/src/client/index.ts:417
+    5  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    5  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    5  Ad @ explorer/src/client/views/localView/connections.ts:346 (drawWire)
+    4  xb @ explorer/src/client/views/localView/connections.ts:392 (attendWire)
+    4  (anonymous) @ explorer/src/client/views/localView/connections.ts:259 (anchor)
+    4  (anonymous) @ explorer/src/client/views/localView/layout-measure.ts:131 (containerRect)
+    3  MI @ explorer/src/client/views/localView/connections.ts:429 (gradientFor)
+    2  fD @ explorer/src/client/views/localView/runtime.ts:162 (getAnchor)
+    2  getAnchor @ explorer/src/client/views/localView/controller.ts:2143
+    2  getAnchor @ explorer/src/client/views/localView/controller.ts:956
+    2  y @ explorer/src/client/views/localView/connections.ts:605
+  Self time (ms): (program) 55; Pr@layout-measure.ts:101 16; a@spatial-legend.ts:154 5; querySelectorAll 5; (anonymous)@connections.ts:259 4; collectFocusedPortalWires@controller.ts:993 4; (anonymous)@layout-measure.ts:131 3; xb@connections.ts:392 3; MI@connections.ts:429 3; Ad@connections.ts:346 2; fD@runtime.ts:162 2; r@card-reading.ts:350 2
+
+  Long task at 6910 ms, 170 ms long. Heaviest call chains from the task's entry (ms):
+    99 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > measureLayoutExtents@controller.ts:957 > measureLayoutExtents@controller.ts:2230 > K2@layout-measure.ts:123 > Pr@layout-measure.ts:101
+    9 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > refreshExitPortals@controller.ts:1114 > collectFocusedPortalWires@controller.ts:993
+    6 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:659 > Ad@connections.ts:346
+    5 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > measureLayoutExtents@controller.ts:957 > measureLayoutExtents@controller.ts:2230 > K2@layout-measure.ts:123 > Pr@layout-measure.ts:101 > (anonymous)@layout-measure.ts:131
+    3 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:259
+    3 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:659 > xb@connections.ts:392
+  Inclusive time by function (ms):
+    152  drawConnections @ explorer/src/client/views/localView/controller.ts:973
+    152  (anonymous) @ explorer/src/client/views/localView/controller.ts:2457
+    137  gM @ explorer/src/client/views/localView/connections.ts:105 (drawConnections)
+    136  kW @ explorer/src/client/views/localView/connections.ts:558 (drawBranchConnections)
+    104  Pr @ explorer/src/client/views/localView/layout-measure.ts:101 (withTransformReset)
+    104  K2 @ explorer/src/client/views/localView/layout-measure.ts:123 (computeLayoutExtents)
+    104  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:2230
+    104  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:957
+    21  (anonymous) @ explorer/src/client/views/localView/connections.ts:659 (edge)
+    15  refreshExitPortals @ explorer/src/client/views/localView/controller.ts:1114
+    14  (program)
+    12  collectFocusedPortalWires @ explorer/src/client/views/localView/controller.ts:993
+    8  Ad @ explorer/src/client/views/localView/connections.ts:346 (drawWire)
+    6  querySelectorAll
+    6  bottomObstructions @ explorer/src/client/index.ts:417
+    6  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    6  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    6  (anonymous) @ explorer/src/client/views/localView/connections.ts:259 (anchor)
+    5  (anonymous) @ explorer/src/client/views/localView/layout-measure.ts:131 (containerRect)
+    4  xb @ explorer/src/client/views/localView/connections.ts:392 (attendWire)
+    4  tick
+    3  X0 @ explorer/src/client/views/localView/branch-routing.ts:82 (threadedRoute)
+    3  _ @ explorer/src/client/views/localView/connections.ts:641
+    2  v @ explorer/src/client/views/localView/connections.ts:622
+    2  wn @ explorer/src/client/views/localView/branches.ts:270 (edgeKey)
+    2  (native)
+    2  (anonymous) @ explorer/src/client/views/localView/connections.ts:578
+    2  mb @ explorer/src/client/views/localView/wire-words.ts:67 (wireWords)
+    2  DW @ explorer/src/client/views/localView/connections.ts:1057 (drawBundleRun)
+    2  MI @ explorer/src/client/views/localView/connections.ts:429 (gradientFor)
+  Self time (ms): Pr@layout-measure.ts:101 99; (program) 14; collectFocusedPortalWires@controller.ts:993 9; querySelectorAll 6; Ad@connections.ts:346 6; (anonymous)@layout-measure.ts:131 5; (anonymous)@connections.ts:259 4; X0@branch-routing.ts:82 3; xb@connections.ts:392 3; wn@branches.ts:270 2; (native) 2; DW@connections.ts:1057 2
+
+  Long task at 7080 ms, 393 ms long. Heaviest call chains from the task's entry (ms):
+  Inclusive time by function (ms):
+    376  (program)
+    17  (idle)
+  Self time (ms): (program) 376; (idle) 17
+
+  Long task at 7511 ms, 65 ms long. Heaviest call chains from the task's entry (ms):
+  Inclusive time by function (ms):
+    48  (program)
+    17  (idle)
+  Self time (ms): (program) 48; (idle) 17
+
+  Long task at 7596 ms, 69 ms long. Heaviest call chains from the task's entry (ms):
+  Inclusive time by function (ms):
+    26  tick
+    26  (program)
+    25  (native)
+    17  (idle)
+  Self time (ms): (program) 26; (native) 25; (idle) 17; tick 1
+
+=== Run 4, search off; load 1.8 before, 1.9 after; CPU profile on (500 us sampling)
+Long tasks (start, duration ms): 555+2688, 3243+633, 3881+66, 4369+51, 5687+50, 5784+53, 5837+54, 5938+54, 6048+51, 6231+672, 6903+125, 7029+152, 7181+417, 7619+71, 7701+69
+Attribute changes as frames saw them (ms, element, attribute, before -> after):
+  62 container class: - -> dom-layer
+  529 container class: - -> cluster-host local-map-host
+  529 container data-step: (none) -> 0
+  529 container data-look: (none) -> reading
+  529 container data-lod: (none) -> reading
+  529 container data-arrival: (none) -> settling
+  529 container data-camera: (none) -> moving
+  529 root class: - -> local-layout branch-mode local-placed
+  529 root data-placement-cost: (none) -> 774702
+  529 root data-placement-optimal: (none) -> true
+  529 root data-order-start: (none) -> ranked
+  529 root data-order-starts: (none) -> 3
+  529 root data-order-score: (none) -> 3061999
+  529 root data-order-signals: (none) -> (121 chars)
+  529 root data-layout-ms: (none) -> 2000
+  529 root data-search-status: (none) -> capped
+  529 root data-search-cycle-tried: (none) -> 0
+  529 root data-search-cycle-adopted: (none) -> 0
+  529 root data-search-endpoints: (none) -> drawn
+  529 root data-search-cycle-trials: (none) -> []
+  529 root data-search-alignment-tried: (none) -> 0
+  529 root data-search-alignment-adopted: (none) -> 0
+  529 root data-search-tried: (none) -> 0
+  529 root data-search-next: (none) -> 3
+  529 root data-search-adopted: (none) -> 0
+  529 root data-search-shown: (none) -> 3061999
+  529 root data-search-best: (none) -> 3061999
+  3995 container data-arrival: settling -> resting
+  5495 container data-arrival: resting -> easing
+  6879 container class: - -> local-look-fading
+  6879 container data-step: 0 -> (gone)
+  6879 container data-look: reading -> connections
+  6879 container data-lod: reading -> far
+  6879 container data-arrival: easing -> (gone)
+  6879 container data-camera: moving -> (gone)
+  6879 container data-look-from: (none) -> reading
+  7012 container class: local-look-fading -> -
+Frames whose first dozen cards stand differently (ms, moving, arrival, look, change):
+  62.2 moving=false arrival=- look=- first pose (0 cards)
+  528.8 moving=false arrival=settling look=reading 0 of 12 moved (most 0 px), 0 resized, 12 new among the first dozen, the first dozen are other cards or in another order
+  3962 moving=false arrival=settling look=reading 12 of 12 moved (most 3674 px), 0 resized
+  5511.9 moving=false arrival=easing look=reading 0 of 12 moved (most 0 px), 0 resized
+  5528.6 moving=false arrival=easing look=reading 11 of 12 moved (most 2 px), 0 resized
+  5561.9 moving=false arrival=easing look=reading 12 of 12 moved (most 6 px), 6 resized
+  5611.9 moving=false arrival=easing look=reading 12 of 12 moved (most 30 px), 12 resized
+  5645.3 moving=false arrival=easing look=reading 12 of 12 moved (most 115 px), 12 resized
+  5678.6 moving=false arrival=easing look=reading 12 of 12 moved (most 141 px), 12 resized
+  5728.6 moving=false arrival=easing look=reading 12 of 12 moved (most 201 px), 12 resized
+  5778.6 moving=false arrival=easing look=reading 12 of 12 moved (most 420 px), 12 resized
+  5828.6 moving=false arrival=easing look=reading 12 of 12 moved (most 543 px), 12 resized
+  5878.6 moving=false arrival=easing look=reading 12 of 12 moved (most 617 px), 12 resized
+  5928.6 moving=false arrival=easing look=reading 12 of 12 moved (most 485 px), 12 resized
+  5962 moving=false arrival=easing look=reading 12 of 12 moved (most 284 px), 12 resized
+  6045.3 moving=false arrival=easing look=reading 12 of 12 moved (most 121 px), 12 resized
+  6095.3 moving=false arrival=easing look=reading 12 of 12 moved (most 158 px), 12 resized
+  6145.3 moving=false arrival=easing look=reading 12 of 12 moved (most 34 px), 12 resized
+  6178.5 moving=false arrival=easing look=reading 12 of 12 moved (most 10 px), 12 resized
+  6228.5 moving=false arrival=easing look=reading 10 of 12 moved (most 1 px), 0 resized
+Camera: 19 frames with a new transform, the last at 6228.5 ms; frames in all 357
+Pictures presented from 400 ms after the ease began (5495 ms) on (ms, new or same, gap since the picture before, file):
+  5923 new +0 run4-p0219.jpg
+  6002.3 new +79 run4-p0220.jpg
+  6045.7 new +43 run4-p0221.jpg
+  6092.9 new +47 run4-p0222.jpg
+  6146.7 new +54 run4-p0223.jpg
+  6190.6 new +44 run4-p0224.jpg
+  6229.9 new +39 run4-p0225.jpg
+  6270.2 new +40 run4-p0226.jpg
+  6314.4 new +44 run4-p0227.jpg
+  6363.2 new +49 run4-p0228.jpg
+  6413.5 new +50 run4-p0229.jpg
+  7575.4 new +1162 run4-p0230.jpg
+  7642.6 new +67 run4-p0231.jpg
+  7693 new +50 run4-p0232.jpg
+  7740.2 new +47 run4-p0233.jpg
+  7787.4 same +47 
+  7830.3 new +43 run4-p0235.jpg
+  7860.7 new +30 run4-p0236.jpg
+The page's own probe lines (temporary instrumentation):
+  [probe] render 718.3 look=reading
+      Error
+      Rb.render @ explorer/src/client/views/localView/controller.ts:748
+      Object.render @ explorer/src/client/views/localView/index.ts:8
+      ni @ explorer/src/client/index.ts:2413
+      nF @ explorer/src/client/index.ts:1867 (renderCurrentView)
+      x8 @ explorer/src/client/index.ts:130 (startExplorer)
+  [probe] showScene 2732.1 previous=false moveMs=0
+  [probe] renderBranches 730.4 to 3201.6 previous=false moveMs=0 moving=false entering=0 leaving=0 overviewFiles=false start=ranked
+Profile aligned by the marker: yes
+
+  Long task at 3243 ms, 633 ms long. Heaviest call chains from the task's entry (ms):
+    27 ms: (anonymous)@card-factory.ts:753 > (anonymous)@card-factory.ts:712
+    12 ms: (anonymous)@controller.ts:2164 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:659 > Ad@connections.ts:346 > MI@connections.ts:429
+    11 ms: (anonymous)@controller.ts:2164 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:659 > xb@connections.ts:392
+    10 ms: (anonymous)@controller.ts:2164 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > measureLayoutExtents@controller.ts:957 > measureLayoutExtents@controller.ts:2230 > K2@layout-measure.ts:123 > Pr@layout-measure.ts:101 > (anonymous)@layout-measure.ts:131
+    8 ms: (anonymous)@controller.ts:2164 > drawConnections@controller.ts:973 > refreshExitPortals@controller.ts:1114 > collectFocusedPortalWires@controller.ts:993
+    8 ms: (anonymous)@controller.ts:2164 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558
+  Inclusive time by function (ms):
+    319  tick
+    315  (native)
+    133  (program)
+    119  drawConnections @ explorer/src/client/views/localView/controller.ts:973
+    119  (anonymous) @ explorer/src/client/views/localView/controller.ts:2164
+    98  gM @ explorer/src/client/views/localView/connections.ts:105 (drawConnections)
+    95  kW @ explorer/src/client/views/localView/connections.ts:558 (drawBranchConnections)
+    51  (anonymous) @ explorer/src/client/views/localView/connections.ts:659 (edge)
+    37  (anonymous) @ explorer/src/client/views/localView/card-factory.ts:753 (entries)
+    37  (anonymous) @ explorer/src/client/views/localView/card-factory.ts:712 (room)
+    27  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    25  querySelectorAll
+    25  bottomObstructions @ explorer/src/client/index.ts:417
+    25  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    20  refreshExitPortals @ explorer/src/client/views/localView/controller.ts:1114
+    17  updateMapTransform @ explorer/src/client/views/localView/controller.ts:2286
+    17  (anonymous) @ explorer/src/client/views/localView/controller.ts:2323
+    17  a @ explorer/src/client/views/localView/pan-zoom.ts:100 (now)
+    16  Ad @ explorer/src/client/views/localView/connections.ts:346 (drawWire)
+    14  collectFocusedPortalWires @ explorer/src/client/views/localView/controller.ts:993
+    14  xb @ explorer/src/client/views/localView/connections.ts:392 (attendWire)
+    13  Pr @ explorer/src/client/views/localView/layout-measure.ts:101 (withTransformReset)
+    13  K2 @ explorer/src/client/views/localView/layout-measure.ts:123 (computeLayoutExtents)
+    13  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:2230
+    13  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:957
+    12  (anonymous) @ explorer/src/client/views/localView/layout-measure.ts:131 (containerRect)
+    12  MI @ explorer/src/client/views/localView/connections.ts:429 (gradientFor)
+    9  getAnchor @ explorer/src/client/views/localView/controller.ts:2143
+    9  getAnchor @ explorer/src/client/views/localView/controller.ts:956
+    9  fD @ explorer/src/client/views/localView/runtime.ts:162 (getAnchor)
+  Self time (ms): (native) 315; (program) 133; (anonymous)@card-factory.ts:712 27; querySelectorAll 25; xb@connections.ts:392 13; MI@connections.ts:429 12; (anonymous)@layout-measure.ts:131 10; fD@runtime.ts:162 9; collectFocusedPortalWires@controller.ts:993 8; kW@connections.ts:558 8; (anonymous)@connections.ts:259 6; Ad@connections.ts:346 4
+
+  Long task at 3881 ms, 66 ms long. Heaviest call chains from the task's entry (ms):
+    1 ms: To@index.ts:2344 > highlightSelection@index.ts:26 > highlightSelection@controller.ts:1220 > (anonymous)@controller.ts:1222
+    1 ms: To@index.ts:2344 > highlightSelection@index.ts:26 > highlightSelection@controller.ts:1220
+    1 ms: t@local-storage.ts:533 > (anonymous)@local-storage.ts:607
+    1 ms: To@index.ts:2344 > highlightSelection@index.ts:26
+  Inclusive time by function (ms):
+    44  (program)
+    15  (idle)
+    4  tick
+    2  highlightSelection @ explorer/src/client/views/localView/index.ts:26
+    2  To @ explorer/src/client/index.ts:2344 (highlightSelectedCards)
+    1  (native)
+    1  highlightSelection @ explorer/src/client/views/localView/controller.ts:1220
+    1  (anonymous) @ explorer/src/client/views/localView/controller.ts:1222 (element)
+    1  evaluate
+    1  requestAnimationFrame
+    1  (anonymous) @ explorer/src/client/persistence/local-storage.ts:607
+    1  t @ explorer/src/client/persistence/local-storage.ts:533
+  Self time (ms): (program) 44; (idle) 15; tick 2; (native) 1; (anonymous)@controller.ts:1222 1; evaluate 1; requestAnimationFrame 1; highlightSelection@controller.ts:1220 1; (anonymous)@local-storage.ts:607 1; highlightSelection@index.ts:26 1
+
+  Long task at 4369 ms, 51 ms long. Heaviest call chains from the task's entry (ms):
+  Inclusive time by function (ms):
+    26  (program)
+    25  (idle)
+  Self time (ms): (program) 26; (idle) 25
+
+  Long task at 5687 ms, 50 ms long. Heaviest call chains from the task's entry (ms):
+    3 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    2 ms: o@controller.ts:2808 > frameRect@controller.ts:2554 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    2 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > sayCut@controller.ts:1503 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    1 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > sayCut@controller.ts:1503 > update@cut-signs.ts:65
+    1 ms: o@controller.ts:2808 > frameRect@controller.ts:2554 > Pr@layout-measure.ts:101
+    1 ms: o@controller.ts:2808 > frameRect@controller.ts:2554 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417 > (anonymous)@index.ts:418
+  Inclusive time by function (ms):
+    39  (program)
+    10  o @ explorer/src/client/views/localView/controller.ts:2808 (now)
+    8  bottomObstructions @ explorer/src/client/index.ts:417
+    8  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    8  querySelectorAll
+    6  updateMapTransform @ explorer/src/client/views/localView/controller.ts:2286
+    5  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    4  frameRect @ explorer/src/client/views/localView/controller.ts:2554
+    3  sayCut @ explorer/src/client/views/localView/controller.ts:1503
+    2  tick
+    1  update @ explorer/src/client/views/localView/cut-signs.ts:65
+    1  Pr @ explorer/src/client/views/localView/layout-measure.ts:101 (withTransformReset)
+    1  (anonymous) @ explorer/src/client/index.ts:418 (element)
+  Self time (ms): (program) 39; querySelectorAll 8; tick 2; update@cut-signs.ts:65 1; Pr@layout-measure.ts:101 1; (anonymous)@index.ts:418 1
+
+  Long task at 5784 ms, 53 ms long. Heaviest call chains from the task's entry (ms):
+    3 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > sayCut@controller.ts:1503 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    3 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    3 ms: o@controller.ts:2808 > frameRect@controller.ts:2554 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    1 ms: o@controller.ts:2808 > frameRect@controller.ts:2554 > Pr@layout-measure.ts:101
+    1 ms: o@controller.ts:2808 > frameRect@controller.ts:2554 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417 > (anonymous)@index.ts:418
+    1 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417 > (anonymous)@index.ts:418
+  Inclusive time by function (ms):
+    40  (program)
+    11  o @ explorer/src/client/views/localView/controller.ts:2808 (now)
+    10  bottomObstructions @ explorer/src/client/index.ts:417
+    10  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    9  querySelectorAll
+    7  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    7  updateMapTransform @ explorer/src/client/views/localView/controller.ts:2286
+    4  frameRect @ explorer/src/client/views/localView/controller.ts:2554
+    3  sayCut @ explorer/src/client/views/localView/controller.ts:1503
+    2  tick
+    1  Pr @ explorer/src/client/views/localView/layout-measure.ts:101 (withTransformReset)
+    1  (anonymous) @ explorer/src/client/index.ts:418 (element)
+    1  (anonymous) @ explorer/src/client/index.ts:418 (rect)
+  Self time (ms): (program) 40; querySelectorAll 9; tick 2; Pr@layout-measure.ts:101 1; (anonymous)@index.ts:418 1; (anonymous)@index.ts:418 1
+
+  Long task at 5837 ms, 54 ms long. Heaviest call chains from the task's entry (ms):
+    3 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > sayCut@controller.ts:1503 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    3 ms: o@controller.ts:2808 > frameRect@controller.ts:2554 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    3 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    2 ms: a@spatial-legend.ts:154
+    1 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > update@edge-signs.ts:40
+    1 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > framePlace@controller.ts:2521
+  Inclusive time by function (ms):
+    40  (program)
+    10  o @ explorer/src/client/views/localView/controller.ts:2808 (now)
+    9  querySelectorAll
+    9  bottomObstructions @ explorer/src/client/index.ts:417
+    9  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    7  updateMapTransform @ explorer/src/client/views/localView/controller.ts:2286
+    6  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    3  sayCut @ explorer/src/client/views/localView/controller.ts:1503
+    3  frameRect @ explorer/src/client/views/localView/controller.ts:2554
+    2  tick
+    2  a @ explorer/src/client/panels/spatial-legend.ts:154
+    1  update @ explorer/src/client/views/localView/edge-signs.ts:40
+    1  requestAnimationFrame
+  Self time (ms): (program) 40; querySelectorAll 9; a@spatial-legend.ts:154 2; tick 2; update@edge-signs.ts:40 1; requestAnimationFrame 1; framePlace@controller.ts:2521 1
+
+  Long task at 5938 ms, 54 ms long. Heaviest call chains from the task's entry (ms):
+    4 ms: o@controller.ts:2808 > frameRect@controller.ts:2554 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    4 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    3 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > sayCut@controller.ts:1503 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    1 ms: a@spatial-legend.ts:154
+    1 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > sayCut@controller.ts:1503 > update@cut-signs.ts:65
+  Inclusive time by function (ms):
+    30  (program)
+    11  o @ explorer/src/client/views/localView/controller.ts:2808 (now)
+    11  querySelectorAll
+    11  bottomObstructions @ explorer/src/client/index.ts:417
+    11  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    8  (idle)
+    7  updateMapTransform @ explorer/src/client/views/localView/controller.ts:2286
+    7  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    4  frameRect @ explorer/src/client/views/localView/controller.ts:2554
+    4  sayCut @ explorer/src/client/views/localView/controller.ts:1503
+    3  tick
+    1  a @ explorer/src/client/panels/spatial-legend.ts:154
+    1  requestAnimationFrame
+    1  update @ explorer/src/client/views/localView/cut-signs.ts:65
+  Self time (ms): (program) 30; querySelectorAll 11; (idle) 8; tick 2; a@spatial-legend.ts:154 1; requestAnimationFrame 1; update@cut-signs.ts:65 1
+
+  Long task at 6048 ms, 51 ms long. Heaviest call chains from the task's entry (ms):
+    5 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    5 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > sayCut@controller.ts:1503 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    4 ms: o@controller.ts:2808 > frameRect@controller.ts:2554 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    2 ms: a@spatial-legend.ts:154
+    1 ms: o@controller.ts:2808 > frameRect@controller.ts:2554 > Pr@layout-measure.ts:101
+    1 ms: o@controller.ts:2808 > frameRect@controller.ts:2554 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417 > (anonymous)@index.ts:418
+  Inclusive time by function (ms):
+    33  (program)
+    15  o @ explorer/src/client/views/localView/controller.ts:2808 (now)
+    15  bottomObstructions @ explorer/src/client/index.ts:417
+    15  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    14  querySelectorAll
+    10  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    10  updateMapTransform @ explorer/src/client/views/localView/controller.ts:2286
+    6  frameRect @ explorer/src/client/views/localView/controller.ts:2554
+    5  sayCut @ explorer/src/client/views/localView/controller.ts:1503
+    2  tick
+    2  a @ explorer/src/client/panels/spatial-legend.ts:154
+    1  Pr @ explorer/src/client/views/localView/layout-measure.ts:101 (withTransformReset)
+    1  (anonymous) @ explorer/src/client/index.ts:418 (element)
+    1  attrsOf
+  Self time (ms): (program) 33; querySelectorAll 14; a@spatial-legend.ts:154 2; tick 1; Pr@layout-measure.ts:101 1; (anonymous)@index.ts:418 1; attrsOf 1
+
+  Long task at 6231 ms, 672 ms long. Heaviest call chains from the task's entry (ms):
+    471 ms: o@controller.ts:2808 > releaseLook@controller.ts:2938 > updateMapTransform@controller.ts:2286 > applyLevelOfDetail@controller.ts:2373 > AM@branch-renderer.ts:879 > zW@branch-renderer.ts:888
+    8 ms: o@controller.ts:2808 > drawConnections@controller.ts:973 > refreshExitPortals@controller.ts:1114 > collectFocusedPortalWires@controller.ts:993
+    6 ms: (anonymous)@card-factory.ts:753 > (anonymous)@card-factory.ts:712
+    4 ms: o@controller.ts:2808 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:659 > Ad@connections.ts:346 > MI@connections.ts:429
+    4 ms: o@controller.ts:2808 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > measureLayoutExtents@controller.ts:957 > measureLayoutExtents@controller.ts:2230 > K2@layout-measure.ts:123 > Pr@layout-measure.ts:101 > (anonymous)@layout-measure.ts:131
+    4 ms: (anonymous)@controller.ts:2411 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > measureLayoutExtents@controller.ts:957 > measureLayoutExtents@controller.ts:2230 > K2@layout-measure.ts:123 > Pr@layout-measure.ts:101 > (anonymous)@layout-measure.ts:131
+  Inclusive time by function (ms):
+    527  o @ explorer/src/client/views/localView/controller.ts:2808 (now)
+    477  applyLevelOfDetail @ explorer/src/client/views/localView/controller.ts:2373
+    477  updateMapTransform @ explorer/src/client/views/localView/controller.ts:2286
+    477  releaseLook @ explorer/src/client/views/localView/controller.ts:2938
+    473  AM @ explorer/src/client/views/localView/branch-renderer.ts:879 (syncHandleParents)
+    472  zW @ explorer/src/client/views/localView/branch-renderer.ts:888 (parentFit)
+    120  (program)
+    64  drawConnections @ explorer/src/client/views/localView/controller.ts:973
+    50  gM @ explorer/src/client/views/localView/connections.ts:105 (drawConnections)
+    49  kW @ explorer/src/client/views/localView/connections.ts:558 (drawBranchConnections)
+    22  (anonymous) @ explorer/src/client/views/localView/connections.ts:659 (edge)
+    14  (anonymous) @ explorer/src/client/views/localView/controller.ts:2411
+    14  refreshExitPortals @ explorer/src/client/views/localView/controller.ts:1114
+    11  collectFocusedPortalWires @ explorer/src/client/views/localView/controller.ts:993
+    10  Pr @ explorer/src/client/views/localView/layout-measure.ts:101 (withTransformReset)
+    10  K2 @ explorer/src/client/views/localView/layout-measure.ts:123 (computeLayoutExtents)
+    10  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:2230
+    10  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:957
+    9  (anonymous) @ explorer/src/client/views/localView/card-factory.ts:712 (room)
+    9  (anonymous) @ explorer/src/client/views/localView/card-factory.ts:753 (entries)
+    9  (anonymous) @ explorer/src/client/views/localView/layout-measure.ts:131 (containerRect)
+    8  (anonymous) @ explorer/src/client/views/localView/connections.ts:259 (anchor)
+    7  Ad @ explorer/src/client/views/localView/connections.ts:346 (drawWire)
+    5  querySelectorAll
+    5  bottomObstructions @ explorer/src/client/index.ts:417
+    5  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    5  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    5  xb @ explorer/src/client/views/localView/connections.ts:392 (attendWire)
+    5  _ @ explorer/src/client/views/localView/connections.ts:641
+    4  updateCard @ explorer/src/client/views/localView/card-reading.ts:347
+  Self time (ms): zW@branch-renderer.ts:888 471; (program) 120; collectFocusedPortalWires@controller.ts:993 8; (anonymous)@layout-measure.ts:131 8; (anonymous)@card-factory.ts:712 6; (anonymous)@connections.ts:259 6; querySelectorAll 5; MI@connections.ts:429 4; Ad@connections.ts:346 3; xb@connections.ts:392 3; fD@runtime.ts:162 3; updateCard@card-reading.ts:347 2
+
+  Long task at 6903 ms, 125 ms long. Heaviest call chains from the task's entry (ms):
+    24 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > measureLayoutExtents@controller.ts:957 > measureLayoutExtents@controller.ts:2230 > K2@layout-measure.ts:123 > Pr@layout-measure.ts:101
+    8 ms: a@spatial-legend.ts:154
+    6 ms: (anonymous)@controller.ts:2312 > updatePresentation@card-reading.ts:289 > updateCard@card-reading.ts:347
+    4 ms: (anonymous)@controller.ts:2411 > drawConnections@controller.ts:973 > refreshExitPortals@controller.ts:1114 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    3 ms: (anonymous)@controller.ts:2411 > drawConnections@controller.ts:973 > refreshExitPortals@controller.ts:1114 > collectFocusedPortalWires@controller.ts:993
+    3 ms: (anonymous)@controller.ts:2411 > drawConnections@controller.ts:973 > refreshExitPortals@controller.ts:1114 > collectFocusedPortalWires@controller.ts:993 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+  Inclusive time by function (ms):
+    61  (program)
+    48  drawConnections @ explorer/src/client/views/localView/controller.ts:973
+    38  gM @ explorer/src/client/views/localView/connections.ts:105 (drawConnections)
+    37  kW @ explorer/src/client/views/localView/connections.ts:558 (drawBranchConnections)
+    24  (anonymous) @ explorer/src/client/views/localView/controller.ts:2411
+    24  Pr @ explorer/src/client/views/localView/layout-measure.ts:101 (withTransformReset)
+    24  K2 @ explorer/src/client/views/localView/layout-measure.ts:123 (computeLayoutExtents)
+    24  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:2230
+    24  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:957
+    24  (anonymous) @ explorer/src/client/views/localView/controller.ts:2457
+    11  (anonymous) @ explorer/src/client/views/localView/connections.ts:659 (edge)
+    10  refreshExitPortals @ explorer/src/client/views/localView/controller.ts:1114
+    9  updateCard @ explorer/src/client/views/localView/card-reading.ts:347
+    9  updatePresentation @ explorer/src/client/views/localView/card-reading.ts:289
+    9  (anonymous) @ explorer/src/client/views/localView/controller.ts:2312
+    8  a @ explorer/src/client/panels/spatial-legend.ts:154
+    7  querySelectorAll
+    7  bottomObstructions @ explorer/src/client/index.ts:417
+    7  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    7  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    6  collectFocusedPortalWires @ explorer/src/client/views/localView/controller.ts:993
+    5  Ad @ explorer/src/client/views/localView/connections.ts:346 (drawWire)
+    3  MI @ explorer/src/client/views/localView/connections.ts:429 (gradientFor)
+    2  r @ explorer/src/client/views/localView/card-reading.ts:350
+    2  y @ explorer/src/client/views/localView/connections.ts:605
+    1  xb @ explorer/src/client/views/localView/connections.ts:392 (attendWire)
+    1  X0 @ explorer/src/client/views/localView/branch-routing.ts:82 (threadedRoute)
+    1  _ @ explorer/src/client/views/localView/connections.ts:641
+    1  fD @ explorer/src/client/views/localView/runtime.ts:162 (getAnchor)
+    1  getAnchor @ explorer/src/client/views/localView/controller.ts:2143
+  Self time (ms): (program) 61; Pr@layout-measure.ts:101 24; a@spatial-legend.ts:154 8; querySelectorAll 7; updateCard@card-reading.ts:347 6; collectFocusedPortalWires@controller.ts:993 3; MI@connections.ts:429 3; Ad@connections.ts:346 2; r@card-reading.ts:350 2; xb@connections.ts:392 1; X0@branch-routing.ts:82 1; fD@runtime.ts:162 1
+
+  Long task at 7029 ms, 152 ms long. Heaviest call chains from the task's entry (ms):
+    79 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > measureLayoutExtents@controller.ts:957 > measureLayoutExtents@controller.ts:2230 > K2@layout-measure.ts:123 > Pr@layout-measure.ts:101
+    9 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > refreshExitPortals@controller.ts:1114 > collectFocusedPortalWires@controller.ts:993
+    4 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > measureLayoutExtents@controller.ts:957 > measureLayoutExtents@controller.ts:2230 > K2@layout-measure.ts:123 > Pr@layout-measure.ts:101 > (anonymous)@layout-measure.ts:131
+    4 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:259
+    3 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > refreshExitPortals@controller.ts:1114 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    3 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > refreshExitPortals@controller.ts:1114 > collectFocusedPortalWires@controller.ts:993 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+  Inclusive time by function (ms):
+    128  drawConnections @ explorer/src/client/views/localView/controller.ts:973
+    128  (anonymous) @ explorer/src/client/views/localView/controller.ts:2457
+    113  gM @ explorer/src/client/views/localView/connections.ts:105 (drawConnections)
+    111  kW @ explorer/src/client/views/localView/connections.ts:558 (drawBranchConnections)
+    84  Pr @ explorer/src/client/views/localView/layout-measure.ts:101 (withTransformReset)
+    84  K2 @ explorer/src/client/views/localView/layout-measure.ts:123 (computeLayoutExtents)
+    84  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:2230
+    84  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:957
+    22  (program)
+    16  (anonymous) @ explorer/src/client/views/localView/connections.ts:659 (edge)
+    15  refreshExitPortals @ explorer/src/client/views/localView/controller.ts:1114
+    12  collectFocusedPortalWires @ explorer/src/client/views/localView/controller.ts:993
+    6  querySelectorAll
+    6  bottomObstructions @ explorer/src/client/index.ts:417
+    6  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    6  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    5  (anonymous) @ explorer/src/client/views/localView/layout-measure.ts:131 (containerRect)
+    5  (anonymous) @ explorer/src/client/views/localView/connections.ts:259 (anchor)
+    4  xb @ explorer/src/client/views/localView/connections.ts:392 (attendWire)
+    4  Ad @ explorer/src/client/views/localView/connections.ts:346 (drawWire)
+    3  tick
+    2  X0 @ explorer/src/client/views/localView/branch-routing.ts:82 (threadedRoute)
+    2  _ @ explorer/src/client/views/localView/connections.ts:641
+    2  fD @ explorer/src/client/views/localView/runtime.ts:162 (getAnchor)
+    2  getAnchor @ explorer/src/client/views/localView/controller.ts:2143
+    2  getAnchor @ explorer/src/client/views/localView/controller.ts:956
+    2  wn @ explorer/src/client/views/localView/branches.ts:270 (edgeKey)
+    2  MI @ explorer/src/client/views/localView/connections.ts:429 (gradientFor)
+    2  y @ explorer/src/client/views/localView/connections.ts:605
+    2  DW @ explorer/src/client/views/localView/connections.ts:1057 (drawBundleRun)
+  Self time (ms): Pr@layout-measure.ts:101 79; (program) 22; collectFocusedPortalWires@controller.ts:993 9; querySelectorAll 6; (anonymous)@layout-measure.ts:131 4; (anonymous)@connections.ts:259 4; xb@connections.ts:392 3; wn@branches.ts:270 2; MI@connections.ts:429 2; fD@runtime.ts:162 2; DW@connections.ts:1057 2; (native) 2
+
+  Long task at 7181 ms, 417 ms long. Heaviest call chains from the task's entry (ms):
+  Inclusive time by function (ms):
+    397  (program)
+    19  (idle)
+  Self time (ms): (program) 397; (idle) 19
+
+  Long task at 7619 ms, 71 ms long. Heaviest call chains from the task's entry (ms):
+    1 ms: r@dom.ts:88
+  Inclusive time by function (ms):
+    56  (program)
+    11  (idle)
+    4  tick
+    2  (native)
+    1  r @ explorer/src/client/dom.ts:88 (event)
+  Self time (ms): (program) 56; (idle) 11; (native) 2; tick 1; r@dom.ts:88 1
+
+  Long task at 7701 ms, 69 ms long. Heaviest call chains from the task's entry (ms):
+  Inclusive time by function (ms):
+    30  (program)
+    21  (idle)
+    18  tick
+    15  (native)
+    1  attrsOf
+  Self time (ms): (program) 30; (idle) 21; (native) 15; tick 2; attrsOf 1
+
+=== Run 5, search off; load 1.9 before, 1.9 after; CPU profile on (500 us sampling)
+Long tasks (start, duration ms): 462+2842, 3305+628, 3937+51, 5764+50, 5814+55, 6235+676, 6912+137, 7050+157, 7207+434, 7663+71, 7749+65
+Attribute changes as frames saw them (ms, element, attribute, before -> after):
+  61 container class: - -> dom-layer
+  444 container class: - -> cluster-host local-map-host
+  444 container data-step: (none) -> 0
+  444 container data-look: (none) -> reading
+  444 container data-lod: (none) -> reading
+  444 container data-arrival: (none) -> settling
+  444 container data-camera: (none) -> moving
+  444 root class: - -> local-layout branch-mode local-placed
+  444 root data-placement-cost: (none) -> 774702
+  444 root data-placement-optimal: (none) -> true
+  444 root data-order-start: (none) -> ranked
+  444 root data-order-starts: (none) -> 3
+  444 root data-order-score: (none) -> 3061999
+  444 root data-order-signals: (none) -> (121 chars)
+  444 root data-layout-ms: (none) -> 2081
+  444 root data-search-status: (none) -> capped
+  444 root data-search-cycle-tried: (none) -> 0
+  444 root data-search-cycle-adopted: (none) -> 0
+  444 root data-search-endpoints: (none) -> drawn
+  444 root data-search-cycle-trials: (none) -> []
+  444 root data-search-alignment-tried: (none) -> 0
+  444 root data-search-alignment-adopted: (none) -> 0
+  444 root data-search-tried: (none) -> 0
+  444 root data-search-next: (none) -> 3
+  444 root data-search-adopted: (none) -> 0
+  444 root data-search-shown: (none) -> 3061999
+  444 root data-search-best: (none) -> 3061999
+  4027 container data-arrival: settling -> resting
+  5527 container data-arrival: resting -> easing
+  6910 container class: - -> local-look-fading
+  6910 container data-step: 0 -> (gone)
+  6910 container data-look: reading -> connections
+  6910 container data-lod: reading -> far
+  6910 container data-arrival: easing -> (gone)
+  6910 container data-camera: moving -> (gone)
+  6910 container data-look-from: (none) -> reading
+  7027 container class: local-look-fading -> -
+Frames whose first dozen cards stand differently (ms, moving, arrival, look, change):
+  60.6 moving=false arrival=- look=- first pose (0 cards)
+  443.9 moving=false arrival=settling look=reading 0 of 12 moved (most 0 px), 0 resized, 12 new among the first dozen, the first dozen are other cards or in another order
+  3993.8 moving=false arrival=settling look=reading 12 of 12 moved (most 3674 px), 0 resized
+  5543.7 moving=false arrival=easing look=reading 0 of 12 moved (most 0 px), 0 resized
+  5560.4 moving=false arrival=easing look=reading 11 of 12 moved (most 2 px), 0 resized
+  5593.7 moving=false arrival=easing look=reading 12 of 12 moved (most 6 px), 6 resized
+  5627 moving=false arrival=easing look=reading 12 of 12 moved (most 30 px), 12 resized
+  5643.7 moving=false arrival=easing look=reading 12 of 12 moved (most 65 px), 12 resized
+  5677.1 moving=false arrival=easing look=reading 12 of 12 moved (most 50 px), 12 resized
+  5710.3 moving=false arrival=easing look=reading 12 of 12 moved (most 141 px), 12 resized
+  5760.4 moving=false arrival=easing look=reading 12 of 12 moved (most 201 px), 12 resized
+  5810.4 moving=false arrival=easing look=reading 12 of 12 moved (most 421 px), 12 resized
+  5860.4 moving=false arrival=easing look=reading 12 of 12 moved (most 543 px), 12 resized
+  5910.4 moving=false arrival=easing look=reading 12 of 12 moved (most 617 px), 12 resized
+  5943.7 moving=false arrival=easing look=reading 12 of 12 moved (most 485 px), 12 resized
+  5993.7 moving=false arrival=easing look=reading 12 of 12 moved (most 205 px), 12 resized
+  6043.7 moving=false arrival=easing look=reading 12 of 12 moved (most 200 px), 12 resized
+  6093.7 moving=false arrival=easing look=reading 12 of 12 moved (most 114 px), 12 resized
+  6143.7 moving=false arrival=easing look=reading 12 of 12 moved (most 59 px), 12 resized
+  6177 moving=false arrival=easing look=reading 12 of 12 moved (most 24 px), 12 resized
+  6227 moving=false arrival=easing look=reading 12 of 12 moved (most 5 px), 6 resized
+  6910.3 moving=false arrival=- look=connections 10 of 12 moved (most 1 px), 0 resized
+Camera: 21 frames with a new transform, the last at 6910.3 ms; frames in all 365
+Pictures presented from 400 ms after the ease began (5527 ms) on (ms, new or same, gap since the picture before, file):
+  5950.8 new +0 run5-p0239.jpg
+  6011 new +60 run5-p0240.jpg
+  6047.4 new +36 run5-p0241.jpg
+  6108.7 new +61 run5-p0242.jpg
+  6155 new +46 run5-p0243.jpg
+  6191.1 new +36 run5-p0244.jpg
+  6234.1 new +43 run5-p0245.jpg
+  6288.4 new +54 run5-p0246.jpg
+  6329 new +41 run5-p0247.jpg
+  6368.9 new +40 run5-p0248.jpg
+  6405.8 new +37 run5-p0249.jpg
+  6438.5 same +33 
+  7618.8 new +1180 run5-p0251.jpg
+  7686.2 new +67 run5-p0252.jpg
+  7733.3 new +47 run5-p0253.jpg
+  7784.9 new +52 run5-p0254.jpg
+  7831.6 new +47 run5-p0255.jpg
+  7881.9 new +50 run5-p0256.jpg
+The page's own probe lines (temporary instrumentation):
+  [probe] render 661.0 look=reading
+      Error
+      Rb.render @ explorer/src/client/views/localView/controller.ts:748
+      Object.render @ explorer/src/client/views/localView/index.ts:8
+      ni @ explorer/src/client/index.ts:2413
+      nF @ explorer/src/client/index.ts:1867 (renderCurrentView)
+      x8 @ explorer/src/client/index.ts:130 (startExplorer)
+  [probe] showScene 2755.8 previous=false moveMs=0
+  [probe] renderBranches 674.1 to 3248.5 previous=false moveMs=0 moving=false entering=0 leaving=0 overviewFiles=false start=ranked
+Profile aligned by the marker: yes
+
+  Long task at 3305 ms, 628 ms long. Heaviest call chains from the task's entry (ms):
+    19 ms: (anonymous)@card-factory.ts:753 > (anonymous)@card-factory.ts:712
+    12 ms: (anonymous)@controller.ts:2164 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > measureLayoutExtents@controller.ts:957 > measureLayoutExtents@controller.ts:2230 > K2@layout-measure.ts:123 > Pr@layout-measure.ts:101 > (anonymous)@layout-measure.ts:131
+    8 ms: (anonymous)@controller.ts:2164 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:659 > xb@connections.ts:392
+    8 ms: (anonymous)@controller.ts:2164 > drawConnections@controller.ts:973 > refreshExitPortals@controller.ts:1114 > collectFocusedPortalWires@controller.ts:993
+    7 ms: (anonymous)@controller.ts:2164 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:259
+    7 ms: (anonymous)@controller.ts:2164 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:659 > Ad@connections.ts:346 > MI@connections.ts:429
+  Inclusive time by function (ms):
+    374  tick
+    373  (native)
+    107  drawConnections @ explorer/src/client/views/localView/controller.ts:973
+    107  (anonymous) @ explorer/src/client/views/localView/controller.ts:2164
+    102  (program)
+    86  gM @ explorer/src/client/views/localView/connections.ts:105 (drawConnections)
+    85  kW @ explorer/src/client/views/localView/connections.ts:558 (drawBranchConnections)
+    40  (anonymous) @ explorer/src/client/views/localView/connections.ts:659 (edge)
+    27  (anonymous) @ explorer/src/client/views/localView/card-factory.ts:753 (entries)
+    26  (anonymous) @ explorer/src/client/views/localView/card-factory.ts:712 (room)
+    23  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    22  bottomObstructions @ explorer/src/client/index.ts:417
+    22  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    22  querySelectorAll
+    20  refreshExitPortals @ explorer/src/client/views/localView/controller.ts:1114
+    15  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:2230
+    15  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:957
+    14  Pr @ explorer/src/client/views/localView/layout-measure.ts:101 (withTransformReset)
+    14  K2 @ explorer/src/client/views/localView/layout-measure.ts:123 (computeLayoutExtents)
+    14  collectFocusedPortalWires @ explorer/src/client/views/localView/controller.ts:993
+    14  (anonymous) @ explorer/src/client/views/localView/layout-measure.ts:131 (containerRect)
+    13  (anonymous) @ explorer/src/client/views/localView/connections.ts:259 (anchor)
+    13  xb @ explorer/src/client/views/localView/connections.ts:392 (attendWire)
+    12  a @ explorer/src/client/views/localView/pan-zoom.ts:100 (now)
+    12  Ad @ explorer/src/client/views/localView/connections.ts:346 (drawWire)
+    12  updateMapTransform @ explorer/src/client/views/localView/controller.ts:2286
+    12  (anonymous) @ explorer/src/client/views/localView/controller.ts:2323
+    7  MI @ explorer/src/client/views/localView/connections.ts:429 (gradientFor)
+    6  (anonymous) @ explorer/src/client/views/localView/connections.ts:578
+    6  fD @ explorer/src/client/views/localView/runtime.ts:162 (getAnchor)
+  Self time (ms): (native) 373; (program) 102; querySelectorAll 22; (anonymous)@card-factory.ts:712 19; (anonymous)@layout-measure.ts:131 12; xb@connections.ts:392 10; (anonymous)@connections.ts:259 10; collectFocusedPortalWires@controller.ts:993 8; MI@connections.ts:429 7; fD@runtime.ts:162 5; (garbage collector) 4; wn@branches.ts:270 4
+
+  Long task at 3937 ms, 51 ms long. Heaviest call chains from the task's entry (ms):
+    3 ms: a@pan-zoom.ts:100 > (anonymous)@controller.ts:2323 > updateMapTransform@controller.ts:2286 > sayCut@controller.ts:1503 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    2 ms: a@pan-zoom.ts:100 > (anonymous)@controller.ts:2323 > updateMapTransform@controller.ts:2286 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    1 ms: a@spatial-legend.ts:154
+    1 ms: a@pan-zoom.ts:100 > (anonymous)@controller.ts:2323 > updateMapTransform@controller.ts:2286 > sayCut@controller.ts:1503 > framePlace@controller.ts:2521
+    1 ms: a@pan-zoom.ts:100 > (anonymous)@controller.ts:2323 > updateMapTransform@controller.ts:2286
+    1 ms: To@index.ts:2344 > highlightSelection@index.ts:26
+  Inclusive time by function (ms):
+    41  (program)
+    6  updateMapTransform @ explorer/src/client/views/localView/controller.ts:2286
+    6  (anonymous) @ explorer/src/client/views/localView/controller.ts:2323
+    6  a @ explorer/src/client/views/localView/pan-zoom.ts:100 (now)
+    5  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    5  querySelectorAll
+    5  bottomObstructions @ explorer/src/client/index.ts:417
+    5  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    3  sayCut @ explorer/src/client/views/localView/controller.ts:1503
+    2  highlightSelection @ explorer/src/client/views/localView/index.ts:26
+    2  To @ explorer/src/client/index.ts:2344 (highlightSelectedCards)
+    1  a @ explorer/src/client/panels/spatial-legend.ts:154
+    1  highlightSelection @ explorer/src/client/views/localView/controller.ts:1220
+    1  evaluate
+    1  (native)
+    1  (anonymous) @ explorer/src/client/views/localView/controller.ts:1222 (element)
+    1  (idle)
+  Self time (ms): (program) 41; querySelectorAll 5; a@spatial-legend.ts:154 1; framePlace@controller.ts:2521 1; updateMapTransform@controller.ts:2286 1; highlightSelection@index.ts:26 1; evaluate 1; (anonymous)@controller.ts:1222 1; (idle) 1; highlightSelection@controller.ts:1220 1
+
+  Long task at 5764 ms, 50 ms long. Heaviest call chains from the task's entry (ms):
+    3 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    3 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > sayCut@controller.ts:1503 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    2 ms: o@controller.ts:2808 > frameRect@controller.ts:2554 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    1 ms: a@spatial-legend.ts:154
+  Inclusive time by function (ms):
+    39  (program)
+    8  querySelectorAll
+    8  bottomObstructions @ explorer/src/client/index.ts:417
+    8  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    8  o @ explorer/src/client/views/localView/controller.ts:2808 (now)
+    6  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    6  updateMapTransform @ explorer/src/client/views/localView/controller.ts:2286
+    3  sayCut @ explorer/src/client/views/localView/controller.ts:1503
+    2  frameRect @ explorer/src/client/views/localView/controller.ts:2554
+    2  tick
+    1  a @ explorer/src/client/panels/spatial-legend.ts:154
+  Self time (ms): (program) 39; querySelectorAll 8; tick 2; a@spatial-legend.ts:154 1
+
+  Long task at 5814 ms, 55 ms long. Heaviest call chains from the task's entry (ms):
+    3 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    3 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > sayCut@controller.ts:1503 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    3 ms: o@controller.ts:2808 > frameRect@controller.ts:2554 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+    1 ms: o@controller.ts:2808 > updateMapTransform@controller.ts:2286 > sayCut@controller.ts:1503 > update@cut-signs.ts:65
+  Inclusive time by function (ms):
+    42  (program)
+    11  o @ explorer/src/client/views/localView/controller.ts:2808 (now)
+    10  querySelectorAll
+    10  bottomObstructions @ explorer/src/client/index.ts:417
+    10  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    7  updateMapTransform @ explorer/src/client/views/localView/controller.ts:2286
+    7  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    4  sayCut @ explorer/src/client/views/localView/controller.ts:1503
+    3  frameRect @ explorer/src/client/views/localView/controller.ts:2554
+    2  tick
+    1  attrsOf
+    1  update @ explorer/src/client/views/localView/cut-signs.ts:65
+  Self time (ms): (program) 42; querySelectorAll 10; tick 1; attrsOf 1; update@cut-signs.ts:65 1
+
+  Long task at 6235 ms, 676 ms long. Heaviest call chains from the task's entry (ms):
+    469 ms: o@controller.ts:2808 > releaseLook@controller.ts:2938 > updateMapTransform@controller.ts:2286 > applyLevelOfDetail@controller.ts:2373 > AM@branch-renderer.ts:879 > zW@branch-renderer.ts:888
+    10 ms: o@controller.ts:2808 > drawConnections@controller.ts:973 > refreshExitPortals@controller.ts:1114 > collectFocusedPortalWires@controller.ts:993
+    8 ms: (anonymous)@card-factory.ts:753 > (anonymous)@card-factory.ts:712
+    5 ms: o@controller.ts:2808 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > measureLayoutExtents@controller.ts:957 > measureLayoutExtents@controller.ts:2230 > K2@layout-measure.ts:123 > Pr@layout-measure.ts:101 > (anonymous)@layout-measure.ts:131
+    4 ms: o@controller.ts:2808 > releaseLook@controller.ts:2938 > updateMapTransform@controller.ts:2286 > applyLevelOfDetail@controller.ts:2373 > updatePresentation@card-reading.ts:289 > updateCard@card-reading.ts:347
+    4 ms: o@controller.ts:2808 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:259
+  Inclusive time by function (ms):
+    546  o @ explorer/src/client/views/localView/controller.ts:2808 (now)
+    491  updateMapTransform @ explorer/src/client/views/localView/controller.ts:2286
+    484  releaseLook @ explorer/src/client/views/localView/controller.ts:2938
+    478  applyLevelOfDetail @ explorer/src/client/views/localView/controller.ts:2373
+    469  zW @ explorer/src/client/views/localView/branch-renderer.ts:888 (parentFit)
+    469  AM @ explorer/src/client/views/localView/branch-renderer.ts:879 (syncHandleParents)
+    116  (program)
+    53  drawConnections @ explorer/src/client/views/localView/controller.ts:973
+    38  gM @ explorer/src/client/views/localView/connections.ts:105 (drawConnections)
+    37  kW @ explorer/src/client/views/localView/connections.ts:558 (drawBranchConnections)
+    19  (anonymous) @ explorer/src/client/views/localView/connections.ts:659 (edge)
+    18  querySelectorAll
+    18  bottomObstructions @ explorer/src/client/index.ts:417
+    18  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    18  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    16  refreshExitPortals @ explorer/src/client/views/localView/controller.ts:1114
+    13  collectFocusedPortalWires @ explorer/src/client/views/localView/controller.ts:993
+    12  (anonymous) @ explorer/src/client/views/localView/card-factory.ts:712 (room)
+    12  (anonymous) @ explorer/src/client/views/localView/card-factory.ts:753 (entries)
+    8  updateCard @ explorer/src/client/views/localView/card-reading.ts:347
+    8  updatePresentation @ explorer/src/client/views/localView/card-reading.ts:289
+    7  sayCut @ explorer/src/client/views/localView/controller.ts:1503
+    6  Ad @ explorer/src/client/views/localView/connections.ts:346 (drawWire)
+    6  Pr @ explorer/src/client/views/localView/layout-measure.ts:101 (withTransformReset)
+    6  K2 @ explorer/src/client/views/localView/layout-measure.ts:123 (computeLayoutExtents)
+    6  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:2230
+    6  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:957
+    6  xb @ explorer/src/client/views/localView/connections.ts:392 (attendWire)
+    5  (anonymous) @ explorer/src/client/views/localView/connections.ts:259 (anchor)
+    5  (anonymous) @ explorer/src/client/views/localView/layout-measure.ts:131 (containerRect)
+  Self time (ms): zW@branch-renderer.ts:888 469; (program) 116; querySelectorAll 18; collectFocusedPortalWires@controller.ts:993 10; (anonymous)@card-factory.ts:712 8; (anonymous)@connections.ts:259 5; (anonymous)@layout-measure.ts:131 5; xb@connections.ts:392 5; updateCard@card-reading.ts:347 4; Ad@connections.ts:346 3; r@card-reading.ts:350 2; MI@connections.ts:429 2
+
+  Long task at 6912 ms, 137 ms long. Heaviest call chains from the task's entry (ms):
+    6 ms: a@spatial-legend.ts:154
+    4 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > measureLayoutExtents@controller.ts:957 > measureLayoutExtents@controller.ts:2230 > K2@layout-measure.ts:123 > Pr@layout-measure.ts:101
+    4 ms: (anonymous)@controller.ts:2411 > drawConnections@controller.ts:973 > refreshExitPortals@controller.ts:1114 > collectFocusedPortalWires@controller.ts:993
+    4 ms: (anonymous)@controller.ts:2411 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:659 > Ad@connections.ts:346 > MI@connections.ts:429
+    3 ms: (anonymous)@controller.ts:2411 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:259
+    3 ms: (anonymous)@controller.ts:2312 > updatePresentation@card-reading.ts:289 > updateCard@card-reading.ts:347
+  Inclusive time by function (ms):
+    78  (program)
+    45  drawConnections @ explorer/src/client/views/localView/controller.ts:973
+    41  (anonymous) @ explorer/src/client/views/localView/controller.ts:2411
+    36  gM @ explorer/src/client/views/localView/connections.ts:105 (drawConnections)
+    35  kW @ explorer/src/client/views/localView/connections.ts:558 (drawBranchConnections)
+    15  (anonymous) @ explorer/src/client/views/localView/connections.ts:659 (edge)
+    9  refreshExitPortals @ explorer/src/client/views/localView/controller.ts:1114
+    8  Pr @ explorer/src/client/views/localView/layout-measure.ts:101 (withTransformReset)
+    8  K2 @ explorer/src/client/views/localView/layout-measure.ts:123 (computeLayoutExtents)
+    8  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:2230
+    8  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:957
+    6  collectFocusedPortalWires @ explorer/src/client/views/localView/controller.ts:993
+    6  a @ explorer/src/client/panels/spatial-legend.ts:154
+    6  updatePresentation @ explorer/src/client/views/localView/card-reading.ts:289
+    6  (anonymous) @ explorer/src/client/views/localView/controller.ts:2312
+    5  (anonymous) @ explorer/src/client/views/localView/connections.ts:259 (anchor)
+    5  querySelectorAll
+    5  bottomObstructions @ explorer/src/client/index.ts:417
+    5  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    5  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    5  Ad @ explorer/src/client/views/localView/connections.ts:346 (drawWire)
+    5  y @ explorer/src/client/views/localView/connections.ts:605
+    4  updateCard @ explorer/src/client/views/localView/card-reading.ts:347
+    4  (anonymous) @ explorer/src/client/views/localView/layout-measure.ts:131 (containerRect)
+    4  (anonymous) @ explorer/src/client/views/localView/controller.ts:2457
+    4  xb @ explorer/src/client/views/localView/connections.ts:392 (attendWire)
+    4  MI @ explorer/src/client/views/localView/connections.ts:429 (gradientFor)
+    4  fD @ explorer/src/client/views/localView/runtime.ts:162 (getAnchor)
+    4  getAnchor @ explorer/src/client/views/localView/controller.ts:2143
+    4  getAnchor @ explorer/src/client/views/localView/controller.ts:956
+  Self time (ms): (program) 78; a@spatial-legend.ts:154 6; querySelectorAll 5; (anonymous)@connections.ts:259 5; Pr@layout-measure.ts:101 4; collectFocusedPortalWires@controller.ts:993 4; MI@connections.ts:429 4; fD@runtime.ts:162 4; updateCard@card-reading.ts:347 3; (anonymous)@layout-measure.ts:131 3; xb@connections.ts:392 2; y@connections.ts:605 2
+
+  Long task at 7050 ms, 157 ms long. Heaviest call chains from the task's entry (ms):
+    102 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > measureLayoutExtents@controller.ts:957 > measureLayoutExtents@controller.ts:2230 > K2@layout-measure.ts:123 > Pr@layout-measure.ts:101
+    9 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > refreshExitPortals@controller.ts:1114 > collectFocusedPortalWires@controller.ts:993
+    4 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:259
+    4 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > (anonymous)@connections.ts:659 > xb@connections.ts:392
+    4 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > gM@connections.ts:105 > kW@connections.ts:558 > measureLayoutExtents@controller.ts:957 > measureLayoutExtents@controller.ts:2230 > K2@layout-measure.ts:123 > Pr@layout-measure.ts:101 > (anonymous)@layout-measure.ts:131
+    3 ms: (anonymous)@controller.ts:2457 > drawConnections@controller.ts:973 > refreshExitPortals@controller.ts:1114 > collectFocusedPortalWires@controller.ts:993 > framePlace@controller.ts:2521 > uncoveredHeight@controller.ts:2542 > bottomObstructions@index.ts:417
+  Inclusive time by function (ms):
+    153  drawConnections @ explorer/src/client/views/localView/controller.ts:973
+    153  (anonymous) @ explorer/src/client/views/localView/controller.ts:2457
+    138  gM @ explorer/src/client/views/localView/connections.ts:105 (drawConnections)
+    136  kW @ explorer/src/client/views/localView/connections.ts:558 (drawBranchConnections)
+    107  Pr @ explorer/src/client/views/localView/layout-measure.ts:101 (withTransformReset)
+    107  K2 @ explorer/src/client/views/localView/layout-measure.ts:123 (computeLayoutExtents)
+    107  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:2230
+    107  measureLayoutExtents @ explorer/src/client/views/localView/controller.ts:957
+    18  (anonymous) @ explorer/src/client/views/localView/connections.ts:659 (edge)
+    15  refreshExitPortals @ explorer/src/client/views/localView/controller.ts:1114
+    13  collectFocusedPortalWires @ explorer/src/client/views/localView/controller.ts:993
+    6  xb @ explorer/src/client/views/localView/connections.ts:392 (attendWire)
+    6  querySelectorAll
+    6  bottomObstructions @ explorer/src/client/index.ts:417
+    6  uncoveredHeight @ explorer/src/client/views/localView/controller.ts:2542
+    6  framePlace @ explorer/src/client/views/localView/controller.ts:2521
+    5  (anonymous) @ explorer/src/client/views/localView/connections.ts:259 (anchor)
+    5  Ad @ explorer/src/client/views/localView/connections.ts:346 (drawWire)
+    5  (anonymous) @ explorer/src/client/views/localView/layout-measure.ts:131 (containerRect)
+    4  y @ explorer/src/client/views/localView/connections.ts:605
+    3  MI @ explorer/src/client/views/localView/connections.ts:429 (gradientFor)
+    3  (program)
+    2  getAnchor @ explorer/src/client/views/localView/controller.ts:956
+    2  wn @ explorer/src/client/views/localView/branches.ts:270 (edgeKey)
+    2  fD @ explorer/src/client/views/localView/runtime.ts:162 (getAnchor)
+    2  getAnchor @ explorer/src/client/views/localView/controller.ts:2143
+    2  v @ explorer/src/client/views/localView/connections.ts:622
+    2  _ @ explorer/src/client/views/localView/connections.ts:641
+    1  tf @ explorer/src/client/views/localView/returning-connections.ts:24 (returningConnections)
+    1  TW @ explorer/src/client/views/localView/connections.ts:173 (settledReturning)
+  Self time (ms): Pr@layout-measure.ts:101 102; collectFocusedPortalWires@controller.ts:993 9; querySelectorAll 6; (anonymous)@connections.ts:259 4; xb@connections.ts:392 4; (anonymous)@layout-measure.ts:131 4; MI@connections.ts:429 3; (program) 3; wn@branches.ts:270 2; y@connections.ts:605 2; Ad@connections.ts:346 2; fD@runtime.ts:162 2
+
+  Long task at 7207 ms, 434 ms long. Heaviest call chains from the task's entry (ms):
+  Inclusive time by function (ms):
+    429  (program)
+    3  tick
+    3  (idle)
+    2  (native)
+  Self time (ms): (program) 429; (idle) 3; (native) 2; tick 1
+
+  Long task at 7663 ms, 71 ms long. Heaviest call chains from the task's entry (ms):
+  Inclusive time by function (ms):
+    56  (program)
+    11  tick
+    9  (native)
+    4  (idle)
+  Self time (ms): (program) 56; (native) 9; (idle) 4; tick 2
+
+  Long task at 7749 ms, 65 ms long. Heaviest call chains from the task's entry (ms):
+    1 ms: r@dom.ts:88
+  Inclusive time by function (ms):
+    31  (program)
+    30  tick
+    28  (native)
+    4  (idle)
+    1  attrsOf
+    1  r @ explorer/src/client/dom.ts:88 (event)
+  Self time (ms): (program) 31; (native) 28; (idle) 4; tick 1; attrsOf 1; r@dom.ts:88 1
+browser-lane: released after 65.3 s, exit 0
