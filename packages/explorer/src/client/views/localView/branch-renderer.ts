@@ -213,6 +213,9 @@ const sceneTuningOf = (tuning: LocalMapTuning, flow: boolean): SceneTuning => ({
   evenness: tuning.membraneEvenness, levelness: tuning.rowLevelness, ...(flow ? { fromTop: true } : null)
 });
 
+/** Least Gain (a trial of 2026-11-30), a share of the shown picture's price, from the tuning's per cent; none below zero. */
+const leastGainOf = (tuning: LocalMapTuning): number => Math.max(0, tuning.searchLeastGain ?? 0) / 100;
+
 /** What a picture's crossings, size, churn and shape cost, from the tuning. */
 const startCostsOf = (tuning: LocalMapTuning): StartCosts => ({ crossing: tuning.crossingCost, height: tuning.heightCost, width: tuning.widthCost, churn: tuning.churnCost,
   evenness: tuning.membraneEvenness, levelness: tuning.rowLevelness, steps: tuning.membraneSimplicity });
@@ -553,7 +556,7 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
   const to = tuning.orderSeed !== null ? 0 : from - 1 + Math.max(0, Math.floor(tuning.searchStarts));
   const alignmentEnabled = to >= from && tuning.searchPatience > 0 && costs.steps > 0;
   const search: Search = {
-    state: beginSearch({ from, to, patience: Math.floor(tuning.searchPatience) }, pictureScore(chosen.signals, { ...costs, churn: 0 }, tuning.returnCost, scene, branches)),
+    state: beginSearch({ from, to, patience: Math.floor(tuning.searchPatience), leastGain: leastGainOf(tuning) }, pictureScore(chosen.signals, { ...costs, churn: 0 }, tuning.returnCost, scene, branches)),
     cycleOrders: cycleOrdersOf(exploration.ranking.cycles), cycleNext: 0, cyclesEnabled: to >= from, cycleTried: 0, cycleAdopted: 0, returnCost: tuning.returnCost,
     shape, everyEndpoint: false, cycleRecords: [],
     incumbent: { branches, scene }, alignmentEnabled, alignments: alignmentEnabled ? alignmentCandidates(scene) : [],
@@ -688,7 +691,7 @@ export function refreshReadingGeometry(controller: LocalViewController, stage: B
   const shown = pictureScore(signalsOf(branches, scene, scene.tops), { ...search.costs, churn: 0 }, search.returnCost, scene, branches);
   if (restart) {
     const options = controller.options.state.tuning.localMap;
-    search.state = beginSearch({ from: 1, to: Math.max(0, Math.floor(options.searchStarts)), patience: Math.floor(options.searchPatience) }, shown);
+    search.state = beginSearch({ from: 1, to: Math.max(0, Math.floor(options.searchStarts)), patience: Math.floor(options.searchPatience), leastGain: leastGainOf(options) }, shown);
     search.alignments = search.alignmentEnabled ? alignmentCandidates(scene) : [];
     search.alignmentIndex = 0;
     search.cycleNext = 0;

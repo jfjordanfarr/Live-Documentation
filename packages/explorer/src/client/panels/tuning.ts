@@ -138,6 +138,8 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
   const orderStartsInput = document.getElementById("tuning-order-starts") as HTMLInputElement | null;
   const searchStartsInput = document.getElementById("tuning-search-starts") as HTMLInputElement | null;
   const searchPatienceInput = document.getElementById("tuning-search-patience") as HTMLInputElement | null;
+  // Least Gain, a trial of 2026-11-30, in per cent of the shown picture's price; it takes effect at the next picture's search.
+  const searchLeastGainInput = document.getElementById("tuning-search-least-gain") as HTMLInputElement | null;
   const churnCostInput = document.getElementById("tuning-churn-cost") as HTMLInputElement | null;
   const membraneEvennessInput = document.getElementById("tuning-membrane-evenness") as HTMLInputElement | null;
   const membraneSimplicityInput = document.getElementById("tuning-membrane-simplicity") as HTMLInputElement | null;
@@ -272,6 +274,7 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
     state.tuning.localMap.orderStarts = setSlider(orderStartsInput, "tuning-order-starts-value", state.tuning.localMap.orderStarts, v => String(v));
     state.tuning.localMap.searchStarts = setSlider(searchStartsInput, "tuning-search-starts-value", state.tuning.localMap.searchStarts, v => String(v));
     state.tuning.localMap.searchPatience = setSlider(searchPatienceInput, "tuning-search-patience-value", state.tuning.localMap.searchPatience, v => String(v));
+    state.tuning.localMap.searchLeastGain = setSlider(searchLeastGainInput, "tuning-search-least-gain-value", state.tuning.localMap.searchLeastGain, v => String(v));
     state.tuning.localMap.churnCost = setSlider(churnCostInput, "tuning-churn-cost-value", state.tuning.localMap.churnCost, v => String(v));
     state.tuning.localMap.membraneEvenness = setSlider(membraneEvennessInput, "tuning-membrane-evenness-value", state.tuning.localMap.membraneEvenness, v => String(v));
     state.tuning.localMap.membraneSimplicity = setSlider(membraneSimplicityInput, "tuning-membrane-simplicity-value", state.tuning.localMap.membraneSimplicity, v => String(v));
@@ -555,6 +558,7 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
   rerenderSlider(nameGrowthInput, "tuning-name-growth-value", v => { state.tuning.localMap.nameGrowth = v; });
   rerenderSlider(searchStartsInput, "tuning-search-starts-value", v => { state.tuning.localMap.searchStarts = v; });
   rerenderSlider(searchPatienceInput, "tuning-search-patience-value", v => { state.tuning.localMap.searchPatience = v; });
+  rerenderSlider(searchLeastGainInput, "tuning-search-least-gain-value", v => { state.tuning.localMap.searchLeastGain = v; });
   rerenderSlider(churnCostInput, "tuning-churn-cost-value", v => { state.tuning.localMap.churnCost = v; });
   rerenderSlider(membraneEvennessInput, "tuning-membrane-evenness-value", v => { state.tuning.localMap.membraneEvenness = v; });
   rerenderSlider(membraneSimplicityInput, "tuning-membrane-simplicity-value", v => { state.tuning.localMap.membraneSimplicity = v; });

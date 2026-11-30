@@ -72,9 +72,10 @@ export const TUNING_HELP: Readonly<Record<string, string>> = {
   "tuning-text-resistance":           "With fixed slots, how much names resist the zoom below reading scale: 0 follows it, 1 holds their screen size.",
   "tuning-name-growth":               "With fixed slots, how much symbol names grow into the room descriptions leave below reading scale: 1 keeps one size.",
   "tuning-control-resistance":        "With fixed slots, how much a card's buttons and anchors resist the zoom: 0 follows it, 1 holds their screen size.",
-  "tuning-order-starts":              "More tries before the first picture may find a better one, and draw it later.",
+  "tuning-order-starts":              "More tries before the first picture find a better one sooner, and draw it a little later.",
   "tuning-search-starts":             "How many more arrangements are tried, one at a time while idle, after the picture is drawn; zero stops the search.",
   "tuning-search-patience":           "How many tries in a row may fail to improve the picture before the search rests.",
+  "tuning-search-least-gain":         "The picture moves only for a gain this large, in per cent; small improvements are left undone.",
   "tuning-churn-cost":                "How much better a found picture must be before the cards on screen move to it; zero moves to any better one.",
 
   // 3D discovery: what the picture shows around what was asked about, and how it enters (forceGraphScope.ts, forceGraphReveal.ts),

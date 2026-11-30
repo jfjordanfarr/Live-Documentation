@@ -5,7 +5,7 @@
  * state (view, node selection) across browser sessions.
  */
 
-import { LAYOUT_PRESETS, readLayoutSettings } from "../layout-presets";
+import { LAYOUT_PRESETS, readLayoutSettings, SEARCH_DEFAULTS } from "../layout-presets";
 import { DEFAULT_PALETTE, isPaletteName } from "../palette";
 import { readReadingChoices, type ReadingChoice } from "../reading-state";
 import { ARRIVAL_WAITS, ARRIVALS, BACKING_MARKS, BEYOND_HOPS, CUT_COUNTED, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, DIRECTION_MARKS, FLOW_ANCESTORS, MAP_READS, MIRROR_TURNS, STRUCTURE_LINES, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, FRAMINGS, STEPS, CHANGE_EMPHASES, HIDDEN_FILES_LOOKS, FRAME_CHOICES, HISTORY_GRANULARITIES, MARBLE_CHOICES, MOVE_CLOCKS, type ChangeEmphasis, type DiscoveryTarget, type HistoryAxis, type HistoryGranularity, type InspectionTarget, type LocalMapPerspective, type ExplorerFilters, type SpatialLayout, type SymbolOrder, type TuningConfig, type ViewName } from "../types";
@@ -98,12 +98,14 @@ export const getDefaultTuning = (): TuningConfig => ({
     nameGrowth: 1,
     searchStarts: 32,
     searchPatience: 8,
+    // Least Gain, a trial of 2026-11-30: zero adopts any gain, the search as it was.
+    searchLeastGain: SEARCH_DEFAULTS.searchLeastGain,
     rankingPull: 0,
     rankingTie: "fewest",
     returnCost: DEFAULT_RETURN_COST,
     orderSweeps: 4,
     orderSeed: null,
-    orderStarts: 2,
+    orderStarts: SEARCH_DEFAULTS.orderStarts,
     crossingCost: 80,
     churnCost: 100,
     membraneNeck: 60,
@@ -256,6 +258,7 @@ export const readPersistedUi = (): PersistedUi | null => {
         const nameGrowth = readFiniteNumber(localMapRaw.nameGrowth);
         const searchStarts = readFiniteNumber(localMapRaw.searchStarts);
         const searchPatience = readFiniteNumber(localMapRaw.searchPatience);
+        const searchLeastGain = readFiniteNumber(localMapRaw.searchLeastGain);
         const rankingPull = readFiniteNumber(localMapRaw.rankingPull);
         const rankingTie = readRankingTie(localMapRaw.rankingTie);
         const returnCost = readFiniteNumber(localMapRaw.returnCost);
@@ -294,6 +297,7 @@ export const readPersistedUi = (): PersistedUi | null => {
           ...(nameGrowth !== undefined ? { nameGrowth } : null),
           ...(searchStarts !== undefined ? { searchStarts } : null),
           ...(searchPatience !== undefined ? { searchPatience } : null),
+          ...(searchLeastGain !== undefined ? { searchLeastGain } : null),
           ...(rankingPull !== undefined ? { rankingPull } : null),
           ...(rankingTie !== undefined ? { rankingTie } : null),
           ...(returnCost !== undefined ? { returnCost } : null),

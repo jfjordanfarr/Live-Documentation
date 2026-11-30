@@ -26,6 +26,32 @@ describe("the continuing search", () => {
     expect(equal.state).toMatchObject({ next: 7, tried: 2, sinceBetter: 0, adopted: 1, shown: 850, best: 800, priced: 850 });
   });
 
+  it("with a least gain, adopts only a start that gains at least that share of the shown price, and still counts a lesser one as found", () => {
+    // Least Gain (a trial of 2026-11-30): 1 % of 1000 is 10.
+    const least = { ...settings, leastGain: 0.01 };
+    const small = judgeStart(beginSearch(least, 1000), 995, 980);
+    expect(small.adopt).toBe(false);
+    // Not adopted: the shown price stands; but 980 without churn betters the best found, so the patience begins again.
+    expect(small.state).toMatchObject({ shown: 1000, best: 980, adopted: 0, sinceBetter: 0, tried: 1, next: 6 });
+    // Exactly the least gain is enough.
+    const exact = judgeStart(small.state, 990, 970);
+    expect(exact.adopt).toBe(true);
+    expect(exact.state).toMatchObject({ shown: 970, adopted: 1 });
+    // A join is judged the same way.
+    expect(judgeAlignment(beginSearch(least, 1000), 991, 960).adopt).toBe(false);
+    expect(judgeAlignment(beginSearch(least, 1000), 990, 960).adopt).toBe(true);
+  });
+
+  it("with no least gain, or zero, judges as it did before the lever: any gain at all is adopted", () => {
+    for (const leastGain of [undefined, 0]) {
+      const state = beginSearch({ ...settings, leastGain }, 1000);
+      const lever = judgeStart(state, 999.999, 900), before = judgeStart(beginSearch(settings, 1000), 999.999, 900);
+      expect({ ...lever, state: { ...lever.state, settings: null } }).toEqual({ ...before, state: { ...before.state, settings: null } });
+      expect(judgeStart(state, 999.999, 900).adopt).toBe(true);
+      expect(judgeAlignment(state, 1000, 900).adopt).toBe(false);
+    }
+  });
+
   it("settles after the patience of starts that better nothing, and caps past the last seed", () => {
     let { state } = judgeStart(beginSearch(settings, 1000), 1100, 1050);
     expect(state.status).toBe("running");

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/branch-search.ts`
-- Generated At: 2026-11-30T20:25:00.635Z
+- Generated At: 2026-11-30T21:35:08.927Z
 
 ## Authored
 ### Purpose
@@ -29,14 +29,14 @@ The seeds the search runs through and when it gives up.
 
 #### `SearchState` {#symbol-searchstate}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L40)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L50)
 
 ##### `SearchState` — Summary
 Where the search stands.
 
 #### `beginSearch` {#symbol-beginsearch}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L60)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L70)
 - Returns: [`SearchState`](#symbol-searchstate)
 - Parameters: `settings`: [`SearchSettings`](#symbol-searchsettings)
 
@@ -45,7 +45,7 @@ A search about to try its first seed; already capped when there is none to try.
 
 #### `judgeStart` {#symbol-judgestart}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L74)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L84)
 - Parameters: `state`: [`SearchState`](#symbol-searchstate)
 
 ##### `judgeStart` — Summary
@@ -59,7 +59,7 @@ churn, `priced` with it.
 
 #### `judgeAlignment` {#symbol-judgealignment}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L96)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L106)
 - Parameters: `state`: [`SearchState`](#symbol-searchstate)
 
 ##### `judgeAlignment` — Summary
@@ -70,7 +70,7 @@ own finite neighborhood of joins.
 
 #### `nextTrialKind` {#symbol-nexttrialkind}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L105)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L115)
 - Parameters: `state`: [`SearchState`](#symbol-searchstate)
 
 ##### `nextTrialKind` — Summary
@@ -79,49 +79,49 @@ trial orders within; then seeds and joins in turn, exhausted seed patience not h
 
 #### `RowMeasure` {#symbol-rowmeasure}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L113)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L123)
 
 ##### `RowMeasure` — Summary
 One row of a card as measured once: its identity and the height of its grid track.
 
 #### `ResolvedPin` {#symbol-resolvedpin}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L119)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L129)
 
 ##### `ResolvedPin` — Summary
 A resolved endpoint moves with its named row, or stays at a card offset for a hub or card-level fallback.
 
 #### `endpointKey` {#symbol-endpointkey}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L125)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L135)
 
 ##### `endpointKey` — Summary
 The exact request the runtime resolved; an absent and an empty symbol both ask for its default anchor.
 
 #### `RowChildBox` {#symbol-rowchildbox}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L128)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L138)
 
 ##### `RowChildBox` — Summary
 A visible grid child's border box and vertical margins, in unscaled coordinates.
 
 #### `rowBounds` {#symbol-rowbounds}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L136)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L146)
 
 ##### `rowBounds` — Summary
 The row's layout extent: negative label margins protrude beyond a track and must not make the track taller.
 
 #### `CardRows` {#symbol-cardrows}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L145)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L155)
 
 ##### `CardRows` — Summary
 A card's rows as measured once, in the order they stood; a pin's place for any order follows from them.
 
 #### `orderedRows` {#symbol-orderedrows}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L186)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L196)
 - Returns: [`RowMeasure`](#symbol-rowmeasure)[]
 - Parameters: `card`: [`CardRows`](#symbol-cardrows)
 
@@ -133,7 +133,7 @@ with no order named, the rows as they stand.
 
 #### `pinFor` {#symbol-pinfor}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L198)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-search.ts#L208)
 - Parameters: `card`: [`CardRows`](#symbol-cardrows)
 
 ##### `pinFor` — Summary

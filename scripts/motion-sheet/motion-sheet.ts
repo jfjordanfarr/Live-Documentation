@@ -15,6 +15,7 @@
  * ```bash
  * npm run motion:sheet -- [--bundle dist/explorer] [--label <name>] [--against <built site> --against-label <name>]
  *   [--only open-directory,pin-member] [--clock stepped|real|both] [--cpu-throttle 4] [--search on|off] [--move-clock on-time|every-frame]
+ *   [--order-starts <0 to 16>] [--least-gain <per cent>]
  *   [--step <ms>] [--before <ms>] [--fold <cells>] [--plant stall:<ms>|flash] [--out <dir>] [--work <dir>] [--keep-pictures]
  * ```
  *
@@ -120,6 +121,16 @@ function parseArgs(args: string[]): Options {
       if (choice !== "on-time" && choice !== "every-frame") throw new UsageError(`--move-clock takes on-time or every-frame, not ${choice}.`);
       options.capture.moveClock = choice;
     }
+    else if (arg === "--order-starts") {
+      const value = Number(optionValue(args, ++i, arg));
+      if (!Number.isInteger(value) || value < 0 || value > 16) throw new UsageError(`--order-starts takes a whole number from 0 to 16, not ${args[i]}.`);
+      options.capture.orderStarts = value;
+    }
+    else if (arg === "--least-gain") {
+      const value = Number(optionValue(args, ++i, arg));
+      if (!(value >= 0 && value <= 1)) throw new UsageError(`--least-gain takes a per cent from 0 to 1, not ${args[i]}.`);
+      options.capture.leastGain = value;
+    }
     else if (arg === "--step") options.step = positive(optionValue(args, ++i, arg), arg);
     else if (arg === "--before") options.before = Number(optionValue(args, ++i, arg));
     else if (arg === "--fold") options.fold = positive(optionValue(args, ++i, arg), arg);
@@ -162,6 +173,8 @@ function variant(options: Options): string {
     options.capture.cpuThrottle !== 1 ? `cpu${options.capture.cpuThrottle}` : "",
     options.capture.search ? "search" : "",
     options.capture.moveClock ? `clock-${options.capture.moveClock}` : "",
+    options.capture.orderStarts !== undefined ? `starts${options.capture.orderStarts}` : "",
+    options.capture.leastGain !== undefined ? `gain${options.capture.leastGain}` : "",
     options.plant ? (options.plant.kind === "stall" ? `stall${options.plant.ms}` : "flash") : ""
   ].filter(Boolean);
   return parts.length ? `.${parts.join(".")}` : "";
@@ -255,6 +268,8 @@ async function realSheet(browser: Browser, scenario: Scenario, captures: RealCap
     options.capture.cpuThrottle !== 1 ? `CPU slowed ${options.capture.cpuThrottle}x` : "",
     options.capture.search ? "continuing search on" : "continuing search off",
     options.capture.moveClock ? `Move Clock ${options.capture.moveClock}` : "",
+    options.capture.orderStarts !== undefined ? `${options.capture.orderStarts} starts before the picture` : "",
+    options.capture.leastGain !== undefined ? `least gain ${options.capture.leastGain}%` : "",
     options.plant ? `planted ${options.plant.kind === "stall" ? `stall of ${options.plant.ms} ms` : "one-frame flash"} at the page's frame ${options.plant.frame} after the act` : ""
   ].filter(Boolean).join(", ");
   await drawSheet(browser, {

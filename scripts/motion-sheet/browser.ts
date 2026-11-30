@@ -88,11 +88,16 @@ export interface CaptureOptions {
   cpuThrottle: number;
   /** The 2D map's Move Clock (a trial of 2026-11-30): on time, the default, or every frame; unset leaves the page's default. */
   moveClock?: "on-time" | "every-frame";
+  /** The 2D map's Starts Before The Picture (`orderStarts`, a trial of 2026-11-30): the seeds the first draw tries; unset leaves the page's default, 2. */
+  orderStarts?: number;
+  /** The 2D map's Least Gain (a trial of 2026-11-30), in per cent of the shown picture's price; unset leaves the page's default, 0. */
+  leastGain?: number;
 }
 
 /** A fresh context and page for one capture, the scenario's tuning written before the page's own scripts run. */
 export async function openPage(browser: Browser, origin: string, scenario: Scenario, options: CaptureOptions): Promise<{ context: BrowserContext; page: Page; cdp: CDPSession; errors: string[] }> {
-  const localMap = { ...(options.search ? {} : { searchStarts: 0 }), ...(options.moveClock ? { moveClock: options.moveClock } : null), ...scenario.tuning };
+  const localMap = { ...(options.search ? {} : { searchStarts: 0 }), ...(options.moveClock ? { moveClock: options.moveClock } : null),
+    ...(options.orderStarts !== undefined ? { orderStarts: options.orderStarts } : null), ...(options.leastGain !== undefined ? { searchLeastGain: options.leastGain } : null), ...scenario.tuning };
   const context = await browser.newContext({
     viewport: VIEWPORT, deviceScaleFactor: 1,
     storageState: { cookies: [], origins: [{ origin, localStorage: [{ name: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap } }) }] }] }

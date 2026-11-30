@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/layout-presets.ts`
-- Generated At: 2026-11-30T20:55:23.617Z
+- Generated At: 2026-11-30T21:35:07.921Z
 
 ## Authored
 ### Purpose
@@ -66,23 +66,32 @@ One packing preference interpreted by both Local Map representations.
 ##### `LayoutSettings` — Summary
 Portable numeric settings behind the presets and spatial encodings; older URLs may omit them.
 
+#### `SEARCH_DEFAULTS` {#symbol-search_defaults}
+- Type: const
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L21)
+
+##### `SEARCH_DEFAULTS` — Summary
+The continuing search's two trial levers of 2026-11-30 at their defaults, the search as it was: two starts before the
+picture (Starts Before The Picture) and no least gain (Least Gain). The owner is to choose between today's search, a
+least gain and more starts first by trying them (AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Probes/search-steps/README.md).
+
 #### `LAYOUT_RANGES` {#symbol-layout_ranges}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L17)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L24)
 
 ##### `LAYOUT_RANGES` — Summary
 Public control minimum, maximum and step, also used when reading saved or shared values.
 
 #### `LAYOUT_PRESETS` {#symbol-layout_presets}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L32)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L39)
 
 ##### `LAYOUT_PRESETS` — Summary
 Packing defaults only: selecting a preset preserves coupling, symbol scaling and unrelated controls.
 
 #### `applyLayoutPreset` {#symbol-applylayoutpreset}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L44)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L51)
 - Returns: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig)
 - Parameters: `tuning`: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig); `preset`: [`LayoutPreset`](#symbol-layoutpreset)
 
@@ -91,7 +100,7 @@ Return a fresh tuning record with both representations' packing set together.
 
 #### `readLayoutSettings` {#symbol-readlayoutsettings}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L77)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L84)
 - Returns: [`LayoutSettings`](#symbol-layoutsettings)
 
 ##### `readLayoutSettings` — Summary
@@ -124,7 +133,7 @@ absence reads as Edge and Ring.
 
 #### `layoutSettingsOf` {#symbol-layoutsettingsof}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L141)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L152)
 - Returns: [`LayoutSettings`](#symbol-layoutsettings)
 - Parameters: `tuning`: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig)
 
@@ -133,7 +142,7 @@ Snapshot the controls that affect packing and spatial encodings, independent of 
 
 #### `applyLayoutSettings` {#symbol-applylayoutsettings}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L156)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L167)
 - Returns: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig)
 - Parameters: `tuning`: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig); `settings`: [`LayoutSettings`](#symbol-layoutsettings)
 

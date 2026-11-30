@@ -259,6 +259,7 @@ The scenarios are declared in `scripts/motion-sheet/scenarios.ts`, each with:
 | `--clock stepped\|real\|both` | Which clock; both by default |
 | `--cpu-throttle <n>` | Slows the page's processor `n` times through the DevTools protocol, for the look of a weak machine |
 | `--move-clock on-time\|every-frame` | The 2D map's Move Clock, a trial of 2026-11-30: written into the page's stored settings before it loads, and named in the sheet's file names and heading. Without it the page keeps its default, on time |
+| `--order-starts <0 to 16>`, `--least-gain <per cent>` | The 2D map's Starts Before The Picture and Least Gain, trials of 2026-11-30 for the owner's choice between today's search, a least gain and more starts first: written into the page's stored settings before it loads, and named in the sheet's file names (`starts8`, `gain0.1`) and heading. Without them the page keeps its defaults, 2 and 0 |
 | `--search on\|off` | The 2D map's continuing search, off by default as the suite has it. With it on, the picture may rearrange once more after it arrives, as on a person's page |
 | `--step`, `--before`, `--fold` | The real clock's grid: cells every 50 ms from 100 ms before the act; runs of more than 4 held cells folded |
 | `--cell <px>`, `--across <n>` | The real clock's sheet: a cell's picture width (300 by default) and how many cells across (6). Use a larger cell when a judgment by eye needs the cards' text |

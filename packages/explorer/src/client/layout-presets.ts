@@ -9,16 +9,23 @@ type SpatialPacking = Pick<ForceGraphTuning, "linkGap" | "charge" | "collisionGa
 
 /** Portable numeric settings behind the presets and spatial encodings; older URLs may omit them. */
 export interface LayoutSettings {
-  localMap?: Partial<FlatPacking & Pick<LocalMapTuning, "returnCost" | "arrivalRest" | "zoomLooks" | "directoryLayout" | "flowAncestors" | "closedDirectory" | "closedShape" | "closedCells" | "hiddenFiles" | "arrival" | "arrivalWaits" | "framing" | "step" | "cutCounted" | "wireAnswers" | "directionMarks" | "mirrorTurn" | "unconnected" | "backingMarks" | "wayDown" | "overviewFiles" | "descriptionsZoomedOut" | "moveClock">>;
+  localMap?: Partial<FlatPacking & Pick<LocalMapTuning, "returnCost" | "arrivalRest" | "zoomLooks" | "directoryLayout" | "flowAncestors" | "closedDirectory" | "closedShape" | "closedCells" | "hiddenFiles" | "arrival" | "arrivalWaits" | "framing" | "step" | "cutCounted" | "wireAnswers" | "directionMarks" | "mirrorTurn" | "unconnected" | "backingMarks" | "wayDown" | "overviewFiles" | "descriptionsZoomedOut" | "moveClock" | "orderStarts" | "searchLeastGain">>;
   forceGraph?: Partial<ForceGraphTuning>;
 }
+
+/**
+ * The continuing search's two trial levers of 2026-11-30 at their defaults, the search as it was: two starts before the
+ * picture (Starts Before The Picture) and no least gain (Least Gain). The owner is to choose between today's search, a
+ * least gain and more starts first by trying them (AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Probes/search-steps/README.md).
+ */
+export const SEARCH_DEFAULTS = { orderStarts: 2, searchLeastGain: 0 } as const;
 
 /** Public control minimum, maximum and step, also used when reading saved or shared values. */
 export const LAYOUT_RANGES = {
   localMap: {
     columnGap: [24, 160, 4], itemGap: [8, 80, 2], bandGap: [8, 80, 2], heightCost: [0, 40, 1], widthCost: [0, 40, 1],
     membraneEvenness: [0, 5, 0.25], membraneSimplicity: [0, 1000, 10], rowLevelness: [0, 5, 0.25], returnCost: [0, 5000, 25],
-    arrivalRest: [0.5, 6, 0.25]
+    arrivalRest: [0.5, 6, 0.25], orderStarts: [0, 16, 1], searchLeastGain: [0, 1, 0.05]
   },
   forceGraph: {
     linkGap: [8, 200, 2], charge: [0, 300, 5], collisionGap: [0, 20, 0.5], coupling: [0, 3, 0.1], nodeSize: [1, 10, 0.25], symbolScale: [0, 2, 0.1],
@@ -93,6 +100,10 @@ export function readLayoutSettings(value: unknown): LayoutSettings | undefined {
       // The arrival's rest is a lever of the arrival, not of the packing: like Arrival and Arrival Waits it is carried
       // only where it is not its default, and its absence reads as the default (2026-11-22; a share had carried 1.5).
       if (numbers.arrivalRest === ARRIVAL_REST_S) delete numbers.arrivalRest;
+      // Starts Before The Picture and Least Gain, trials of 2026-11-30 for the owner to choose between by trying, likewise:
+      // carried only where they are not their defaults, two starts and no least gain, the search as it was.
+      if (numbers.orderStarts === SEARCH_DEFAULTS.orderStarts) delete numbers.orderStarts;
+      if (numbers.searchLeastGain === SEARCH_DEFAULTS.searchLeastGain) delete numbers.searchLeastGain;
       const zoomLooks = ZOOM_LOOKS.slice(1).find(choice => choice === (input as Record<string, unknown>).zoomLooks);
       const directoryLayout = DIRECTORY_LAYOUTS.slice(1).find(choice => choice === (input as Record<string, unknown>).directoryLayout);
       const flowAncestors = FLOW_ANCESTORS.slice(1).find(choice => choice === (input as Record<string, unknown>).flowAncestors);
@@ -156,7 +167,7 @@ export function layoutSettingsOf(tuning: TuningConfig): LayoutSettings {
 export function applyLayoutSettings(tuning: TuningConfig, settings: LayoutSettings | undefined): TuningConfig {
   const directory = settings?.localMap ? { directoryLayout: DIRECTORY_LAYOUTS[0], flowAncestors: FLOW_ANCESTORS[0] } : null;
   const looks = settings?.localMap ? { zoomLooks: ZOOM_LOOKS[0], overviewFiles: OVERVIEW_FILES[0] } : null;
-  const closed = settings?.localMap ? { closedDirectory: CLOSED_DIRECTORY_LOOKS[0], closedShape: CLOSED_DIRECTORY_SHAPES[0], closedCells: CLOSED_CELL_COLOURS[0], hiddenFiles: HIDDEN_FILES_LOOKS[0], arrival: ARRIVALS[0], arrivalWaits: ARRIVAL_WAITS[0], arrivalRest: ARRIVAL_REST_S, framing: FRAMINGS[0], step: STEPS[0], cutCounted: CUT_COUNTED[0], wireAnswers: WIRE_ANSWERS[0], directionMarks: DIRECTION_MARKS[0], wayDown: WAY_DOWNS[0], mirrorTurn: MIRROR_TURNS[0], unconnected: UNCONNECTED_ROWS[0], backingMarks: BACKING_MARKS[0], moveClock: MOVE_CLOCKS[0] } : null;
+  const closed = settings?.localMap ? { closedDirectory: CLOSED_DIRECTORY_LOOKS[0], closedShape: CLOSED_DIRECTORY_SHAPES[0], closedCells: CLOSED_CELL_COLOURS[0], hiddenFiles: HIDDEN_FILES_LOOKS[0], arrival: ARRIVALS[0], arrivalWaits: ARRIVAL_WAITS[0], arrivalRest: ARRIVAL_REST_S, framing: FRAMINGS[0], step: STEPS[0], cutCounted: CUT_COUNTED[0], wireAnswers: WIRE_ANSWERS[0], directionMarks: DIRECTION_MARKS[0], wayDown: WAY_DOWNS[0], mirrorTurn: MIRROR_TURNS[0], unconnected: UNCONNECTED_ROWS[0], backingMarks: BACKING_MARKS[0], moveClock: MOVE_CLOCKS[0], ...SEARCH_DEFAULTS } : null;
   // Descriptions Zoomed Out (2026-11-13, default first-line since 2026-11-24): only non-default values are written.
   const descriptions = settings?.localMap ? { descriptionsZoomedOut: DESCRIPTIONS_ZOOMED_OUT[0] } : null;
   // Beyond the Hops (2026-11-18, default next-step since 2026-11-24): only non-default values are written.
