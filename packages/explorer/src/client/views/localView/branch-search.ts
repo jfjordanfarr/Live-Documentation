@@ -34,7 +34,17 @@ export interface SearchSettings {
   to: number;
   /** How many starts in a row may fail to better the best picture found, churn aside, before the search settles. */
   patience: number;
+  /**
+   * The least share of the shown picture's price a trial must gain, with its churn, to be adopted: Least Gain, a trial of
+   * 2026-11-30 (the owner's threshold of 2026-10-07, "stop solving for better if the diff between last best and most
+   * recent best is below some threshold"). Zero, the default, adopts any gain, the search as it was.
+   */
+  leastGain?: number;
 }
+
+/** Whether a trial priced `priced` with its churn is adopted over the shown picture: below it, by at least the least gain. */
+const adopts = (state: SearchState, priced: number): boolean =>
+  priced < state.shown && state.shown - priced >= (state.settings.leastGain ?? 0) * state.shown;
 
 /** Where the search stands. */
 export interface SearchState {
@@ -73,7 +83,7 @@ export function beginSearch(settings: SearchSettings, shown: number): SearchStat
  */
 export function judgeStart(state: SearchState, priced: number, base: number): { state: SearchState; adopt: boolean } {
   if (state.status !== "running") return { state, adopt: false };
-  const adopt = priced < state.shown;
+  const adopt = adopts(state, priced);
   const better = base < state.best;
   const next = state.next + 1;
   const sinceBetter = better ? 0 : state.sinceBetter + 1;
@@ -94,7 +104,7 @@ export function judgeStart(state: SearchState, priced: number, base: number): { 
  * own finite neighborhood of joins.
  */
 export function judgeAlignment(state: SearchState, priced: number, base: number): { state: SearchState; adopt: boolean } {
-  const adopt = priced < state.shown;
+  const adopt = adopts(state, priced);
   return { adopt, state: { ...state, priced, shown: adopt ? base : state.shown, best: Math.min(state.best, base), adopted: state.adopted + (adopt ? 1 : 0) } };
 }
 

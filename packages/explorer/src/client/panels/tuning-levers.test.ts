@@ -35,7 +35,8 @@ describe("tuning help", () => {
     // Wire Routing left on 2026-11-25 when curved 3D bundling was removed in favour of straight wires and occlusion.
     // Backing Marks (2D Layout) joined on 2026-11-27, the owner's chosen marks of a card's backing and the Rings trial.
     // Move Clock (2D Layout) joined on 2026-11-30, a trial of whose clock a move keeps where frames are slow.
-    expect(ids.length).toBe(87);
+    // Least Gain (2D Layout, beside the search's other dials) joined the same day, a trial of the owner's threshold on a gain.
+    expect(ids.length).toBe(88);
     expect(Object.keys(TUNING_HELP).sort()).toEqual([...ids].sort());
   });
 
@@ -105,7 +106,7 @@ describe("the template's initial tuning values", () => {
   it("equal the defaults in getDefaultTuning for every control", () => {
     const defaults = getDefaultTuning();
     const ids = templateControlIds();
-    expect(ids.length).toBe(87);
+    expect(ids.length).toBe(88);
     for (const id of ids) {
       const { group, key } = settingOf(id, defaults);
       const expected = (defaults[group] as unknown as Record<string, unknown>)[key];
