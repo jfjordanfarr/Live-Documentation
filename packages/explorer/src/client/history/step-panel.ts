@@ -19,7 +19,8 @@
  * the moment it exists, and says "gone since" where it is not in today's docs,
  * with its archetype and its symbol count at the step. Choosing either closes
  * the dialog so that the result is seen. Escape, the close button and a click
- * on the backdrop close it, and the focus returns to the button that opened it.
+ * on the backdrop close it, and the focus returns to the button that opened it,
+ * unless the person has already moved it on by the time the close is announced.
  *
  * The panel's own button hides it, and the scrubber's toggle brings it back, so
  * that the picture can be seen whole while the scrubber stays (2026-10-30).
@@ -200,6 +201,16 @@ export function createStepPanel(options: StepPanelOptions): StepPanel {
    * the dialog closes; the event comes later, and after a choice, whose action may have moved the focus on, it must not.
    */
   let returnFocus = true;
+  /**
+   * Whether the focus is nowhere a person put it: on the page itself, or still in the closed dialog. Only then does the
+   * late close event give it to the button that opened the dialog. The event is a task of its own, some milliseconds
+   * after the dialog closed and more under load, and a person may have moved the focus by then, with Tab or a click, or
+   * a test by focusing the track: taken back, the next key went to the button and was lost (the November 29 record).
+   */
+  const focusUnplaced = (): boolean => {
+    const active = document.activeElement;
+    return active === null || active === document.body || dialog.contains(active);
+  };
   /** Whether the pointer went down on the backdrop, outside the dialog's box. */
   let pressedOutside = false;
 
@@ -232,7 +243,7 @@ export function createStepPanel(options: StepPanelOptions): StepPanel {
   });
   close.addEventListener("click", () => closeDialog(true));
   dialog.addEventListener("close", () => {
-    if (returnFocus && !element.hidden) more.focus();
+    if (returnFocus && !element.hidden && focusUnplaced()) more.focus();
     returnFocus = true;
   });
   // The page behind is inert while the dialog is open, and no key is the page's: Escape closes the dialog alone, never
