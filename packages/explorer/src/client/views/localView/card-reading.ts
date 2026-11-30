@@ -14,7 +14,7 @@ import { drawClosedSkin, drawHeldLooks } from "./card-factory";
 import { CELLS } from "./closed-looks";
 import { CLOSED_FOOT, closedFamily, HANDLE_FLOOR, HANDLE_INDENT, handleParts, type ClosedSibling } from "./directory-handle";
 import { chooseHeldHeader, chooseNameHeader, CONTROLS_GAP, HELD_BANDS, heldLineCount, heldSegments, heldTitle, rowSegments, seamLineCount, type HeldBand, type TitleRooms } from "./held-lines";
-import { dotRoom, evenRows, FILE_KEPT_AIR, fileLineRoom, fitKept, fitLines, footHold, HEAD_SPACE, headHeight, HIGHLIGHT_BELOW, layoutTopOf, linesOf, NAME_LINE, nameFill, nameLinesHeld, nameWraps, pinDepth, type FootCount } from "./ladder-rooms";
+import { dotRoom, evenRows, FILE_KEPT_AIR, fileLineRoom, fitKept, fitLines, footHold, HEAD_SPACE, headHeight, HIGHLIGHT_BELOW, layoutTopOf, linesOf, NAME_LINE, nameFill, nameLinesHeld, nameWraps, pinDepth, type FootCount, type HeadBand } from "./ladder-rooms";
 import { FIRST_STEP, LAST_STEP, ladderScales, LOOK_BANDS, LOOK_SCALES, type LadderResistances, type ZoomLook } from "./ladder-steps";
 import { onLayoutGrid } from "./layout-grid";
 import { oneLineName } from "./name-cut";
@@ -28,6 +28,32 @@ import { seamsOf } from "./word-seams";
  * (an empty value removes it), a `data-` attribute, or a class switched on or off.
  */
 type RoomWrite = readonly [element: HTMLElement, name: string, value: string | boolean];
+
+/**
+ * The rows' even places as both their writers write them (2026-11-30): the reading's measure, from the rows' tops as
+ * measured, and `markFirstPin`, from the rows' heights as last measured when the renderer stands the rows in another
+ * order without a reading. Both give the bands' tops from the card's top, the first drawn row's measured top included
+ * (`data-rows-top` on its grid), so that one arithmetic gives one value, and both write it with one rounding, to a
+ * hundredth, never as "-0.00". Before, `markFirstPin` laid its bands from zero and wrote `toFixed` as it came: after the
+ * continuing search adopted a picture without measuring the page, a row read 14.64 where the reading had written 14.63,
+ * and 24 rows "-0.00" for "0.00" (AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Probes/search-steps/README.md).
+ */
+export function evenPlaces(rows: readonly HeadBand[], gap: number): string[] {
+  return evenRows(rows, gap).map(({ shift }) => {
+    const text = shift.toFixed(2);
+    return text === "-0.00" ? "0.00" : text;
+  });
+}
+
+/** A grid's drawn rows as bands from the card's top: its first drawn row's top as measured, and each row's height and gap after it. */
+export function bandsFrom(rowsTop: number, rows: readonly { height: number; head: number }[], gap: number): HeadBand[] {
+  let top = rowsTop;
+  return rows.map(row => {
+    const band = { top, height: row.height, head: row.head };
+    top += row.height + gap;
+    return band;
+  });
+}
 
 /** A file's Purpose or one exact symbol's description, named by the card it is read on. */
 export interface ReadingTarget { nodeId: string; symbol?: string; }
@@ -843,17 +869,27 @@ function lookHeadWrites(heads: readonly LookHead[], slotLines: number, gap: numb
   // The connections look's own places where rows keep a line, the heads spaced evenly with it; none where none is kept.
   const keptPlaced = kept.some(Boolean) ? evenRows(drawn.map((head, index) => ({ top: head.top, height: head.height, head: keptHead(index) })), gap) : null;
   const connectionsAt = new Map(drawn.map((head, index) => [head, { lines: keptLines[index], height: keptPlaced?.[index].height ?? placed[index].height, kept: kept[index] }]));
+  // The even places as written, from what `markFirstPin` reads back when the rows are ordered without a reading: the first
+  // drawn row's top (`data-rows-top`), the rows' heights and the heads, whole (`data-head-even`, `data-head-even-connections`).
+  const written = (head: (index: number) => number): string[] => evenPlaces(bandsFrom(drawn[0]?.top ?? 0,
+    drawn.map((row, index) => ({ height: row.height, head: head(index) })), gap), gap);
+  const evenWritten = written(index => headOf(index, lines[index]));
+  const keptWritten = keptPlaced ? written(keptHead) : null;
+  if (drawn[0]?.row.parentElement) writes.push([drawn[0].row.parentElement, "data-rows-top", String(drawn[0].top)]);
+  drawn.forEach((head, index) => writes.push([head.row, "data-head-even", String(headOf(index, lines[index]))],
+    [head.row, "data-head-even-connections", keptPlaced ? String(keptHead(index)) : ""]));
   drawn.forEach((head, index) => {
     const place = keptPlaced?.[index];
     writes.push([head.row, "local-row-kept-on", kept[index]],
-      [head.row, "--row-even-y-connections", place ? place.shift.toFixed(2) : ""],
+      [head.row, "--row-even-y-connections", keptWritten ? keptWritten[index] : ""],
       [head.row, "--row-even-h-connections", place ? place.height.toFixed(2) : ""],
       [head.row, "--row-fill-even-connections", place ? nameFill(place.height, head.nameTop, head.nameHeight).toFixed(3) : ""],
       [head.row, "data-head-connections", place ? keptHead(index).toFixed(2) : ""]);
   });
   heads.forEach((head, index) => {
     const even = evenOf(head);
-    writes.push([head.row, "--row-even-y", even.shift.toFixed(2)], [head.row, "--row-even-h", even.height.toFixed(2)],
+    const drawnAt = drawn.indexOf(head);
+    writes.push([head.row, "--row-even-y", drawnAt >= 0 ? evenWritten[drawnAt] : even.shift.toFixed(2)], [head.row, "--row-even-h", even.height.toFixed(2)],
       [head.row, "--row-fill-even", nameFill(even.height, head.nameTop, head.nameHeight).toFixed(3)],
       [head.row, "data-head-h", even.lines ? headOf(drawn.indexOf(head), even.lines).toFixed(2) : ""]);
     for (const look of HELD_LOOKS) {
@@ -1170,18 +1206,16 @@ export function markFirstPin(card: HTMLElement): void {
     const drawn = [...gridEl.querySelectorAll<HTMLElement>(":scope > .symbol-row:not(.internals-row)")]
       .filter(row => !row.classList.contains("branch-symbol-hidden") && !row.classList.contains("symbol-collapsed"));
     if (!drawn.length) continue;
-    let top = 0;
-    const bands = drawn.map(row => {
+    const bands = bandsFrom(parseFloat(gridEl.dataset.rowsTop ?? "") || 0, drawn.map(row => {
       const height = parseFloat(row.dataset.layoutHeight ?? "") || 0;
-      const band = { top, height, head: parseFloat(row.dataset.headH ?? "") || height };
-      top += height + gap;
-      return band;
-    });
-    evenRows(bands, gap).forEach(({ shift }, index) => applyRoomWrite([drawn[index], "--row-even-y", shift.toFixed(2)]));
+      return { height, head: parseFloat(row.dataset.headEven ?? "") || parseFloat(row.dataset.headH ?? "") || height };
+    }), gap);
+    evenPlaces(bands, gap).forEach((place, index) => applyRoomWrite([drawn[index], "--row-even-y", place]));
     // The connections look's own places, where rows keep a description's first line (2026-11-13), likewise.
     if (!drawn.some(row => row.dataset.headConnections)) continue;
-    const kept = bands.map((band, index) => ({ ...band, head: parseFloat(drawn[index].dataset.headConnections ?? "") || band.head }));
-    evenRows(kept, gap).forEach(({ shift }, index) => applyRoomWrite([drawn[index], "--row-even-y-connections", shift.toFixed(2)]));
+    const kept = bands.map((band, index) => ({ ...band,
+      head: parseFloat(drawn[index].dataset.headEvenConnections ?? "") || parseFloat(drawn[index].dataset.headConnections ?? "") || band.head }));
+    evenPlaces(kept, gap).forEach((place, index) => applyRoomWrite([drawn[index], "--row-even-y-connections", place]));
   }
 }
 

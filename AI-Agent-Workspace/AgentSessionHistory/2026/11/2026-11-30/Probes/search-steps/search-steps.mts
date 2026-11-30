@@ -21,7 +21,7 @@ import path from "node:path";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../../../../../../packages/explorer/src/client/persistence/local-storage";
 import { browserLaunchOptions } from "../../../../../../../tests/e2e/browser-launch";
-import { localMapStill, localRetainUrl } from "../../../../../../../tests/e2e/still-picture";
+import { localMapSettled, localMapStill, localRetainUrl } from "../../../../../../../tests/e2e/still-picture";
 
 const argv = process.argv.slice(2);
 const arg = (name: string): string | undefined => { const at = argv.indexOf(name); return at >= 0 ? argv[at + 1] : undefined; };
@@ -34,8 +34,24 @@ const SITE = arg("--site") ?? "dist/explorer";
 const PORT = 47900 + Math.floor(Math.random() * 90);
 const origin = `http://127.0.0.1:${PORT}`;
 const LIVE_DOCS = "packages/engine/src/live-docs";
-const ADDRESS = localRetainUrl("/", [`${LIVE_DOCS}/graph.ts`, "packages/explorer/src/shared/staticBuilder.ts"]);
 const OPEN = `#map-container .local-directory-label[data-directory="${LIVE_DOCS}"] .local-directory-open`;
+const PIN = `#map-container .node-card[data-id="${LIVE_DOCS}/document.ts"] .local-file-pin`;
+const TWO = localRetainUrl("/", [`${LIVE_DOCS}/graph.ts`, "packages/explorer/src/shared/staticBuilder.ts"]);
+const ESTATE = ["Contracts/IPaymentService.cs", "PaymentService/PaymentService.cs", "Gateway/Wcf/HubProxy.cs", "Hub/PaymentHub.cs", "Portal/Services/GatewayClient.cs"];
+/** The pictures: where each opens, its tuning beside the search's as shipped, and the presses before the measured act (the last). */
+const SCENARIOS: Record<string, { address: string; tuning: Record<string, unknown>; presses: string[] }> = {
+  landing: { address: TWO, tuning: {}, presses: [] },
+  open: { address: TWO, tuning: { arrival: "reading" }, presses: [OPEN] },
+  pin: { address: TWO, tuning: { arrival: "reading" }, presses: [OPEN, PIN] },
+  one: { address: `/?view=local&node=${encodeURIComponent(`${LIVE_DOCS}/graph.ts`)}`, tuning: {}, presses: [] },
+  "dir-grid": { address: `/?view=local&mode=2d&dir=${encodeURIComponent(LIVE_DOCS)}`, tuning: {}, presses: [] },
+  estate: { address: localRetainUrl("/samples/estate/", ESTATE), tuning: {}, presses: [] },
+  tidepool: { address: `/samples/tidepool/?view=local&node=${encodeURIComponent("src/pool.ts")}`, tuning: {}, presses: [] },
+  rosetta: { address: `/samples/rosetta/typescript/?view=local&node=${encodeURIComponent("src/processor.ts")}`, tuning: {}, presses: [] }
+};
+const PICTURE = SCENARIOS[SCENARIO];
+if (!PICTURE) throw new Error(`No scenario ${SCENARIO}: ${Object.keys(SCENARIOS).join(", ")}`);
+const ADDRESS = PICTURE.address;
 const httpServer = createRequire(import.meta.url).resolve("http-server/bin/http-server");
 const server = spawn(process.execPath, [httpServer, SITE, "-p", String(PORT), "-a", "127.0.0.1", "-c-1", "--silent"], { stdio: "ignore" });
 await new Promise(resolve => setTimeout(resolve, 1500));
@@ -105,7 +121,7 @@ const handle = list => {
       }
     }
 };
-const frame = now => { probe.frames++; const move = probe.moves.at(-1); if (move && !move.end) (move.times ??= []).push(Math.round(now)); watch(); requestAnimationFrame(frame); };
+const frame = now => { probe.frames++; if (!probe.placed && document.querySelector("#map-container .local-placed .local-column")) probe.placed = Math.round(performance.now()); const move = probe.moves.at(-1); if (move && !move.end) (move.times ??= []).push(Math.round(now)); watch(); requestAnimationFrame(frame); };
 requestAnimationFrame(frame);
 const idle = window.requestIdleCallback;
 window.requestIdleCallback = function (callback, options) {
@@ -168,7 +184,7 @@ try {
   for (let run = 1; run <= RUNS; run++) {
     const load = os.loadavg()[0];
     const tuning = JSON.parse(arg("--tuning") ?? "{}") as Record<string, unknown>;
-    const localMap = { ...(SCENARIO === "open" ? { arrival: "reading" } : {}), ...tuning };
+    const localMap = { ...PICTURE.tuning, ...tuning };
     const context = await browser.newContext({
       viewport: { width: 1800, height: 1100 }, deviceScaleFactor: 1,
       storageState: { cookies: [], origins: [{ origin, localStorage: [{ name: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap } }) }] }] }
@@ -177,7 +193,7 @@ try {
     await page.addInitScript({ content: HOOK });
     const cdp = await context.newCDPSession(page);
     await page.goto(`${origin}/no-such-page`).catch(() => undefined);
-    if (PROFILE && SCENARIO === "landing") {
+    if (PROFILE && !PICTURE.presses.length) {
       await cdp.send("Profiler.enable");
       await cdp.send("Profiler.setSamplingInterval", { interval: 500 });
       await cdp.send("Profiler.start");
@@ -185,18 +201,25 @@ try {
     await page.goto(`${origin}${ADDRESS}`);
     await page.locator("#view-map.active .local-placed").waitFor({ state: "visible", timeout: 120_000 });
     let act = 0;
-    if (SCENARIO === "open") {
+    if (PICTURE.presses.length) {
+      await localMapSettled(page, 120_000);
       await localMapStill(page);
+      for (const selector of PICTURE.presses.slice(0, -1)) {
+        await page.evaluate(selector => { document.querySelector<HTMLElement>(selector)!.click(); }, selector);
+        await localMapSettled(page, 120_000);
+        await localMapStill(page);
+      }
       await page.evaluate(() => { const p = (globalThis as unknown as { __probe: { steps: unknown[]; moves: unknown[]; long: unknown[] } }).__probe; p.steps = []; p.moves = []; p.long = []; });
       if (PROFILE) {
         await cdp.send("Profiler.enable");
         await cdp.send("Profiler.setSamplingInterval", { interval: 500 });
         await cdp.send("Profiler.start");
       }
-      act = await page.evaluate(selector => { (globalThis as unknown as { __probeAlignMarker: () => number }).__probeAlignMarker(); const t = performance.now(); document.querySelector<HTMLElement>(selector)!.click(); return t; }, OPEN);
+      act = await page.evaluate(selector => { (globalThis as unknown as { __probeAlignMarker: () => number }).__probeAlignMarker(); const t = performance.now(); document.querySelector<HTMLElement>(selector)!.click(); return t; }, PICTURE.presses.at(-1)!);
     }
     const rest = await atRest(page);
-    const probe = await page.evaluate(() => (globalThis as unknown as { __probe: Probe }).__probe);
+    const probe = await page.evaluate(() => ({ ...(globalThis as unknown as { __probe: Probe }).__probe,
+      layoutMs: document.querySelector<HTMLElement>("#map-container .local-placed")?.dataset.layoutMs }));
     const profile = PROFILE ? (await cdp.send("Profiler.stop")).profile as unknown as CpuProfile : null;
     await context.close();
 
@@ -215,8 +238,18 @@ try {
         inMarker = marker;
       }
     }
-    // The first picture: the first long task's end for a landing, the press for an Open.
-    const first = SCENARIO === "landing" ? (probe.long.find(([s, d]) => d > 500) ?? [0, 0]).reduce((a, b) => a + b) : act;
+    // The first picture: the first frame with a card for a landing, the press for a press.
+    const first = PICTURE.presses.length ? act : (probe as unknown as { placed: number }).placed;
+    // What the first draw cost: the page's own layout time, and for a press its task, the long task the press ran in.
+    const layoutMs = (probe as unknown as { layoutMs?: string }).layoutMs;
+    const pressTask = PICTURE.presses.length ? probe.long.find(([s, d]) => s <= act + 5 && s + d >= act)?.[1] ?? null : null;
+    const adoptions = probe.steps.filter(step => step.after.searchAdopted !== step.before.searchAdopted).map(step => {
+      const move = probe.moves.find(m => m.start >= step.at && m.start <= step.at + step.ms + 5);
+      const gain = Number(step.before.searchShown) - Number(step.after.searchShown);
+      return { start: step.after.orderStart, gain, share: gain / Number(step.before.searchShown), px: move?.picture ?? null, cards: move?.moved ?? null };
+    });
+    const largest = adoptions.reduce<typeof adoptions[number] | null>((best, a) => (!best || a.gain > best.gain ? a : best), null);
+    console.log(`SUMMARY ${SCENARIO} run ${run} load ${load.toFixed(1)} tuning ${JSON.stringify(tuning)}: first picture ${first} ms${pressTask !== null ? `, press task ${pressTask} ms` : ""}, page layout ${layoutMs} ms; at rest ${((Math.max(probe.steps.at(-1)?.at ?? 0, probe.moves.at(-1)?.end ?? 0, ...probe.long.map(([s, d]) => s + d)) - first) / 1000).toFixed(1)} s after it; adoptions ${adoptions.length}, moving a card ${adoptions.filter(a => (a.px ?? 0) > 0.5).length}, largest move ${Math.max(0, ...adoptions.map(a => a.px ?? 0))} px; largest gain ${largest ? `${largest.start} ${largest.gain} (${(100 * largest.share).toFixed(3)} %, ${largest.px} px)` : "none"}; shown ${probe.steps.at(-1)?.after.searchShown}`);
     const lastEvent = Math.max(probe.steps.at(-1)?.at ?? 0, probe.moves.at(-1)?.end ?? 0, ...probe.long.map(([s, d]) => s + d));
     console.log(`\n=== ${SCENARIO} run ${run}; load ${load.toFixed(1)}; ${rest ? "at rest" : "NOT AT REST after 90 s"}; ${probe.steps.length} recorded idle steps, ${probe.moves.length} moves`);
     console.log(`  first picture (or press) at ${first} ms; the last task or move ended at ${Math.round(lastEvent)} ms: ${((lastEvent - first) / 1000).toFixed(1)} s after it`);
