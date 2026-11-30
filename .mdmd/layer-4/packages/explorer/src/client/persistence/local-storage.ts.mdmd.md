@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/persistence/local-storage.ts`
-- Generated At: 2026-11-30T21:35:08.120Z
+- Generated At: 2026-11-30T22:28:52.300Z
 
 ## Authored
 ### Purpose
@@ -24,7 +24,7 @@ Retired density-nudge values in older stored settings are ignored; no automatic 
 - Serialization simplified in [Dev Day 83](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/03/2026-03-27/2026-03-27.1.md): `clickBehavior` and `visual` tuning defaults/deserialization removed alongside the corresponding type interfaces.
 - `moveMs` is a number and `holdStill` one of two names (`readHoldStill`), read like the other dials (2026-10-07); their defaults are 450 ms and `click`.
 - `searchStarts` and `searchPatience` are numbers read like the other dials (2026-10-07); their defaults are 32 and 8.
-- `orderStarts` defaults to 2 since later on 2026-10-07: two seeded starts before the first picture where there were four, the search following it.
+- `orderStarts` defaulted to 2 from later on 2026-10-07: two seeded starts before the first picture where there were four, the search following it. Since the owner's decision of 2026-11-30 ("Yes, make 8 and 0.1 the defaults", [Turn 4 of that day's record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/2026-11-30.1.record.md#turn-4)) it is 8, and `searchLeastGain` 0.1 per cent where it was 0, both from `SEARCH_DEFAULTS` in `layout-presets.ts`. Saved Tuning holds only what differs from the defaults, so a browser whose person never moved either lever saved neither and gets the new defaults on its next load, and a value moved and saved is kept; one who chose 8 and 0.1 while they were trials holds the defaults, and the next save drops the two ([the decision](../../../../../../../.mdmd/layer-3/architectural-decisions.mdmd.md#the-2d-map-finds-its-large-rearrangement-before-the-picture-and-leaves-the-small-ones-undone-recorded-2026-11-30)).
 - `membraneDepth` is a nullable number read like `cardMaxWidth` (2026-10-07); its default is null, every level a membrane.
 - The navigation store remembers the 3D layout beside the perspective (2026-10-14), read by `readSpatialLayout`; the two directory filters of that morning are gone from the filters.
 - `membraneEvenness` initially defaulted to 1 and `rowLevelness` to 0 on 2026-10-07, each read like the other dials; the evenness default is the layout lab's reading that day, half the outline's steps on every scope for a tenth of a percent of wire and far fewer wires escaping their membrane.
@@ -108,7 +108,7 @@ Returns the factory-default tuning configuration for bezier curves and the local
 
 #### `readPersistedUi` {#symbol-readpersistedui}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L185)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L187)
 
 ##### `readPersistedUi` — Summary
 Reads and validates persisted UI state from localStorage.
@@ -119,7 +119,7 @@ the entries of earlier versions.
 
 #### `applyPersistedUi` {#symbol-applypersistedui}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L372)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L374)
 
 ##### `applyPersistedUi` — Summary
 Merges persisted UI state onto factory defaults, producing a complete
@@ -130,28 +130,28 @@ persisted bezier config inherits missing keys from the defaults.
 
 #### `PERSISTED_NAV_KEY` {#symbol-persisted_nav_key}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L420)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L422)
 
 ##### `PERSISTED_NAV_KEY` — Summary
 localStorage key for persisted navigation state (active view + map subject).
 
 #### `PERSISTED_NAV_VERSION` {#symbol-persisted_nav_version}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L422)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L424)
 
 ##### `PERSISTED_NAV_VERSION` — Summary
 Schema version tag embedded in persisted navigation payloads.
 
 #### `PersistedNavV1` {#symbol-persistednavv1}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L425)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L427)
 
 ##### `PersistedNavV1` — Summary
 Shape of the versioned navigation state written to localStorage under {@link PERSISTED_NAV_KEY}.
 
 #### `readPersistedNav` {#symbol-readpersistednav}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L478)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L480)
 
 ##### `readPersistedNav` — Summary
 Reads and validates persisted navigation state from localStorage.
@@ -162,14 +162,14 @@ values are silently discarded.
 
 #### `PersistUiScheduler` {#symbol-persistuischeduler}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L528)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L530)
 
 ##### `PersistUiScheduler` — Summary
 Debounced persistence with an immediate flush before the page leaves.
 
 #### `PersistNavScheduler` {#symbol-persistnavscheduler}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L534)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L536)
 - Returns: [`PersistUiScheduler`](#symbol-persistuischeduler)
 
 ##### `PersistNavScheduler` — Summary
@@ -177,7 +177,7 @@ The same write lifetime for remembered navigation and evidence.
 
 #### `changedFromDefaults` {#symbol-changedfromdefaults}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L570)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L572)
 
 ##### `changedFromDefaults` — Summary
 What of the filters and the tuning a person has changed: every setting that differs from the defaults, and nothing
@@ -185,14 +185,14 @@ else, so that a default changed later reaches every setting they never touched.
 
 #### `changedTuningFromDefaults` {#symbol-changedtuningfromdefaults}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L580)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L582)
 
 ##### `changedTuningFromDefaults` — Summary
 The Tuning settings that differ from the defaults, group by group, or `undefined` when none does.
 
 #### `createPersistUiScheduler` {#symbol-createpersistuischeduler}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L593)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L595)
 
 ##### `createPersistUiScheduler` — Summary
 Create a debounced UI persistence scheduler.
@@ -200,7 +200,7 @@ Writes what of the filters and tuning differs from the defaults to localStorage 
 
 #### `createPersistNavScheduler` {#symbol-createpersistnavscheduler}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L611)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/local-storage.ts#L613)
 
 ##### `createPersistNavScheduler` — Summary
 Coalesce remembered navigation writes for 150ms, with a flush for page exit.

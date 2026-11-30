@@ -15,7 +15,7 @@
  * ```bash
  * npm run motion:sheet -- [--bundle dist/explorer] [--label <name>] [--against <built site> --against-label <name>]
  *   [--only open-directory,pin-member] [--clock stepped|real|both] [--cpu-throttle 4] [--search on|off] [--move-clock on-time|every-frame]
- *   [--order-starts <0 to 16>] [--least-gain <per cent>]
+ *   [--order-starts <0 to 16, the page's 8 when not given>] [--least-gain <per cent, the page's 0.1 when not given>]
  *   [--step <ms>] [--before <ms>] [--fold <cells>] [--plant stall:<ms>|flash] [--out <dir>] [--work <dir>] [--keep-pictures]
  * ```
  *
@@ -145,7 +145,7 @@ function parseArgs(args: string[]): Options {
     else if (arg === "--cell") options.cell = Math.round(positive(optionValue(args, ++i, arg), arg));
     else if (arg === "--across") options.across = Math.round(positive(optionValue(args, ++i, arg), arg));
     else if (arg === "--runs") options.runs = Math.round(positive(optionValue(args, ++i, arg), arg));
-    else throw new UsageError(`${arg} is not an option. Options: --bundle --label --against --against-label --data (shared, own) --repeatable --cell --across --runs --only (${SCENARIOS.map(s => s.name).join(", ")}) --out --work --clock --cpu-throttle --search --move-clock --step --before --fold --plant --keep-pictures`);
+    else throw new UsageError(`${arg} is not an option. Options: --bundle --label --against --against-label --data (shared, own) --repeatable --cell --across --runs --only (${SCENARIOS.map(s => s.name).join(", ")}) --out --work --clock --cpu-throttle --search --move-clock --order-starts --least-gain --step --before --fold --plant --keep-pictures`);
   }
   if (options.repeatable) {
     if (against) throw new UsageError("--repeatable captures one build against itself; it takes no --against.");

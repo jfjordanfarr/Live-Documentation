@@ -213,7 +213,10 @@ const sceneTuningOf = (tuning: LocalMapTuning, flow: boolean): SceneTuning => ({
   evenness: tuning.membraneEvenness, levelness: tuning.rowLevelness, ...(flow ? { fromTop: true } : null)
 });
 
-/** Least Gain (a trial of 2026-11-30), a share of the shown picture's price, from the tuning's per cent; none below zero. */
+/**
+ * Least Gain, a share of the shown picture's price, from the tuning's per cent (0.1 by default since the owner's decision
+ * of 2026-11-30); none below zero.
+ */
 const leastGainOf = (tuning: LocalMapTuning): number => Math.max(0, tuning.searchLeastGain ?? 0) / 100;
 
 /** What a picture's crossings, size, churn and shape cost, from the tuning. */

@@ -35,9 +35,11 @@ export interface SearchSettings {
   /** How many starts in a row may fail to better the best picture found, churn aside, before the search settles. */
   patience: number;
   /**
-   * The least share of the shown picture's price a trial must gain, with its churn, to be adopted: Least Gain, a trial of
-   * 2026-11-30 (the owner's threshold of 2026-10-07, "stop solving for better if the diff between last best and most
-   * recent best is below some threshold"). Zero, the default, adopts any gain, the search as it was.
+   * The least share of the shown picture's price a trial must gain, with its churn, to be adopted: Least Gain (the
+   * owner's threshold of 2026-10-07, "stop solving for better if the diff between last best and most recent best is
+   * below some threshold"), a lever since 2026-11-30. Absent or zero adopts any gain, the search as it was; the page
+   * passes Tuning's, a thousandth (0.1 per cent) by the owner's decision of 2026-11-30
+   * (AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/2026-11-30.1.record.md#turn-4).
    */
   leastGain?: number;
 }

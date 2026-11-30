@@ -88,9 +88,9 @@ export interface CaptureOptions {
   cpuThrottle: number;
   /** The 2D map's Move Clock (a trial of 2026-11-30): on time, the default, or every frame; unset leaves the page's default. */
   moveClock?: "on-time" | "every-frame";
-  /** The 2D map's Starts Before The Picture (`orderStarts`, a trial of 2026-11-30): the seeds the first draw tries; unset leaves the page's default, 2. */
+  /** The 2D map's Starts Before The Picture (`orderStarts`): the seeds the first draw tries; unset leaves the page's default, 8 since 2026-11-30 (2 before). */
   orderStarts?: number;
-  /** The 2D map's Least Gain (a trial of 2026-11-30), in per cent of the shown picture's price; unset leaves the page's default, 0. */
+  /** The 2D map's Least Gain, in per cent of the shown picture's price; unset leaves the page's default, 0.1 since 2026-11-30 (0 before). */
   leastGain?: number;
 }
 
