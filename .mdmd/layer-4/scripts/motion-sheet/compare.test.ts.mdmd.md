@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/motion-sheet/compare.test.ts`
-- Generated At: 2026-11-30T17:00:52.934Z
+- Generated At: 2026-11-30T19:26:30.773Z
 
 ## Authored
 ### Purpose
@@ -21,9 +21,12 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`compare.STRONG_LEVEL`](./compare.ts.mdmd.md#symbol-strong_level)
 - [`compare.boxWords`](./compare.ts.mdmd.md#symbol-boxwords)
 - [`compare.comparePlaces`](./compare.ts.mdmd.md#symbol-compareplaces)
 - [`compare.comparisonLine`](./compare.ts.mdmd.md#symbol-comparisonline)
+- [`compare.differenceWords`](./compare.ts.mdmd.md#symbol-differencewords)
+- [`compare.differingWords`](./compare.ts.mdmd.md#symbol-differingwords)
 - [`compare.regionsOf`](./compare.ts.mdmd.md#symbol-regionsof)
 - [`compare.restDifferences`](./compare.ts.mdmd.md#symbol-restdifferences)
 - [`compare.wireDifferences`](./compare.ts.mdmd.md#symbol-wiredifferences)

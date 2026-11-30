@@ -9,6 +9,8 @@
 import { type Browser } from "@playwright/test";
 import fs from "node:fs";
 
+import { STRONG_LEVEL, type FrameDifference } from "./compare";
+
 /** One build's cell in a drawn column. */
 export interface DrawnCell {
   /** The picture's file, or null where the build had presented nothing yet. */
@@ -19,8 +21,11 @@ export interface DrawnCell {
   mark?: string;
   /** A short note under the picture, such as how many pixels it differs from the other build's. */
   note?: string;
-  /** Boxes outlined on the picture, as fractions of its width and height: where it differs from the other build's. */
-  boxes?: { left: number; top: number; width: number; height: number }[];
+  /**
+   * Boxes outlined on the picture, as fractions of its width and height: where it differs from the other build's. A
+   * strong box (one an eye could see) is outlined bold in yellow, a faint one thin and dashed in grey.
+   */
+  boxes?: { left: number; top: number; width: number; height: number; strong: boolean }[];
 }
 
 /** One column of a sheet: its stamp, and a cell for each build, top to bottom. */
@@ -64,7 +69,7 @@ export async function drawSheet(browser: Browser, sheet: Sheet, aspect: number, 
       const boxes = (cell.boxes ?? []).map(box => {
         const w = Math.max(10, box.width * sheet.width), h = Math.max(10, box.height * height);
         const x = box.left * sheet.width + (box.width * sheet.width - w) / 2, y = box.top * height + (box.height * height - h) / 2;
-        return `<div class="box" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px"></div>`;
+        return `<div class="box${box.strong ? "" : " faint"}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px"></div>`;
       }).join("");
       return `<div class="pic${cell.held ? " held" : ""}">${picture}${boxes}${tag}${cell.held && !column.folded ? `<span class="mark">${escape(cell.mark ?? "held")}</span>` : ""}</div>${note}`;
     }).join("");
@@ -92,6 +97,7 @@ export async function drawSheet(browser: Browser, sheet: Sheet, aspect: number, 
       .mark { position: absolute; right: 4px; top: 4px; background: rgba(0,0,0,0.78); color: #ff9d5c; font: 600 12px/1 system-ui, sans-serif; padding: 3px 5px; }
       .none { color: #888; padding: 8px; }
       .box { position: absolute; box-sizing: border-box; border: 2px solid #ffe14d; box-shadow: 0 0 0 1px #000; pointer-events: none; }
+      .box.faint { border: 1px dashed #566070; box-shadow: none; }
       .note { font: 12px/1.2 ui-monospace, monospace; color: #c8c8d0; }
       .fold { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: #ff9d5c; font: 700 20px/1.25 system-ui, sans-serif; text-shadow: 0 1px 3px #000; padding: 8px; }
       figure.folded .pic { outline: 2px dashed #ff9d5c; }
@@ -135,16 +141,17 @@ async function withCanvas<T>(browser: Browser, work: (page: import("@playwright/
   }
 }
 
-/** How two pictures differ: the count of pixels, and where. */
-export interface PixelDifference {
-  /** Pixels that differ in any channel; a pair of different sizes counts every pixel of the larger. */
-  count: number;
-  /** The pictures' size, and which tiles of {@link DIFFERENCE_TILE} px hold a differing pixel, row by row (1 or 0). */
+/**
+ * How two pictures differ: the count of pixels that differ in any channel, how much, and where. A pair of different
+ * sizes counts every pixel of the larger, all strongly.
+ */
+export interface PixelDifference extends FrameDifference {
+  /** The pictures' size, and which tiles of {@link DIFFERENCE_TILE} px hold a differing pixel, row by row (0, 1 for faint only, 2 for strong). */
   width: number;
   height: number;
   columns: number;
   tiles: number[];
-  /** Where there is a difference: a picture of the second, darkened, with every differing pixel in magenta. */
+  /** Where there is a difference: a picture of the second, darkened, with every strong pixel in magenta and every faint one in dim blue. */
   file: string | null;
 }
 
@@ -152,14 +159,15 @@ export interface PixelDifference {
 export const DIFFERENCE_TILE = 16;
 
 /**
- * For each pair of pictures, how many pixels differ, in which tiles, and, where any do, a picture of where: the second
- * picture darkened to a third with the differing pixels in magenta, written beside it as `<second>.difference.png`.
+ * For each pair of pictures, how many pixels differ and by how much, in which tiles, and, where any do, a picture of
+ * where: the second picture darkened to a third, the pixels differing by more than {@link STRONG_LEVEL} in magenta and
+ * those differing less in a dim blue, written beside it as `<second>.difference.png`.
  */
 export async function pixelDifferences(browser: Browser, pairs: readonly [string, string][]): Promise<PixelDifference[]> {
   return withCanvas(browser, async page => {
     const results: PixelDifference[] = [];
     for (const [a, b] of pairs) {
-      const result = await page.evaluate(async ({ a, b, tile }) => {
+      const result = await page.evaluate(async ({ a, b, tile, level }) => {
         const read = async (url: string): Promise<ImageData> => {
           const bitmap = await createImageBitmap(await (await fetch(url)).blob());
           const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
@@ -171,16 +179,26 @@ export async function pixelDifferences(browser: Browser, pairs: readonly [string
         const columns = Math.ceil(y.width / tile), rows = Math.ceil(y.height / tile);
         const tiles = new Array<number>(columns * rows).fill(0);
         if (x.width !== y.width || x.height !== y.height) {
-          return { count: Math.max(x.width * x.height, y.width * y.height), width: y.width, height: y.height, columns, tiles: tiles.fill(1), image: null };
+          const all = Math.max(x.width * x.height, y.width * y.height);
+          return { count: all, largest: 255, strong: all, width: y.width, height: y.height, columns, tiles: tiles.fill(2), image: null };
         }
         const out = new ImageData(y.width, y.height);
-        let count = 0;
+        let count = 0, largest = 0, strong = 0;
         for (let i = 0, p = 0; i < y.data.length; i += 4, p++) {
-          const differs = x.data[i] !== y.data[i] || x.data[i + 1] !== y.data[i + 1] || x.data[i + 2] !== y.data[i + 2] || x.data[i + 3] !== y.data[i + 3];
-          if (differs) {
+          const by = Math.max(Math.abs(x.data[i] - y.data[i]), Math.abs(x.data[i + 1] - y.data[i + 1]), Math.abs(x.data[i + 2] - y.data[i + 2]), Math.abs(x.data[i + 3] - y.data[i + 3]));
+          if (by > 0) {
             count++;
-            tiles[Math.floor(Math.floor(p / y.width) / tile) * columns + Math.floor((p % y.width) / tile)] = 1;
-            out.data[i] = 255; out.data[i + 1] = 0; out.data[i + 2] = 255;
+            if (by > largest) largest = by;
+            const at = Math.floor(Math.floor(p / y.width) / tile) * columns + Math.floor((p % y.width) / tile);
+            if (by > level) {
+              strong++;
+              tiles[at] = 2;
+              out.data[i] = 255; out.data[i + 1] = 0; out.data[i + 2] = 255;
+            } else {
+              if (!tiles[at]) tiles[at] = 1;
+              // A faint difference is drawn calm: a dim blue, about as bright as the darkened picture's own text.
+              out.data[i] = 40; out.data[i + 1] = 90; out.data[i + 2] = 150;
+            }
           } else {
             out.data[i] = y.data[i] / 3; out.data[i + 1] = y.data[i + 1] / 3; out.data[i + 2] = y.data[i + 2] / 3;
           }
@@ -195,14 +213,15 @@ export async function pixelDifferences(browser: Browser, pairs: readonly [string
           for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
           image = btoa(text);
         }
-        return { count, width: y.width, height: y.height, columns, tiles, image };
-      }, { a: dataUrl(a), b: dataUrl(b), tile: DIFFERENCE_TILE });
+        return { count, largest, strong, width: y.width, height: y.height, columns, tiles, image };
+      }, { a: dataUrl(a), b: dataUrl(b), tile: DIFFERENCE_TILE, level: STRONG_LEVEL });
       let file: string | null = null;
       if (result.image) {
         file = b.replace(/\.png$/u, "") + ".difference.png";
         fs.writeFileSync(file, Buffer.from(result.image, "base64"));
       }
-      results.push({ count: result.count, width: result.width, height: result.height, columns: result.columns, tiles: result.tiles, file });
+      const { image: _image, ...difference } = result;
+      results.push({ ...difference, file });
     }
     return results;
   });

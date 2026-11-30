@@ -183,6 +183,33 @@ Each picture is matched to the last frame whose rendering was done before it was
 
 `--cell <px>` and `--across <n>` size the sheet's cells when the text on the cards must be read. The default stays 300 px, six across.
 
+## How much a pixel differs, and two notes that named an unseen move (fourth round, the same day)
+
+**The fault.** The comparison counted differing pixels and said nothing of their size. In [the root's comparison of `main` over the mend](../main-over-mend/README.md), Open's settled frame differed in 164,223 pixels, none by more than 13 levels of 255, and Close's in 140,462, of which thousands by more than 64; the sheet gave both the same words.
+
+**The mend.** Every count now comes with its size: the largest difference of any colour channel, and how many pixels differ by more than 32 of 255, called strong.
+- *Where.* The note under a difference cell, the line under the sheet, the printed line and the log (`comparison.pixels` holds `count`, `largest` and `strong` for each frame; `comparison.strongLevel` the level).
+- *The difference row.* Strong pixels are magenta and their regions outlined bold in yellow; faint pixels are a dim blue and their regions thin and dashed. Strong and faint tiles form regions of their own, so one strong pixel in a field of faint ones is outlined as the one small place it is. A frame whose differences are all faint is dimmed and marked "faint only".
+- *`--repeatable`.* It still fails on any differing frame, and now says how strongly for each comparison.
+- *Why 32.* Measured on these pictures: the shading between two builds stopped at 13 (Open) and 15 (Pin's first frame), and the root could not tell Open's two settled frames apart side by side at full size. The edges of Close's letters, set a fraction of a pixel over, differed by up to 125. 32 is more than twice the largest shading and well under a moved letter's edge, and lies between the defaults of the common screenshot comparers, which flag a grey difference above about 26 levels (pixelmatch) and about 53 (Playwright).
+
+**The sheets**, `main`'s build of this morning (`--against`, its code with this build's data) above the day's tip (`ac89f3866`), and the tip against itself:
+
+| Sheet | What it now says |
+| --- | --- |
+| `open-directory.stepped.main-over-tip.png` | "1 of 16 frames differ, every one faintly (frame 16: 164,223 px, all faint (none by more than 13 of 255))". Frame 16's cell is dimmed and marked "faint only", its pixels dim blue, its regions dashed |
+| `close-directory.stepped.main-over-tip.png` | "13 of 16 frames differ, 7 strongly"; frame 16 "140,462 px, 31,139 strongly (by more than 32 of 255, up to 125); 21 strong regions": the lines of text in magenta, boxed in yellow. Frames 3, 4, 5, 7, 8 and 10 differ by 15 to 19 px, all faint (the sidebar's checkboxes, which the second round left unexplained); frames 6, 9 and 14 by 1 to 5 strong pixels among thousands of faint ones |
+| `arrival.stepped.repeat-3-over-1.fourth-round.png` | The tip against itself (`--repeatable --only open-directory,arrival`): Open's runs 2 and 3 differ in frame 1 by 147 px, all faint (none by more than 28); the arrival's run 2 in frames 1 to 9, all faint (none by more than 25). Run 3 is different in kind: frames 1 to 9 differ by 8,111 to 121,247 px, up to 132 levels, across the text of `pathfind.ts`'s card, while every card's place and the camera agree. Not looked into; the wires at rest differ as in the second round |
+| `landing.real.fourth-round.png` | The mended notes, below |
+
+The Close sheet and the Pin comparison were drawn before the faint outlines were made darker (`#566070`, from `#7d8796`), which the root's eye may judge on the arrival's sheet; Pin's is not kept. Read uncharitably, the faint-only cells of Close and Pin were busy with pale dashed boxes, which drew the eye more than their size deserved.
+
+**The two notes of the third round, explained and mended.**
+1. *"no card moved" in the middle of the ease* (`landing.real.run-2.png`, +5,850). The cell's picture was presented at 5,802.7 ms; the frame it shows ran at 5,765.4 and its rendering was read as done at 5,804.9, 2.2 ms after the browser had already presented it. The reading is made in the page's next task, which may come after the presentation. So both this picture and the one before were matched to the frame before, and nothing had moved between a frame and itself. A new picture is now matched to at least the frame after the one the picture before it showed; re-derived from the kept log, that cell reads "moved 154 px".
+2. *"moved 3669 px; look none to reading" on the map's first picture.* The frame that placed the cards put `graph.ts` 3,669 px below the window, and the picture of it (+3,700) shows the map with no card in view; the next frame placed the cards at reading size. No one saw a card move: the cards came into view. A move now counts only where a card is seen in the window both before and after it, and a card seen now and not before is counted as "came into view". The same log showed a second fault: a frame read behind a task of 541 ms had logged the next frame's places as its own. The cards are now read for the newest frame whose callbacks have run, and frames passed over are logged `unread`.
+
+In `landing.real.fourth-round.png` (one of two landings, the other in scratch) the map's first picture reads "no card moved; 1 card came into view; look none to reading", and the ease's cells read "moved" 2 to 278 px with the cards that came into view, none "no card moved" between them. Of 217 and 221 frames, 2 and 1 were unread.
+
 ## What these sheets cannot show
 
 - How the motion looks in the owner's browser, which draws with a graphics card, or what a frame costs there.

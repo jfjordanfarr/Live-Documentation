@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/motion-sheet/draw.ts`
-- Generated At: 2026-11-30T16:59:35.750Z
+- Generated At: 2026-11-30T19:26:30.790Z
 
 ## Authored
 ### Purpose
@@ -19,7 +19,9 @@ Puts the motion sheet's pictures together in a browser page: each sheet's cells 
   - which 16 px tiles hold a difference;
   - a picture of where, written beside the frame: the second picture darkened, with every differing pixel in magenta.
 
-  The stepped sheet shows that picture as a third row under two builds, with each region outlined at least 10 px a side. The root had asked for this, because "20,053 px differ" told a reviewer nothing to act on. `shareOfColour` finds the share of a region near a colour, which is how the planted flash is found in the real clock's pictures.
+  The stepped sheet shows that picture as a third row under two builds, with each region outlined at least 10 px a side. The root had asked for this, because "20,053 px differ" told a reviewer nothing to act on.
+
+  Since the fourth round it also returns the largest difference of a channel and how many pixels differ by more than `STRONG_LEVEL`, and marks each tile faint or strong. The picture draws a strong pixel magenta and a faint one a dim blue, and the sheet outlines strong regions bold in yellow and faint ones thin and dashed, so that shading at the edges of letters does not look like a fault. `shareOfColour` finds the share of a region near a colour, which is how the planted flash is found in the real clock's pictures.
 - The pages it opens are given the same no-op `__name` the Explorer's pages are given: tsx names the functions it compiles through a helper a page does not have. The first comparison of two builds failed on it.
 
 ## Generated
@@ -27,28 +29,28 @@ Puts the motion sheet's pictures together in a browser page: each sheet's cells 
 ### Public Symbols
 #### `DrawnCell` {#symbol-drawncell}
 - Type: interface
-- Source: [source](../../../../scripts/motion-sheet/draw.ts#L13)
+- Source: [source](../../../../scripts/motion-sheet/draw.ts#L15)
 
 ##### `DrawnCell` — Summary
 One build's cell in a drawn column.
 
 #### `DrawnColumn` {#symbol-drawncolumn}
 - Type: interface
-- Source: [source](../../../../scripts/motion-sheet/draw.ts#L27)
+- Source: [source](../../../../scripts/motion-sheet/draw.ts#L32)
 
 ##### `DrawnColumn` — Summary
 One column of a sheet: its stamp, and a cell for each build, top to bottom.
 
 #### `Sheet` {#symbol-sheet}
 - Type: interface
-- Source: [source](../../../../scripts/motion-sheet/draw.ts#L37)
+- Source: [source](../../../../scripts/motion-sheet/draw.ts#L42)
 
 ##### `Sheet` — Summary
 A whole sheet: a heading, the builds' names top to bottom, the columns, and a line of numbers for each build.
 
 #### `drawSheet` {#symbol-drawsheet}
 - Type: function
-- Source: [source](../../../../scripts/motion-sheet/draw.ts#L53)
+- Source: [source](../../../../scripts/motion-sheet/draw.ts#L58)
 - Parameters: `browser`: `Browser`; `sheet`: [`Sheet`](#symbol-sheet)
 
 ##### `drawSheet` — Summary
@@ -56,30 +58,33 @@ Draws a sheet to a PNG at `out`.
 
 #### `PixelDifference` {#symbol-pixeldifference}
 - Type: interface
-- Source: [source](../../../../scripts/motion-sheet/draw.ts#L139)
+- Source: [source](../../../../scripts/motion-sheet/draw.ts#L148)
+- Extends: [`FrameDifference`](./compare.ts.mdmd.md#symbol-framedifference)
 
 ##### `PixelDifference` — Summary
-How two pictures differ: the count of pixels, and where.
+How two pictures differ: the count of pixels that differ in any channel, how much, and where. A pair of different
+sizes counts every pixel of the larger, all strongly.
 
 #### `DIFFERENCE_TILE` {#symbol-difference_tile}
 - Type: const
-- Source: [source](../../../../scripts/motion-sheet/draw.ts#L152)
+- Source: [source](../../../../scripts/motion-sheet/draw.ts#L159)
 
 ##### `DIFFERENCE_TILE` — Summary
 The side of the tiles a difference is located by, in px.
 
 #### `pixelDifferences` {#symbol-pixeldifferences}
 - Type: function
-- Source: [source](../../../../scripts/motion-sheet/draw.ts#L158)
+- Source: [source](../../../../scripts/motion-sheet/draw.ts#L166)
 - Parameters: `browser`: `Browser`
 
 ##### `pixelDifferences` — Summary
-For each pair of pictures, how many pixels differ, in which tiles, and, where any do, a picture of where: the second
-picture darkened to a third with the differing pixels in magenta, written beside it as `<second>.difference.png`.
+For each pair of pictures, how many pixels differ and by how much, in which tiles, and, where any do, a picture of
+where: the second picture darkened to a third, the pixels differing by more than {@link STRONG_LEVEL} in magenta and
+those differing less in a dim blue, written beside it as `<second>.difference.png`.
 
 #### `visibleChanges` {#symbol-visiblechanges}
 - Type: function
-- Source: [source](../../../../scripts/motion-sheet/draw.ts#L217)
+- Source: [source](../../../../scripts/motion-sheet/draw.ts#L236)
 - Parameters: `browser`: `Browser`
 
 ##### `visibleChanges` — Summary
@@ -90,7 +95,7 @@ is not a change.
 
 #### `shareOfColour` {#symbol-shareofcolour}
 - Type: function
-- Source: [source](../../../../scripts/motion-sheet/draw.ts#L251)
+- Source: [source](../../../../scripts/motion-sheet/draw.ts#L270)
 - Parameters: `browser`: `Browser`
 
 ##### `shareOfColour` — Summary
@@ -101,4 +106,6 @@ For each picture, the share of the pixels in a region (a fraction of the picture
 ### Dependencies
 - `@playwright/test` - `Browser` (type-only)
 - `node:fs` - `fs`
+- [`compare.FrameDifference`](./compare.ts.mdmd.md#symbol-framedifference) (type-only)
+- [`compare.STRONG_LEVEL`](./compare.ts.mdmd.md#symbol-strong_level)
 <!-- LIVE-DOC:END Dependencies -->

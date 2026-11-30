@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/motion-sheet/compare.ts`
-- Generated At: 2026-11-30T16:59:35.741Z
+- Generated At: 2026-11-30T19:26:30.779Z
 
 ## Authored
 ### Purpose
@@ -18,7 +18,8 @@ How the motion sheet's stepped clock compares two builds, kept apart from the br
   - `regionsOf` turns the tiles in which two pictures differ into boxes, so that a reviewer reads where a frame differs; the sheet outlines them.
   - `restDifferences` and `wireDifferences` compare the page at rest in two captures, card by card and wire by wire. They named the product's wires at rest a few thousandths of a pixel apart from load to load while every card agreed.
   - Places are compared to a thousandth of a pixel; a tenth had hidden the differences that drew text a pixel apart.
-- The pixel counts are made by `draw.ts` in the browser's canvas. `compare.test.ts` holds the comparison.
+- Since the fourth round of the same day, a difference is given with its size: `STRONG_LEVEL` (32 of 255) parts a strong difference, which an eye could see, from a faint one; `differenceWords`, `differingWords` and `comparisonLine` say of each frame and each comparison whether all its differences are faint; and `regionsOf` keeps strong and faint tiles in regions of their own. A count alone had misled: two builds' settled Open differed in 164,223 pixels, none by more than 13 levels, and their settled Close in 140,462, thousands by more than 64, and the sheet gave both the same words ([the comparison](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Screenshots/main-over-mend/README.md)). Why 32 is written at the constant.
+- The pixel counts and sizes are made by `draw.ts` in the browser's canvas. `compare.test.ts` holds the comparison.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
@@ -45,24 +46,63 @@ Where two logs of places differ.
 ##### `comparePlaces` — Summary
 Compares the places of two stepped logs, frame by frame and card by card.
 
+#### `STRONG_LEVEL` {#symbol-strong_level}
+- Type: const
+- Source: [source](../../../../scripts/motion-sheet/compare.ts#L64)
+
+##### `STRONG_LEVEL` — Summary
+The level, of a channel's 255, above which a pixel's difference is strong: one an eye could see where the two
+pictures follow each other in one place, as a motion's frames do. A count of differing pixels alone misled on
+2026-11-30: two builds' settled Open differed in 164,223 pixels, none by more than 13 levels (shading at the edges of
+letters, which the root could not tell apart side by side at full size), and their settled Close in 140,462, of which
+31,139 by more than 32 and 6,008 by more than 64, up to 125 (the edges of letters set a fraction of a pixel over).
+32 is more than twice the largest shading measured, well under the edge of a moved letter, and between the two
+defaults of the common screenshot comparers, which flag a grey difference above about 26 levels (pixelmatch's
+threshold of 0.1) and above about 53 (Playwright's of 0.2).
+
+#### `FrameDifference` {#symbol-framedifference}
+- Type: interface
+- Source: [source](../../../../scripts/motion-sheet/compare.ts#L67)
+
+##### `FrameDifference` — Summary
+How two pictures differ: how many pixels, the largest difference of a channel, and how many differ strongly.
+
+#### `differenceWords` {#symbol-differencewords}
+- Type: function
+- Source: [source](../../../../scripts/motion-sheet/compare.ts#L81)
+- Parameters: `difference`: [`FrameDifference`](#symbol-framedifference)
+
+##### `differenceWords` — Summary
+A frame's difference in plain words, the size given beside the count: "164,223 px, all faint (none by more than 13
+of 255)" against "140,462 px, 6,008 strongly (by more than 32 of 255, up to 212)".
+
+#### `differingWords` {#symbol-differingwords}
+- Type: function
+- Source: [source](../../../../scripts/motion-sheet/compare.ts#L92)
+
+##### `differingWords` — Summary
+How many of a comparison's frames differ and how strongly, in a few words: "2 frames differ, all faintly (none by
+more than 9 of 255)" against "3 frames differ, 2 strongly (up to 212 of 255)". `--repeatable` gives it for each
+comparison, so that a maintainer sees at once whether a failure is noise.
+
 #### `comparisonLine` {#symbol-comparisonline}
 - Type: function
-- Source: [source](../../../../scripts/motion-sheet/compare.ts#L55)
+- Source: [source](../../../../scripts/motion-sheet/compare.ts#L104)
 - Parameters: `places`: [`PlaceComparison`](#symbol-placecomparison)
 
 ##### `comparisonLine` — Summary
-The plain line of a comparison of two stepped captures: the frames' pixels and the logged places.
+The plain line of a comparison of two stepped captures: the frames' pixels, with their sizes, and the logged places.
 
 #### `RestDifference` {#symbol-restdifference}
 - Type: interface
-- Source: [source](../../../../scripts/motion-sheet/compare.ts#L71)
+- Source: [source](../../../../scripts/motion-sheet/compare.ts#L121)
 
 ##### `RestDifference` — Summary
 One card whose box differs between two captures at rest: both boxes, and the largest difference of an edge.
 
 #### `restDifferences` {#symbol-restdifferences}
 - Type: function
-- Source: [source](../../../../scripts/motion-sheet/compare.ts#L83)
+- Source: [source](../../../../scripts/motion-sheet/compare.ts#L133)
 - Returns: [`RestDifference`](#symbol-restdifference)[]
 
 ##### `restDifferences` — Summary
@@ -72,14 +112,14 @@ its left edge and keeps its right.
 
 #### `WireDifference` {#symbol-wiredifference}
 - Type: interface
-- Source: [source](../../../../scripts/motion-sheet/compare.ts#L97)
+- Source: [source](../../../../scripts/motion-sheet/compare.ts#L147)
 
 ##### `WireDifference` — Summary
 One wire drawn differently in two captures: the largest difference of any number of its path, and the first that differs.
 
 #### `wireDifferences` {#symbol-wiredifferences}
 - Type: function
-- Source: [source](../../../../scripts/motion-sheet/compare.ts#L110)
+- Source: [source](../../../../scripts/motion-sheet/compare.ts#L160)
 - Returns: [`WireDifference`](#symbol-wiredifference)[]
 
 ##### `wireDifferences` — Summary
@@ -88,25 +128,36 @@ in one capture only, or whose path has another shape (another count of numbers),
 
 #### `Box` {#symbol-box}
 - Type: interface
-- Source: [source](../../../../scripts/motion-sheet/compare.ts#L131)
+- Source: [source](../../../../scripts/motion-sheet/compare.ts#L181)
 
 ##### `Box` — Summary
 A box in a picture's pixels.
 
+#### `Region` {#symbol-region}
+- Type: interface
+- Source: [source](../../../../scripts/motion-sheet/compare.ts#L189)
+- Extends: [`Box`](#symbol-box)
+
+##### `Region` — Summary
+A region where two pictures differ: its box, and whether any pixel in it differs strongly.
+
 #### `regionsOf` {#symbol-regionsof}
 - Type: function
-- Source: [source](../../../../scripts/motion-sheet/compare.ts#L143)
-- Returns: [`Box`](#symbol-box)[]
+- Source: [source](../../../../scripts/motion-sheet/compare.ts#L201)
+- Returns: [`Region`](#symbol-region)[]
 - Parameters: `mask`: `ArrayLike`
 
 ##### `regionsOf` — Summary
-Where two pictures differ, as boxes: `mask` marks, row by row, the tiles of `tile` px in which any pixel differs, over
-a picture `width` by `height`; tiles that touch, edge or corner, are one region, and each region's box is returned,
-cut to the picture, largest first. A reviewer reads from these where a frame differs, and the sheet outlines them.
+Where two pictures differ, as boxes: `mask` marks, row by row, the tiles of `tile` px in which any pixel differs (1
+where every difference in the tile is faint, 2 where one is strong; true counts as 1), over a picture `width` by
+`height`. Tiles of one kind that touch, edge or corner, are one region, and each region's box is returned, cut to the
+picture: the strong first, then the faint, each kind largest first. The kinds are kept apart, so that one strong
+pixel among a field of faint ones is outlined as the one small place it is. A reviewer reads from these where a frame
+differs, and the sheet outlines them.
 
 #### `boxWords` {#symbol-boxwords}
 - Type: const
-- Source: [source](../../../../scripts/motion-sheet/compare.ts#L172)
+- Source: [source](../../../../scripts/motion-sheet/compare.ts#L232)
 
 ##### `boxWords` — Summary
 A box as plain words: where it starts and how big it is.

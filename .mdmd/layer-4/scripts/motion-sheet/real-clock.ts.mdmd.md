@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/motion-sheet/real-clock.ts`
-- Generated At: 2026-11-30T17:53:58.427Z
+- Generated At: 2026-11-30T19:26:30.815Z
 
 ## Authored
 ### Purpose
@@ -35,6 +35,10 @@ The motion sheet's real clock captures an act of the built Explorer the way the 
 
   Only cards seen in the window count.
 
+  The fourth round of that day mended two notes that named a move no picture showed:
+  - A card's move counts only where it is seen in the window both before and after; one that comes from out of sight is counted in `cardsEntered`, "came into view". A landing's first map read "moved 3669 px" because its cards had stood 3,669 px below the window a frame before.
+  - The cards are read for the newest frame whose callbacks have run, and frames passed over are logged `unread`. A long task can hold the reading back past a later frame; on that landing a frame read behind a task of 541 ms had logged the next frame's places as its own.
+
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
@@ -56,7 +60,7 @@ prepare when the page first asked for one, before the task, and runs its callbac
 
 #### `Picture` {#symbol-picture}
 - Type: interface
-- Source: [source](../../../../scripts/motion-sheet/real-clock.ts#L54)
+- Source: [source](../../../../scripts/motion-sheet/real-clock.ts#L60)
 
 ##### `Picture` — Summary
 One presented picture: when it was drawn, in ms from the act, and where its file is in the run's work folder; `same`
@@ -65,14 +69,14 @@ new, such as a frame of the compositor's own while the page's thread is held.
 
 #### `RealCapture` {#symbol-realcapture}
 - Type: interface
-- Source: [source](../../../../scripts/motion-sheet/real-clock.ts#L61)
+- Source: [source](../../../../scripts/motion-sheet/real-clock.ts#L67)
 
 ##### `RealCapture` — Summary
 Everything one build's real-clock capture of one scenario logged.
 
 #### `captureReal` {#symbol-capturereal}
 - Type: function
-- Source: [source](../../../../scripts/motion-sheet/real-clock.ts#L253)
+- Source: [source](../../../../scripts/motion-sheet/real-clock.ts#L268)
 - Parameters: `browser`: `Browser`; `scenario`: [`Scenario`](./scenarios.ts.mdmd.md#symbol-scenario); `options`: [`CaptureOptions`](./browser.ts.mdmd.md#symbol-captureoptions)
 
 ##### `captureReal` — Summary

@@ -153,62 +153,90 @@ export interface DrawnFrame {
   /** When the frame's rendering was done on the page's thread; its picture is presented after it. */
   drawn?: number;
   look?: string | null;
-  /** The most any drawn card moved since the frame before, in px. */
+  /** The most any card seen in the window moved since the frame read before, in px. */
   cardsMoved?: number;
+  /** How many cards came into the window since the frame read before. */
+  cardsEntered?: number;
   /** Each tracked card's box [x, y, width, height], or null where it is not drawn. */
   places?: Record<string, readonly number[] | null>;
+  /** The frame's places were never read (a long task held the reading back past a later frame); it is passed over. */
+  unread?: boolean;
 }
 
-/** What changed on the map between two pictures: how far cards moved at the most, and the look before and after. */
+/**
+ * What changed on the map between two pictures: how far cards seen in the window moved at the most, how many came into
+ * it, and the look before and after.
+ */
 export interface Change {
-  /** The largest move of any card, in px: a tracked card's whole displacement, or any card's move in one frame; null with no frame drawn yet. */
+  /** The largest move of any card seen before and after, in px: a tracked card's whole displacement, or any card's move in one frame; null with no frame drawn yet. */
   moved: number | null;
+  /** Cards that came into the window, from out of it or from nowhere. */
+  entered: number;
   lookFrom: string | null;
   lookTo: string | null;
 }
 
 /**
- * The frame a picture presented at `at` shows: the last whose rendering was done before it. The browser draws one frame
- * while the page runs the next one's callbacks, so the last frame that merely ran before the picture may be a frame
- * later (an Open's first picture, the old places, was read as the next frame's 1,879 px move).
+ * The frame a picture presented at `at` shows: the last read frame whose rendering was done before it. The browser draws
+ * one frame while the page runs the next one's callbacks, so the last frame that merely ran before the picture may be a
+ * frame later (an Open's first picture, the old places, was read as the next frame's 1,879 px move).
  */
 const frameOf = (frames: readonly DrawnFrame[], at: number): number => {
   let found = -1;
-  for (let i = 0; i < frames.length; i++) if ((frames[i].drawn ?? frames[i].ran) < at) found = i;
+  for (let i = 0; i < frames.length; i++) if (!frames[i].unread && (frames[i].drawn ?? frames[i].ran) < at) found = i;
   return found;
 };
 
 /**
- * What changed on the map between a picture presented at `from` and one presented at `to`. A tracked card's
- * displacement is measured whole between the two pictures' frames, and every drawn card's largest move within one frame
- * is taken in each frame between them, so that a move is seen whether or not it carries a tracked card.
+ * What changed on the map between a picture presented at `from` and a new picture presented at `to`. A tracked card's
+ * displacement is measured whole between the two pictures' frames, and every card's largest move within one frame is
+ * taken in each frame between them, so that a move is seen whether or not it carries a tracked card. A move counts only
+ * where the card is seen in the window before and after it: a card that comes from out of sight was not seen to move,
+ * it came into view, and is counted so.
+ *
+ * The time a frame's rendering was done is read in the page's next task, a little after the browser may already have
+ * presented its picture. A new picture shows a frame later than the one before it showed, so where the times would match
+ * both pictures to one frame, the second is taken for the next frame that ran before it (2026-11-30: a landing's ease
+ * presented a frame 2 ms before its rendering was read as done, and the cell said "no card moved" between cells of
+ * hundreds of pixels).
  */
 export function changeBetween(frames: readonly DrawnFrame[], from: number, to: number, window: { width: number; height: number } = { width: Infinity, height: Infinity }): Change {
-  // A tracked card counts only where it is seen in the window, before or after: a move out of sight is no move seen.
   const seen = (box: readonly number[]): boolean => box[0] + box[2] > 0 && box[0] < window.width && box[1] + box[3] > 0 && box[1] < window.height;
-  const a = frameOf(frames, from), b = frameOf(frames, to);
-  if (b < 0) return { moved: null, lookFrom: null, lookTo: null };
-  let moved = 0;
-  for (let i = Math.max(a, 0) + (a >= 0 ? 1 : 0); i <= b; i++) moved = Math.max(moved, frames[i].cardsMoved ?? 0);
+  const a = frameOf(frames, from);
+  let b = frameOf(frames, to);
+  if (to > from && b <= a) {
+    const next = frames.findIndex((frame, i) => i > a && frame.ran < to);
+    // A frame whose places were never read cannot say what its picture showed: the note says nothing rather than guess.
+    if (next >= 0 && frames[next].unread) return { moved: null, entered: 0, lookFrom: null, lookTo: null };
+    if (next >= 0) b = next;
+  }
+  if (b < 0) return { moved: null, entered: 0, lookFrom: null, lookTo: null };
+  let moved = 0, entered = 0;
+  for (let i = a + 1; i <= b; i++) {
+    if (frames[i].unread) continue;
+    moved = Math.max(moved, frames[i].cardsMoved ?? 0);
+    entered += frames[i].cardsEntered ?? 0;
+  }
   if (a >= 0) {
     const was = frames[a].places ?? {}, now = frames[b].places ?? {};
     for (const card of Object.keys(now)) {
       const x = was[card], y = now[card];
-      if (!x || !y || !(seen(x) || seen(y))) continue;
+      if (!x || !y || !seen(x) || !seen(y)) continue;
       const edges = (box: readonly number[]): number[] => [box[0], box[1], box[0] + box[2], box[1] + box[3]];
       const ex = edges(x), ey = edges(y);
       moved = Math.max(moved, ...ex.map((value, i) => Math.abs(value - ey[i])));
     }
   }
-  return { moved: Math.round(moved * 10) / 10, lookFrom: a >= 0 ? frames[a].look ?? null : null, lookTo: frames[b].look ?? null };
+  return { moved: Math.round(moved * 10) / 10, entered, lookFrom: a >= 0 ? frames[a].look ?? null : null, lookTo: frames[b].look ?? null };
 }
 
-/** A change as a cell's note: whether cards moved, by how much, and the look where it changed. */
+/** A change as a cell's note: whether cards moved, by how much, whether any came into view, and the look where it changed. */
 export function changeWords(change: Change): string {
   if (change.moved === null) return "";
   const moved = change.moved > 1 ? `moved ${Math.round(change.moved)} px` : "no card moved";
+  const entered = change.entered > 0 ? `; ${change.entered} card${change.entered === 1 ? "" : "s"} came into view` : "";
   const look = change.lookTo !== change.lookFrom && change.lookTo ? `; look ${change.lookFrom ?? "none"} to ${change.lookTo}` : "";
-  return `${moved}${look}`;
+  return `${moved}${entered}${look}`;
 }
 
 const ms = (value: number | null): string => (value === null ? "none" : `${Math.round(value)} ms`);
