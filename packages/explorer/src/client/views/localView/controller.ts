@@ -758,6 +758,9 @@ export class LocalViewController implements LocalViewApi {
       return;
     }
     this.renderOwed = false;
+    // A render measures the page: a change of look's fade still running is ended first, so that its held animations
+    // are not read as the cards' rows (afterChange).
+    this.endLookFade();
     // Apply pending toolbar displacement before capturing the visible subject.
     this.keepContentPutWhenLayerMoves();
     // The subject as the picture draws it: at a moment of the history, by its name then.
@@ -2437,6 +2440,10 @@ export class LocalViewController implements LocalViewApi {
    * the look's fade forced its restyle again (120 to 180 ms): the browser then restyled once more in its own frame. Done
    * after the frame's layout they read what the browser has made, and what they write is laid out again and painted in
    * the same frame. The picture at rest is the same; the measurements are in the day's `Probes/look-change-and-wires/`.
+   * The rule: what a change owes is paid before anyone measures the page. The handles' paths and the wires move no card
+   * (a label's height is the stylesheet's), so a measurement in the window reads the same rows; the look's fade does move
+   * them, its held animations scaling the dots and names, so a render ends it first and the continuing search waits for
+   * its end (endLookFade).
    */
   private afterChange(part: "handles" | "wires"): void {
     if (!this.owed) {
@@ -2508,17 +2515,30 @@ export class LocalViewController implements LocalViewApi {
       const fadeClock = createFrameClock(fadeMs);
       const step = (now: number): void => {
         const clock = fadeClock(now);
-        if (clock >= fadeMs) {
-          this.lookFadeFrame = 0;
-          container.classList.remove("local-look-fading");
-          if (this.stage) this.afterChange("wires");
-          return;
-        }
+        this.lookFadeFrame = 0;
+        if (clock >= fadeMs) { this.endLookFade(); return; }
         for (const animation of held) animation.currentTime = clock;
         this.lookFadeFrame = requestAnimationFrame(step);
       };
       this.lookFadeFrame = requestAnimationFrame(step);
     });
+  }
+
+  /**
+   * Ends a change of look's fade, at its clock's end or early where the page is about to be measured (a render): the
+   * class goes, its animations with it, the wires are owed again, and the continuing search, which waits through the
+   * fade (branch-renderer.ts, searchAllowed), goes on. Nothing where no fade runs.
+   */
+  private endLookFade(): void {
+    if (!this.container.classList.contains("local-look-fading")) return;
+    this.lookFadeHold();
+    this.lookFadeHold = () => undefined;
+    cancelAnimationFrame(this.lookFadeFrame);
+    this.lookFadeFrame = 0;
+    this.container.classList.remove("local-look-fading");
+    if (!this.stage) return;
+    this.afterChange("wires");
+    if (!this.runtime.mapAnimationTarget && !this.stage.move && !this.isArrivalEasing()) this.stage.search?.resume();
   }
 
 
@@ -2965,6 +2985,11 @@ export class LocalViewController implements LocalViewApi {
     };
     arrival.frame = requestAnimationFrame(tick);
     this.sayArrival();
+  }
+
+  /** Whether a change of look's fade runs: its held animations scale the dots and names, so nothing measures the rows meanwhile. */
+  isLookFading(): boolean {
+    return this.container.classList.contains("local-look-fading");
   }
 
   /** Whether an arrival's pull-back ease is actively moving the camera (pauses background search adoption until it lands). */

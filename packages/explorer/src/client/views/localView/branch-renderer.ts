@@ -1433,11 +1433,17 @@ function scheduleSearch(controller: LocalViewController, stage: BranchStage): vo
   search.handle = typeof requestIdleCallback === "function" ? requestIdleCallback(run, { timeout: 1000 }) : window.setTimeout(run, 32);
 }
 
-/** Whether a search may step now: the map is the view shown, not easing an arrival, and the page is visible. */
+/**
+ * Whether a search may step now: the map is the view shown, not easing an arrival nor fading between looks, and the
+ * page is visible. A step may read the page (a cycle's trial measures it; the adoption oracle reads every card's rows),
+ * and while the look's fade runs its held animations scale the dots and names, which the reading does not take back:
+ * read then, every file-level hub and dot stood a pixel off (2026-11-30, `search-adoption-pricing.spec.ts`, after the
+ * fade came to be drawn over several frames). The fade's end resumes the search (controller.ts, morphLook).
+ */
 const searchAllowed = (controller: LocalViewController): boolean => controller.isShown()
   // Files only at the overview is the same branches drawn compact: the search waits for the rows' picture to return.
   && !controller.getContainer().hasAttribute(OVERVIEW_FILES_ATTRIBUTE)
-  && !controller.runtime.mapAnimationTarget && !controller.isArrivalEasing()
+  && !controller.runtime.mapAnimationTarget && !controller.isArrivalEasing() && !controller.isLookFading()
   && controller.options.state.inspection?.presentation !== "reading"
   && document.visibilityState !== "hidden";
 
