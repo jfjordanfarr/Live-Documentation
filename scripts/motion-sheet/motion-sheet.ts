@@ -36,7 +36,7 @@ import { DIFFERENCE_TILE, drawSheet, pixelDifferences, shareOfColour, visibleCha
 import { captureReal, type Plant, type RealCapture } from "./real-clock";
 import { SCENARIOS, type Scenario } from "./scenarios";
 import { captureStepped, type SteppedCapture } from "./stepped-clock";
-import { columnsOf, foldHeld, gridTimes, numbersLine, numbersOf, type Numbers } from "./timeline";
+import { changeBetween, changeWords, columnsOf, foldHeld, gridTimes, numbersLine, numbersOf, type Numbers } from "./timeline";
 
 /** The real clock's grid step by default: a 450 ms move reads in nine cells, and a picture every 100 ms shows as every other cell held. */
 const DEFAULT_STEP = 50;
@@ -66,6 +66,11 @@ interface Options {
   data: "shared" | "own";
   /** Capture the --bundle build three times on the stepped clock, compare the second and third with the first, and fail on any difference. */
   repeatable: boolean;
+  /** The real clock's sheet: a cell's picture width in px, and how many cells across. */
+  cell: number;
+  across: number;
+  /** How many times each real-clock capture is made, each its own sheet. */
+  runs: number;
 }
 
 function parsePlant(text: string): Plant {
@@ -83,7 +88,7 @@ function parseArgs(args: string[]): Options {
   const options: Omit<Options, "builds"> = {
     only: null, out: path.join(openDevDay(), "Screenshots", "motion-sheets"), work: null, clocks: ["stepped", "real"],
     capture: { search: false, cpuThrottle: 1 }, step: DEFAULT_STEP, before: 100, fold: 4, plant: null, keep: false,
-    data: "shared", repeatable: false
+    data: "shared", repeatable: false, cell: 300, across: 6, runs: 1
   };
   const positive = (text: string, flag: string): number => {
     const value = Number(text);
@@ -121,7 +126,10 @@ function parseArgs(args: string[]): Options {
       options.data = choice;
     }
     else if (arg === "--repeatable") options.repeatable = true;
-    else throw new UsageError(`${arg} is not an option. Options: --bundle --label --against --against-label --data (shared, own) --repeatable --only (${SCENARIOS.map(s => s.name).join(", ")}) --out --work --clock --cpu-throttle --search --step --before --fold --plant --keep-pictures`);
+    else if (arg === "--cell") options.cell = Math.round(positive(optionValue(args, ++i, arg), arg));
+    else if (arg === "--across") options.across = Math.round(positive(optionValue(args, ++i, arg), arg));
+    else if (arg === "--runs") options.runs = Math.round(positive(optionValue(args, ++i, arg), arg));
+    else throw new UsageError(`${arg} is not an option. Options: --bundle --label --against --against-label --data (shared, own) --repeatable --cell --across --runs --only (${SCENARIOS.map(s => s.name).join(", ")}) --out --work --clock --cpu-throttle --search --step --before --fold --plant --keep-pictures`);
   }
   if (options.repeatable) {
     if (against) throw new UsageError("--repeatable captures one build against itself; it takes no --against.");
@@ -207,6 +215,8 @@ async function realSheet(browser: Browser, scenario: Scenario, captures: RealCap
   const times = gridTimes(-Math.ceil(options.before / options.step) * options.step, last + options.step, options.step);
   const items = foldHeld(columnsOf(presented, times), options.fold, column => column.at === 0);
   const littleIn = (row: number, from: number, to: number): boolean => little[row].some(at => at > from && at <= to);
+  // For each build, when the picture last shown under a note was presented: the act's own moment to begin with.
+  const shownBefore = captures.map(() => 0);
   const columns: DrawnColumn[] = items.map(item => {
     if (item.kind === "held") {
       const anyLittle = captures.some((_, row) => littleIn(row, item.from - options.step, item.to));
@@ -219,10 +229,17 @@ async function realSheet(browser: Browser, scenario: Scenario, captures: RealCap
     const act = item.column.at === 0;
     return {
       stamp: `${signed(item.column.at)}${act ? ", act" : ""}`, act,
-      cells: item.column.cells.map((cell, row) => ({
-        file: cell.picture >= 0 ? visible[row][cell.picture].file : null, held: !cell.fresh,
-        mark: littleIn(row, item.column.at - options.step, item.column.at) ? "little change" : "held"
-      }))
+      cells: item.column.cells.map((cell, row) => {
+        const file = cell.picture >= 0 ? visible[row][cell.picture].file : null;
+        // Under a new picture after the act: did any card move since the cell's last new picture, and did the look change.
+        let note: string | undefined;
+        if (cell.fresh && item.column.at > 0 && cell.picture >= 0) {
+          const to = visible[row][cell.picture].at;
+          note = changeWords(changeBetween(captures[row].frames, shownBefore[row], to, VIEWPORT)) || undefined;
+          shownBefore[row] = to;
+        }
+        return { file, held: !cell.fresh, mark: littleIn(row, item.column.at - options.step, item.column.at) ? "little change" : "held", note };
+      })
     };
   });
   const numbers = captures.map((capture, row) => numbersOf(
@@ -237,7 +254,7 @@ async function realSheet(browser: Browser, scenario: Scenario, captures: RealCap
     heading: `${scenario.name}, real clock (${conditions}): ${scenario.did} Cells every ${options.step} ms from the act; dimmed and marked: no visible change presented since the cell before ("little change": under ${LITTLE * 100}% of the picture); dashed: a run of more than ${options.fold} such cells folded.`,
     rows: captures.map(capture => capture.label),
     columns, lines: captures.map((capture, row) => numbersLine(numbers[row], capture.load.before)),
-    across: 6, width: 300
+    across: options.across, width: options.cell
   }, VIEWPORT.width / VIEWPORT.height, `${stem}.png`);
   const proofs = await Promise.all(captures.map(capture => proof(browser, capture)));
   const log = {
@@ -369,13 +386,18 @@ async function main(): Promise<void> {
         const stem = path.join(options.out, `${scenario.name}.${clock}${suffix}`);
         const started = Date.now();
         if (clock === "real") {
-          const captures: RealCapture[] = [];
-          for (const build of options.builds) captures.push(await captureReal(browser, build.served!.origin, build.label, scenario, { ...options.capture, plant: options.plant, work }));
-          const { numbers } = await realSheet(browser, scenario, captures, options, stem);
-          captures.forEach((capture, row) => {
-            table.push(tableRow(scenario.name, capture.label, numbers[row], capture.load.before));
-            summary[`${scenario.name}.real${suffix}`] = { ...(summary[`${scenario.name}.real${suffix}`] as object), [capture.label]: { ...numbers[row], load: capture.load, ended: capture.ended, errors: capture.errors.length } };
-          });
+          // With --runs, the real clock's capture is made that many times, each its own sheet: what varies from run to run.
+          for (let run = 1; run <= options.runs; run++) {
+            const runStem = options.runs > 1 ? `${stem}.run-${run}` : stem;
+            const key = `${scenario.name}.real${suffix}${options.runs > 1 ? `.run-${run}` : ""}`;
+            const captures: RealCapture[] = [];
+            for (const build of options.builds) captures.push(await captureReal(browser, build.served!.origin, build.label, scenario, { ...options.capture, plant: options.plant, work }));
+            const { numbers } = await realSheet(browser, scenario, captures, options, runStem);
+            captures.forEach((capture, row) => {
+              table.push(tableRow(`${scenario.name}${options.runs > 1 ? ` run ${run}` : ""}`, capture.label, numbers[row], capture.load.before));
+              summary[key] = { ...(summary[key] as object), [capture.label]: { ...numbers[row], load: capture.load, ended: capture.ended, errors: capture.errors.length } };
+            });
+          }
         } else {
           if (scenario.stepped === null) { console.log(`${scenario.name}: no stepped capture (a load cannot be stepped).`); continue; }
           const captures: SteppedCapture[] = [];
@@ -384,7 +406,7 @@ async function main(): Promise<void> {
           summary[`${scenario.name}.stepped${suffix}`] = { comparison: line, loads: captures.map(capture => capture.load) };
           if (line) console.log(`${scenario.name} stepped: ${line}`);
         }
-        console.log(`${scenario.name} ${clock}: ${path.relative(process.cwd(), stem)}.png in ${((Date.now() - started) / 1000).toFixed(1)} s`);
+        console.log(`${scenario.name} ${clock}: ${path.relative(process.cwd(), stem)}${clock === "real" && options.runs > 1 ? `.run-1 to .run-${options.runs}` : ""}.png in ${((Date.now() - started) / 1000).toFixed(1)} s`);
       }
     }
   } finally {

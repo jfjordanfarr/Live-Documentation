@@ -221,6 +221,7 @@ It captures each interaction on two clocks, and each clock shows what the other 
   The sheet's cells stand at an even step from just before the act. Each shows the picture on screen at its time.
   - A cell with nothing new since the one before is dimmed and marked "held".
   - A cell whose only new pictures changed under 0.3% of their pixels is dimmed and marked "little change". A loading spinner's turn is one: the browser presents it every 30 ms while the page loads.
+  - Under every new picture after the act, a note says whether any card moved since the cell's last new picture ("moved 312 px", or "no card moved") and names the look where it changed ("look reading to connections"). A change of look redraws every card where it stands, and at a cell 300 px wide it can be mistaken for the cards rearranging; on 2026-11-30 a landing's last picture was. The move is the larger of a tracked card's whole displacement between the two pictures and any drawn card's largest move within one frame between them.
   - A run of more than `--fold` such cells is folded into one cell that gives its length. Under the grid is one line of numbers: the act's task, when the first new picture came, how many pictures the move was given and how far apart, the longest gap, and the machine's load.
 
   It cannot show the motion's path apart from the machine. It cannot show how the owner's browser, which draws with a graphics card, would pace the same frames, because the suite's headless browser puts the page together on the processor. It cannot see anything finer than the pictures the browser presents.
@@ -255,6 +256,8 @@ The scenarios are declared in `scripts/motion-sheet/scenarios.ts`, each with:
 | `--cpu-throttle <n>` | Slows the page's processor `n` times through the DevTools protocol, for the look of a weak machine |
 | `--search on\|off` | The 2D map's continuing search, off by default as the suite has it. With it on, the picture may rearrange once more after it arrives, as on a person's page |
 | `--step`, `--before`, `--fold` | The real clock's grid: cells every 50 ms from 100 ms before the act; runs of more than 4 held cells folded |
+| `--cell <px>`, `--across <n>` | The real clock's sheet: a cell's picture width (300 by default) and how many cells across (6). Use a larger cell when a judgment by eye needs the cards' text |
+| `--runs <n>` | Makes each real-clock capture `n` times, each its own sheet (`.run-<k>`), to see what varies from run to run |
 | `--out <dir>` | Where sheets and logs go; by default the open dev day's `Screenshots/motion-sheets/`, found as the layout lab finds the day |
 
 Sheets (PNG) and logs (JSON) are written, named `<scenario>.<clock>` followed by whatever differs from a plain run: the two builds' labels, `cpu<n>`, `search`, or the plant. `numbers.json` collects every scenario's numbers, and every run also prints a table of them.

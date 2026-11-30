@@ -1,6 +1,55 @@
 import { describe, expect, it } from "vitest";
 
-import { columnsOf, foldHeld, gridTimes, numbersLine, numbersOf } from "./timeline";
+import { changeBetween, changeWords, columnsOf, foldHeld, gridTimes, numbersLine, numbersOf } from "./timeline";
+
+describe("what changed between two pictures", () => {
+  // A landing's end, as the 2026-11-30 landing showed it: an ease carries the cards, then the look changes where they stand.
+  const frames = [
+    { ran: 100, look: "reading", cardsMoved: 0, places: { a: [0, 0, 100, 50] } },
+    { ran: 200, look: "reading", cardsMoved: 40, places: { a: [40, 0, 100, 50] } },
+    { ran: 300, look: "reading", cardsMoved: 30, places: { a: [70, 0, 100, 50] } },
+    { ran: 400, look: "connections", cardsMoved: 0.4, places: { a: [70, 0.4, 100, 50] } }
+  ];
+
+  it("measures a tracked card's whole displacement between the two pictures' frames, and any card's move in one frame", () => {
+    // Pictures at 150 (frame 1) and 350 (frame 3): the tracked card went 70 px, more than any one frame's move.
+    expect(changeBetween(frames, 150, 350)).toEqual({ moved: 70, lookFrom: "reading", lookTo: "reading" });
+    expect(changeWords(changeBetween(frames, 150, 350))).toBe("moved 70 px");
+    // An untracked card's move in one frame counts too: frame 2 moved some card 40 px.
+    expect(changeBetween([frames[0], { ...frames[1], places: { a: [0, 0, 100, 50] } }], 150, 250).moved).toBe(40);
+  });
+
+  it("tells a change of look with no card moved from a move", () => {
+    const change = changeBetween(frames, 350, 450);
+    expect(change).toEqual({ moved: 0.4, lookFrom: "reading", lookTo: "connections" });
+    expect(changeWords(change)).toBe("no card moved; look reading to connections");
+  });
+
+  it("takes a picture for the last frame drawn before it, not the last that ran", () => {
+    // Frame 2 ran at 200 but was drawn at 320; a picture at 250 is frame 1's, with nothing moved.
+    const pipelined = [
+      { ran: 0, drawn: 20, cardsMoved: 0, places: { a: [0, 0, 10, 10] } },
+      { ran: 100, drawn: 190, cardsMoved: 0, places: { a: [0, 0, 10, 10] } },
+      { ran: 200, drawn: 320, cardsMoved: 900, places: { a: [0, 900, 10, 10] } }
+    ];
+    expect(changeBetween(pipelined, 50, 250).moved).toBe(0);
+    expect(changeBetween(pipelined, 50, 350).moved).toBe(900);
+  });
+
+  it("counts a tracked card only where it is seen in the window, before or after", () => {
+    const far = [
+      { ran: 100, places: { a: [5000, 0, 100, 50] } },
+      { ran: 200, places: { a: [9000, 0, 100, 50] } }
+    ];
+    expect(changeBetween(far, 150, 250, { width: 1800, height: 1100 }).moved).toBe(0);
+    expect(changeBetween(far, 150, 250).moved).toBe(4000);
+  });
+
+  it("says nothing before the map's first frame", () => {
+    expect(changeBetween(frames, 0, 50)).toEqual({ moved: null, lookFrom: null, lookTo: null });
+    expect(changeWords({ moved: null, lookFrom: null, lookTo: null })).toBe("");
+  });
+});
 
 describe("the real clock's grid", () => {
   it("lays columns at an even step from the start to the last that does not pass the end", () => {

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/motion-sheet/real-clock.ts`
-- Generated At: 2026-11-30T15:36:18.447Z
+- Generated At: 2026-11-30T17:53:58.427Z
 
 ## Authored
 ### Purpose
@@ -24,7 +24,16 @@ The motion sheet's real clock captures an act of the built Explorer the way the 
 - **The plants** prove the capture can see. In the page's chosen frame after the act, the capture's own frame loop either busy-waits (`stall`) or lays a magenta band across the window and takes it away in the next frame (`flash`). No product code changes.
   - On the first captures, a 1,000 ms stall held the pictures for 1,102 and 1,134 ms. The hold began 37 and 46 ms after the stall began and ended 138 and 180 ms after it ended: the drawing of the frames on either side.
   - The flash showed in exactly one picture, 149 and 168 ms after its frame began ([the sheets](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Screenshots/motion-sheets/README.md)).
-- **When it stops.** The capture stops when the last frame says the map is at rest (not moving, the camera still, no arrival, no fade, and no search running when the search is on) and no new picture has come for 800 ms. It also stops at a cap of 30 s, times the CPU throttle.
+- **When it stops.** The capture stops when the last frame says the map is at rest (not moving, the camera still, no arrival, no fade, and no search running when the search is on) and no new picture has come for 800 ms. The screencast then runs one more quiet period of 800 ms counted from the page's answer, and the capture ends only if no picture came in it. It also stops at a cap of 30 s, times the CPU throttle.
+
+  The extra period came on 2026-11-30 ([the landing-jump probe](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Probes/landing-jump/README.md)). The page's answer waits for its thread, so it came back as the last long task ended, and the screencast was stopped in a race with the one picture that task draws. Two of five landings lost their last picture, the change of look.
+- **Whether cards moved.** Since the same day, each frame's log also holds the map's look (`data-look`), the most any drawn card's box moved since the frame before (`cardsMoved`), and how many cards were drawn. The sheet uses these to tell a move from a change of look.
+
+  Two more additions on that day:
+  - `drawn`: when the frame's rendering was done on the page's thread, by which a picture is matched to the frame it shows.
+  - A frame of the page as the act found it (`M.snapshot`), against which the first picture after a press is measured.
+
+  Only cards seen in the window count.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
@@ -47,7 +56,7 @@ prepare when the page first asked for one, before the task, and runs its callbac
 
 #### `Picture` {#symbol-picture}
 - Type: interface
-- Source: [source](../../../../scripts/motion-sheet/real-clock.ts#L47)
+- Source: [source](../../../../scripts/motion-sheet/real-clock.ts#L54)
 
 ##### `Picture` — Summary
 One presented picture: when it was drawn, in ms from the act, and where its file is in the run's work folder; `same`
@@ -56,14 +65,14 @@ new, such as a frame of the compositor's own while the page's thread is held.
 
 #### `RealCapture` {#symbol-realcapture}
 - Type: interface
-- Source: [source](../../../../scripts/motion-sheet/real-clock.ts#L54)
+- Source: [source](../../../../scripts/motion-sheet/real-clock.ts#L61)
 
 ##### `RealCapture` — Summary
 Everything one build's real-clock capture of one scenario logged.
 
 #### `captureReal` {#symbol-capturereal}
 - Type: function
-- Source: [source](../../../../scripts/motion-sheet/real-clock.ts#L204)
+- Source: [source](../../../../scripts/motion-sheet/real-clock.ts#L253)
 - Parameters: `browser`: `Browser`; `scenario`: [`Scenario`](./scenarios.ts.mdmd.md#symbol-scenario); `options`: [`CaptureOptions`](./browser.ts.mdmd.md#symbol-captureoptions)
 
 ##### `captureReal` — Summary

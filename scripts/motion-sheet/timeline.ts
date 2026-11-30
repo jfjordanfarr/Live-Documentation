@@ -147,6 +147,70 @@ export function numbersOf(presented: readonly number[], frames: readonly PageFra
   };
 }
 
+/** What the page's frame loop logged of a frame that a sheet's cell needs: when it ran, the look, and where cards stood. */
+export interface DrawnFrame {
+  ran: number;
+  /** When the frame's rendering was done on the page's thread; its picture is presented after it. */
+  drawn?: number;
+  look?: string | null;
+  /** The most any drawn card moved since the frame before, in px. */
+  cardsMoved?: number;
+  /** Each tracked card's box [x, y, width, height], or null where it is not drawn. */
+  places?: Record<string, readonly number[] | null>;
+}
+
+/** What changed on the map between two pictures: how far cards moved at the most, and the look before and after. */
+export interface Change {
+  /** The largest move of any card, in px: a tracked card's whole displacement, or any card's move in one frame; null with no frame drawn yet. */
+  moved: number | null;
+  lookFrom: string | null;
+  lookTo: string | null;
+}
+
+/**
+ * The frame a picture presented at `at` shows: the last whose rendering was done before it. The browser draws one frame
+ * while the page runs the next one's callbacks, so the last frame that merely ran before the picture may be a frame
+ * later (an Open's first picture, the old places, was read as the next frame's 1,879 px move).
+ */
+const frameOf = (frames: readonly DrawnFrame[], at: number): number => {
+  let found = -1;
+  for (let i = 0; i < frames.length; i++) if ((frames[i].drawn ?? frames[i].ran) < at) found = i;
+  return found;
+};
+
+/**
+ * What changed on the map between a picture presented at `from` and one presented at `to`. A tracked card's
+ * displacement is measured whole between the two pictures' frames, and every drawn card's largest move within one frame
+ * is taken in each frame between them, so that a move is seen whether or not it carries a tracked card.
+ */
+export function changeBetween(frames: readonly DrawnFrame[], from: number, to: number, window: { width: number; height: number } = { width: Infinity, height: Infinity }): Change {
+  // A tracked card counts only where it is seen in the window, before or after: a move out of sight is no move seen.
+  const seen = (box: readonly number[]): boolean => box[0] + box[2] > 0 && box[0] < window.width && box[1] + box[3] > 0 && box[1] < window.height;
+  const a = frameOf(frames, from), b = frameOf(frames, to);
+  if (b < 0) return { moved: null, lookFrom: null, lookTo: null };
+  let moved = 0;
+  for (let i = Math.max(a, 0) + (a >= 0 ? 1 : 0); i <= b; i++) moved = Math.max(moved, frames[i].cardsMoved ?? 0);
+  if (a >= 0) {
+    const was = frames[a].places ?? {}, now = frames[b].places ?? {};
+    for (const card of Object.keys(now)) {
+      const x = was[card], y = now[card];
+      if (!x || !y || !(seen(x) || seen(y))) continue;
+      const edges = (box: readonly number[]): number[] => [box[0], box[1], box[0] + box[2], box[1] + box[3]];
+      const ex = edges(x), ey = edges(y);
+      moved = Math.max(moved, ...ex.map((value, i) => Math.abs(value - ey[i])));
+    }
+  }
+  return { moved: Math.round(moved * 10) / 10, lookFrom: a >= 0 ? frames[a].look ?? null : null, lookTo: frames[b].look ?? null };
+}
+
+/** A change as a cell's note: whether cards moved, by how much, and the look where it changed. */
+export function changeWords(change: Change): string {
+  if (change.moved === null) return "";
+  const moved = change.moved > 1 ? `moved ${Math.round(change.moved)} px` : "no card moved";
+  const look = change.lookTo !== change.lookFrom && change.lookTo ? `; look ${change.lookFrom ?? "none"} to ${change.lookTo}` : "";
+  return `${moved}${look}`;
+}
+
 const ms = (value: number | null): string => (value === null ? "none" : `${Math.round(value)} ms`);
 
 /** The one plain line of numbers under a build's row. */

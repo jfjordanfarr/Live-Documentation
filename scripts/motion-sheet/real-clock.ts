@@ -35,6 +35,13 @@ export interface LoggedFrame {
   arrival: string | null;
   fading: boolean;
   search: string | null;
+  /** When the frame's rendering was done on the page's thread, in ms from the act; its picture is presented after it. */
+  drawn?: number;
+  /** The map's look (`data-look`: reading, connections or overview). */
+  look: string | null;
+  /** The most any drawn card's box moved since the frame before, in CSS pixels, and how many cards were drawn. */
+  cardsMoved?: number;
+  cards?: number;
   /** Each tracked card's box as drawn in this frame, [x, y, width, height] in CSS pixels, or null where it is not drawn. */
   places?: Record<string, number[] | null>;
 }
@@ -93,9 +100,48 @@ function pageHook(tracked: readonly string[], plant: Plant | null, auto: boolean
   // was drawn in the frame, at no cost of a layout of the capture's own.
   channel.port1.onmessage = () => {
     const entry = pending.shift();
-    if (!entry) return;
+    if (entry) readCards(entry);
+  };
+  const readCards = entry => {
+    // When the frame's rendering was done on the page's thread: its picture is presented after this, and a picture
+    // presented before it is an earlier frame's, though this frame's callbacks may already have run.
+    entry.drawn = performance.now();
     entry.places = {};
     for (const id of tracked) entry.places[id] = place(id);
+    // How far any drawn card's box moved since the frame before, at the most: a change of look redraws every card where
+    // it stood, a move carries them, and a sheet must tell the two apart (2026-11-30, when a landing's last picture, the
+    // reading look giving way to the connections look, was read as the cards rearranging).
+    const boxes = new Map();
+    for (const card of document.querySelectorAll('#map-container .node-card')) {
+      const id = card.dataset.id;
+      if (!id || boxes.has(id)) continue;
+      const r = card.getBoundingClientRect();
+      boxes.set(id, [r.left, r.top, r.right, r.bottom]);
+    }
+    // Only a card seen in the window, where it was or where it is, counts: a card moved out of sight moves nothing a
+    // person sees (an Open's first picture, the old picture redrawn, read "moved 4319 px" from cards placed far off).
+    const seen = box => box[2] > 0 && box[0] < innerWidth && box[3] > 0 && box[1] < innerHeight;
+    let most = 0;
+    if (lastBoxes) {
+      for (const [id, box] of boxes) {
+        const was = lastBoxes.get(id);
+        if (was && (seen(was) || seen(box))) for (let i = 0; i < 4; i++) most = Math.max(most, Math.abs(box[i] - was[i]));
+      }
+    }
+    entry.cardsMoved = Math.round(most * 10) / 10;
+    entry.cards = boxes.size;
+    lastBoxes = boxes;
+  };
+  let lastBoxes = null;
+  // The page as the act finds it, logged as a frame of its own just before the act, so that the first picture after
+  // the act is measured against what stood before it (without it, a press's first picture was measured against the
+  // first frame after the press, whose new cards had not yet been placed: "moved 5904 px" on an Open).
+  M.snapshot = () => {
+    const now = performance.now();
+    const entry = Object.assign({ at: now, ran: now }, say());
+    readCards(entry);
+    entry.cardsMoved = 0;
+    M.frames.push(entry);
   };
   const say = () => {
     const map = document.querySelector('#map-container');
@@ -106,7 +152,8 @@ function pageHook(tracked: readonly string[], plant: Plant | null, auto: boolean
       camera: (map && map.dataset.camera) || null,
       arrival: (map && map.dataset.arrival) || null,
       fading: !!map && map.classList.contains('local-look-fading'),
-      search: (root && root.dataset.searchStatus) || null
+      search: (root && root.dataset.searchStatus) || null,
+      look: (map && map.dataset.look) || null
     };
   };
   let count = 0, band = null;
@@ -176,7 +223,8 @@ async function act(page: Page, address: string, the: Act): Promise<void> {
   }
   if (the.kind === "leave") {
     await page.evaluate(() => {
-      const M = (window as unknown as { __motion: { begin(): void; act: number | null } }).__motion;
+      const M = (window as unknown as { __motion: { begin(): void; snapshot(): void; act: number | null } }).__motion;
+      M.snapshot();
       M.begin();
       M.act = performance.now();
     });
@@ -184,11 +232,12 @@ async function act(page: Page, address: string, the: Act): Promise<void> {
     return;
   }
   await page.evaluate(selector => {
-    const M = (window as unknown as { __motion: { begin(): void; act: number | null; actEnd?: number; layoutBefore?: number | null } }).__motion;
+    const M = (window as unknown as { __motion: { begin(): void; snapshot(): void; act: number | null; actEnd?: number; layoutBefore?: number | null } }).__motion;
     const button = document.querySelector<HTMLElement>(selector);
     if (!button) throw new Error(`Nothing to press at ${selector}`);
     const said = document.querySelector<HTMLElement>("#map-container .local-placed")?.dataset.layoutMs;
     M.layoutBefore = said ? Number(said) : null;
+    M.snapshot();
     M.begin();
     M.act = performance.now();
     button.click();
@@ -243,7 +292,14 @@ export async function captureReal(browser: Browser, origin: string, label: strin
     while (Date.now() - started < capMs) {
       await new Promise(resolve => setTimeout(resolve, 200));
       const lastPicture = raw[raw.length - 1]?.ts ?? 0;
-      if (Date.now() - started > 1000 && Date.now() - lastPicture > quietMs && await atRest(page, options.search).catch(() => false)) { ended = "still"; break; }
+      if (Date.now() - started <= 1000 || Date.now() - lastPicture <= quietMs || !await atRest(page, options.search).catch(() => false)) continue;
+      // The page's answer waits for its thread, so it comes back as the page's last long task ends, before the picture
+      // that task draws is presented. The screencast runs one more quiet period after the answer, and the capture ends
+      // only if no picture came in it; until 2026-11-30 it stopped at the answer, and two of five landings lost their
+      // last picture, the change of look 1.1 to 1.4 s after the one before (Probes/landing-jump of that day).
+      const answered = Date.now(), count = raw.length;
+      await quietFor(() => Math.max(answered, raw[raw.length - 1]?.ts ?? 0), quietMs, quietMs * 4);
+      if (raw.length === count) { ended = "still"; break; }
     }
     await cdp.send("Page.stopScreencast");
     screencasting = false;
@@ -254,7 +310,7 @@ export async function captureReal(browser: Browser, origin: string, label: strin
     }) as PageLog;
     const actEpochMs = log.timeOrigin + log.act;
     const rel = (t: number): number => Math.round((t - log.act) * 10) / 10;
-    const frames = log.frames.map(frame => ({ ...frame, at: rel(frame.at), ran: rel(frame.ran) }));
+    const frames = log.frames.map(frame => ({ ...frame, at: rel(frame.at), ran: rel(frame.ran), ...(frame.drawn === undefined ? null : { drawn: rel(frame.drawn) }) }));
     const lastLayout = frames.length ? frames[frames.length - 1].layoutMs : null;
     const marks = log.marks;
     const capture: RealCapture = {
