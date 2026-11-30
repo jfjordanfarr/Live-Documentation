@@ -62,6 +62,7 @@ Source inventory, maintained by the root agent. The October 31 session that ende
 - [Maintained root record](2026-11-29/2026-11-29.1.record.md): opened by the owner at 21:41 UTC on November 29, after their push of `main` at `30b424faa`, to cut the new day's branch, to see again the links the November 27 session had given them, to catch up, and to learn what a push of 107.90 MiB was made of. Open; no summary yet.
 - No harness export of this session is in the repository yet.
 - Evidence filed by the session is listed under [Pictures of the Explorer](#2026-11-29).
+- [Sharing in the record, mined](2026-11-29/Research/sharing-in-the-record.md): every time the owner and an agent spoke of share links, what an address carries, readable against compressed addresses, the address against Back and undo, and sharing by a file instead of a link, from December 2025 to this day, in order, with the owner's words; what they decided, what agents ruled without their answer, what stands open, and where their wishes pull against each other. Made by a read-only reader at the owner's word in Turn 5, with what the root checked at the source.
 - [The Memory documents measured and condensed](2026-11-29/Probes/memory-condensing/README.md): where the four files' 1.1 MB lies, the scripts that count the owner's quotations and where each is held, the script and pieces that built `direction.md`'s shorter Next from the old file without retyping the owner's words, two fresh readers' entry-by-entry comparisons of old and new, and the ledger of what was restored after them.
 
 ## November 27, session 1 — Claude Code, Fable 5.2
@@ -251,6 +252,8 @@ The evidence collections are [tap reading](2026-11-05/Screenshots/tap-reading/RE
 Each day's pictures of the built Explorer, as the index `Screenshots/README.md` listed them until 2026-11-18, when it was carried into the month inventories. The convention, and the owner's standing request behind it, are in [the archive's README](../../README.md#where-things-are). Newest first.
 
 ### 2026-11-29
+
+The owner's pictures, kept as sent: [nine of Turn 4](2026-11-29/Screenshots/owner-turn-4/), their own browser on seven of the morning's old links and on two links the new command printed, sent so that root could set them beside its cold pictures; [one of Turn 5](2026-11-29/Screenshots/owner-turn-5/), the pointer on L01 in root's table and the folder grid that link opened.
 
 [Seventeen links opened again, cold](2026-11-29/Screenshots/links-seen-again/README.md): every preview link the November 27 session gave the owner, opened in a fresh browser profile on that day's build, each with its picture at rest, what its token says, what the page said of itself, and a description written blind to what had been claimed; and a measurement of what opening a link leaves in the browser's storage. Ten of the seventeen arrive with nothing pinned; none stores a setting.
 
