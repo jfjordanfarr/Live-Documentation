@@ -12,6 +12,7 @@ Browser cases for the two wire trials of Tuning → 2D Wires, on the estate's `P
 
 ### Notes
 - Made on November 21, 2026, with [`wire-answers.ts`](../../packages/explorer/src/client/views/localView/wire-answers.ts.mdmd.md) and [`wire-marks.ts`](../../packages/explorer/src/client/views/localView/wire-marks.ts.mdmd.md). The pass-over moves the pointer across a wire in eight steps and waits past the dwell: nothing may stand. The audit lets the pinned panel cover map text elsewhere, since it floats over the map as the World Map's does, but not the names of the two cards it speaks of. The pictures are [the line-direction evidence](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Screenshots/line-direction/README.md).
+- November 29, 2026: the case "of two wires whose reaches hold the pointer the nearer answers" sought its place at five fixed fractions of each wire, and went red before its assertion when this repository's picture of `still-picture.ts` gained a card (the new `link-settings-not-saved.spec.ts`, 85 cards and 446 wires): none of those 2,230 points qualified, while 243 points on 44 wires do. It now walks each wire's whole route every two screen pixels with the same conditions, so a file added to the repository no longer takes its place away; a picker changed to let the later wire answer turns it red at the product assertion.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
