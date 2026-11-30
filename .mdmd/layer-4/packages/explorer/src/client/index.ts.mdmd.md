@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/index.ts`
 - Entry: declared
-- Generated At: 2026-11-27T19:07:16.874Z
+- Generated At: 2026-11-30T03:01:27.874Z
 
 ## Authored
 ### Purpose
@@ -55,19 +55,21 @@ Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../AI-Agent
 
 Since 2026-11-27 ([Turn 10 of that day's record](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/2026-11-27.1.record.md#turn-10)) a press on a pinned 3D sphere, and its Unpin, take back that pin alone through `unpinNode`, the 2D Pin's own path, so that the subject, a discovery and the reader stay; before, they went through the card's close, which dropped a subject that had been selected before it was pinned, and press and press on a file a link selected without pinning left the Connections start. A press on a file discovered and not pinned lets the discovery go and nothing else (`releaseSpatialDiscovery`), as a directory's does.
 
+Since 2026-11-29 ([Turn 5 of that day's record](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-29/2026-11-29.1.record.md#turn-5)) what an address brings is shown and never saved. The page keeps the reader's own Display switches and Tuning apart from `state.filters` and `state.tuning` (`createOwnSettings`, `persistence/own-settings.ts`): the first address and every entry Back or Forward restores are told to it as shown, `schedulePersistUi`, which every control calls after its change, tells it of an act before it asks for the save, and the save writes the reader's own. Until then the save wrote everything on screen, so one touch after opening a link made the link's settings the reader's and lost those it had overridden. Reset to defaults and its taking back reach it through the Tuning panel's `onTuningChange`, told which press it was.
+
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `MountExplorerOptions` {#symbol-mountexploreroptions}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L67)
+- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L68)
 
 ##### `MountExplorerOptions` — Summary
 Options for mounting an already-loaded Explorer bundle (for example from the single-file scanning page).
 
 #### `mountExplorerBundle` {#symbol-mountexplorerbundle}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L83)
+- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L84)
 - Parameters: `bundle`: [`StaticExplorerData`](../shared/staticExplorerData.ts.mdmd.md#symbol-staticexplorerdata); `options`: [`MountExplorerOptions`](#symbol-mountexploreroptions)
 
 ##### `mountExplorerBundle` — Summary
@@ -154,6 +156,7 @@ Mounts the Explorer over an already-loaded bundle without fetching from the netw
 - [`index.parseInitialState`](./persistence/index.ts.mdmd.md#symbol-parseinitialstate)
 - [`index.readPersistedNav`](./persistence/index.ts.mdmd.md#symbol-readpersistednav)
 - [`index.readPersistedUi`](./persistence/index.ts.mdmd.md#symbol-readpersistedui)
+- [`own-settings.createOwnSettings`](./persistence/own-settings.ts.mdmd.md#symbol-createownsettings)
 - [`place.placeOf`](./persistence/place.ts.mdmd.md#symbol-placeof)
 - [`reading-state.chooseReading`](./reading-state.ts.mdmd.md#symbol-choosereading)
 - [`reading-state.readingFiles`](./reading-state.ts.mdmd.md#symbol-readingfiles)

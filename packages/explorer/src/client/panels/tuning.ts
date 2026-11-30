@@ -11,10 +11,10 @@ import { DEFAULT_PALETTE, isPaletteName } from "../palette";
 import { ARRIVAL_WAITS, ARRIVALS, BACKING_MARKS, CUT_COUNTED, DIRECTION_MARKS, FLOW_ANCESTORS, MIRROR_TURNS, STRUCTURE_LINES, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, FRAMINGS, STEPS, CHANGE_EMPHASES, CLOSED_CELL_COLOURS, CLOSED_DIRECTORY_LOOKS, CLOSED_DIRECTORY_SHAPES, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, GROUP_WRAPPERS, BEYOND_HOPS, SCAN_GROWTHS, SCAN_PACES, FRAME_CHOICES, HIDDEN_FILES_LOOKS, MARBLE_CHOICES, OVERVIEW_FILES, type ExplorerState, type FrameChoice } from "../types";
 import { hopsDrawn, leastHopsDrawn } from "../views/forceGraphScope";
 import { TUNING_HELP, tuningHelpId, whyFewestHops } from "./tuning-levers";
-import { initTuningReset } from "./tuning-reset";
+import { initTuningReset, type TuningReset } from "./tuning-reset";
 
-/** Callback for when tuning values change */
-export type TuningChangeCallback = () => void;
+/** Callback for when tuning values change; told the press when the change is Reset to defaults or its taking back. */
+export type TuningChangeCallback = (reset?: TuningReset) => void;
 
 /** Callback for when the current view needs to re-render */
 export type RenderCallback = () => void;
@@ -38,17 +38,17 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
   const { state, onTuningChange: persistChange, onRender, drawLocalConnections, onFrame, onScanGrowth } = config;
   describeTuningControls();
   let controlPerspective: ExplorerState["perspective"] | undefined;
-  const onTuningChange = (): void => {
-    persistChange();
+  const onTuningChange = (reset?: TuningReset): void => {
+    persistChange(reset);
     refreshChanges();
   };
   // Reset to defaults takes the path every lever's change takes: the looks the page wears, the controls, the save and
   // the address, and the picture drawn again.
-  const refreshChanges = initTuningReset({ state, apply: () => {
+  const refreshChanges = initTuningReset({ state, apply: press => {
     applyPalette(state.tuning.appearance.palette);
     applyMarbles(state.tuning.appearance.marbles);
     syncTuningControlsFromState();
-    onTuningChange();
+    onTuningChange(press);
     if (state.view === "map") onRender();
     onScanGrowth();
   } });
