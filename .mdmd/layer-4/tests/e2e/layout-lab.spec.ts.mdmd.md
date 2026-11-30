@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/layout-lab.spec.ts`
-- Generated At: 2026-11-22T18:50:22.131Z
+- Generated At: 2026-11-30T03:04:46.594Z
 
 ## Authored
 ### Purpose
@@ -47,6 +47,7 @@ _No public symbols detected_
 - [`evaluate.baselineConfig`](../../scripts/layout-lab/evaluate.ts.mdmd.md#symbol-baselineconfig)
 - [`evaluate.driftOf`](../../scripts/layout-lab/evaluate.ts.mdmd.md#symbol-driftof)
 - [`evaluate`](../../scripts/layout-lab/evaluate.ts.mdmd.md#symbol-evaluate)
+- [`evaluate.layOut`](../../scripts/layout-lab/evaluate.ts.mdmd.md#symbol-layout-function)
 - [`scopes.ScopeRun`](../../scripts/layout-lab/scopes.ts.mdmd.md#symbol-scoperun) (type-only)
 - [`scopes.loadBundleGraph`](../../scripts/layout-lab/scopes.ts.mdmd.md#symbol-loadbundlegraph)
 - [`scopes.DECK_SCOPES`](./scopes.ts.mdmd.md#symbol-deck_scopes)
