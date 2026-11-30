@@ -367,35 +367,66 @@ test.describe("Wire Answers", () => {
     expect(await cursorAt(bare!.x, bare!.y), "no hand where no wire reaches").not.toBe("pointer");
 
     // Two wires whose reaches both hold a point that lies on the earlier of them in the document: the nearer answers.
-    // Until 2026-11-22 the browser gave the point to the later band, however near the earlier wire ran.
+    // Until 2026-11-22 the browser gave the point to the later band, however near the earlier wire ran. Each wire's whole
+    // route is walked, a point every two of the screen's pixels (2026-11-29): five fixed fractions of each route found
+    // such a point until this repository's picture of still-picture.ts gained a card on 2026-11-27, its wires moved, and
+    // none of those 2,230 points held one, while 44 of its 446 wires hold 243 at points the fractions passed over. The
+    // conditions are the ones the fractions met, asked cheapest first; a band whose box, grown by twice its stroke, misses
+    // the point is not asked, since its stroke cannot hold it. A narrower stroke is asked of a copy of the band's route
+    // made once beside it: a band's own width changed and put back at every point made the browser restyle the picture
+    // at each. The first such point is found in about a second; a walk that finds none takes about seventy.
     const both = await page.evaluate(() => {
       const view = document.querySelector("#view-map")!.getBoundingClientRect();
       const bands = [...document.querySelectorAll<SVGPathElement>(".wire-band:not(.run-band)")];
-      for (const [index, band] of bands.entries()) {
-        const ctm = band.getScreenCTM();
-        if (!ctm) continue;
-        const inverse = ctm.inverse();
-        const k = Math.hypot(ctm.a, ctm.b) || 1;
-        // Scale-aware clearance: at least 2 screen px clear of any other wire so integer mouse pixel rounding
-        // cannot turn a near-tie into the other wire being closer, while still inside its 12 screen px reach.
-        const nearWidth = `${Math.max(3, 4 / k)}px`;
-        const ownWidth = `${Math.max(2, 2 / k)}px`;
-        for (const at of [0.5, 0.35, 0.65, 0.2, 0.8]) {
-          const point = band.getPointAtLength(band.getTotalLength() * at).matrixTransform(ctm);
-          const sx = Math.round(point.x), sy = Math.round(point.y);
-          const hit = document.elementFromPoint(sx, sy);
-          const ground = !!hit && (hit.id === "view-map" || !!hit.closest("#map-viewport")) && !hit.closest(".node-card, .local-directory-closed, button, a, input, select, .connection-path");
-          if (!ground || sx < view.left + 40 || sx > view.right - 340 || sy < view.top + 60 || sy > view.bottom - 160) continue;
-          const local = new DOMPoint(sx, sy).matrixTransform(inverse);
-          const within = (el: SVGPathElement, width: string): boolean => { const wide = el.style.strokeWidth; el.style.strokeWidth = width; const held = el.isPointInStroke(local); el.style.strokeWidth = wide; return held; };
-          if (!within(band, ownWidth)) continue;
-          const holders = bands.filter(other => other !== band && other.isPointInStroke(local));
-          // A later band's reach holds the integer mouse pixel too, while its wire runs strictly farther from it.
-          const later = holders.filter(other => bands.indexOf(other) > index);
-          if (later.length && !holders.some(other => within(other, nearWidth))) return { x: sx, y: sy, key: band.dataset.connectionKey!, later: later.length };
+      const boxes = new Map(bands.map(band => {
+        const box = band.getBBox(), grow = 2 * (parseFloat(getComputedStyle(band).strokeWidth) || 0);
+        return [band, { left: box.x - grow, right: box.x + box.width + grow, top: box.y - grow, bottom: box.y + box.height + grow }] as const;
+      }));
+      const mayHold = (band: SVGPathElement, local: DOMPoint): boolean => { const box = boxes.get(band)!; return local.x >= box.left && local.x <= box.right && local.y >= box.top && local.y <= box.bottom; };
+      const copies = new Map<string, SVGPathElement>();
+      const within = (band: SVGPathElement, width: string, local: DOMPoint): boolean => {
+        const name = `${bands.indexOf(band)} ${width}`;
+        let copy = copies.get(name);
+        if (!copy) {
+          copy = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          copy.setAttribute("d", band.getAttribute("d") ?? "");
+          if (band.hasAttribute("transform")) copy.setAttribute("transform", band.getAttribute("transform")!);
+          Object.assign(copy.style, { fill: "none", stroke: "transparent", strokeWidth: width, strokeLinecap: getComputedStyle(band).strokeLinecap, strokeLinejoin: getComputedStyle(band).strokeLinejoin, pointerEvents: "none" });
+          band.after(copy);
+          copies.set(name, copy);
         }
+        return copy.isPointInStroke(local);
+      };
+      try {
+        for (const [index, band] of bands.entries()) {
+          const ctm = band.getScreenCTM();
+          if (!ctm) continue;
+          const inverse = ctm.inverse();
+          const k = Math.hypot(ctm.a, ctm.b) || 1;
+          // Scale-aware clearance: at least 2 screen px clear of any other wire so integer mouse pixel rounding
+          // cannot turn a near-tie into the other wire being closer, while still inside its 12 screen px reach.
+          const nearWidth = `${Math.max(3, 4 / k)}px`;
+          const ownWidth = `${Math.max(2, 2 / k)}px`;
+          const length = band.getTotalLength();
+          for (let along = 0; along <= length; along += 2 / k) {
+            const point = band.getPointAtLength(along).matrixTransform(ctm);
+            const sx = Math.round(point.x), sy = Math.round(point.y);
+            if (sx < view.left + 40 || sx > view.right - 340 || sy < view.top + 60 || sy > view.bottom - 160) continue;
+            const local = new DOMPoint(sx, sy).matrixTransform(inverse);
+            if (!within(band, ownWidth, local)) continue;
+            const holders = bands.filter(other => other !== band && mayHold(other, local) && other.isPointInStroke(local));
+            // A later band's reach holds the integer mouse pixel too, while its wire runs strictly farther from it.
+            const later = holders.filter(other => bands.indexOf(other) > index);
+            if (!later.length || holders.some(other => within(other, nearWidth, local))) continue;
+            const hit = document.elementFromPoint(sx, sy);
+            const ground = !!hit && (hit.id === "view-map" || !!hit.closest("#map-viewport")) && !hit.closest(".node-card, .local-directory-closed, button, a, input, select, .connection-path");
+            if (ground) return { x: sx, y: sy, key: band.dataset.connectionKey!, later: later.length };
+          }
+        }
+        return null;
+      } finally {
+        for (const copy of copies.values()) copy.remove();
       }
-      return null;
     });
     expect(both, "a point on one wire inside a later wire's reach").not.toBeNull();
     await page.mouse.move(both!.x - 30, both!.y - 30);
