@@ -1,0 +1,900 @@
+{
+ "scenario": "pin-member",
+ "did": "Pressed the Pin of the first compact member of the opened live-docs directory.",
+ "clock": "stepped",
+ "viewport": {
+  "width": 1800,
+  "height": 1100
+ },
+ "step": 32,
+ "comparison": {
+  "pixels": [
+   3760,
+   0,
+   31162,
+   0,
+   0,
+   26117,
+   31,
+   20678,
+   19117,
+   29359,
+   21510,
+   0,
+   20230,
+   0,
+   0,
+   0
+  ],
+  "places": {
+   "identical": false,
+   "largest": 0.1,
+   "frame": 8,
+   "card": "packages/explorer/src/shared/staticBuilder.ts",
+   "presence": [],
+   "framesOnlyIn": {
+    "first": [],
+    "second": []
+   }
+  },
+  "line": "9 of 16 frames differ (frame 1: 3760 px, frame 3: 31162 px, frame 6: 26117 px, frame 7: 31 px, frame 8: 20678 px, frame 9: 19117 px, frame 10: 29359 px, frame 11: 21510 px, frame 13: 20230 px); places differ by up to 0.1 px (frame 8, packages/explorer/src/shared/staticBuilder.ts)"
+ },
+ "builds": [
+  {
+   "scenario": "pin-member",
+   "label": "main",
+   "step": 32,
+   "frames": [
+    {
+     "frame": 1,
+     "at": 0,
+     "moving": false,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       1557.5,
+       462,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4194.8,
+       3846.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3590.8,
+       1165.5,
+       426,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "frame": 2,
+     "at": 32,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       1558.4,
+       462.3,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4195,
+       3844.4,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3588.2,
+       1164.7,
+       426,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "frame": 3,
+     "at": 64,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       1565,
+       464.5,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4196.9,
+       3829.6,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3570.5,
+       1159.3,
+       426.1,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "frame": 4,
+     "at": 96,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       1582.8,
+       470.6,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4202,
+       3789.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3522.5,
+       1144.6,
+       426.4,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "frame": 5,
+     "at": 128,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       1617.5,
+       482.3,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4212,
+       3711.4,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3429,
+       1115.9,
+       426.9,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "frame": 6,
+     "at": 160,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       1674.7,
+       501.7,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4228.4,
+       3582.6,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3274.7,
+       1068.6,
+       427.8,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "frame": 7,
+     "at": 192,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       1760.1,
+       530.7,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4252.9,
+       3390.4,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3044.6,
+       998,
+       429.1,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "frame": 8,
+     "at": 224,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       1879.2,
+       571,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4287,
+       3122.3,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       2723.4,
+       899.6,
+       430.9,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "frame": 9,
+     "at": 256,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       2000.5,
+       612.2,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4321.8,
+       2849,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       2396.2,
+       799.2,
+       432.8,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "frame": 10,
+     "at": 288,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       2087.8,
+       641.8,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4346.9,
+       2652.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       2160.9,
+       727.1,
+       434.1,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "frame": 11,
+     "at": 320,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       2146.6,
+       661.7,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4363.7,
+       2520.1,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       2002.3,
+       678.5,
+       435,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "frame": 12,
+     "at": 352,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       2182.6,
+       673.9,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4374,
+       2439.2,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       1905.4,
+       648.8,
+       435.6,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "frame": 13,
+     "at": 384,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       2201.3,
+       680.2,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4379.4,
+       2397,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       1855,
+       633.3,
+       435.9,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "frame": 14,
+     "at": 416,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       2208.4,
+       682.6,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4381.5,
+       2381,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       1835.8,
+       627.4,
+       436,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "frame": 15,
+     "at": 448,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       2209.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4381.8,
+       2378.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       1832.8,
+       626.5,
+       436,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "frame": 16,
+     "at": 480,
+     "moving": false,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       2209.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4381.8,
+       2378.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       1832.8,
+       626.5,
+       436,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    }
+   ],
+   "load": {
+    "before": 3.27,
+    "after": 3.1
+   },
+   "errors": []
+  },
+  {
+   "scenario": "pin-member",
+   "label": "mend",
+   "step": 32,
+   "frames": [
+    {
+     "frame": 1,
+     "at": 0,
+     "moving": false,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       1557.5,
+       462,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4194.8,
+       3846.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3590.8,
+       1165.5,
+       426,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "frame": 2,
+     "at": 32,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       1558.4,
+       462.3,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4195,
+       3844.4,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3588.2,
+       1164.7,
+       426,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "frame": 3,
+     "at": 64,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       1565,
+       464.5,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4196.9,
+       3829.6,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3570.5,
+       1159.3,
+       426.1,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "frame": 4,
+     "at": 96,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       1582.8,
+       470.6,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4202,
+       3789.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3522.5,
+       1144.6,
+       426.4,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "frame": 5,
+     "at": 128,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       1617.5,
+       482.3,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4212,
+       3711.4,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3429,
+       1115.9,
+       426.9,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "frame": 6,
+     "at": 160,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       1674.7,
+       501.7,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4228.4,
+       3582.6,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3274.7,
+       1068.6,
+       427.8,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "frame": 7,
+     "at": 192,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       1760.1,
+       530.7,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4252.9,
+       3390.4,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3044.6,
+       998,
+       429.1,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "frame": 8,
+     "at": 224,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       1879.2,
+       571,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4287,
+       3122.2,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       2723.4,
+       899.6,
+       430.9,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "frame": 9,
+     "at": 256,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       2000.5,
+       612.2,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4321.8,
+       2849,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       2396.2,
+       799.3,
+       432.8,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "frame": 10,
+     "at": 288,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       2087.8,
+       641.8,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4346.9,
+       2652.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       2160.9,
+       727.1,
+       434.1,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "frame": 11,
+     "at": 320,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       2146.6,
+       661.7,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4363.7,
+       2520.1,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       2002.3,
+       678.5,
+       435,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "frame": 12,
+     "at": 352,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       2182.6,
+       673.9,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4374,
+       2439.2,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       1905.4,
+       648.8,
+       435.6,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "frame": 13,
+     "at": 384,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       2201.3,
+       680.2,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4379.4,
+       2397.1,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       1855,
+       633.3,
+       435.9,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "frame": 14,
+     "at": 416,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       2208.4,
+       682.6,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4381.5,
+       2381,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       1835.8,
+       627.4,
+       436,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "frame": 15,
+     "at": 448,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       2209.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4381.8,
+       2378.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       1832.8,
+       626.5,
+       436,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "frame": 16,
+     "at": 480,
+     "moving": false,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       2209.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4381.8,
+       2378.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       1832.8,
+       626.5,
+       436,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    }
+   ],
+   "load": {
+    "before": 3.1,
+    "after": 3.03
+   },
+   "errors": []
+  }
+ ]
+}

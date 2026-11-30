@@ -1,0 +1,209 @@
+{
+ "open-directory.stepped.main-over-mend": {
+  "comparison": "all 16 frames identical; places identical",
+  "loads": [
+   {
+    "before": 1.66,
+    "after": 3.79
+   },
+   {
+    "before": 3.79,
+    "after": 3.39
+   }
+  ]
+ },
+ "open-directory.real.main-over-mend": {
+  "main": {
+   "actTaskMs": 4206,
+   "layoutMs": 3595,
+   "firstPictureMs": 4452.5,
+   "moveFrom": 4208.6,
+   "moveTo": 4780.7,
+   "moveFrames": 2,
+   "moveLongestGapMs": 112,
+   "longestGapMs": 4452.5,
+   "longestGapFrom": 0,
+   "lastPictureMs": 5422.9,
+   "pictures": 13,
+   "longestTaskMs": 4209,
+   "load": {
+    "before": 3.28,
+    "after": 3.48
+   },
+   "ended": "still",
+   "errors": 0
+  },
+  "mend": {
+   "actTaskMs": 2002,
+   "layoutMs": 1516,
+   "firstPictureMs": 2222.6,
+   "moveFrom": 2003.6,
+   "moveTo": 2652.2,
+   "moveFrames": 4,
+   "moveLongestGapMs": 245,
+   "longestGapMs": 2222.6,
+   "longestGapFrom": 0,
+   "lastPictureMs": 3307.2,
+   "pictures": 14,
+   "longestTaskMs": 2003,
+   "load": {
+    "before": 3.48,
+    "after": 3.56
+   },
+   "ended": "still",
+   "errors": 0
+  }
+ },
+ "pin-member.stepped.main-over-mend": {
+  "comparison": "9 of 16 frames differ (frame 1: 3760 px, frame 3: 31162 px, frame 6: 26117 px, frame 7: 31 px, frame 8: 20678 px, frame 9: 19117 px, frame 10: 29359 px, frame 11: 21510 px, frame 13: 20230 px); places differ by up to 0.1 px (frame 8, packages/explorer/src/shared/staticBuilder.ts)",
+  "loads": [
+   {
+    "before": 3.27,
+    "after": 3.1
+   },
+   {
+    "before": 3.1,
+    "after": 3.03
+   }
+  ]
+ },
+ "pin-member.real.main-over-mend": {
+  "main": {
+   "actTaskMs": 4409,
+   "layoutMs": 3805,
+   "firstPictureMs": 4669.3,
+   "moveFrom": 4410.7,
+   "moveTo": 4964.3,
+   "moveFrames": 2,
+   "moveLongestGapMs": 129.89999999999964,
+   "longestGapMs": 4669.3,
+   "longestGapFrom": 0,
+   "lastPictureMs": 4992.1,
+   "pictures": 3,
+   "longestTaskMs": 4411,
+   "load": {
+    "before": 2.95,
+    "after": 2.66
+   },
+   "ended": "still",
+   "errors": 0
+  },
+  "mend": {
+   "actTaskMs": 2525,
+   "layoutMs": 1857,
+   "firstPictureMs": 2786,
+   "moveFrom": 2527.2,
+   "moveTo": 3149.1,
+   "moveFrames": 2,
+   "moveLongestGapMs": 169.19999999999982,
+   "longestGapMs": 2786,
+   "longestGapFrom": 0,
+   "lastPictureMs": 3182.3,
+   "pictures": 3,
+   "longestTaskMs": 2527,
+   "load": {
+    "before": 2.66,
+    "after": 2.64
+   },
+   "ended": "still",
+   "errors": 0
+  }
+ },
+ "landing.real.main-over-mend": {
+  "main": {
+   "actTaskMs": null,
+   "layoutMs": 3120,
+   "firstPictureMs": 137.2,
+   "moveFrom": null,
+   "moveTo": null,
+   "moveFrames": 0,
+   "moveLongestGapMs": null,
+   "longestGapMs": 4775.6,
+   "longestGapFrom": 137.2,
+   "lastPictureMs": 8607.3,
+   "pictures": 24,
+   "longestTaskMs": 3826,
+   "load": {
+    "before": 2.51,
+    "after": 2.66
+   },
+   "ended": "still",
+   "errors": 0
+  },
+  "mend": {
+   "actTaskMs": null,
+   "layoutMs": 1967,
+   "firstPictureMs": 122.7,
+   "moveFrom": null,
+   "moveTo": null,
+   "moveFrames": 0,
+   "moveLongestGapMs": null,
+   "longestGapMs": 3513.7000000000003,
+   "longestGapFrom": 122.7,
+   "lastPictureMs": 7184.9,
+   "pictures": 26,
+   "longestTaskMs": 2567,
+   "load": {
+    "before": 2.66,
+    "after": 2.71
+   },
+   "ended": "still",
+   "errors": 0
+  }
+ },
+ "close-directory.stepped.main-over-mend": {
+  "comparison": "12 of 16 frames differ (frame 2: 23427 px, frame 4: 21905 px, frame 5: 10132 px, frame 6: 28435 px, frame 7: 25618 px, frame 8: 13430 px, frame 9: 16757 px, frame 10: 9102 px, frame 11: 18161 px, frame 12: 10457 px, frame 14: 7456 px, frame 15: 18037 px); places differ by up to 0.1 px (frame 7, packages/engine/src/live-docs/archetype.ts)",
+  "loads": [
+   {
+    "before": 2.79,
+    "after": 2.61
+   },
+   {
+    "before": 2.61,
+    "after": 2.32
+   }
+  ]
+ },
+ "close-directory.real.main-over-mend": {
+  "main": {
+   "actTaskMs": 3751,
+   "layoutMs": 3171,
+   "firstPictureMs": 3981.9,
+   "moveFrom": 3753.5,
+   "moveTo": 4362.2,
+   "moveFrames": 2,
+   "moveLongestGapMs": 143.9000000000001,
+   "longestGapMs": 3981.9,
+   "longestGapFrom": 0,
+   "lastPictureMs": 5102.1,
+   "pictures": 11,
+   "longestTaskMs": 3755,
+   "load": {
+    "before": 2.12,
+    "after": 2.26
+   },
+   "ended": "still",
+   "errors": 0
+  },
+  "mend": {
+   "actTaskMs": 1739,
+   "layoutMs": 1264,
+   "firstPictureMs": 1960.6,
+   "moveFrom": 1740.6,
+   "moveTo": 2491.1,
+   "moveFrames": 3,
+   "moveLongestGapMs": 142.70000000000027,
+   "longestGapMs": 1960.6,
+   "longestGapFrom": 0,
+   "lastPictureMs": 2998,
+   "pictures": 11,
+   "longestTaskMs": 1740,
+   "load": {
+    "before": 2.26,
+    "after": 2.3
+   },
+   "ended": "still",
+   "errors": 0
+  }
+ }
+}
