@@ -15,6 +15,7 @@
  * @module camera-intent
  */
 import type { ArrivalFraming, ArrivalWait } from "../../types";
+import { easeInOutCubic } from "./branch-motion";
 import { farthestRatioOf, STEP_RATIO } from "./ladder-steps";
 import { clamp, framePadding, type Bounds, type Frame } from "./layout-measure";
 import type { MapTransform } from "./types";
@@ -344,11 +345,6 @@ export function smoothZoom(start: MapTransform, end: MapTransform, frame: Frame,
 /** Whether two cameras differ by less than the eye sees: half a pixel of pan and a thousandth of scale. */
 export function sameCamera(a: MapTransform, b: MapTransform): boolean {
   return Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5 && Math.abs(a.k / b.k - 1) < 1e-3;
-}
-
-/** Ease in and out, cubic. */
-export function easeInOutCubic(t: number): number {
-  return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 }
 
 /**

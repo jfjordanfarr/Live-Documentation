@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/camera-intent.test.ts`
-- Generated At: 2026-11-22T07:12:55.530Z
+- Generated At: 2026-11-30T15:57:41.211Z
 
 ## Authored
 ### Purpose
@@ -39,7 +39,6 @@ _No public symbols detected_
 - [`camera-intent.arrivalRestStartsAgain`](./camera-intent.ts.mdmd.md#symbol-arrivalreststartsagain)
 - [`camera-intent.cutByEdge`](./camera-intent.ts.mdmd.md#symbol-cutbyedge)
 - [`camera-intent.cutPan`](./camera-intent.ts.mdmd.md#symbol-cutpan)
-- [`camera-intent.easeInOutCubic`](./camera-intent.ts.mdmd.md#symbol-easeinoutcubic)
 - [`camera-intent.framingEaseMs`](./camera-intent.ts.mdmd.md#symbol-framingeasems)
 - [`camera-intent.framingTravel`](./camera-intent.ts.mdmd.md#symbol-framingtravel)
 - [`camera-intent.holdAsked`](./camera-intent.ts.mdmd.md#symbol-holdasked)

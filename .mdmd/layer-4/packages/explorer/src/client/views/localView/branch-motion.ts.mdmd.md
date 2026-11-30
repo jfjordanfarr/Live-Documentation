@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/branch-motion.ts`
-- Generated At: 2026-11-22T07:12:55.157Z
+- Generated At: 2026-11-30T15:57:41.028Z
 
 ## Authored
 ### Purpose
@@ -76,10 +76,13 @@ more, the next pose itself.
 
 #### `easeInOutCubic` {#symbol-easeinoutcubic}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-motion.ts#L145)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-motion.ts#L150)
 
 ##### `easeInOutCubic` — Summary
-Slow out of the old place and slow into the new, so that nothing jerks at either end.
+Slow out of the old place and slow into the new, so that nothing jerks at either end: the picture's move and the
+camera's eases alike. The time is held to 0..1: after a long task the browser's first frame can carry a time from
+before the ease began (three seconds before a move's start, measured 2026-11-30), and an unheld cubic would throw the
+camera far past its start for that frame; until that day the camera's eases had a copy of their own without the hold.
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
