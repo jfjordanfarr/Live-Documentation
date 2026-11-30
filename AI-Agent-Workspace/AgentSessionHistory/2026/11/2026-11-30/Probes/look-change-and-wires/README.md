@@ -94,3 +94,27 @@ The root measured after merging the first round: the fade seen in six pictures, 
 The four pictures at a third are the new look at its start and three steps. On this run the fade's frames came about 100 ms apart, faster than the root's 150 to 370, so the saving is smaller here (about 150 ms) than it would be there (about four slow frames).
 
 **By eye**, one landing of each drawn large (`--cell 900 --across 2`): [33 ms](sheets/fade-cap/landing.real.png) and [a third](sheets/fade-cap-third/landing.real.png), their last rows. At 33 ms the names grow over 7,050, 7,350, 7,450, 7,550, 7,650 and 7,800 ms. At a third they stand at the reading size at 7,450, larger at 7,800, larger again at 7,900 and bold at their full size at 7,950; the prose fades through the same pictures. That reads as the names growing, in coarser steps, and not as a jump. **Taken:** a third of the fade's time, at least three steps, never more than three slow frames.
+
+## Move Clock, a trial lever for the owner's eye (second round)
+
+The 450 ms move between two arrangements keeps its time and drops its pictures where frames are slow; the fade keeps its pictures and takes the time. Which a move should do is the owner's to choose by trying it, so Tuning has a lever beside Move: **Move Clock**, *On Time* (the default, the move as it was) or *Every Frame* (`startMove` in `branch-renderer.ts` on the frame clock, started at the press, so that a frame that comes promptly shows the move's own time and the first frame after the press's long task shows one step of it, at most a third of its length, not its end). It is carried in stored settings and links when it is Every Frame, as the other trial levers are, and `npm run motion:sheet` takes `--move-clock` to set it.
+
+**The stepped clock** (frames 32 ms apart), each against the build before this round (`c44c31e57`'s):
+
+- *On Time:* "all 16 frames identical; places identical; at rest every card the same; every wire the same at rest; the camera the same" ([the sheet](sheets/move-clock/open-directory.stepped.before-over-on-time.png)).
+- *Every Frame:* places, cards at rest, wires and camera the same; every frame, the one before the act included, differs by the same 36 pixels in one 16 by 32 spot of the sidebar at (64, 480), which is not the map and does not change with the move; not traced further ([the sheet](sheets/move-clock/open-directory.stepped.before-over-every-frame.clock-every-frame.png)). A first form of the clock that showed the move's start at the first frame after the press drew every frame one step behind (up to 790,000 pixels a frame); started at the press, it draws the move's frames as On Time does where frames keep up.
+
+**The real clock**, one capture of each, the move measured from the first frame after the press to the frame that ended it (the sheets' own table gives the press's task, and how many pictures the move was given and how far apart):
+
+| Scenario | Move Clock | Load | Press's task, ms | Move ran, ms | Frames of the move | New pictures in it | Pictures apart at most (sheet), ms |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Open on this map | On Time | 1.3 | 1,832 | 427 | 3 | 5 | 113 |
+| | Every Frame | 1.6 | 1,966 | 723 | 5 | 6 | 211 |
+| Pin | On Time | 1.6 | 2,230 | 293 | 2 | 3 | 148 |
+| | Every Frame | 2.2 | 2,184 | 465 | 3 | 4 | 195 |
+| Close | On Time | 1.6 | 1,746 | 347 | 2 | 3 | 144 |
+| | Every Frame | 2.0 | 1,836 | 663 | 4 | 5 | 157 |
+| Open on the estate sample | On Time | 1.5 | 190 | 451 | 20 | 19 | 48 |
+| | Every Frame | 2.1 | 162 | 338 | 16 | 17 | 30 |
+
+On this repository's map Every Frame gives the move one or two frames more and takes 170 to 320 ms longer; on the light estate sample the two run alike, as they should where frames keep up (the difference in its time there is the press's task, which On Time counts and Every Frame caps). The sheets for the owner: `sheets/move-clock/<scenario>.real.clock-on-time.png` and `.clock-every-frame.png`, beside their logs.

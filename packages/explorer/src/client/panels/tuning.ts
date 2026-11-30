@@ -8,7 +8,7 @@
 import { applyBackingMarks, applyMarbles, applyPalette } from "../dom";
 import { layoutSettingsOf } from "../layout-presets";
 import { DEFAULT_PALETTE, isPaletteName } from "../palette";
-import { ARRIVAL_WAITS, ARRIVALS, BACKING_MARKS, CUT_COUNTED, DIRECTION_MARKS, FLOW_ANCESTORS, MIRROR_TURNS, STRUCTURE_LINES, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, FRAMINGS, STEPS, CHANGE_EMPHASES, CLOSED_CELL_COLOURS, CLOSED_DIRECTORY_LOOKS, CLOSED_DIRECTORY_SHAPES, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, GROUP_WRAPPERS, BEYOND_HOPS, SCAN_GROWTHS, SCAN_PACES, FRAME_CHOICES, HIDDEN_FILES_LOOKS, MARBLE_CHOICES, OVERVIEW_FILES, type ExplorerState, type FrameChoice } from "../types";
+import { ARRIVAL_WAITS, ARRIVALS, BACKING_MARKS, CUT_COUNTED, MOVE_CLOCKS, DIRECTION_MARKS, FLOW_ANCESTORS, MIRROR_TURNS, STRUCTURE_LINES, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, FRAMINGS, STEPS, CHANGE_EMPHASES, CLOSED_CELL_COLOURS, CLOSED_DIRECTORY_LOOKS, CLOSED_DIRECTORY_SHAPES, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, GROUP_WRAPPERS, BEYOND_HOPS, SCAN_GROWTHS, SCAN_PACES, FRAME_CHOICES, HIDDEN_FILES_LOOKS, MARBLE_CHOICES, OVERVIEW_FILES, type ExplorerState, type FrameChoice } from "../types";
 import { hopsDrawn, leastHopsDrawn } from "../views/forceGraphScope";
 import { TUNING_HELP, tuningHelpId, whyFewestHops } from "./tuning-levers";
 import { initTuningReset, type TuningReset } from "./tuning-reset";
@@ -96,6 +96,7 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
   const laceWidthInput = document.getElementById("tuning-lace-width") as HTMLInputElement | null;
   const symbolOrderSelect = document.getElementById("tuning-symbol-order") as HTMLSelectElement | null;
   const moveMsInput = document.getElementById("tuning-move-ms") as HTMLInputElement | null;
+  const moveClockSelect = document.getElementById("tuning-move-clock") as HTMLSelectElement | null;
   const holdStillSelect = document.getElementById("tuning-hold-still") as HTMLSelectElement | null;
   const cardTextSelect = document.getElementById("tuning-card-text") as HTMLSelectElement | null;
   const zoomLooksSelect = document.getElementById("tuning-zoom-looks") as HTMLSelectElement | null;
@@ -235,6 +236,7 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
     state.tuning.localMap.laceWidth = setSlider(laceWidthInput, "tuning-lace-width-value", state.tuning.localMap.laceWidth);
     if (symbolOrderSelect) symbolOrderSelect.value = state.tuning.localMap.symbolOrder;
     state.tuning.localMap.moveMs = setSlider(moveMsInput, "tuning-move-ms-value", state.tuning.localMap.moveMs, v => String(v));
+    if (moveClockSelect) moveClockSelect.value = state.tuning.localMap.moveClock;
     if (holdStillSelect) holdStillSelect.value = state.tuning.localMap.holdStill;
     if (cardTextSelect) cardTextSelect.value = state.tuning.localMap.cardText;
     if (zoomLooksSelect) zoomLooksSelect.value = state.tuning.localMap.zoomLooks;
@@ -326,6 +328,13 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
     moveMsInput.addEventListener("input", () => {
       state.tuning.localMap.moveMs = parseFloat(moveMsInput.value);
       if (output) output.textContent = moveMsInput.value;
+      onTuningChange();
+    });
+  }
+  // Move Clock (a trial of 2026-11-30) likewise takes effect at the next move.
+  if (moveClockSelect) {
+    moveClockSelect.addEventListener("change", () => {
+      state.tuning.localMap.moveClock = MOVE_CLOCKS.find(choice => choice === moveClockSelect.value) ?? MOVE_CLOCKS[0];
       onTuningChange();
     });
   }

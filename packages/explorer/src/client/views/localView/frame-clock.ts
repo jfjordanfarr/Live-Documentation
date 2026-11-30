@@ -1,6 +1,7 @@
 /**
  * A motion's clock that runs on the frames the browser draws (2026-11-30): each frame moves it on by the time since the
- * frame before, at most a third of the motion's length, and the first frame moves it not at all. A motion on this clock
+ * frame before, at most a third of the motion's length (the first frame from the motion's start where one is given, else
+ * not at all). A motion on this clock
  * is drawn in at least three steps after its start however long the machine's frames are, and on a machine whose
  * frames keep up it runs in its own time. The change of look's fade runs on it (controller.ts, morphLook), and a move
  * between two arrangements may, by the trial lever Move Clock (branch-renderer.ts, startMove).

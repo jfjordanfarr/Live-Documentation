@@ -1,4 +1,4 @@
-import { ARRIVAL_WAITS, ARRIVALS, BACKING_MARKS, CUT_COUNTED, DIRECTION_MARKS, FLOW_ANCESTORS, MIRROR_TURNS, STRUCTURE_LINES, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, FRAMINGS, STEPS, BEYOND_HOPS, SCAN_GROWTHS, SCAN_PACES, CLOSED_CELL_COLOURS, CLOSED_DIRECTORY_LOOKS, CLOSED_DIRECTORY_SHAPES, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, GROUP_WRAPPERS, HIDDEN_FILES_LOOKS, OVERVIEW_FILES, ZOOM_LOOKS, type ForceGraphTuning, type LocalMapTuning, type TuningConfig } from "./types";
+import { ARRIVAL_WAITS, ARRIVALS, BACKING_MARKS, CUT_COUNTED, MOVE_CLOCKS, DIRECTION_MARKS, FLOW_ANCESTORS, MIRROR_TURNS, STRUCTURE_LINES, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, FRAMINGS, STEPS, BEYOND_HOPS, SCAN_GROWTHS, SCAN_PACES, CLOSED_CELL_COLOURS, CLOSED_DIRECTORY_LOOKS, CLOSED_DIRECTORY_SHAPES, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, GROUP_WRAPPERS, HIDDEN_FILES_LOOKS, OVERVIEW_FILES, ZOOM_LOOKS, type ForceGraphTuning, type LocalMapTuning, type TuningConfig } from "./types";
 import { ARRIVAL_REST_S } from "./views/localView/camera-intent";
 
 /** One packing preference interpreted by both Local Map representations. */
@@ -9,7 +9,7 @@ type SpatialPacking = Pick<ForceGraphTuning, "linkGap" | "charge" | "collisionGa
 
 /** Portable numeric settings behind the presets and spatial encodings; older URLs may omit them. */
 export interface LayoutSettings {
-  localMap?: Partial<FlatPacking & Pick<LocalMapTuning, "returnCost" | "arrivalRest" | "zoomLooks" | "directoryLayout" | "flowAncestors" | "closedDirectory" | "closedShape" | "closedCells" | "hiddenFiles" | "arrival" | "arrivalWaits" | "framing" | "step" | "cutCounted" | "wireAnswers" | "directionMarks" | "mirrorTurn" | "unconnected" | "backingMarks" | "wayDown" | "overviewFiles" | "descriptionsZoomedOut">>;
+  localMap?: Partial<FlatPacking & Pick<LocalMapTuning, "returnCost" | "arrivalRest" | "zoomLooks" | "directoryLayout" | "flowAncestors" | "closedDirectory" | "closedShape" | "closedCells" | "hiddenFiles" | "arrival" | "arrivalWaits" | "framing" | "step" | "cutCounted" | "wireAnswers" | "directionMarks" | "mirrorTurn" | "unconnected" | "backingMarks" | "wayDown" | "overviewFiles" | "descriptionsZoomedOut" | "moveClock">>;
   forceGraph?: Partial<ForceGraphTuning>;
 }
 
@@ -113,12 +113,14 @@ export function readLayoutSettings(value: unknown): LayoutSettings | undefined {
       const backingMarks = BACKING_MARKS.slice(1).find(choice => choice === (input as Record<string, unknown>).backingMarks);
       const overviewFiles = OVERVIEW_FILES.slice(1).find(choice => choice === (input as Record<string, unknown>).overviewFiles);
       const descriptionsZoomedOut = DESCRIPTIONS_ZOOMED_OUT.slice(1).find(choice => choice === (input as Record<string, unknown>).descriptionsZoomedOut);
-      if (Object.keys(numbers).length || zoomLooks || directoryLayout || flowAncestors || closedDirectory || closedShape || closedCells || hiddenFiles || arrival || arrivalWaits || framing || step || cutCounted || wireAnswers || directionMarks || wayDown || mirrorTurn || unconnected || backingMarks || overviewFiles || descriptionsZoomedOut) {
+      // Move Clock, a trial of 2026-11-30: only every frame is written, and its absence reads as on time, the move as it was.
+      const moveClock = MOVE_CLOCKS.slice(1).find(choice => choice === (input as Record<string, unknown>).moveClock);
+      if (Object.keys(numbers).length || zoomLooks || directoryLayout || flowAncestors || closedDirectory || closedShape || closedCells || hiddenFiles || arrival || arrivalWaits || framing || step || cutCounted || wireAnswers || directionMarks || wayDown || mirrorTurn || unconnected || backingMarks || overviewFiles || descriptionsZoomedOut || moveClock) {
         result.localMap = { ...numbers, ...(zoomLooks ? { zoomLooks } : null), ...(directoryLayout ? { directoryLayout } : null), ...(flowAncestors ? { flowAncestors } : null),
           ...(closedDirectory ? { closedDirectory } : null), ...(closedShape ? { closedShape } : null), ...(closedCells ? { closedCells } : null),
           ...(hiddenFiles ? { hiddenFiles } : null), ...(arrival ? { arrival } : null), ...(arrivalWaits ? { arrivalWaits } : null), ...(framing ? { framing } : null), ...(step ? { step } : null), ...(cutCounted ? { cutCounted } : null),
           ...(wireAnswers ? { wireAnswers } : null), ...(directionMarks ? { directionMarks } : null), ...(wayDown ? { wayDown } : null), ...(mirrorTurn ? { mirrorTurn } : null), ...(unconnected ? { unconnected } : null),
-          ...(backingMarks ? { backingMarks } : null), ...(overviewFiles ? { overviewFiles } : null), ...(descriptionsZoomedOut ? { descriptionsZoomedOut } : null) };
+          ...(backingMarks ? { backingMarks } : null), ...(overviewFiles ? { overviewFiles } : null), ...(descriptionsZoomedOut ? { descriptionsZoomedOut } : null), ...(moveClock ? { moveClock } : null) };
       }
       continue;
     }
@@ -154,7 +156,7 @@ export function layoutSettingsOf(tuning: TuningConfig): LayoutSettings {
 export function applyLayoutSettings(tuning: TuningConfig, settings: LayoutSettings | undefined): TuningConfig {
   const directory = settings?.localMap ? { directoryLayout: DIRECTORY_LAYOUTS[0], flowAncestors: FLOW_ANCESTORS[0] } : null;
   const looks = settings?.localMap ? { zoomLooks: ZOOM_LOOKS[0], overviewFiles: OVERVIEW_FILES[0] } : null;
-  const closed = settings?.localMap ? { closedDirectory: CLOSED_DIRECTORY_LOOKS[0], closedShape: CLOSED_DIRECTORY_SHAPES[0], closedCells: CLOSED_CELL_COLOURS[0], hiddenFiles: HIDDEN_FILES_LOOKS[0], arrival: ARRIVALS[0], arrivalWaits: ARRIVAL_WAITS[0], arrivalRest: ARRIVAL_REST_S, framing: FRAMINGS[0], step: STEPS[0], cutCounted: CUT_COUNTED[0], wireAnswers: WIRE_ANSWERS[0], directionMarks: DIRECTION_MARKS[0], wayDown: WAY_DOWNS[0], mirrorTurn: MIRROR_TURNS[0], unconnected: UNCONNECTED_ROWS[0], backingMarks: BACKING_MARKS[0] } : null;
+  const closed = settings?.localMap ? { closedDirectory: CLOSED_DIRECTORY_LOOKS[0], closedShape: CLOSED_DIRECTORY_SHAPES[0], closedCells: CLOSED_CELL_COLOURS[0], hiddenFiles: HIDDEN_FILES_LOOKS[0], arrival: ARRIVALS[0], arrivalWaits: ARRIVAL_WAITS[0], arrivalRest: ARRIVAL_REST_S, framing: FRAMINGS[0], step: STEPS[0], cutCounted: CUT_COUNTED[0], wireAnswers: WIRE_ANSWERS[0], directionMarks: DIRECTION_MARKS[0], wayDown: WAY_DOWNS[0], mirrorTurn: MIRROR_TURNS[0], unconnected: UNCONNECTED_ROWS[0], backingMarks: BACKING_MARKS[0], moveClock: MOVE_CLOCKS[0] } : null;
   // Descriptions Zoomed Out (2026-11-13, default first-line since 2026-11-24): only non-default values are written.
   const descriptions = settings?.localMap ? { descriptionsZoomedOut: DESCRIPTIONS_ZOOMED_OUT[0] } : null;
   // Beyond the Hops (2026-11-18, default next-step since 2026-11-24): only non-default values are written.

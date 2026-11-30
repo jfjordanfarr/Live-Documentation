@@ -17,6 +17,7 @@ import { cycleOrdersOf, horizontalWire, nextCycleTrial, returningLinks, standing
 import { ancestryButton } from "./directory-ancestry";
 import { isPairLine, NARROW_SHAPE, nominalMeasurer, searchFlowShape, shapeRecord, type FlowShape, type ShapeSearch } from "./directory-flow";
 import { chevronMarkup, fitParentPath, handleParts, handleReach, HANDLE_AIR, HANDLE_FLOOR, HANDLE_HOLD, HANDLE_INDENT, HANDLE_LINE, HANDLE_STRIP, type Standing } from "./directory-handle";
+import { createFrameClock } from "./frame-clock";
 import { CONTROLS_GAP } from "./held-lines";
 import { FILE_KEPT_AIR, footStackHold, headHeight, layoutTopOf, NAME_LINE, type FootCount } from "./ladder-rooms";
 import { LOOK_SCALES } from "./ladder-steps";
@@ -1304,6 +1305,11 @@ function startMove(controller: LocalViewController, stage: BranchStage, from: Po
     }
   };
   const start = performance.now();
+  // Move Clock (a trial of 2026-11-30): on time, the move's time is the time since the press; every frame, it is the
+  // frames' own clock (frame-clock.ts), started at the press, which moves the move on by the time since the frame before
+  // and at most a third of its length a frame: the first frame after the press's long task shows one step of it, not its
+  // end, and frames that keep up show it in its own time, as on time does.
+  const frames = controller.options.state.tuning.localMap.moveClock === "every-frame" ? createFrameClock(duration, start) : null;
   const step = (now: number): void => {
     // A real zoom already moved the visible anchor. Rebase before changing the pose so holding corrects only
     // layout motion, rather than retaining zoom's translation while cancelling its scale.
@@ -1318,7 +1324,7 @@ function startMove(controller: LocalViewController, stage: BranchStage, from: Po
       Object.assign(cameraAtStart, controller.mapTransform);
       layerTopAtStart = layerTop();
     }
-    const t = Math.min(1, (now - start) / duration);
+    const t = Math.min(1, (frames ? frames(now) : now - start) / duration);
     const eased = easeInOutCubic(t);
     const frame = tweenPose(from, to, eased);
     applyPose(stage, frame, move.bandPadding);

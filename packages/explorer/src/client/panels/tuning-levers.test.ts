@@ -34,7 +34,8 @@ describe("tuning help", () => {
     // Flow Ancestors (2D Layout) and Structure Lines (3D Layout -> Appearance) joined on 2026-11-24 for the Flow & Directory trial.
     // Wire Routing left on 2026-11-25 when curved 3D bundling was removed in favour of straight wires and occlusion.
     // Backing Marks (2D Layout) joined on 2026-11-27, the owner's chosen marks of a card's backing and the Rings trial.
-    expect(ids.length).toBe(86);
+    // Move Clock (2D Layout) joined on 2026-11-30, a trial of whose clock a move keeps where frames are slow.
+    expect(ids.length).toBe(87);
     expect(Object.keys(TUNING_HELP).sort()).toEqual([...ids].sort());
   });
 
@@ -104,7 +105,7 @@ describe("the template's initial tuning values", () => {
   it("equal the defaults in getDefaultTuning for every control", () => {
     const defaults = getDefaultTuning();
     const ids = templateControlIds();
-    expect(ids.length).toBe(86);
+    expect(ids.length).toBe(87);
     for (const id of ids) {
       const { group, key } = settingOf(id, defaults);
       const expected = (defaults[group] as unknown as Record<string, unknown>)[key];

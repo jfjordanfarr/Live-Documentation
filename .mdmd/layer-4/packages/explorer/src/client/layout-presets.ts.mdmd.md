@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/layout-presets.ts`
-- Generated At: 2026-11-27T16:23:09.849Z
+- Generated At: 2026-11-30T20:55:23.617Z
 
 ## Authored
 ### Purpose
@@ -124,7 +124,7 @@ absence reads as Edge and Ring.
 
 #### `layoutSettingsOf` {#symbol-layoutsettingsof}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L139)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L141)
 - Returns: [`LayoutSettings`](#symbol-layoutsettings)
 - Parameters: `tuning`: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig)
 
@@ -133,7 +133,7 @@ Snapshot the controls that affect packing and spatial encodings, independent of 
 
 #### `applyLayoutSettings` {#symbol-applylayoutsettings}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L154)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L156)
 - Returns: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig)
 - Parameters: `tuning`: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig); `settings`: [`LayoutSettings`](#symbol-layoutsettings)
 
@@ -169,6 +169,7 @@ picture). So a link made with the defaults shows them in a browser whose own tun
 - [`types.HIDDEN_FILES_LOOKS`](./types.ts.mdmd.md#symbol-hidden_files_looks)
 - [`types.LocalMapTuning`](./types.ts.mdmd.md#symbol-localmaptuning) (type-only)
 - [`types.MIRROR_TURNS`](./types.ts.mdmd.md#symbol-mirror_turns)
+- [`types.MOVE_CLOCKS`](./types.ts.mdmd.md#symbol-move_clocks)
 - [`types.OVERVIEW_FILES`](./types.ts.mdmd.md#symbol-overview_files)
 - [`types.SCAN_GROWTHS`](./types.ts.mdmd.md#symbol-scan_growths)
 - [`types.SCAN_PACES`](./types.ts.mdmd.md#symbol-scan_paces)

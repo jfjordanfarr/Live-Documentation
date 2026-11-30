@@ -86,11 +86,13 @@ export interface CaptureOptions {
   search: boolean;
   /** The DevTools protocol's CPU throttling rate; 1 is none. */
   cpuThrottle: number;
+  /** The 2D map's Move Clock (a trial of 2026-11-30): on time, the default, or every frame; unset leaves the page's default. */
+  moveClock?: "on-time" | "every-frame";
 }
 
 /** A fresh context and page for one capture, the scenario's tuning written before the page's own scripts run. */
 export async function openPage(browser: Browser, origin: string, scenario: Scenario, options: CaptureOptions): Promise<{ context: BrowserContext; page: Page; cdp: CDPSession; errors: string[] }> {
-  const localMap = { ...(options.search ? {} : { searchStarts: 0 }), ...scenario.tuning };
+  const localMap = { ...(options.search ? {} : { searchStarts: 0 }), ...(options.moveClock ? { moveClock: options.moveClock } : null), ...scenario.tuning };
   const context = await browser.newContext({
     viewport: VIEWPORT, deviceScaleFactor: 1,
     storageState: { cookies: [], origins: [{ origin, localStorage: [{ name: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap } }) }] }] }
