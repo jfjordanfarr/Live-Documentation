@@ -50,6 +50,20 @@ try {
     const writes = await page.evaluate(() => (window as unknown as { __writes: unknown[] }).__writes);
     console.log(`load ${load + 1}:`);
     for (const w of writes) console.log("  " + JSON.stringify(w));
+    // The same reading as writeHandleNeeds's, on the localView label's words with other counts in them, then put back:
+    // what the value would be had the directory hidden another number of files.
+    const variants = await page.evaluate(() => {
+      const label = document.querySelector<HTMLElement>('.local-directory-label[data-directory="packages/explorer/src/client/views/localView"]');
+      const words = label?.querySelector<HTMLElement>(".local-directory-cells-words"), row = label?.querySelector<HTMLElement>(".local-directory-row");
+      if (!words || !row) return null;
+      const was = words.textContent;
+      const read = (): string => (words.getBoundingClientRect().width * parseFloat(getComputedStyle(row).width) / row.getBoundingClientRect().width + (parseFloat(getComputedStyle(words).marginLeft) || 0)).toFixed(3);
+      const out: Record<string, string> = { written: label!.style.getPropertyValue("--cells-words") };
+      for (const text of [was ?? "", "+98 files, 1 directory", "+99 files, 1 directory", "+100 files, 1 directory"]) { words.textContent = text; out[text] = read(); }
+      words.textContent = was;
+      return out;
+    });
+    console.log(`  the localView label's words, read as writeHandleNeeds reads them: ${JSON.stringify(variants)}`);
     await context.close();
   }
 } finally {
