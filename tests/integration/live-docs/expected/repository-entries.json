@@ -128,6 +128,9 @@
     "scripts/live-docs/visualize-static.ts": [
       "command live-docs:visualize of package.json"
     ],
+    "scripts/motion-sheet/motion-sheet.ts": [
+      "command motion:sheet of package.json"
+    ],
     "scripts/oracle/compare.ts": [
       "command oracle:compare of package.json"
     ],

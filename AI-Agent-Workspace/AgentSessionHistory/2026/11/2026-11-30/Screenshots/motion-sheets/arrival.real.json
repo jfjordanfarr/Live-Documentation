@@ -1,0 +1,3868 @@
+{
+ "scenario": "arrival",
+ "did": "Opened pathfind.ts by its link: it arrives at reading size, rests there, and eases back to its neighbours.",
+ "clock": "real",
+ "viewport": {
+  "width": 1800,
+  "height": 1100
+ },
+ "grid": {
+  "from": -100,
+  "to": 4600,
+  "step": 50,
+  "foldAfter": 4
+ },
+ "builds": [
+  {
+   "scenario": "arrival",
+   "label": "build",
+   "actEpochMs": 1796054569612.4,
+   "actTaskMs": null,
+   "layoutMs": 578,
+   "pictures": [
+    -29.2,
+    103.4,
+    {
+     "at": 118.1,
+     "little": 0
+    },
+    {
+     "at": 131.5,
+     "same": true
+    },
+    {
+     "at": 150.4,
+     "little": 0
+    },
+    {
+     "at": 168.8,
+     "little": 0
+    },
+    {
+     "at": 191.2,
+     "little": 0
+    },
+    {
+     "at": 210.2,
+     "little": 0
+    },
+    {
+     "at": 229.3,
+     "little": 0
+    },
+    {
+     "at": 248.7,
+     "little": 0
+    },
+    {
+     "at": 268.4,
+     "little": 0
+    },
+    {
+     "at": 282.9,
+     "little": 0
+    },
+    {
+     "at": 298.4,
+     "little": 0
+    },
+    {
+     "at": 313.2,
+     "little": 0
+    },
+    {
+     "at": 327.7,
+     "little": 0
+    },
+    {
+     "at": 344.7,
+     "little": 0
+    },
+    {
+     "at": 363.3,
+     "little": 0
+    },
+    {
+     "at": 377.8,
+     "little": 0
+    },
+    {
+     "at": 394.4,
+     "little": 0
+    },
+    {
+     "at": 409.8,
+     "little": 0
+    },
+    {
+     "at": 426.7,
+     "little": 0
+    },
+    {
+     "at": 443,
+     "little": 0
+    },
+    {
+     "at": 460,
+     "little": 0
+    },
+    {
+     "at": 476.3,
+     "little": 0
+    },
+    {
+     "at": 493.5,
+     "little": 0
+    },
+    {
+     "at": 510.1,
+     "little": 0
+    },
+    {
+     "at": 526.8,
+     "little": 0
+    },
+    {
+     "at": 542.9,
+     "little": 0
+    },
+    {
+     "at": 559.5,
+     "little": 0
+    },
+    {
+     "at": 576.2,
+     "little": 0
+    },
+    {
+     "at": 593,
+     "little": 0
+    },
+    {
+     "at": 609.8,
+     "little": 0
+    },
+    {
+     "at": 626.5,
+     "little": 0
+    },
+    {
+     "at": 643,
+     "little": 0.0001
+    },
+    {
+     "at": 659.6,
+     "little": 0.0001
+    },
+    {
+     "at": 676.4,
+     "little": 0.0001
+    },
+    {
+     "at": 693.5,
+     "little": 0.0001
+    },
+    {
+     "at": 709.7,
+     "little": 0.0001
+    },
+    {
+     "at": 728,
+     "little": 0.0001
+    },
+    {
+     "at": 745.3,
+     "little": 0.0001
+    },
+    {
+     "at": 760.2,
+     "little": 0.0001
+    },
+    {
+     "at": 778.2,
+     "little": 0.0001
+    },
+    {
+     "at": 795.3,
+     "little": 0.0001
+    },
+    {
+     "at": 811.4,
+     "little": 0.0001
+    },
+    {
+     "at": 829,
+     "little": 0.0001
+    },
+    {
+     "at": 848.5,
+     "little": 0.0001
+    },
+    {
+     "at": 867.5,
+     "little": 0.0001
+    },
+    {
+     "at": 882.7,
+     "little": 0.0001
+    },
+    {
+     "at": 898.3,
+     "little": 0.0001
+    },
+    {
+     "at": 913.8,
+     "little": 0.0001
+    },
+    {
+     "at": 929.2,
+     "little": 0.0001
+    },
+    {
+     "at": 945.4,
+     "little": 0.0001
+    },
+    {
+     "at": 963.5,
+     "little": 0.0001
+    },
+    {
+     "at": 978.4,
+     "little": 0.0001
+    },
+    {
+     "at": 995.1,
+     "little": 0.0001
+    },
+    {
+     "at": 1013.6,
+     "little": 0.0001
+    },
+    {
+     "at": 1030.5,
+     "little": 0.0001
+    },
+    {
+     "at": 1048.4,
+     "little": 0.0001
+    },
+    {
+     "at": 1065.1,
+     "little": 0.0001
+    },
+    {
+     "at": 1082.6,
+     "little": 0.0001
+    },
+    {
+     "at": 1100,
+     "little": 0.0001
+    },
+    {
+     "at": 1117.5,
+     "little": 0.0001
+    },
+    {
+     "at": 1135,
+     "little": 0.0001
+    },
+    {
+     "at": 1152.7,
+     "little": 0.0001
+    },
+    {
+     "at": 1169.2,
+     "little": 0
+    },
+    {
+     "at": 1185.5,
+     "little": 0
+    },
+    {
+     "at": 1204.5,
+     "little": 0
+    },
+    {
+     "at": 1222.5,
+     "little": 0
+    },
+    {
+     "at": 1238.1,
+     "little": 0
+    },
+    {
+     "at": 1254.6,
+     "little": 0
+    },
+    {
+     "at": 1270.1,
+     "little": 0
+    },
+    {
+     "at": 1288.3,
+     "little": 0
+    },
+    {
+     "at": 1304.5,
+     "little": 0
+    },
+    {
+     "at": 1319.6,
+     "little": 0
+    },
+    {
+     "at": 1335.6,
+     "little": 0
+    },
+    {
+     "at": 1352.1,
+     "little": 0
+    },
+    {
+     "at": 1369.2,
+     "little": 0
+    },
+    {
+     "at": 1385.3,
+     "little": 0
+    },
+    {
+     "at": 1401.2,
+     "little": 0
+    },
+    {
+     "at": 1417,
+     "little": 0
+    },
+    {
+     "at": 1432.5,
+     "little": 0
+    },
+    {
+     "at": 1448.1,
+     "little": 0
+    },
+    {
+     "at": 1463.8,
+     "little": 0
+    },
+    {
+     "at": 1478.7,
+     "little": 0
+    },
+    {
+     "at": 1495.3,
+     "little": 0
+    },
+    {
+     "at": 1511.3,
+     "little": 0
+    },
+    {
+     "at": 1528.2,
+     "little": 0
+    },
+    {
+     "at": 1552.6,
+     "little": 0
+    },
+    1592.8,
+    {
+     "at": 1639.6,
+     "little": 0
+    },
+    {
+     "at": 1684.7,
+     "little": 0.001
+    },
+    1728.9,
+    1772.6,
+    1817.5,
+    1861.7,
+    1905.7,
+    1960.3,
+    {
+     "at": 2008.1,
+     "little": 0
+    },
+    {
+     "at": 2062,
+     "little": 0
+    },
+    {
+     "at": 2094.7,
+     "little": 0
+    },
+    {
+     "at": 3374.4,
+     "little": 0
+    },
+    {
+     "at": 3405.8,
+     "little": 0
+    },
+    3433.3,
+    3464.3,
+    3492.5,
+    3520.3,
+    3549.4,
+    3578.6,
+    3609.6,
+    3638.1,
+    3666,
+    3694.8,
+    3724.5,
+    3753.8,
+    3795.1,
+    3825.3,
+    3855.5,
+    3885.7,
+    3914.6,
+    3942.5,
+    3969.4,
+    3996.4,
+    4023.4,
+    4050.1,
+    4077.1,
+    {
+     "at": 4103.7,
+     "little": 0
+    },
+    {
+     "at": 4138.7,
+     "little": 0
+    },
+    {
+     "at": 4176.3,
+     "little": 0
+    },
+    {
+     "at": 4213.9,
+     "same": true
+    },
+    4344.9,
+    4382.7,
+    {
+     "at": 4417.3,
+     "little": 0.003
+    },
+    4451,
+    4480.7,
+    {
+     "at": 4512.3,
+     "little": 0
+    },
+    {
+     "at": 4547.2,
+     "same": true
+    },
+    {
+     "at": 4572.4,
+     "little": 0
+    }
+   ],
+   "frames": [
+    {
+     "at": 29.8,
+     "ran": 41.4,
+     "moving": false,
+     "layoutMs": null,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": null,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": null
+     }
+    },
+    {
+     "at": 63.1,
+     "ran": 66.2,
+     "moving": false,
+     "layoutMs": null,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": null,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": null
+     }
+    },
+    {
+     "at": 79.8,
+     "ran": 276.7,
+     "moving": false,
+     "layoutMs": null,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": null,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": null
+     }
+    },
+    {
+     "at": 263.1,
+     "ran": 278.2,
+     "moving": false,
+     "layoutMs": null,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": null,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": null
+     }
+    },
+    {
+     "at": 279.8,
+     "ran": 283.9,
+     "moving": false,
+     "layoutMs": null,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": null,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": null
+     }
+    },
+    {
+     "at": 296.4,
+     "ran": 393.6,
+     "moving": false,
+     "layoutMs": null,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": null,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": null
+     }
+    },
+    {
+     "at": 379.8,
+     "ran": 577.1,
+     "moving": false,
+     "layoutMs": null,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": null,
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       903,
+       538,
+       367,
+       753
+      ]
+     }
+    },
+    {
+     "at": 563.1,
+     "ran": 1420.6,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "settling",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       835.4,
+       222.6,
+       426,
+       874.1
+      ]
+     }
+    },
+    {
+     "at": 1513.1,
+     "ran": 1528.3,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "settling",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       835.4,
+       222.6,
+       426,
+       874.1
+      ]
+     }
+    },
+    {
+     "at": 1529.7,
+     "ran": 1540.2,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "settling",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       829.2,
+       193.9,
+       431.4,
+       885.1
+      ]
+     }
+    },
+    {
+     "at": 1579.7,
+     "ran": 1599.3,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "settling",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       815.6,
+       130.2,
+       443.3,
+       909.6
+      ]
+     }
+    },
+    {
+     "at": 1629.7,
+     "ran": 1641,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "settling",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       807.9,
+       94.5,
+       450,
+       923.3
+      ]
+     }
+    },
+    {
+     "at": 1679.7,
+     "ran": 1686.1,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "settling",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       804.5,
+       78.7,
+       453,
+       929.4
+      ]
+     }
+    },
+    {
+     "at": 1729.7,
+     "ran": 1730.2,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "settling",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.6,
+       453.7,
+       931
+      ]
+     }
+    },
+    {
+     "at": 1763.1,
+     "ran": 1774.2,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "settling",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 1813,
+     "ran": 1819.3,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "settling",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 1896.4,
+     "ran": 1907.3,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 1946.3,
+     "ran": 1961.9,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 1996.4,
+     "ran": 2010.5,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2063,
+     "ran": 2063.5,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2079.7,
+     "ran": 2095.8,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2096.4,
+     "ran": 2096.7,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2113,
+     "ran": 2113.5,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2129.7,
+     "ran": 2130.2,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2146.3,
+     "ran": 2146.7,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2163,
+     "ran": 2163.4,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2179.7,
+     "ran": 2180,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2196.4,
+     "ran": 2196.7,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2213,
+     "ran": 2213.3,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2229.7,
+     "ran": 2230,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2246.3,
+     "ran": 2246.7,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2263,
+     "ran": 2263.3,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2279.7,
+     "ran": 2280,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2296.3,
+     "ran": 2296.6,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2313,
+     "ran": 2313.5,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2329.6,
+     "ran": 2330.1,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2346.3,
+     "ran": 2346.8,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2363,
+     "ran": 2363.6,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2379.7,
+     "ran": 2380.3,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2396.3,
+     "ran": 2397,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2413,
+     "ran": 2413.6,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2429.7,
+     "ran": 2430.3,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2446.3,
+     "ran": 2446.9,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2463,
+     "ran": 2463.6,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2479.6,
+     "ran": 2480.2,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2496.3,
+     "ran": 2496.8,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2513,
+     "ran": 2513.6,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2529.6,
+     "ran": 2530.3,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2546.3,
+     "ran": 2547,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2563,
+     "ran": 2563.6,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2579.7,
+     "ran": 2580.5,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2596.3,
+     "ran": 2597,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2613,
+     "ran": 2613.4,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2629.7,
+     "ran": 2630.2,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2646.3,
+     "ran": 2647.2,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2663,
+     "ran": 2663.7,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2679.6,
+     "ran": 2680.3,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2696.4,
+     "ran": 2697,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2713,
+     "ran": 2713.7,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2729.6,
+     "ran": 2730.2,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2746.3,
+     "ran": 2746.8,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2763,
+     "ran": 2763.5,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2779.7,
+     "ran": 2780,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2796.3,
+     "ran": 2796.6,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2813,
+     "ran": 2813.3,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2829.7,
+     "ran": 2829.9,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2846.3,
+     "ran": 2846.7,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2863,
+     "ran": 2863.4,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2879.6,
+     "ran": 2880,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2896.4,
+     "ran": 2896.7,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2913,
+     "ran": 2913.3,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2929.7,
+     "ran": 2929.9,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2946.3,
+     "ran": 2946.7,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2962.9,
+     "ran": 2963.4,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2979.7,
+     "ran": 2979.9,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 2996.3,
+     "ran": 2996.6,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 3013,
+     "ran": 3013.2,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 3029.7,
+     "ran": 3030.1,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 3046.3,
+     "ran": 3046.6,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 3063,
+     "ran": 3063.3,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 3079.7,
+     "ran": 3079.9,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 3096.3,
+     "ran": 3096.7,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 3113,
+     "ran": 3113.3,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 3129.7,
+     "ran": 3130,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 3146.3,
+     "ran": 3146.7,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 3163,
+     "ran": 3163.3,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 3179.6,
+     "ran": 3179.9,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 3196.3,
+     "ran": 3196.7,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 3212.9,
+     "ran": 3213.3,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 3229.6,
+     "ran": 3229.9,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 3246.3,
+     "ran": 3246.6,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 3263,
+     "ran": 3263.3,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 3279.6,
+     "ran": 3279.9,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 3296.3,
+     "ran": 3296.6,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 3312.9,
+     "ran": 3313.3,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 3329.6,
+     "ran": 3330,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "resting",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.8,
+       931
+      ]
+     }
+    },
+    {
+     "at": 3346.3,
+     "ran": 3346.6,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.6,
+       74.5,
+       453.7,
+       931
+      ]
+     }
+    },
+    {
+     "at": 3363,
+     "ran": 3375.4,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.5,
+       74.7,
+       453.6,
+       930.7
+      ]
+     }
+    },
+    {
+     "at": 3379.7,
+     "ran": 3380.5,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       803.2,
+       75.1,
+       453.2,
+       929.9
+      ]
+     }
+    },
+    {
+     "at": 3396.3,
+     "ran": 3406.9,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       802.5,
+       75.9,
+       452.5,
+       928.5
+      ]
+     }
+    },
+    {
+     "at": 3429.7,
+     "ran": 3434.5,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       800,
+       79.2,
+       449.7,
+       922.6
+      ]
+     }
+    },
+    {
+     "at": 3463,
+     "ran": 3465.4,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       795.1,
+       85.5,
+       444.1,
+       911.2
+      ]
+     }
+    },
+    {
+     "at": 3479.7,
+     "ran": 3493.8,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       791.7,
+       90.1,
+       440.1,
+       902.9
+      ]
+     }
+    },
+    {
+     "at": 3512.9,
+     "ran": 3521.4,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       782.5,
+       102.6,
+       429.1,
+       880.5
+      ]
+     }
+    },
+    {
+     "at": 3546.3,
+     "ran": 3550.7,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       770.4,
+       120,
+       413.8,
+       849
+      ]
+     }
+    },
+    {
+     "at": 3579.6,
+     "ran": 3579.8,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       755.8,
+       142.6,
+       393.9,
+       808.2
+      ]
+     }
+    },
+    {
+     "at": 3596.3,
+     "ran": 3610.9,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       747.9,
+       155.8,
+       382.1,
+       784
+      ]
+     }
+    },
+    {
+     "at": 3629.7,
+     "ran": 3639.2,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       731.6,
+       185.9,
+       355.2,
+       728.9
+      ]
+     }
+    },
+    {
+     "at": 3662.9,
+     "ran": 3667.1,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       716.5,
+       220.1,
+       324.5,
+       665.8
+      ]
+     }
+    },
+    {
+     "at": 3679.6,
+     "ran": 3696.1,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       710,
+       238.5,
+       307.7,
+       631.4
+      ]
+     }
+    },
+    {
+     "at": 3696.3,
+     "ran": 3700.8,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       704.9,
+       255.9,
+       291.9,
+       598.9
+      ]
+     }
+    },
+    {
+     "at": 3713,
+     "ran": 3725.8,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       701.6,
+       270.8,
+       278.2,
+       570.8
+      ]
+     }
+    },
+    {
+     "at": 3746.3,
+     "ran": 3755.3,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       698.2,
+       294.4,
+       256.4,
+       526.2
+      ]
+     }
+    },
+    {
+     "at": 3796.3,
+     "ran": 3796.5,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       697.4,
+       318.3,
+       234.2,
+       480.4
+      ]
+     }
+    },
+    {
+     "at": 3813,
+     "ran": 3826.8,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       697.6,
+       323.9,
+       228.8,
+       469.5
+      ]
+     }
+    },
+    {
+     "at": 3846.3,
+     "ran": 3856.6,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       698.3,
+       332.6,
+       220.7,
+       452.8
+      ]
+     }
+    },
+    {
+     "at": 3879.6,
+     "ran": 3887,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       699,
+       338.4,
+       215.2,
+       441.5
+      ]
+     }
+    },
+    {
+     "at": 3913,
+     "ran": 3916.3,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       699.5,
+       342,
+       211.7,
+       434.4
+      ]
+     }
+    },
+    {
+     "at": 3929.6,
+     "ran": 3943.8,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       699.7,
+       343.2,
+       210.6,
+       432.1
+      ]
+     }
+    },
+    {
+     "at": 3962.9,
+     "ran": 3970.7,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700,
+       344.6,
+       209.3,
+       429.4
+      ]
+     }
+    },
+    {
+     "at": 3996.2,
+     "ran": 3997.7,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.1,
+       208.8,
+       428.4
+      ]
+     }
+    },
+    {
+     "at": 4012.9,
+     "ran": 4024.6,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.3
+      ]
+     }
+    },
+    {
+     "at": 4046.3,
+     "ran": 4051.5,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": "moving",
+     "arrival": "easing",
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4163,
+     "ran": 4182.9,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": true,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4212.9,
+     "ran": 4299.4,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": true,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4329.6,
+     "ran": 4346.9,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4379.6,
+     "ran": 4390.3,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4412.9,
+     "ran": 4419.1,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4446.3,
+     "ran": 4452.9,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4479.6,
+     "ran": 4483.2,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4512.9,
+     "ran": 4514.1,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4546.2,
+     "ran": 4548.3,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4562.9,
+     "ran": 4568.7,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4579.6,
+     "ran": 4580.2,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4596.2,
+     "ran": 4596.8,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4612.9,
+     "ran": 4613.5,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4629.5,
+     "ran": 4630,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4646.3,
+     "ran": 4646.6,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4662.9,
+     "ran": 4663.3,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4679.6,
+     "ran": 4679.9,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4696.3,
+     "ran": 4696.7,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4712.9,
+     "ran": 4713.2,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4729.6,
+     "ran": 4729.9,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4746.2,
+     "ran": 4747.6,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4762.9,
+     "ran": 4764.1,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4779.5,
+     "ran": 4780.6,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4796.2,
+     "ran": 4797.4,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4812.9,
+     "ran": 4814.7,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4829.5,
+     "ran": 4829.9,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4846.2,
+     "ran": 4846.7,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4862.9,
+     "ran": 4863.3,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4879.5,
+     "ran": 4879.8,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4896.2,
+     "ran": 4896.5,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4912.9,
+     "ran": 4913.4,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4929.6,
+     "ran": 4930.7,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4946.2,
+     "ran": 4947.9,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4962.9,
+     "ran": 4964.3,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4979.5,
+     "ran": 4980.6,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 4996.3,
+     "ran": 4997.2,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 5012.9,
+     "ran": 5014.1,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 5029.6,
+     "ran": 5030.5,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 5046.3,
+     "ran": 5047.7,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 5062.9,
+     "ran": 5064.2,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 5079.6,
+     "ran": 5080.8,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 5096.2,
+     "ran": 5097.6,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 5112.9,
+     "ran": 5114.1,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 5129.6,
+     "ran": 5130.6,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 5146.2,
+     "ran": 5147.6,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 5162.9,
+     "ran": 5163.2,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 5179.6,
+     "ran": 5180.6,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 5196.2,
+     "ran": 5197.8,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 5212.9,
+     "ran": 5214,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 5229.6,
+     "ran": 5230.3,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 5246.2,
+     "ran": 5246.5,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 5262.9,
+     "ran": 5263.2,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 5279.5,
+     "ran": 5279.9,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 5296.2,
+     "ran": 5296.5,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 5312.9,
+     "ran": 5313.2,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 5329.6,
+     "ran": 5329.9,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 5346.2,
+     "ran": 5346.6,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 5362.9,
+     "ran": 5363.4,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 5379.5,
+     "ran": 5380,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 5396.2,
+     "ran": 5396.6,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 5412.9,
+     "ran": 5413.1,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 5429.6,
+     "ran": 5429.9,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 5446.2,
+     "ran": 5446.5,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 5462.8,
+     "ran": 5463,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    },
+    {
+     "at": 5479.6,
+     "ran": 5479.9,
+     "moving": false,
+     "layoutMs": 578,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/explorer/src/client/pathfind.ts": [
+       700.1,
+       345.2,
+       208.7,
+       428.2
+      ]
+     }
+    }
+   ],
+   "tasks": [
+    [
+     75.4,
+     201
+    ],
+    [
+     578.4,
+     841
+    ],
+    [
+     1420.5,
+     106
+    ],
+    [
+     4051.2,
+     104
+    ],
+    [
+     4224.7,
+     81
+    ]
+   ],
+   "plant": null,
+   "load": {
+    "before": 2.29,
+    "after": 2.11
+   },
+   "cpuThrottle": 1,
+   "search": false,
+   "errors": [],
+   "ended": "still",
+   "numbers": {
+    "actTaskMs": null,
+    "layoutMs": 578,
+    "firstPictureMs": 103.4,
+    "moveFrom": null,
+    "moveTo": null,
+    "moveFrames": 0,
+    "moveLongestGapMs": null,
+    "longestGapMs": 1489.3999999999999,
+    "longestGapFrom": 103.4,
+    "lastPictureMs": 4480.7,
+    "pictures": 35,
+    "longestTaskMs": 841
+   },
+   "proof": null
+  }
+ ]
+}

@@ -1,0 +1,111 @@
+# `scripts/motion-sheet/timeline.ts`
+
+## Metadata
+- Layer: 4
+- Archetype: implementation
+- Code Path: `scripts/motion-sheet/timeline.ts`
+- Generated At: 2026-11-30T15:36:18.461Z
+
+## Authored
+### Purpose
+The arithmetic of the motion sheet's real clock, kept apart from the browser so that it is tested on its own. It decides which presented picture stands in each cell of an even time grid, and which cells the browser drew nothing new for. It folds a long run of such cells into one, and it works out the plain numbers printed under a sheet.
+
+### Notes
+- Written on 2026-11-30, when the owner asked that the 2D map's speed-up come with a way of checking the motion ([Turn 1](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/2026-11-30.1.record.md#turn-1)). The real clock is the part the blind trial of 2026-11-27 lacked ([its method](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/Probes/motion-reading/key/README.md)), whose page "ran on a stepped clock, so slow-machine effects are absent".
+- A cell shows the last picture presented at or before its time. It is held when no picture came since the cell before.
+- A run of held columns folds only where every build is held. The first column (the page as the act found it) and the act's own column never fold.
+- A picture belongs to the move when it was presented after the first frame that said `data-moving` ran, and no later than the frame after the move's end ran. The browser stamps a frame before a long task and runs its callbacks after it, so the frames' run times are used, not their stamps (seen on the first captures: the move's first frame was stamped 5 ms after the press and ran 3.4 s later).
+- `timeline.test.ts` holds the grid, the folding and the numbers.
+
+## Generated
+<!-- LIVE-DOC:BEGIN Public Symbols -->
+### Public Symbols
+#### `Cell` {#symbol-cell}
+- Type: interface
+- Source: [source](../../../../scripts/motion-sheet/timeline.ts#L10)
+
+##### `Cell` — Summary
+One cell of one build's row: the picture on screen at the cell's time.
+
+#### `Column` {#symbol-column}
+- Type: interface
+- Source: [source](../../../../scripts/motion-sheet/timeline.ts#L18)
+
+##### `Column` — Summary
+One column of the grid: a time, and each build's cell at it.
+
+#### `SheetItem` {#symbol-sheetitem}
+- Type: type
+- Source: [source](../../../../scripts/motion-sheet/timeline.ts#L24)
+
+##### `SheetItem` — Summary
+What a sheet draws, in order: a column as it stands, or a run of columns in which no build presented anything new.
+
+#### `gridTimes` {#symbol-gridtimes}
+- Type: function
+- Source: [source](../../../../scripts/motion-sheet/timeline.ts#L29)
+
+##### `gridTimes` — Summary
+The times of a grid's columns: from `from` by `step` up to and including the last that does not pass `to`.
+
+#### `columnsOf` {#symbol-columnsof}
+- Type: function
+- Source: [source](../../../../scripts/motion-sheet/timeline.ts#L41)
+- Returns: [`Column`](#symbol-column)[]
+
+##### `columnsOf` — Summary
+Each build's cells at the grid's times. `presented` holds, for each build, the times its pictures were presented,
+ascending. A cell holds the last picture presented at or before its time and is fresh when a picture came after the
+cell before it (for the first cell: when there is any picture yet).
+
+#### `foldHeld` {#symbol-foldheld}
+- Type: function
+- Source: [source](../../../../scripts/motion-sheet/timeline.ts#L62)
+- Returns: [`SheetItem`](#symbol-sheetitem)[]
+- Parameters: `column`: [`Column`](#symbol-column)
+
+##### `foldHeld` — Summary
+The columns as a sheet draws them: a run of more than `foldAfter` columns in which no build presented anything new is
+folded into one item that keeps the pictures held and says from when to when. Shorter runs stay, drawn as held cells,
+so that a picture presented every other cell reads as such. The first column, the picture as the act found it, is
+never folded, nor is any column `keep` names (the act's own), which ends a run.
+
+#### `PageFrame` {#symbol-pageframe}
+- Type: interface
+- Source: [source](../../../../scripts/motion-sheet/timeline.ts#L82)
+
+##### `PageFrame` — Summary
+One frame the page was given: when its callbacks ran, and whether the map said it was moving.
+
+#### `Numbers` {#symbol-numbers}
+- Type: interface
+- Source: [source](../../../../scripts/motion-sheet/timeline.ts#L88)
+
+##### `Numbers` — Summary
+The numbers under a sheet, for one build.
+
+#### `numbersOf` {#symbol-numbersof}
+- Type: function
+- Source: [source](../../../../scripts/motion-sheet/timeline.ts#L119)
+- Returns: [`Numbers`](#symbol-numbers)
+
+##### `numbersOf` — Summary
+The plain numbers of one build's capture. `presented` are the times of the new pictures (a picture the same to the
+byte as the one before is not new); `frames` the page's frames, when each ran and whether the map said it was moving;
+`tasks` the page's long tasks as [start, duration]; all in ms from the act. A picture is the move's when it was
+presented after the first moving frame ran and no later than the frame after the move's end ran: a frame's picture
+is presented after its callbacks run and, on this browser, before the next frame's run.
+
+#### `numbersLine` {#symbol-numbersline}
+- Type: function
+- Source: [source](../../../../scripts/motion-sheet/timeline.ts#L153)
+- Parameters: `numbers`: [`Numbers`](#symbol-numbers)
+
+##### `numbersLine` — Summary
+The one plain line of numbers under a build's row.
+<!-- LIVE-DOC:END Public Symbols -->
+
+<!-- LIVE-DOC:BEGIN Dependencies -->
+### Dependencies
+_No dependencies documented yet_
+<!-- LIVE-DOC:END Dependencies -->
