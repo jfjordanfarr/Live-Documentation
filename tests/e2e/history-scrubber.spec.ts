@@ -238,6 +238,38 @@ test("the keys walk the steps: a renamed file and its directory's hub keep their
   await audit(page, "the rename step");
 });
 
+/**
+ * The browser gives the focus back to "…" as the dialog closes, and announces the close in a task of its own, some
+ * milliseconds later and more under load. A person who moves the focus on in between, by Tab or a click, keeps it; until
+ * the November 29 record the late announcement took it back to "…", and the next key, End on the track in the case
+ * above, went there and was lost (4 of 20 runs alone). Here the move is made at once, in the microtask after the close,
+ * so that the order load makes by chance is made every time.
+ */
+test("a focus moved on as the whole step's dialog closes is kept, and the next key is the track's", async ({ page }) => {
+  await page.goto(entry("/samples/history/"));
+  await settled(page);
+  await openHistory(page);
+  await openStep(page);
+  await page.evaluate(() => {
+    const dialog = document.querySelector("dialog.history-step-dialog")!;
+    const seen = window as unknown as { closeAnnounced: boolean };
+    seen.closeAnnounced = false;
+    dialog.addEventListener("close", () => { seen.closeAnnounced = true; }, { once: true });
+    const observer = new MutationObserver(() => {
+      if (dialog.hasAttribute("open")) return;
+      observer.disconnect();
+      document.querySelector<HTMLElement>(".history-track")!.focus();
+    });
+    observer.observe(dialog, { attributes: true, attributeFilter: ["open"] });
+  });
+  await page.keyboard.press("Escape");
+  await expect(dialog(page)).toBeHidden();
+  await page.waitForFunction(() => (window as unknown as { closeAnnounced: boolean }).closeAnnounced);
+  await expect(track(page), "the focus the person moved is where they put it").toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(track(page)).toHaveAttribute("aria-valuenow", "0");
+});
+
 test("deleted and created files are actionable at their own moments without inventing their presence today", async ({ page }) => {
   const commits = await commitsOf(page, "/samples/history/");
   await observeGraph(page);
