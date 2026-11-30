@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/page-scan/build-page.mjs`
-- Generated At: 2026-11-24T10:31:43.706Z
+- Generated At: 2026-11-30T16:25:50.644Z
 
 ## Authored
 ### Purpose
@@ -36,23 +36,25 @@ that a call of one throws in the page, and `node-needs.json` lists them.
 
 #### `GRAMMARS` {#symbol-grammars}
 - Type: const
-- Source: [source](../../../../tests/page-scan/build-page.mjs#L38)
+- Source: [source](../../../../tests/page-scan/build-page.mjs#L43)
 
 ##### `GRAMMARS` — Summary
-The `.wasm` files the readers load, repository-relative: the tree-sitter runtime, the engine's own build of the
+The `.wasm` files the readers load, as absolute paths: the tree-sitter runtime, the engine's own build of the
 PowerShell grammar, and the bundled grammars the other readers name (`readTree("<grammar>", …)`). The page inflates
-each into `PAGE_GRAMMARS` by its `data-grammar` key (`"runtime"` or `<grammar>`).
+each into `PAGE_GRAMMARS` by its `data-grammar` key (`"runtime"` or `<grammar>`). The packages' files are found by
+Node's resolution; until 2026-11-30 they were read from a `node_modules` under the checkout, which a git worktree does
+not have, and the suite's bundles could not be built there.
 
 #### `bundleScanner` {#symbol-bundlescanner}
 - Type: function
-- Source: [source](../../../../tests/page-scan/build-page.mjs#L66)
+- Source: [source](../../../../tests/page-scan/build-page.mjs#L74)
 
 ##### `bundleScanner` — Summary
 The bundle of the page's script, built in memory: its text and esbuild's metafile.
 
 #### `bundleInputs` {#symbol-bundleinputs}
 - Type: function
-- Source: [source](../../../../tests/page-scan/build-page.mjs#L88)
+- Source: [source](../../../../tests/page-scan/build-page.mjs#L96)
 
 ##### `bundleInputs` — Summary
 The files a bundle was built from, repository-relative, each with the digest of its bytes, to tell a page built
@@ -61,7 +63,7 @@ package's `browser` field turns off), which are left out.
 
 #### `buildScanPage` {#symbol-buildscanpage}
 - Type: function
-- Source: [source](../../../../tests/page-scan/build-page.mjs#L93)
+- Source: [source](../../../../tests/page-scan/build-page.mjs#L101)
 
 ##### `buildScanPage` — Summary
 Writes `page.html` and `inputs.json` into `out`; returns the page's path.
@@ -72,7 +74,7 @@ Writes `page.html` and `inputs.json` into `out`; returns the page's path.
 - `esbuild` - `build`
 - `node:crypto` - `createHash`
 - `node:fs` - `fs`
-- `node:module` - `isBuiltin`
+- `node:module` - `createRequire`, `isBuiltin`
 - `node:path` - `path`
 - `node:url` - `fileURLToPath`, `pathToFileURL`
 - `node:zlib` - `gzipSync`
