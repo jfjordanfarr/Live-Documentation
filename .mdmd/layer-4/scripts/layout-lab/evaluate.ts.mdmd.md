@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/evaluate.ts`
-- Generated At: 2026-11-25T05:01:03.488Z
+- Generated At: 2026-11-30T03:04:45.348Z
 
 ## Authored
 ### Purpose
@@ -89,9 +89,27 @@ The scope's pins, every file retained whole, and its subject.
 The captured filters, or for older captures the filters the page read from the retained URL they were taken at (a
 version 1 payload without filters, which means both shown); a pinned or selected file is always kept.
 
+#### `Layout (type)` {#symbol-layout-type}
+- Type: type
+- Source: [source](../../../../scripts/layout-lab/evaluate.ts#L141)
+
+##### `Layout (type)` — Summary
+A configuration laid out as the page draws it first, with nothing scored: what {@link driftOf} holds to the page. The
+routes and the signals an {@link Evaluation} adds are the lab's scoring, and its signals' wire crossings were 93% of
+an evaluation of a 131-card picture (11 to 12 s of 12, 2026-11-30); a check of the card model reads none of them.
+
+#### `layOut (function)` {#symbol-layout-function}
+- Type: function
+- Source: [source](../../../../scripts/layout-lab/evaluate.ts#L144)
+- Returns: [`Layout`](#symbol-layout-type)
+- Parameters: `capture`: [`Capture`](./capture.ts.mdmd.md#symbol-capture); `graph`: [`ExplorerGraphPayload`](../../packages/explorer/src/shared/types.ts.mdmd.md#symbol-explorergraphpayload); `run`: [`ScopeRun`](./scopes.ts.mdmd.md#symbol-scoperun); `config`: [`LabConfig`](#symbol-labconfig); `orders`: `ReadonlyMap`
+
+##### `layOut (function)` — Summary
+Lays out one configuration of the levers over a capture as the page draws it first, and scores nothing.
+
 #### `evaluate` {#symbol-evaluate}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/evaluate.ts#L140)
+- Source: [source](../../../../scripts/layout-lab/evaluate.ts#L186)
 - Returns: [`Evaluation`](#symbol-evaluation)
 - Parameters: `capture`: [`Capture`](./capture.ts.mdmd.md#symbol-capture); `graph`: [`ExplorerGraphPayload`](../../packages/explorer/src/shared/types.ts.mdmd.md#symbol-explorergraphpayload); `run`: [`ScopeRun`](./scopes.ts.mdmd.md#symbol-scoperun); `config`: [`LabConfig`](#symbol-labconfig); `orders`: `ReadonlyMap`
 
@@ -101,7 +119,7 @@ order or the orders given (the page's session memory), and beside it what the se
 
 #### `evaluateAlignment` {#symbol-evaluatealignment}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/evaluate.ts#L207)
+- Source: [source](../../../../scripts/layout-lab/evaluate.ts#L227)
 - Returns: [`Evaluation`](#symbol-evaluation)
 - Parameters: `previous`: [`Evaluation`](#symbol-evaluation); `capture`: [`Capture`](./capture.ts.mdmd.md#symbol-capture); `run`: [`ScopeRun`](./scopes.ts.mdmd.md#symbol-scoperun)
 
@@ -110,11 +128,11 @@ Re-solves a shown order with explicit alignment constraints, preserving its sour
 
 #### `driftOf` {#symbol-driftof}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/evaluate.ts#L221)
-- Parameters: `capture`: [`Capture`](./capture.ts.mdmd.md#symbol-capture); `evaluation`: [`Evaluation`](#symbol-evaluation)
+- Source: [source](../../../../scripts/layout-lab/evaluate.ts#L241)
+- Parameters: `capture`: [`Capture`](./capture.ts.mdmd.md#symbol-capture)
 
 ##### `driftOf` — Summary
-Where the baseline evaluation differs from what the page showed at capture: nothing, when the model is right.
+Where the baseline layout differs from what the page showed at capture: nothing, when the model is right.
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->

@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { getDefaultTuning, PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import type { StaticExplorerData } from "../../packages/explorer/src/shared/staticExplorerData";
 import { captureFromPage } from "../../scripts/layout-lab/capture";
-import { baselineConfig, driftOf, evaluate, type CycleSearch, type CycleTerms } from "../../scripts/layout-lab/evaluate";
+import { baselineConfig, driftOf, evaluate, layOut, type CycleSearch, type CycleTerms } from "../../scripts/layout-lab/evaluate";
 import { loadBundleGraph, type ScopeRun } from "../../scripts/layout-lab/scopes";
 import { DECK_SCOPES } from "./scopes";
 import { AT_READING_SIZE, arriveAtReadingSize, localMapSettled, localRetainUrl } from "./still-picture";
@@ -27,7 +27,9 @@ for (const run of DECK_SCOPES) {
     // scopes ran alone (`@alone`), the chain since 2026-11-18; with the capture mended and the budget stated neither
     // earns the tag, by the rule in `playwright.config.ts`: at two workers, beside the still-picture deck's cases on
     // the same picture, each passed twice (22 to 29 s as the runner counts them). The estate's two take seconds on
-    // the default.
+    // the default. On 2026-11-30 the lab's part was found to be its scoring of the routed wires, which nothing here
+    // reads (11 to 12 s of a 12 s evaluation of the five files): the case lays out without it (`layOut`, about a
+    // second); before, it took 27.6 to 40.3 s beside a second worker.
     if (run.bundle === "repository") test.setTimeout(60_000);
     // The capture's subject is the picture at reading size, as the lab lays it out; it reads half a second after the
     // wires stand, which since 2026-11-22 is during the shipped arrival's rest, with the easing to another look still
@@ -39,9 +41,9 @@ for (const run of DECK_SCOPES) {
     const capture = await captureFromPage(page, run);
     expect(capture.warnings, "Pretext lays out every text as the page does").toEqual([]);
     const graph = await loadBundleGraph(run);
-    const baseline = evaluate(capture, graph, run, baselineConfig());
+    const baseline = layOut(capture, graph, run, baselineConfig());
     expect(driftOf(capture, baseline), "the lab's baseline is the page").toEqual([]);
-    expect(baseline.signals.placementCost).toBe(capture.truth.placementCost);
+    expect(baseline.scene.placement.cost).toBe(capture.truth.placementCost);
   });
 
   test(`the page keeps the cheapest of the order step's starts: ${run.bundle}, ${run.scopeName}`, async ({ page }) => {
@@ -81,7 +83,7 @@ for (const run of [DECK_SCOPES[0], DECK_SCOPES[3]]) {
     const capture = await captureFromPage(page, run);
     const graph = await loadBundleGraph(run);
     const config = { ...baselineConfig(), cardMaxWidth: 400 };
-    const predicted = evaluate(capture, graph, run, config);
+    const predicted = layOut(capture, graph, run, config);
     await page.addInitScript(({ key, value }) => window.localStorage.setItem(key, value), {
       key: PERSISTED_UI_KEY,
       value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, cardMaxWidth: 400, cardText: "grow" } } })
@@ -151,6 +153,10 @@ test.describe("phone coarse-pointer reading geometry", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
   test("the original capture predicts narrower cards with wrapped relationship buttons and long names", async ({ page }) => {
+    // The picture is the repository's five files whole, 131 cards: two loads and captures, about 2.5 s each, and three
+    // layouts by the lab. Until 2026-11-30 each layout was a whole evaluation, 12 to 13 s, 93% of it the lab's scoring
+    // of the routed wires (their crossings), which nothing here reads; the case took 50 s of its minute alone and ran
+    // out of it beside a second worker. The lab's layout alone (`layOut`) is the page's first draw, about a second.
     test.setTimeout(60_000);
     const run = DECK_SCOPES[0];
     // Both loads are the growing composition, whose reading geometry this studies (Card Text defaults to fixed slots since 2026-11-05).
@@ -161,7 +167,7 @@ test.describe("phone coarse-pointer reading geometry", () => {
     const capture = await captureFromPage(page, run);
     const graph = await loadBundleGraph(run);
     expect(capture.warnings).toEqual([]);
-    expect(driftOf(capture, evaluate(capture, graph, run, baselineConfig()))).toEqual([]);
+    expect(driftOf(capture, layOut(capture, graph, run, baselineConfig()))).toEqual([]);
     expect(capture.cards[run.subject].minWidth).toBe(310);
     expect(capture.cards[run.subject].footer?.position).toBe("after-path");
     expect(capture.cards[run.subject].footer?.items.map(item => item.height)).toEqual([44, 44]);
@@ -169,7 +175,7 @@ test.describe("phone coarse-pointer reading geometry", () => {
     // This cap puts the relationship buttons on separate lines, separates TESTS from its taller chips,
     // and exercises the name seams and long prose tokens that the ordinary phone width does not.
     const config = { ...baselineConfig(), cardMaxWidth: 225 };
-    const predicted = evaluate(capture, graph, run, config);
+    const predicted = layOut(capture, graph, run, config);
     await page.addInitScript(({ key, value }) => window.localStorage.setItem(key, value), {
       key: PERSISTED_UI_KEY,
       value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, cardMaxWidth: 225, cardText: "grow" } } })
@@ -178,7 +184,7 @@ test.describe("phone coarse-pointer reading geometry", () => {
     const narrower = await captureFromPage(page, run);
     expect(narrower.warnings).toEqual([]);
     expect(driftOf(narrower, predicted), "the original measurements predict the narrower phone page").toEqual([]);
-    expect(driftOf(narrower, evaluate(narrower, graph, run, config))).toEqual([]);
+    expect(driftOf(narrower, layOut(narrower, graph, run, config))).toEqual([]);
     const longToken = page.locator('.node-card[data-id="packages/engine/src/live-docs/document.ts"] .symbol-row[data-symbol="UNREAD_AUTHORED_BLOCK"] .local-reading-prose p');
     expect(await longToken.evaluate(element => element.scrollWidth <= element.clientWidth + 1), "long prose tokens remain within the readable paragraph").toBe(true);
   });
@@ -202,10 +208,10 @@ test("indented code in a reading block preserves whitespace in the capture and n
   });
   await page.goto(localRetainUrl(run.base, run.scope));
   const capture = await captureFromPage(page, run), graph = await loadBundleGraph(run);
-  expect(driftOf(capture, evaluate(capture, graph, run, baselineConfig()))).toEqual([]);
+  expect(driftOf(capture, layOut(capture, graph, run, baselineConfig()))).toEqual([]);
   expect(await page.locator(`.node-card[data-id="${run.subject}"] .local-reading-purpose pre code`).textContent()).toBe(code.join("\n"));
   const config = { ...baselineConfig(), cardMaxWidth: 400 };
-  const predicted = evaluate(capture, graph, run, config);
+  const predicted = layOut(capture, graph, run, config);
   await page.addInitScript(({ key, value }) => window.localStorage.setItem(key, value), {
     key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, cardMaxWidth: 400, cardText: "grow" } } })
   });

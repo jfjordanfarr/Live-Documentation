@@ -134,11 +134,21 @@ function placeConfiguration(capture: Capture, run: ScopeRun, config: LabConfig, 
 }
 
 /**
- * Lays out and scores one configuration of the levers over a capture, as the page draws it first, its cycles in the greedy
- * order or the orders given (the page's session memory), and beside it what the search's cycle trials would leave.
+ * A configuration laid out as the page draws it first, with nothing scored: what {@link driftOf} holds to the page. The
+ * routes and the signals an {@link Evaluation} adds are the lab's scoring, and its signals' wire crossings were 93% of
+ * an evaluation of a 131-card picture (11 to 12 s of 12, 2026-11-30); a check of the card model reads none of them.
  */
-export function evaluate(capture: Capture, graph: ExplorerGraphPayload, run: ScopeRun, config: LabConfig, orders?: ReadonlyMap<string, readonly string[]>): Evaluation {
-  const started = performance.now();
+export type Layout = Pick<Evaluation, "config" | "branches" | "scene" | "metrics" | "start" | "starts" | "unconnected">;
+
+/** Lays out one configuration of the levers over a capture as the page draws it first, and scores nothing. */
+export function layOut(capture: Capture, graph: ExplorerGraphPayload, run: ScopeRun, config: LabConfig, orders?: ReadonlyMap<string, readonly string[]>): Layout {
+  const { branches, scene, metrics, start, starts, unconnected } = layOutStarts(capture, graph, run, config, orders);
+  return { config, branches, scene, metrics, start, starts, unconnected };
+}
+
+/** The page's first draw over a capture, with what the cycle trials start from: the exploration, a way to explore again and the chosen picture's price. */
+function layOutStarts(capture: Capture, graph: ExplorerGraphPayload, run: ScopeRun, config: LabConfig, orders?: ReadonlyMap<string, readonly string[]>):
+  Layout & { explore: (orders?: ReadonlyMap<string, readonly string[]>) => Exploration; exploration: Exploration; score: number } {
   const byId = new Map(graph.nodes.map(node => [node.id, node]));
   const center = byId.get(retainedSubject(run));
   if (!center) throw new Error(`The bundle has no file ${JSON.stringify(retainedSubject(run))}.`);
@@ -161,17 +171,27 @@ export function evaluate(capture: Capture, graph: ExplorerGraphPayload, run: Sco
     return { branches, scene };
   }, { crossing: config.crossingCost, height: config.heightCost, width: config.widthCost, churn: 0, evenness: config.membraneEvenness, levelness: config.rowLevelness, steps: config.membraneSimplicity }, config.returnCost, null);
   const { branches, scene } = chosen;
-  const metrics = metricsOf.get(scene)!;
+  return {
+    config, branches, scene, metrics: metricsOf.get(scene)!, unconnected,
+    start: startName(chosen.start),
+    starts: outcomes.map(outcome => ({ name: startName(outcome.start), signals: outcome.signals, score: outcome.score })),
+    explore, exploration, score: chosen.score
+  };
+}
+
+/**
+ * Lays out and scores one configuration of the levers over a capture, as the page draws it first, its cycles in the greedy
+ * order or the orders given (the page's session memory), and beside it what the search's cycle trials would leave.
+ */
+export function evaluate(capture: Capture, graph: ExplorerGraphPayload, run: ScopeRun, config: LabConfig, orders?: ReadonlyMap<string, readonly string[]>): Evaluation {
+  const started = performance.now();
+  const { explore, exploration, score, ...layout } = layOutStarts(capture, graph, run, config, orders);
+  const { branches, scene, metrics, unconnected } = layout;
   const routes = routeScene(scene, branches, capture, metrics, getDefaultTuning().bezier);
   const signals = measureScene(scene, branches, routes);
   const cycleSearch = exploration.ranking.cycles.some(cycle => cycle.candidates.length > 1)
-    ? searchCycles(capture, run, config, explore, exploration, branches, scene, chosen.score, unconnected) : null;
-  return {
-    config, signals, ms: performance.now() - started, branches, scene, routes, metrics, alignments: [],
-    start: startName(chosen.start),
-    starts: outcomes.map(outcome => ({ name: startName(outcome.start), signals: outcome.signals, score: outcome.score })),
-    cycleSearch, unconnected
-  };
+    ? searchCycles(capture, run, config, explore, exploration, branches, scene, score, unconnected) : null;
+  return { ...layout, signals, ms: performance.now() - started, routes, alignments: [], cycleSearch };
 }
 
 /**
@@ -217,8 +237,8 @@ export function evaluateAlignment(previous: Evaluation, capture: Capture, run: S
   };
 }
 
-/** Where the baseline evaluation differs from what the page showed at capture: nothing, when the model is right. */
-export function driftOf(capture: Capture, evaluation: Evaluation): string[] {
+/** Where the baseline layout differs from what the page showed at capture: nothing, when the model is right. */
+export function driftOf(capture: Capture, evaluation: Pick<Layout, "config" | "scene" | "metrics">): string[] {
   const drift: string[] = [];
   const { scene } = evaluation;
   for (const card of Object.values(capture.cards)) {
