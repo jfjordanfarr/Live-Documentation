@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/branch-scene.ts`
-- Generated At: 2026-11-22T07:12:55.383Z
+- Generated At: 2026-11-30T15:37:35.042Z
 
 ## Authored
 ### Purpose
@@ -152,6 +152,18 @@ segment's width. Down: the exact placement of `branch-placement.ts`, with
 a wire per reference through the slots its passages name. Optional boundary
 alignments join selected runs for a competing picture; every card, lane and
 containing box is re-solved under the original placement constraints.
+
+#### `sceneDifferences` {#symbol-scenedifferences}
+- Type: function
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-scene.ts#L359)
+- Parameters: `a`: [`Scene`](#symbol-scene); `b`: [`Scene`](#symbol-scene)
+
+##### `sceneDifferences` — Summary
+Where two layouts of one plan differ, as sentences, or nothing when they are the same picture to the digit: the columns'
+widths and lefts, the picture's size, every card's height and top, every lane's slot lines, every wire with its pins and
+weight, every box's segments and the room over its first member, and the placement's measure. The oracle of the first
+draw's pricing reads it (2026-11-30): a start laid out from the page's kept answers must be the start the page itself
+measures and lays out (`branch-renderer.ts`).
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->

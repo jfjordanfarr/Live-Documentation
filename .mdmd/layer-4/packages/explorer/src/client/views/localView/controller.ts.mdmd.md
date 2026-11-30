@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/controller.ts`
-- Generated At: 2026-11-25T03:35:22.354Z
+- Generated At: 2026-11-30T15:57:41.358Z
 
 ## Authored
 ### Purpose
@@ -74,7 +74,7 @@ Since 2026-11-15 ([Turn 1 of the November 15 record](../../../../../../../../AI-
 ### Public Symbols
 #### `LocalViewController` {#symbol-localviewcontroller}
 - Type: class
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/controller.ts#L107)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/controller.ts#L108)
 - Implements: [`LocalViewApi`](./types.ts.mdmd.md#symbol-localviewapi)
 
 ##### `LocalViewController` — Summary
@@ -89,6 +89,7 @@ Coordinates the native Local Map, independent exploration pins and explicit FROM
 - [`spatial-legend.syncLocalGatheredLegend`](../../panels/spatial-legend.ts.mdmd.md#symbol-synclocalgatheredlegend)
 - [`reading-state.readingFiles`](../../reading-state.ts.mdmd.md#symbol-readingfiles)
 - [`types.InspectionTarget`](../../types.ts.mdmd.md#symbol-inspectiontarget) (type-only)
+- [`branch-motion.easeInOutCubic`](./branch-motion.ts.mdmd.md#symbol-easeinoutcubic)
 - [`branch-renderer.BranchStage`](./branch-renderer.ts.mdmd.md#symbol-branchstage) (type-only)
 - [`branch-renderer.createStage`](./branch-renderer.ts.mdmd.md#symbol-createstage)
 - [`branch-renderer.dropStage`](./branch-renderer.ts.mdmd.md#symbol-dropstage)
@@ -112,7 +113,6 @@ Coordinates the native Local Map, independent exploration pins and explicit FROM
 - [`camera-intent.arrivalReleased`](./camera-intent.ts.mdmd.md#symbol-arrivalreleased)
 - [`camera-intent.arrivalRestStartsAgain`](./camera-intent.ts.mdmd.md#symbol-arrivalreststartsagain)
 - [`camera-intent.cutPan`](./camera-intent.ts.mdmd.md#symbol-cutpan)
-- [`camera-intent.easeInOutCubic`](./camera-intent.ts.mdmd.md#symbol-easeinoutcubic)
 - [`camera-intent.framingEaseMs`](./camera-intent.ts.mdmd.md#symbol-framingeasems)
 - [`camera-intent.framingTravel`](./camera-intent.ts.mdmd.md#symbol-framingtravel)
 - [`camera-intent.keepFrame`](./camera-intent.ts.mdmd.md#symbol-keepframe)

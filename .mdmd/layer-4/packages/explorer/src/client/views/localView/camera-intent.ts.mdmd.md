@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/camera-intent.ts`
-- Generated At: 2026-11-24T13:32:24.226Z
+- Generated At: 2026-11-30T15:57:41.222Z
 
 ## Authored
 ### Purpose
@@ -24,7 +24,7 @@ Since 2026-11-21 it holds the frames of a third trial, Tuning's Step, what the c
 ### Public Symbols
 #### `ARRIVAL_REST_S` {#symbol-arrival_rest_s}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L33)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L34)
 
 ##### `ARRIVAL_REST_S` — Summary
 The default of Tuning's Arrival Rest: how long, in seconds, an arrival that pulls back stays on the subject at reading
@@ -39,14 +39,14 @@ half, and half a second more would begin to read as the page having stopped.
 
 #### `ARRIVAL_EASE_MS` {#symbol-arrival_ease_ms}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L35)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L36)
 
 ##### `ARRIVAL_EASE_MS` — Summary
 How long the ease from reading size to the neighbours takes.
 
 #### `arrivalReleased` {#symbol-arrivalreleased}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L45)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L46)
 - Parameters: `waits`: [`ArrivalWait`](../../types.ts.mdmd.md#symbol-arrivalwait)
 
 ##### `arrivalReleased` — Summary
@@ -59,7 +59,7 @@ begins when the rest has passed; "pointed" starts the rest again while pointed a
 
 #### `arrivalRestStartsAgain` {#symbol-arrivalreststartsagain}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L50)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L51)
 - Parameters: `waits`: [`ArrivalWait`](../../types.ts.mdmd.md#symbol-arrivalwait)
 
 ##### `arrivalRestStartsAgain` — Summary
@@ -67,7 +67,7 @@ Whether the rest's clock starts again this frame: under "pointed", while the poi
 
 #### `ArrivalLookChange (type)` {#symbol-arrivallookchange-type}
 - Type: type
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L60)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L61)
 
 ##### `ArrivalLookChange (type)` — Summary
 Where an arrival's pull-back changes the cards' look (trials of 2026-11-21, after the owner's "the stutter of
@@ -78,7 +78,7 @@ hold and before the ease, which then runs in the look it ends in. Null for an ar
 
 #### `arrivalLookChange (function)` {#symbol-arrivallookchange-function}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L63)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L64)
 - Returns: [`ArrivalLookChange`](#symbol-arrivallookchange-type)
 - Parameters: `arrival`: [`ArrivalFraming`](../../types.ts.mdmd.md#symbol-arrivalframing)
 
@@ -87,7 +87,7 @@ Where the pull-back of an Arrival choice changes the look; null where the choice
 
 #### `ARRIVAL_LOOK_LEAD_MS` {#symbol-arrival_look_lead_ms}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L73)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L74)
 
 ##### `ARRIVAL_LOOK_LEAD_MS` — Summary
 How long a look changed before the ease stands still before the camera moves: past the end of the look's cross-fade,
@@ -97,14 +97,14 @@ fell on the ease's first frames (measured 2026-11-21: a frame of 1,017 ms restyl
 
 #### `STEP_MARK_MS` {#symbol-step_mark_ms}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L76)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L77)
 
 ##### `STEP_MARK_MS` — Summary
 How long a newcomer's outline is drawn emphasised, fading to its usual look.
 
 #### `ARRIVAL_FLOOR_RATIO` {#symbol-arrival_floor_ratio}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L83)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L84)
 
 ##### `ARRIVAL_FLOOR_RATIO` — Summary
 The farthest an arrival frames the neighbours, as a ratio of reading scale: the connections look's last press, the
@@ -113,7 +113,7 @@ file's name alone.
 
 #### `FILES_FLOOR_RATIO` {#symbol-files_floor_ratio}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L90)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L91)
 
 ##### `FILES_FLOOR_RATIO` — Summary
 The floor of Framing's "Follows Pins, Out To Files" (a matched alternative for the owner's eye, 2026-11-19): the
@@ -122,7 +122,7 @@ every target is a whole-file pin, since past the connections look a pinned symbo
 
 #### `arrivalEndFrame` {#symbol-arrivalendframe}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L109)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L110)
 - Returns: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform)
 - Parameters: `content`: [`Bounds`](./layout-measure.ts.mdmd.md#symbol-bounds); `subject`: [`Bounds`](./layout-measure.ts.mdmd.md#symbol-bounds); `frame`: [`Frame`](./layout-measure.ts.mdmd.md#symbol-frame)
 
@@ -145,7 +145,7 @@ what fits round it: a subject taller than the frame is entered at its top, as a 
 
 #### `holdAsked` {#symbol-holdasked}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L134)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L135)
 - Returns: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform)
 - Parameters: `camera`: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform); `frame`: [`Frame`](./layout-measure.ts.mdmd.md#symbol-frame)
 
@@ -161,14 +161,14 @@ by the search bar and by the context line under the sidebar.
 
 #### `ArrivalPhase` {#symbol-arrivalphase}
 - Type: type
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L144)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L145)
 
 ##### `ArrivalPhase` — Summary
 The arrival's moment: resting at reading size, easing back, or done.
 
 #### `arrivalPose` {#symbol-arrivalpose}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L152)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L153)
 - Parameters: `start`: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform); `end`: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform); `frame`: [`Frame`](./layout-measure.ts.mdmd.md#symbol-frame)
 
 ##### `arrivalPose` — Summary
@@ -179,7 +179,7 @@ frame's middle travels in a straight line between the two frames' middles.
 
 #### `poseBetween` {#symbol-posebetween}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L163)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L164)
 - Returns: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform)
 - Parameters: `start`: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform); `end`: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform); `frame`: [`Frame`](./layout-measure.ts.mdmd.md#symbol-frame)
 
@@ -189,7 +189,7 @@ even, and the picture's point under the frame's middle along a straight line bet
 
 #### `FramingTarget` {#symbol-framingtarget}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L178)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L179)
 
 ##### `FramingTarget` — Summary
 One thing the camera frames when it follows the pins (Tuning → 2D Layout → Framing, Follows Pins; 2026-11-19): a
@@ -199,14 +199,14 @@ arrival reads it, at reading scale and entered at its top where it is taller tha
 
 #### `PinsFraming` {#symbol-pinsframing}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L191)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L192)
 
 ##### `PinsFraming` — Summary
 Where following the pins puts the camera, and which targets that frame holds and which it leaves out, oldest first.
 
 #### `pinsFrame` {#symbol-pinsframe}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L206)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L207)
 - Returns: [`PinsFraming`](#symbol-pinsframing)
 - Parameters: `frame`: [`Frame`](./layout-measure.ts.mdmd.md#symbol-frame)
 
@@ -221,7 +221,7 @@ at its start where even the floor cannot. Null for no targets. Depends on its in
 
 #### `keepFrame` {#symbol-keepframe}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L229)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L230)
 - Returns: [`PinsFraming`](#symbol-pinsframing)
 - Parameters: `camera`: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform); `frame`: [`Frame`](./layout-measure.ts.mdmd.md#symbol-frame)
 
@@ -234,21 +234,21 @@ left out. `held` is what the last frame held, oldest first.
 
 #### `FRAMING_EASE_MIN_MS` {#symbol-framing_ease_min_ms}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L279)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L280)
 
 ##### `FRAMING_EASE_MIN_MS` — Summary
 The shortest a re-frame of the following camera eases.
 
 #### `FRAMING_EASE_MAX_MS` {#symbol-framing_ease_max_ms}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L281)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L282)
 
 ##### `FRAMING_EASE_MAX_MS` — Summary
 The longest a re-frame of the following camera eases.
 
 #### `framingEaseMs` {#symbol-framingeasems}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L289)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L290)
 - Parameters: `start`: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform); `end`: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform); `frame`: [`Frame`](./layout-measure.ts.mdmd.md#symbol-frame)
 
 ##### `framingEaseMs` — Summary
@@ -259,7 +259,7 @@ made longer than the eye will follow.
 
 #### `framingTravel` {#symbol-framingtravel}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L302)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L303)
 - Parameters: `start`: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform); `end`: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform); `frame`: [`Frame`](./layout-measure.ts.mdmd.md#symbol-frame)
 
 ##### `framingTravel` — Summary
@@ -268,7 +268,7 @@ crosses a view of empty map, and the following camera takes the smooth zoom's pa
 
 #### `smoothZoom` {#symbol-smoothzoom}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L315)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L316)
 - Returns: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform)
 - Parameters: `start`: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform); `end`: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform); `frame`: [`Frame`](./layout-measure.ts.mdmd.md#symbol-frame)
 
@@ -280,22 +280,15 @@ as a short one from farther away. Never farther than `floor`; the returned `dura
 
 #### `sameCamera` {#symbol-samecamera}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L345)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L346)
 - Parameters: `a`: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform); `b`: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform)
 
 ##### `sameCamera` — Summary
 Whether two cameras differ by less than the eye sees: half a pixel of pan and a thousandth of scale.
 
-#### `easeInOutCubic` {#symbol-easeinoutcubic}
-- Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L350)
-
-##### `easeInOutCubic` — Summary
-Ease in and out, cubic.
-
 #### `ARRIVAL_ENDING_INPUTS` {#symbol-arrival_ending_inputs}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L358)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L354)
 
 ##### `ARRIVAL_ENDING_INPUTS` — Summary
 The input of a person's on the map that ends an arrival where it stands: their hand outranks the camera. A pointer
@@ -303,7 +296,7 @@ pressed, a wheel turned, a key pressed or a touch begun; a pointer that only pas
 
 #### `arrivalEndedBy` {#symbol-arrivalendedby}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L370)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L366)
 - Parameters: `waits`: [`ArrivalWait`](../../types.ts.mdmd.md#symbol-arrivalwait)
 
 ##### `arrivalEndedBy` — Summary
@@ -315,7 +308,7 @@ Escape and every other key act, and end it.
 
 #### `revealPan` {#symbol-revealpan}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L381)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L377)
 - Parameters: `newcomer`: [`Bounds`](./layout-measure.ts.mdmd.md#symbol-bounds); `camera`: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform); `frame`: [`Frame`](./layout-measure.ts.mdmd.md#symbol-frame)
 
 ##### `revealPan` — Summary
@@ -327,7 +320,7 @@ newcomer is in the picture's own units.
 
 #### `STEP_FLOOR_RATIO` {#symbol-step_floor_ratio}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L399)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L395)
 
 ##### `STEP_FLOOR_RATIO` — Summary
 The farthest a step's ease goes, as a ratio of reading scale (Tuning's Step, 2026-11-21): for now the arrival's floor,
@@ -336,7 +329,7 @@ the connections look's farthest press. Whether a step, which the person did not 
 
 #### `stepWholeFrame` {#symbol-stepwholeframe}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L411)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L407)
 - Returns: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform)
 - Parameters: `newcomer`: [`Bounds`](./layout-measure.ts.mdmd.md#symbol-bounds); `camera`: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform); `frame`: [`Frame`](./layout-measure.ts.mdmd.md#symbol-frame)
 
@@ -352,7 +345,7 @@ camera's re-frame is. In the picture's units.
 
 #### `stepLinesFrame` {#symbol-steplinesframe}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L427)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L423)
 - Returns: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform)
 - Parameters: `reach`: [`Bounds`](./layout-measure.ts.mdmd.md#symbol-bounds); `newcomer`: [`Bounds`](./layout-measure.ts.mdmd.md#symbol-bounds); `camera`: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform); `frame`: [`Frame`](./layout-measure.ts.mdmd.md#symbol-frame)
 
@@ -364,21 +357,21 @@ alone; else null, and the step does what Least Pan does.
 
 #### `ViewEdge` {#symbol-viewedge}
 - Type: type
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L434)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L430)
 
 ##### `ViewEdge` — Summary
 An edge of the view.
 
 #### `VIEW_EDGES` {#symbol-view_edges}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L437)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L433)
 
 ##### `VIEW_EDGES` — Summary
 Every edge, in the order the signs are drawn and read: left, right, top, bottom.
 
 #### `cutByEdge` {#symbol-cutbyedge}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L445)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L441)
 - Parameters: `camera`: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform); `frame`: [`Frame`](./layout-measure.ts.mdmd.md#symbol-frame)
 
 ##### `cutByEdge` — Summary
@@ -389,7 +382,7 @@ said 31, 27 and 4 for 32 cards, and a person adds the numbers). An edge past whi
 
 #### `cutPan` {#symbol-cutpan}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L469)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L465)
 - Returns: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform)
 - Parameters: `edge`: [`ViewEdge`](#symbol-viewedge); `camera`: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform); `frame`: [`Frame`](./layout-measure.ts.mdmd.md#symbol-frame)
 
@@ -403,7 +396,7 @@ the view, landed on other cards with none of them whole.
 
 #### `unionOf` {#symbol-unionof}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L487)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/camera-intent.ts#L483)
 - Returns: [`Bounds`](./layout-measure.ts.mdmd.md#symbol-bounds)
 
 ##### `unionOf` — Summary
@@ -414,6 +407,7 @@ Every box given as one, in the same units; null for none.
 ### Dependencies
 - [`types.ArrivalFraming`](../../types.ts.mdmd.md#symbol-arrivalframing) (type-only)
 - [`types.ArrivalWait`](../../types.ts.mdmd.md#symbol-arrivalwait) (type-only)
+- [`branch-motion.easeInOutCubic`](./branch-motion.ts.mdmd.md#symbol-easeinoutcubic)
 - [`ladder-steps.STEP_RATIO`](./ladder-steps.ts.mdmd.md#symbol-step_ratio)
 - [`ladder-steps.farthestRatioOf`](./ladder-steps.ts.mdmd.md#symbol-farthestratioof)
 - [`layout-measure.Bounds`](./layout-measure.ts.mdmd.md#symbol-bounds) (type-only)

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../../shared/types";
 import { addPin, EMPTY_PIN_SET } from "../pin-state";
 import { placementCost } from "./branch-placement";
-import { BAND_BORDER, DEFAULT_SCENE_TUNING, hostOf, layoutScene, planBranches, rowItemsOf, SLOT_LINE, type SceneMeasurer } from "./branch-scene";
+import { BAND_BORDER, DEFAULT_SCENE_TUNING, hostOf, layoutScene, planBranches, rowItemsOf, sceneDifferences, SLOT_LINE, type SceneMeasurer } from "./branch-scene";
 import { shapeSignalsOf } from "./branch-shape";
 import { buildBranches } from "./branches";
 
@@ -158,5 +158,29 @@ describe("the Local Map's scene", () => {
       expect(rowItemsOf(bucket)).toEqual([]);
       expect(rowItemsOf(scene.root)).toEqual([]);
     }
+  });
+
+  it("finds no difference between two layouts of one start from the same answers, and names every answer that moved", () => {
+    const natural = { "a/x.ts": 300, "a/y.ts": 260, "b/z.ts": 280 };
+    const fresh = (): Seen => ({ widths: [], cards: [], labels: [] });
+    const once = layoutScene(planBranches(branches), branches, measurer(natural, fresh()), DEFAULT_SCENE_TUNING);
+    const again = layoutScene(planBranches(branches), branches, measurer(natural, fresh()), DEFAULT_SCENE_TUNING);
+    expect(sceneDifferences(once, again)).toEqual([]);
+    // One card a pixel taller and one pin a pixel lower: the card's height and the wire at that pin are named.
+    const page = measurer(natural, fresh());
+    const moved: SceneMeasurer = {
+      widths: page.widths,
+      measure(cards, labels) {
+        const answers = page.measure(cards, labels);
+        return {
+          ...answers,
+          heights: new Map([...answers.heights].map(([id, height]) => [id, id === "b/z.ts" ? height + 1 : height])),
+          pin: (id, direction, symbol) => (answers.pin(id, direction, symbol) ?? 0) + (id === "a/y.ts" && direction === "inbound" ? 1 : 0)
+        };
+      }
+    };
+    const found = sceneDifferences(once, layoutScene(planBranches(branches), branches, moved, DEFAULT_SCENE_TUNING));
+    expect(found.some(line => line.startsWith("height of b/z.ts: 100 against 101"))).toBe(true);
+    expect(found.some(line => line.startsWith("wires:") && line.includes("a/y.ts@41"))).toBe(true);
   });
 });

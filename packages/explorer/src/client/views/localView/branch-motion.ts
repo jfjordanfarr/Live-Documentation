@@ -141,7 +141,12 @@ export function tweenPose(from: Pose | null, to: Pose, t: number): Pose {
   return { items, boxes, pictureWidth: lerp(from.pictureWidth, to.pictureWidth, t), pictureHeight: lerp(from.pictureHeight, to.pictureHeight, t) };
 }
 
-/** Slow out of the old place and slow into the new, so that nothing jerks at either end. */
+/**
+ * Slow out of the old place and slow into the new, so that nothing jerks at either end: the picture's move and the
+ * camera's eases alike. The time is held to 0..1: after a long task the browser's first frame can carry a time from
+ * before the ease began (three seconds before a move's start, measured 2026-11-30), and an unheld cubic would throw the
+ * camera far past its start for that frame; until that day the camera's eases had a copy of their own without the hold.
+ */
 export function easeInOutCubic(t: number): number {
   const x = Math.min(1, Math.max(0, t));
   return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
