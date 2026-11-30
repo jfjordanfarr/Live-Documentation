@@ -1328,9 +1328,12 @@ function startMove(controller: LocalViewController, stage: BranchStage, from: Po
     for (const motion of move.rows) shiftRow(motion, motion.delta * (1 - eased));
     hold();
     stage.pose = frame;
-    controller.drawConnections();
-    if (t < 1) move.frame = requestAnimationFrame(step);
-    else {
+    if (t < 1) {
+      controller.drawConnections();
+      move.frame = requestAnimationFrame(step);
+    } else {
+      // The last frame's wires are drawn once, on the settled picture below: drawn here too, every wire was laid twice in
+      // the frame that ends the move (2026-11-30).
       endMove(stage, true);
       // The end of a move settles what the frames tweened; the hold is made exact once more on the settled picture
       // (a residual of two pixels over a long move, measured 2026-10-15).
