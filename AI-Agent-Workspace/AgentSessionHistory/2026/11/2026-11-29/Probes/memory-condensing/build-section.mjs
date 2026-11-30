@@ -2,12 +2,13 @@
 // The second pass's form of build-direction.mjs: the section replaced is named, and a passage can be swapped.
 // Usage, from the repository's root:
 //   node <this file> <old-revision> <pieces-dir> <out-file> "<## heading of the section>" "<## heading after it>"
-// <pieces-dir> holds new-section.md (the whole new section, heading included) and inserts.md. In both, these are
-// replaced from the OLD file, verbatim:
+// <pieces-dir> holds new-section.txt (the whole new section, heading included) and inserts.txt. In both, these are
+// replaced from the OLD file, verbatim (the pieces are text files and not Markdown documents, since a link in them is
+// written as it will stand in direction.md and does not resolve from where the piece lies):
 //   {{L<n>}}            old line n whole
 //   {{B<n>}}            old line n without its leading list marker ("3. " or "- ")
 //   {{Q<n>:<prefix>}}   the quotation in old line n whose words begin with <prefix>, with its quotation marks
-// inserts.md is a run of blocks, each opened by one directive line naming one old line outside the section by the
+// inserts.txt is a run of blocks, each opened by one directive line naming one old line outside the section by the
 // text it starts with:
 //   @@after <prefix>     the block's text goes in directly after that line
 //   @@append <prefix>    the block's text (one line) is added to the end of that line
@@ -37,7 +38,7 @@ const from = old.indexOf(heading), to = old.indexOf(headingAfter);
 if (from < 0 || to <= from) throw new Error('the old file does not hold the two headings in that order');
 const inRange = i => i >= from && i < to;
 const after = new Map(), append = new Map(), swap = new Map();
-const blocks = fs.readFileSync(`${pieces}/inserts.md`, 'utf8').split(/^(?=@@(?:after|append|swap) )/m).filter(b => b.trim());
+const blocks = fs.readFileSync(`${pieces}/inserts.txt`, 'utf8').split(/^(?=@@(?:after|append|swap) )/m).filter(b => b.trim());
 for (const block of blocks) {
   const [, kind, prefix, body] = /^@@(after|append|swap) (.*)\n([\s\S]*)$/.exec(block) ?? [];
   if (!kind) throw new Error(`a block without a directive: ${block.slice(0, 60)}`);
@@ -57,7 +58,7 @@ for (const block of blocks) {
 }
 const out = [];
 for (let i = 0; i < old.length; i += 1) {
-  if (i === from) out.push(...fill(fs.readFileSync(`${pieces}/new-section.md`, 'utf8').replace(/\n+$/, '')).split('\n'), '');
+  if (i === from) out.push(...fill(fs.readFileSync(`${pieces}/new-section.txt`, 'utf8').replace(/\n+$/, '')).split('\n'), '');
   if (inRange(i)) continue;
   let l = old[i];
   for (const [was, becomes] of swap.get(i) ?? []) l = l.replace(was, () => becomes);
