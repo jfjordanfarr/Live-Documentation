@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/frame-clock.ts`
-- Generated At: 2026-11-30T21:11:24.893Z
+- Generated At: 2026-11-30T22:21:07.065Z
 
 ## Authored
 ### Purpose
@@ -18,21 +18,21 @@ Made on 2026-11-30, the day the owner asked for the 2D map to be made quick and 
 ### Public Symbols
 #### `FRAME_CLOCK_STEPS` {#symbol-frame_clock_steps}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/frame-clock.ts#L12)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/frame-clock.ts#L13)
 
 ##### `FRAME_CLOCK_STEPS` — Summary
 How many steps, at the least, a motion on the frame clock is drawn in after its start.
 
 #### `frameClockCap` {#symbol-frameclockcap}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/frame-clock.ts#L15)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/frame-clock.ts#L16)
 
 ##### `frameClockCap` — Summary
 The most one frame moves a motion of `lengthMs` on: a third of its length.
 
 #### `createFrameClock` {#symbol-createframeclock}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/frame-clock.ts#L25)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/frame-clock.ts#L26)
 
 ##### `createFrameClock` — Summary
 A clock for a motion of `lengthMs`: call it with each frame's time; it returns the motion's time at that frame. Each
