@@ -10,7 +10,7 @@ import { createReaderLinkHandler, type ReaderLinkContext } from "../../reader-li
 import { authoredSections } from "../../reader-sections";
 import { descriptionIsOpen, type ReadingChoice } from "../../reading-state";
 import type { DescriptionsZoomedOut, InspectionTarget } from "../../types";
-import { drawClosedSkin, drawHeldLooks } from "./card-factory";
+import { drawClosedSkins, drawHeldLooks } from "./card-factory";
 import { CELLS } from "./closed-looks";
 import { CLOSED_FOOT, closedFamily, HANDLE_FLOOR, HANDLE_INDENT, handleParts, type ClosedSibling } from "./directory-handle";
 import { chooseHeldHeader, chooseNameHeader, CONTROLS_GAP, HELD_BANDS, heldLineCount, heldSegments, heldTitle, rowSegments, seamLineCount, type HeldBand, type TitleRooms } from "./held-lines";
@@ -318,7 +318,7 @@ export class CardReading {
       if (overflow && (!purpose || purpose.element.hidden) && card.classList.contains("local-reading-card") && card.scrollHeight > available) overflow.hidden = false;
     }
     if (!this.slots) {
-      for (const box of this.container.querySelectorAll<HTMLElement>(".local-closed--cells")) drawClosedSkin(box);
+      drawClosedSkins(this.container.querySelectorAll<HTMLElement>(".local-closed--cells"));
       return;
     }
     // The rooms of every slot card are read before any is written, so that the page lays out once for them all rather
@@ -338,10 +338,9 @@ export class CardReading {
     const rooms = [...this.cards.values()].flatMap(({ card }) => measureRooms(card, resistances, looks, keep));
     if (looks) rooms.push(...closedBoxWrites([...this.container.querySelectorAll<HTMLElement>(".local-directory-closed")]));
     for (const write of rooms) applyRoomWrite(write);
-    for (const box of this.container.querySelectorAll<HTMLElement>(".local-closed--cells")) {
-      drawClosedSkin(box);
-      if (looks) drawHeldLooks(box);
-    }
+    const skins = [...this.container.querySelectorAll<HTMLElement>(".local-closed--cells")];
+    drawClosedSkins(skins);
+    if (looks) for (const box of skins) drawHeldLooks(box);
   }
 
   /** Every kept-visible description shows; the books and the names say what each one would do next. */

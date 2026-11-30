@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/card-factory.ts`
-- Generated At: 2026-11-27T18:59:54.026Z
+- Generated At: 2026-11-30T17:01:38.301Z
 
 ## Authored
 ### Purpose
@@ -119,35 +119,35 @@ says the act and the directory and takes the keyboard; the evidence reader
 is behind More, as a file's is. It carries no pin: a directory with a party
 file under it is at least encasing, so no wire ever reaches a closed box.
 
+#### `drawClosedSkins` {#symbol-drawclosedskins}
+- Type: function
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L388)
+- Parameters: `boxes`: `Iterable`
+
+##### `drawClosedSkins` — Summary
+Draw closed directories' tab outlines, More shifts and reading-size cells once laid out, skipping a box whose size has
+not changed. Every box is read before any is drawn (2026-11-30), so that the page is laid out once for them all: drawn
+one after another, each box's reads came after the last one's writes, and a picture with many closed boxes was laid
+out once for each (a quarter of a second a press on this repository's map). Called both synchronously after layout
+measurement (so transition captures never race the initial ResizeObserver delivery, 2026-11-24) and on resizes.
+
 #### `drawClosedSkin` {#symbol-drawclosedskin}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L382)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L406)
 
 ##### `drawClosedSkin` — Summary
-Draw a closed directory's tab outline, More shift, and reading-size cells once laid out, skipping work when the box's
-size has not changed. Called both synchronously after layout measurement (so transition captures never race the
-initial ResizeObserver delivery, 2026-11-24) and on subsequent resizes.
+One closed directory's skin, as `drawClosedSkins` draws many.
 
 #### `TAB_LIFT` {#symbol-tab_lift}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L394)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L411)
 
 ##### `TAB_LIFT` — Summary
 How far the folder's tab lifts its handle above the box's own padding, so that the name stands in the tab's middle and the body's top edge clear of the cells.
 
-#### `drawTabs` {#symbol-drawtabs}
-- Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L463)
-
-##### `drawTabs` — Summary
-The folder's outlines (2026-11-15). The tab is the reading look's: it rises around the handle as laid out. From the
-connections look out the held name fills a box by its own measure, so that one box had room for a step beside it
-and its neighbour had none, a difference of form that meant nothing; there every folder is drawn plain, the same
-rounded outline without a step (the root's decision). The same outlines clip the skin's light (--tab-clip-<look>).
-
 #### `drawHeldLooks` {#symbol-drawheldlooks}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L498)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L543)
 
 ##### `drawHeldLooks` — Summary
 The far looks' drawing of a skin with cells (2026-11-13): the cells are the look's other content beside the name, so
@@ -157,14 +157,14 @@ data-cells-<look>, "left top width height scale", the width and height in held u
 
 #### `HiddenCellActions` {#symbol-hiddencellactions}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L575)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L620)
 
 ##### `HiddenCellActions` — Summary
 What a handle's marks do when pressed: a file's cell pins the file, a directory's skin opens the directory.
 
 #### `createHiddenCells` {#symbol-createhiddencells}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L592)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L637)
 - Parameters: `hidden`: [`HiddenContents`](./branches.ts.mdmd.md#symbol-hiddencontents); `style`: [`ClosedStyle`](#symbol-closedstyle); `actions`: [`HiddenCellActions`](#symbol-hiddencellactions)
 
 ##### `createHiddenCells` — Summary
@@ -178,7 +178,7 @@ whole line is held at the file names' size. What the marks are and do is {@link 
 
 #### `createHiddenField` {#symbol-createhiddenfield}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L617)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L662)
 - Parameters: `hidden`: [`HiddenContents`](./branches.ts.mdmd.md#symbol-hiddencontents); `style`: [`ClosedStyle`](#symbol-closedstyle); `actions`: [`HiddenCellActions`](#symbol-hiddencellactions)
 
 ##### `createHiddenField` — Summary
@@ -193,7 +193,7 @@ reading look and the line's marks from the connections look out.
 
 #### `countsOf` {#symbol-countsof}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L771)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L816)
 
 ##### `countsOf` — Summary
 "3 files, 2 directories", either part left out at zero; "empty" when both are.

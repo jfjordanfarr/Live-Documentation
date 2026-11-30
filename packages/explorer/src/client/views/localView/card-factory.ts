@@ -372,22 +372,39 @@ export function createClosedDirectory(context: CardContext, closed: ClosedDirect
 const SVG = "http://www.w3.org/2000/svg";
 
 /** What each skin with cells holds and its shape, kept beside its box so that the far looks' drawing can be made from the card reading's rooms. */
-const SKINS = new WeakMap<HTMLElement, { contents: ClosedContents; shape: ClosedDirectoryShape; reading: SVGSVGElement; width: number; height: number }>();
+interface DrawnSkin { contents: ClosedContents; shape: ClosedDirectoryShape; reading: SVGSVGElement; width: number; height: number }
+const SKINS = new WeakMap<HTMLElement, DrawnSkin>();
+
+/** What a skin's drawing reads from its box as laid out: its size, its folder's tab and the field of its cells. */
+interface SkinReading { box: HTMLElement; skin: DrawnSkin; width: number; height: number; tab: TabReading | null; field: FieldReading | null }
 
 /**
- * Draw a closed directory's tab outline, More shift, and reading-size cells once laid out, skipping work when the box's
- * size has not changed. Called both synchronously after layout measurement (so transition captures never race the
- * initial ResizeObserver delivery, 2026-11-24) and on subsequent resizes.
+ * Draw closed directories' tab outlines, More shifts and reading-size cells once laid out, skipping a box whose size has
+ * not changed. Every box is read before any is drawn (2026-11-30), so that the page is laid out once for them all: drawn
+ * one after another, each box's reads came after the last one's writes, and a picture with many closed boxes was laid
+ * out once for each (a quarter of a second a press on this repository's map). Called both synchronously after layout
+ * measurement (so transition captures never race the initial ResizeObserver delivery, 2026-11-24) and on resizes.
  */
+export function drawClosedSkins(boxes: Iterable<HTMLElement>): void {
+  const readings: SkinReading[] = [];
+  for (const box of boxes) {
+    const skin = SKINS.get(box);
+    if (!skin || !box.isConnected) continue;
+    const width = box.offsetWidth, height = box.offsetHeight;
+    if (!width || (width === skin.width && height === skin.height)) continue;
+    readings.push({ box, skin, width, height, tab: skin.shape === "tab" ? readTab(box, width, height) : null, field: readField(box) });
+  }
+  for (const { box, skin, width, height, tab, field } of readings) {
+    skin.width = width;
+    skin.height = height;
+    if (tab) drawTab(box, tab);
+    if (field) drawCells(skin.reading, field, skin.contents, skin.shape);
+  }
+}
+
+/** One closed directory's skin, as `drawClosedSkins` draws many. */
 export function drawClosedSkin(box: HTMLElement): void {
-  const skin = SKINS.get(box);
-  if (!skin || !box.isConnected) return;
-  const width = box.offsetWidth, height = box.offsetHeight;
-  if (!width || (width === skin.width && height === skin.height)) return;
-  skin.width = width;
-  skin.height = height;
-  if (skin.shape === "tab") { placeTab(box); drawTabs(box); }
-  drawCells(box, skin.reading, skin.contents, skin.shape);
+  drawClosedSkins([box]);
 }
 
 /** How far the folder's tab lifts its handle above the box's own padding, so that the name stands in the tab's middle and the body's top edge clear of the cells. */
@@ -442,45 +459,73 @@ function observeLayout(box: HTMLElement, draw: () => void): void {
  * looks, which move it from its layout box, read the same box whatever the shape. Written on the box in its border
  * box's units: the tab's width and rise.
  */
-function placeTab(box: HTMLElement): void {
+interface TabReading {
+  /** More's shift and the tab's width and rise as written on the box, or null where the box lacks its name or More. */
+  placed: { moreShift: string; reading: string; rise: string } | null;
+  /** The outlines' frame and the tab they are drawn with, or null where the box draws no outline or has no tab to draw. */
+  outline: { element: SVGSVGElement; width: number; height: number; tab: number; rise: number } | null;
+}
+
+/** What the folder's tab and outlines read from the box as laid out, before anything of theirs is written. */
+function readTab(box: HTMLElement, width: number, height: number): TabReading {
   const name = box.querySelector<HTMLElement>(".local-directory-closed__name"), text = box.querySelector<HTMLElement>(".local-directory-closed__text");
   const more = box.querySelector<HTMLElement>(".local-directory-actions");
-  if (!name || !text || !more) return;
-  const style = getComputedStyle(box), border = parseFloat(style.borderLeftWidth) || 0;
-  const right = box.clientWidth - parseFloat(style.paddingRight) + 3;
-  const moreLeft = Math.min(right - more.offsetWidth, name.offsetLeft + text.offsetLeft + text.offsetWidth + 4);
-  box.style.setProperty("--tab-more-shift", `${(moreLeft - more.offsetLeft).toFixed(2)}px`);
-  box.dataset.tabReading = (border + moreLeft + more.offsetWidth + 6).toFixed(2);
-  box.dataset.tabRise = (border + name.offsetTop - TAB_LIFT + name.offsetHeight + 4).toFixed(2);
+  let placed: TabReading["placed"] = null;
+  if (name && text && more) {
+    const style = getComputedStyle(box), border = parseFloat(style.borderLeftWidth) || 0;
+    const right = box.clientWidth - parseFloat(style.paddingRight) + 3;
+    const moreLeft = Math.min(right - more.offsetWidth, name.offsetLeft + text.offsetLeft + text.offsetWidth + 4);
+    placed = {
+      moreShift: `${(moreLeft - more.offsetLeft).toFixed(2)}px`,
+      reading: (border + moreLeft + more.offsetWidth + 6).toFixed(2),
+      rise: (border + name.offsetTop - TAB_LIFT + name.offsetHeight + 4).toFixed(2)
+    };
+  }
+  const element = box.querySelector<SVGSVGElement>(":scope > .local-closed-outline");
+  // The outlines are drawn from the tab as written on the box: this reading's, or an earlier one where this box has none.
+  const tab = Number(placed?.reading ?? box.dataset.tabReading), rise = Number(placed?.rise ?? box.dataset.tabRise);
+  const outline = element && width && Number.isFinite(rise) && Number.isFinite(tab) ? { element, width, height, tab, rise } : null;
+  return { placed, outline };
 }
 
 /**
- * The folder's outlines (2026-11-15). The tab is the reading look's: it rises around the handle as laid out. From the
- * connections look out the held name fills a box by its own measure, so that one box had room for a step beside it
- * and its neighbour had none, a difference of form that meant nothing; there every folder is drawn plain, the same
- * rounded outline without a step (the root's decision). The same outlines clip the skin's light (--tab-clip-<look>).
+ * The folder's tab written on the box, and its outlines (2026-11-15). The tab is the reading look's: it rises around the
+ * handle as laid out. From the connections look out the held name fills a box by its own measure, so that one box had
+ * room for a step beside it and its neighbour had none, a difference of form that meant nothing; there every folder is
+ * drawn plain, the same rounded outline without a step (the root's decision). The same outlines clip the skin's light
+ * (--tab-clip-<look>).
  */
-export function drawTabs(box: HTMLElement): void {
-  const outline = box.querySelector<SVGSVGElement>(":scope > .local-closed-outline");
-  if (!outline || !box.offsetWidth) return;
-  const width = box.offsetWidth, height = box.offsetHeight, rise = Number(box.dataset.tabRise), tab = Number(box.dataset.tabReading);
-  if (!Number.isFinite(rise) || !Number.isFinite(tab)) return;
-  outline.setAttribute("width", String(width));
-  outline.setAttribute("height", String(height));
-  outline.setAttribute("viewBox", `0 0 ${width} ${height}`);
+function drawTab(box: HTMLElement, { placed, outline }: TabReading): void {
+  if (placed) {
+    box.style.setProperty("--tab-more-shift", placed.moreShift);
+    box.dataset.tabReading = placed.reading;
+    box.dataset.tabRise = placed.rise;
+  }
+  if (!outline) return;
+  const { element, width, height, tab, rise } = outline;
+  element.setAttribute("width", String(width));
+  element.setAttribute("height", String(height));
+  element.setAttribute("viewBox", `0 0 ${width} ${height}`);
   for (const look of TAB_LOOKS) {
     const path = tabOutline(width, height, look === "reading" ? { width: tab, rise } : { width, rise: 0 }, SHAPE_CORNER.tab, 0.5);
-    outline.querySelector(`[data-look="${look}"]`)?.setAttribute("d", path);
+    element.querySelector(`[data-look="${look}"]`)?.setAttribute("d", path);
     box.style.setProperty(`--tab-clip-${look}`, `path("${path}")`);
   }
 }
 
+/** Where the skin's field of cells stands in its box, in the box's own units. */
+interface FieldReading { left: number; top: number; width: number; height: number }
+
 /** The skin's field at reading size: below the name, as wide as the count line, down to the foot of the box's content. */
-function drawCells(box: HTMLElement, svg: SVGSVGElement, contents: ClosedContents, shape: ClosedDirectoryShape): void {
+function readField(box: HTMLElement): FieldReading | null {
   const count = box.querySelector<HTMLElement>(".local-directory-closed__count");
-  if (!count) return;
+  if (!count) return null;
   const left = count.offsetLeft, top = count.offsetTop, width = count.offsetWidth;
-  const height = box.clientHeight - parseFloat(getComputedStyle(box).paddingBottom) - top;
+  return { left, top, width, height: box.clientHeight - parseFloat(getComputedStyle(box).paddingBottom) - top };
+}
+
+/** The skin's cells drawn in their field. */
+function drawCells(svg: SVGSVGElement, { left, top, width, height }: FieldReading, contents: ClosedContents, shape: ClosedDirectoryShape): void {
   svg.setAttribute("width", width.toFixed(2));
   svg.setAttribute("height", height.toFixed(2));
   svg.setAttribute("viewBox", `0 0 ${width.toFixed(2)} ${height.toFixed(2)}`);
