@@ -44,7 +44,6 @@
  * `--ticks` is the most ticks any one easing may take, in `spatial`, `drift`
  * and `approximation` alike.
  */
-import { readdirSync } from "node:fs";
 import * as fs from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
@@ -54,6 +53,7 @@ import { getDefaultTuning } from "../../packages/explorer/src/client/persistence
 import type { StaticExplorerData } from "../../packages/explorer/src/shared/staticExplorerData";
 import { firstTick, forceErrors, renderApproximationReport, restPictures, restSubject, savedPicture, seatedPrefix, timeEvaluations, type ApproximationReport } from "./approximation";
 import { captureScope, readCaptureFile, writeCapture, type Capture } from "./capture";
+import { openDevDay } from "./dev-day";
 import { measureDrift, rangeOf, renderDriftReports, toggledArchetype, type DriftReport } from "./drift";
 import { baselineConfig, driftOf, evaluate, type LabConfig } from "./evaluate";
 import { refine, refinementJson, renderRefinement } from "./refine";
@@ -83,27 +83,6 @@ function parseArgs(argv: readonly string[]): Args {
   }
   return { verb: verb ?? "", scope: scope ?? "", options };
 }
-
-const HISTORY = path.resolve(__dirname, "../../AI-Agent-Workspace/AgentSessionHistory");
-
-/**
- * The open dev day's directory in the agent session history: the newest day directory that holds a session's record,
- * or today's (UTC) when none does. A dev day runs past midnight, so the clock does not choose it; the record names it.
- */
-const openDevDay = (): string => {
-  const directories = (dir: string): string[] => {
-    try { return readdirSync(dir, { withFileTypes: true }).filter(entry => entry.isDirectory()).map(entry => entry.name); } catch { return []; }
-  };
-  const days = directories(HISTORY).filter(year => /^\d{4}$/u.test(year))
-    .flatMap(year => directories(path.join(HISTORY, year)).filter(month => /^\d{2}$/u.test(month))
-      .flatMap(month => directories(path.join(HISTORY, year, month)).filter(day => /^\d{4}-\d{2}-\d{2}$/u.test(day))
-        .map(day => path.join(HISTORY, year, month, day))));
-  const open = days.filter(day => readdirSync(day).some(name => name.endsWith(".record.md")))
-    .sort((a, b) => path.basename(b).localeCompare(path.basename(a)))[0];
-  if (open) return open;
-  const today = new Date().toISOString().slice(0, 10);
-  return path.join(HISTORY, today.slice(0, 4), today.slice(5, 7), today);
-};
 
 const defaultOut = (folder = "layout-lab"): string => path.join(openDevDay(), "Probes", folder);
 

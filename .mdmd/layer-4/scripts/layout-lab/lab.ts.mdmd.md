@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/lab.ts`
 - Entry: command `layout:lab` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-11-22T07:12:57.548Z
+- Generated At: 2026-11-30T15:36:18.216Z
 
 ## Authored
 ### Purpose
@@ -37,7 +37,6 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- `node:fs` - `readdirSync`
 - `node:fs/promises`
 - `node:path` - `path`
 - `node:process` - `process`
@@ -59,6 +58,7 @@ _No public symbols detected_
 - [`capture.captureScope`](./capture.ts.mdmd.md#symbol-capturescope)
 - [`capture.readCaptureFile`](./capture.ts.mdmd.md#symbol-readcapturefile)
 - [`capture.writeCapture`](./capture.ts.mdmd.md#symbol-writecapture)
+- [`dev-day.openDevDay`](./dev-day.ts.mdmd.md#symbol-opendevday)
 - [`drift.DriftReport`](./drift.ts.mdmd.md#symbol-driftreport) (type-only)
 - [`drift.measureDrift`](./drift.ts.mdmd.md#symbol-measuredrift)
 - [`drift.rangeOf`](./drift.ts.mdmd.md#symbol-rangeof)

@@ -191,6 +191,59 @@ Fixture workspaces live under `tests/integration/fixtures/` (hand-authored scena
 
 `npm run contact:sheet -- --bundle <built bundle> --preset <repository|estate|tidepool> --out <dir>` draws one built Explorer at 1,440 by 900 in a fixed list of views (the 2D map with a directory open at three zooms, a pinned file, both keys, the 3D map at its start, pinned and in Structure with assets and documents, the history's Dim and Glow, the World Map light and dark, the reader and Knowledge Sources; those the bundle cannot show are left out) and writes each picture and `sheet.png`, one image of labelled tiles. `--hook <module>` names a module whose default export runs on each fresh browser context before its page loads, for a saved setting such as a palette; `--label` names the sheet; `--dir` and `--pin` replace a preset's directory and file; `--only` draws named views. Written for the colour pass of 2026-11-16, so that palettes are compared over the same views; its pictures go to scratch or the day's probe folder.
 
+### Motion sheet
+
+`npm run motion:sheet` captures an interaction of a built Explorer as many closely spaced pictures and lays them out in a grid, with a log beside each sheet. It is for checking that motion is sane when a change may alter it. The owner asked for it on 2026-11-30, before the 2D map was made quick: "taking many closely-spaced screenshots and placing them in a grid to make sure the motion is sane" ([Turn 1](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/2026-11-30.1.record.md#turn-1)). It grew out of the blind trial of 2026-11-27 ([its method](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/Probes/motion-reading/key/README.md)). That trial found two things. Events (a flash, a jump, a stall, a late arrival) are read reliably from such frames when an untouched sibling sits beside them. Curves are read only from logged positions.
+
+It captures each interaction on two clocks, and each clock shows what the other cannot.
+
+- **The stepped clock** is the trial's method. The page's clocks move only when the capture moves them, one 16 ms frame at a time:
+  - Playwright's fake clock moves `performance.now`, timers and `requestAnimationFrame`.
+  - The DevTools protocol stops CSS and Web Animations, which the capture then moves on by hand.
+
+  A picture is taken between steps, so each picture shows the motion's own path at a known instant, whatever the machine's speed. Two builds whose motion agrees give identical pictures and identical logged places. With `--against`, the sheet says which frames differ and by how many pixels, and how far the tracked cards' places differ and where.
+
+  It cannot show a freeze, a late start, or a move drawn in three pictures, because the machine's time is not on it. It cannot step a page load either, since a load runs in real time between steps. The `landing` scenario has no stepped capture, and `arrival` is stepped from the pointer leaving the held subject, as the trial took it.
+- **The real clock** runs with no fake clock. It shows what a person is shown. The DevTools protocol's screencast hands over every picture the browser presents, with the time it was drawn. On the same clock the page logs:
+  - the act;
+  - every frame it is given: when the frame ran, whether the map says `data-moving`, its `data-layout-ms`, and the tracked cards' boxes as drawn;
+  - its long tasks.
+
+  The sheet's cells stand at an even step from just before the act. Each shows the picture on screen at its time. A cell with nothing new since the one before is dimmed and marked "held", and a run of more than `--fold` such cells is folded into one cell that gives its length. Under the grid is one line of numbers: the act's task, when the first new picture came, how many pictures the move was given and how far apart, the longest gap, and the machine's load.
+
+  It cannot show the motion's path apart from the machine. It cannot show how the owner's browser, which draws with a graphics card, would pace the same frames, because the suite's headless browser puts the page together on the processor. It cannot see anything finer than the pictures the browser presents.
+
+`--plant stall:<ms>` or `--plant flash` (each optionally `@<frame>`, the page's frame after the act) proves that the real clock can see. The capture's own frame loop busy-waits, or lays a magenta band across the window for one frame; no product code changes. The log's `proof` then says how long the pictures held over the stall and when, or how many pictures showed the band and when. The first proofs, and what they measured, are in [the sheets of 2026-11-30](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Screenshots/motion-sheets/README.md).
+
+```bash
+npm run build && npm run live-docs:visualize        # and npm run e2e:bundles for the estate scenario
+node scripts/browser-lane.mjs --label <who> -- npm run motion:sheet -- --only open-directory --clock real
+node scripts/browser-lane.mjs --label <who> -- npm run motion:sheet -- --against <main's built site> --against-label main --label mend --only open-directory,pin-member
+```
+
+The scenarios are declared in `scripts/motion-sheet/scenarios.ts`, each with:
+
+- its bundle and address;
+- the presses that bring the page to its start;
+- the act;
+- the cards whose places are logged;
+- the stepped clock's spacing.
+
+| Option | What it does |
+| --- | --- |
+| `--bundle <built site>` | The build to capture, by default `dist/explorer`; `--label` names it on the sheet |
+| `--against <built site>` | A second build, captured the same way and drawn above the first on the same time axis; `--against-label` names it |
+| `--only <names>` | Only these scenarios: `landing`, `open-directory`, `pin-member`, `close-directory`, `arrival`, `open-directory-estate` |
+| `--clock stepped\|real\|both` | Which clock; both by default |
+| `--cpu-throttle <n>` | Slows the page's processor `n` times through the DevTools protocol, for the look of a weak machine |
+| `--search on\|off` | The 2D map's continuing search, off by default as the suite has it. With it on, the picture may rearrange once more after it arrives, as on a person's page |
+| `--step`, `--before`, `--fold` | The real clock's grid: cells every 50 ms from 100 ms before the act; runs of more than 4 held cells folded |
+| `--out <dir>` | Where sheets and logs go; by default the open dev day's `Screenshots/motion-sheets/`, found as the layout lab finds the day |
+
+Sheets (PNG) and logs (JSON) are written, and `numbers.json` collects every scenario's numbers. Every run also prints a table of them.
+
+The pictures go to a work folder (`--work`, by default a fresh temporary folder) and are removed at the end. `--keep-pictures` leaves them there for a maintainer looking into a capture. Run it through the browser lane, a few scenarios a hold: each real capture of this repository's map takes about 15 s, and more under `--cpu-throttle`.
+
 ---
 
 ## Related

@@ -73,6 +73,7 @@
     "live-docs:orphans": "tsx --tsconfig ./tsconfig.base.json scripts/live-docs/find-orphans.ts",
     "contact:sheet": "tsx --tsconfig ./tsconfig.base.json scripts/contact-sheet/contact-sheet.ts",
     "layout:lab": "tsx --tsconfig ./tsconfig.base.json scripts/layout-lab/lab.ts",
+    "motion:sheet": "tsx --tsconfig ./tsconfig.base.json scripts/motion-sheet/motion-sheet.ts",
     "ci-check": "node ./scripts/safe-to-commit.mjs --skip-git-status --check-live-docs"
   },
   "devDependencies": {

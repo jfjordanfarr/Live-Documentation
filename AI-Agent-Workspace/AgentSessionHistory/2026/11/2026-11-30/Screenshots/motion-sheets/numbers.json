@@ -1,0 +1,68 @@
+{
+ "open-directory.real": {
+  "build": {
+   "actTaskMs": 3895,
+   "layoutMs": 3357,
+   "firstPictureMs": 4105.2,
+   "moveFrom": 3897.3,
+   "moveTo": 4610,
+   "moveFrames": 3,
+   "moveLongestGapMs": 138.30000000000018,
+   "longestGapMs": 4105.2,
+   "longestGapFrom": 0,
+   "lastPictureMs": 5397.1,
+   "pictures": 24,
+   "longestTaskMs": 3897,
+   "load": {
+    "before": 2.76,
+    "after": 2.96
+   },
+   "ended": "still",
+   "errors": 0
+  }
+ },
+ "open-directory.real.stall1000": {
+  "build": {
+   "actTaskMs": 4107,
+   "layoutMs": 3563,
+   "firstPictureMs": 4338.1,
+   "moveFrom": 4109.8,
+   "moveTo": 5682,
+   "moveFrames": 2,
+   "moveLongestGapMs": 1133.6999999999998,
+   "longestGapMs": 4338.1,
+   "longestGapFrom": 0,
+   "lastPictureMs": 6479.1,
+   "pictures": 33,
+   "longestTaskMs": 4110,
+   "load": {
+    "before": 2.88,
+    "after": 3.01
+   },
+   "ended": "still",
+   "errors": 0
+  }
+ },
+ "open-directory.real.flash": {
+  "build": {
+   "actTaskMs": 3786,
+   "layoutMs": 3287,
+   "firstPictureMs": 4006.1,
+   "moveFrom": 3788.9,
+   "moveTo": 4446.9,
+   "moveFrames": 3,
+   "moveLongestGapMs": 120.39999999999964,
+   "longestGapMs": 4006.1,
+   "longestGapFrom": 0,
+   "lastPictureMs": 5231.7,
+   "pictures": 31,
+   "longestTaskMs": 3789,
+   "load": {
+    "before": 2.85,
+    "after": 3.1
+   },
+   "ended": "still",
+   "errors": 0
+  }
+ }
+}

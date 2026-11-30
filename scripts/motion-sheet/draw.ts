@@ -1,0 +1,160 @@
+/// <reference lib="dom" />
+/**
+ * @file draw.ts
+ * @description The motion sheet's pictures are put together by a browser page, as the contact sheet's are: the cells
+ * of a sheet laid out in a grid, each stamped with its time, one build's row above the other's; and the pixel
+ * arithmetic the sheets need (how many pixels two pictures differ by, what colour a region of a picture is) is the
+ * page's canvas, so that the command needs nothing beyond the browser it already drives.
+ */
+import { type Browser } from "@playwright/test";
+import fs from "node:fs";
+
+/** One build's cell in a drawn column. */
+export interface DrawnCell {
+  /** The picture's file, or null where the build had presented nothing yet. */
+  file: string | null;
+  /** Drawn dimmed and marked: nothing new was presented for it. */
+  held: boolean;
+  /** A short note under the picture, such as how many pixels it differs from the other build's. */
+  note?: string;
+}
+
+/** One column of a sheet: its stamp, and a cell for each build, top to bottom. */
+export interface DrawnColumn {
+  stamp: string;
+  /** A folded run of held cells, drawn with its span written across it. */
+  folded?: string;
+  /** The act falls in this column. */
+  act?: boolean;
+  cells: DrawnCell[];
+}
+
+/** A whole sheet: a heading, the builds' names top to bottom, the columns, and a line of numbers for each build. */
+export interface Sheet {
+  heading: string;
+  rows: string[];
+  columns: DrawnColumn[];
+  lines: string[];
+  /** Columns in each line of the grid. */
+  across: number;
+  /** A cell's picture width, in px. */
+  width: number;
+}
+
+const escape = (text: string): string => text.replace(/[&<>"]/gu, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[ch]!);
+
+const dataUrl = (file: string): string => `data:${file.endsWith(".png") ? "image/png" : "image/jpeg"};base64,${fs.readFileSync(file).toString("base64")}`;
+
+/** Draws a sheet to a PNG at `out`. */
+export async function drawSheet(browser: Browser, sheet: Sheet, aspect: number, out: string): Promise<void> {
+  const files = [...new Set(sheet.columns.flatMap(column => column.cells.map(cell => cell.file).filter((file): file is string => !!file)))];
+  const index = new Map(files.map((file, i) => [file, i]));
+  const height = Math.round(sheet.width / aspect);
+  const several = sheet.rows.length > 1;
+  const cells = sheet.columns.map(column => {
+    const pictures = column.cells.map((cell, row) => {
+      const picture = cell.file ? `<img data-p="${index.get(cell.file)}" width="${sheet.width}" height="${height}">` : `<div class="none">nothing yet</div>`;
+      const tag = several ? `<span class="row">${escape(sheet.rows[row])}</span>` : "";
+      const note = cell.note ? `<div class="note">${escape(cell.note)}</div>` : "";
+      return `<div class="pic${cell.held ? " held" : ""}">${picture}${tag}${cell.held && !column.folded ? `<span class="mark">held</span>` : ""}</div>${note}`;
+    }).join("");
+    const fold = column.folded ? `<div class="fold">${escape(column.folded)}</div>` : "";
+    return `<figure class="${column.folded ? "folded" : ""}${column.act ? " act" : ""}"><figcaption>${escape(column.stamp)}</figcaption><div class="stack">${pictures}${fold}</div></figure>`;
+  });
+  const lines = sheet.lines.map((line, row) => `<p>${several ? `<b>${escape(sheet.rows[row])}</b>: ` : ""}${escape(line)}</p>`).join("");
+  const page = await (await browser.newContext({ viewport: { width: 400, height: 400 } })).newPage();
+  try {
+    const bodyWidth = sheet.across * (sheet.width + 12) + 32;
+    await page.setViewportSize({ width: bodyWidth, height: 800 });
+    await page.setContent(`<!doctype html><meta charset="utf-8"><style>
+      body { margin: 0; padding: 16px; background: #15171b; color: #e6e6ea; font: 14px/1.35 system-ui, sans-serif; width: ${bodyWidth - 32}px; }
+      h1 { font-size: 17px; margin: 0 0 12px; font-weight: 600; }
+      .grid { display: grid; grid-template-columns: repeat(${sheet.across}, ${sheet.width}px); gap: 12px; }
+      figure { margin: 0; }
+      figcaption { font: 600 13px/1.2 ui-monospace, monospace; color: #ffd84a; margin-bottom: 4px; white-space: nowrap; }
+      figure.act figcaption { color: #7fd1ff; }
+      .stack { position: relative; display: flex; flex-direction: column; gap: 3px; }
+      .pic { position: relative; width: ${sheet.width}px; height: ${height}px; background: #000; outline: 1px solid #3a3d45; }
+      .pic img { display: block; }
+      .pic.held img { opacity: 0.5; }
+      .row { position: absolute; left: 4px; top: 4px; background: rgba(0,0,0,0.78); color: #fff; font: 600 12px/1 system-ui, sans-serif; padding: 3px 5px; }
+      .mark { position: absolute; right: 4px; top: 4px; background: rgba(0,0,0,0.78); color: #ff9d5c; font: 600 12px/1 system-ui, sans-serif; padding: 3px 5px; }
+      .none { color: #888; padding: 8px; }
+      .note { font: 12px/1.2 ui-monospace, monospace; color: #c8c8d0; }
+      .fold { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: #ff9d5c; font: 700 20px/1.25 system-ui, sans-serif; text-shadow: 0 1px 3px #000; padding: 8px; }
+      figure.folded .pic { outline: 2px dashed #ff9d5c; }
+      .lines { margin-top: 14px; font: 13px/1.4 ui-monospace, monospace; }
+      .lines p { margin: 0 0 4px; }
+    </style><h1>${escape(sheet.heading)}</h1><div class="grid">${cells.join("")}</div><div class="lines">${lines}</div>`);
+    await page.evaluate(async (sources: string[]) => {
+      const images = [...document.querySelectorAll<HTMLImageElement>("img[data-p]")];
+      for (const image of images) image.src = sources[Number(image.dataset.p)];
+      await Promise.all(images.map(image => image.decode()));
+    }, files.map(dataUrl));
+    await page.locator("body").screenshot({ path: out });
+  } finally {
+    await page.context().close();
+  }
+}
+
+/** A browser page that does pixel arithmetic on picture files. */
+async function withCanvas<T>(browser: Browser, work: (page: import("@playwright/test").Page) => Promise<T>): Promise<T> {
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    await page.setContent("<!doctype html><meta charset=\"utf-8\">");
+    return await work(page);
+  } finally {
+    await context.close();
+  }
+}
+
+/** For each pair of pictures, how many pixels differ in any channel; a pair of different sizes counts every pixel of the larger. */
+export async function pixelDifferences(browser: Browser, pairs: readonly [string, string][]): Promise<number[]> {
+  return withCanvas(browser, async page => {
+    const counts: number[] = [];
+    for (const [a, b] of pairs) {
+      counts.push(await page.evaluate(async ([a, b]) => {
+        const read = async (url: string): Promise<ImageData> => {
+          const bitmap = await createImageBitmap(await (await fetch(url)).blob());
+          const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+          const context = canvas.getContext("2d")!;
+          context.drawImage(bitmap, 0, 0);
+          return context.getImageData(0, 0, bitmap.width, bitmap.height);
+        };
+        const [x, y] = await Promise.all([read(a), read(b)]);
+        if (x.width !== y.width || x.height !== y.height) return Math.max(x.width * x.height, y.width * y.height);
+        let differ = 0;
+        for (let i = 0; i < x.data.length; i += 4) {
+          if (x.data[i] !== y.data[i] || x.data[i + 1] !== y.data[i + 1] || x.data[i + 2] !== y.data[i + 2] || x.data[i + 3] !== y.data[i + 3]) differ++;
+        }
+        return differ;
+      }, [dataUrl(a), dataUrl(b)] as [string, string]));
+    }
+    return counts;
+  });
+}
+
+/** For each picture, the share of the pixels in a region (a fraction of the picture's width and height) that are near a colour. */
+export async function shareOfColour(browser: Browser, files: readonly string[], region: { left: number; top: number; width: number; height: number }, colour: [number, number, number], tolerance = 60): Promise<number[]> {
+  return withCanvas(browser, async page => {
+    const shares: number[] = [];
+    for (const file of files) {
+      shares.push(await page.evaluate(async ({ url, region, colour, tolerance }) => {
+        const bitmap = await createImageBitmap(await (await fetch(url)).blob());
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+        const context = canvas.getContext("2d")!;
+        context.drawImage(bitmap, 0, 0);
+        const x = Math.round(region.left * bitmap.width), y = Math.round(region.top * bitmap.height);
+        const w = Math.max(1, Math.round(region.width * bitmap.width)), h = Math.max(1, Math.round(region.height * bitmap.height));
+        const data = context.getImageData(x, y, w, h).data;
+        let near = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          if (Math.abs(data[i] - colour[0]) + Math.abs(data[i + 1] - colour[1]) + Math.abs(data[i + 2] - colour[2]) <= tolerance) near++;
+        }
+        return near / (w * h);
+      }, { url: dataUrl(file), region, colour, tolerance }));
+    }
+    return shares;
+  });
+}
