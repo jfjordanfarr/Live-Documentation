@@ -13,7 +13,7 @@
 import { build } from "esbuild";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
-import { isBuiltin } from "node:module";
+import { createRequire, isBuiltin } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
@@ -30,16 +30,24 @@ export const REPO = path.resolve(here, "..", "..");
  */
 export const STAND_INS = {};
 
+/** Node's own resolution of a package's file, as the rest of the build finds its packages: a worktree has no `node_modules` of its own. */
+const resolvePackage = createRequire(import.meta.url).resolve;
+
 /**
- * The `.wasm` files the readers load, repository-relative: the tree-sitter runtime, the engine's own build of the
+ * The `.wasm` files the readers load, as absolute paths: the tree-sitter runtime, the engine's own build of the
  * PowerShell grammar, and the bundled grammars the other readers name (`readTree("<grammar>", …)`). The page inflates
- * each into `PAGE_GRAMMARS` by its `data-grammar` key (`"runtime"` or `<grammar>`).
+ * each into `PAGE_GRAMMARS` by its `data-grammar` key (`"runtime"` or `<grammar>`). The packages' files are found by
+ * Node's resolution; until 2026-11-30 they were read from a `node_modules` under the checkout, which a git worktree does
+ * not have, and the suite's bundles could not be built there.
  */
 export const GRAMMARS = [
-  "node_modules/web-tree-sitter/web-tree-sitter.wasm",
-  "packages/engine/grammars/powershell/tree-sitter-powershell.wasm",
-  ...["c-sharp", "cpp", "go", "java", "python", "ruby", "rust"].map((grammar) => `node_modules/@vscode/tree-sitter-wasm/wasm/tree-sitter-${grammar}.wasm`)
+  resolvePackage("web-tree-sitter/web-tree-sitter.wasm"),
+  path.join(REPO, "packages/engine/grammars/powershell/tree-sitter-powershell.wasm"),
+  ...["c-sharp", "cpp", "go", "java", "python", "ruby", "rust"].map((grammar) => resolvePackage(`@vscode/tree-sitter-wasm/wasm/tree-sitter-${grammar}.wasm`))
 ];
+
+/** A file's path from the repository's root, with forward slashes, as `inputs.json` names the files a page was built from. */
+const fromRepo = (file) => path.relative(REPO, file).split(path.sep).join("/");
 
 const grammarKey = (file) => /tree-sitter-([^/]+)\.wasm$/u.exec(file)?.[1] ?? "runtime";
 
@@ -93,7 +101,7 @@ export function bundleInputs(metafile) {
 export async function buildScanPage(out) {
   const { script, metafile } = await bundleScanner();
   const blocks = GRAMMARS.map((file) => {
-    const packed = gzipSync(fs.readFileSync(path.join(REPO, file)), { level: 9 }).toString("base64");
+    const packed = gzipSync(fs.readFileSync(file), { level: 9 }).toString("base64");
     return `<script type="application/octet-stream" data-grammar="${grammarKey(file)}">${packed}</script>`;
   }).join("\n");
   const hash = createHash("sha256").update(script).digest("base64");
@@ -113,7 +121,7 @@ ${blocks}
   fs.mkdirSync(out, { recursive: true });
   const page = path.join(out, "page.html");
   fs.writeFileSync(page, html);
-  fs.writeFileSync(path.join(out, "inputs.json"), `${JSON.stringify({ grammars: Object.fromEntries(GRAMMARS.map((file) => [file, createHash("sha256").update(fs.readFileSync(path.join(REPO, file))).digest("hex")])), script: bundleInputs(metafile) }, null, 2)}\n`);
+  fs.writeFileSync(path.join(out, "inputs.json"), `${JSON.stringify({ grammars: Object.fromEntries(GRAMMARS.map((file) => [fromRepo(file), createHash("sha256").update(fs.readFileSync(file)).digest("hex")])), script: bundleInputs(metafile) }, null, 2)}\n`);
   return page;
 }
 
