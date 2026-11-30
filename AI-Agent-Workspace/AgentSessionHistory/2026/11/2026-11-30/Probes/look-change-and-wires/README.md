@@ -1,6 +1,6 @@
 # The change of look shown, the stillness before it, the wires and a label's words: measurements of 2026-11-30
 
-_A historical record of 2026-11-30, not a current document. A builder measured these for the root between 19:10 and 20:30 UTC, in a worktree reset to `ac89f3866`, on the development machine in the suite's headless Chromium, through the browser lane, with two other builders' runs on the machine (the one-minute load is given with each number). It is the evidence under four mends of the 2D Local Map asked of it that evening, after [the landing's jump](../landing-jump/README.md) was explained; the owner's request behind the day's work is [Turn 1](../../2026-11-30.1.record.md#turn-1)._
+_A historical record of 2026-11-30, not a current document. A builder measured these for the root between 19:10 and 20:30 UTC, and in a second round from 20:40 on the day's branch at `c44c31e57` (the last two sections), in a worktree reset to `ac89f3866`, on the development machine in the suite's headless Chromium, through the browser lane, with two other builders' runs on the machine (the one-minute load is given with each number). It is the evidence under four mends of the 2D Local Map asked of it that evening, after [the landing's jump](../landing-jump/README.md) was explained; the owner's request behind the day's work is [Turn 1](../../2026-11-30.1.record.md#turn-1)._
 
 ## The instruments
 
@@ -81,3 +81,16 @@ Five pictures of the fade in each landing after the second mend, as after the fi
 **The cause.** The value is the drawn width of the count's words, and the count is the data's. `localView` held 100 files and the fixtures directory until `ea5c54273` (16:26 UTC that day) added `layout-grid.ts` and its test; the label then hides 100 files where it had hidden 98, a digit more, 7.2 units wider. A build's data is generated from the Live Docs of the tree it was built in, so builds made before and after that commit's Live Docs differ here with no code changed. Nothing in `writeHandleNeeds` is at fault, and nothing was changed: the value is exact for the words it measures, and the words are refilled, and the value cleared, whenever the count changes.
 
 **For whoever compares two builds.** Compare them on the same data: the motion sheet's `--data shared` does this; the day's recorder serves each build with its own.
+
+## How many pictures the fade needs (second round)
+
+The root measured after merging the first round: the fade seen in six pictures, the map done about 2.5 s after the camera rested where before it was done in about 1.5 s, each of the fade's 33 ms steps a frame of 150 to 370 ms on its machine. The cap was measured against a third of the fade's time (67 ms for 200, 120 for 360), the clock now in `frame-clock.ts`. Five real-clock landings each, search off, the two builds one after the other in one hold; [fade-seen.mjs](fade-seen.mjs) now also gives the time from the ease's last picture to the fade's last.
+
+| Cap | Load | Stillness, ms | Pictures of the fade | Ease's last picture to the fade's last, ms |
+| --- | --- | --- | --- | --- |
+| 33 ms (the first round) | 1.7 to 2.3 | 1,189, 1,087, 1,154, 1,141, 1,113 | 5, 5, 5, 6, 5 | 1,762, 1,694, 1,781, 1,852, 1,738 |
+| A third of the fade | 1.6 to 1.8 | 1,127, 1,141, 1,060, 1,226, 1,375 | 4, 4, 4, 4, 4 | 1,641, 1,595, 1,528, 1,737, 1,903 |
+
+The four pictures at a third are the new look at its start and three steps. On this run the fade's frames came about 100 ms apart, faster than the root's 150 to 370, so the saving is smaller here (about 150 ms) than it would be there (about four slow frames).
+
+**By eye**, one landing of each drawn large (`--cell 900 --across 2`): [33 ms](sheets/fade-cap/landing.real.png) and [a third](sheets/fade-cap-third/landing.real.png), their last rows. At 33 ms the names grow over 7,050, 7,350, 7,450, 7,550, 7,650 and 7,800 ms. At a third they stand at the reading size at 7,450, larger at 7,800, larger again at 7,900 and bold at their full size at 7,950; the prose fades through the same pictures. That reads as the names growing, in coarser steps, and not as a jump. **Taken:** a third of the fade's time, at least three steps, never more than three slow frames.

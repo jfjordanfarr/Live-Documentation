@@ -31,6 +31,7 @@ import {
   type FocusedWireEndpoint,
   type PortalRect
 } from "./exit-portals";
+import { createFrameClock } from "./frame-clock";
 import { ladderBand, ladderScales, ladderStep, LOOK_BANDS, LOOK_SCALES, zoomLook, type LadderBand, type ZoomLook } from "./ladder-steps";
 import {
   computeLayoutExtents,
@@ -2473,8 +2474,10 @@ export class LocalViewController implements LocalViewApi {
    * better: the painting of the change's frame held the frames after it at the browser's commit, one or two frames on and
    * 0.4 s long, and the fade was again presented in one picture, at its start (`Probes/look-change-and-wires/`). So the
    * animations the change starts are held, once the frame that first draws it has made its layout (afterLayout), and
-   * moved on by the frames: each animation frame after that one moves them by the time since the frame before, at most
-   * LOOK_FADE_STEP_MS, so that every frame drawn shows a step of the fade and none is skipped by a long one; the class
+   * moved on by the frames (frame-clock.ts): each animation frame after that one moves them by the time since the frame
+   * before, at most a third of the fade's time, so that the fade is drawn in at least three steps and none is skipped by a
+   * long frame, and a weak machine pays for it in no more than three slow frames (33 ms a step, tried first, took seven
+   * frames of 150 to 370 ms on this repository's landing: about a second); the class
    * goes when that clock has passed the fade's time (200 ms, 360 from the overview to the connections look, whose rows
    * fade out and then in). Where the person prefers reduced motion no animation runs, and the clock still ends the class.
    */
@@ -2502,10 +2505,9 @@ export class LocalViewController implements LocalViewApi {
       this.lookFadeHold = () => undefined;
       const held = heldLookFade(container);
       for (const animation of held) animation.pause();
-      let clock = 0, last: number | null = null;
+      const fadeClock = createFrameClock(fadeMs);
       const step = (now: number): void => {
-        if (last !== null) clock += Math.min(Math.max(0, now - last), LOOK_FADE_STEP_MS);
-        last = now;
+        const clock = fadeClock(now);
         if (clock >= fadeMs) {
           this.lookFadeFrame = 0;
           container.classList.remove("local-look-fading");
@@ -3338,13 +3340,6 @@ export class LocalViewController implements LocalViewApi {
   }
 
 }
-
-/**
- * The most a change of look's fade moves on in one frame, in ms (2026-11-30, morphLook): two frames at 60 a second, so
- * that a machine that draws every frame sees the fade in its own time, and one that draws a frame in 0.4 s still sees it
- * over five or six frames instead of at its end.
- */
-const LOOK_FADE_STEP_MS = 33;
 
 /**
  * What a change of look set animating in the map, as the frame that first draws it has just styled it: the stylesheet's

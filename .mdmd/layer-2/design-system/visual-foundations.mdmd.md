@@ -704,10 +704,11 @@ Their strokes are 1.5 (most), 1.6 (the view icons), 1.7 (a symbol row's Pin and 
 
 **Rule: a change of look is drawn, never skipped.**
 
-- **The rule.** The 2D map's change between its zoom looks is a motion of 160 ms whose clock is the frames the browser draws: it begins at the frame after the one that first draws the new look, and each frame moves it on by the time since the frame before, at most 33 ms, so that every frame drawn shows a step of it.
+- **The rule.** The 2D map's change between its zoom looks is a motion of 160 ms whose clock is the frames the browser draws: it begins at the frame after the one that first draws the new look, and each frame moves it on by the time since the frame before, at most a third of its time, so that it is drawn in at least three steps and a weak machine pays for it in no more than three slow frames.
 - **Why.** Principle: transitions explain spatial change, and a transition that finishes before it is drawn explains nothing. Measured 2026-11-30 on this repository's landing in the suite's browser: the frame that first draws a new look takes 0.6 to 1.3 s, and the fade, on the clock of its own start, had ended before the first picture of the new look, in five landings of five; a person saw the old look stand for 1.2 to 1.5 s and then the new one at once ([the measurement](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Probes/look-change-and-wires/README.md)).
 - **Where.** `views/localView/controller.ts`, `morphLook`; the motion itself in `styles/reading.css` under `.local-look-fading`.
-- **Status.** Holds for the change of look. What it costs a slow machine: the fade takes as many frames as it needs, so it lasts longer in wall time there (about 0.6 s in the suite's browser) than its 160 ms.
+- **Where, too.** `views/localView/frame-clock.ts`, the clock itself, which the trial lever Move Clock offers a move as well.
+- **Status.** Holds for the change of look. What it costs a slow machine: the fade takes three frames however slow they are, so it lasts longer in wall time there (about 0.4 to 0.5 s in the suite's browser on this repository's landing) than its 160 ms. A step of at most 33 ms, tried first the same day, drew five or six pictures over 0.6 to 0.7 s; the third reads as growth and not as a jump, by the builder's eye on the two sheets beside the measurement.
 
 **Rule: reduced motion is honoured.**
 

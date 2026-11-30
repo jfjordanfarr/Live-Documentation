@@ -29,6 +29,7 @@ for (const file of process.argv.slice(2)) {
     const tasks = build.tasks.filter(([start, ms]) => gap.last !== null && start + ms > gap.last && start < gap.first).map(([s, ms]) => `${Math.round(s)}+${Math.round(ms)}`);
     console.log(`${path.basename(file)} ${build.label}: ${change ? `${looks[looks.indexOf(change) - 1].look} to ${change.look}` : "no change of look"}; `
       + `stillness ${Math.round(gap.ms)} ms (${gap.last} to ${gap.first}); new pictures while the fade ran ${fade.length} (${fade.join(", ")}); `
+      + `from the last picture before the stillness to the fade's last ${fade.length && gap.last !== null ? Math.round(fade.at(-1) - gap.last) : "-"} ms; `
       + `frames given with the class on ${fadingFrames}; class seen gone at ${gone ? Math.round(gone.ran) : "-"}; long tasks in the stillness ${tasks.join(", ") || "none"}; load ${build.load.before}`);
   }
 }

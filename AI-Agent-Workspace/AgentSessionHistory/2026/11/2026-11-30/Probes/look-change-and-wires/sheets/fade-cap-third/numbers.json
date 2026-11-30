@@ -1,0 +1,24 @@
+{
+ "landing.real": {
+  "third": {
+   "actTaskMs": null,
+   "layoutMs": 2006,
+   "firstPictureMs": 143.1,
+   "moveFrom": null,
+   "moveTo": null,
+   "moveFrames": 0,
+   "moveLongestGapMs": null,
+   "longestGapMs": 3764.6,
+   "longestGapFrom": 143.1,
+   "lastPictureMs": 7907.5,
+   "pictures": 26,
+   "longestTaskMs": 2774,
+   "load": {
+    "before": 2.3,
+    "after": 2.85
+   },
+   "ended": "still",
+   "errors": 0
+  }
+ }
+}
