@@ -1,0 +1,361 @@
+Compared with day/2026-11-29 at 9f0449acc.
+
+| Branch | Last commit | Commits the day's branch lacks | Of them, no equal patch | Files: same | Landed, changed since | Never in that form | Worktree |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `day/2026-11-21` | 2026-11-22 | 0 | | | | |  |
+| `day/2026-11-22` | 2026-11-23 | 0 | | | | |  |
+| `day/2026-11-23` | 2026-11-23 | 0 | | | | |  |
+| `day/2026-11-24` | 2026-11-24 | 0 | | | | |  |
+| `day/2026-11-25` | 2026-11-25 | 0 | | | | |  |
+| `day/2026-11-27` | 2026-11-28 | 0 | | | | |  |
+| `history-fast-joined` | 2026-11-20 | 1 | 1 | 0 | 0 | 1 |  |
+| `press-landing` | 2026-11-21 | 5 | 3 | 0 | 0 | 8 | yes |
+| `trial/still-pointer` | 2026-11-11 | 1 | 1 | 0 | 2 | 43 |  |
+| `worktree-agent-a069f07f046ffe1b6` | 2026-11-19 | 1 | 0 | 0 | 1 | 0 |  |
+| `worktree-agent-a0b2c5b5a7e70e933` | 2026-11-19 | 2 | 2 | 8 | 0 | 9 | yes |
+| `worktree-agent-a0dee84f8896c6bcc` | 2026-11-20 | 1 | 0 | 5 | 7 | 0 |  |
+| `worktree-agent-a1379fe6a36711cb1` | 2026-11-20 | 1 | 1 | 11 | 0 | 9 |  |
+| `worktree-agent-a1a7e0784afb85ebe` | 2026-11-20 | 3 | 0 | 4 | 24 | 0 |  |
+| `worktree-agent-a2817030dfed1ffd7` | 2026-11-19 | 1 | 0 | 39 | 1 | 0 |  |
+| `worktree-agent-a2b35813d4764cac9` | 2026-11-19 | 5 | 4 | 8 | 2 | 9 | yes |
+| `worktree-agent-a355833c53ded4750` | 2026-11-20 | 3 | 0 | 3 | 7 | 0 |  |
+| `worktree-agent-a39ded1f924ab596a` | 2026-11-19 | 1 | 1 | 15 | 0 | 0 |  |
+| `worktree-agent-a39ff401bf2db4069` | 2026-11-20 | 2 | 0 | 3 | 16 | 0 |  |
+| `worktree-agent-a3ede7b7e878b89ba` | 2026-11-19 | 8 | 7 | 6 | 2 | 49 | yes |
+| `worktree-agent-a44cc0ec97fd43b94` | 2026-11-19 | 9 | 9 | 51 | 0 | 48 | yes |
+| `worktree-agent-a4bcc8d5e1325a566` | 2026-11-19 | 1 | 0 | 1 | 2 | 0 |  |
+| `worktree-agent-a4efa650656a29c17` | 2026-11-19 | 1 | 0 | 7 | 0 | 0 |  |
+| `worktree-agent-a51bc54c8f6c6e9fa` | 2026-11-20 | 4 | 0 | 11 | 4 | 0 |  |
+| `worktree-agent-a60d7d862eb837be2` | 2026-11-19 | 8 | 7 | 28 | 2 | 10 | yes |
+| `worktree-agent-a677d1c6e44f076b6` | 2026-11-19 | 1 | 0 | 1 | 0 | 0 |  |
+| `worktree-agent-a6faa9508e0419bae` | 2026-11-20 | 2 | 0 | 17 | 1 | 0 |  |
+| `worktree-agent-a7a79bbb208b33499` | 2026-11-20 | 1 | 0 | 8 | 0 | 0 |  |
+| `worktree-agent-a85e3b36f033509fc` | 2026-11-19 | 1 | 0 | 1 | 0 | 0 |  |
+| `worktree-agent-ac4457f22534d6432` | 2026-11-20 | 6 | 1 | 7 | 34 | 4 | yes |
+| `worktree-agent-ac88c01156dbab6d0` | 2026-11-19 | 1 | 1 | 15 | 4 | 1 | yes |
+| `worktree-agent-ae558e5dc7eec3dd2` | 2026-11-20 | 2 | 0 | 2 | 21 | 0 |  |
+| `worktree-agent-af60447013c08530c` | 2026-11-19 | 1 | 1 | 11 | 0 | 1 | yes |
+| `worktree-agent-afabd6e49523ee996` | 2026-11-19 | 6 | 5 | 19 | 0 | 48 | yes |
+
+Branches holding files the day's branch never held in that form, with their commits' subjects:
+
+history-fast-joined
+  commit: Regenerate the history command's Live Doc after the lint mend moved its lines
+  never: .mdmd/layer-4/packages/generator/src/history/computeHistory.ts.mdmd.md
+
+press-landing
+  commit: Merge branch 'main' into press-landing
+  commit: Record that the press's mend makes the transition's first frame later, measured against main under one load
+  commit: Hold the larger picture's presses to the press's own bounds, and the first frame's bound on graph.ts alone
+  commit: Merge the 2D and 3D presses kept flat in the size of the picture
+  commit: Keep the 2D and 3D presses flat in the size of the picture
+  never: .mdmd/layer-4/packages/explorer/src/client/dom.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/styles/shell.css.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/perspectiveTransition.ts.mdmd.md
+  never: .mdmd/layer-4/tests/e2e/force-graph-focus.spec.ts.mdmd.md
+  never: packages/explorer/src/client/dom.ts
+  never: packages/explorer/src/client/styles/shell.css
+  never: packages/explorer/src/client/views/perspectiveTransition.ts
+  never: tests/e2e/force-graph-focus.spec.ts
+
+trial/still-pointer
+  commit: Trial: three behaviours for a pointer that rests while the 3D picture moves
+  never: .mdmd/layer-4/packages/explorer/src/client/layout-presets.test.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/layout-presets.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/panels/tuning-levers.test.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/panels/tuning-levers.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/panels/tuning.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/persistence/local-storage.test.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/persistence/local-storage.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/types.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/forceGraphHover.test.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/forceGraphHover.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/forceGraphView.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/shared/template.html.mdmd.md
+  never: .mdmd/layer-4/tests/e2e/force-graph-still-pointer.spec.ts.mdmd.md
+  never: .mdmd/layer-4/tests/e2e/local-map-packing.spec.ts.mdmd.md
+  never: .mdmd/layer-4/tests/e2e/tuning.spec.ts.mdmd.md
+  never: AI-Agent-Workspace/Screenshots/2026-11-10/still-pointer/README.md
+  never: AI-Agent-Workspace/Screenshots/2026-11-10/still-pointer/estate-follows-0-before.png
+  never: AI-Agent-Workspace/Screenshots/2026-11-10/still-pointer/estate-follows-1-arrived.png
+  never: AI-Agent-Workspace/Screenshots/2026-11-10/still-pointer/estate-follows-2-moved.png
+  never: AI-Agent-Workspace/Screenshots/2026-11-10/still-pointer/estate-names-0-before.png
+  never: AI-Agent-Workspace/Screenshots/2026-11-10/still-pointer/estate-names-1-arrived.png
+  never: AI-Agent-Workspace/Screenshots/2026-11-10/still-pointer/estate-names-2-moved.png
+  never: AI-Agent-Workspace/Screenshots/2026-11-10/still-pointer/estate-three-modes.webm
+  never: AI-Agent-Workspace/Screenshots/2026-11-10/still-pointer/estate-waits-0-before.png
+  never: AI-Agent-Workspace/Screenshots/2026-11-10/still-pointer/estate-waits-1-arrived.png
+  never: AI-Agent-Workspace/Screenshots/2026-11-10/still-pointer/estate-waits-2-moved.png
+  never: AI-Agent-Workspace/Screenshots/2026-11-10/still-pointer/repository-follows-1-grown.png
+  never: AI-Agent-Workspace/Screenshots/2026-11-10/still-pointer/repository-names-1-grown.png
+  never: AI-Agent-Workspace/Screenshots/2026-11-10/still-pointer/repository-waits-1-grown.png
+  never: packages/explorer/src/client/layout-presets.test.ts
+  never: packages/explorer/src/client/layout-presets.ts
+  never: packages/explorer/src/client/panels/tuning-levers.ts
+  never: packages/explorer/src/client/panels/tuning.ts
+  never: packages/explorer/src/client/persistence/local-storage.test.ts
+  never: packages/explorer/src/client/persistence/local-storage.ts
+  never: packages/explorer/src/client/types.ts
+  never: packages/explorer/src/client/views/forceGraphHover.test.ts
+  never: packages/explorer/src/client/views/forceGraphHover.ts
+  never: packages/explorer/src/client/views/forceGraphView.ts
+  never: packages/explorer/src/shared/template.html
+  never: tests/e2e/force-graph-still-pointer.spec.ts
+  never: tests/e2e/local-map-packing.spec.ts
+  never: tests/e2e/tuning.spec.ts
+
+worktree-agent-a0b2c5b5a7e70e933
+  commit: Record the link rule's fourth leg in its probe, with the reference link's and the inspected symbol's pictures
+  commit: Find links by the markdown link rule in the symbol audit and the documentation link bridge
+  never: .mdmd/layer-4/scripts/doc-tools/documentationLinks.ts.mdmd.md
+  never: .mdmd/layer-4/scripts/slopcop/markdownShared.ts.mdmd.md
+  never: .mdmd/layer-4/scripts/slopcop/symbolReferences.ts.mdmd.md
+  never: AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/markdown-link-targets/README.md
+  never: scripts/doc-tools/documentationLinks.test.ts
+  never: scripts/doc-tools/documentationLinks.ts
+  never: scripts/slopcop/markdownShared.ts
+  never: scripts/slopcop/symbolReferences.test.ts
+  never: scripts/slopcop/symbolReferences.ts
+
+worktree-agent-a1379fe6a36711cb1
+  commit: Keep the 2D and 3D presses flat in the size of the picture
+  never: .mdmd/layer-4/packages/explorer/src/client/dom.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/styles/shell.css.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/perspectiveTransition.ts.mdmd.md
+  never: .mdmd/layer-4/tests/e2e/force-graph-focus.spec.ts.mdmd.md
+  never: AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/press-cost/README.md
+  never: packages/explorer/src/client/dom.ts
+  never: packages/explorer/src/client/styles/shell.css
+  never: packages/explorer/src/client/views/perspectiveTransition.ts
+  never: tests/e2e/force-graph-focus.spec.ts
+
+worktree-agent-a2b35813d4764cac9
+  commit: Record the Node 26 trial beside Node 22, and why the loader's timer was reverted
+  commit: Revert "Keep the event loop awake while a grammar's WebAssembly compiles"
+  commit: Move the project to Node 26
+  commit: Record the cause of the grammar compile pause, the flags and Node versions tried, and the crossover
+  commit: Keep the event loop awake while a grammar's WebAssembly compiles
+  never: .mdmd/layer-1/guides/getting-started.mdmd.md
+  never: .mdmd/layer-4/.devcontainer/devcontainer.json.mdmd.md
+  never: .mdmd/layer-4/.devcontainer/post-create.sh.mdmd.md
+  never: .mdmd/layer-4/.nvmrc.mdmd.md
+  never: .mdmd/layer-4/packages/engine/src/live-docs/adapters/treeSitter.ts.mdmd.md
+  never: AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/generation-index-pass/README.md
+  never: README.md
+  never: package-lock.json
+  never: package.json
+
+worktree-agent-a3ede7b7e878b89ba
+  commit: Add the first pictures and counts of what the 2D map could do with a late arrangement
+  commit: Bring the search's browser cases to the truth of levelling that stops with the orders
+  commit: Give the offered arrangement its control, and have the quiet search yield to the person
+  commit: Have the 2D map's levellings leave a card where it stood when its place costs nothing
+  commit: Let the 2D map's placement keep a card where it stood when its place costs nothing
+  commit: Keep the solver's recorded systems in a fixtures folder, so the entry-point test passes again
+  commit: Add the search's side of a Late Moves trial: applied, dropped or held for an offer
+  commit: Stop levelling directory outlines when the 2D map's search has no order left to try
+  never: .mdmd/layer-4/packages/explorer/src/client/index.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/panels/tuning-levers.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/panels/tuning.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/persistence/local-storage.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/types.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/localView/branch-placement.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/localView/branch-renderer.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/localView/branch-scene.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/localView/branch-search.test.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/localView/branch-search.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/localView/controller.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/localView/index.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/localView/network-simplex.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/localView/types.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/shared/template.html.mdmd.md
+  never: .mdmd/layer-4/scripts/layout-lab/evaluate.ts.mdmd.md
+  never: .mdmd/layer-4/scripts/layout-lab/lab.ts.mdmd.md
+  never: .mdmd/layer-4/scripts/layout-lab/refine.ts.mdmd.md
+  never: .mdmd/layer-4/scripts/layout-lab/restarts.ts.mdmd.md
+  never: .mdmd/layer-4/tests/e2e/local-map-simplicity.spec.ts.mdmd.md
+  never: AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Screenshots/owner-packet/search-stop-alternatives/README.md
+  never: packages/explorer/src/client/index.ts
+  never: packages/explorer/src/client/panels/tuning-levers.test.ts
+  never: packages/explorer/src/client/panels/tuning-levers.ts
+  never: packages/explorer/src/client/panels/tuning.ts
+  never: packages/explorer/src/client/persistence/local-storage.test.ts
+  never: packages/explorer/src/client/persistence/local-storage.ts
+  never: packages/explorer/src/client/styles/local.css
+  never: packages/explorer/src/client/types.ts
+  never: packages/explorer/src/client/views/localView/branch-placement.test.ts
+  never: packages/explorer/src/client/views/localView/branch-placement.ts
+  never: packages/explorer/src/client/views/localView/branch-renderer.ts
+  never: packages/explorer/src/client/views/localView/branch-scene.ts
+  never: packages/explorer/src/client/views/localView/branch-search.test.ts
+  never: packages/explorer/src/client/views/localView/branch-search.ts
+  never: packages/explorer/src/client/views/localView/controller.ts
+  never: packages/explorer/src/client/views/localView/index.ts
+  never: packages/explorer/src/client/views/localView/network-simplex.equivalence.test.ts
+  never: packages/explorer/src/client/views/localView/network-simplex.test.ts
+  never: packages/explorer/src/client/views/localView/network-simplex.ts
+  never: packages/explorer/src/client/views/localView/types.ts
+  never: packages/explorer/src/shared/template.html
+  never: scripts/layout-lab/evaluate.test.ts
+  never: scripts/layout-lab/evaluate.ts
+  never: scripts/layout-lab/lab.ts
+  never: scripts/layout-lab/refine.ts
+  never: scripts/layout-lab/restarts.ts
+  never: tests/e2e/local-map-hidden.spec.ts
+  never: tests/e2e/local-map-simplicity.spec.ts
+
+worktree-agent-a44cc0ec97fd43b94
+  commit: Say in the record that the last of the seven red cases is red on the baseline too
+  commit: Record the camera's cases and the seven red cases against the baseline, and what was not run
+  commit: Record the second leg's pictures and what two strangers read in them; two small corrections seen to be needed before the pictures were taken
+  commit: Make the thumb past a break the default mark for a step off the history's bar; try a held place for a file not yet created, and cells after a directory's name
+  commit: Measure the off-bar mark's date only for a mark that writes one, and say the camera's old offset the right way round in the record
+  commit: Frame the 2D map the same whether a past step is reached by the history's bar or by its address
+  commit: Correct the room the break's mark takes from the bar in the alternatives' record: 77 pixels, as measured
+  commit: Record the matched pictures of the four marks, what two strangers read in each, and the cause of the empty map at a past step
+  commit: Offer three other marks for a history step that lies off the zoomed bar, as a trial
+  never: .mdmd/layer-4/packages/explorer/src/client/history/held-place.test.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/history/held-place.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/history/history-control.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/history/off-bar.test.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/history/off-bar.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/history/scrubber.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/history/tick-model.test.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/history/tick-model.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/index.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/panels/tuning-levers.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/panels/tuning.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/persistence/local-storage.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/types.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/localView/card-factory.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/localView/closed-looks.test.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/localView/closed-looks.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/localView/controller.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/localView/types.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/shared/template.html.mdmd.md
+  never: .mdmd/layer-4/tests/e2e/history-scrubber.spec.ts.mdmd.md
+  never: AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Screenshots/owner-packet/2d-alternatives/README.md
+  never: AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Screenshots/owner-packet/2d-alternatives/second-leg/README.md
+  never: packages/explorer/src/client/history/held-place.test.ts
+  never: packages/explorer/src/client/history/held-place.ts
+  never: packages/explorer/src/client/history/history-control.ts
+  never: packages/explorer/src/client/history/off-bar.test.ts
+  never: packages/explorer/src/client/history/off-bar.ts
+  never: packages/explorer/src/client/history/scrubber.ts
+  never: packages/explorer/src/client/history/tick-model.test.ts
+  never: packages/explorer/src/client/history/tick-model.ts
+  never: packages/explorer/src/client/index.ts
+  never: packages/explorer/src/client/panels/tuning-levers.test.ts
+  never: packages/explorer/src/client/panels/tuning-levers.ts
+  never: packages/explorer/src/client/panels/tuning.ts
+  never: packages/explorer/src/client/persistence/local-storage.test.ts
+  never: packages/explorer/src/client/persistence/local-storage.ts
+  never: packages/explorer/src/client/styles/history.css
+  never: packages/explorer/src/client/styles/local.css
+  never: packages/explorer/src/client/types.ts
+  never: packages/explorer/src/client/views/localView/branch-renderer.ts
+  never: packages/explorer/src/client/views/localView/card-factory.ts
+  never: packages/explorer/src/client/views/localView/closed-looks.test.ts
+  never: packages/explorer/src/client/views/localView/closed-looks.ts
+  never: packages/explorer/src/client/views/localView/controller.ts
+  never: packages/explorer/src/client/views/localView/types.ts
+  never: packages/explorer/src/shared/template.html
+  never: tests/e2e/history-2d.spec.ts
+  never: tests/e2e/history-scrubber.spec.ts
+
+worktree-agent-a60d7d862eb837be2
+  commit: Measure candidate C on the five files, pathfind.ts and the estate, answer A's two questions, and draw every place legibly
+  commit: Add candidate C to the layout-price probe, the ground an outline claims over columns its directory holds no card in
+  commit: Correct the count of levellings candidate B takes that today's price never reached
+  commit: Measure the first order on a seeded sample of maps and try the median rule in place of the barycenter
+  commit: Draw two candidate mends of the 2D map's price beside today's, on the five files, pathfind.ts and the estate
+  commit: Record what the 2D map's price gets wrong: the shuttling card's cause, the levellings round empty ground, and the first order
+  commit: Let the 2D map's placement keep a card where it stood when its place costs nothing
+  commit: Keep the solver's recorded systems in a fixtures folder, so the entry-point test passes again
+  never: .mdmd/layer-4/packages/explorer/src/client/views/localView/branch-placement.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/localView/branch-scene.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/localView/network-simplex.ts.mdmd.md
+  never: AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/layout-price/README.md
+  never: packages/explorer/src/client/views/localView/branch-placement.test.ts
+  never: packages/explorer/src/client/views/localView/branch-placement.ts
+  never: packages/explorer/src/client/views/localView/branch-scene.ts
+  never: packages/explorer/src/client/views/localView/network-simplex.equivalence.test.ts
+  never: packages/explorer/src/client/views/localView/network-simplex.test.ts
+  never: packages/explorer/src/client/views/localView/network-simplex.ts
+
+worktree-agent-ac4457f22534d6432
+  commit: Name a temporary folder of its own for the whole rebuild's command in the record
+  commit: Record the history's workers measured on the 60-commit sample, every summary the cache's
+  commit: Mend two tests of the history's workers, regenerate their docs, and record the tests green and red
+  commit: Summarize history commits in workers that keep their tree, bringing it forward between commits (unverified)
+  commit: Record the fixed cost of a history run cut, its proof, and the drafts for workers that keep their tree
+  commit: Let a history run go on from the sequence the last run wrote
+  never: .mdmd/layer-1/guides/cli-reference.mdmd.md
+  never: AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/history-rebuild-fast/README.md
+  never: packages/generator/src/history/computeHistory.ts
+  never: scripts/live-docs/history.ts
+
+worktree-agent-ac88c01156dbab6d0
+  commit: Walk many folders to one World Map as a stranger, with three placements of the board and the linked server's case
+  never: AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/many-scans/README.md
+
+worktree-agent-af60447013c08530c
+  commit: Record what reads the per-file Live Docs and what the trip through Markdown costs, measured on four workspaces
+  never: AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/facts-without-docs/README.md
+
+worktree-agent-afabd6e49523ee996
+  commit: File the second leg of the 3D trials: the signs redone, the closed ball in four drawings, the mended mesh before and after
+  commit: Second leg of the 3D trials: a bubble answers by its name, a row by its outline, and a closed bubble may be drawn three quieter ways
+  commit: Hold the packed ball's recorded places to a trillionth of the ball, not to Node's last bit
+  commit: Round the edge of a 3D bubble that is large in its body: a finer solid stands in for it in the hull
+  commit: File the pictures and numbers of the two 3D trials: the pointer's rule and Drawn Files
+  commit: Add two trial levers to Tuning, both off by default: one pointer rule for the maps, and how many files the 3D map draws
+  never: .mdmd/layer-4/packages/explorer/src/client/dom.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/index.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/layout-presets.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/panels/tuning-levers.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/panels/tuning.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/persistence/local-storage.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/types.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/forceGraphBatches.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/forceGraphShells.test.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/forceGraphShells.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/forceGraphSizing.test.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/forceGraphSizing.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/forceGraphView.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/forceGraphWrappers.test.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/forceGraphWrappers.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/localView/controller.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/localView/symbol-highlight.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/restGate.test.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/client/views/restGate.ts.mdmd.md
+  never: .mdmd/layer-4/packages/explorer/src/shared/template.html.mdmd.md
+  never: AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Screenshots/owner-packet/3d-alternatives/README.md
+  never: packages/explorer/src/client/dom.ts
+  never: packages/explorer/src/client/index.ts
+  never: packages/explorer/src/client/layout-presets.test.ts
+  never: packages/explorer/src/client/layout-presets.ts
+  never: packages/explorer/src/client/panels/tuning-levers.test.ts
+  never: packages/explorer/src/client/panels/tuning-levers.ts
+  never: packages/explorer/src/client/panels/tuning.ts
+  never: packages/explorer/src/client/persistence/local-storage.ts
+  never: packages/explorer/src/client/styles/graph.css
+  never: packages/explorer/src/client/styles/local.css
+  never: packages/explorer/src/client/types.ts
+  never: packages/explorer/src/client/views/forceGraphBatches.test.ts
+  never: packages/explorer/src/client/views/forceGraphBatches.ts
+  never: packages/explorer/src/client/views/forceGraphRenderer.ts
+  never: packages/explorer/src/client/views/forceGraphShells.test.ts
+  never: packages/explorer/src/client/views/forceGraphShells.ts
+  never: packages/explorer/src/client/views/forceGraphSizing.test.ts
+  never: packages/explorer/src/client/views/forceGraphSizing.ts
+  never: packages/explorer/src/client/views/forceGraphView.ts
+  never: packages/explorer/src/client/views/forceGraphWrappers.test.ts
+  never: packages/explorer/src/client/views/forceGraphWrappers.ts
+  never: packages/explorer/src/client/views/localView/controller.ts
+  never: packages/explorer/src/client/views/localView/symbol-highlight.ts
+  never: packages/explorer/src/client/views/restGate.test.ts
+  never: packages/explorer/src/client/views/restGate.ts
+  never: packages/explorer/src/shared/template.html
+  never: tests/e2e/tuning.spec.ts
+
