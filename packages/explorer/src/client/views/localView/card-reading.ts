@@ -16,6 +16,7 @@ import { CLOSED_FOOT, closedFamily, HANDLE_FLOOR, HANDLE_INDENT, handleParts, ty
 import { chooseHeldHeader, chooseNameHeader, CONTROLS_GAP, HELD_BANDS, heldLineCount, heldSegments, heldTitle, rowSegments, seamLineCount, type HeldBand, type TitleRooms } from "./held-lines";
 import { dotRoom, evenRows, FILE_KEPT_AIR, fileLineRoom, fitKept, fitLines, footHold, HEAD_SPACE, headHeight, HIGHLIGHT_BELOW, layoutTopOf, linesOf, NAME_LINE, nameFill, nameLinesHeld, nameWraps, pinDepth, type FootCount } from "./ladder-rooms";
 import { FIRST_STEP, LAST_STEP, ladderScales, LOOK_BANDS, LOOK_SCALES, type LadderResistances, type ZoomLook } from "./ladder-steps";
+import { onLayoutGrid } from "./layout-grid";
 import { oneLineName } from "./name-cut";
 import { COMPACT_AIR, filesNameScale, OVERVIEW_FILES_ATTRIBUTE, pinnedRowScales, wholeNameScale } from "./overview-files";
 import { READS_ATTRIBUTE } from "./reading-direction";
@@ -511,6 +512,10 @@ function measureRooms(card: HTMLElement, resistances: LadderResistances, looks: 
   const viewportScale = viewport ? new DOMMatrix(getComputedStyle(viewport).transform).a : 0;
   const k = viewportScale > 0 ? viewportScale : (card.offsetHeight ? card.getBoundingClientRect().height / card.offsetHeight : 0);
   if (!(k > 0)) return writes;
+  // Every length read through the camera's transform is put back on the layout's grid before it is used or written, so
+  // that a room is a function of the layout alone, not of where the camera stood, of earlier measurements or of the
+  // moment (2026-11-30: a row's line height of 12.640625 had been written 12.640 or 12.641 by where the camera stood).
+  const laid = onLayoutGrid;
   // Across the card, from its border box's left edge: the inner edges of its border, which no dot may cross.
   const cardRect = card.getBoundingClientRect();
   const innerLeft = card.clientLeft, innerRight = card.clientLeft + card.clientWidth;
@@ -522,7 +527,7 @@ function measureRooms(card: HTMLElement, resistances: LadderResistances, looks: 
     const inner = element.querySelector<HTMLElement>(".symbol-label-text") ?? element;
     const own = new DOMMatrix(getComputedStyle(inner).transform).a || 1;
     const lines = Math.max(1, linesOf([...range.getClientRects()]));
-    return { width: range.getBoundingClientRect().width / (k * own), lines };
+    return { width: laid(range.getBoundingClientRect().width / (k * own)), lines };
   };
   // The card's content's bottom edge from its border box top, in untransformed CSS layout pixels (zoom-invariant).
   const cardStyle = getComputedStyle(card);
@@ -549,12 +554,12 @@ function measureRooms(card: HTMLElement, resistances: LadderResistances, looks: 
     const wrapperStyle = getComputedStyle(wrapper);
     const roomWidth = wrapper.clientWidth - parseFloat(wrapperStyle.paddingLeft) - parseFloat(wrapperStyle.paddingRight);
     const rowRect = row.getBoundingClientRect(), wrapperRect = wrapper.getBoundingClientRect(), labelRect = label.getBoundingClientRect();
-    const nameTop = (labelRect.top - rowRect.top) / k, nameHeight = label.offsetHeight;
+    const nameTop = laid((labelRect.top - rowRect.top) / k), nameHeight = label.offsetHeight;
     const moreButton = row.querySelector<HTMLElement>(".local-symbol-more");
     const more = moreButton?.offsetWidth ?? 0;
     // A held button grows from its own top, so its drawn top is its layout top once the shift of its row's head, which
     // the far looks may draw, is taken back.
-    const moreTop = moreButton ? (moreButton.getBoundingClientRect().top - rowRect.top) / k - new DOMMatrix(getComputedStyle(moreButton).transform).f : 0;
+    const moreTop = moreButton ? laid((moreButton.getBoundingClientRect().top - rowRect.top) / k - new DOMMatrix(getComputedStyle(moreButton).transform).f) : 0;
     const moreHeight = moreButton?.offsetHeight || 17;
     // With the zoom looks, the Internals row (the card's last) is held at the connections look's scale, taller than its
     // one-line layout box. When footer counts or a refold control stand below it, bound its room to what its held head
@@ -583,7 +588,7 @@ function measureRooms(card: HTMLElement, resistances: LadderResistances, looks: 
     // here. The reach is a fraction of a unit as often as not, and the button's whole width is rounded with it inside,
     // so the width is taken from the box as drawn, the reach taken off, and rounded as the layout rounds it.
     const reach = parseFloat(getComputedStyle(label).paddingRight) || 0;
-    const labelWidth = reach ? Math.round(labelRect.width / k - reach) : label.clientWidth;
+    const labelWidth = reach ? Math.round(laid(labelRect.width / k) - reach) : label.clientWidth;
     heights.set(row, row.clientHeight);
     const gap = parseFloat(wrapperStyle.columnGap) || 0;
     const pin = row.querySelector<HTMLElement>(".local-symbol-pin")?.offsetWidth ?? 0;
@@ -596,10 +601,10 @@ function measureRooms(card: HTMLElement, resistances: LadderResistances, looks: 
       const rect = dot.getBoundingClientRect(), drawn = new DOMMatrix(getComputedStyle(dot).transform);
       // The room is on the dot's own side of the card: a mirrored picture stands a use-dot where an offer-dot stood.
       const direction = dot.classList.contains("inbound") !== !!card.closest(`[${READS_ATTRIBUTE}]`) ? "inbound" : "outbound";
-      const left = direction === "inbound" ? (rect.right - cardRect.left) / k - dot.offsetWidth : (rect.left - cardRect.left) / k;
+      const left = direction === "inbound" ? laid((rect.right - cardRect.left) / k) - dot.offsetWidth : laid((rect.left - cardRect.left) / k);
       dotScale = Math.min(dotScale, dotRoom({ left, right: left + dot.offsetWidth, direction }, innerLeft, innerRight));
       dotHeight = dot.offsetHeight;
-      dotMiddle = layoutTopOf((rect.top - rowRect.top) / k, dotHeight, drawn.f, drawn.d || 1) + dotHeight / 2;
+      dotMiddle = laid(layoutTopOf((rect.top - rowRect.top) / k, dotHeight, drawn.f, drawn.d || 1)) + dotHeight / 2;
     }
     // With the zoom looks, a name the room across cannot hold at a look's scale takes the room below it that its
     // description left, on as many lines as the row holds there (2026-11-13), broken where the card breaks it: the lines
@@ -612,13 +617,13 @@ function measureRooms(card: HTMLElement, resistances: LadderResistances, looks: 
       const name = row.dataset.symbol === "__internals__" ? "Internals" : row.dataset.symbol ?? "";
       const segments = rowSegments(name);
       // One line of the name as the layout draws it, its box over its lines, with its own scale undone.
-      const line = inner.getBoundingClientRect().height / (k * (new DOMMatrix(getComputedStyle(inner).transform).d || 1)) / Math.max(1, text.lines);
+      const line = laid(inner.getBoundingClientRect().height / (k * (new DOMMatrix(getComputedStyle(inner).transform).d || 1))) / Math.max(1, text.lines);
       // The button's width as laid out. In the far looks the stylesheet lets the button reach from there over the room
       // of the Read, the Pin and the type marks those looks do not draw, as far as the name's room goes (2026-11-22).
-      writes.push([row, "--row-line", line.toFixed(3)], [row, "--row-label-x", ((labelRect.left - wrapperRect.left) / k).toFixed(2)], [row, "--row-label-w", String(labelWidth)]);
+      writes.push([row, "--row-line", line.toFixed(3)], [row, "--row-label-x", laid((labelRect.left - wrapperRect.left) / k).toFixed(2)], [row, "--row-label-w", String(labelWidth)]);
       // A description shown at reading size, written and not folded, whose first line the connections look may keep.
       const described = !row.classList.contains("local-row-short") && !!row.querySelector(".local-row-kept")?.textContent;
-      heads.push({ row, label, text: inner, name, top: (rowRect.top - cardRect.top) / k, height: row.clientHeight, room: rowHeight, internals: row.classList.contains("internals-row"), described,
+      heads.push({ row, label, text: inner, name, top: laid((rowRect.top - cardRect.top) / k), height: row.clientHeight, room: rowHeight, internals: row.classList.contains("internals-row"), described,
         nameTop, nameHeight, line, moreTop, moreHeight: moreButton?.offsetHeight || 17, segments, measure: measureName,
         across: (control: number) => roomWidth - (more ? gap + more : 0) * control });
     }
@@ -628,7 +633,7 @@ function measureRooms(card: HTMLElement, resistances: LadderResistances, looks: 
       [row, "--row-name-w", text.width.toFixed(1)],
       [row, "--row-name-h", String(nameHeight)],
       [row, "--row-name-y", nameTop.toFixed(2)],
-      [row, "--row-wrapper-y", ((wrapperRect.top - rowRect.top) / k).toFixed(2)],
+      [row, "--row-wrapper-y", laid((wrapperRect.top - rowRect.top) / k).toFixed(2)],
       [row, "--row-fill-h", nameFill(rowHeight, nameTop, nameHeight).toFixed(3)],
       [row, "--row-badges-w", String(badges ? gap + badges : 0)],
       [row, "--row-controls-w", String([read, pin, more].filter(Boolean).reduce((sum, width) => sum + gap + width, 0))],
@@ -715,14 +720,14 @@ function measureRooms(card: HTMLElement, resistances: LadderResistances, looks: 
     // The card's min-height in its own box model: a border box counts its padding and border below the content too.
     const below = cardStyle.boxSizing === "border-box" ? parseFloat(cardStyle.paddingBottom) + parseFloat(cardStyle.borderBottomWidth) : 0;
     const top = cardStyle.boxSizing === "border-box" ? cardRect.top : cardRect.top + (parseFloat(cardStyle.borderTopWidth) + parseFloat(cardStyle.paddingTop)) * k;
-    writes.push([card, "--files-card-h", ((titleRect.top - top) / k + needed + below).toFixed(1)]);
+    writes.push([card, "--files-card-h", (laid((titleRect.top - top) / k) + needed + below).toFixed(1)]);
   }
   if (held) {
-    const name: HeldName = { held, actions, nameY: fixed((titleRect.top - headerRect.top) / k), text: held.dataset.name ?? "",
+    const name: HeldName = { held, actions, nameY: fixed(laid((titleRect.top - headerRect.top) / k)), text: held.dataset.name ?? "",
       measure: textMeasure(getComputedStyle(held)), rooms, resistances, looks, overviewScale };
     if (looks) {
       const header = connectionsHeaderHeight(name);
-      const kept = fileKeptWrites(card, name, keep, { x: (titleRect.left - cardRect.left) / k - card.clientLeft, y: (titleRect.top - cardRect.top) / k - card.clientTop });
+      const kept = fileKeptWrites(card, name, keep, { x: laid((titleRect.left - cardRect.left) / k) - card.clientLeft, y: laid((titleRect.top - cardRect.top) / k) - card.clientTop });
       const keptOn = kept.some(([, prop, val]) => prop === "local-file-kept-on" && val === true);
       const below = { titleTop: titleTopInCard, header, keptOn };
       const refoldOut = refoldWrites(card, refold, { free: freeBelow(card, grid, internalsBottom, headGap, below), shift: headGap });

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/card-reading.ts`
-- Generated At: 2026-11-24T22:19:10.783Z
+- Generated At: 2026-11-30T16:25:46.640Z
 
 ## Authored
 ### Purpose
@@ -67,21 +67,21 @@ The file's own line follows the same choice (any value but Hidden): where the Pu
 ### Public Symbols
 #### `ReadingTarget` {#symbol-readingtarget}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L32)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L33)
 
 ##### `ReadingTarget` — Summary
 A file's Purpose or one exact symbol's description, named by the card it is read on.
 
 #### `CardReadingOptions` {#symbol-cardreadingoptions}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L35)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L36)
 
 ##### `CardReadingOptions` — Summary
 Canonical text, application-owned choices and the actions a card's text can lead to.
 
 #### `CardReading` {#symbol-cardreading}
 - Type: class
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L85)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L86)
 
 ##### `CardReading` — Summary
 Builds on-card explanations from the same bundled docs as the full reader. A description opens and folds only
@@ -96,7 +96,7 @@ while names open full descriptions in the reader.
 
 #### `textMeasure` {#symbol-textmeasure}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L1094)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L1099)
 - Parameters: `style`: `CSSStyleDeclaration`
 
 ##### `textMeasure` — Summary
@@ -106,7 +106,7 @@ and step, mostly in the same pieces.
 
 #### `markFirstPin` {#symbol-markfirstpin}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L1156)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L1161)
 
 ##### `markFirstPin` — Summary
 Write the pin depths for a card whose rows were just ordered, and its held name's lines at the overview band, whose
@@ -174,6 +174,7 @@ room they bound, from the card's last reading: no layout is read.
 - [`ladder-steps.LadderResistances`](./ladder-steps.ts.mdmd.md#symbol-ladderresistances) (type-only)
 - [`ladder-steps.ZoomLook`](./ladder-steps.ts.mdmd.md#symbol-zoomlook-type) (type-only)
 - [`ladder-steps.ladderScales`](./ladder-steps.ts.mdmd.md#symbol-ladderscales-function)
+- [`layout-grid.onLayoutGrid`](./layout-grid.ts.mdmd.md#symbol-onlayoutgrid)
 - [`name-cut.oneLineName`](./name-cut.ts.mdmd.md#symbol-onelinename)
 - [`overview-files.COMPACT_AIR`](./overview-files.ts.mdmd.md#symbol-compact_air)
 - [`overview-files.OVERVIEW_FILES_ATTRIBUTE`](./overview-files.ts.mdmd.md#symbol-overview_files_attribute)
