@@ -369,7 +369,7 @@ test.describe("Wire Answers", () => {
     // Two wires whose reaches both hold a point that lies on the earlier of them in the document: the nearer answers.
     // Until 2026-11-22 the browser gave the point to the later band, however near the earlier wire ran. Each wire's whole
     // route is walked, a point every two of the screen's pixels (2026-11-29): five fixed fractions of each route found
-    // such a point until this repository's picture of still-picture.ts gained a card on 2026-11-27, its wires moved, and
+    // such a point until this repository's picture of still-picture.ts gained a card on 2026-11-29, its wires moved, and
     // none of those 2,230 points held one, while 44 of its 446 wires hold 243 at points the fractions passed over. The
     // conditions are the ones the fractions met, asked cheapest first; a band whose box, grown by twice its stroke, misses
     // the point is not asked, since its stroke cannot hold it. A narrower stroke is asked of a copy of the band's route
