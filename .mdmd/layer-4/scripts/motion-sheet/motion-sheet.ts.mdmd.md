@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/motion-sheet/motion-sheet.ts`
 - Entry: command `motion:sheet` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-11-30T16:07:08.293Z
+- Generated At: 2026-11-30T16:59:35.763Z
 
 ## Authored
 ### Purpose
@@ -16,6 +16,11 @@ The command line of `npm run motion:sheet`. It captures an interaction of a buil
 - **What it writes.** Sheets (PNG) and logs (JSON), never the pictures they are made of, so that no clip is kept twice. The pictures go to a work folder and are removed at the end; `--keep-pictures` leaves them there for a maintainer. The default output is the open dev day's `Screenshots/motion-sheets/`, found by `scripts/layout-lab/dev-day.ts`. `numbers.json` there collects every scenario's numbers across runs.
 - **File names** say how a run differs from the plain one: `<scenario>.<clock>[.cpu<n>][.search][.stall<ms>|.flash].png`.
 - **A new picture** on the real clock's grid is one that changed visibly in at least 0.3% of its pixels (`LITTLE`). The first landing sheet gave a fresh cell every 50 ms for four and a half seconds, each a loading spinner's turn, and ran to 120 cells. Cells and folds where only smaller changes came are marked "little change", and the log keeps every picture with its share.
+- **Two options from the second round of 2026-11-30.**
+  - `--data shared|own`: with `--against`, `shared` (the default) serves the `--against` build's code with the `--bundle` build's data, and the heading says which was used.
+  - `--repeatable`: captures the `--bundle` build three times on the stepped clock, compares the second and the third with the first, writes `<scenario>.stepped.repeat-<n>-over-1`, and exits non-zero on any differing frame.
+
+  Both answer the root's first use of the command, in which Pin differed from itself as much as from the mend.
 - **`--plant`** captures on the real clock only. Its proof is printed and written into the log.
 - **Options and what each clock can and cannot show** are in [internal tooling](../../../layer-2/internal-tooling.mdmd.md#motion-sheet).
 
@@ -38,11 +43,19 @@ _No public symbols detected_
 - [`browser.CaptureOptions`](./browser.ts.mdmd.md#symbol-captureoptions) (type-only)
 - [`browser.Served`](./browser.ts.mdmd.md#symbol-served) (type-only)
 - [`browser.VIEWPORT`](./browser.ts.mdmd.md#symbol-viewport)
+- [`browser.composeSite`](./browser.ts.mdmd.md#symbol-composesite)
 - [`browser.serve`](./browser.ts.mdmd.md#symbol-serve)
 - [`compare.PlaceComparison`](./compare.ts.mdmd.md#symbol-placecomparison) (type-only)
+- [`compare.boxWords`](./compare.ts.mdmd.md#symbol-boxwords)
 - [`compare.comparePlaces`](./compare.ts.mdmd.md#symbol-compareplaces)
 - [`compare.comparisonLine`](./compare.ts.mdmd.md#symbol-comparisonline)
+- [`compare.regionsOf`](./compare.ts.mdmd.md#symbol-regionsof)
+- [`compare.restDifferences`](./compare.ts.mdmd.md#symbol-restdifferences)
+- [`compare.wireDifferences`](./compare.ts.mdmd.md#symbol-wiredifferences)
+- [`draw.DIFFERENCE_TILE`](./draw.ts.mdmd.md#symbol-difference_tile)
+- [`draw.DrawnCell`](./draw.ts.mdmd.md#symbol-drawncell) (type-only)
 - [`draw.DrawnColumn`](./draw.ts.mdmd.md#symbol-drawncolumn) (type-only)
+- [`draw.PixelDifference`](./draw.ts.mdmd.md#symbol-pixeldifference) (type-only)
 - [`draw.drawSheet`](./draw.ts.mdmd.md#symbol-drawsheet)
 - [`draw.pixelDifferences`](./draw.ts.mdmd.md#symbol-pixeldifferences)
 - [`draw.shareOfColour`](./draw.ts.mdmd.md#symbol-shareofcolour)

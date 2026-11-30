@@ -6,7 +6,9 @@
  */
 import { type Browser, type BrowserContext, type CDPSession, type Page } from "@playwright/test";
 import { spawn, type ChildProcess } from "node:child_process";
+import fs from "node:fs";
 import net from "node:net";
+import path from "node:path";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { localMapStill } from "../../tests/e2e/still-picture";
@@ -50,6 +52,32 @@ export async function serve(site: string): Promise<Served> {
   for (let i = 0; i < 100 && !(await answers(port)); i++) await new Promise(resolve => setTimeout(resolve, 100));
   if (!(await answers(port))) { server.kill(); throw new Error(`The site's server did not answer on ${port}.`); }
   return { origin: `http://127.0.0.1:${port}`, stop: () => { server.kill(); } };
+}
+
+/** In a built Explorer's folder, the names that are its code; everything else in it is its data. */
+const CODE = new Set(["index.html", "static"]);
+
+/**
+ * A site with one build's code and another's data, made of links in `out`: in the site's folder and in each sample's
+ * under `samples/`, the page and its scripts (`index.html`, `static/`) come from `code` and every other file (the bundle's
+ * `explorer-data.json`, its history and anything else the build wrote beside them) from `data`. A sample the code's
+ * build lacks is left out, so that it is never drawn by the data's own code under the other's name.
+ */
+export function composeSite(code: string, data: string, out: string): void {
+  fs.rmSync(out, { recursive: true, force: true });
+  fs.mkdirSync(out, { recursive: true });
+  for (const name of fs.readdirSync(data)) {
+    if (CODE.has(name)) continue;
+    if (name === "samples" && fs.statSync(path.join(data, name)).isDirectory()) {
+      for (const sample of fs.readdirSync(path.join(data, name))) {
+        if (!fs.existsSync(path.join(code, name, sample, "index.html"))) continue;
+        composeSite(path.join(code, name, sample), path.join(data, name, sample), path.join(out, name, sample));
+      }
+      continue;
+    }
+    fs.symlinkSync(path.join(data, name), path.join(out, name));
+  }
+  for (const name of CODE) if (fs.existsSync(path.join(code, name))) fs.symlinkSync(path.join(code, name), path.join(out, name));
 }
 
 /** How a capture runs, beside its scenario. */

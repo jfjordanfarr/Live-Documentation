@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/expected/repository-entries.json`
-- Generated At: 2026-11-29T22:29:31.750Z
+- Generated At: 2026-11-30T16:59:37.226Z
 
 ## Authored
 ### Purpose
@@ -143,6 +143,9 @@ The hand's reading of this repository's own entry points, with the reasons as th
 - Type: key
 
 #### `entries:scripts/live-docs/visualize-static.ts` {#symbol-entriesscriptslive-docsvisualize-staticts}
+- Type: key
+
+#### `entries:scripts/motion-sheet/motion-sheet.ts` {#symbol-entriesscriptsmotion-sheetmotion-sheetts}
 - Type: key
 
 #### `entries:scripts/oracle/compare.ts` {#symbol-entriesscriptsoraclecomparets}

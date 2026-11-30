@@ -1,0 +1,2300 @@
+{
+ "scenario": "pin-member",
+ "did": "Pressed the Pin of the first compact member of the opened live-docs directory.",
+ "clock": "stepped",
+ "viewport": {
+  "width": 1800,
+  "height": 1100
+ },
+ "step": 32,
+ "data": "the same build, data and all",
+ "comparison": {
+  "pixels": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "regions": [
+   [],
+   [],
+   [],
+   [],
+   [],
+   [],
+   [],
+   [],
+   [],
+   [],
+   [],
+   [],
+   [],
+   [],
+   [],
+   []
+  ],
+  "places": {
+   "identical": true,
+   "largest": 0,
+   "frame": null,
+   "card": null,
+   "presence": [],
+   "framesOnlyIn": {
+    "first": [],
+    "second": []
+   }
+  },
+  "rest": [],
+  "cameras": [],
+  "wires": [],
+  "line": "all 16 frames identical; places identical; at rest every card the same; every wire the same at rest; the camera the same"
+ },
+ "builds": [
+  {
+   "scenario": "pin-member",
+   "label": "run 1",
+   "step": 32,
+   "animating": [],
+   "atRest": {
+    "tests/integration/live-docs/expected/repository-entries.json": [
+     4743.78,
+     588.503,
+     284,
+     204.141
+    ],
+    "tests/integration/live-docs/adapter-fact-caches.test.ts": [
+     1598.78,
+     -916.497,
+     462,
+     226.641
+    ],
+    "tests/integration/live-docs/generation.test.ts": [
+     2850.78,
+     -1023.497,
+     575,
+     226.641
+    ],
+    "tests/integration/live-docs/include-dirs.test.ts": [
+     2850.78,
+     -772.497,
+     575,
+     226.641
+    ],
+    "tests/integration/live-docs/entries.test.ts": [
+     2850.78,
+     -521.497,
+     575,
+     226.641
+    ],
+    "tests/integration/live-docs/manifests.test.ts": [
+     2850.78,
+     -270.497,
+     575,
+     226.641
+    ],
+    "tests/integration/live-docs/history-workers.test.ts": [
+     2850.78,
+     -19.497,
+     575,
+     226.641
+    ],
+    "tests/integration/live-docs/history.test.ts": [
+     4730.78,
+     260.503,
+     310,
+     226.641
+    ],
+    "tests/e2e/search-bar.spec.ts": [
+     1598.78,
+     -575.497,
+     462,
+     226.641
+    ],
+    "tests/e2e/unconnected-symbols.spec.ts": [
+     3577.78,
+     82.503,
+     452,
+     226.641
+    ],
+    "packages/engine/src/tooling/markdownLinks.ts": [
+     291.78,
+     -169.497,
+     502,
+     273.281
+    ],
+    "packages/engine/src/config/liveDocumentationConfig.ts": [
+     971.78,
+     -367.497,
+     462,
+     417.281
+    ],
+    "packages/engine/src/live-docs/history/summary.ts": [
+     1624.78,
+     4154.503,
+     410,
+     320.281
+    ],
+    "packages/engine/src/live-docs/history/format.ts": [
+     2238.78,
+     3366.503,
+     434,
+     492.281
+    ],
+    "packages/engine/src/live-docs/history/summary.test.ts": [
+     2238.78,
+     3882.503,
+     434,
+     226.641
+    ],
+    "packages/engine/src/live-docs/history/rows.ts": [
+     2238.78,
+     4133.503,
+     434,
+     251.281
+    ],
+    "packages/engine/src/live-docs/history/sequence.ts": [
+     2876.78,
+     3366.503,
+     523,
+     273.281
+    ],
+    "packages/engine/src/live-docs/history/words.ts": [
+     3603.78,
+     2543.503,
+     400,
+     345.281
+    ],
+    "packages/engine/src/live-docs/history/window.ts": [
+     3603.78,
+     2912.503,
+     400,
+     310.641
+    ],
+    "packages/engine/src/live-docs/history/queries.ts": [
+     3603.78,
+     3247.503,
+     400,
+     392.281
+    ],
+    "packages/engine/src/live-docs/openings.ts": [
+     291.78,
+     613.503,
+     502,
+     193.281
+    ],
+    "packages/engine/src/live-docs/symbolExtraction.ts": [
+     291.78,
+     830.503,
+     502,
+     193.281
+    ],
+    "packages/engine/src/live-docs/coreTypes.ts": [
+     291.78,
+     1059.503,
+     502,
+     193.281
+    ],
+    "packages/engine/src/live-docs/board.test.ts": [
+     291.78,
+     1276.503,
+     502,
+     166.641
+    ],
+    "packages/engine/src/live-docs/discovery.ts": [
+     291.78,
+     1557.503,
+     502,
+     193.281
+    ],
+    "packages/engine/src/live-docs/document.ts": [
+     291.78,
+     2611.503,
+     502,
+     633.281
+    ],
+    "packages/engine/src/live-docs/compose.test.ts": [
+     971.78,
+     613.503,
+     462,
+     166.641
+    ],
+    "packages/engine/src/live-docs/discoveryCore.ts": [
+     971.78,
+     804.503,
+     462,
+     193.281
+    ],
+    "packages/engine/src/live-docs/processMark.test.ts": [
+     971.78,
+     1085.503,
+     462,
+     166.641
+    ],
+    "packages/engine/src/live-docs/coreUtils.ts": [
+     971.78,
+     1276.503,
+     462,
+     193.281
+    ],
+    "packages/engine/src/live-docs/graph.ts": [
+     971.78,
+     1557.503,
+     462,
+     1214.641
+    ],
+    "packages/engine/src/live-docs/board.ts": [
+     971.78,
+     2839.503,
+     462,
+     273.281
+    ],
+    "packages/engine/src/live-docs/pathfind.ts": [
+     1611.78,
+     -62.497,
+     436,
+     680.281
+    ],
+    "packages/engine/src/live-docs/graphFilesCore.ts": [
+     1611.78,
+     641.503,
+     436,
+     323.281
+    ],
+    "packages/engine/src/live-docs/estateGraph.ts": [
+     1611.78,
+     1031.503,
+     436,
+     323.281
+    ],
+    "packages/engine/src/live-docs/graph.test.ts": [
+     1611.78,
+     1378.503,
+     436,
+     226.641
+    ],
+    "packages/engine/src/live-docs/document.fuzz.test.ts": [
+     1611.78,
+     1629.503,
+     436,
+     226.641
+    ],
+    "packages/engine/src/live-docs/dependencies.test.ts": [
+     1611.78,
+     1958.503,
+     436,
+     166.641
+    ],
+    "packages/engine/src/live-docs/compose.ts": [
+     1611.78,
+     2192.503,
+     436,
+     193.281
+    ],
+    "packages/engine/src/live-docs/archetype.facts.test.ts": [
+     1611.78,
+     2409.503,
+     436,
+     166.641
+    ],
+    "packages/engine/src/live-docs/processMark.ts": [
+     1611.78,
+     2600.503,
+     436,
+     193.281
+    ],
+    "packages/engine/src/live-docs/relatedDocs.ts": [
+     1611.78,
+     2860.503,
+     436,
+     395.281
+    ],
+    "packages/engine/src/live-docs/document.test.ts": [
+     1611.78,
+     3279.503,
+     436,
+     166.641
+    ],
+    "packages/engine/src/live-docs/boardGraph.ts": [
+     1611.78,
+     3569.503,
+     436,
+     392.281
+    ],
+    "packages/engine/src/live-docs/pathfind.overlapping-ends.test.ts": [
+     2225.78,
+     569.503,
+     460,
+     187
+    ],
+    "packages/engine/src/live-docs/pathfind.test.ts": [
+     2225.78,
+     780.503,
+     460,
+     187
+    ],
+    "packages/engine/src/live-docs/graphFiles.ts": [
+     2225.78,
+     1048.503,
+     460,
+     467.281
+    ],
+    "packages/engine/src/live-docs/estateGraph.test.ts": [
+     2225.78,
+     1652.503,
+     460,
+     187
+    ],
+    "packages/engine/src/live-docs/boardGraph.test.ts": [
+     2225.78,
+     1906.503,
+     460,
+     187
+    ],
+    "packages/engine/src/live-docs/gitUtils.ts": [
+     2225.78,
+     2174.503,
+     460,
+     169.781
+    ],
+    "packages/engine/src/live-docs/archetype.languages.test.ts": [
+     2225.78,
+     2368.503,
+     460,
+     166.641
+    ],
+    "packages/engine/src/live-docs/dependencies.ts": [
+     2225.78,
+     2602.503,
+     460,
+     193.281
+    ],
+    "packages/engine/src/live-docs/core.docstring.test.ts": [
+     2225.78,
+     2819.503,
+     460,
+     166.641
+    ],
+    "packages/engine/src/live-docs/relatedDocs.test.ts": [
+     2225.78,
+     3010.503,
+     460,
+     166.641
+    ],
+    "packages/engine/src/live-docs/sourceAnalysis.ts": [
+     2863.78,
+     2198.503,
+     549,
+     193.281
+    ],
+    "packages/engine/src/live-docs/jsDoc.ts": [
+     2863.78,
+     2556.503,
+     549,
+     169.781
+    ],
+    "packages/engine/src/live-docs/core.ts": [
+     2863.78,
+     2750.503,
+     549,
+     193.281
+    ],
+    "packages/engine/src/live-docs/archetype.test.ts": [
+     2863.78,
+     2967.503,
+     549,
+     166.641
+    ],
+    "packages/engine/src/live-docs/discovery.oracle.test.ts": [
+     2863.78,
+     3158.503,
+     549,
+     166.641
+    ],
+    "packages/engine/src/live-docs/archetype.ts": [
+     3590.78,
+     1165.503,
+     426,
+     193.281
+    ],
+    "packages/engine/src/live-docs/discovery.test.ts": [
+     3590.78,
+     1425.503,
+     426,
+     166.641
+    ],
+    "packages/engine/src/live-docs/coreConstants.ts": [
+     3590.78,
+     1616.503,
+     426,
+     193.281
+    ],
+    "packages/engine/src/live-docs/sourceEncodings.test.ts": [
+     3590.78,
+     1876.503,
+     426,
+     166.641
+    ],
+    "packages/engine/src/live-docs/openings.test.ts": [
+     3590.78,
+     2131.503,
+     426,
+     166.641
+    ],
+    "packages/generator/src/history/summarizeChange.ts": [
+     2225.78,
+     4537.503,
+     460,
+     248.281
+    ],
+    "packages/generator/src/history/headCheck.ts": [
+     2863.78,
+     3732.503,
+     549,
+     467.281
+    ],
+    "packages/generator/src/history/computeHistory.ts": [
+     4194.78,
+     2612.503,
+     371,
+     248.281
+    ],
+    "packages/generator/src/history/computeHistory.test.ts": [
+     4743.78,
+     2762.503,
+     284,
+     226.641
+    ],
+    "packages/generator/src/storedFormSink.ts": [
+     1598.78,
+     4614.503,
+     462,
+     320.281
+    ],
+    "packages/explorer/src/shared/graph.ts": [
+     1611.78,
+     5121.503,
+     436,
+     323.281
+    ],
+    "packages/explorer/src/shared/graph.test.ts": [
+     2225.78,
+     4908.503,
+     460,
+     187
+    ],
+    "packages/explorer/src/shared/staticExplorerData.ts": [
+     2863.78,
+     4591.503,
+     549,
+     320.281
+    ],
+    "packages/explorer/src/shared/buildAssets.ts": [
+     3590.78,
+     4132.503,
+     426,
+     251.281
+    ],
+    "packages/explorer/src/shared/bundledMarkdownScanner.ts": [
+     3590.78,
+     4407.503,
+     426,
+     273.281
+    ],
+    "packages/explorer/src/shared/staticBuilder.ts": [
+     4194.78,
+     3846.503,
+     371,
+     420.641
+    ],
+    "packages/explorer/src/shared/staticBuilder.test.ts": [
+     4743.78,
+     3846.503,
+     284,
+     187
+    ],
+    "packages/explorer/src/client/panels/sources-facts.ts": [
+     2238.78,
+     5222.503,
+     434,
+     320.281
+    ],
+    "packages/explorer/src/client/bootstrap/landing.ts": [
+     1624.78,
+     5631.503,
+     410,
+     323.281
+    ],
+    "packages/explorer/src/client/bootstrap/landing.test.ts": [
+     2238.78,
+     5596.503,
+     434,
+     187
+    ],
+    "packages/explorer/src/client/views/localView/card-reading.ts": [
+     2251.78,
+     5970.503,
+     408,
+     248.781
+    ],
+    "packages/explorer/src/client/views/localView/branches.test.ts": [
+     2251.78,
+     6243.503,
+     408,
+     226.641
+    ],
+    "packages/explorer/src/client/views/worldMap/model.ts": [
+     2251.78,
+     6584.503,
+     408,
+     320.281
+    ],
+    "packages/explorer/src/client/views/worldMap/controller.ts": [
+     2889.78,
+     5850.503,
+     497,
+     248.281
+    ],
+    "packages/explorer/src/client/views/worldMap/model.test.ts": [
+     2889.78,
+     6122.503,
+     497,
+     187
+    ],
+    "packages/explorer/src/client/views/worldMap/index.ts": [
+     3616.78,
+     5850.503,
+     374,
+     248.781
+    ],
+    "packages/explorer/src/client/reader-links.ts": [
+     1611.78,
+     5995.503,
+     436,
+     251.281
+    ],
+    "packages/explorer/src/client/detailPanel.ts": [
+     2225.78,
+     6958.503,
+     460,
+     251.281
+    ],
+    "packages/explorer/src/client/download.ts": [
+     2863.78,
+     6655.503,
+     549,
+     248.781
+    ],
+    "packages/explorer/src/client/prototype-names.test.ts": [
+     2863.78,
+     6928.503,
+     549,
+     226.641
+    ],
+    "packages/explorer/src/client/stored-scan.ts": [
+     3590.78,
+     6655.503,
+     426,
+     251.281
+    ],
+    "scripts/live-docs/inspect/resolve.ts": [
+     2225.78,
+     -1652.497,
+     460,
+     536.281
+    ],
+    "scripts/live-docs/inspect/emit.ts": [
+     2863.78,
+     -2800.497,
+     549,
+     996.141
+    ],
+    "scripts/live-docs/inspect/resolve.test.ts": [
+     2863.78,
+     -1780.497,
+     549,
+     226.641
+    ],
+    "scripts/live-docs/link/address.ts": [
+     2863.78,
+     -1439.497,
+     549,
+     323.281
+    ],
+    "scripts/live-docs/link/address.test.ts": [
+     3590.78,
+     -1343.497,
+     426,
+     226.641
+    ],
+    "scripts/live-docs/lint.ts": [
+     2212.78,
+     -1980.497,
+     486,
+     226.641
+    ],
+    "scripts/live-docs/inspect.ts": [
+     3577.78,
+     -1767.497,
+     452,
+     226.641
+    ],
+    "scripts/live-docs/visualize-static.ts": [
+     4730.78,
+     -570.497,
+     310,
+     226.641
+    ],
+    "scripts/live-docs/sample-build.ts": [
+     4730.78,
+     -319.497,
+     310,
+     248.781
+    ],
+    "scripts/live-docs/visualize-history-sample.ts": [
+     4730.78,
+     -46.497,
+     310,
+     226.641
+    ],
+    "scripts/layout-lab/approximation.test.ts": [
+     3577.78,
+     -312.497,
+     452,
+     226.641
+    ]
+   },
+   "frames": [
+    {
+     "frame": 1,
+     "at": 0,
+     "moving": false,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.78,
+       1557.503,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4194.78,
+       3846.503,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3590.78,
+       1165.503,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-20.22px, -3029.5px) scale(1)",
+      "cards": 101,
+      "sum": 972971.79
+     }
+    },
+    {
+     "frame": 2,
+     "at": 32,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.78,
+       1558.443,
+       462.313,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4195.03,
+       3844.396,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3588.249,
+       1164.74,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-21.1106px, -3030.51px) scale(1)",
+      "cards": 109,
+      "sum": 1033636.539
+     }
+    },
+    {
+     "frame": 3,
+     "at": 64,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.78,
+       1565.022,
+       464.531,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4196.921,
+       3829.632,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3570.546,
+       1159.319,
+       426.109,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-27.3606px, -3037.79px) scale(1)",
+      "cards": 109,
+      "sum": 1032263.572
+     }
+    },
+    {
+     "frame": 4,
+     "at": 96,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.78,
+       1582.825,
+       470.578,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4202.03,
+       3789.497,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3522.499,
+       1144.575,
+       426.375,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-44.3293px, -3057.55px) scale(1)",
+      "cards": 109,
+      "sum": 1028527.927
+     }
+    },
+    {
+     "frame": 5,
+     "at": 128,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.78,
+       1617.517,
+       482.344,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4211.983,
+       3711.376,
+       371,
+       420.64
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3428.952,
+       1115.892,
+       426.906,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-77.3763px, -3096.03px) scale(1)",
+      "cards": 109,
+      "sum": 1021259.081
+     }
+    },
+    {
+     "frame": 6,
+     "at": 160,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.781,
+       1674.718,
+       501.734,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4228.39,
+       3582.561,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3274.702,
+       1068.593,
+       427.797,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-131.86px, -3159.47px) scale(1)",
+      "cards": 109,
+      "sum": 1009272.218
+     }
+    },
+    {
+     "frame": 7,
+     "at": 192,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.781,
+       1760.056,
+       530.656,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4252.858,
+       3390.416,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3044.577,
+       998.041,
+       429.094,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-213.157px, -3254.1px) scale(1)",
+      "cards": 109,
+      "sum": 991391.003
+     }
+    },
+    {
+     "frame": 8,
+     "at": 224,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.78,
+       1879.164,
+       571.031,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4287.03,
+       3122.242,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       2723.436,
+       899.57,
+       430.922,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-326.595px, -3386.18px) scale(1)",
+      "cards": 109,
+      "sum": 966436.188
+     }
+    },
+    {
+     "frame": 9,
+     "at": 256,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.78,
+       2000.537,
+       612.156,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4321.827,
+       2849.006,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       2396.217,
+       799.256,
+       432.781,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-442.189px, -3520.76px) scale(1)",
+      "cards": 109,
+      "sum": 941010.421
+     }
+    },
+    {
+     "frame": 10,
+     "at": 288,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.781,
+       2087.809,
+       641.75,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4346.89,
+       2652.466,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       2160.875,
+       727.091,
+       434.125,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-525.313px, -3617.55px) scale(1)",
+      "cards": 109,
+      "sum": 922724.298
+     }
+    },
+    {
+     "frame": 11,
+     "at": 320,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.78,
+       2146.621,
+       661.672,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4363.733,
+       2520.058,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       2002.312,
+       678.48,
+       435.031,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-581.329px, -3682.77px) scale(1)",
+      "cards": 109,
+      "sum": 910401.762
+     }
+    },
+    {
+     "frame": 12,
+     "at": 352,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.78,
+       2182.556,
+       673.859,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4374.03,
+       2439.166,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       1905.405,
+       648.775,
+       435.578,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-615.564px, -3722.6px) scale(1)",
+      "cards": 109,
+      "sum": 902873.754
+     }
+    },
+    {
+     "frame": 13,
+     "at": 384,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.78,
+       2201.285,
+       680.203,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4379.405,
+       2397.051,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       1854.968,
+       633.316,
+       435.859,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-633.376px, -3743.34px) scale(1)",
+      "cards": 109,
+      "sum": 898956.108
+     }
+    },
+    {
+     "frame": 14,
+     "at": 416,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.78,
+       2208.374,
+       682.609,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4381.452,
+       2381.046,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       1835.811,
+       627.436,
+       435.969,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-640.142px, -3751.22px) scale(1)",
+      "cards": 109,
+      "sum": 897467.286
+     }
+    },
+    {
+     "frame": 15,
+     "at": 448,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.779,
+       2209.499,
+       682.984,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4381.779,
+       2378.53,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       1832.795,
+       626.514,
+       436,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-641.205px, -3752.47px) scale(1)",
+      "cards": 109,
+      "sum": 897234.405
+     }
+    },
+    {
+     "frame": 16,
+     "at": 480,
+     "moving": false,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.78,
+       2209.5,
+       683,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4381.78,
+       2378.5,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       1832.78,
+       626.5,
+       436,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-641.22px, -3752.5px) scale(1)",
+      "cards": 109,
+      "sum": 897231.833
+     }
+    }
+   ],
+   "load": {
+    "before": 1.17,
+    "after": 1.2
+   },
+   "errors": []
+  },
+  {
+   "scenario": "pin-member",
+   "label": "run 3",
+   "step": 32,
+   "animating": [],
+   "atRest": {
+    "tests/integration/live-docs/expected/repository-entries.json": [
+     4743.78,
+     588.503,
+     284,
+     204.141
+    ],
+    "tests/integration/live-docs/adapter-fact-caches.test.ts": [
+     1598.78,
+     -916.497,
+     462,
+     226.641
+    ],
+    "tests/integration/live-docs/generation.test.ts": [
+     2850.78,
+     -1023.497,
+     575,
+     226.641
+    ],
+    "tests/integration/live-docs/include-dirs.test.ts": [
+     2850.78,
+     -772.497,
+     575,
+     226.641
+    ],
+    "tests/integration/live-docs/entries.test.ts": [
+     2850.78,
+     -521.497,
+     575,
+     226.641
+    ],
+    "tests/integration/live-docs/manifests.test.ts": [
+     2850.78,
+     -270.497,
+     575,
+     226.641
+    ],
+    "tests/integration/live-docs/history-workers.test.ts": [
+     2850.78,
+     -19.497,
+     575,
+     226.641
+    ],
+    "tests/integration/live-docs/history.test.ts": [
+     4730.78,
+     260.503,
+     310,
+     226.641
+    ],
+    "tests/e2e/search-bar.spec.ts": [
+     1598.78,
+     -575.497,
+     462,
+     226.641
+    ],
+    "tests/e2e/unconnected-symbols.spec.ts": [
+     3577.78,
+     82.503,
+     452,
+     226.641
+    ],
+    "packages/engine/src/tooling/markdownLinks.ts": [
+     291.78,
+     -169.497,
+     502,
+     273.281
+    ],
+    "packages/engine/src/config/liveDocumentationConfig.ts": [
+     971.78,
+     -367.497,
+     462,
+     417.281
+    ],
+    "packages/engine/src/live-docs/history/summary.ts": [
+     1624.78,
+     4154.503,
+     410,
+     320.281
+    ],
+    "packages/engine/src/live-docs/history/format.ts": [
+     2238.78,
+     3366.503,
+     434,
+     492.281
+    ],
+    "packages/engine/src/live-docs/history/summary.test.ts": [
+     2238.78,
+     3882.503,
+     434,
+     226.641
+    ],
+    "packages/engine/src/live-docs/history/rows.ts": [
+     2238.78,
+     4133.503,
+     434,
+     251.281
+    ],
+    "packages/engine/src/live-docs/history/sequence.ts": [
+     2876.78,
+     3366.503,
+     523,
+     273.281
+    ],
+    "packages/engine/src/live-docs/history/words.ts": [
+     3603.78,
+     2543.503,
+     400,
+     345.281
+    ],
+    "packages/engine/src/live-docs/history/window.ts": [
+     3603.78,
+     2912.503,
+     400,
+     310.641
+    ],
+    "packages/engine/src/live-docs/history/queries.ts": [
+     3603.78,
+     3247.503,
+     400,
+     392.281
+    ],
+    "packages/engine/src/live-docs/openings.ts": [
+     291.78,
+     613.503,
+     502,
+     193.281
+    ],
+    "packages/engine/src/live-docs/symbolExtraction.ts": [
+     291.78,
+     830.503,
+     502,
+     193.281
+    ],
+    "packages/engine/src/live-docs/coreTypes.ts": [
+     291.78,
+     1059.503,
+     502,
+     193.281
+    ],
+    "packages/engine/src/live-docs/board.test.ts": [
+     291.78,
+     1276.503,
+     502,
+     166.641
+    ],
+    "packages/engine/src/live-docs/discovery.ts": [
+     291.78,
+     1557.503,
+     502,
+     193.281
+    ],
+    "packages/engine/src/live-docs/document.ts": [
+     291.78,
+     2611.503,
+     502,
+     633.281
+    ],
+    "packages/engine/src/live-docs/compose.test.ts": [
+     971.78,
+     613.503,
+     462,
+     166.641
+    ],
+    "packages/engine/src/live-docs/discoveryCore.ts": [
+     971.78,
+     804.503,
+     462,
+     193.281
+    ],
+    "packages/engine/src/live-docs/processMark.test.ts": [
+     971.78,
+     1085.503,
+     462,
+     166.641
+    ],
+    "packages/engine/src/live-docs/coreUtils.ts": [
+     971.78,
+     1276.503,
+     462,
+     193.281
+    ],
+    "packages/engine/src/live-docs/graph.ts": [
+     971.78,
+     1557.503,
+     462,
+     1214.641
+    ],
+    "packages/engine/src/live-docs/board.ts": [
+     971.78,
+     2839.503,
+     462,
+     273.281
+    ],
+    "packages/engine/src/live-docs/pathfind.ts": [
+     1611.78,
+     -62.497,
+     436,
+     680.281
+    ],
+    "packages/engine/src/live-docs/graphFilesCore.ts": [
+     1611.78,
+     641.503,
+     436,
+     323.281
+    ],
+    "packages/engine/src/live-docs/estateGraph.ts": [
+     1611.78,
+     1031.503,
+     436,
+     323.281
+    ],
+    "packages/engine/src/live-docs/graph.test.ts": [
+     1611.78,
+     1378.503,
+     436,
+     226.641
+    ],
+    "packages/engine/src/live-docs/document.fuzz.test.ts": [
+     1611.78,
+     1629.503,
+     436,
+     226.641
+    ],
+    "packages/engine/src/live-docs/dependencies.test.ts": [
+     1611.78,
+     1958.503,
+     436,
+     166.641
+    ],
+    "packages/engine/src/live-docs/compose.ts": [
+     1611.78,
+     2192.503,
+     436,
+     193.281
+    ],
+    "packages/engine/src/live-docs/archetype.facts.test.ts": [
+     1611.78,
+     2409.503,
+     436,
+     166.641
+    ],
+    "packages/engine/src/live-docs/processMark.ts": [
+     1611.78,
+     2600.503,
+     436,
+     193.281
+    ],
+    "packages/engine/src/live-docs/relatedDocs.ts": [
+     1611.78,
+     2860.503,
+     436,
+     395.281
+    ],
+    "packages/engine/src/live-docs/document.test.ts": [
+     1611.78,
+     3279.503,
+     436,
+     166.641
+    ],
+    "packages/engine/src/live-docs/boardGraph.ts": [
+     1611.78,
+     3569.503,
+     436,
+     392.281
+    ],
+    "packages/engine/src/live-docs/pathfind.overlapping-ends.test.ts": [
+     2225.78,
+     569.503,
+     460,
+     187
+    ],
+    "packages/engine/src/live-docs/pathfind.test.ts": [
+     2225.78,
+     780.503,
+     460,
+     187
+    ],
+    "packages/engine/src/live-docs/graphFiles.ts": [
+     2225.78,
+     1048.503,
+     460,
+     467.281
+    ],
+    "packages/engine/src/live-docs/estateGraph.test.ts": [
+     2225.78,
+     1652.503,
+     460,
+     187
+    ],
+    "packages/engine/src/live-docs/boardGraph.test.ts": [
+     2225.78,
+     1906.503,
+     460,
+     187
+    ],
+    "packages/engine/src/live-docs/gitUtils.ts": [
+     2225.78,
+     2174.503,
+     460,
+     169.781
+    ],
+    "packages/engine/src/live-docs/archetype.languages.test.ts": [
+     2225.78,
+     2368.503,
+     460,
+     166.641
+    ],
+    "packages/engine/src/live-docs/dependencies.ts": [
+     2225.78,
+     2602.503,
+     460,
+     193.281
+    ],
+    "packages/engine/src/live-docs/core.docstring.test.ts": [
+     2225.78,
+     2819.503,
+     460,
+     166.641
+    ],
+    "packages/engine/src/live-docs/relatedDocs.test.ts": [
+     2225.78,
+     3010.503,
+     460,
+     166.641
+    ],
+    "packages/engine/src/live-docs/sourceAnalysis.ts": [
+     2863.78,
+     2198.503,
+     549,
+     193.281
+    ],
+    "packages/engine/src/live-docs/jsDoc.ts": [
+     2863.78,
+     2556.503,
+     549,
+     169.781
+    ],
+    "packages/engine/src/live-docs/core.ts": [
+     2863.78,
+     2750.503,
+     549,
+     193.281
+    ],
+    "packages/engine/src/live-docs/archetype.test.ts": [
+     2863.78,
+     2967.503,
+     549,
+     166.641
+    ],
+    "packages/engine/src/live-docs/discovery.oracle.test.ts": [
+     2863.78,
+     3158.503,
+     549,
+     166.641
+    ],
+    "packages/engine/src/live-docs/archetype.ts": [
+     3590.78,
+     1165.503,
+     426,
+     193.281
+    ],
+    "packages/engine/src/live-docs/discovery.test.ts": [
+     3590.78,
+     1425.503,
+     426,
+     166.641
+    ],
+    "packages/engine/src/live-docs/coreConstants.ts": [
+     3590.78,
+     1616.503,
+     426,
+     193.281
+    ],
+    "packages/engine/src/live-docs/sourceEncodings.test.ts": [
+     3590.78,
+     1876.503,
+     426,
+     166.641
+    ],
+    "packages/engine/src/live-docs/openings.test.ts": [
+     3590.78,
+     2131.503,
+     426,
+     166.641
+    ],
+    "packages/generator/src/history/summarizeChange.ts": [
+     2225.78,
+     4537.503,
+     460,
+     248.281
+    ],
+    "packages/generator/src/history/headCheck.ts": [
+     2863.78,
+     3732.503,
+     549,
+     467.281
+    ],
+    "packages/generator/src/history/computeHistory.ts": [
+     4194.78,
+     2612.503,
+     371,
+     248.281
+    ],
+    "packages/generator/src/history/computeHistory.test.ts": [
+     4743.78,
+     2762.503,
+     284,
+     226.641
+    ],
+    "packages/generator/src/storedFormSink.ts": [
+     1598.78,
+     4614.503,
+     462,
+     320.281
+    ],
+    "packages/explorer/src/shared/graph.ts": [
+     1611.78,
+     5121.503,
+     436,
+     323.281
+    ],
+    "packages/explorer/src/shared/graph.test.ts": [
+     2225.78,
+     4908.503,
+     460,
+     187
+    ],
+    "packages/explorer/src/shared/staticExplorerData.ts": [
+     2863.78,
+     4591.503,
+     549,
+     320.281
+    ],
+    "packages/explorer/src/shared/buildAssets.ts": [
+     3590.78,
+     4132.503,
+     426,
+     251.281
+    ],
+    "packages/explorer/src/shared/bundledMarkdownScanner.ts": [
+     3590.78,
+     4407.503,
+     426,
+     273.281
+    ],
+    "packages/explorer/src/shared/staticBuilder.ts": [
+     4194.78,
+     3846.503,
+     371,
+     420.641
+    ],
+    "packages/explorer/src/shared/staticBuilder.test.ts": [
+     4743.78,
+     3846.503,
+     284,
+     187
+    ],
+    "packages/explorer/src/client/panels/sources-facts.ts": [
+     2238.78,
+     5222.503,
+     434,
+     320.281
+    ],
+    "packages/explorer/src/client/bootstrap/landing.ts": [
+     1624.78,
+     5631.503,
+     410,
+     323.281
+    ],
+    "packages/explorer/src/client/bootstrap/landing.test.ts": [
+     2238.78,
+     5596.503,
+     434,
+     187
+    ],
+    "packages/explorer/src/client/views/localView/card-reading.ts": [
+     2251.78,
+     5970.503,
+     408,
+     248.781
+    ],
+    "packages/explorer/src/client/views/localView/branches.test.ts": [
+     2251.78,
+     6243.503,
+     408,
+     226.641
+    ],
+    "packages/explorer/src/client/views/worldMap/model.ts": [
+     2251.78,
+     6584.503,
+     408,
+     320.281
+    ],
+    "packages/explorer/src/client/views/worldMap/controller.ts": [
+     2889.78,
+     5850.503,
+     497,
+     248.281
+    ],
+    "packages/explorer/src/client/views/worldMap/model.test.ts": [
+     2889.78,
+     6122.503,
+     497,
+     187
+    ],
+    "packages/explorer/src/client/views/worldMap/index.ts": [
+     3616.78,
+     5850.503,
+     374,
+     248.781
+    ],
+    "packages/explorer/src/client/reader-links.ts": [
+     1611.78,
+     5995.503,
+     436,
+     251.281
+    ],
+    "packages/explorer/src/client/detailPanel.ts": [
+     2225.78,
+     6958.503,
+     460,
+     251.281
+    ],
+    "packages/explorer/src/client/download.ts": [
+     2863.78,
+     6655.503,
+     549,
+     248.781
+    ],
+    "packages/explorer/src/client/prototype-names.test.ts": [
+     2863.78,
+     6928.503,
+     549,
+     226.641
+    ],
+    "packages/explorer/src/client/stored-scan.ts": [
+     3590.78,
+     6655.503,
+     426,
+     251.281
+    ],
+    "scripts/live-docs/inspect/resolve.ts": [
+     2225.78,
+     -1652.497,
+     460,
+     536.281
+    ],
+    "scripts/live-docs/inspect/emit.ts": [
+     2863.78,
+     -2800.497,
+     549,
+     996.141
+    ],
+    "scripts/live-docs/inspect/resolve.test.ts": [
+     2863.78,
+     -1780.497,
+     549,
+     226.641
+    ],
+    "scripts/live-docs/link/address.ts": [
+     2863.78,
+     -1439.497,
+     549,
+     323.281
+    ],
+    "scripts/live-docs/link/address.test.ts": [
+     3590.78,
+     -1343.497,
+     426,
+     226.641
+    ],
+    "scripts/live-docs/lint.ts": [
+     2212.78,
+     -1980.497,
+     486,
+     226.641
+    ],
+    "scripts/live-docs/inspect.ts": [
+     3577.78,
+     -1767.497,
+     452,
+     226.641
+    ],
+    "scripts/live-docs/visualize-static.ts": [
+     4730.78,
+     -570.497,
+     310,
+     226.641
+    ],
+    "scripts/live-docs/sample-build.ts": [
+     4730.78,
+     -319.497,
+     310,
+     248.781
+    ],
+    "scripts/live-docs/visualize-history-sample.ts": [
+     4730.78,
+     -46.497,
+     310,
+     226.641
+    ],
+    "scripts/layout-lab/approximation.test.ts": [
+     3577.78,
+     -312.497,
+     452,
+     226.641
+    ]
+   },
+   "frames": [
+    {
+     "frame": 1,
+     "at": 0,
+     "moving": false,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.78,
+       1557.503,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4194.78,
+       3846.503,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3590.78,
+       1165.503,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-20.22px, -3029.5px) scale(1)",
+      "cards": 101,
+      "sum": 972971.79
+     }
+    },
+    {
+     "frame": 2,
+     "at": 32,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.78,
+       1558.443,
+       462.313,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4195.03,
+       3844.396,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3588.249,
+       1164.74,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-21.1106px, -3030.51px) scale(1)",
+      "cards": 109,
+      "sum": 1033636.539
+     }
+    },
+    {
+     "frame": 3,
+     "at": 64,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.78,
+       1565.022,
+       464.531,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4196.921,
+       3829.632,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3570.546,
+       1159.319,
+       426.109,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-27.3606px, -3037.79px) scale(1)",
+      "cards": 109,
+      "sum": 1032263.572
+     }
+    },
+    {
+     "frame": 4,
+     "at": 96,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.78,
+       1582.825,
+       470.578,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4202.03,
+       3789.497,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3522.499,
+       1144.575,
+       426.375,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-44.3293px, -3057.55px) scale(1)",
+      "cards": 109,
+      "sum": 1028527.927
+     }
+    },
+    {
+     "frame": 5,
+     "at": 128,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.78,
+       1617.517,
+       482.344,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4211.983,
+       3711.376,
+       371,
+       420.64
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3428.952,
+       1115.892,
+       426.906,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-77.3763px, -3096.03px) scale(1)",
+      "cards": 109,
+      "sum": 1021259.081
+     }
+    },
+    {
+     "frame": 6,
+     "at": 160,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.781,
+       1674.718,
+       501.734,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4228.39,
+       3582.561,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3274.702,
+       1068.593,
+       427.797,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-131.86px, -3159.47px) scale(1)",
+      "cards": 109,
+      "sum": 1009272.218
+     }
+    },
+    {
+     "frame": 7,
+     "at": 192,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.781,
+       1760.056,
+       530.656,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4252.858,
+       3390.416,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3044.577,
+       998.041,
+       429.094,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-213.157px, -3254.1px) scale(1)",
+      "cards": 109,
+      "sum": 991391.003
+     }
+    },
+    {
+     "frame": 8,
+     "at": 224,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.78,
+       1879.164,
+       571.031,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4287.03,
+       3122.242,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       2723.436,
+       899.57,
+       430.922,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-326.595px, -3386.18px) scale(1)",
+      "cards": 109,
+      "sum": 966436.188
+     }
+    },
+    {
+     "frame": 9,
+     "at": 256,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.78,
+       2000.537,
+       612.156,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4321.827,
+       2849.006,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       2396.217,
+       799.256,
+       432.781,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-442.189px, -3520.76px) scale(1)",
+      "cards": 109,
+      "sum": 941010.421
+     }
+    },
+    {
+     "frame": 10,
+     "at": 288,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.781,
+       2087.809,
+       641.75,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4346.89,
+       2652.466,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       2160.875,
+       727.091,
+       434.125,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-525.313px, -3617.55px) scale(1)",
+      "cards": 109,
+      "sum": 922724.298
+     }
+    },
+    {
+     "frame": 11,
+     "at": 320,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.78,
+       2146.621,
+       661.672,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4363.733,
+       2520.058,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       2002.312,
+       678.48,
+       435.031,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-581.329px, -3682.77px) scale(1)",
+      "cards": 109,
+      "sum": 910401.762
+     }
+    },
+    {
+     "frame": 12,
+     "at": 352,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.78,
+       2182.556,
+       673.859,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4374.03,
+       2439.166,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       1905.405,
+       648.775,
+       435.578,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-615.564px, -3722.6px) scale(1)",
+      "cards": 109,
+      "sum": 902873.754
+     }
+    },
+    {
+     "frame": 13,
+     "at": 384,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.78,
+       2201.285,
+       680.203,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4379.405,
+       2397.051,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       1854.968,
+       633.316,
+       435.859,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-633.376px, -3743.34px) scale(1)",
+      "cards": 109,
+      "sum": 898956.108
+     }
+    },
+    {
+     "frame": 14,
+     "at": 416,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.78,
+       2208.374,
+       682.609,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4381.452,
+       2381.046,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       1835.811,
+       627.436,
+       435.969,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-640.142px, -3751.22px) scale(1)",
+      "cards": 109,
+      "sum": 897467.286
+     }
+    },
+    {
+     "frame": 15,
+     "at": 448,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.779,
+       2209.499,
+       682.984,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4381.779,
+       2378.53,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       1832.795,
+       626.514,
+       436,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-641.205px, -3752.47px) scale(1)",
+      "cards": 109,
+      "sum": 897234.405
+     }
+    },
+    {
+     "frame": 16,
+     "at": 480,
+     "moving": false,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.78,
+       2209.5,
+       683,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4381.78,
+       2378.5,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       1832.78,
+       626.5,
+       436,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-641.22px, -3752.5px) scale(1)",
+      "cards": 109,
+      "sum": 897231.833
+     }
+    }
+   ],
+   "load": {
+    "before": 1.54,
+    "after": 1.45
+   },
+   "errors": []
+  }
+ ]
+}

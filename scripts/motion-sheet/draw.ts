@@ -19,6 +19,8 @@ export interface DrawnCell {
   mark?: string;
   /** A short note under the picture, such as how many pixels it differs from the other build's. */
   note?: string;
+  /** Boxes outlined on the picture, as fractions of its width and height: where it differs from the other build's. */
+  boxes?: { left: number; top: number; width: number; height: number }[];
 }
 
 /** One column of a sheet: its stamp, and a cell for each build, top to bottom. */
@@ -58,12 +60,19 @@ export async function drawSheet(browser: Browser, sheet: Sheet, aspect: number, 
       const picture = cell.file ? `<img data-p="${index.get(cell.file)}" width="${sheet.width}" height="${height}">` : `<div class="none">nothing yet</div>`;
       const tag = several ? `<span class="row">${escape(sheet.rows[row])}</span>` : "";
       const note = cell.note ? `<div class="note">${escape(cell.note)}</div>` : "";
-      return `<div class="pic${cell.held ? " held" : ""}">${picture}${tag}${cell.held && !column.folded ? `<span class="mark">${escape(cell.mark ?? "held")}</span>` : ""}</div>${note}`;
+      // Each box is drawn at least 10 px a side, centred on itself, so that a difference of a few pixels is still seen.
+      const boxes = (cell.boxes ?? []).map(box => {
+        const w = Math.max(10, box.width * sheet.width), h = Math.max(10, box.height * height);
+        const x = box.left * sheet.width + (box.width * sheet.width - w) / 2, y = box.top * height + (box.height * height - h) / 2;
+        return `<div class="box" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px"></div>`;
+      }).join("");
+      return `<div class="pic${cell.held ? " held" : ""}">${picture}${boxes}${tag}${cell.held && !column.folded ? `<span class="mark">${escape(cell.mark ?? "held")}</span>` : ""}</div>${note}`;
     }).join("");
     const fold = column.folded ? `<div class="fold">${escape(column.folded)}</div>` : "";
     return `<figure class="${column.folded ? "folded" : ""}${column.act ? " act" : ""}"><figcaption>${escape(column.stamp)}</figcaption><div class="stack">${pictures}${fold}</div></figure>`;
   });
-  const lines = sheet.lines.map((line, row) => `<p>${several ? `<b>${escape(sheet.rows[row])}</b>: ` : ""}${escape(line)}</p>`).join("");
+  // A line for each build is named for it; a single line under several rows, such as a comparison's, is not.
+  const lines = sheet.lines.map((line, row) => `<p>${several && sheet.lines.length === sheet.rows.length ? `<b>${escape(sheet.rows[row])}</b>: ` : ""}${escape(line)}</p>`).join("");
   const page = await (await browser.newContext({ viewport: { width: 400, height: 400 } })).newPage();
   try {
     const bodyWidth = sheet.across * (sheet.width + 12) + 32;
@@ -82,6 +91,7 @@ export async function drawSheet(browser: Browser, sheet: Sheet, aspect: number, 
       .row { position: absolute; left: 4px; top: 4px; background: rgba(0,0,0,0.78); color: #fff; font: 600 12px/1 system-ui, sans-serif; padding: 3px 5px; }
       .mark { position: absolute; right: 4px; top: 4px; background: rgba(0,0,0,0.78); color: #ff9d5c; font: 600 12px/1 system-ui, sans-serif; padding: 3px 5px; }
       .none { color: #888; padding: 8px; }
+      .box { position: absolute; box-sizing: border-box; border: 2px solid #ffe14d; box-shadow: 0 0 0 1px #000; pointer-events: none; }
       .note { font: 12px/1.2 ui-monospace, monospace; color: #c8c8d0; }
       .fold { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: #ff9d5c; font: 700 20px/1.25 system-ui, sans-serif; text-shadow: 0 1px 3px #000; padding: 8px; }
       figure.folded .pic { outline: 2px dashed #ff9d5c; }
@@ -125,12 +135,31 @@ async function withCanvas<T>(browser: Browser, work: (page: import("@playwright/
   }
 }
 
-/** For each pair of pictures, how many pixels differ in any channel; a pair of different sizes counts every pixel of the larger. */
-export async function pixelDifferences(browser: Browser, pairs: readonly [string, string][]): Promise<number[]> {
+/** How two pictures differ: the count of pixels, and where. */
+export interface PixelDifference {
+  /** Pixels that differ in any channel; a pair of different sizes counts every pixel of the larger. */
+  count: number;
+  /** The pictures' size, and which tiles of {@link DIFFERENCE_TILE} px hold a differing pixel, row by row (1 or 0). */
+  width: number;
+  height: number;
+  columns: number;
+  tiles: number[];
+  /** Where there is a difference: a picture of the second, darkened, with every differing pixel in magenta. */
+  file: string | null;
+}
+
+/** The side of the tiles a difference is located by, in px. */
+export const DIFFERENCE_TILE = 16;
+
+/**
+ * For each pair of pictures, how many pixels differ, in which tiles, and, where any do, a picture of where: the second
+ * picture darkened to a third with the differing pixels in magenta, written beside it as `<second>.difference.png`.
+ */
+export async function pixelDifferences(browser: Browser, pairs: readonly [string, string][]): Promise<PixelDifference[]> {
   return withCanvas(browser, async page => {
-    const counts: number[] = [];
+    const results: PixelDifference[] = [];
     for (const [a, b] of pairs) {
-      counts.push(await page.evaluate(async ([a, b]) => {
+      const result = await page.evaluate(async ({ a, b, tile }) => {
         const read = async (url: string): Promise<ImageData> => {
           const bitmap = await createImageBitmap(await (await fetch(url)).blob());
           const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
@@ -139,15 +168,43 @@ export async function pixelDifferences(browser: Browser, pairs: readonly [string
           return context.getImageData(0, 0, bitmap.width, bitmap.height);
         };
         const [x, y] = await Promise.all([read(a), read(b)]);
-        if (x.width !== y.width || x.height !== y.height) return Math.max(x.width * x.height, y.width * y.height);
-        let differ = 0;
-        for (let i = 0; i < x.data.length; i += 4) {
-          if (x.data[i] !== y.data[i] || x.data[i + 1] !== y.data[i + 1] || x.data[i + 2] !== y.data[i + 2] || x.data[i + 3] !== y.data[i + 3]) differ++;
+        const columns = Math.ceil(y.width / tile), rows = Math.ceil(y.height / tile);
+        const tiles = new Array<number>(columns * rows).fill(0);
+        if (x.width !== y.width || x.height !== y.height) {
+          return { count: Math.max(x.width * x.height, y.width * y.height), width: y.width, height: y.height, columns, tiles: tiles.fill(1), image: null };
         }
-        return differ;
-      }, [dataUrl(a), dataUrl(b)] as [string, string]));
+        const out = new ImageData(y.width, y.height);
+        let count = 0;
+        for (let i = 0, p = 0; i < y.data.length; i += 4, p++) {
+          const differs = x.data[i] !== y.data[i] || x.data[i + 1] !== y.data[i + 1] || x.data[i + 2] !== y.data[i + 2] || x.data[i + 3] !== y.data[i + 3];
+          if (differs) {
+            count++;
+            tiles[Math.floor(Math.floor(p / y.width) / tile) * columns + Math.floor((p % y.width) / tile)] = 1;
+            out.data[i] = 255; out.data[i + 1] = 0; out.data[i + 2] = 255;
+          } else {
+            out.data[i] = y.data[i] / 3; out.data[i + 1] = y.data[i + 1] / 3; out.data[i + 2] = y.data[i + 2] / 3;
+          }
+          out.data[i + 3] = 255;
+        }
+        let image: string | null = null;
+        if (count > 0) {
+          const canvas = new OffscreenCanvas(y.width, y.height);
+          canvas.getContext("2d")!.putImageData(out, 0, 0);
+          const bytes = new Uint8Array(await (await canvas.convertToBlob({ type: "image/png" })).arrayBuffer());
+          let text = "";
+          for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+          image = btoa(text);
+        }
+        return { count, width: y.width, height: y.height, columns, tiles, image };
+      }, { a: dataUrl(a), b: dataUrl(b), tile: DIFFERENCE_TILE });
+      let file: string | null = null;
+      if (result.image) {
+        file = b.replace(/\.png$/u, "") + ".difference.png";
+        fs.writeFileSync(file, Buffer.from(result.image, "base64"));
+      }
+      results.push({ count: result.count, width: result.width, height: result.height, columns: result.columns, tiles: result.tiles, file });
     }
-    return counts;
+    return results;
   });
 }
 

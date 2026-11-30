@@ -26,6 +26,8 @@ export interface SteppedFrame {
   file: string;
   moving: boolean;
   places: Record<string, number[] | null>;
+  /** The camera's transform as the page wrote it, how many cards are drawn, and a weighted sum of every card's box. */
+  layout: { camera: string | null; cards: number; sum: number };
 }
 
 /** One build's stepped capture of one scenario. */
@@ -33,6 +35,12 @@ export interface SteppedCapture {
   scenario: string;
   label: string;
   step: number;
+  /** Every animation the page held when its clocks were stopped, and how far through it was. */
+  animating: { name: string; where: string; state: string; at: number; of: number }[];
+  /** Every card's box [x, y, width, height] as the act found the page, by file. */
+  atRest: Record<string, number[]>;
+  /** Every wire's drawing (its path's `d`) as the act found the page; compared between captures, not written to the log whole. */
+  wiresAtRest: Record<string, string>;
   frames: SteppedFrame[];
   load: { before: number; after: number };
   errors: string[];
@@ -68,6 +76,32 @@ class Time {
     throw new Error("The page's frame did not come within one frame of the fake clock.");
   }
 
+  /**
+   * Presses a button inside the page with the clocks stopped, then moves them on a frame at a time until the map has
+   * been at rest for five frames running (no move, no camera motion, no fade, no search, no animation of a finite
+   * length running), so that the press and everything it set going are drawn on the stepped clock.
+   */
+  async press(selector: string): Promise<void> {
+    await this.page.evaluate(selector => {
+      const button = document.querySelector<HTMLElement>(selector);
+      if (!button) throw new Error(`Nothing to press at ${selector}`);
+      button.click();
+    }, selector);
+    let quiet = 0;
+    for (let step = 0; step < 900 && quiet < 5; step++) {
+      await this.move(TICK);
+      const still = await this.page.evaluate(() => {
+        const map = document.querySelector<HTMLElement>("#map-container");
+        const root = map?.querySelector<HTMLElement>(".local-placed");
+        return !!root && root.dataset.moving !== "true" && map!.dataset.camera !== "moving" && !map!.classList.contains("local-look-fading")
+          && root.dataset.searchStatus !== "running"
+          && document.getAnimations().every(animation => animation.playState !== "running" || animation.effect?.getComputedTiming().endTime === Infinity);
+      });
+      quiet = still ? quiet + 1 : 0;
+    }
+    if (quiet < 5) throw new Error(`The map did not come to rest within ${900 * TICK} ms of the page's time after pressing ${selector}.`);
+  }
+
   /** Moves the clocks on by `ms`: the script's timers and frames first, then every running animation by the same amount. */
   async move(ms: number): Promise<void> {
     await this.page.clock.runFor(ms);
@@ -85,15 +119,26 @@ class Time {
   }
 }
 
-async function said(page: Page, tracked: readonly string[]): Promise<Pick<SteppedFrame, "moving" | "places">> {
+async function said(page: Page, tracked: readonly string[]): Promise<Pick<SteppedFrame, "moving" | "places" | "layout">> {
   return page.evaluate(tracked => {
     const root = document.querySelector<HTMLElement>("#map-container .local-placed");
+    // To a thousandth of a pixel: a card a few hundredths apart draws its text's edges differently, which a tenth hid
+    // (2026-11-30, when two captures of one build differed in thousands of pixels with places "identical" to 0.1 px).
+    const exact = (value: number): number => Math.round(value * 1000) / 1000;
     const places: Record<string, number[] | null> = {};
     for (const id of tracked) {
       const card = document.querySelector(`#map-container .node-card[data-id="${CSS.escape(id)}"]`);
-      places[id] = card ? (({ x, y, width, height }) => [x, y, width, height].map(v => Math.round(v * 10) / 10))(card.getBoundingClientRect()) : null;
+      places[id] = card ? (({ x, y, width, height }) => [x, y, width, height].map(exact))(card.getBoundingClientRect()) : null;
     }
-    return { moving: root?.dataset.moving === "true", places };
+    // The camera as the page wrote it, and every card's box summed, so that a difference anywhere in the layout shows.
+    const viewport = document.getElementById("map-viewport");
+    const cards = [...document.querySelectorAll("#map-container .node-card")].map(card => card.getBoundingClientRect());
+    const layout = {
+      camera: viewport ? viewport.style.transform || getComputedStyle(viewport).transform : null,
+      cards: cards.length,
+      sum: exact(cards.reduce((total, r) => total + r.x + 2 * r.y + 3 * r.width + 5 * r.height, 0))
+    };
+    return { moving: root?.dataset.moving === "true", places, layout };
   }, tracked);
 }
 
@@ -124,10 +169,54 @@ export async function captureStepped(browser: Browser, origin: string, label: st
     await page.goto(addressOf(origin, scenario));
     // An arrival is held while it rests, which it does only for its first moments: the hold is taken at once, as the
     // 2026-11-27 trial took it, and not after the picture is still, by when the arrival may have eased away.
-    if (how.prepare[0]?.kind !== "hold-subject") await mapStill(page);
-    await prepare(page, how.prepare);
+    const held = how.prepare[0]?.kind === "hold-subject";
+    if (!held) await mapStill(page);
+    else await prepare(page, how.prepare);
+    // Every animation of a finite length still running ends before the clocks stop. The suite's still picture waits out
+    // fades of opacity and visibility, and a directory's outline still changing colour after the prepare step's Open was
+    // caught part way at a different point in each capture: Pin's frames 1 to 7 differed in 2,360 to 7,636 px, all on
+    // that outline, between two captures of one build (2026-11-30). An endless animation, such as a spinner, is left
+    // running and named in the log.
+    if (how.act.kind !== "leave") {
+      await page.waitForFunction(() => document.getAnimations().every(animation =>
+        animation.playState !== "running" || animation.effect?.getComputedTiming().endTime === Infinity), undefined, { timeout: 10_000, polling: 50 })
+        .catch(() => undefined);
+    }
     const time = new Time(page, cdp);
     await time.freeze();
+    // The presses that bring the page to the scenario's start are made on the stepped clock too. Made on the real clock,
+    // the move each starts was drawn in whichever frames the machine gave it, and the camera's hold on the held card,
+    // which reads the card's place in whole 64ths of a pixel each frame, ended a few thousandths of a pixel elsewhere from
+    // one capture to the next; every card at rest then stood that far off, and the act's own move tipped the same
+    // rounding into hundredths, enough to draw text a pixel differently (Pin and Close, 2026-11-30).
+    if (!held) for (const step of how.prepare) if (step.kind === "press") await time.press(step.selector);
+    // What was still animating when the clocks stopped: a run that froze it at another point draws other pictures.
+    const animating = await page.evaluate(() => document.getAnimations().map(animation => {
+      const target = (animation.effect as KeyframeEffect | null)?.target as Element | null;
+      const name = animation instanceof CSSTransition ? `transition ${animation.transitionProperty}` : animation instanceof CSSAnimation ? `animation ${animation.animationName}` : "script animation";
+      const where = target ? `${target.tagName.toLowerCase()}${target.id ? `#${target.id}` : ""}${[...target.classList].slice(0, 3).map(c => `.${c}`).join("")}` : "none";
+      return { name, where, state: animation.playState, at: Math.round(Number(animation.currentTime ?? -1)), of: Math.round(Number(animation.effect?.getComputedTiming().endTime ?? -1)) };
+    }));
+    // Every card's box as the act finds the page, to a thousandth of a pixel, keyed by file (a second card of one file by
+    // its order): two captures that differ at rest name here the cards that differ.
+    const atRest = await page.evaluate(() => {
+      const boxes: Record<string, number[]> = {};
+      for (const card of document.querySelectorAll<HTMLElement>("#map-container .node-card")) {
+        let key = card.dataset.id ?? "?";
+        for (let n = 2; key in boxes; n++) key = `${card.dataset.id ?? "?"} #${n}`;
+        const r = card.getBoundingClientRect();
+        boxes[key] = [r.x, r.y, r.width, r.height].map(v => Math.round(v * 1000) / 1000);
+      }
+      // Every wire's drawing as the page wrote it, keyed by its ends and symbols (a second wire of one key by its order).
+      const wires: Record<string, string> = {};
+      for (const wire of document.querySelectorAll<SVGElement>("#map-connections .connection-path")) {
+        const d = wire.dataset;
+        let key = `${d.sourceId}|${d.targetId}|${d.sourceSymbol ?? ""}|${d.targetSymbol ?? ""}|${wire.getAttribute("class") ?? ""}`;
+        for (let n = 2; key in wires; n++) key = `${key.replace(/ #\d+$/u, "")} #${n}`;
+        wires[key] = wire.getAttribute("d") ?? wire.getAttribute("points") ?? "";
+      }
+      return { boxes, wires };
+    });
     const frames: SteppedFrame[] = [];
     const shoot = async (frame: number, at: number): Promise<void> => {
       const file = path.join(dir, `f${String(frame).padStart(2, "0")}.png`);
@@ -142,7 +231,7 @@ export async function captureStepped(browser: Browser, origin: string, label: st
       await time.move(TICK);
       if (at % scenario.step === 0) await shoot(frame++, at);
     }
-    return { scenario: scenario.name, label, step: scenario.step, frames, load: { before: loadBefore, after: os.loadavg()[0] }, errors };
+    return { scenario: scenario.name, label, step: scenario.step, animating, atRest: atRest.boxes, wiresAtRest: atRest.wires, frames, load: { before: loadBefore, after: os.loadavg()[0] }, errors };
   } finally {
     await context.close();
   }

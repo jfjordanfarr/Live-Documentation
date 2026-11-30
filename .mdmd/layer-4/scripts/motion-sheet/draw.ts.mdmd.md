@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/motion-sheet/draw.ts`
-- Generated At: 2026-11-30T16:07:08.281Z
+- Generated At: 2026-11-30T16:59:35.750Z
 
 ## Authored
 ### Purpose
@@ -15,7 +15,11 @@ Puts the motion sheet's pictures together in a browser page: each sheet's cells 
 - A held cell is drawn at half opacity and marked "held". A folded run is outlined dashed, with its length written across it.
 - Each picture is shrunk once to twice its cell's size before the sheet is laid out. A landing's sheet of hundreds of cells, each with a full picture, failed to decode on its first run.
 - `visibleChanges` gives each real-clock picture's share of visibly changed pixels, at a quarter size and against the last picture that changed enough, so that a slow fade still adds up to a change.
-- `pixelDifferences` counts the pixels that differ in any channel. `shareOfColour` finds the share of a region near a colour, which is how the planted flash is found in the real clock's pictures.
+- `pixelDifferences` counts the pixels that differ in any channel. Since the second round of 2026-11-30 it also returns:
+  - which 16 px tiles hold a difference;
+  - a picture of where, written beside the frame: the second picture darkened, with every differing pixel in magenta.
+
+  The stepped sheet shows that picture as a third row under two builds, with each region outlined at least 10 px a side. The root had asked for this, because "20,053 px differ" told a reviewer nothing to act on. `shareOfColour` finds the share of a region near a colour, which is how the planted flash is found in the real clock's pictures.
 - The pages it opens are given the same no-op `__name` the Explorer's pages are given: tsx names the functions it compiles through a helper a page does not have. The first comparison of two builds failed on it.
 
 ## Generated
@@ -30,37 +34,52 @@ One build's cell in a drawn column.
 
 #### `DrawnColumn` {#symbol-drawncolumn}
 - Type: interface
-- Source: [source](../../../../scripts/motion-sheet/draw.ts#L25)
+- Source: [source](../../../../scripts/motion-sheet/draw.ts#L27)
 
 ##### `DrawnColumn` — Summary
 One column of a sheet: its stamp, and a cell for each build, top to bottom.
 
 #### `Sheet` {#symbol-sheet}
 - Type: interface
-- Source: [source](../../../../scripts/motion-sheet/draw.ts#L35)
+- Source: [source](../../../../scripts/motion-sheet/draw.ts#L37)
 
 ##### `Sheet` — Summary
 A whole sheet: a heading, the builds' names top to bottom, the columns, and a line of numbers for each build.
 
 #### `drawSheet` {#symbol-drawsheet}
 - Type: function
-- Source: [source](../../../../scripts/motion-sheet/draw.ts#L51)
+- Source: [source](../../../../scripts/motion-sheet/draw.ts#L53)
 - Parameters: `browser`: `Browser`; `sheet`: [`Sheet`](#symbol-sheet)
 
 ##### `drawSheet` — Summary
 Draws a sheet to a PNG at `out`.
 
+#### `PixelDifference` {#symbol-pixeldifference}
+- Type: interface
+- Source: [source](../../../../scripts/motion-sheet/draw.ts#L139)
+
+##### `PixelDifference` — Summary
+How two pictures differ: the count of pixels, and where.
+
+#### `DIFFERENCE_TILE` {#symbol-difference_tile}
+- Type: const
+- Source: [source](../../../../scripts/motion-sheet/draw.ts#L152)
+
+##### `DIFFERENCE_TILE` — Summary
+The side of the tiles a difference is located by, in px.
+
 #### `pixelDifferences` {#symbol-pixeldifferences}
 - Type: function
-- Source: [source](../../../../scripts/motion-sheet/draw.ts#L129)
+- Source: [source](../../../../scripts/motion-sheet/draw.ts#L158)
 - Parameters: `browser`: `Browser`
 
 ##### `pixelDifferences` — Summary
-For each pair of pictures, how many pixels differ in any channel; a pair of different sizes counts every pixel of the larger.
+For each pair of pictures, how many pixels differ, in which tiles, and, where any do, a picture of where: the second
+picture darkened to a third with the differing pixels in magenta, written beside it as `<second>.difference.png`.
 
 #### `visibleChanges` {#symbol-visiblechanges}
 - Type: function
-- Source: [source](../../../../scripts/motion-sheet/draw.ts#L160)
+- Source: [source](../../../../scripts/motion-sheet/draw.ts#L217)
 - Parameters: `browser`: `Browser`
 
 ##### `visibleChanges` — Summary
@@ -71,7 +90,7 @@ is not a change.
 
 #### `shareOfColour` {#symbol-shareofcolour}
 - Type: function
-- Source: [source](../../../../scripts/motion-sheet/draw.ts#L194)
+- Source: [source](../../../../scripts/motion-sheet/draw.ts#L251)
 - Parameters: `browser`: `Browser`
 
 ##### `shareOfColour` — Summary

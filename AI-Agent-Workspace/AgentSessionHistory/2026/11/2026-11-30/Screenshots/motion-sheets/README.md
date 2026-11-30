@@ -105,6 +105,48 @@ The same build was captured twice, the second capture drawn above the first, to 
 - **The stepped clock.** The line under it reads "1 of 16 frames differ (frame 1: 245 px); places identical". Frames 2 to 16 agree to the pixel. Frame 1, the page at rest before the press, differed in one wire drawn about a pixel apart: the page's own state at rest after a load, not the capture's.
 - **A fault found and mended.** Until the capture moved its fake clock to the start of a frame before the act, the same build differed from itself by up to 49 px in a card's place. The act had been falling at different places within a 16 ms frame.
 
+## Is the stepped clock repeatable? (second round, the same day)
+
+The root compared `main`'s build above the first round of the cost mend. Pin's stepped frames differed as much between `main` and itself as between `main` and the mend. This round made the instrument repeatable where the cause was the capture's own, and named the causes that are the product's.
+
+`npm run motion:sheet -- --repeatable` now captures one build three times and compares the second and third runs with the first. It exits non-zero on any differing frame. The logs here (`*.stepped.repeat-<n>-over-1.json`) are of the day's build after the cost mend's first round (`22ff45745`), the estate sample as built from `2f62333a6`. Each holds every frame's differing regions, the cards and wires at rest compared, and the camera at every frame.
+
+| Scenario | Before this round (run 2 / run 3 against run 1) | After |
+| --- | --- | --- |
+| `open-directory` | 0 / 1 frames differ (frame 1, 2,685 px) | 1 / 0 frames (frame 1, 245 px): the product's wires at rest, below |
+| `pin-member` | 8 / 9 frames, up to 62,014 px; places 0.1 px apart | 0 / 0 frames |
+| `close-directory` | 13 / 8 frames, up to 146,591 px; the camera 0.01 px apart in up to 12 frames | 0 / 2 frames (19 and 4 px on the sidebar's checkboxes, below) |
+| `arrival` | not measured | 9 / 9 frames, frames 1 to 9, falling from about 10,000 to 3,000 px: the product's wires at rest, below |
+| `open-directory-estate` | not measured | 10 / 7 frames: frame 1 (1,030 and 821 px, wires at rest) and 4 to 27 px on a toolbar button in later frames, below |
+
+**Causes that were the capture's own, now mended:**
+
+1. **Pin and Close: the prepare steps ran on the real clock.** The presses that bring the page to Pin's and Close's start ran in whatever frames the machine gave them. The camera's hold on the held card reads that card's place in 64ths of a pixel each frame. So after the Open the camera stood a few thousandths of a pixel apart from run to run, and every one of 101 cards at rest was 0.002 px apart in one comparison. The act's own move then tipped the same rounding into hundredths (the camera's transform `translate(-213.157px, -3254.1px)` against `-3254.09px`), and text was drawn a pixel differently. The prepare presses are now made on the stepped clock.
+2. **Pin: an outline still changing when the clock stopped.** The opened directory's outline was still changing colour after the prepare's Open. Each run stopped the clock at a different point of it: frames 1 to 7 differed in 7,636 falling to 2,360 px, all on that outline. The capture now waits for every animation of a finite length to end before it stops the clock.
+
+**Causes that are the product's own** (product code not touched):
+
+- **Wires at rest after a load.** Every card's box agreed to a thousandth of a pixel, and so did the camera. But the wires drawn at the load differed:
+  - 381 wires in Open's comparison, 51 in the arrival's, 27 in the estate's.
+  - Their paths are written to a hundredth, and a few thousandths of difference beneath tips that rounding. The self-loops of `window.ts` were written at 3349.48 in one run and 3349.47 in the other. The estate's back-route of `App.config` to `PaymentService.cs`, written unrounded, began at 1862.99497 in one run and 1862.99218 in the other: 0.0028 px apart.
+
+  So the noise is in the wires' geometry and not in the cards' boxes or the camera. It lasts until the wires are next drawn: in Open, the act's move redraws them and frames 2 to 16 agree; in the arrival, they are not redrawn until the ease ends, so frames 1 to 9 differ. This may be the single-precision noise the cost builder is mending in the room measurement. The logs' `comparison.wires` list every differing wire with both values.
+
+**Small and not explained:**
+
+- Close: 19 and 4 px on the sidebar's Show Tests and Show Assets checkboxes in frames 4 and 5 of one comparison of four.
+- The estate: 4 to 27 px on a toolbar button's orange outline in later frames.
+
+Neither shows in `document.getAnimations()` when the clock stops.
+
+**The sheets.**
+
+- **`close-directory.stepped.repeat-3-over-1.png`** shows the new difference display: a third row, `difference`, under the two runs. It holds the lower run's picture darkened, every differing pixel in magenta, and each region outlined in yellow, drawn at least 10 px a side so that a difference of 4 px is found on a small cell. Under each differing frame are its pixel count and its largest region. Identical frames are marked "same pixels".
+- **`arrival.stepped.repeat-2-over-1.png`** shows the wires at rest, outlined across the map until the ease redraws them.
+- **`pin-member.stepped.repeat-2-over-1.png`** shows Pin repeatable.
+
+**A pitfall the root found.** Two builds carry different data when the repository changed between their builds. One graph had twelve more files, and every stepped frame of an Open differed by 237 px. With `--against`, the command now serves the `--against` build's code with the `--bundle` build's data, unless `--data own` is given, and the sheet's heading says which.
+
 ## What these sheets cannot show
 
 - How the motion looks in the owner's browser, which draws with a graphics card, or what a frame costs there.

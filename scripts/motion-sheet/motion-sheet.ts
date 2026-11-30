@@ -30,9 +30,9 @@ import path from "node:path";
 import { browserLaunchOptions } from "../../tests/e2e/browser-launch";
 import { openDevDay } from "../layout-lab/dev-day";
 import { optionValue, runCommand, UsageError } from "../live-docs/cli";
-import { serve, VIEWPORT, type CaptureOptions, type Served } from "./browser";
-import { comparePlaces, comparisonLine, type PlaceComparison } from "./compare";
-import { drawSheet, pixelDifferences, shareOfColour, visibleChanges, type DrawnColumn } from "./draw";
+import { composeSite, serve, VIEWPORT, type CaptureOptions, type Served } from "./browser";
+import { boxWords, comparePlaces, comparisonLine, regionsOf, restDifferences, wireDifferences, type PlaceComparison } from "./compare";
+import { DIFFERENCE_TILE, drawSheet, pixelDifferences, shareOfColour, visibleChanges, type DrawnCell, type DrawnColumn, type PixelDifference } from "./draw";
 import { captureReal, type Plant, type RealCapture } from "./real-clock";
 import { SCENARIOS, type Scenario } from "./scenarios";
 import { captureStepped, type SteppedCapture } from "./stepped-clock";
@@ -62,6 +62,10 @@ interface Options {
   plant: Plant | null;
   /** Leave the pictures in the work folder, for a maintainer looking into a capture; they are never written beside the sheets. */
   keep: boolean;
+  /** With two builds, whether the --against build's code is served with the --bundle build's data (shared) or its own. */
+  data: "shared" | "own";
+  /** Capture the --bundle build three times on the stepped clock, compare the second and third with the first, and fail on any difference. */
+  repeatable: boolean;
 }
 
 function parsePlant(text: string): Plant {
@@ -78,7 +82,8 @@ function parseArgs(args: string[]): Options {
   let bundle = "dist/explorer", label = "build", against: string | null = null, againstLabel = "against";
   const options: Omit<Options, "builds"> = {
     only: null, out: path.join(openDevDay(), "Screenshots", "motion-sheets"), work: null, clocks: ["stepped", "real"],
-    capture: { search: false, cpuThrottle: 1 }, step: DEFAULT_STEP, before: 100, fold: 4, plant: null, keep: false
+    capture: { search: false, cpuThrottle: 1 }, step: DEFAULT_STEP, before: 100, fold: 4, plant: null, keep: false,
+    data: "shared", repeatable: false
   };
   const positive = (text: string, flag: string): number => {
     const value = Number(text);
@@ -110,7 +115,18 @@ function parseArgs(args: string[]): Options {
     else if (arg === "--fold") options.fold = positive(optionValue(args, ++i, arg), arg);
     else if (arg === "--plant") options.plant = parsePlant(optionValue(args, ++i, arg));
     else if (arg === "--keep-pictures") options.keep = true;
-    else throw new UsageError(`${arg} is not an option. Options: --bundle --label --against --against-label --only (${SCENARIOS.map(s => s.name).join(", ")}) --out --work --clock --cpu-throttle --search --step --before --fold --plant --keep-pictures`);
+    else if (arg === "--data") {
+      const choice = optionValue(args, ++i, arg);
+      if (choice !== "shared" && choice !== "own") throw new UsageError(`--data takes shared or own, not ${choice}.`);
+      options.data = choice;
+    }
+    else if (arg === "--repeatable") options.repeatable = true;
+    else throw new UsageError(`${arg} is not an option. Options: --bundle --label --against --against-label --data (shared, own) --repeatable --only (${SCENARIOS.map(s => s.name).join(", ")}) --out --work --clock --cpu-throttle --search --step --before --fold --plant --keep-pictures`);
+  }
+  if (options.repeatable) {
+    if (against) throw new UsageError("--repeatable captures one build against itself; it takes no --against.");
+    if (options.plant) throw new UsageError("--repeatable runs on the stepped clock, which takes no --plant.");
+    options.clocks = ["stepped"];
   }
   if (options.only) {
     const unknown = options.only.filter(name => !SCENARIOS.some(scenario => scenario.name === name));
@@ -243,34 +259,58 @@ async function realSheet(browser: Browser, scenario: Scenario, captures: RealCap
 }
 
 /** The stepped-clock sheet of one scenario over every build, its comparison where there are two, and its log. */
-async function steppedSheet(browser: Browser, scenario: Scenario, captures: SteppedCapture[], stem: string): Promise<{ line: string | null }> {
-  let pixels: number[] | null = null;
+async function steppedSheet(browser: Browser, scenario: Scenario, captures: SteppedCapture[], stem: string, data: string): Promise<{ line: string | null; differing: number }> {
+  let differences: PixelDifference[] | null = null;
   let places: PlaceComparison | null = null;
   if (captures.length === 2) {
     const [above, below] = captures;
-    pixels = await pixelDifferences(browser, below.frames.map((frame, i) => [above.frames[i]?.file ?? frame.file, frame.file] as [string, string]));
+    differences = await pixelDifferences(browser, below.frames.map((frame, i) => [above.frames[i]?.file ?? frame.file, frame.file] as [string, string]));
     places = comparePlaces(above.frames, below.frames);
   }
-  const line = pixels && places ? comparisonLine(pixels, places) : null;
-  const columns: DrawnColumn[] = captures[0].frames.map((frame, i) => ({
-    stamp: `${frame.frame} · ${frame.at} ms`, act: i === 0,
-    cells: captures.map((capture, row) => ({
-      file: capture.frames[i]?.file ?? null, held: false,
-      note: pixels && row === captures.length - 1 ? (pixels[i] === 0 ? "same pixels" : `${pixels[i].toLocaleString("en")} px differ`) : undefined
-    }))
-  }));
+  const pixels = differences?.map(difference => difference.count) ?? null;
+  // Where each differing frame differs, in the picture's pixels, largest region first.
+  const regions = differences?.map(difference => regionsOf(difference.tiles, difference.columns, DIFFERENCE_TILE, difference.width, difference.height)) ?? null;
+  // The page at rest before the act, card by card, and the camera at every frame: where pixels differ with places the
+  // same, these name what moved (on 2026-11-30, Pin's camera a hundredth of a pixel apart, after cards at rest that were).
+  const rest = captures.length === 2 ? restDifferences(captures[0].atRest, captures[1].atRest) : null;
+  const cameras = captures.length === 2
+    ? captures[0].frames.flatMap((frame, i) => (frame.layout.camera !== captures[1].frames[i]?.layout.camera ? [{ frame: frame.frame, first: frame.layout.camera, second: captures[1].frames[i]?.layout.camera ?? null }] : []))
+    : null;
+  const wires = captures.length === 2 ? wireDifferences(captures[0].wiresAtRest, captures[1].wiresAtRest) : null;
+  const line = pixels && places && rest && cameras && wires
+    ? [comparisonLine(pixels, places), rest.length ? `at rest ${rest.length} cards differ, up to ${rest[0].by} px (${rest[0].card})` : "at rest every card the same",
+      wires.length ? `${wires.length} wires drawn differently at rest, up to ${wires[0].by} px` : "every wire the same at rest",
+      cameras.length ? `the camera differs in ${cameras.length} frames` : "the camera the same"].join("; ")
+    : null;
+  const columns: DrawnColumn[] = captures[0].frames.map((frame, i) => {
+    const cells: DrawnCell[] = captures.map(capture => ({ file: capture.frames[i]?.file ?? null, held: false }));
+    if (differences && regions) {
+      // A third row under the two builds: the lower build's picture darkened, every differing pixel in magenta, and
+      // each region outlined, so that a difference of a few pixels is still found on a sheet of small cells.
+      const difference = differences[i], width = difference.width, height = difference.height;
+      cells.push(difference.count === 0
+        ? { file: captures[1].frames[i]?.file ?? null, held: true, mark: "same pixels" }
+        : {
+          file: difference.file, held: false,
+          note: `${difference.count.toLocaleString("en")} px in ${regions[i].length} region${regions[i].length === 1 ? "" : "s"}; largest ${boxWords(regions[i][0])}`,
+          boxes: regions[i].map(box => ({ left: box.x / width, top: box.y / height, width: box.width / width, height: box.height / height }))
+        });
+    }
+    return { stamp: `${frame.frame} · ${frame.at} ms`, act: i === 0, cells };
+  });
   await drawSheet(browser, {
-    heading: `${scenario.name}, stepped clock (frames every ${scenario.step} ms of the page's own time, the act at 0 ms after frame 1): ${scenario.stepped?.did ?? scenario.did}`,
-    rows: captures.map(capture => capture.label), columns,
+    heading: `${scenario.name}, stepped clock (frames every ${scenario.step} ms of the page's own time, the act at 0 ms after frame 1${captures.length === 2 ? `; ${data}` : ""}): ${scenario.stepped?.did ?? scenario.did}`,
+    rows: [...captures.map(capture => capture.label), ...(differences ? ["difference"] : [])], columns,
     lines: line ? [line] : [`${captures[0].frames.length} frames; load ${captures[0].load.before.toFixed(1)}`],
     across: 4, width: 440
   }, VIEWPORT.width / VIEWPORT.height, `${stem}.png`);
   fs.writeFileSync(`${stem}.json`, JSON.stringify({
     scenario: scenario.name, did: scenario.stepped?.did ?? scenario.did, clock: "stepped", viewport: VIEWPORT, step: scenario.step,
-    comparison: pixels && places ? { pixels, places, line } : null,
-    builds: captures.map(capture => ({ ...capture, frames: capture.frames.map(({ file: _file, ...frame }) => frame) }))
+    ...(captures.length === 2 ? { data } : null),
+    comparison: pixels && places && regions ? { pixels, regions, places, rest, cameras, wires, line } : null,
+    builds: captures.map(({ wiresAtRest: _wires, ...capture }) => ({ ...capture, frames: capture.frames.map(({ file: _file, ...frame }) => frame) }))
   }, null, 1));
-  return { line };
+  return { line, differing: pixels ? pixels.filter(count => count > 0).length : 0 };
 }
 
 /** One row of the printed table: a build's numbers in a scenario. */
@@ -288,10 +328,39 @@ async function main(): Promise<void> {
   const suffix = variant(options);
   const table: string[] = [];
   const summary: Record<string, unknown> = {};
+  // A comparison of two builds is a comparison of their code: unless --data own, the --against build's code is served
+  // with the --bundle build's data, since two builds' data differ whenever their repository did (on 2026-11-30 a graph of
+  // twelve more files made every stepped frame of an Open differ by 237 px while the code drew it identically).
+  let data = "one build";
+  if (options.builds.length === 2) {
+    const [above, below] = options.builds;
+    if (options.data === "shared") {
+      const site = path.join(work, "site-against");
+      composeSite(above.site, below.site, site);
+      above.site = site;
+      data = `${above.label}'s code with ${below.label}'s data`;
+    } else data = "each build with its own data";
+  }
+  const repeats: { scenario: string; comparison: string; differing: number }[] = [];
   const browser = await chromium.launch(browserLaunchOptions());
   try {
     for (const build of options.builds) build.served = await serve(build.site);
     for (const scenario of scenarios) {
+      if (options.repeatable) {
+        if (!scenario.stepped && scenario.stepped !== undefined) { console.log(`${scenario.name}: no stepped capture (a load cannot be stepped).`); continue; }
+        if (scenario.bundle && !fs.existsSync(path.join(options.builds[0].site, scenario.bundle, "index.html"))) { console.error(`${scenario.name}: no ${scenario.bundle}; run npm run e2e:bundles. Skipped.`); continue; }
+        // The same build three times; the second and the third are each compared with the first, so a rare difference shows.
+        const runs: SteppedCapture[] = [];
+        for (let run = 1; run <= 3; run++) runs.push(await captureStepped(browser, options.builds[0].served!.origin, `run ${run}`, scenario, { ...options.capture, work }));
+        for (const later of [2, 3]) {
+          const stem = path.join(options.out, `${scenario.name}.stepped.repeat-${later}-over-1${suffix}`);
+          const { line, differing } = await steppedSheet(browser, scenario, [runs[0], runs[later - 1]], stem, "the same build, data and all");
+          repeats.push({ scenario: scenario.name, comparison: `run ${later} against run 1`, differing });
+          summary[`${scenario.name}.stepped.repeat-${later}-over-1${suffix}`] = { comparison: line, loads: [runs[0].load, runs[later - 1].load] };
+          console.log(`${scenario.name} stepped, run ${later} against run 1: ${line}`);
+        }
+        continue;
+      }
       if (scenario.bundle) {
         const missing = options.builds.filter(build => !fs.existsSync(path.join(build.site, scenario.bundle, "index.html")));
         if (missing.length) { console.error(`${scenario.name}: no ${scenario.bundle} under ${missing.map(build => build.site).join(", ")}; run npm run e2e:bundles. Skipped.`); continue; }
@@ -311,7 +380,7 @@ async function main(): Promise<void> {
           if (scenario.stepped === null) { console.log(`${scenario.name}: no stepped capture (a load cannot be stepped).`); continue; }
           const captures: SteppedCapture[] = [];
           for (const build of options.builds) captures.push(await captureStepped(browser, build.served!.origin, build.label, scenario, { ...options.capture, work }));
-          const { line } = await steppedSheet(browser, scenario, captures, stem);
+          const { line } = await steppedSheet(browser, scenario, captures, stem, data);
           summary[`${scenario.name}.stepped${suffix}`] = { comparison: line, loads: captures.map(capture => capture.load) };
           if (line) console.log(`${scenario.name} stepped: ${line}`);
         }
@@ -323,7 +392,14 @@ async function main(): Promise<void> {
     for (const build of options.builds) build.served?.stop();
     if (options.keep) console.log(`The pictures are kept in ${work}.`);
     else if (!options.work) fs.rmSync(work, { recursive: true, force: true });
-    else for (const entry of fs.readdirSync(work)) if (/-(real|stepped)$/u.test(entry)) fs.rmSync(path.join(work, entry), { recursive: true, force: true });
+    else for (const entry of fs.readdirSync(work)) if (/-(real|stepped)$|^site-against$/u.test(entry)) fs.rmSync(path.join(work, entry), { recursive: true, force: true });
+  }
+  if (options.repeatable) {
+    const failed = repeats.filter(repeat => repeat.differing > 0);
+    console.log(failed.length === 0
+      ? `\nRepeatable: every stepped frame of ${repeats.length} comparisons of the build against itself agrees to the pixel.`
+      : `\nNot repeatable: ${failed.map(repeat => `${repeat.scenario} (${repeat.comparison}: ${repeat.differing} frames differ)`).join("; ")}. A comparison of two builds on these scenarios cannot tell a change of code from the run.`);
+    if (failed.length) process.exitCode = 1;
   }
   if (table.length) {
     console.log("\nscenario | build | act's task | layout | first picture | move pictures | apart at most | longest gap | longest task | load");
