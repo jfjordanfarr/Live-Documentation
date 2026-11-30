@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/controller.ts`
-- Generated At: 2026-11-30T19:40:58.832Z
+- Generated At: 2026-11-30T20:55:24.785Z
 
 ## Authored
 ### Purpose
@@ -74,7 +74,7 @@ Since 2026-11-15 ([Turn 1 of the November 15 record](../../../../../../../../AI-
 ### Public Symbols
 #### `LocalViewController` {#symbol-localviewcontroller}
 - Type: class
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/controller.ts#L109)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/controller.ts#L110)
 - Implements: [`LocalViewApi`](./types.ts.mdmd.md#symbol-localviewapi)
 
 ##### `LocalViewController` — Summary
@@ -145,6 +145,7 @@ Coordinates the native Local Map, independent exploration pins and explicit FROM
 - [`exit-portals.PortalRect`](./exit-portals.ts.mdmd.md#symbol-portalrect) (type-only)
 - [`exit-portals.computeExitPortals`](./exit-portals.ts.mdmd.md#symbol-computeexitportals)
 - [`exit-portals.createExitPortals`](./exit-portals.ts.mdmd.md#symbol-createexitportals)
+- [`frame-clock.createFrameClock`](./frame-clock.ts.mdmd.md#symbol-createframeclock)
 - [`ladder-steps.LOOK_BANDS`](./ladder-steps.ts.mdmd.md#symbol-look_bands)
 - [`ladder-steps.LOOK_SCALES`](./ladder-steps.ts.mdmd.md#symbol-look_scales)
 - [`ladder-steps.LadderBand`](./ladder-steps.ts.mdmd.md#symbol-ladderband-type) (type-only)

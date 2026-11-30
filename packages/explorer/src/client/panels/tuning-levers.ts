@@ -41,6 +41,7 @@ export const TUNING_HELP: Readonly<Record<string, string>> = {
   "tuning-self-loop-taper":           "How much a lace thins toward the card's edge: zero keeps its width, one ends in a hairline.",
   "tuning-symbol-order":              "Orders a card's symbols by where their wires lead, alphabetically, or as the file lists them.",
   "tuning-move-ms":                   "How long the picture takes to move to a new arrangement; zero jumps.",
+  "tuning-move-clock":                "On a slow machine, whether a move keeps its time and shows fewer pictures, or shows every step and takes longer.",
   "tuning-hold-still":                "Which card stays put on screen while the picture moves around it.",
   "tuning-card-text":                 "How a card shows its text: every symbol has a fixed slot cut with an ellipsis, or a description opens on a tap.",
   "tuning-zoom-looks":                "With fixed slots, how cards change as the map zooms out: at every press, or only twice, between three looks.",

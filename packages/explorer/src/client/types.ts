@@ -62,6 +62,15 @@ export interface LocalMapTuning {
   /** How long the picture takes to move from one arrangement to the next, in milliseconds; zero jumps (2026-10-07). */
   moveMs: number;
   /**
+   * Whose clock a move between two arrangements keeps where the machine cannot draw every frame (a trial of 2026-11-30,
+   * default on time, for the owner's eye): on time, its length in the machine's time, with as many pictures as the
+   * machine draws in it (two to four on this repository's map in the suite's browser); every frame, each frame drawn
+   * moving it on by the time since the frame before, at most a third of its length, so that it is drawn in at least
+   * three steps after its start and takes longer where frames are slow (frame-clock.ts; the change of look's fade runs
+   * on this clock).
+   */
+  moveClock: MoveClock;
+  /**
    * How many seeded starts the continuing search may try after the first paint, one per idle moment, beyond those the
    * first paint tried; zero turns the search off (2026-10-07).
    */
@@ -548,6 +557,12 @@ export type CutCounted = "off" | "on";
 
 /** Every Cut Counted choice, in the order the control offers them; the first, on, is the default since 2026-11-24. */
 export const CUT_COUNTED: readonly CutCounted[] = ["on", "off"];
+
+/** Whose clock a 2D move keeps where the machine cannot draw every frame: its own length, or the frames drawn (a trial, 2026-11-30). */
+export type MoveClock = "on-time" | "every-frame";
+
+/** Every Move Clock choice, in the order the control offers them; the first, on time, is the default and the move as it was. */
+export const MOVE_CLOCKS: readonly MoveClock[] = ["on-time", "every-frame"];
 
 /** Whether a 2D wire answers a rested pointer, a press and the keyboard's focus: on or off. */
 export type WireAnswersChoice = "off" | "on";

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/template.html`
-- Generated At: 2026-11-27T16:23:13.186Z
+- Generated At: 2026-11-30T20:55:25.323Z
 
 ## Authored
 ### Purpose
@@ -508,6 +508,9 @@ Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../AI-Agent
 - Type: variable
 
 #### `tuning-mirror-turn` {#symbol-tuning-mirror-turn}
+- Type: variable
+
+#### `tuning-move-clock` {#symbol-tuning-move-clock}
 - Type: variable
 
 #### `tuning-move-ms` {#symbol-tuning-move-ms}

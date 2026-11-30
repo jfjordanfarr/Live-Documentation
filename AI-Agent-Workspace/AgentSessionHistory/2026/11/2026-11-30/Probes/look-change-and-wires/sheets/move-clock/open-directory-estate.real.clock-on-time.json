@@ -1,0 +1,4067 @@
+{
+ "scenario": "open-directory-estate",
+ "did": "Pressed Open on the estate sample's PaymentService directory, with PaymentService.cs retained: the small map beside this repository's.",
+ "clock": "real",
+ "viewport": {
+  "width": 1800,
+  "height": 1100
+ },
+ "grid": {
+  "from": -100,
+  "to": 1750,
+  "step": 50,
+  "foldAfter": 4
+ },
+ "builds": [
+  {
+   "scenario": "open-directory-estate",
+   "label": "on-time",
+   "actEpochMs": 1796072863898,
+   "actTaskMs": 190,
+   "layoutMs": 128,
+   "pictures": [
+    -1775.3,
+    {
+     "at": -1744.6,
+     "little": 0
+    },
+    {
+     "at": -1727.1,
+     "little": 0
+    },
+    {
+     "at": -1709.8,
+     "little": 0
+    },
+    {
+     "at": -1692.1,
+     "little": 0
+    },
+    {
+     "at": -1675.2,
+     "little": 0
+    },
+    {
+     "at": -1656.8,
+     "little": 0
+    },
+    {
+     "at": -1639.4,
+     "little": 0
+    },
+    {
+     "at": -1621.8,
+     "little": 0
+    },
+    {
+     "at": -1604.1,
+     "little": 0
+    },
+    {
+     "at": -1583.8,
+     "little": 0
+    },
+    {
+     "at": -1568,
+     "little": 0
+    },
+    {
+     "at": -1550,
+     "little": 0
+    },
+    {
+     "at": -1530.8,
+     "little": 0
+    },
+    {
+     "at": -1512.9,
+     "little": 0
+    },
+    {
+     "at": -1492.9,
+     "little": 0
+    },
+    {
+     "at": -1476.9,
+     "little": 0
+    },
+    {
+     "at": -1458,
+     "little": 0
+    },
+    {
+     "at": -1437.9,
+     "little": 0
+    },
+    {
+     "at": -1422.8,
+     "little": 0
+    },
+    {
+     "at": -1405.1,
+     "little": 0
+    },
+    {
+     "at": -1386.9,
+     "little": 0
+    },
+    {
+     "at": -1369.2,
+     "little": 0
+    },
+    {
+     "at": -1351.6,
+     "little": 0
+    },
+    {
+     "at": -1331.2,
+     "little": 0
+    },
+    {
+     "at": -1315.2,
+     "little": 0
+    },
+    {
+     "at": -1297.2,
+     "little": 0
+    },
+    {
+     "at": -1278.9,
+     "little": 0
+    },
+    {
+     "at": -1261.4,
+     "little": 0
+    },
+    {
+     "at": -1240.6,
+     "little": 0
+    },
+    {
+     "at": -1224.7,
+     "little": 0
+    },
+    {
+     "at": -1203.6,
+     "little": 0
+    },
+    {
+     "at": -1187.6,
+     "little": 0
+    },
+    {
+     "at": -1168.7,
+     "little": 0
+    },
+    {
+     "at": -1149.7,
+     "little": 0
+    },
+    {
+     "at": -1131.6,
+     "little": 0
+    },
+    {
+     "at": -1113.6,
+     "little": 0
+    },
+    {
+     "at": -1095.8,
+     "little": 0
+    },
+    {
+     "at": -1078,
+     "little": 0
+    },
+    {
+     "at": -1057.7,
+     "little": 0
+    },
+    {
+     "at": -1042.9,
+     "little": 0
+    },
+    {
+     "at": -1024.3,
+     "little": 0
+    },
+    {
+     "at": -1007.3,
+     "little": 0
+    },
+    {
+     "at": -988.9,
+     "little": 0
+    },
+    {
+     "at": -971.7,
+     "little": 0
+    },
+    {
+     "at": -953.3,
+     "little": 0
+    },
+    {
+     "at": -936.4,
+     "little": 0
+    },
+    {
+     "at": -918.1,
+     "little": 0
+    },
+    {
+     "at": -900.2,
+     "little": 0
+    },
+    {
+     "at": -878.8,
+     "little": 0.0002
+    },
+    {
+     "at": -862.9,
+     "little": 0.0005
+    },
+    {
+     "at": -841.9,
+     "little": 0.0006
+    },
+    {
+     "at": -826.5,
+     "little": 0.0007
+    },
+    {
+     "at": -808.2,
+     "little": 0.0007
+    },
+    {
+     "at": -787.1,
+     "little": 0.0008
+    },
+    {
+     "at": -771.5,
+     "little": 0.0008
+    },
+    {
+     "at": -752.7,
+     "little": 0.0008
+    },
+    {
+     "at": -734.7,
+     "little": 0.0008
+    },
+    {
+     "at": -716.9,
+     "little": 0.0009
+    },
+    {
+     "at": -699.2,
+     "little": 0.0009
+    },
+    {
+     "at": -678,
+     "little": 0.0009
+    },
+    {
+     "at": -661.5,
+     "little": 0.0009
+    },
+    {
+     "at": -642.5,
+     "little": 0.0009
+    },
+    {
+     "at": -623.8,
+     "little": 0.0009
+    },
+    {
+     "at": -605.3,
+     "little": 0.0009
+    },
+    {
+     "at": -584.3,
+     "little": 0.0009
+    },
+    {
+     "at": -568.9,
+     "little": 0.0009
+    },
+    {
+     "at": -550.7,
+     "little": 0.0009
+    },
+    {
+     "at": -530,
+     "little": 0.0009
+    },
+    {
+     "at": -514.5,
+     "little": 0.0009
+    },
+    {
+     "at": -495.1,
+     "little": 0.0009
+    },
+    {
+     "at": -477.4,
+     "little": 0.0009
+    },
+    {
+     "at": -455.6,
+     "little": 0.0009
+    },
+    {
+     "at": -439.5,
+     "little": 0.001
+    },
+    {
+     "at": -420.9,
+     "little": 0.001
+    },
+    236,
+    {
+     "at": 258.7,
+     "little": 0.0013
+    },
+    284.2,
+    307.6,
+    329.9,
+    349.9,
+    372.3,
+    396,
+    414.8,
+    438.1,
+    463,
+    481.4,
+    503.7,
+    529.5,
+    552,
+    573.8,
+    595.8,
+    617.3,
+    640.4,
+    {
+     "at": 661.1,
+     "little": 0.0005
+    },
+    693.7,
+    {
+     "at": 715.8,
+     "same": true
+    },
+    {
+     "at": 740,
+     "little": 0
+    },
+    {
+     "at": 764.4,
+     "little": 0
+    },
+    788.8,
+    813.5,
+    839.9,
+    864.8,
+    889.8,
+    914.7,
+    940.4,
+    967.9,
+    994.7,
+    1021.6,
+    1049.9,
+    1078.9,
+    1116.2,
+    1148.1,
+    1180.9,
+    1306.7,
+    1349.2,
+    1396.9,
+    1448.3,
+    {
+     "at": 1496.5,
+     "little": 0
+    },
+    {
+     "at": 1538.7,
+     "little": 0.0002
+    },
+    1572.1,
+    {
+     "at": 1596.5,
+     "little": 0.0016
+    },
+    1615.7,
+    {
+     "at": 1639.7,
+     "little": 0
+    },
+    {
+     "at": 1664.1,
+     "little": 0
+    },
+    {
+     "at": 1681.3,
+     "little": 0.0006
+    },
+    1706.8,
+    {
+     "at": 1731.4,
+     "little": 0
+    },
+    {
+     "at": 1746.7,
+     "little": 0
+    }
+   ],
+   "frames": [
+    {
+     "at": -0.8,
+     "ran": -0.8,
+     "moving": false,
+     "layoutMs": 156,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": -0.5,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.4,
+       313,
+       368.3,
+       454.1
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 9
+    },
+    {
+     "at": -2.7,
+     "ran": 191,
+     "moving": true,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 211.9,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.4,
+       313,
+       368.3,
+       454.1
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 1,
+     "cards": 10
+    },
+    {
+     "at": 197.2,
+     "ran": 212.4,
+     "moving": true,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 225.9,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.4,
+       313.2,
+       368.3,
+       454.1
+      ]
+     },
+     "cardsMoved": 0.2,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 230.6,
+     "ran": 237,
+     "moving": true,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 250.5,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.4,
+       315,
+       368.3,
+       454.1
+      ]
+     },
+     "cardsMoved": 2.1,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 247.2,
+     "ran": 258.3,
+     "moving": true,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 277.1,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.4,
+       317.1,
+       368.3,
+       454.1
+      ]
+     },
+     "cardsMoved": 2.4,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 280.6,
+     "ran": 285.5,
+     "moving": true,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 299.7,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.4,
+       324.8,
+       368.3,
+       454.1
+      ]
+     },
+     "cardsMoved": 8.8,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 297.2,
+     "ran": 307.8,
+     "moving": true,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 321.8,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.4,
+       330.7,
+       368.3,
+       454.1
+      ]
+     },
+     "cardsMoved": 6.9,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 313.9,
+     "ran": 329.8,
+     "moving": true,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 343.8,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.4,
+       338.5,
+       368.3,
+       454.1
+      ]
+     },
+     "cardsMoved": 8.9,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 347.2,
+     "ran": 351.1,
+     "moving": true,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 365.7,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.4,
+       360.2,
+       368.3,
+       454.1
+      ]
+     },
+     "cardsMoved": 24.9,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 363.9,
+     "ran": 372.5,
+     "moving": true,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 386.5,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.4,
+       374.7,
+       368.3,
+       454.1
+      ]
+     },
+     "cardsMoved": 16.6,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 380.6,
+     "ran": 394.3,
+     "moving": true,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 408.4,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.4,
+       391.8,
+       368.3,
+       454.1
+      ]
+     },
+     "cardsMoved": 19.7,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 413.9,
+     "ran": 415.5,
+     "moving": true,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 431.4,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.4,
+       429.8,
+       368.3,
+       454.1
+      ]
+     },
+     "cardsMoved": 43.6,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 430.5,
+     "ran": 437.6,
+     "moving": true,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 453,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.4,
+       445.3,
+       368.3,
+       454.1
+      ]
+     },
+     "cardsMoved": 17.8,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 447.2,
+     "ran": 461,
+     "moving": true,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 474.5,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.4,
+       458.3,
+       368.3,
+       454.1
+      ]
+     },
+     "cardsMoved": 15,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 480.6,
+     "ran": 482.4,
+     "moving": true,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 497.8,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.4,
+       477.7,
+       368.3,
+       454.1
+      ]
+     },
+     "cardsMoved": 22.2,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 497.2,
+     "ran": 504.4,
+     "moving": true,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 525,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.4,
+       484.4,
+       368.3,
+       454.1
+      ]
+     },
+     "cardsMoved": 7.7,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 530.5,
+     "ran": 530.7,
+     "moving": true,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 547.5,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.4,
+       493.2,
+       368.3,
+       454.1
+      ]
+     },
+     "cardsMoved": 10.1,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 547.2,
+     "ran": 552.2,
+     "moving": true,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 565.9,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.4,
+       495.7,
+       368.3,
+       454.1
+      ]
+     },
+     "cardsMoved": 2.9,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 563.9,
+     "ran": 574.8,
+     "moving": true,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 588.6,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.4,
+       497.3,
+       368.3,
+       454.1
+      ]
+     },
+     "cardsMoved": 1.8,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 580.5,
+     "ran": 596,
+     "moving": true,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 609.8,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.4,
+       498.1,
+       368.3,
+       454.1
+      ]
+     },
+     "cardsMoved": 1,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 613.9,
+     "ran": 617.7,
+     "moving": true,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 630.1,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.4,
+       498.6,
+       368.3,
+       454.1
+      ]
+     },
+     "cardsMoved": 0.5,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 630.6,
+     "ran": 639.2,
+     "moving": true,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 662.8,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.4,
+       498.6,
+       368.3,
+       454.1
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 647.2,
+     "ran": 663.3,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": "moving",
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 666.8,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.4,
+       498.6,
+       368.3,
+       454.1
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 663.9,
+     "ran": 667.1,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": "moving",
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 671.9,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.4,
+       498.6,
+       368.3,
+       454.1
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 680.6,
+     "ran": 694.7,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": "moving",
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 697.9,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.6,
+       498.5,
+       368.3,
+       454
+      ]
+     },
+     "cardsMoved": 0.4,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 713.9,
+     "ran": 717.2,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": "moving",
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 720.4,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       849.4,
+       497.1,
+       367.8,
+       453.4
+      ]
+     },
+     "cardsMoved": 4.5,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 730.6,
+     "ran": 741.1,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": "moving",
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 744.8,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       853,
+       495.5,
+       367.1,
+       452.6
+      ]
+     },
+     "cardsMoved": 5.6,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 763.8,
+     "ran": 765.8,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": "moving",
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 768.7,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       866.4,
+       489.3,
+       364.7,
+       449.7
+      ]
+     },
+     "cardsMoved": 21.4,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 780.5,
+     "ran": 789.7,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": "moving",
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 792.8,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       877.1,
+       484.4,
+       362.8,
+       447.3
+      ]
+     },
+     "cardsMoved": 17.2,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 813.9,
+     "ran": 814.7,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": "moving",
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 817.9,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       908.3,
+       470,
+       357.1,
+       440.3
+      ]
+     },
+     "cardsMoved": 50.1,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 830.6,
+     "ran": 841,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": "moving",
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 844.3,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       929.4,
+       460.3,
+       353.3,
+       435.5
+      ]
+     },
+     "cardsMoved": 33.9,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 863.9,
+     "ran": 865.8,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": "moving",
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 868.8,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       982.9,
+       435.7,
+       343.2,
+       423.2
+      ]
+     },
+     "cardsMoved": 87,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 880.5,
+     "ran": 890.9,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": "moving",
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 893.8,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1015.5,
+       420.8,
+       337,
+       415.5
+      ]
+     },
+     "cardsMoved": 53.3,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 913.9,
+     "ran": 915.7,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": "moving",
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 920.2,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1092,
+       386,
+       321.9,
+       396.8
+      ]
+     },
+     "cardsMoved": 127,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 930.5,
+     "ran": 941.5,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": "moving",
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 945.7,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1135,
+       366.6,
+       313.1,
+       385.9
+      ]
+     },
+     "cardsMoved": 72.4,
+     "cardsEntered": 2,
+     "cards": 10
+    },
+    {
+     "at": 963.8,
+     "ran": 969.1,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": "moving",
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 972.1,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1228.5,
+       324.6,
+       292.8,
+       361
+      ]
+     },
+     "cardsMoved": 161,
+     "cardsEntered": 1,
+     "cards": 10
+    },
+    {
+     "at": 980.5,
+     "ran": 995.7,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": "moving",
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1000.5,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1277.8,
+       302.8,
+       281.5,
+       347
+      ]
+     },
+     "cardsMoved": 104.2,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1013.8,
+     "ran": 1023,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": "moving",
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1026,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1371.5,
+       262,
+       258.3,
+       318.4
+      ]
+     },
+     "cardsMoved": 206,
+     "cardsEntered": 1,
+     "cards": 10
+    },
+    {
+     "at": 1047.2,
+     "ran": 1051,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": "moving",
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1056.6,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1437.3,
+       233.9,
+       240.1,
+       296
+      ]
+     },
+     "cardsMoved": 153.7,
+     "cardsEntered": 3,
+     "cards": 10
+    },
+    {
+     "at": 1063.8,
+     "ran": 1084.1,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": "moving",
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1089.3,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1461.5,
+       223.9,
+       232.9,
+       287.1
+      ]
+     },
+     "cardsMoved": 69.9,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1113.9,
+     "ran": 1117.5,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": "moving",
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 1187,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1511.3,
+       203.6,
+       216.8,
+       267.3
+      ]
+     },
+     "cardsMoved": 151.7,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1180.5,
+     "ran": 1187.7,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": "moving",
+     "arrival": null,
+     "fading": true,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 1194.2,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1543.7,
+       190.8,
+       205.1,
+       252.9
+      ]
+     },
+     "cardsMoved": 106.8,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1197.2,
+     "ran": 1199.2,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": "moving",
+     "arrival": null,
+     "fading": true,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 1269.4,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1548.2,
+       189.1,
+       203.4,
+       250.8
+      ]
+     },
+     "cardsMoved": 15.2,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1263.8,
+     "ran": 1305.7,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": "moving",
+     "arrival": null,
+     "fading": true,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 1317.2,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1557.1,
+       185.7,
+       199.9,
+       246.5
+      ]
+     },
+     "cardsMoved": 31.2,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1347.2,
+     "ran": 1350.8,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": "moving",
+     "arrival": null,
+     "fading": true,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 1367.8,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 4.7,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1397.2,
+     "ran": 1400.6,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": true,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 1413.9,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1447.2,
+     "ran": 1452.9,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": true,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 1489.6,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1497.2,
+     "ran": 1498.2,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 1503.7,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1530.5,
+     "ran": 1540.2,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 1543.1,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1563.8,
+     "ran": 1574,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 1576,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1613.8,
+     "ran": 1617.9,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 1619.8,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1630.5,
+     "ran": 1639.9,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 1641.5,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1647.1,
+     "ran": 1661.3,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 1663,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1680.5,
+     "ran": 1682.6,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 1683.3,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1697.1,
+     "ran": 1706.3,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 1706.6,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1713.8,
+     "ran": 1727,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 1727.5,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1747.1,
+     "ran": 1748.3,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 1748.6,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1763.8,
+     "ran": 1764.5,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 1764.8,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1780.5,
+     "ran": 1781.1,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 1781.4,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1797.2,
+     "ran": 1797.7,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 1798,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1813.8,
+     "ran": 1814.3,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 1814.6,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1830.5,
+     "ran": 1831,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 1831.2,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1847.2,
+     "ran": 1847.7,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 1848.1,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1863.9,
+     "ran": 1864.5,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 1864.7,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1880.5,
+     "ran": 1881.2,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 1881.5,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1897.1,
+     "ran": 1897.8,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 1898.3,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1913.8,
+     "ran": 1914.6,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 1915.2,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1930.5,
+     "ran": 1931.3,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 1931.6,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1947.2,
+     "ran": 1947.9,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 1948.2,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1963.8,
+     "ran": 1964.7,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 1965.2,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1980.5,
+     "ran": 1981.2,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 1981.7,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 1997.1,
+     "ran": 1997.9,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 1998.4,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2013.8,
+     "ran": 2014.8,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2015.2,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2030.5,
+     "ran": 2031.4,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2031.8,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2047.1,
+     "ran": 2047.9,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2048.4,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2063.8,
+     "ran": 2064.6,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2065,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2080.5,
+     "ran": 2081.3,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2081.7,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2097.1,
+     "ran": 2097.9,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2098.3,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2113.8,
+     "ran": 2114.6,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2115.1,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2130.5,
+     "ran": 2131.2,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2131.5,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2147.2,
+     "ran": 2147.9,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2148.3,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2163.8,
+     "ran": 2164.4,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2164.9,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2180.4,
+     "ran": 2181.4,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2181.7,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2197.1,
+     "ran": 2197.7,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2197.9,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2213.8,
+     "ran": 2214.4,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2214.5,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2230.5,
+     "ran": 2231.1,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2231.4,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2247.1,
+     "ran": 2247.7,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2248.1,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2263.8,
+     "ran": 2264.3,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2264.6,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2280.5,
+     "ran": 2281.2,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2281.7,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2297.2,
+     "ran": 2297.7,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2298,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2313.8,
+     "ran": 2314.4,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2314.6,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2330.5,
+     "ran": 2331.1,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2331.3,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2347.2,
+     "ran": 2347.7,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2348,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2363.8,
+     "ran": 2365.4,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2366,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2380.5,
+     "ran": 2381.9,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2382.6,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2397.1,
+     "ran": 2398.7,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2399.1,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2413.8,
+     "ran": 2415.3,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2416,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2430.5,
+     "ran": 2431.3,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2431.6,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2447.1,
+     "ran": 2447.5,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2447.7,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2463.8,
+     "ran": 2464.1,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2464.2,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2480.4,
+     "ran": 2481,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2481.2,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2497.2,
+     "ran": 2497.5,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2498,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2513.8,
+     "ran": 2514.2,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2514.3,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2530.5,
+     "ran": 2530.8,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2530.9,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2547.2,
+     "ran": 2548.6,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2549.2,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2563.7,
+     "ran": 2564.3,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2564.4,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2580.4,
+     "ran": 2580.8,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2580.9,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2597.1,
+     "ran": 2597.6,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2597.7,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2613.8,
+     "ran": 2614.3,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2614.4,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2630.5,
+     "ran": 2630.9,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2631.1,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2647.1,
+     "ran": 2647.5,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2647.7,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2663.8,
+     "ran": 2665.2,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2665.7,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2680.4,
+     "ran": 2681.8,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2682.5,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2697.2,
+     "ran": 2697.8,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2697.9,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2713.7,
+     "ran": 2714.2,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2714.2,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2730.5,
+     "ran": 2731.8,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2732.4,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2747.1,
+     "ran": 2748.7,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2749.2,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2763.8,
+     "ran": 2765.4,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2766,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2780.5,
+     "ran": 2781.5,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2781.8,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2797.1,
+     "ran": 2797.9,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2798.2,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2813.8,
+     "ran": 2814.5,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2814.8,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2830.4,
+     "ran": 2830.8,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2831,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2847.2,
+     "ran": 2847.6,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2847.7,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2863.8,
+     "ran": 2864.3,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2864.4,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2880.5,
+     "ran": 2880.9,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2881,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2897.1,
+     "ran": 2897.5,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2897.6,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2913.7,
+     "ran": 2914.2,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2914.3,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2930.5,
+     "ran": 2930.7,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2930.8,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2947.1,
+     "ran": 2948.7,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2949.3,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2963.8,
+     "ran": 2965.4,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2965.9,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2980.4,
+     "ran": 2981.8,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2982.3,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 2997.1,
+     "ran": 2998.3,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 2998.7,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3013.8,
+     "ran": 3015,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 3015.5,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3030.5,
+     "ran": 3031.1,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 3031.1,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3047.1,
+     "ran": 3047.6,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 3047.7,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3063.7,
+     "ran": 3064.2,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 3064.3,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3080.4,
+     "ran": 3080.7,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 3080.8,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3097.1,
+     "ran": 3097.5,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 3097.6,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3113.7,
+     "ran": 3114.3,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 3114.4,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3130.4,
+     "ran": 3130.9,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 3130.9,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3147.1,
+     "ran": 3147.6,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 3147.7,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3163.7,
+     "ran": 3164.1,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 3164.3,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3180.4,
+     "ran": 3180.7,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 3180.9,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3197.1,
+     "ran": 3197.4,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 3197.5,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3213.8,
+     "ran": 3214.2,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 3214.3,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3230.5,
+     "ran": 3230.9,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 3230.9,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3247.1,
+     "ran": 3247.6,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 3247.7,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3263.8,
+     "ran": 3264.2,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 3264.3,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3280.4,
+     "ran": 3281,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 3281.2,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3297.1,
+     "ran": 3297.7,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 3297.9,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3313.7,
+     "ran": 3314.2,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 3314.3,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3330.5,
+     "ran": 3331,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 3331.2,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3347.1,
+     "ran": 3347.5,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 3347.5,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3363.7,
+     "ran": 3364.2,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 3364.4,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3380.4,
+     "ran": 3380.8,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 3380.9,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3397.1,
+     "ran": 3397.6,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 3397.7,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    },
+    {
+     "at": 3413.8,
+     "ran": 3414.4,
+     "moving": false,
+     "layoutMs": 128,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "connections",
+     "drawn": 3414.5,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       1558.4,
+       185.2,
+       199.4,
+       245.8
+      ]
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 10
+    }
+   ],
+   "tasks": [
+    [
+     -1.3,
+     192
+    ],
+    [
+     1117.3,
+     69
+    ],
+    [
+     1198.9,
+     70
+    ]
+   ],
+   "plant": null,
+   "load": {
+    "before": 1.49,
+    "after": 1.7
+   },
+   "cpuThrottle": 1,
+   "search": false,
+   "errors": [],
+   "ended": "still",
+   "numbers": {
+    "actTaskMs": 190,
+    "layoutMs": 128,
+    "firstPictureMs": 236,
+    "moveFrom": 191,
+    "moveTo": 663.3,
+    "moveFrames": 18,
+    "moveLongestGapMs": 48.19999999999999,
+    "longestGapMs": 236,
+    "longestGapFrom": 0,
+    "lastPictureMs": 1706.8,
+    "pictures": 41,
+    "longestTaskMs": 192
+   },
+   "proof": null
+  }
+ ]
+}

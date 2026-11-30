@@ -1,0 +1,24 @@
+{
+ "landing.real": {
+  "cap33": {
+   "actTaskMs": null,
+   "layoutMs": 1794,
+   "firstPictureMs": 128.4,
+   "moveFrom": null,
+   "moveTo": null,
+   "moveFrames": 0,
+   "moveLongestGapMs": null,
+   "longestGapMs": 3443.7,
+   "longestGapFrom": 128.4,
+   "lastPictureMs": 7779,
+   "pictures": 28,
+   "longestTaskMs": 2500,
+   "load": {
+    "before": 2.63,
+    "after": 2.45
+   },
+   "ended": "still",
+   "errors": 0
+  }
+ }
+}

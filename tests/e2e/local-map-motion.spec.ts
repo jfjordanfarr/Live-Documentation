@@ -248,3 +248,47 @@ for (const way of ["the move length at zero", "motion reduced"] as const) {
     for (const card of after) if (was.has(card.id)) expect(card.stamp).toBe(was.get(card.id));
   });
 }
+
+/**
+ * Move Clock (a trial of 2026-11-30, for the owner's eye): where the machine cannot draw every frame, a move either keeps
+ * its time and is drawn in fewer pictures (on time, the default and the move as it was), or is drawn in every frame and
+ * takes longer (every frame: each frame moves it on by the time since the one before, at most a third of its length).
+ * The page is made slow here by a frame loop of the case's own that spends 200 ms in every frame while the move runs.
+ */
+for (const clock of ["default", "every-frame"] as const) {
+  test(`Move Clock ${clock}: a 450 ms move on frames of 200 ms ${clock === "default" ? "keeps its time" : "is drawn in at least three steps after its start"}`, async ({ page }) => {
+    await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION,
+      tuning: { localMap: { ...AT_READING_SIZE, moveMs: 450, searchStarts: 0, ...(clock === "every-frame" ? { moveClock: "every-frame" } : null) } } }) });
+    await openPicture(page);
+    await expect(page.locator("#tuning-move-clock")).toHaveValue(clock === "default" ? "on-time" : "every-frame");
+    const row = await rowToPin(page);
+    await page.evaluate(() => {
+      const seen: Array<{ t: number; moving: boolean }> = [];
+      (window as unknown as { __slow: typeof seen }).__slow = seen;
+      const t0 = performance.now();
+      const tick = (): void => {
+        const moving = document.querySelector<HTMLElement>("#map-container .local-placed")?.dataset.moving === "true";
+        seen.push({ t: performance.now() - t0, moving });
+        const from = performance.now();
+        while (performance.now() - from < 200) { /* a slow frame */ }
+        if (performance.now() - t0 < 6000) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    await row.locator(".local-symbol-pin").click();
+    await localMapSettled(page);
+    const seen = await page.evaluate(() => (window as unknown as { __slow: Array<{ t: number; moving: boolean }> }).__slow);
+    const moving = seen.filter(frame => frame.moving);
+    expect(moving.length, "the move was drawn").toBeGreaterThan(0);
+    const ran = moving.at(-1)!.t - moving[0].t;
+    if (clock === "default") {
+      // On time: the move ends within its length and a slow frame or two.
+      expect(ran, JSON.stringify(seen)).toBeLessThanOrEqual(450 + 2 * 220);
+      expect(moving.length, "fewer pictures than every frame would give").toBeLessThan(5);
+    } else {
+      // Every frame: the start, then steps of at most 150 ms each, however long the frames.
+      expect(moving.length, JSON.stringify(seen)).toBeGreaterThanOrEqual(3);
+      expect(ran, "the move takes the frames' time").toBeGreaterThanOrEqual(2 * 200);
+    }
+  });
+}

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/tuning.ts`
-- Generated At: 2026-11-30T03:01:28.065Z
+- Generated At: 2026-11-30T20:55:23.744Z
 
 ## Authored
 ### Purpose
@@ -91,7 +91,7 @@ Initialize the tuning panel with all slider and checkbox controls.
 
 #### `withholdThreeDLayout` {#symbol-withholdthreedlayout}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L703)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L712)
 
 ##### `withholdThreeDLayout` — Summary
 Where the browser cannot draw 3D (2026-11-21), the 3D layout's group is not offered, as the 3D control is not: its
@@ -103,7 +103,7 @@ once, when the browser is known to refuse WebGL, which may be after the page's f
 
 #### `withholdFirstCommitOrder` {#symbol-withholdfirstcommitorder}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L719)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L728)
 
 ##### `withholdFirstCommitOrder` — Summary
 Where the bundle carries no history (2026-11-22), the scan trial's first-commit order is not offered, since only a
@@ -145,6 +145,7 @@ description say why, as the 3D control does where the browser refuses WebGL. A s
 - [`types.HIDDEN_FILES_LOOKS`](../types.ts.mdmd.md#symbol-hidden_files_looks)
 - [`types.MARBLE_CHOICES`](../types.ts.mdmd.md#symbol-marble_choices)
 - [`types.MIRROR_TURNS`](../types.ts.mdmd.md#symbol-mirror_turns)
+- [`types.MOVE_CLOCKS`](../types.ts.mdmd.md#symbol-move_clocks)
 - [`types.OVERVIEW_FILES`](../types.ts.mdmd.md#symbol-overview_files)
 - [`types.SCAN_GROWTHS`](../types.ts.mdmd.md#symbol-scan_growths)
 - [`types.SCAN_PACES`](../types.ts.mdmd.md#symbol-scan_paces)
@@ -197,6 +198,7 @@ description say why, as the 3D control does where the browser refuses WebGL. A s
 - [`template.tuning-membrane-evenness`](../../shared/template.html.mdmd.md#symbol-tuning-membrane-evenness)
 - [`template.tuning-membrane-simplicity`](../../shared/template.html.mdmd.md#symbol-tuning-membrane-simplicity)
 - [`template.tuning-mirror-turn`](../../shared/template.html.mdmd.md#symbol-tuning-mirror-turn)
+- [`template.tuning-move-clock`](../../shared/template.html.mdmd.md#symbol-tuning-move-clock)
 - [`template.tuning-move-ms`](../../shared/template.html.mdmd.md#symbol-tuning-move-ms)
 - [`template.tuning-move-ms-value`](../../shared/template.html.mdmd.md#symbol-tuning-move-ms-value)
 - [`template.tuning-name-growth`](../../shared/template.html.mdmd.md#symbol-tuning-name-growth)
