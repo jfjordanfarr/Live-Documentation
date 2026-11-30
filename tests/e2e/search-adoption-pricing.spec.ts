@@ -14,13 +14,20 @@ import { AT_READING_SIZE, localMapSettled, localMapStill, localMapUrl, localReta
  * measured again, and every card's rows read again after it was drawn: a task of 0.6 to 1.6 s, eleven or twelve times
  * after a landing on this repository's map. A seed or a join changes the order of the files and of their rows and where
  * the runs join, and no card's size, so the picture the search priced is the picture the page would measure. Here, on
- * real pictures with the search as shipped, every adoption of a seed or a join is laid out both ways (the renderer's
+ * real pictures with the search on, every adoption of a seed or a join is laid out both ways (the renderer's
  * `adoptionOracle`, switched on by `window.__localMapAdoptionOracle`): the scene and its price measured on the page
  * against the scene the search priced, and every endpoint's pin from the cards' rows read again against the kept rows.
  * Each case reads the record the page adds up over its adoptions and asks that adoptions, cards, wires and pins were
  * compared and that no difference was found. Pictures: this repository's map (two retained files, with a directory
  * opened, a file pinned and the directory closed; one file landed on) and the estate sample, at the reading look and at
  * the connections look; the search does not run at the overview with files only.
+ *
+ * Since the owner's decision of 2026-11-30 the search's defaults are eight starts before the picture and a least gain of
+ * 0.1 per cent, and on this repository's two pictures the search then adopts nothing at all, at either look or after any
+ * press: the large rearrangements are found before the picture and every join gains less than the least. The oracle
+ * needs adoptions to compare, so the repository's cases ask for the search as it was until then, two starts and no least
+ * gain, which adopts the same seeds and joins by the same code; the estate's case keeps the defaults, under which it
+ * still adopts.
  */
 
 const LIVE_DOCS = "packages/engine/src/live-docs";
@@ -77,10 +84,13 @@ const openPinClose: Presses = async page => {
   await press(page, `${label} .local-directory-close`);
 };
 
-const PICTURES: Array<{ name: string; address: string; presses: Presses; repository: boolean }> = [
-  { name: "this repository's map, two retained files", address: localRetainUrl("/", [GRAPH, "packages/explorer/src/shared/staticBuilder.ts"]), presses: openPinClose, repository: true },
-  { name: "this repository's map, one file landed on", address: localMapUrl("/", GRAPH), presses: pinTwice, repository: true },
-  { name: "the estate sample", address: localRetainUrl("/samples/estate/", FIVE_ESTATE), presses: pinTwice, repository: false }
+/** The search as it was until 2026-11-30, which still adopts on this repository's pictures. */
+const SEARCH_UNTIL_2026_11_30 = { orderStarts: 2, searchLeastGain: 0 };
+
+const PICTURES: Array<{ name: string; address: string; presses: Presses; repository: boolean; search: Record<string, number> }> = [
+  { name: "this repository's map, two retained files", address: localRetainUrl("/", [GRAPH, "packages/explorer/src/shared/staticBuilder.ts"]), presses: openPinClose, repository: true, search: SEARCH_UNTIL_2026_11_30 },
+  { name: "this repository's map, one file landed on", address: localMapUrl("/", GRAPH), presses: pinTwice, repository: true, search: SEARCH_UNTIL_2026_11_30 },
+  { name: "the estate sample", address: localRetainUrl("/samples/estate/", FIVE_ESTATE), presses: pinTwice, repository: false, search: {} }
 ];
 
 for (const picture of PICTURES) {
@@ -92,7 +102,7 @@ for (const picture of PICTURES) {
     await page.addInitScript(({ key, value }) => {
       localStorage.setItem(key, value);
       (window as Window & { __localMapAdoptionOracle?: boolean }).__localMapAdoptionOracle = true;
-    }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE } } }) });
+    }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...picture.search } } }) });
     await page.goto(picture.address);
     await page.locator("#view-map.active .local-placed").waitFor({ state: "visible", timeout: 60_000 });
     await searched(page);
