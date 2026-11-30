@@ -4,14 +4,19 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/motion-sheet/stepped-clock.ts`
-- Generated At: 2026-11-30T15:36:18.456Z
+- Generated At: 2026-11-30T15:49:56.118Z
 
 ## Authored
 ### Purpose
-_Pending authored purpose_
+The motion sheet's stepped clock. The page's clocks move only when the capture moves them, one 16 ms frame at a time, and a picture is taken between steps. Each picture therefore shows the motion's own path at a known instant, whatever the machine's speed. Two builds whose motion agrees give identical pictures.
 
 ### Notes
-_Pending notes_
+- This is the method of the blind trial of 2026-11-27 ([its method](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/Probes/motion-reading/key/README.md), [its capture.ts](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/Probes/motion-reading/key/capture.ts)). It was made a repository command on 2026-11-30 for the 2D map's speed-up ([Turn 1](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/2026-11-30.1.record.md#turn-1)).
+- **The two clocks.** Playwright's fake clock, installed before the page loads, holds `performance.now`, `Date`, timers and `requestAnimationFrame`. The document timeline of CSS and Web Animations is stopped through the DevTools protocol, and every running animation is moved on by hand by the same amount. An animation first seen at a step is left at its start, true to within one frame.
+- **The act falls at the start of a frame.** The fake clock runs frames at whole 16 ms steps from where it was installed, while the freeze lands anywhere between two of them. At first, the same build captured twice differed by up to 49 px in a card's place at frame 8 of a directory's Open, because the move's frames fell up to 16 ms apart. The clock is now moved on a millisecond at a time to the next frame before the act. Frames 2 to 16 of the same build then agreed to the pixel and in every logged place.
+- **What still differs.** Frame 1, the picture at rest before the act, still differed by 245 pixels between two loads of the same build: one wire drawn about a pixel apart. This is the page's own state at rest, not the capture's, and the frames after the press agree.
+- **The caret is hidden** in its pictures: it blinks on the browser's own clock, which the capture does not hold.
+- **No load.** A load cannot be stepped, because the fetch, the parse and the first layout run in real time between steps. The `landing` scenario has no stepped capture, and `arrival` is stepped from the pointer leaving the subject, as the trial took it.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
@@ -39,7 +44,7 @@ One build's stepped capture of one scenario.
 
 #### `captureStepped` {#symbol-capturestepped}
 - Type: function
-- Source: [source](../../../../scripts/motion-sheet/stepped-clock.ts#L97)
+- Source: [source](../../../../scripts/motion-sheet/stepped-clock.ts#L111)
 - Parameters: `browser`: `Browser`; `scenario`: [`Scenario`](./scenarios.ts.mdmd.md#symbol-scenario); `options`: [`CaptureOptions`](./browser.ts.mdmd.md#symbol-captureoptions)
 
 ##### `captureStepped` — Summary

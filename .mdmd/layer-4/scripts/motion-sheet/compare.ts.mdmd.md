@@ -8,10 +8,13 @@
 
 ## Authored
 ### Purpose
-_Pending authored purpose_
+How the motion sheet's stepped clock compares two builds, kept apart from the browser. It checks whether the tracked cards stood in the same places at every frame, and if not, finds the largest difference and where it is. It then writes the one line that says so beside the frames' pixel differences.
 
 ### Notes
-_Pending notes_
+- Written on 2026-11-30 for the 2D map's speed-up ([Turn 1](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/2026-11-30.1.record.md#turn-1)). The 2026-11-27 trial found that a curve (a 16 px dip, a linear ease) is read only from logged positions, never from the pictures ([its results](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/Probes/motion-reading/results/README.md)), so the places are compared beside the pixels.
+- Places are compared by edges, not by origin and size alone: a card that grows to the left moves its left edge and keeps its right.
+- A card drawn in one build's frame and not the other's is listed, not counted as a distance.
+- The pixel counts are made by `draw.ts` in the browser's canvas. `compare.test.ts` holds the comparison.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->

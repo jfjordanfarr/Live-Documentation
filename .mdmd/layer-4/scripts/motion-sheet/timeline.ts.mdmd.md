@@ -8,10 +8,14 @@
 
 ## Authored
 ### Purpose
-_Pending authored purpose_
+The arithmetic of the motion sheet's real clock, kept apart from the browser so that it is tested on its own. It decides which presented picture stands in each cell of an even time grid, and which cells the browser drew nothing new for. It folds a long run of such cells into one, and it works out the plain numbers printed under a sheet.
 
 ### Notes
-_Pending notes_
+- Written on 2026-11-30, when the owner asked that the 2D map's speed-up come with a way of checking the motion ([Turn 1](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/2026-11-30.1.record.md#turn-1)). The real clock is the part the blind trial of 2026-11-27 lacked ([its method](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/Probes/motion-reading/key/README.md)), whose page "ran on a stepped clock, so slow-machine effects are absent".
+- A cell shows the last picture presented at or before its time. It is held when no picture came since the cell before.
+- A run of held columns folds only where every build is held. The first column (the page as the act found it) and the act's own column never fold.
+- A picture belongs to the move when it was presented after the first frame that said `data-moving` ran, and no later than the frame after the move's end ran. The browser stamps a frame before a long task and runs its callbacks after it, so the frames' run times are used, not their stamps (seen on the first captures: the move's first frame was stamped 5 ms after the press and ran 3.4 s later).
+- `timeline.test.ts` holds the grid, the folding and the numbers.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->

@@ -52,6 +52,20 @@ class Time {
       for (const animation of document.getAnimations()) seen.add(animation);
       (window as unknown as { __motionSeen: WeakSet<Animation> }).__motionSeen = seen;
     });
+    // The fake clock runs frames at whole 16 ms steps from where it was installed, and the freeze lands anywhere between
+    // two of them, so the act would fall at a different place in the frame from one capture to the next and every frame
+    // after it would show the move up to 16 ms earlier or later (a build against itself differed by 49 px, measured
+    // 2026-11-30). The clock is moved on, a millisecond at a time, to the start of the next frame, and the act falls there.
+    await this.page.evaluate(() => {
+      const flag = window as unknown as { __motionFrame?: boolean };
+      flag.__motionFrame = false;
+      requestAnimationFrame(() => { flag.__motionFrame = true; });
+    });
+    for (let ms = 0; ms <= TICK; ms++) {
+      if (await this.page.evaluate(() => (window as unknown as { __motionFrame?: boolean }).__motionFrame === true)) return;
+      await this.page.clock.runFor(1);
+    }
+    throw new Error("The page's frame did not come within one frame of the fake clock.");
   }
 
   /** Moves the clocks on by `ms`: the script's timers and frames first, then every running animation by the same amount. */
@@ -108,14 +122,17 @@ export async function captureStepped(browser: Browser, origin: string, label: st
     await page.clock.install();
     await cdp.send("Animation.enable");
     await page.goto(addressOf(origin, scenario));
-    await mapStill(page);
+    // An arrival is held while it rests, which it does only for its first moments: the hold is taken at once, as the
+    // 2026-11-27 trial took it, and not after the picture is still, by when the arrival may have eased away.
+    if (how.prepare[0]?.kind !== "hold-subject") await mapStill(page);
     await prepare(page, how.prepare);
     const time = new Time(page, cdp);
     await time.freeze();
     const frames: SteppedFrame[] = [];
     const shoot = async (frame: number, at: number): Promise<void> => {
       const file = path.join(dir, `f${String(frame).padStart(2, "0")}.png`);
-      await page.screenshot({ path: file, type: "png", caret: "initial", animations: "allow" });
+      // The caret blinks on the browser's own clock, which the capture does not hold; it is hidden, so that two builds compare.
+      await page.screenshot({ path: file, type: "png", caret: "hide", animations: "allow" });
       frames.push({ frame, at, file, ...await said(page, scenario.tracked) });
     };
     // Frame 1 is the picture as the act finds it; the act follows at once, at 0 ms.

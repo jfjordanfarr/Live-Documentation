@@ -8,7 +8,7 @@
  },
  "grid": {
   "from": -100,
-  "to": 5250,
+  "to": 4950,
   "step": 50,
   "foldAfter": 4
  },
@@ -16,58 +16,145 @@
   {
    "scenario": "open-directory",
    "label": "build",
-   "actEpochMs": 1796052936430,
-   "actTaskMs": 3786,
-   "layoutMs": 3287,
+   "actEpochMs": 1796054653089.5,
+   "actTaskMs": 3505,
+   "layoutMs": 3024,
    "pictures": [
-    -577.2,
-    -543.1,
-    -515.2,
-    -489.1,
+    -565,
     {
-     "at": -469.8,
+     "at": -540.6,
+     "little": 0
+    },
+    {
+     "at": -517.4,
+     "little": 0
+    },
+    {
+     "at": -501.7,
+     "little": 0
+    },
+    {
+     "at": -476.2,
      "same": true
     },
-    -440.6,
-    -412,
-    4006.1,
-    4114.5,
-    4234.9,
-    4511.6,
-    4541.7,
-    4574.6,
-    4603.8,
-    4633.3,
-    4664.8,
-    4699.2,
-    4755.1,
-    4802.2,
-    4827.5,
-    4844.6,
-    4870.6,
-    4886.6,
-    4910.3,
-    4936.7,
-    4953.6,
-    4979.3,
-    4997.1,
-    5023.3,
-    5049.4,
-    5065.6,
-    5091.5,
-    5117.2,
-    5135.1,
-    5163.3,
-    5189.9,
-    5207.2,
-    5231.7
+    {
+     "at": -461.3,
+     "same": true
+    },
+    {
+     "at": -435.2,
+     "little": 0
+    },
+    {
+     "at": -410.4,
+     "little": 0
+    },
+    3710.5,
+    3811.7,
+    3912.7,
+    4157.6,
+    4193.8,
+    4220.8,
+    4245.7,
+    4271.5,
+    4296.8,
+    4322.5,
+    4379.3,
+    4420.3,
+    4459.6,
+    {
+     "at": 4483.8,
+     "little": 0.0025
+    },
+    {
+     "at": 4500.7,
+     "little": 0.0025
+    },
+    {
+     "at": 4523.6,
+     "little": 0.0025
+    },
+    {
+     "at": 4539.3,
+     "little": 0.0025
+    },
+    {
+     "at": 4564.3,
+     "little": 0.0025
+    },
+    {
+     "at": 4584.9,
+     "little": 0.0026
+    },
+    4607.9,
+    {
+     "at": 4624.9,
+     "little": 0
+    },
+    {
+     "at": 4648.7,
+     "little": 0
+    },
+    {
+     "at": 4666.1,
+     "little": 0
+    },
+    {
+     "at": 4690.6,
+     "little": 0
+    },
+    {
+     "at": 4707.1,
+     "little": 0.0001
+    },
+    {
+     "at": 4731.7,
+     "little": 0.0001
+    },
+    {
+     "at": 4749.2,
+     "little": 0.0002
+    },
+    4772.9,
+    {
+     "at": 4790.6,
+     "little": 0
+    },
+    {
+     "at": 4815.2,
+     "little": 0
+    },
+    {
+     "at": 4832,
+     "little": 0
+    },
+    {
+     "at": 4856.9,
+     "little": 0
+    },
+    {
+     "at": 4873.3,
+     "little": 0
+    },
+    {
+     "at": 4892.2,
+     "little": 0
+    },
+    {
+     "at": 4914.7,
+     "little": 0.0001
+    },
+    {
+     "at": 4932.2,
+     "little": 0.0025
+    }
    ],
    "frames": [
     {
-     "at": 0.9,
-     "ran": 3788.9,
+     "at": -7.3,
+     "ran": 3508.1,
      "moving": true,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -95,10 +182,10 @@
      }
     },
     {
-     "at": 3950.7,
-     "ran": 3963.1,
+     "at": 3659.1,
+     "ran": 3669,
      "moving": true,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -106,19 +193,19 @@
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        799.5,
-       1255.9,
+       1201.4,
        462,
        1214.6
       ],
       "packages/explorer/src/shared/staticBuilder.ts": [
-       3999.7,
-       3318.8,
+       3995.6,
+       3223.4,
        371,
        420.6
       ],
       "packages/engine/src/live-docs/archetype.ts": [
        3418.5,
-       1035.6,
+       1012.1,
        426,
        193.3
       ],
@@ -126,10 +213,10 @@
      }
     },
     {
-     "at": 4067.3,
-     "ran": 4084.1,
+     "at": 3775.8,
+     "ran": 3783,
      "moving": true,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -137,19 +224,19 @@
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        799.5,
-       1549.3,
+       1543.8,
        462,
        1214.6
       ],
       "packages/explorer/src/shared/staticBuilder.ts": [
-       4021.9,
-       3832.2,
+       4021.5,
+       3822.5,
        371,
        420.6
       ],
       "packages/engine/src/live-docs/archetype.ts": [
        3418.5,
-       1162,
+       1159.6,
        426,
        193.3
       ],
@@ -157,10 +244,10 @@
      }
     },
     {
-     "at": 4184,
-     "ran": 4202.2,
+     "at": 3875.8,
+     "ran": 3886,
      "moving": true,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -188,29 +275,29 @@
      }
     },
     {
-     "at": 4434,
-     "ran": 4446.9,
+     "at": 4109.1,
+     "ran": 4118.6,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": "moving",
      "arrival": null,
      "fading": false,
      "search": "capped",
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
-       876.5,
+       865.8,
        1557.5,
        462,
        1214.6
       ],
       "packages/explorer/src/shared/staticBuilder.ts": [
-       4099.5,
+       4088.8,
        3846.5,
        371,
        420.6
       ],
       "packages/engine/src/live-docs/archetype.ts": [
-       3495.5,
+       3484.8,
        1165.5,
        426,
        193.3
@@ -219,29 +306,29 @@
      }
     },
     {
-     "at": 4467.3,
-     "ran": 4480.1,
+     "at": 4142.5,
+     "ran": 4158.4,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": "moving",
      "arrival": null,
      "fading": false,
      "search": "capped",
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
-       905.9,
+       897.6,
        1557.5,
        462,
        1214.6
       ],
       "packages/explorer/src/shared/staticBuilder.ts": [
-       4128.9,
+       4120.6,
        3846.5,
        371,
        420.6
       ],
       "packages/engine/src/live-docs/archetype.ts": [
-       3524.9,
+       3516.6,
        1165.5,
        426,
        193.3
@@ -250,29 +337,29 @@
      }
     },
     {
-     "at": 4500.7,
-     "ran": 4513,
+     "at": 4192.4,
+     "ran": 4194.5,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": "moving",
      "arrival": null,
      "fading": false,
      "search": "capped",
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
-       928.6,
+       932.2,
        1557.5,
        462,
        1214.6
       ],
       "packages/explorer/src/shared/staticBuilder.ts": [
-       4151.6,
+       4155.2,
        3846.5,
        371,
        420.6
       ],
       "packages/engine/src/live-docs/archetype.ts": [
-       3547.6,
+       3551.2,
        1165.5,
        426,
        193.3
@@ -281,29 +368,29 @@
      }
     },
     {
-     "at": 4534.1,
-     "ran": 4543.3,
+     "at": 4209.1,
+     "ran": 4221.7,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": "moving",
      "arrival": null,
      "fading": false,
      "search": "capped",
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
-       945.4,
+       940.7,
        1557.5,
        462,
        1214.6
       ],
       "packages/explorer/src/shared/staticBuilder.ts": [
-       4168.4,
+       4163.7,
        3846.5,
        371,
        420.6
       ],
       "packages/engine/src/live-docs/archetype.ts": [
-       3564.4,
+       3559.7,
        1165.5,
        426,
        193.3
@@ -312,29 +399,29 @@
      }
     },
     {
-     "at": 4567.3,
-     "ran": 4575.8,
+     "at": 4242.5,
+     "ran": 4246.7,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": "moving",
      "arrival": null,
      "fading": false,
      "search": "capped",
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
-       957.1,
+       954,
        1557.5,
        462,
        1214.6
       ],
       "packages/explorer/src/shared/staticBuilder.ts": [
-       4180.1,
+       4177,
        3846.5,
        371,
        420.6
       ],
       "packages/engine/src/live-docs/archetype.ts": [
-       3576.1,
+       3573,
        1165.5,
        426,
        193.3
@@ -343,29 +430,29 @@
      }
     },
     {
-     "at": 4600.7,
-     "ran": 4605.2,
+     "at": 4259.1,
+     "ran": 4272.3,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": "moving",
      "arrival": null,
      "fading": false,
      "search": "capped",
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
-       964.7,
+       958.8,
        1557.5,
        462,
        1214.6
       ],
       "packages/explorer/src/shared/staticBuilder.ts": [
-       4187.7,
+       4181.8,
        3846.5,
        371,
        420.6
       ],
       "packages/engine/src/live-docs/archetype.ts": [
-       3583.7,
+       3577.8,
        1165.5,
        426,
        193.3
@@ -374,29 +461,29 @@
      }
     },
     {
-     "at": 4650.6,
-     "ran": 4666.5,
+     "at": 4292.4,
+     "ran": 4297.5,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": "moving",
      "arrival": null,
      "fading": false,
      "search": "capped",
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
-       970.4,
+       965.8,
        1557.5,
        462,
        1214.6
       ],
       "packages/explorer/src/shared/staticBuilder.ts": [
-       4193.4,
+       4188.8,
        3846.5,
        371,
        420.6
       ],
       "packages/engine/src/live-docs/archetype.ts": [
-       3589.4,
+       3584.8,
        1165.5,
        426,
        193.3
@@ -405,10 +492,41 @@
      }
     },
     {
-     "at": 4700.7,
-     "ran": 4709.5,
+     "at": 4325.8,
+     "ran": 4335.9,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
+     "camera": "moving",
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       969.6,
+       1557.5,
+       462,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4192.6,
+       3846.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3588.6,
+       1165.5,
+       426,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "at": 4375.7,
+     "ran": 4380.4,
+     "moving": false,
+     "layoutMs": 3024,
      "camera": "moving",
      "arrival": null,
      "fading": false,
@@ -436,10 +554,10 @@
      }
     },
     {
-     "at": 4750.7,
-     "ran": 4756.6,
+     "at": 4409.1,
+     "ran": 4421.4,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": "moving",
      "arrival": null,
      "fading": false,
@@ -467,10 +585,10 @@
      }
     },
     {
-     "at": 4800.7,
-     "ran": 4803.5,
+     "at": 4459.1,
+     "ran": 4460.7,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -498,10 +616,10 @@
      }
     },
     {
-     "at": 4817.3,
-     "ran": 4824.4,
+     "at": 4475.7,
+     "ran": 4480.7,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -529,10 +647,10 @@
      }
     },
     {
-     "at": 4834,
-     "ran": 4845.8,
+     "at": 4492.4,
+     "ran": 4501.5,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -560,10 +678,10 @@
      }
     },
     {
-     "at": 4850.7,
-     "ran": 4867,
+     "at": 4509.1,
+     "ran": 4520.3,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -591,10 +709,10 @@
      }
     },
     {
-     "at": 4884,
-     "ran": 4888,
+     "at": 4525.8,
+     "ran": 4540.3,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -622,10 +740,10 @@
      }
     },
     {
-     "at": 4900.7,
-     "ran": 4911.6,
+     "at": 4559.1,
+     "ran": 4559.7,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -653,10 +771,10 @@
      }
     },
     {
-     "at": 4917.4,
-     "ran": 4932.8,
+     "at": 4575.7,
+     "ran": 4586.1,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -684,10 +802,10 @@
      }
     },
     {
-     "at": 4950.7,
-     "ran": 4952.6,
+     "at": 4592.4,
+     "ran": 4606.2,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -715,10 +833,10 @@
      }
     },
     {
-     "at": 4967.3,
-     "ran": 4976.8,
+     "at": 4609.1,
+     "ran": 4625.8,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -746,10 +864,10 @@
      }
     },
     {
-     "at": 4984,
-     "ran": 4998.5,
+     "at": 4642.4,
+     "ran": 4647.2,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -777,10 +895,10 @@
      }
     },
     {
-     "at": 5017.3,
-     "ran": 5020.9,
+     "at": 4659.1,
+     "ran": 4666.8,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -808,10 +926,10 @@
      }
     },
     {
-     "at": 5034,
-     "ran": 5045.6,
+     "at": 4675.8,
+     "ran": 4688.7,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -839,10 +957,10 @@
      }
     },
     {
-     "at": 5050.6,
-     "ran": 5067,
+     "at": 4692.4,
+     "ran": 4707.9,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -870,10 +988,10 @@
      }
     },
     {
-     "at": 5084,
-     "ran": 5092.7,
+     "at": 4725.7,
+     "ran": 4730.8,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -901,10 +1019,10 @@
      }
     },
     {
-     "at": 5100.7,
-     "ran": 5114.8,
+     "at": 4742.4,
+     "ran": 4750.1,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -932,10 +1050,10 @@
      }
     },
     {
-     "at": 5134,
-     "ran": 5136.9,
+     "at": 4759,
+     "ran": 4770.2,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -963,10 +1081,10 @@
      }
     },
     {
-     "at": 5150.6,
-     "ran": 5164,
+     "at": 4775.8,
+     "ran": 4791.6,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -994,10 +1112,10 @@
      }
     },
     {
-     "at": 5184,
-     "ran": 5186,
+     "at": 4809.1,
+     "ran": 4811.3,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1025,10 +1143,10 @@
      }
     },
     {
-     "at": 5200.7,
-     "ran": 5208.8,
+     "at": 4825.8,
+     "ran": 4832.8,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1056,10 +1174,10 @@
      }
     },
     {
-     "at": 5217.4,
-     "ran": 5230.8,
+     "at": 4842.4,
+     "ran": 4852.5,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1087,10 +1205,10 @@
      }
     },
     {
-     "at": 5233.9,
-     "ran": 5234.8,
+     "at": 4859.1,
+     "ran": 4874.1,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1118,10 +1236,10 @@
      }
     },
     {
-     "at": 5250.7,
-     "ran": 5251.5,
+     "at": 4892.4,
+     "ran": 4892.9,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1149,10 +1267,10 @@
      }
     },
     {
-     "at": 5267.3,
-     "ran": 5268.1,
+     "at": 4909.1,
+     "ran": 4914.4,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1180,10 +1298,10 @@
      }
     },
     {
-     "at": 5284,
-     "ran": 5284.7,
+     "at": 4925.8,
+     "ran": 4933,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1211,10 +1329,10 @@
      }
     },
     {
-     "at": 5300.6,
-     "ran": 5301.3,
+     "at": 4942.4,
+     "ran": 4943,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1242,10 +1360,10 @@
      }
     },
     {
-     "at": 5317.3,
-     "ran": 5317.9,
+     "at": 4959.1,
+     "ran": 4960.6,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1273,10 +1391,10 @@
      }
     },
     {
-     "at": 5334,
-     "ran": 5334.6,
+     "at": 4975.7,
+     "ran": 4976.2,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1304,10 +1422,10 @@
      }
     },
     {
-     "at": 5350.6,
-     "ran": 5351.3,
+     "at": 4992.4,
+     "ran": 4992.7,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1335,10 +1453,10 @@
      }
     },
     {
-     "at": 5367.3,
-     "ran": 5368,
+     "at": 5009.1,
+     "ran": 5009.4,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1366,10 +1484,10 @@
      }
     },
     {
-     "at": 5384,
-     "ran": 5384.7,
+     "at": 5025.7,
+     "ran": 5026,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1397,10 +1515,10 @@
      }
     },
     {
-     "at": 5400.6,
-     "ran": 5401.3,
+     "at": 5042.5,
+     "ran": 5042.7,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1428,10 +1546,10 @@
      }
     },
     {
-     "at": 5417.3,
-     "ran": 5418.1,
+     "at": 5059,
+     "ran": 5059.4,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1459,10 +1577,10 @@
      }
     },
     {
-     "at": 5434,
-     "ran": 5434.6,
+     "at": 5075.8,
+     "ran": 5076,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1490,10 +1608,10 @@
      }
     },
     {
-     "at": 5450.7,
-     "ran": 5451.3,
+     "at": 5092.4,
+     "ran": 5094,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1521,10 +1639,10 @@
      }
     },
     {
-     "at": 5467.3,
-     "ran": 5468,
+     "at": 5109.1,
+     "ran": 5111.6,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1552,10 +1670,10 @@
      }
     },
     {
-     "at": 5484,
-     "ran": 5484.7,
+     "at": 5125.8,
+     "ran": 5126.2,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1583,10 +1701,10 @@
      }
     },
     {
-     "at": 5500.7,
-     "ran": 5501.3,
+     "at": 5142.4,
+     "ran": 5142.6,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1614,10 +1732,10 @@
      }
     },
     {
-     "at": 5517.3,
-     "ran": 5517.9,
+     "at": 5159.1,
+     "ran": 5159.4,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1645,10 +1763,10 @@
      }
     },
     {
-     "at": 5534,
-     "ran": 5534.6,
+     "at": 5175.7,
+     "ran": 5176,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1676,10 +1794,10 @@
      }
     },
     {
-     "at": 5550.6,
-     "ran": 5551.2,
+     "at": 5192.4,
+     "ran": 5192.6,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1707,10 +1825,10 @@
      }
     },
     {
-     "at": 5567.4,
-     "ran": 5568,
+     "at": 5209.1,
+     "ran": 5209.4,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1738,10 +1856,10 @@
      }
     },
     {
-     "at": 5584,
-     "ran": 5584.7,
+     "at": 5225.8,
+     "ran": 5226,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1769,10 +1887,10 @@
      }
     },
     {
-     "at": 5600.7,
-     "ran": 5601.4,
+     "at": 5242.4,
+     "ran": 5242.8,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1800,10 +1918,10 @@
      }
     },
     {
-     "at": 5617.3,
-     "ran": 5618,
+     "at": 5259.1,
+     "ran": 5259.5,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1831,10 +1949,10 @@
      }
     },
     {
-     "at": 5634,
-     "ran": 5634.7,
+     "at": 5275.7,
+     "ran": 5276,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1862,10 +1980,10 @@
      }
     },
     {
-     "at": 5650.6,
-     "ran": 5651.3,
+     "at": 5292.4,
+     "ran": 5292.6,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1893,10 +2011,10 @@
      }
     },
     {
-     "at": 5667.3,
-     "ran": 5668.1,
+     "at": 5309.1,
+     "ran": 5311.5,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1924,10 +2042,10 @@
      }
     },
     {
-     "at": 5684,
-     "ran": 5684.7,
+     "at": 5325.8,
+     "ran": 5326.1,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1955,10 +2073,10 @@
      }
     },
     {
-     "at": 5700.6,
-     "ran": 5701.3,
+     "at": 5342.3,
+     "ran": 5344,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -1986,10 +2104,10 @@
      }
     },
     {
-     "at": 5717.3,
-     "ran": 5717.9,
+     "at": 5359,
+     "ran": 5360.8,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -2017,10 +2135,10 @@
      }
     },
     {
-     "at": 5734,
-     "ran": 5734.7,
+     "at": 5375.7,
+     "ran": 5376,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -2048,10 +2166,10 @@
      }
     },
     {
-     "at": 5750.6,
-     "ran": 5751.3,
+     "at": 5392.4,
+     "ran": 5392.7,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -2079,10 +2197,10 @@
      }
     },
     {
-     "at": 5767.3,
-     "ran": 5767.9,
+     "at": 5409,
+     "ran": 5409.4,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -2110,10 +2228,10 @@
      }
     },
     {
-     "at": 5784,
-     "ran": 5784.8,
+     "at": 5425.8,
+     "ran": 5426.4,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -2141,10 +2259,10 @@
      }
     },
     {
-     "at": 5800.7,
-     "ran": 5801.5,
+     "at": 5442.4,
+     "ran": 5442.9,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -2172,10 +2290,10 @@
      }
     },
     {
-     "at": 5817.3,
-     "ran": 5818.1,
+     "at": 5459,
+     "ran": 5459.5,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -2203,10 +2321,10 @@
      }
     },
     {
-     "at": 5834,
-     "ran": 5834.8,
+     "at": 5475.7,
+     "ran": 5476.3,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -2234,10 +2352,10 @@
      }
     },
     {
-     "at": 5850.7,
-     "ran": 5851.4,
+     "at": 5492.3,
+     "ran": 5492.9,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -2265,10 +2383,10 @@
      }
     },
     {
-     "at": 5867.3,
-     "ran": 5868.1,
+     "at": 5509,
+     "ran": 5509.7,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -2296,10 +2414,10 @@
      }
     },
     {
-     "at": 5884,
-     "ran": 5884.7,
+     "at": 5525.7,
+     "ran": 5526.4,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -2327,10 +2445,10 @@
      }
     },
     {
-     "at": 5900.7,
-     "ran": 5901.5,
+     "at": 5542.4,
+     "ran": 5542.9,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -2358,10 +2476,10 @@
      }
     },
     {
-     "at": 5917.3,
-     "ran": 5918,
+     "at": 5559.1,
+     "ran": 5559.8,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -2389,10 +2507,10 @@
      }
     },
     {
-     "at": 5934,
-     "ran": 5934.7,
+     "at": 5575.7,
+     "ran": 5576.5,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -2420,10 +2538,10 @@
      }
     },
     {
-     "at": 5950.6,
-     "ran": 5951.4,
+     "at": 5592.3,
+     "ran": 5593.1,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -2451,10 +2569,10 @@
      }
     },
     {
-     "at": 5967.3,
-     "ran": 5968,
+     "at": 5609,
+     "ran": 5609.8,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -2482,10 +2600,10 @@
      }
     },
     {
-     "at": 5983.9,
-     "ran": 5984.6,
+     "at": 5625.7,
+     "ran": 5626.3,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -2513,10 +2631,10 @@
      }
     },
     {
-     "at": 6000.6,
-     "ran": 6001.2,
+     "at": 5642.4,
+     "ran": 5643.1,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -2544,10 +2662,10 @@
      }
     },
     {
-     "at": 6017.3,
-     "ran": 6017.8,
+     "at": 5659.1,
+     "ran": 5659.7,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -2575,10 +2693,10 @@
      }
     },
     {
-     "at": 6033.9,
-     "ran": 6034.6,
+     "at": 5675.7,
+     "ran": 5676.2,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -2606,10 +2724,10 @@
      }
     },
     {
-     "at": 6050.7,
-     "ran": 6051.2,
+     "at": 5692.4,
+     "ran": 5693.1,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -2637,10 +2755,10 @@
      }
     },
     {
-     "at": 6067.3,
-     "ran": 6067.9,
+     "at": 5709,
+     "ran": 5711.1,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -2668,10 +2786,10 @@
      }
     },
     {
-     "at": 6083.9,
-     "ran": 6084.5,
+     "at": 5725.7,
+     "ran": 5726,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -2699,10 +2817,10 @@
      }
     },
     {
-     "at": 6100.6,
-     "ran": 6101.1,
+     "at": 5742.4,
+     "ran": 5742.8,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -2730,10 +2848,10 @@
      }
     },
     {
-     "at": 6117.3,
-     "ran": 6118,
+     "at": 5759.1,
+     "ran": 5759.4,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -2761,10 +2879,10 @@
      }
     },
     {
-     "at": 6133.9,
-     "ran": 6134.7,
+     "at": 5775.7,
+     "ran": 5776.1,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -2792,10 +2910,10 @@
      }
     },
     {
-     "at": 6150.6,
-     "ran": 6151.3,
+     "at": 5792.4,
+     "ran": 5792.8,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -2823,10 +2941,10 @@
      }
     },
     {
-     "at": 6167.3,
-     "ran": 6167.9,
+     "at": 5809,
+     "ran": 5809.3,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -2854,10 +2972,165 @@
      }
     },
     {
-     "at": 6183.9,
-     "ran": 6184.7,
+     "at": 5825.7,
+     "ran": 5827.4,
      "moving": false,
-     "layoutMs": 3287,
+     "layoutMs": 3024,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       1557.5,
+       462,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4194.8,
+       3846.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3590.8,
+       1165.5,
+       426,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "at": 5842.4,
+     "ran": 5842.8,
+     "moving": false,
+     "layoutMs": 3024,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       1557.5,
+       462,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4194.8,
+       3846.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3590.8,
+       1165.5,
+       426,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "at": 5859,
+     "ran": 5859.4,
+     "moving": false,
+     "layoutMs": 3024,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       1557.5,
+       462,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4194.8,
+       3846.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3590.8,
+       1165.5,
+       426,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "at": 5875.7,
+     "ran": 5876.1,
+     "moving": false,
+     "layoutMs": 3024,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       1557.5,
+       462,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4194.8,
+       3846.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3590.8,
+       1165.5,
+       426,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "at": 5892.3,
+     "ran": 5892.8,
+     "moving": false,
+     "layoutMs": 3024,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       971.8,
+       1557.5,
+       462,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4194.8,
+       3846.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3590.8,
+       1165.5,
+       426,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     }
+    },
+    {
+     "at": 5909.1,
+     "ran": 5909.7,
+     "moving": false,
+     "layoutMs": 3024,
      "camera": null,
      "arrival": null,
      "fading": false,
@@ -2887,89 +3160,97 @@
    ],
    "tasks": [
     [
-     -0.9,
-     3789
+     -0.6,
+     3508
     ],
     [
-     3788.4,
-     167
+     3507.6,
+     154
     ],
     [
-     3962.8,
-     114
+     3668.8,
+     107
     ],
     [
-     4083.8,
-     113
+     3782.7,
+     98
     ],
     [
-     4201.8,
-     243
+     3885.6,
+     231
     ]
    ],
    "plant": {
     "kind": "flash",
     "frame": 3,
-    "on": 4067.3,
-    "off": 4184
+    "on": 3775.8,
+    "off": 3875.8
    },
    "load": {
-    "before": 2.85,
-    "after": 3.1
+    "before": 1.88,
+    "after": 1.81
    },
    "cpuThrottle": 1,
    "search": false,
    "errors": [],
    "ended": "still",
    "numbers": {
-    "actTaskMs": 3786,
-    "layoutMs": 3287,
-    "firstPictureMs": 4006.1,
-    "moveFrom": 3788.9,
-    "moveTo": 4446.9,
-    "moveFrames": 3,
-    "moveLongestGapMs": 120.39999999999964,
-    "longestGapMs": 4006.1,
+    "actTaskMs": 3505,
+    "layoutMs": 3024,
+    "firstPictureMs": 3710.5,
+    "moveFrom": 3508.1,
+    "moveTo": 4118.6,
+    "moveFrames": 4,
+    "moveLongestGapMs": 244.90000000000055,
+    "longestGapMs": 3710.5,
     "longestGapFrom": 0,
-    "lastPictureMs": 5231.7,
-    "pictures": 31,
-    "longestTaskMs": 3789
+    "lastPictureMs": 4772.9,
+    "pictures": 15,
+    "longestTaskMs": 3508
    },
    "proof": {
     "planted": {
-     "frameAt": 4067.3,
-     "nextFrameAt": 4184
+     "frameAt": 3775.8,
+     "nextFrameAt": 3875.8
     },
     "picturesShowingIt": 1,
     "shownAt": [
-     4234.9
+     3912.7
     ],
     "shownAfterItsFrameBegan": [
-     168
+     137
     ],
     "picturesAround": [
      {
-      "at": 4006.1,
+      "at": 3710.5,
       "share": 0
      },
      {
-      "at": 4114.5,
+      "at": 3811.7,
       "share": 0
      },
      {
-      "at": 4234.9,
+      "at": 3912.7,
       "share": 1
      },
      {
-      "at": 4511.6,
+      "at": 4157.6,
       "share": 0
      },
      {
-      "at": 4541.7,
+      "at": 4193.8,
       "share": 0
      },
      {
-      "at": 4574.6,
+      "at": 4220.8,
+      "share": 0
+     },
+     {
+      "at": 4245.7,
+      "share": 0
+     },
+     {
+      "at": 4271.5,
       "share": 0
      }
     ]

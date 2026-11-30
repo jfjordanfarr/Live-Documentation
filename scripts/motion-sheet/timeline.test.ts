@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+
+import { columnsOf, foldHeld, gridTimes, numbersLine, numbersOf } from "./timeline";
+
+describe("the real clock's grid", () => {
+  it("lays columns at an even step from the start to the last that does not pass the end", () => {
+    expect(gridTimes(-100, 150, 50)).toEqual([-100, -50, 0, 50, 100, 150]);
+    expect(gridTimes(0, 149, 50)).toEqual([0, 50, 100]);
+    expect(() => gridTimes(0, 100, 0)).toThrow(/above zero/u);
+  });
+
+  it("puts in each cell the last picture presented at or before its time, and says whether one came since the cell before", () => {
+    // One build: a picture before the act, then a freeze, then pictures at 410, 430 and 520 ms.
+    const columns = columnsOf([[-40, 410, 430, 520]], gridTimes(-50, 550, 100));
+    expect(columns.map(column => column.at)).toEqual([-50, 50, 150, 250, 350, 450, 550]);
+    expect(columns.map(column => column.cells[0])).toEqual([
+      { picture: -1, fresh: false },
+      { picture: 0, fresh: true },
+      { picture: 0, fresh: false },
+      { picture: 0, fresh: false },
+      { picture: 0, fresh: false },
+      // Two pictures came in this cell's span; the cell shows the later.
+      { picture: 2, fresh: true },
+      { picture: 3, fresh: true }
+    ]);
+  });
+
+  it("counts a picture presented exactly at a cell's time in that cell", () => {
+    const columns = columnsOf([[0, 100]], [0, 50, 100]);
+    expect(columns.map(column => column.cells[0])).toEqual([{ picture: 0, fresh: true }, { picture: 0, fresh: false }, { picture: 1, fresh: true }]);
+  });
+
+  it("keeps each build's cells apart on one time axis", () => {
+    const columns = columnsOf([[0, 300], [0, 100, 200, 300]], [0, 100, 200, 300]);
+    expect(columns.map(column => column.cells.map(cell => cell.fresh))).toEqual([[true, true], [false, true], [false, true], [true, true]]);
+  });
+
+  it("refuses pictures out of order", () => {
+    expect(() => columnsOf([[10, 5]], [0, 10])).toThrow(/ascend/u);
+  });
+});
+
+describe("folding a run of held cells", () => {
+  const one = (fresh: boolean[]) => fresh.map((value, k) => ({ at: k * 50, cells: [{ picture: 0, fresh: value }] }));
+
+  it("folds a run longer than the threshold into one item that gives its span, and leaves a shorter run drawn as held cells", () => {
+    const items = foldHeld(one([true, false, false, false, false, false, true, false, false, true]), 4);
+    expect(items.map(item => (item.kind === "held" ? `held ${item.from}-${item.to} (${item.columns})` : `${item.column.at}`)))
+      .toEqual(["0", "held 50-250 (5)", "300", "350", "400", "450"]);
+  });
+
+  it("never folds the first column, and lets a kept column end a run", () => {
+    const items = foldHeld(one([false, false, false, false, false, false, false, false]), 2, column => column.at === 150);
+    expect(items.map(item => (item.kind === "held" ? `held ${item.from}-${item.to}` : `${item.column.at}`)))
+      .toEqual(["0", "50", "100", "150", "held 200-350"]);
+  });
+
+  it("folds only where every build is held", () => {
+    const columns = [0, 1, 2, 3, 4, 5].map(k => ({ at: k * 50, cells: [{ picture: 0, fresh: k === 0 }, { picture: k, fresh: true }] }));
+    expect(foldHeld(columns, 1).every(item => item.kind === "column")).toBe(true);
+  });
+});
+
+describe("the numbers under a sheet", () => {
+  it("reads the act's wait, the move's pictures and the longest gaps from the pictures and the page's frames", () => {
+    // The press's task ends at 3,400 ms; the move's frames run at 3,410, 3,520 and 3,630, and it ends at 3,740.
+    const frames = [
+      { ran: 3410, moving: true }, { ran: 3520, moving: true }, { ran: 3630, moving: true },
+      { ran: 3740, moving: false }, { ran: 3760, moving: false }, { ran: 3780, moving: false }
+    ];
+    const pictures = [-300, 3500, 3600, 3720, 3755, 3800];
+    const numbers = numbersOf(pictures, frames, [[-1, 3401], [3700, 60]], 3400, 2900);
+    expect(numbers).toMatchObject({
+      actTaskMs: 3400, layoutMs: 2900, firstPictureMs: 3500,
+      moveFrom: 3410, moveTo: 3740,
+      // Pictures after the first moving frame ran and no later than the frame after the move's end ran (3,760).
+      moveFrames: 4, moveLongestGapMs: 120,
+      longestGapMs: 3500, longestGapFrom: 0, lastPictureMs: 3800, pictures: 5, longestTaskMs: 3401
+    });
+    expect(numbersLine(numbers, 2.84)).toBe(
+      "act's task 3400 ms (layout 2900 ms); first new picture 3500 ms; move from 3410 ms to 3740 ms given 4 pictures at most 120 ms apart; "
+      + "longest gap 3500 ms from 0 ms; longest task 3401 ms; 5 pictures; load 2.8"
+    );
+  });
+
+  it("says when there was no move and no picture", () => {
+    const numbers = numbersOf([], [{ ran: 10, moving: false }], [], null, null);
+    expect(numbers).toMatchObject({ moveFrom: null, moveFrames: 0, moveLongestGapMs: null, firstPictureMs: null, pictures: 0 });
+    expect(numbersLine(numbers, 1)).toContain("no move");
+    // A load has no one task of the act's: the line does not invent one.
+    expect(numbersLine(numbers, 1)).not.toContain("act's task");
+    expect(numbersLine({ ...numbers, layoutMs: 3300 }, 1).startsWith("layout 3300 ms; first new picture none")).toBe(true);
+  });
+});

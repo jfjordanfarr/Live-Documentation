@@ -8,10 +8,23 @@
 
 ## Authored
 ### Purpose
-_Pending authored purpose_
+The motion sheet's real clock captures an act of the built Explorer the way the browser presents it, with no fake clock. Every picture comes with the time it was drawn. On the same clock it records the act, every frame the page is given, and the page's long tasks. This is the clock that can show a freeze, a late start, or a move drawn in three pictures.
 
 ### Notes
-_Pending notes_
+- Written on 2026-11-30 ([Turn 1](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/2026-11-30.1.record.md#turn-1)). That morning the root had measured a directory's Open on this repository's map ([move-seen](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Probes/move-seen/README.md)): one task of about three seconds, then a 450 ms move given three or four frames. The 2026-11-27 trial's stepped clock cannot show that.
+- **The pictures.** The DevTools protocol's screencast (`Page.startScreencast`, JPEG at quality 80) sends each presented picture with its time in seconds since 1970. Each picture is acknowledged as soon as it arrives, because the browser sends the next only then.
+  - A picture the same to the byte as the one before is marked `same` and is not counted as new.
+  - When the screencast starts, the browser presents a few pictures of its own for about 100 ms. So the act waits until nothing new has come for 400 ms.
+- **The page's log.** A script installed before the page's own records each frame:
+  - when the frame was stamped and when its callbacks ran;
+  - `data-moving`, `data-layout-ms`, the camera, the arrival, the look's fade and the search's status;
+  - the tracked cards' boxes, read in the task after the frame's rendering (through a `MessageChannel`), where the layout the frame drew is still clean and costs nothing to read.
+
+  Long tasks come from a `PerformanceObserver`. Page times are put on the pictures' clock through `performance.timeOrigin`.
+- **The plants** prove the capture can see. In the page's chosen frame after the act, the capture's own frame loop either busy-waits (`stall`) or lays a magenta band across the window and takes it away in the next frame (`flash`). No product code changes.
+  - On the first captures, a 1,000 ms stall held the pictures for 1,102 and 1,134 ms. The hold began 37 and 46 ms after the stall began and ended 138 and 180 ms after it ended: the drawing of the frames on either side.
+  - The flash showed in exactly one picture, 149 and 168 ms after its frame began ([the sheets](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Screenshots/motion-sheets/README.md)).
+- **When it stops.** The capture stops when the last frame says the map is at rest (not moving, the camera still, no arrival, no fade, and no search running when the search is on) and no new picture has come for 800 ms. It also stops at a cap of 30 s, times the CPU throttle.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->

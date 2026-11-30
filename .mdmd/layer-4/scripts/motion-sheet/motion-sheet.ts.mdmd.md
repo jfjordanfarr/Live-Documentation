@@ -5,14 +5,19 @@
 - Archetype: implementation
 - Code Path: `scripts/motion-sheet/motion-sheet.ts`
 - Entry: command `motion:sheet` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-11-30T15:36:18.440Z
+- Generated At: 2026-11-30T16:07:08.293Z
 
 ## Authored
 ### Purpose
-_Pending authored purpose_
+The command line of `npm run motion:sheet`. It captures an interaction of a built Explorer on two clocks and draws each capture as a sheet of time-stamped pictures, with a log beside it, so that motion can be judged by eye and its numbers read. With `--against`, a second build is drawn above the first on the same time axis.
 
 ### Notes
-_Pending notes_
+- Made on 2026-11-30, because the owner asked that the 2D map's speed-up come with "some way of checking the motion (i.e. taking many closely-spaced screenshots and placing them in a grid to make sure the motion is sane)". They also expected the speed-up to change how motion looks ([Turn 1](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/2026-11-30.1.record.md#turn-1)). It builds on the blind trial of 2026-11-27 ([its method](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/Probes/motion-reading/key/README.md)), whose stepped clock it keeps and whose stated limit (no slow-machine effects) the real clock answers.
+- **What it writes.** Sheets (PNG) and logs (JSON), never the pictures they are made of, so that no clip is kept twice. The pictures go to a work folder and are removed at the end; `--keep-pictures` leaves them there for a maintainer. The default output is the open dev day's `Screenshots/motion-sheets/`, found by `scripts/layout-lab/dev-day.ts`. `numbers.json` there collects every scenario's numbers across runs.
+- **File names** say how a run differs from the plain one: `<scenario>.<clock>[.cpu<n>][.search][.stall<ms>|.flash].png`.
+- **A new picture** on the real clock's grid is one that changed visibly in at least 0.3% of its pixels (`LITTLE`). The first landing sheet gave a fresh cell every 50 ms for four and a half seconds, each a loading spinner's turn, and ran to 120 cells. Cells and folds where only smaller changes came are marked "little change", and the log keeps every picture with its share.
+- **`--plant`** captures on the real clock only. Its proof is printed and written into the log.
+- **Options and what each clock can and cannot show** are in [internal tooling](../../../layer-2/internal-tooling.mdmd.md#motion-sheet).
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
@@ -41,6 +46,7 @@ _No public symbols detected_
 - [`draw.drawSheet`](./draw.ts.mdmd.md#symbol-drawsheet)
 - [`draw.pixelDifferences`](./draw.ts.mdmd.md#symbol-pixeldifferences)
 - [`draw.shareOfColour`](./draw.ts.mdmd.md#symbol-shareofcolour)
+- [`draw.visibleChanges`](./draw.ts.mdmd.md#symbol-visiblechanges)
 - [`real-clock.Plant`](./real-clock.ts.mdmd.md#symbol-plant) (type-only)
 - [`real-clock.RealCapture`](./real-clock.ts.mdmd.md#symbol-realcapture) (type-only)
 - [`real-clock.captureReal`](./real-clock.ts.mdmd.md#symbol-capturereal)

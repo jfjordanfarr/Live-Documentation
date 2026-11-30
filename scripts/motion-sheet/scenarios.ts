@@ -32,7 +32,7 @@ export interface Scenario {
   prepare: Prepare[];
   act: Act;
   /** On the stepped clock, where a load cannot be stepped, the act that stands for it, after its own preparation; absent where the clock cannot capture the scenario at all. */
-  stepped?: { prepare: Prepare[]; act: Act } | null;
+  stepped?: { prepare: Prepare[]; act: Act; did: string } | null;
   /** The files whose cards' places are logged at every frame. */
   tracked: string[];
   /** The stepped clock's spacing between frames, in ms: a whole number of 16 ms frames. */
@@ -88,13 +88,13 @@ export const SCENARIOS: Scenario[] = [
     bundle: "", address: `?view=local&node=${encodeURIComponent(PATHFIND)}`, tuning: {}, prepare: [], act: { kind: "load" },
     // On the stepped clock, as the trial of 2026-11-27 took it: the pointer holds the arrival on the subject's card,
     // and the act is the pointer leaving, which starts the look's lead and the ease back.
-    stepped: { prepare: [{ kind: "hold-subject", subject: PATHFIND }], act: { kind: "leave" } },
+    stepped: { prepare: [{ kind: "hold-subject", subject: PATHFIND }], act: { kind: "leave" }, did: "Opened pathfind.ts by its link and held the pointer on its card while it rested at reading size; the act is the pointer leaving, which starts the look's lead and the ease back to its neighbours." },
     tracked: [PATHFIND], step: 80
   },
   {
-    name: "open-directory-estate", did: "Pressed Open on the estate sample's Portal directory, with PaymentService.cs retained: the small map beside this repository's.",
+    name: "open-directory-estate", did: "Pressed Open on the estate sample's PaymentService directory, with PaymentService.cs retained: the small map beside this repository's.",
     bundle: "samples/estate", address: localRetainUrl("/", ["PaymentService/PaymentService.cs"]).slice(1), tuning: READING, prepare: [],
-    act: { kind: "press", selector: OPEN("Portal") },
+    act: { kind: "press", selector: OPEN("PaymentService") },
     tracked: ["PaymentService/PaymentService.cs"], step: 32
   }
 ];

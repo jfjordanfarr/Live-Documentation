@@ -154,12 +154,15 @@ export function numbersLine(numbers: Numbers, load: number): string {
   const move = numbers.moveFrom === null ? "no move"
     : `move from ${ms(numbers.moveFrom)} to ${ms(numbers.moveTo)} given ${numbers.moveFrames} pictures${numbers.moveLongestGapMs === null ? "" : ` at most ${ms(numbers.moveLongestGapMs)} apart`}`;
   return [
-    `act's task ${ms(numbers.actTaskMs)}${numbers.layoutMs === null ? "" : ` (layout ${ms(numbers.layoutMs)})`}`,
+    // A load has no one task of the act's; its longest task is given below.
+    numbers.actTaskMs === null
+      ? (numbers.layoutMs === null ? "" : `layout ${ms(numbers.layoutMs)}`)
+      : `act's task ${ms(numbers.actTaskMs)}${numbers.layoutMs === null ? "" : ` (layout ${ms(numbers.layoutMs)})`}`,
     `first new picture ${ms(numbers.firstPictureMs)}`,
     move,
     `longest gap ${ms(numbers.longestGapMs)} from ${ms(numbers.longestGapFrom)}`,
     `longest task ${ms(numbers.longestTaskMs)}`,
     `${numbers.pictures} pictures`,
     `load ${load.toFixed(1)}`
-  ].join("; ");
+  ].filter(Boolean).join("; ");
 }

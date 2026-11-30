@@ -8,10 +8,19 @@
 
 ## Authored
 ### Purpose
-_Pending authored purpose_
+What both of the motion sheet's clocks share:
+
+- a built Explorer served on a free port;
+- a fresh browser context with the scenario's tuning written before the page loads, and CPU throttling when asked for;
+- the steps that bring a page to a scenario's start.
 
 ### Notes
-_Pending notes_
+- Written on 2026-11-30 ([Turn 1](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/2026-11-30.1.record.md#turn-1)). The serving and the free port follow the 2026-11-27 trial's capture ([capture.ts](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/Probes/motion-reading/key/capture.ts)).
+- The site is served over HTTP and not answered from disk through Playwright's routes, as the contact sheet answers it. That way a load's timing on the real clock is a server's and not a route handler's in the capturing process.
+- The window is 1,800 by 1,100, the browser case `local-map-directories.spec.ts`'s own, whose presses the first scenarios follow.
+- The continuing search is off unless `--search on`, as the browser suite has it.
+- Presses are dispatched inside the page, as that case dispatches them, since the map does not scroll and a button may lie under the sidebar.
+- The pointer's hold on an arrival is the trial's way: on the subject's card until the map says `data-arrival="waiting"`.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->

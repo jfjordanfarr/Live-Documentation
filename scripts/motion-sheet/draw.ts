@@ -15,6 +15,8 @@ export interface DrawnCell {
   file: string | null;
   /** Drawn dimmed and marked: nothing new was presented for it. */
   held: boolean;
+  /** The mark on a held cell, "held" unless said. */
+  mark?: string;
   /** A short note under the picture, such as how many pixels it differs from the other build's. */
   note?: string;
 }
@@ -56,7 +58,7 @@ export async function drawSheet(browser: Browser, sheet: Sheet, aspect: number, 
       const picture = cell.file ? `<img data-p="${index.get(cell.file)}" width="${sheet.width}" height="${height}">` : `<div class="none">nothing yet</div>`;
       const tag = several ? `<span class="row">${escape(sheet.rows[row])}</span>` : "";
       const note = cell.note ? `<div class="note">${escape(cell.note)}</div>` : "";
-      return `<div class="pic${cell.held ? " held" : ""}">${picture}${tag}${cell.held && !column.folded ? `<span class="mark">held</span>` : ""}</div>${note}`;
+      return `<div class="pic${cell.held ? " held" : ""}">${picture}${tag}${cell.held && !column.folded ? `<span class="mark">${escape(cell.mark ?? "held")}</span>` : ""}</div>${note}`;
     }).join("");
     const fold = column.folded ? `<div class="fold">${escape(column.folded)}</div>` : "";
     return `<figure class="${column.folded ? "folded" : ""}${column.act ? " act" : ""}"><figcaption>${escape(column.stamp)}</figcaption><div class="stack">${pictures}${fold}</div></figure>`;
@@ -86,11 +88,23 @@ export async function drawSheet(browser: Browser, sheet: Sheet, aspect: number, 
       .lines { margin-top: 14px; font: 13px/1.4 ui-monospace, monospace; }
       .lines p { margin: 0 0 4px; }
     </style><h1>${escape(sheet.heading)}</h1><div class="grid">${cells.join("")}</div><div class="lines">${lines}</div>`);
-    await page.evaluate(async (sources: string[]) => {
+    // Each picture is shrunk once to its cell's size and every cell that shows it is given the small copy: a sheet of a
+    // long load holds hundreds of cells, and as many full pictures decoded at once failed to decode (2026-11-30).
+    await page.evaluate(async ({ sources, width, height }) => {
+      const small: string[] = [];
+      for (const source of sources) {
+        const bitmap = await createImageBitmap(await (await fetch(source)).blob(), { resizeWidth: width * 2, resizeHeight: height * 2, resizeQuality: "high" });
+        const canvas = document.createElement("canvas");
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        canvas.getContext("2d")!.drawImage(bitmap, 0, 0);
+        bitmap.close();
+        small.push(canvas.toDataURL("image/png"));
+      }
       const images = [...document.querySelectorAll<HTMLImageElement>("img[data-p]")];
-      for (const image of images) image.src = sources[Number(image.dataset.p)];
-      await Promise.all(images.map(image => image.decode()));
-    }, files.map(dataUrl));
+      for (const image of images) image.src = small[Number(image.dataset.p)];
+      for (const image of images) await image.decode();
+    }, { sources: files.map(dataUrl), width: sheet.width, height });
     await page.locator("body").screenshot({ path: out });
   } finally {
     await page.context().close();
@@ -101,6 +115,8 @@ export async function drawSheet(browser: Browser, sheet: Sheet, aspect: number, 
 async function withCanvas<T>(browser: Browser, work: (page: import("@playwright/test").Page) => Promise<T>): Promise<T> {
   const context = await browser.newContext();
   try {
+    // tsx names the functions it compiles through a helper the page does not have.
+    await context.addInitScript({ content: "globalThis.__name = value => value;" });
     const page = await context.newPage();
     await page.setContent("<!doctype html><meta charset=\"utf-8\">");
     return await work(page);
@@ -132,6 +148,45 @@ export async function pixelDifferences(browser: Browser, pairs: readonly [string
       }, [dataUrl(a), dataUrl(b)] as [string, string]));
     }
     return counts;
+  });
+}
+
+/**
+ * For each picture in order, the share of its pixels that differ visibly from the last picture before it that itself
+ * changed by at least `least` (the first picture counts as wholly changed). Pictures are compared at a quarter of their
+ * size, and a pixel differs visibly when a channel differs by more than 24 of 255, so that the screencast's JPEG noise
+ * is not a change.
+ */
+export async function visibleChanges(browser: Browser, files: readonly string[], least: number): Promise<number[]> {
+  return withCanvas(browser, async page => {
+    await page.evaluate(() => { (window as unknown as { __reference: Uint8ClampedArray | null }).__reference = null; });
+    const shares: number[] = [];
+    for (const file of files) {
+      shares.push(await page.evaluate(async ({ url, least }) => {
+        const holder = window as unknown as { __reference: Uint8ClampedArray | null };
+        const blob = await (await fetch(url)).blob();
+        const probe = await createImageBitmap(blob);
+        const width = Math.max(1, Math.round(probe.width / 4)), height = Math.max(1, Math.round(probe.height / 4));
+        probe.close();
+        const bitmap = await createImageBitmap(blob, { resizeWidth: width, resizeHeight: height, resizeQuality: "medium" });
+        const canvas = new OffscreenCanvas(width, height);
+        const context = canvas.getContext("2d")!;
+        context.drawImage(bitmap, 0, 0);
+        const data = context.getImageData(0, 0, width, height).data;
+        const reference = holder.__reference;
+        let share = 1;
+        if (reference && reference.length === data.length) {
+          let differ = 0;
+          for (let i = 0; i < data.length; i += 4) {
+            if (Math.abs(data[i] - reference[i]) > 24 || Math.abs(data[i + 1] - reference[i + 1]) > 24 || Math.abs(data[i + 2] - reference[i + 2]) > 24) differ++;
+          }
+          share = differ / (width * height);
+        }
+        if (share >= least) holder.__reference = data;
+        return share;
+      }, { url: dataUrl(file), least }));
+    }
+    return shares;
   });
 }
 

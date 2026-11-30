@@ -209,7 +209,10 @@ It captures each interaction on two clocks, and each clock shows what the other 
   - every frame it is given: when the frame ran, whether the map says `data-moving`, its `data-layout-ms`, and the tracked cards' boxes as drawn;
   - its long tasks.
 
-  The sheet's cells stand at an even step from just before the act. Each shows the picture on screen at its time. A cell with nothing new since the one before is dimmed and marked "held", and a run of more than `--fold` such cells is folded into one cell that gives its length. Under the grid is one line of numbers: the act's task, when the first new picture came, how many pictures the move was given and how far apart, the longest gap, and the machine's load.
+  The sheet's cells stand at an even step from just before the act. Each shows the picture on screen at its time.
+  - A cell with nothing new since the one before is dimmed and marked "held".
+  - A cell whose only new pictures changed under 0.3% of their pixels is dimmed and marked "little change". A loading spinner's turn is one: the browser presents it every 30 ms while the page loads.
+  - A run of more than `--fold` such cells is folded into one cell that gives its length. Under the grid is one line of numbers: the act's task, when the first new picture came, how many pictures the move was given and how far apart, the longest gap, and the machine's load.
 
   It cannot show the motion's path apart from the machine. It cannot show how the owner's browser, which draws with a graphics card, would pace the same frames, because the suite's headless browser puts the page together on the processor. It cannot see anything finer than the pictures the browser presents.
 
@@ -240,7 +243,12 @@ The scenarios are declared in `scripts/motion-sheet/scenarios.ts`, each with:
 | `--step`, `--before`, `--fold` | The real clock's grid: cells every 50 ms from 100 ms before the act; runs of more than 4 held cells folded |
 | `--out <dir>` | Where sheets and logs go; by default the open dev day's `Screenshots/motion-sheets/`, found as the layout lab finds the day |
 
-Sheets (PNG) and logs (JSON) are written, and `numbers.json` collects every scenario's numbers. Every run also prints a table of them.
+Sheets (PNG) and logs (JSON) are written, named `<scenario>.<clock>` followed by whatever differs from a plain run: the two builds' labels, `cpu<n>`, `search`, or the plant. `numbers.json` collects every scenario's numbers, and every run also prints a table of them.
+
+The same build captured twice shows what each clock's noise is:
+
+- **On the stepped clock,** every frame after the act agrees to the pixel and in every logged place. The picture at rest before it may differ by one wire drawn a pixel apart.
+- **On the real clock,** the wait and the gaps vary by a few per cent between runs. So a difference between two builds is read from the stepped clock's comparison and from the shape of the real clock's rows, not from a few milliseconds.
 
 The pictures go to a work folder (`--work`, by default a fresh temporary folder) and are removed at the end. `--keep-pictures` leaves them there for a maintainer looking into a capture. Run it through the browser lane, a few scenarios a hold: each real capture of this repository's map takes about 15 s, and more under `--cpu-throttle`.
 

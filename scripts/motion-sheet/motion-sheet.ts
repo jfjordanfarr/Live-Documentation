@@ -32,7 +32,7 @@ import { openDevDay } from "../layout-lab/dev-day";
 import { optionValue, runCommand, UsageError } from "../live-docs/cli";
 import { serve, VIEWPORT, type CaptureOptions, type Served } from "./browser";
 import { comparePlaces, comparisonLine, type PlaceComparison } from "./compare";
-import { drawSheet, pixelDifferences, shareOfColour, type DrawnColumn } from "./draw";
+import { drawSheet, pixelDifferences, shareOfColour, visibleChanges, type DrawnColumn } from "./draw";
 import { captureReal, type Plant, type RealCapture } from "./real-clock";
 import { SCENARIOS, type Scenario } from "./scenarios";
 import { captureStepped, type SteppedCapture } from "./stepped-clock";
@@ -40,6 +40,12 @@ import { columnsOf, foldHeld, gridTimes, numbersLine, numbersOf, type Numbers } 
 
 /** The real clock's grid step by default: a 450 ms move reads in nine cells, and a picture every 100 ms shows as every other cell held. */
 const DEFAULT_STEP = 50;
+
+/**
+ * The least share of a picture's pixels that must change visibly for it to count as a new picture on the real clock's
+ * grid: a card moving a few pixels changes several per cent, a loading spinner's turn a few hundredths of one.
+ */
+const LITTLE = 0.003;
 
 interface Build { label: string; site: string; served?: Served }
 
@@ -122,6 +128,8 @@ function parseArgs(args: string[]): Options {
 /** The suffix of a run's file names that says how it differs from the plain run. */
 function variant(options: Options): string {
   const parts = [
+    // Two builds: their labels, the one above first, so that a comparison never overwrites a single build's sheet.
+    options.builds.length > 1 ? options.builds.map(build => build.label.replace(/[^\w-]+/gu, "-")).join("-over-") : "",
     options.capture.cpuThrottle !== 1 ? `cpu${options.capture.cpuThrottle}` : "",
     options.capture.search ? "search" : "",
     options.plant ? (options.plant.kind === "stall" ? `stall${options.plant.ms}` : "flash") : ""
@@ -169,37 +177,48 @@ async function proof(browser: Browser, capture: RealCapture): Promise<Record<str
 
 /** The real-clock sheet of one scenario over every build, and its log. */
 async function realSheet(browser: Browser, scenario: Scenario, captures: RealCapture[], options: Options, stem: string): Promise<{ numbers: Numbers[] }> {
-  // A picture the same to the byte as the one before it shows nothing new; the grid holds only the new ones.
+  // A picture the same to the byte as the one before it shows nothing new. A picture that differs visibly in fewer than
+  // LITTLE of its pixels, such as a loading spinner's turn while the page loads (the landing's first captures gave a
+  // picture every 30 ms for four and a half seconds, each a spinner's step), is a little change: the grid is laid on the
+  // visible changes, and a cell or fold in which only little changes came says so.
   const fresh = captures.map(capture => capture.pictures.filter(picture => !picture.same));
-  const presented = fresh.map(pictures => pictures.map(picture => picture.at));
-  const last = Math.max(...presented.map(row => row[row.length - 1] ?? 0));
+  const shares = await Promise.all(fresh.map(pictures => visibleChanges(browser, pictures.map(picture => picture.file), LITTLE)));
+  const visible = fresh.map((pictures, row) => pictures.filter((_, i) => shares[row][i] >= LITTLE));
+  const little = fresh.map((pictures, row) => pictures.filter((_, i) => shares[row][i] < LITTLE).map(picture => picture.at));
+  const presented = visible.map(pictures => pictures.map(picture => picture.at));
+  const last = Math.max(...fresh.map(row => row[row.length - 1]?.at ?? 0));
   // The grid starts a whole number of steps before the act, so that the act has a column of its own, never folded.
   const times = gridTimes(-Math.ceil(options.before / options.step) * options.step, last + options.step, options.step);
   const items = foldHeld(columnsOf(presented, times), options.fold, column => column.at === 0);
+  const littleIn = (row: number, from: number, to: number): boolean => little[row].some(at => at > from && at <= to);
   const columns: DrawnColumn[] = items.map(item => {
     if (item.kind === "held") {
+      const anyLittle = captures.some((_, row) => littleIn(row, item.from - options.step, item.to));
       return {
         stamp: `${signed(item.from)} to ${signed(item.to)}`,
-        folded: `held ${((item.to - item.from + options.step) / 1000).toFixed(2)} s`,
-        cells: item.cells.map((cell, row) => ({ file: cell.picture >= 0 ? fresh[row][cell.picture].file : null, held: true }))
+        folded: `${anyLittle ? "little change" : "held"} ${((item.to - item.from + options.step) / 1000).toFixed(2)} s`,
+        cells: item.cells.map((cell, row) => ({ file: cell.picture >= 0 ? visible[row][cell.picture].file : null, held: true }))
       };
     }
     const act = item.column.at === 0;
     return {
       stamp: `${signed(item.column.at)}${act ? ", act" : ""}`, act,
-      cells: item.column.cells.map((cell, row) => ({ file: cell.picture >= 0 ? fresh[row][cell.picture].file : null, held: !cell.fresh }))
+      cells: item.column.cells.map((cell, row) => ({
+        file: cell.picture >= 0 ? visible[row][cell.picture].file : null, held: !cell.fresh,
+        mark: littleIn(row, item.column.at - options.step, item.column.at) ? "little change" : "held"
+      }))
     };
   });
   const numbers = captures.map((capture, row) => numbersOf(
     presented[row], capture.frames, capture.tasks,
-    capture.actTaskMs ?? (capture.tasks.length ? Math.max(...capture.tasks.map(([, duration]) => duration)) : null), capture.layoutMs));
+    capture.actTaskMs, capture.layoutMs));
   const conditions = [
     options.capture.cpuThrottle !== 1 ? `CPU slowed ${options.capture.cpuThrottle}x` : "",
     options.capture.search ? "continuing search on" : "continuing search off",
     options.plant ? `planted ${options.plant.kind === "stall" ? `stall of ${options.plant.ms} ms` : "one-frame flash"} at the page's frame ${options.plant.frame} after the act` : ""
   ].filter(Boolean).join(", ");
   await drawSheet(browser, {
-    heading: `${scenario.name}, real clock (${conditions}): ${scenario.did} Cells every ${options.step} ms from the act; dimmed and marked: nothing new presented since the cell before; dashed: a run of more than ${options.fold} such cells folded.`,
+    heading: `${scenario.name}, real clock (${conditions}): ${scenario.did} Cells every ${options.step} ms from the act; dimmed and marked: no visible change presented since the cell before ("little change": under ${LITTLE * 100}% of the picture); dashed: a run of more than ${options.fold} such cells folded.`,
     rows: captures.map(capture => capture.label),
     columns, lines: captures.map((capture, row) => numbersLine(numbers[row], capture.load.before)),
     across: 6, width: 300
@@ -210,7 +229,12 @@ async function realSheet(browser: Browser, scenario: Scenario, captures: RealCap
     grid: { from: times[0], to: times[times.length - 1], step: options.step, foldAfter: options.fold },
     builds: captures.map((capture, row) => ({
       ...capture, numbers: numbers[row], proof: proofs[row],
-      pictures: capture.pictures.map(picture => (picture.same ? { at: picture.at, same: true } : picture.at))
+      // Each picture's time; one the same to the byte as the one before, or changed in under LITTLE of its pixels, says so.
+      pictures: capture.pictures.map(picture => {
+        if (picture.same) return { at: picture.at, same: true };
+        const share = shares[row][fresh[row].indexOf(picture)];
+        return share < LITTLE ? { at: picture.at, little: Math.round(share * 10000) / 10000 } : picture.at;
+      })
     }))
   };
   fs.writeFileSync(`${stem}.json`, JSON.stringify(log, null, 1));
@@ -236,13 +260,13 @@ async function steppedSheet(browser: Browser, scenario: Scenario, captures: Step
     }))
   }));
   await drawSheet(browser, {
-    heading: `${scenario.name}, stepped clock (frames every ${scenario.step} ms of the page's own time, the act at 0 ms after frame 1): ${scenario.did}`,
+    heading: `${scenario.name}, stepped clock (frames every ${scenario.step} ms of the page's own time, the act at 0 ms after frame 1): ${scenario.stepped?.did ?? scenario.did}`,
     rows: captures.map(capture => capture.label), columns,
     lines: line ? [line] : [`${captures[0].frames.length} frames; load ${captures[0].load.before.toFixed(1)}`],
     across: 4, width: 440
   }, VIEWPORT.width / VIEWPORT.height, `${stem}.png`);
   fs.writeFileSync(`${stem}.json`, JSON.stringify({
-    scenario: scenario.name, did: scenario.did, clock: "stepped", viewport: VIEWPORT, step: scenario.step,
+    scenario: scenario.name, did: scenario.stepped?.did ?? scenario.did, clock: "stepped", viewport: VIEWPORT, step: scenario.step,
     comparison: pixels && places ? { pixels, places, line } : null,
     builds: captures.map(capture => ({ ...capture, frames: capture.frames.map(({ file: _file, ...frame }) => frame) }))
   }, null, 1));
@@ -252,7 +276,7 @@ async function steppedSheet(browser: Browser, scenario: Scenario, captures: Step
 /** One row of the printed table: a build's numbers in a scenario. */
 function tableRow(scenario: string, label: string, numbers: Numbers, load: number): string {
   const ms = (value: number | null): string => (value === null ? "-" : String(Math.round(value)));
-  return [scenario, label, ms(numbers.actTaskMs), ms(numbers.layoutMs), ms(numbers.firstPictureMs), numbers.moveFrom === null ? "-" : String(numbers.moveFrames), ms(numbers.longestGapMs), ms(numbers.longestTaskMs), load.toFixed(1)].join(" | ");
+  return [scenario, label, ms(numbers.actTaskMs), ms(numbers.layoutMs), ms(numbers.firstPictureMs), numbers.moveFrom === null ? "-" : String(numbers.moveFrames), ms(numbers.moveLongestGapMs), ms(numbers.longestGapMs), ms(numbers.longestTaskMs), load.toFixed(1)].join(" | ");
 }
 
 async function main(): Promise<void> {
@@ -302,7 +326,7 @@ async function main(): Promise<void> {
     else for (const entry of fs.readdirSync(work)) if (/-(real|stepped)$/u.test(entry)) fs.rmSync(path.join(work, entry), { recursive: true, force: true });
   }
   if (table.length) {
-    console.log("\nscenario | build | act's task | layout | first picture | move pictures | longest gap | longest task | load");
+    console.log("\nscenario | build | act's task | layout | first picture | move pictures | apart at most | longest gap | longest task | load");
     for (const row of table) console.log(row);
   }
   const numbersFile = path.join(options.out, "numbers.json");
