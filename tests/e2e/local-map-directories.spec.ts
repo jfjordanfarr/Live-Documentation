@@ -5,7 +5,7 @@ import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/
 import type { HiddenFilesLook } from "../../packages/explorer/src/client/types";
 import { NOMINAL_CARD } from "../../packages/explorer/src/client/views/localView/directory-flow";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
-import { AT_READING_SIZE, LOCAL_MAP, localMapSettled, localRetainUrl } from "./still-picture";
+import { AT_READING_SIZE, LOCAL_MAP, localMapSettled, localMapStill, localRetainUrl } from "./still-picture";
 
 /**
  * Directories open and close inside the Local Map (the owner's grammar,
@@ -36,10 +36,14 @@ const label = (page: Page, directory: string) => page.locator(`#map-container .l
 const cards = (page: Page) => page.locator("#map-container .node-card");
 const wires = (page: Page) => page.locator("#map-connections .connection-path:not(.bundle-run)");
 
+/**
+ * The picture drawn and still: no move, camera or look change running, and every card's box unchanged with no fade
+ * under way ({@link localMapStill}). Until 2026-11-30 a fixed 600 ms followed the flags in its place, after every
+ * press of every case in this file.
+ */
 async function settled(page: Page): Promise<void> {
   await page.waitForSelector("#map-container .branch-mode", { timeout: 20_000 });
-  await localMapSettled(page);
-  await page.waitForTimeout(600);
+  await localMapStill(page);
 }
 
 /** Chooses how an opened directory stands for every page this test opens, beside the suite's own saved tuning. */
@@ -318,9 +322,10 @@ for (const layout of ["flow", "grid"] as const) test(`an encasing membrane count
     return [{ x: origin.left + numbers[0] * scale, y: origin.top + numbers[1] * scale }, { x: origin.left + numbers[numbers.length - 2] * scale, y: origin.top + numbers[numbers.length - 1] * scale }];
   }));
   expect(ends.length).toBeGreaterThan(0);
-  for (const end of ends) for (const b of boxes) {
-    expect(end.x >= b.left && end.x <= b.right && end.y >= b.top && end.y <= b.bottom, "a wire ends inside a closed box").toBe(false);
-  }
+  // One assertion over every end and box: an `expect` for each pair was some 1,600 of them on Flow's picture, a second
+  // and more of the case's half minute.
+  const inside = ends.flatMap(end => boxes.filter(b => end.x >= b.left && end.x <= b.right && end.y >= b.top && end.y <= b.bottom).map(b => ({ end, box: b })));
+  expect(inside, "a wire ends inside a closed box").toEqual([]);
   await expectNoTextFault(page);
   // A compact member's Pin retains it and reveals its wires; the directory stays open. The map does
   // not scroll and the opened picture is wide, so the click is dispatched to Pin rather than aimed at the frame.
