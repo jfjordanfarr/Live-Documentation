@@ -184,8 +184,8 @@ export class LocalViewController implements LocalViewApi {
   private cameraMoving = false;
   /** The frame at which the camera's motion is looked at again while it moves; 0 at rest. */
   private cameraFrame = 0;
-  /** The frame at which the wires are drawn again for a new step of the ladder; 0 when none is owed. */
-  private ladderRedraw = 0;
+  /** What a change owes the frame that first draws it, once that frame's layout is made (afterChange); null when nothing. */
+  private owed: { handles: boolean; wires: boolean; cancel: () => void } | null = null;
   private readingVisible = true;
   private readingReferenceScale = 1;
   /** The frame's size as last read, against which the farthest zoom is reckoned; null before the first reading. */
@@ -713,8 +713,8 @@ export class LocalViewController implements LocalViewApi {
     cancelAnimationFrame(this.readingFrame);
     cancelAnimationFrame(this.cameraFrame);
     this.cameraFrame = 0;
-    cancelAnimationFrame(this.ladderRedraw);
-    this.ladderRedraw = 0;
+    this.owed?.cancel();
+    this.owed = null;
     this.lookFadeHold();
     cancelAnimationFrame(this.lookFadeFrame);
     this.reading?.dispose();
@@ -2411,11 +2411,9 @@ export class LocalViewController implements LocalViewApi {
     if (written === this.ladderWritten) return;
     // A new band or held size draws the anchor dots anew: at a new size from their edge beside the name, on their
     // name's line as it is held, or following the map where the overview silences their rows; so the wires that end at
-    // them are drawn again once, the frame after (a render draws them itself; the first writing is a render's).
-    if (this.ladderWritten && !this.ladderRedraw && this.stage) this.ladderRedraw = requestAnimationFrame(() => {
-      this.ladderRedraw = 0;
-      if (this.stage && this.isShown()) this.drawConnections();
-    });
+    // them are drawn again once, in the frame that first draws them (a render draws them itself; the first writing is a
+    // render's).
+    if (this.ladderWritten && this.stage) this.afterChange("wires");
     this.ladderWritten = written;
     const style = container.style;
     const bandChanged = dataset.lod !== band;
@@ -2426,7 +2424,32 @@ export class LocalViewController implements LocalViewApi {
     style.setProperty("--control-scale", control);
     // Slot prose follows the band; keep its reading controls and segment-aware directory handles in sync with the new scale.
     if (bandChanged) this.reading?.updatePresentation(this.readingVisible);
-    if (this.stage) syncHandleParents(this.stage);
+    if (this.stage) this.afterChange("handles");
+  }
+
+  /**
+   * What a change of the ladder or the look owes the frame that first draws it, done in that frame once the browser has
+   * made its style and layout (afterLayout), each part once however many changes asked for it (2026-11-30): the handles'
+   * parent paths cut afresh (syncHandleParents), then the wires drawn again. Each reads the page, and read in the
+   * change's own task, at the end of an arrival's ease, the first forced the browser to restyle and lay out the whole
+   * map in the new look there and then (370 to 560 ms on this repository's landing), and the wires drawn at the end of
+   * the look's fade forced its restyle again (120 to 180 ms): the browser then restyled once more in its own frame. Done
+   * after the frame's layout they read what the browser has made, and what they write is laid out again and painted in
+   * the same frame. The picture at rest is the same; the measurements are in the day's `Probes/look-change-and-wires/`.
+   */
+  private afterChange(part: "handles" | "wires"): void {
+    if (!this.owed) {
+      const owed = { handles: false, wires: false, cancel: () => undefined as void };
+      owed.cancel = afterLayout(this.container, () => {
+        if (this.owed !== owed) return;
+        this.owed = null;
+        if (!this.stage) return;
+        if (owed.handles) syncHandleParents(this.stage);
+        if (owed.wires && this.isShown()) this.drawConnections();
+      });
+      this.owed = owed;
+    }
+    this.owed[part] = true;
   }
 
   /**
@@ -2486,7 +2509,7 @@ export class LocalViewController implements LocalViewApi {
         if (clock >= fadeMs) {
           this.lookFadeFrame = 0;
           container.classList.remove("local-look-fading");
-          if (this.stage && this.isShown()) this.drawConnections();
+          if (this.stage) this.afterChange("wires");
           return;
         }
         for (const animation of held) animation.currentTime = clock;
@@ -2930,7 +2953,8 @@ export class LocalViewController implements LocalViewApi {
         this.arrivedSubject = subject;
         this.readingFrameTarget = null;
         this.mapInitialTransform = { ...pose.transform };
-        this.drawConnections();
+        // In the frame's own layout: the look the ease's end releases would be restyled for a reading here (afterChange).
+        if (this.stage) this.afterChange("wires");
         this.watchCamera();
         if (!this.runtime.mapAnimationTarget && !this.stage?.move) this.stage?.search?.resume();
         return;

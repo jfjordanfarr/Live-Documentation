@@ -26,3 +26,35 @@ The sheets and logs themselves were drawn in the builder's scratch folder and ar
 **On the stepped clock** (`--only arrival --clock stepped --against <the before build>`, frames 80 ms apart): every card's place is the same in all sixteen frames and at rest. Frames 11 and 12 differ by 77,000 and 137,000 pixels: in the build before, the cards' names already stand at the new look's size in frame 11; in the mended build frame 11 shows them part way and frame 12 nearly there. From frame 13 on the two builds differ by the same 800 pixels in every frame, the wires of the third mend below (that build carried it).
 
 **What a person sees now.** The camera comes to rest with the reading look's small grey prose; about a second later (on this machine) the names grow from their held reading size to the connections look's, in five pictures over about 0.6 s, the descriptions fading as they go; then rest.
+
+## The stillness before it (the second mend)
+
+**The mend.** What a change of the ladder or the look owes the frame that first draws it is done in that frame after the browser's own style and layout (`afterChange` in `controller.ts`, on `afterLayout`), each part once: the handles' parent paths cut afresh (`syncHandleParents`), then the wires drawn again. These had been done in the change's own task (the handles), the frame after (the ladder's wires), at the arrival's last tick (its wires) and at the fade's end (its wires), each reading the page while its style was dirty and so forcing the browser to restyle and lay out the whole map there and then.
+
+**The landing, five runs each** (the stillness, then the long tasks inside it):
+
+| Build | Stillness, ms | Long tasks inside it |
+| --- | --- | --- |
+| Before (load 2.0 to 2.2) | 1,314, 1,347, 1,457, 1,235, 1,392 | four: 590 to 720, 110 to 160, 150 to 180, 400 to 500 ms |
+| The first mend (load 1.7 to 2.6) | 1,107, 1,101, 1,119, 1,040, 1,077 | three: 597 to 632, 99 to 109, 435 to 488 |
+| The second mend on it (load 1.7 to 2.0) | 1,056, 1,030, 1,074, 1,058, 1,079 | two: 574 to 628, 505 to 526 |
+
+Five pictures of the fade in each landing after the second mend, as after the first (six in one).
+
+**A wheel's zoom across each change of look** ([look-wheel.mts](look-wheel.mts), one run of each build, the notch that crossed at 0):
+
+| Crossing | Build | Stillness, ms | Pictures of the fade | Long tasks inside the stillness |
+| --- | --- | --- | --- | --- |
+| Reading to connections | Before (load 1.7) | 877 | none seen | 525, 363, 184 |
+| | Both mends (load 2.5) | 796 | 8 | 523, 276, 67 |
+| Connections to overview | Before (load 1.8) | 1,259 | none | 964, 314, 76, 172 |
+| | Both mends (load 2.5) | 1,342 | 11 | 1,153, 239, 321 |
+
+(The before build's reading-to-connections log counts two pictures in the fade's window; the page saw the class in one frame only, and the fade's animations had run out inside the change's task, so neither shows it.)
+
+**What it is worth, said plainly.** The forced restyles are gone, and with them a task of 100 to 160 ms at a landing's end; the browser still restyles the whole map once in the change's own frame, which is most of the stillness. The landing's stillness is about 50 ms shorter than after the first mend alone and about 300 ms shorter than before (most of that is the fade's end, now after the first picture of the new look). The wheel's two runs are one each, at different loads, and the overview crossing came out 80 ms longer: within what a load of 1.8 against 2.5 moves. The settled picture is the same: the recorder below found every value but the wires the same at the connections and overview looks.
+
+**Measured, not built (the brief's 2(b) and 2(c)).**
+
+- *Keeping the class until the next change (2(b)).* The class's removal now falls after the fade, among the fade's own frames, which ran 80 to 200 ms each on the landing (the long tasks between the fade's first picture and the frame that saw the class gone: 87 to 199 ms, two or three of them, in each of ten landings with the first mend or both). The real clock does not single out the removal's restyle; the landing's record measured it by profile at 117 to 180 ms. That is what keeping the class would save, at the price of the class's rules standing outside a fade (the held file name's `::before` and `::after`, its `overflow`), which no one has studied.
+- *What a restyle spends on cards nobody sees (2(c)).* On the landing at rest in the connections look, 42 of the map's 72 wrappers stand wholly outside the window, and they hold 7,594 of the map's 19,184 elements (40 %). After the wheel's crossing to the connections look about the middle: 54 wrappers and 10,586 elements (55 %); at the overview look, 23 wrappers and 3,424 elements (18 %). A restyle's cost goes roughly with the elements it touches, so `content-visibility: auto` held through the change could take up to these shares off it. On 2026-11-06 the browser's skipping of off-frame cards did not pay in software drawing; this is the share of the style work, a different question, and nothing was built.

@@ -88,6 +88,8 @@ try {
       await page.getByRole("button", { name: "Zoom In", exact: true }).click();
       await localMapStill(page);
     }
+    // The pointer at the window's middle, where the wheel turns (the button's press moved it).
+    await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
     for (const to of ["connections", "overview"]) {
       const pictures: Array<number | { at: number; same: true }> = [];
       let last = "";
