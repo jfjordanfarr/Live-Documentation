@@ -124,9 +124,9 @@ test("this repository lands on the root with nothing pinned, since its docs decl
 });
 
 // Run alone since 2026-11-30. The landing draws graph.ts in a picture of 59 cards, and that first picture takes 3.4 to
-// 3.8 s of the five-second wait with the machine to itself (2.4 s of it one task in the page; the root landing of the
-// next case, ten cards, takes 1.1 s). At two workers the wait ran out in one whole run of two that night and in six runs
-// of six beside a copy of itself, as it had once on 2026-11-20; alone it passed ten of ten. The wait is as it was written.
+// 4.1 s of the five-second wait with the machine to itself (about 2.4 s of it one task in the page; the root landing of
+// the next case, ten cards, takes 1.1 to 1.3 s). At two workers the wait ran out in one whole run of two that night and
+// every time beside a copy of itself, as it had once on 2026-11-20; alone it passed every time. The wait is as written.
 test("a bundle whose docs declare one entry point lands on it", { tag: "@alone" }, async ({ page }) => {
   await page.route("**/explorer-data.json", async route => {
     const response = await route.fetch();

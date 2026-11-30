@@ -1,0 +1,49 @@
+# 2026-11-30T07:56:51Z, commit 62ccafed3, load 0.42 2.22 3.28
+# node scripts/browser-lane.mjs --label root -- npx tsx --tsconfig ./tsconfig.base.json AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-29/Probes/landing-time/landing-time.mts
+browser-lane: root holds the lane (waited 0.0 s, cap 300 s)
+one entry: {"asked":321,"gotoReturned":358,"fetched":690,"rewritten":812,"fulfilled":1302,"placed":4413}; wait after goto 4055 ms; cards 59; long tasks [start,ms] [[129,221],[1517,2482],[4000,338]]
+root: {"gotoReturned":267,"asked":267,"fetched":319,"rewritten":450,"fulfilled":909,"placed":1520}; wait after goto 1253 ms; cards 10; long tasks [start,ms] [[1117,363]]
+one entry: {"gotoReturned":248,"asked":249,"fetched":285,"rewritten":384,"fulfilled":779,"placed":3770}; wait after goto 3522 ms; cards 59; long tasks [start,ms] [[973,2414],[3388,291]]
+root: {"gotoReturned":237,"asked":240,"fetched":276,"rewritten":375,"fulfilled":795,"placed":1452}; wait after goto 1215 ms; cards 10; long tasks [start,ms] [[997,356]]
+one entry: {"gotoReturned":241,"asked":244,"fetched":264,"rewritten":364,"fulfilled":756,"placed":3758}; wait after goto 3517 ms; cards 59; long tasks [start,ms] [[946,2453],[3399,290]]
+root: {"gotoReturned":247,"asked":250,"fetched":271,"rewritten":371,"fulfilled":771,"placed":1377}; wait after goto 1130 ms; cards 10; long tasks [start,ms] [[958,349]]
+browser-lane: released after 20.2 s, exit 0
+
+# 2026-11-30T07:57:26Z, commit 62ccafed3, load 0.63 2.09 3.20
+# node scripts/browser-lane.mjs --label root -- node node_modules/@playwright/test/cli.js test --config tests/e2e/playwright.config.ts tests/e2e/explorer-navigation.spec.ts:130 tests/e2e/explorer-navigation.spec.ts:144 --repeat-each 6 --reporter list --workers 2
+browser-lane: root holds the lane (waited 0.0 s, cap 300 s)
+Running 12 tests using 2 workers
+  ✘   1 [chromium] › tests/e2e/explorer-navigation.spec.ts:130:5 › a bundle whose docs declare one entry point lands on it @alone (8.1s)
+  ✘   2 [chromium] › tests/e2e/explorer-navigation.spec.ts:130:5 › a bundle whose docs declare one entry point lands on it @alone (8.3s)
+  ✓   3 [chromium] › tests/e2e/explorer-navigation.spec.ts:144:5 › a bundle without a board lands on the Local Map (3.2s)
+  ✓   4 [chromium] › tests/e2e/explorer-navigation.spec.ts:144:5 › a bundle without a board lands on the Local Map (3.2s)
+  ✘   5 [chromium] › tests/e2e/explorer-navigation.spec.ts:130:5 › a bundle whose docs declare one entry point lands on it @alone (7.5s)
+  ✘   6 [chromium] › tests/e2e/explorer-navigation.spec.ts:130:5 › a bundle whose docs declare one entry point lands on it @alone (7.5s)
+  ✓   7 [chromium] › tests/e2e/explorer-navigation.spec.ts:144:5 › a bundle without a board lands on the Local Map (2.9s)
+  ✓   8 [chromium] › tests/e2e/explorer-navigation.spec.ts:144:5 › a bundle without a board lands on the Local Map (2.8s)
+  ✘  10 [chromium] › tests/e2e/explorer-navigation.spec.ts:130:5 › a bundle whose docs declare one entry point lands on it @alone (7.0s)
+  ✘   9 [chromium] › tests/e2e/explorer-navigation.spec.ts:130:5 › a bundle whose docs declare one entry point lands on it @alone (7.0s)
+  ✓  11 [chromium] › tests/e2e/explorer-navigation.spec.ts:144:5 › a bundle without a board lands on the Local Map (2.9s)
+  ✓  12 [chromium] › tests/e2e/explorer-navigation.spec.ts:144:5 › a bundle without a board lands on the Local Map (2.8s)
+  6 failed
+  6 passed (45.6s)
+browser-lane: released after 46.3 s, exit 1
+
+# 2026-11-30T07:58:12Z, commit 62ccafed3, load 2.91 2.49 3.28
+# node scripts/browser-lane.mjs --label root -- node node_modules/@playwright/test/cli.js test --config tests/e2e/playwright.config.ts tests/e2e/explorer-navigation.spec.ts:130 tests/e2e/explorer-navigation.spec.ts:144 --repeat-each 6 --reporter list --workers 1
+browser-lane: root holds the lane (waited 0.0 s, cap 300 s)
+Running 12 tests using 1 worker
+  ✓   1 [chromium] › tests/e2e/explorer-navigation.spec.ts:130:5 › a bundle whose docs declare one entry point lands on it @alone (5.2s)
+  ✓   2 [chromium] › tests/e2e/explorer-navigation.spec.ts:144:5 › a bundle without a board lands on the Local Map (2.0s)
+  ✓   3 [chromium] › tests/e2e/explorer-navigation.spec.ts:130:5 › a bundle whose docs declare one entry point lands on it @alone (5.0s)
+  ✓   4 [chromium] › tests/e2e/explorer-navigation.spec.ts:144:5 › a bundle without a board lands on the Local Map (2.0s)
+  ✓   5 [chromium] › tests/e2e/explorer-navigation.spec.ts:130:5 › a bundle whose docs declare one entry point lands on it @alone (5.1s)
+  ✓   6 [chromium] › tests/e2e/explorer-navigation.spec.ts:144:5 › a bundle without a board lands on the Local Map (1.9s)
+  ✓   7 [chromium] › tests/e2e/explorer-navigation.spec.ts:130:5 › a bundle whose docs declare one entry point lands on it @alone (5.0s)
+  ✓   8 [chromium] › tests/e2e/explorer-navigation.spec.ts:144:5 › a bundle without a board lands on the Local Map (1.9s)
+  ✓   9 [chromium] › tests/e2e/explorer-navigation.spec.ts:130:5 › a bundle whose docs declare one entry point lands on it @alone (5.1s)
+  ✓  10 [chromium] › tests/e2e/explorer-navigation.spec.ts:144:5 › a bundle without a board lands on the Local Map (1.9s)
+  ✓  11 [chromium] › tests/e2e/explorer-navigation.spec.ts:130:5 › a bundle whose docs declare one entry point lands on it @alone (5.2s)
+  ✓  12 [chromium] › tests/e2e/explorer-navigation.spec.ts:144:5 › a bundle without a board lands on the Local Map (2.0s)
+  12 passed (48.3s)
+browser-lane: released after 49.2 s, exit 0
