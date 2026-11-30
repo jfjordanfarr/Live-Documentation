@@ -123,7 +123,11 @@ test("this repository lands on the root with nothing pinned, since its docs decl
   await expect(page.locator("#context-name")).not.toHaveText(/rosetta/u);
 });
 
-test("a bundle whose docs declare one entry point lands on it", async ({ page }) => {
+// Run alone since 2026-11-30. The landing draws graph.ts in a picture of 59 cards, and that first picture takes 3.4 to
+// 3.8 s of the five-second wait with the machine to itself (2.4 s of it one task in the page; the root landing of the
+// next case, ten cards, takes 1.1 s). At two workers the wait ran out in one whole run of two that night and in six runs
+// of six beside a copy of itself, as it had once on 2026-11-20; alone it passed ten of ten. The wait is as it was written.
+test("a bundle whose docs declare one entry point lands on it", { tag: "@alone" }, async ({ page }) => {
   await page.route("**/explorer-data.json", async route => {
     const response = await route.fetch();
     const bundle = await response.json() as { graph: { files: Record<string, { entries: { reason: string }[] }> }; board?: unknown };
