@@ -128,6 +128,31 @@ Now both go through `evenPlaces` and `bandsFrom` in `card-reading.ts`, with a un
 
 **The proof** (`settled-search.mts`, `two`, `landing` and `dir-grid`, both builds served the same data file): the build before the mend (`ac89f3866`'s renderer and card reading over today's other files) against the mend with this rounding. Every written value is the same, the wires' paths included, and every screen reading: 6 settled pictures, 490 cards, 1,824 wires, 0 differences. An intermediate form that laid the bands from the first row's top but read the heads to a hundredth took away the `-0.00` and left the three values of `landing`. A comparison on two different data files (the round's new unit test adds a file to this repository's map) differed in every picture by a pixel of height: a lesson for the next comparison, not a difference of the code.
 
+## Two of the cadences as trial levers (the third round, 21:20 to 22:05 UTC)
+
+So that the owner can try them in their own browser, two cadences became levers in Tuning → 2D Layout, beside the search's other dials. Neither default moved.
+
+- **Starts Before The Picture** (`orderStarts`): the existing Order Starts slider, renamed, 0 to 16, 2 by default.
+- **Least Gain** (`searchLeastGain`): new, 0 to 1 per cent of the shown picture's price in steps of 0.05, 0 by default. The search adopts a trial only when it gains at least that share, its churn counted. A lesser gain is still counted as found, so the search's stopping is unchanged. Its help line: "The picture moves only for a gain this large, in per cent; small improvements are left undone." The judgment is `adopts` in `branch-search.ts`, with two Vitest cases: the threshold met exactly, refused below it, and zero judging as before.
+- Both travel in a link, written only when not at their defaults, read as the defaults when absent (`SEARCH_DEFAULTS` in `layout-presets.ts`).
+- `npm run motion:sheet` takes `--order-starts <n>` and `--least-gain <per cent>`.
+
+**At their defaults, the picture is today's.** The settled record (`settled-search.mts`, search on, `two`, `landing`, `dir-grid`, the same data file), the day's tip `7aa0b21cc` against the levers' build: 6 pictures, 490 cards, 1,824 wires, 0 differences. `local-map-search` 3 passed and `first-draw-pricing` 7 passed. `search-adoption-pricing`: the one-file landing and the estate passed. **The two-file case is red, the same way on the day's tip without the levers**: three runs, two on the levers' build and one on the tip's client bundled alone, 22:00 to 22:30 UTC. Each found 237 differences at one adoption after a press, named `seed 1`. Every one is a pin 1 px off, 125 kept against 126 read: an inbound file-level hub (`inbound` with no symbol), and the card tops and boxes the pins move. The case was green at 21:20 UTC on the second round's tip, before the merge of `7aa0b21cc`. That merge brought the other builder's round (the look change, the wires read with the camera at identity, `layout-measure.ts`, `connections.ts`, `controller.ts`, Move Clock). So something it changed moves a file-level hub after the search has kept its rows. Not mended here: none of those files is this builder's.
+
+**At 8 starts and a least gain of 0.1** (`search-steps.mts`, three runs each, load 1.3 to 1.8):
+
+| | Long tasks over 200 ms after the first picture (after the press) | At rest for good after it | Moves after the picture | Settles at |
+| --- | ---: | ---: | --- | ---: |
+| Landing | 3 to 4: the arrival's frame and the look's change, none of the search's | 5.2 to 5.5 s | none: no adoption at all | 2,363,535 (today's 2,360,565; 0.13 % dearer) |
+| Open | 0 | 5.5 s | the press's own move only (1,492 px, 57 of 101 cards); no adoption | 2,565,622 (today's 2,562,884; 0.11 % dearer) |
+
+The search still runs its trials (80 a landing), each arithmetic and under 100 ms. Seeds 3 and 7 are tried before the picture. The joins it used to adopt after it all gain under 0.1 %, so none is adopted.
+
+**The sheets**, `sheets/starts8-gain/` (`landing.real.search.starts8.gain0.1.png`, `open-directory.real.search.starts8.gain0.1.png`, loads 3.1 and 3.0).
+
+- **The landing, looked at:** the cards stand at about 5.6 s. The cells marked moved from 7.0 to 7.7 s are the camera's ease back from reading size, with cards coming into view. The look changes at about 9.0 s. After that nothing changes. The sheet's log says "no move": no card moves on the map after the picture is shown; only the camera moves, as it does in every cadence.
+- **The Open sheet** was drawn and not looked at. Its log: the press's task 2,399 ms, its move given 3 pictures, the longest gap 2,633 ms.
+
 ## Not done
 
 - What remains of an adoption's task (140 to 410 ms) is the move's two readings of every row on the page (`rowOffsets` before the rows are stood and in `rowMotions` after); the remaining tasks over 200 ms after a landing are the arrival's frame and the look's change ([the landing jump](../landing-jump/README.md)).
