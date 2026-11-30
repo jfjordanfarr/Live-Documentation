@@ -1,6 +1,6 @@
 # The old branches and worktrees, compared with the day's branch
 
-_A record of 2026-11-30 (the dev day of 2026-11-29): historical. It removes nothing and decides nothing._
+_A record of 2026-11-30 (the dev day of 2026-11-29): historical. As written it removed nothing and decided nothing; its last section tells what was removed later that day, at the owner's word._
 
 Besides `main` and the day's own, the working copy held 34 local branches from earlier days when this was measured, and ten worktrees of theirs taking about 14 GB (the volume had 880 GB free, so room is not the reason to act). Before any of them is removed, each was compared with the day's branch, `day/2026-11-29` at `9f0449acc`, by [compare.mjs](compare.mjs); its output is [compared.txt](compared.txt). The two worktrees of builders at work that night were left out.
 
@@ -17,3 +17,9 @@ For every file a branch changed since it left the day's history, one of three th
 ## What it does not show
 
 "Never in that form" is not "lost". A change that landed after a further round, or through a merge whose conflicts were resolved, stands on the day's branch in another form; a trial built for comparison was never meant to land; a probe's record may have been rewritten before it was committed. Telling these apart takes reading each of the thirteen against the record of its day, and that was not done. Nothing was removed.
+
+## Follow-up, 2026-11-30: the fifteen removed at the owner's word
+
+Asked whether the fifteen builders' branches that hold only landed content might be removed, the owner answered on 2026-11-30 ([Turn 10](../../2026-11-29.1.record.md#turn-10)): "Yes please, let's clean up." Before removing them root ran [compare.mjs](compare.mjs) again against the day's branch as it then stood (`1a8081e1e`): the same fifteen, each with no file the day's branch never held and no worktree. They were then removed, one `git branch -D` each, at 14:14 UTC. [removed.txt](removed.txt) lists each branch with its last commit and that commit's date, so that any can be named again from its commit while git still holds the objects.
+
+Left as they were: the six earlier day branches, which the question did not cover, and the thirteen branches that hold files never landed in that form, with their ten worktrees.
