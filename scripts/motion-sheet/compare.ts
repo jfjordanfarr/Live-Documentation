@@ -42,7 +42,7 @@ export function comparePlaces(first: readonly PlacedFrame[], second: readonly Pl
       const edges = (box: readonly number[]): number[] => [box[0], box[1], box[0] + box[2], box[1] + box[3]];
       const ex = edges(x), ey = edges(y);
       const difference = Math.max(...ex.map((value, i) => Math.abs(value - ey[i])));
-      if (difference > result.largest) { result.largest = Math.round(difference * 10) / 10; result.frame = a.frame; result.card = card; }
+      if (difference > result.largest) { result.largest = Math.round(difference * 1000) / 1000; result.frame = a.frame; result.card = card; }
     }
   }
   const firstFrames = new Set(first.map(frame => frame.frame));
@@ -66,3 +66,107 @@ export function comparisonLine(pixels: readonly number[], places: PlaceCompariso
     ].filter(Boolean).join("; ");
   return `${frames}; ${where}`;
 }
+
+/** One card whose box differs between two captures at rest: both boxes, and the largest difference of an edge. */
+export interface RestDifference {
+  card: string;
+  first: readonly number[] | null;
+  second: readonly number[] | null;
+  by: number;
+}
+
+/**
+ * The cards whose boxes [x, y, width, height] differ between two captures of the page at rest, largest first; a card
+ * drawn in one only counts as differing by Infinity. Edges, not origin and size: a card that grows to the left moves
+ * its left edge and keeps its right.
+ */
+export function restDifferences(first: Readonly<Record<string, readonly number[]>>, second: Readonly<Record<string, readonly number[]>>): RestDifference[] {
+  const edges = (box: readonly number[]): number[] => [box[0], box[1], box[0] + box[2], box[1] + box[3]];
+  const out: RestDifference[] = [];
+  for (const card of [...new Set([...Object.keys(first), ...Object.keys(second)])].sort()) {
+    const a = first[card] ?? null, b = second[card] ?? null;
+    if (!a || !b) { out.push({ card, first: a, second: b, by: Infinity }); continue; }
+    const ea = edges(a), eb = edges(b);
+    const by = Math.round(Math.max(...ea.map((value, i) => Math.abs(value - eb[i]))) * 1000) / 1000;
+    if (by > 0) out.push({ card, first: a, second: b, by });
+  }
+  return out.sort((x, y) => y.by - x.by);
+}
+
+/** One wire drawn differently in two captures: the largest difference of any number of its path, and the first that differs. */
+export interface WireDifference {
+  wire: string;
+  by: number;
+  /** The first number that differs, its place among the path's numbers, and both values. */
+  at: number;
+  first: number | null;
+  second: number | null;
+}
+
+/**
+ * The wires whose drawings (an SVG path's `d`, or a polygon's points) differ between two captures, largest first. A wire
+ * in one capture only, or whose path has another shape (another count of numbers), differs by Infinity.
+ */
+export function wireDifferences(first: Readonly<Record<string, string>>, second: Readonly<Record<string, string>>): WireDifference[] {
+  const numbers = (text: string): number[] => (text.match(/-?\d+(?:\.\d+)?(?:e[-+]?\d+)?/giu) ?? []).map(Number);
+  const out: WireDifference[] = [];
+  for (const wire of [...new Set([...Object.keys(first), ...Object.keys(second)])].sort()) {
+    const a = first[wire], b = second[wire];
+    if (a === b) continue;
+    if (a === undefined || b === undefined) { out.push({ wire, by: Infinity, at: -1, first: null, second: null }); continue; }
+    const x = numbers(a), y = numbers(b);
+    if (x.length !== y.length) { out.push({ wire, by: Infinity, at: -1, first: null, second: null }); continue; }
+    let by = 0, at = -1;
+    for (let i = 0; i < x.length; i++) {
+      const difference = Math.abs(x[i] - y[i]);
+      if (difference > 0 && at < 0) at = i;
+      by = Math.max(by, difference);
+    }
+    out.push({ wire, by: Math.round(by * 1e6) / 1e6, at, first: at >= 0 ? x[at] : null, second: at >= 0 ? y[at] : null });
+  }
+  return out.sort((p, q) => q.by - p.by);
+}
+
+/** A box in a picture's pixels. */
+export interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Where two pictures differ, as boxes: `mask` marks, row by row, the tiles of `tile` px in which any pixel differs, over
+ * a picture `width` by `height`; tiles that touch, edge or corner, are one region, and each region's box is returned,
+ * cut to the picture, largest first. A reviewer reads from these where a frame differs, and the sheet outlines them.
+ */
+export function regionsOf(mask: ArrayLike<number | boolean>, columns: number, tile: number, width: number, height: number): Box[] {
+  const rows = Math.ceil(mask.length / columns);
+  const seen = new Uint8Array(mask.length);
+  const boxes: Box[] = [];
+  for (let start = 0; start < mask.length; start++) {
+    if (!mask[start] || seen[start]) continue;
+    let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+    const stack = [start];
+    seen[start] = 1;
+    while (stack.length) {
+      const at = stack.pop()!;
+      const cx = at % columns, cy = Math.floor(at / columns);
+      left = Math.min(left, cx); right = Math.max(right, cx); top = Math.min(top, cy); bottom = Math.max(bottom, cy);
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = cx + dx, ny = cy + dy;
+          if (nx < 0 || ny < 0 || nx >= columns || ny >= rows) continue;
+          const next = ny * columns + nx;
+          if (next < mask.length && mask[next] && !seen[next]) { seen[next] = 1; stack.push(next); }
+        }
+      }
+    }
+    const x = left * tile, y = top * tile;
+    boxes.push({ x, y, width: Math.min(width, (right + 1) * tile) - x, height: Math.min(height, (bottom + 1) * tile) - y });
+  }
+  return boxes.sort((a, b) => b.width * b.height - a.width * a.height);
+}
+
+/** A box as plain words: where it starts and how big it is. */
+export const boxWords = (box: Box): string => `${box.width}x${box.height} at ${box.x},${box.y}`;

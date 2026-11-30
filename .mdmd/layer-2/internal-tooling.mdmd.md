@@ -201,7 +201,16 @@ It captures each interaction on two clocks, and each clock shows what the other 
   - Playwright's fake clock moves `performance.now`, timers and `requestAnimationFrame`.
   - The DevTools protocol stops CSS and Web Animations, which the capture then moves on by hand.
 
-  A picture is taken between steps, so each picture shows the motion's own path at a known instant, whatever the machine's speed. Two builds whose motion agrees give identical pictures and identical logged places. With `--against`, the sheet says which frames differ and by how many pixels, and how far the tracked cards' places differ and where.
+  A picture is taken between steps, so each picture shows the motion's own path at a known instant, whatever the machine's speed. Two builds whose motion agrees give identical pictures and identical logged places.
+
+  With `--against`, the sheet draws a third row under the two builds. It shows the lower build's picture darkened, with every differing pixel in magenta and each region of difference outlined. Under each differing frame are its count of pixels and its largest region. The log keeps every frame's regions (boxes in the picture's pixels) and also compares:
+  - the tracked cards' places to a thousandth of a pixel;
+  - every card's box and every wire's path at rest before the act;
+  - the camera's transform at every frame.
+
+  These name what moved when the pixels differ and the places do not.
+
+  To make the capture repeatable, the presses that bring the page to a scenario's start are made on the stepped clock too, and the clock stops only after every animation of a finite length has ended. Before 2026-11-30 the prepare steps ran in real time. The camera's hold on the held card reads its place in 64ths of a pixel each frame, so it ended a few thousandths of a pixel apart from run to run. The act's own move then tipped that into hundredths, and text was drawn a pixel differently in up to 9 of Pin's 16 frames. A directory's outline still changing colour after the prepare's Open was also caught at a different point each time.
 
   It cannot show a freeze, a late start, or a move drawn in three pictures, because the machine's time is not on it. It cannot step a page load either, since a load runs in real time between steps. The `landing` scenario has no stepped capture, and `arrival` is stepped from the pointer leaving the held subject, as the trial took it.
 - **The real clock** runs with no fake clock. It shows what a person is shown. The DevTools protocol's screencast hands over every picture the browser presents, with the time it was drawn. On the same clock the page logs:
@@ -221,8 +230,11 @@ It captures each interaction on two clocks, and each clock shows what the other 
 ```bash
 npm run build && npm run live-docs:visualize        # and npm run e2e:bundles for the estate scenario
 node scripts/browser-lane.mjs --label <who> -- npm run motion:sheet -- --only open-directory --clock real
+node scripts/browser-lane.mjs --label <who> -- npm run motion:sheet -- --repeatable --only pin-member,close-directory
 node scripts/browser-lane.mjs --label <who> -- npm run motion:sheet -- --against <main's built site> --against-label main --label mend --only open-directory,pin-member
 ```
+
+**A pitfall of comparing two builds.** Two builds made at different times carry different data whenever the repository changed between them. On 2026-11-30, one build's graph held twelve more files, and every stepped frame of an Open differed by 237 px although the two builds' code drew the Open identically. So `--against` shares the `--bundle` build's data by default. Use `--data own` only when the data is part of the change being judged.
 
 The scenarios are declared in `scripts/motion-sheet/scenarios.ts`, each with:
 
@@ -236,6 +248,8 @@ The scenarios are declared in `scripts/motion-sheet/scenarios.ts`, each with:
 | --- | --- |
 | `--bundle <built site>` | The build to capture, by default `dist/explorer`; `--label` names it on the sheet |
 | `--against <built site>` | A second build, captured the same way and drawn above the first on the same time axis; `--against-label` names it |
+| `--data shared\|own` | With `--against`: `shared` (the default) serves the `--against` build's code (`index.html` and `static/`, in the site and each sample) with the `--bundle` build's data, so that the comparison is of code. `own` serves each build with its own data. The sheet's heading says which was used |
+| `--repeatable` | Captures the `--bundle` build three times on the stepped clock. It compares the second and the third run with the first, draws each comparison, and exits non-zero if any frame differs. Run this before reading a comparison |
 | `--only <names>` | Only these scenarios: `landing`, `open-directory`, `pin-member`, `close-directory`, `arrival`, `open-directory-estate` |
 | `--clock stepped\|real\|both` | Which clock; both by default |
 | `--cpu-throttle <n>` | Slows the page's processor `n` times through the DevTools protocol, for the look of a weak machine |
@@ -247,7 +261,7 @@ Sheets (PNG) and logs (JSON) are written, named `<scenario>.<clock>` followed by
 
 The same build captured twice shows what each clock's noise is:
 
-- **On the stepped clock,** every frame after the act agrees to the pixel and in every logged place. The picture at rest before it may differ by one wire drawn a pixel apart.
+- **On the stepped clock,** Pin and Close agree to the pixel, and so does Open after its first frame. The page's own wires at rest after a load differ by a few thousandths of a pixel from load to load, which tips their rounding to a hundredth, while every card's box and the camera agree. So frame 1 of a press may differ, and the arrival's first nine frames do, until the wires are next drawn. [The sheets of 2026-11-30](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Screenshots/motion-sheets/README.md#is-the-stepped-clock-repeatable-second-round-the-same-day) give each cause found and the two small differences not explained. `--repeatable` says, for the scenarios named, whether this is still so.
 - **On the real clock,** the wait and the gaps vary by a few per cent between runs. So a difference between two builds is read from the stepped clock's comparison and from the shape of the real clock's rows, not from a few milliseconds.
 
 The pictures go to a work folder (`--work`, by default a fresh temporary folder) and are removed at the end. `--keep-pictures` leaves them there for a maintainer looking into a capture. Run it through the browser lane, a few scenarios a hold: each real capture of this repository's map takes about 15 s, and more under `--cpu-throttle`.

@@ -1,0 +1,1175 @@
+{
+ "scenario": "open-directory-estate",
+ "did": "Pressed Open on the estate sample's PaymentService directory, with PaymentService.cs retained: the small map beside this repository's.",
+ "clock": "stepped",
+ "viewport": {
+  "width": 1800,
+  "height": 1100
+ },
+ "step": 32,
+ "data": "the same build, data and all",
+ "comparison": {
+  "pixels": [
+   821,
+   0,
+   27,
+   27,
+   27,
+   27,
+   27,
+   0,
+   0,
+   0,
+   4,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "regions": [
+   [
+    {
+     "x": 656,
+     "y": 528,
+     "width": 176,
+     "height": 512
+    },
+    {
+     "x": 656,
+     "y": 432,
+     "width": 80,
+     "height": 80
+    },
+    {
+     "x": 1120,
+     "y": 1040,
+     "width": 32,
+     "height": 48
+    },
+    {
+     "x": 1216,
+     "y": 448,
+     "width": 32,
+     "height": 32
+    },
+    {
+     "x": 704,
+     "y": 704,
+     "width": 48,
+     "height": 16
+    },
+    {
+     "x": 864,
+     "y": 448,
+     "width": 16,
+     "height": 16
+    },
+    {
+     "x": 864,
+     "y": 544,
+     "width": 16,
+     "height": 16
+    },
+    {
+     "x": 864,
+     "y": 624,
+     "width": 16,
+     "height": 16
+    },
+    {
+     "x": 320,
+     "y": 704,
+     "width": 16,
+     "height": 16
+    },
+    {
+     "x": 1040,
+     "y": 1040,
+     "width": 16,
+     "height": 16
+    },
+    {
+     "x": 1040,
+     "y": 1072,
+     "width": 16,
+     "height": 16
+    }
+   ],
+   [],
+   [
+    {
+     "x": 1040,
+     "y": 1072,
+     "width": 48,
+     "height": 16
+    },
+    {
+     "x": 1152,
+     "y": 1072,
+     "width": 32,
+     "height": 16
+    },
+    {
+     "x": 1104,
+     "y": 1072,
+     "width": 16,
+     "height": 16
+    },
+    {
+     "x": 1200,
+     "y": 1072,
+     "width": 16,
+     "height": 16
+    }
+   ],
+   [
+    {
+     "x": 1040,
+     "y": 1072,
+     "width": 48,
+     "height": 16
+    },
+    {
+     "x": 1152,
+     "y": 1072,
+     "width": 32,
+     "height": 16
+    },
+    {
+     "x": 1104,
+     "y": 1072,
+     "width": 16,
+     "height": 16
+    },
+    {
+     "x": 1200,
+     "y": 1072,
+     "width": 16,
+     "height": 16
+    }
+   ],
+   [
+    {
+     "x": 1040,
+     "y": 1072,
+     "width": 48,
+     "height": 16
+    },
+    {
+     "x": 1152,
+     "y": 1072,
+     "width": 32,
+     "height": 16
+    },
+    {
+     "x": 1104,
+     "y": 1072,
+     "width": 16,
+     "height": 16
+    },
+    {
+     "x": 1200,
+     "y": 1072,
+     "width": 16,
+     "height": 16
+    }
+   ],
+   [
+    {
+     "x": 1040,
+     "y": 1072,
+     "width": 48,
+     "height": 16
+    },
+    {
+     "x": 1152,
+     "y": 1072,
+     "width": 32,
+     "height": 16
+    },
+    {
+     "x": 1104,
+     "y": 1072,
+     "width": 16,
+     "height": 16
+    },
+    {
+     "x": 1200,
+     "y": 1072,
+     "width": 16,
+     "height": 16
+    }
+   ],
+   [
+    {
+     "x": 1040,
+     "y": 1072,
+     "width": 48,
+     "height": 16
+    },
+    {
+     "x": 1152,
+     "y": 1072,
+     "width": 32,
+     "height": 16
+    },
+    {
+     "x": 1104,
+     "y": 1072,
+     "width": 16,
+     "height": 16
+    },
+    {
+     "x": 1200,
+     "y": 1072,
+     "width": 16,
+     "height": 16
+    }
+   ],
+   [],
+   [],
+   [],
+   [
+    {
+     "x": 16,
+     "y": 272,
+     "width": 32,
+     "height": 16
+    },
+    {
+     "x": 16,
+     "y": 304,
+     "width": 32,
+     "height": 16
+    }
+   ],
+   [],
+   [],
+   [],
+   [],
+   []
+  ],
+  "places": {
+   "identical": true,
+   "largest": 0,
+   "frame": null,
+   "card": null,
+   "presence": [],
+   "framesOnlyIn": {
+    "first": [],
+    "second": []
+   }
+  },
+  "rest": [],
+  "cameras": [],
+  "wires": [
+   {
+    "wire": "PaymentService/App.config|PaymentService/PaymentService.cs||PaymentService|connection-path self-loop self-loop-consumer returning",
+    "by": 0.01,
+    "at": 30,
+    "first": 763.06,
+    "second": 763.05
+   },
+   {
+    "wire": "PaymentService/App.config|PaymentService/PaymentService.cs||PaymentService|connection-path self-loop self-loop-provider returning",
+    "by": 0.01,
+    "at": 16,
+    "first": 1893.13,
+    "second": 1893.12
+   },
+   {
+    "wire": "PaymentService/App.config|PaymentService/PaymentService.cs||PaymentService|connection-path outbound back-route",
+    "by": 0.001278,
+    "at": 0,
+    "first": 1862.9949743255936,
+    "second": 1862.9936963962664
+   },
+   {
+    "wire": "PaymentService/PaymentService.cs|Contracts/IPaymentService.cs|PaymentService|IPaymentService|connection-path outbound",
+    "by": 0.001196,
+    "at": 0,
+    "first": 636.9982780610709,
+    "second": 636.9977972079213
+   },
+   {
+    "wire": "PaymentService/PaymentService.cs|Contracts/IPaymentService.cs||IPaymentService|connection-path outbound",
+    "by": 0.001196,
+    "at": 0,
+    "first": 636.9982780610709,
+    "second": 636.9977972079213
+   },
+   {
+    "wire": "PaymentService/PaymentService.cs|Contracts/PaymentQuery.cs|Get|PaymentQuery|connection-path outbound",
+    "by": 0.001196,
+    "at": 0,
+    "first": 254.9993026926188,
+    "second": 254.99911261991383
+   },
+   {
+    "wire": "PaymentService/PaymentService.cs|Contracts/PaymentQuery.cs||PaymentQuery|connection-path outbound",
+    "by": 0.001196,
+    "at": 0,
+    "first": 254.9993026926188,
+    "second": 254.99911261991383
+   },
+   {
+    "wire": "PaymentService/PaymentService.cs|Contracts/PaymentRequest.cs|Post|PaymentRequest|connection-path outbound",
+    "by": 0.001196,
+    "at": 0,
+    "first": 254.9993026926188,
+    "second": 254.99911261991383
+   },
+   {
+    "wire": "PaymentService/PaymentService.cs|Contracts/PaymentRequest.cs||PaymentRequest|connection-path outbound",
+    "by": 0.001196,
+    "at": 0,
+    "first": 254.9993026926188,
+    "second": 254.99911261991383
+   },
+   {
+    "wire": "PaymentService/PaymentService.cs|Contracts/PaymentResult.cs|Get|PaymentResult|connection-path outbound",
+    "by": 0.001196,
+    "at": 0,
+    "first": 254.9993026926188,
+    "second": 254.99911261991383
+   },
+   {
+    "wire": "PaymentService/PaymentService.cs|Contracts/PaymentResult.cs|Post|PaymentResult|connection-path outbound",
+    "by": 0.001196,
+    "at": 0,
+    "first": 254.9993026926188,
+    "second": 254.99911261991383
+   },
+   {
+    "wire": "PaymentService/PaymentService.cs|Contracts/PaymentResult.cs||PaymentResult|connection-path outbound",
+    "by": 0.001196,
+    "at": 0,
+    "first": 254.9993026926188,
+    "second": 254.99911261991383
+   },
+   {
+    "wire": "PaymentService/PaymentService.cs|PaymentService/Data/Payment.cs||Payment|connection-path outbound",
+    "by": 0.001196,
+    "at": 0,
+    "first": 1036.997154647499,
+    "second": 1036.9964038528028
+   },
+   {
+    "wire": "PaymentService/PaymentService.cs|PaymentService/Data/PaymentsContext.cs||PaymentsContext (class)|connection-path outbound",
+    "by": 0.001196,
+    "at": 0,
+    "first": 1470.9960824922607,
+    "second": 1470.9949501984709
+   },
+   {
+    "wire": "PaymentService/PaymentService.cs|PaymentService/Data/PostPaymentRow.cs||PostPaymentRow|connection-path outbound",
+    "by": 0.001196,
+    "at": 0,
+    "first": 1036.997154647499,
+    "second": 1036.9964038528028
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run",
+    "by": 0.001119,
+    "at": 0,
+    "first": 1074.9971027434515,
+    "second": 1074.9963165763404
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #10",
+    "by": 0.001119,
+    "at": 0,
+    "first": 1074.9971027434515,
+    "second": 1074.9963165763404
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #4",
+    "by": 0.001119,
+    "at": 0,
+    "first": 1074.9971027434515,
+    "second": 1074.9963165763404
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #7",
+    "by": 0.001119,
+    "at": 0,
+    "first": 1074.9971027434515,
+    "second": 1074.9963165763404
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #11",
+    "by": 0.000786,
+    "at": 0,
+    "first": 661.9982186949994,
+    "second": 661.9977242591069
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #2",
+    "by": 0.000786,
+    "at": 0,
+    "first": 661.9982186949994,
+    "second": 661.9977242591069
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #5",
+    "by": 0.000786,
+    "at": 0,
+    "first": 661.9982186949994,
+    "second": 661.9977242591069
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #8",
+    "by": 0.000786,
+    "at": 0,
+    "first": 661.9982186949994,
+    "second": 661.9977242591069
+   },
+   {
+    "wire": "PaymentService/App.config|Contracts/IPaymentService.cs||IPaymentService|connection-path outbound",
+    "by": 0.00059,
+    "at": 0,
+    "first": 636.9982780610709,
+    "second": 636.9977972079213
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #9",
+    "by": 0.000513,
+    "at": 0,
+    "first": 279.9992433265474,
+    "second": 279.99903967109947
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #3",
+    "by": 0.000494,
+    "at": 0,
+    "first": 279.9992433265474,
+    "second": 279.99903967109947
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #6",
+    "by": 0.000494,
+    "at": 0,
+    "first": 279.9992433265474,
+    "second": 279.99903967109947
+   }
+  ],
+  "line": "7 of 16 frames differ (frame 1: 821 px, frame 3: 27 px, frame 4: 27 px, frame 5: 27 px, frame 6: 27 px, frame 7: 27 px, frame 11: 4 px); places identical; at rest every card the same; 27 wires drawn differently at rest, up to 0.01 px; the camera the same"
+ },
+ "builds": [
+  {
+   "scenario": "open-directory-estate",
+   "label": "run 1",
+   "step": 32,
+   "animating": [],
+   "atRest": {
+    "Contracts/PaymentRequest.cs": [
+     -1491.05,
+     192.623,
+     372.65,
+     354.933
+    ],
+    "Contracts/PaymentResult.cs": [
+     -1491.05,
+     582.673,
+     372.65,
+     354.933
+    ],
+    "Contracts/PaymentQuery.cs": [
+     -1491.05,
+     972.723,
+     372.65,
+     354.933
+    ],
+    "Contracts/IPaymentService.cs": [
+     -935.7,
+     314.423,
+     371.2,
+     354.933
+    ],
+    "PaymentService/Data/Payment.cs": [
+     -362.95,
+     1180.073,
+     378.45,
+     325.933
+    ],
+    "PaymentService/Data/PostPaymentRow.cs": [
+     -362.95,
+     1541.123,
+     378.45,
+     290.204
+    ],
+    "PaymentService/Data/PaymentsContext.cs": [
+     235.9,
+     1180.073,
+     408.9,
+     414.383
+    ],
+    "PaymentService/App.config": [
+     -381.8,
+     685.623,
+     416.15,
+     348.612
+    ],
+    "PaymentService/PaymentService.cs": [
+     846.35,
+     312.973,
+     368.3,
+     454.054
+    ]
+   },
+   "frames": [
+    {
+     "frame": 1,
+     "at": 0,
+     "moving": false,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.35,
+       312.973,
+       368.3,
+       454.054
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.3px, 19.373px) scale(1.45)",
+      "cards": 9,
+      "sum": 35073.099
+     }
+    },
+    {
+     "frame": 2,
+     "at": 32,
+     "moving": true,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.35,
+       313.222,
+       368.3,
+       454.054
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.3px, 19.5996px) scale(1.45)",
+      "cards": 10,
+      "sum": 38749.575
+     }
+    },
+    {
+     "frame": 3,
+     "at": 64,
+     "moving": true,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.35,
+       315.103,
+       368.3,
+       454.054
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.3px, 21.1175px) scale(1.45)",
+      "cards": 10,
+      "sum": 38772.592
+     }
+    },
+    {
+     "frame": 4,
+     "at": 96,
+     "moving": true,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.35,
+       320.178,
+       368.3,
+       454.054
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.3px, 25.241px) scale(1.45)",
+      "cards": 10,
+      "sum": 38835.17
+     }
+    },
+    {
+     "frame": 5,
+     "at": 128,
+     "moving": true,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.35,
+       330.056,
+       368.3,
+       454.054
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.3px, 33.2613px) scale(1.45)",
+      "cards": 10,
+      "sum": 38956.925
+     }
+    },
+    {
+     "frame": 6,
+     "at": 160,
+     "moving": true,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.35,
+       346.323,
+       368.3,
+       454.054
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.3px, 46.4926px) scale(1.45)",
+      "cards": 10,
+      "sum": 39157.57
+     }
+    },
+    {
+     "frame": 7,
+     "at": 192,
+     "moving": true,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.35,
+       370.633,
+       368.3,
+       454.054
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.3px, 66.2262px) scale(1.45)",
+      "cards": 10,
+      "sum": 39457.131
+     }
+    },
+    {
+     "frame": 8,
+     "at": 224,
+     "moving": true,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.35,
+       404.527,
+       368.3,
+       454.054
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.3px, 93.7762px) scale(1.45)",
+      "cards": 10,
+      "sum": 39875.094
+     }
+    },
+    {
+     "frame": 9,
+     "at": 256,
+     "moving": true,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.35,
+       439.077,
+       368.3,
+       454.054
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.3px, 121.847px) scale(1.45)",
+      "cards": 10,
+      "sum": 40300.98
+     }
+    },
+    {
+     "frame": 10,
+     "at": 288,
+     "moving": true,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.35,
+       463.932,
+       368.3,
+       454.054
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.3px, 142.034px) scale(1.45)",
+      "cards": 10,
+      "sum": 40607.297
+     }
+    },
+    {
+     "frame": 11,
+     "at": 320,
+     "moving": true,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.35,
+       480.652,
+       368.3,
+       454.054
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.3px, 155.65px) scale(1.45)",
+      "cards": 10,
+      "sum": 40813.779
+     }
+    },
+    {
+     "frame": 12,
+     "at": 352,
+     "moving": true,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.35,
+       490.892,
+       368.3,
+       454.054
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.3px, 163.965px) scale(1.45)",
+      "cards": 10,
+      "sum": 40939.932
+     }
+    },
+    {
+     "frame": 13,
+     "at": 384,
+     "moving": true,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.35,
+       496.217,
+       368.3,
+       454.054
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.3px, 168.293px) scale(1.45)",
+      "cards": 10,
+      "sum": 41005.647
+     }
+    },
+    {
+     "frame": 14,
+     "at": 416,
+     "moving": true,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.35,
+       498.233,
+       368.3,
+       454.054
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.3px, 169.924px) scale(1.45)",
+      "cards": 10,
+      "sum": 41030.383
+     }
+    },
+    {
+     "frame": 15,
+     "at": 448,
+     "moving": true,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.35,
+       498.55,
+       368.3,
+       454.054
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.3px, 170.173px) scale(1.45)",
+      "cards": 10,
+      "sum": 41034.231
+     }
+    },
+    {
+     "frame": 16,
+     "at": 480,
+     "moving": false,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.417,
+       498.542,
+       368.288,
+       454.039
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.16px, 170.151px) scale(1.44995)",
+      "cards": 10,
+      "sum": 41033.774
+     }
+    }
+   ],
+   "load": {
+    "before": 1.83,
+    "after": 1.76
+   },
+   "errors": []
+  },
+  {
+   "scenario": "open-directory-estate",
+   "label": "run 3",
+   "step": 32,
+   "animating": [],
+   "atRest": {
+    "Contracts/PaymentRequest.cs": [
+     -1491.05,
+     192.623,
+     372.65,
+     354.933
+    ],
+    "Contracts/PaymentResult.cs": [
+     -1491.05,
+     582.673,
+     372.65,
+     354.933
+    ],
+    "Contracts/PaymentQuery.cs": [
+     -1491.05,
+     972.723,
+     372.65,
+     354.933
+    ],
+    "Contracts/IPaymentService.cs": [
+     -935.7,
+     314.423,
+     371.2,
+     354.933
+    ],
+    "PaymentService/Data/Payment.cs": [
+     -362.95,
+     1180.073,
+     378.45,
+     325.933
+    ],
+    "PaymentService/Data/PostPaymentRow.cs": [
+     -362.95,
+     1541.123,
+     378.45,
+     290.204
+    ],
+    "PaymentService/Data/PaymentsContext.cs": [
+     235.9,
+     1180.073,
+     408.9,
+     414.383
+    ],
+    "PaymentService/App.config": [
+     -381.8,
+     685.623,
+     416.15,
+     348.612
+    ],
+    "PaymentService/PaymentService.cs": [
+     846.35,
+     312.973,
+     368.3,
+     454.054
+    ]
+   },
+   "frames": [
+    {
+     "frame": 1,
+     "at": 0,
+     "moving": false,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.35,
+       312.973,
+       368.3,
+       454.054
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.3px, 19.373px) scale(1.45)",
+      "cards": 9,
+      "sum": 35073.099
+     }
+    },
+    {
+     "frame": 2,
+     "at": 32,
+     "moving": true,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.35,
+       313.222,
+       368.3,
+       454.054
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.3px, 19.5996px) scale(1.45)",
+      "cards": 10,
+      "sum": 38749.575
+     }
+    },
+    {
+     "frame": 3,
+     "at": 64,
+     "moving": true,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.35,
+       315.103,
+       368.3,
+       454.054
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.3px, 21.1175px) scale(1.45)",
+      "cards": 10,
+      "sum": 38772.592
+     }
+    },
+    {
+     "frame": 4,
+     "at": 96,
+     "moving": true,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.35,
+       320.178,
+       368.3,
+       454.054
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.3px, 25.241px) scale(1.45)",
+      "cards": 10,
+      "sum": 38835.17
+     }
+    },
+    {
+     "frame": 5,
+     "at": 128,
+     "moving": true,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.35,
+       330.056,
+       368.3,
+       454.054
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.3px, 33.2613px) scale(1.45)",
+      "cards": 10,
+      "sum": 38956.925
+     }
+    },
+    {
+     "frame": 6,
+     "at": 160,
+     "moving": true,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.35,
+       346.323,
+       368.3,
+       454.054
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.3px, 46.4926px) scale(1.45)",
+      "cards": 10,
+      "sum": 39157.57
+     }
+    },
+    {
+     "frame": 7,
+     "at": 192,
+     "moving": true,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.35,
+       370.633,
+       368.3,
+       454.054
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.3px, 66.2262px) scale(1.45)",
+      "cards": 10,
+      "sum": 39457.131
+     }
+    },
+    {
+     "frame": 8,
+     "at": 224,
+     "moving": true,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.35,
+       404.527,
+       368.3,
+       454.054
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.3px, 93.7762px) scale(1.45)",
+      "cards": 10,
+      "sum": 39875.094
+     }
+    },
+    {
+     "frame": 9,
+     "at": 256,
+     "moving": true,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.35,
+       439.077,
+       368.3,
+       454.054
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.3px, 121.847px) scale(1.45)",
+      "cards": 10,
+      "sum": 40300.98
+     }
+    },
+    {
+     "frame": 10,
+     "at": 288,
+     "moving": true,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.35,
+       463.932,
+       368.3,
+       454.054
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.3px, 142.034px) scale(1.45)",
+      "cards": 10,
+      "sum": 40607.297
+     }
+    },
+    {
+     "frame": 11,
+     "at": 320,
+     "moving": true,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.35,
+       480.652,
+       368.3,
+       454.054
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.3px, 155.65px) scale(1.45)",
+      "cards": 10,
+      "sum": 40813.779
+     }
+    },
+    {
+     "frame": 12,
+     "at": 352,
+     "moving": true,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.35,
+       490.892,
+       368.3,
+       454.054
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.3px, 163.965px) scale(1.45)",
+      "cards": 10,
+      "sum": 40939.932
+     }
+    },
+    {
+     "frame": 13,
+     "at": 384,
+     "moving": true,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.35,
+       496.217,
+       368.3,
+       454.054
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.3px, 168.293px) scale(1.45)",
+      "cards": 10,
+      "sum": 41005.647
+     }
+    },
+    {
+     "frame": 14,
+     "at": 416,
+     "moving": true,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.35,
+       498.233,
+       368.3,
+       454.054
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.3px, 169.924px) scale(1.45)",
+      "cards": 10,
+      "sum": 41030.383
+     }
+    },
+    {
+     "frame": 15,
+     "at": 448,
+     "moving": true,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.35,
+       498.55,
+       368.3,
+       454.054
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.3px, 170.173px) scale(1.45)",
+      "cards": 10,
+      "sum": 41034.231
+     }
+    },
+    {
+     "frame": 16,
+     "at": 480,
+     "moving": false,
+     "places": {
+      "PaymentService/PaymentService.cs": [
+       846.417,
+       498.542,
+       368.288,
+       454.039
+      ]
+     },
+     "layout": {
+      "camera": "translate(-1788.16px, 170.151px) scale(1.44995)",
+      "cards": 10,
+      "sum": 41033.774
+     }
+    }
+   ],
+   "load": {
+    "before": 1.7,
+    "after": 1.56
+   },
+   "errors": []
+  }
+ ]
+}

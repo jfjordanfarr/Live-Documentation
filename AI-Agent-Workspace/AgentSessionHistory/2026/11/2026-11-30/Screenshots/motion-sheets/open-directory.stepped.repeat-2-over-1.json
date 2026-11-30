@@ -1,0 +1,4623 @@
+{
+ "scenario": "open-directory",
+ "did": "Pressed Open on packages/engine/src/live-docs, with graph.ts and staticBuilder.ts retained.",
+ "clock": "stepped",
+ "viewport": {
+  "width": 1800,
+  "height": 1100
+ },
+ "step": 32,
+ "data": "the same build, data and all",
+ "comparison": {
+  "pixels": [
+   245,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "regions": [
+   [
+    {
+     "x": 720,
+     "y": 96,
+     "width": 48,
+     "height": 160
+    },
+    {
+     "x": 720,
+     "y": 672,
+     "width": 32,
+     "height": 96
+    }
+   ],
+   [],
+   [],
+   [],
+   [],
+   [],
+   [],
+   [],
+   [],
+   [],
+   [],
+   [],
+   [],
+   [],
+   [],
+   []
+  ],
+  "places": {
+   "identical": true,
+   "largest": 0,
+   "frame": null,
+   "card": null,
+   "presence": [],
+   "framesOnlyIn": {
+    "first": [],
+    "second": []
+   }
+  },
+  "rest": [],
+  "cameras": [],
+  "wires": [
+   {
+    "wire": "packages/engine/src/live-docs/history/window.ts|packages/engine/src/live-docs/history/window.ts|windowOf|HistorySelection|connection-path self-loop self-loop-consumer",
+    "by": 0.01,
+    "at": 46,
+    "first": 3349.48,
+    "second": 3349.47
+   },
+   {
+    "wire": "packages/engine/src/live-docs/history/window.ts|packages/engine/src/live-docs/history/window.ts|windowOf|HistorySelection|connection-path self-loop self-loop-provider",
+    "by": 0.01,
+    "at": 54,
+    "first": 3652.1,
+    "second": 3652.09
+   },
+   {
+    "wire": "packages/explorer/src/shared/staticBuilder.ts|packages/explorer/src/shared/staticBuilder.ts|buildStaticExplorer|BuildStaticExplorerOptions|connection-path self-loop self-loop-consumer",
+    "by": 0.01,
+    "at": 46,
+    "first": 3828.48,
+    "second": 3828.47
+   },
+   {
+    "wire": "packages/explorer/src/shared/staticBuilder.ts|packages/explorer/src/shared/staticBuilder.ts|buildStaticExplorer|BuildStaticExplorerOptions|connection-path self-loop self-loop-provider",
+    "by": 0.01,
+    "at": 54,
+    "first": 4214.1,
+    "second": 4214.09
+   },
+   {
+    "wire": "packages/engine/src/live-docs/boardGraph.test.ts|packages/engine/src/live-docs/boardGraph.ts||deriveBoardGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1780,
+    "second": 1780.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/boardGraph.test.ts|packages/engine/src/live-docs/document.ts||LiveDoc|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/boardGraph.test.ts|packages/engine/src/live-docs/graph.ts||deriveLiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/estateGraph.test.ts|packages/engine/src/live-docs/document.ts||LiveDoc|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/estateGraph.test.ts|packages/engine/src/live-docs/document.ts||SymbolBlock|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/estateGraph.test.ts|packages/engine/src/live-docs/estateGraph.ts||deriveEstateGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1780,
+    "second": 1780.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/estateGraph.test.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/estateGraph.test.ts|packages/engine/src/live-docs/graph.ts||deriveLiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/graphFiles.ts|packages/engine/src/live-docs/estateGraph.ts||deriveEstateGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1780,
+    "second": 1780.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/graphFiles.ts|packages/engine/src/live-docs/graph.ts|writeLiveDocGraph|LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/graphFiles.ts|packages/engine/src/live-docs/graph.ts||DocLocation|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/graphFiles.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/graphFiles.ts|packages/engine/src/live-docs/graphFilesCore.ts||writeLiveDocGraphWithHost|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1780,
+    "second": 1780.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/history/queries.ts|packages/engine/src/live-docs/graph.ts|entryMarked|GraphFile|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/history/queries.ts|packages/engine/src/live-docs/graph.ts|graphOfShape|DocLocation|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/history/queries.ts|packages/engine/src/live-docs/graph.ts|graphOfShape|LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/history/queries.ts|packages/engine/src/live-docs/graph.ts||DocLocation|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/history/queries.ts|packages/engine/src/live-docs/graph.ts||GraphFile|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/history/queries.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/history/queries.ts|packages/engine/src/live-docs/graph.ts||graphFilesByPath|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/history/queries.ts|packages/engine/src/live-docs/history/format.ts||HistorySequence|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2405.0001220703125,
+    "second": 2405.000030517578
+   },
+   {
+    "wire": "packages/engine/src/live-docs/history/rows.ts|packages/engine/src/live-docs/graph.ts||EdgeKind|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/history/sequence.ts|packages/engine/src/live-docs/history/format.ts|headOf|HistorySequence|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2405.0001220703125,
+    "second": 2405.000030517578
+   },
+   {
+    "wire": "packages/engine/src/live-docs/history/summary.test.ts|packages/engine/src/live-docs/document.ts||LiveDoc|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/history/summary.test.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/history/summary.test.ts|packages/engine/src/live-docs/graph.ts||deriveLiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/history/summary.test.ts|packages/engine/src/live-docs/history/summary.ts||summarizeGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1767,
+    "second": 1767.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/history/window.ts|packages/engine/src/live-docs/history/format.ts|windowOf|HistorySequence|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2405.0001220703125,
+    "second": 2405.000030517578
+   },
+   {
+    "wire": "packages/engine/src/live-docs/history/words.ts|packages/engine/src/live-docs/history/format.ts|wordsStore|HistorySequence|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2405.0001220703125,
+    "second": 2405.000030517578
+   },
+   {
+    "wire": "packages/engine/src/live-docs/pathfind.overlapping-ends.test.ts|packages/engine/src/live-docs/graph.ts||GraphFile|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/pathfind.overlapping-ends.test.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/pathfind.overlapping-ends.test.ts|packages/engine/src/live-docs/pathfind.ts||searchGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1780,
+    "second": 1780.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/pathfind.overlapping-ends.test.ts|packages/engine/src/live-docs/pathfind.ts||searchSymbolPath|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1780,
+    "second": 1780.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/pathfind.test.ts|packages/engine/src/live-docs/graph.ts||GraphEdge|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/pathfind.test.ts|packages/engine/src/live-docs/graph.ts||GraphFile|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/pathfind.test.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/pathfind.test.ts|packages/engine/src/live-docs/pathfind.ts||fileGroups (function)|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1780,
+    "second": 1780.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/pathfind.test.ts|packages/engine/src/live-docs/pathfind.ts||getNeighbors|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1780,
+    "second": 1780.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/pathfind.test.ts|packages/engine/src/live-docs/pathfind.ts||isEntry|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1780,
+    "second": 1780.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/pathfind.test.ts|packages/engine/src/live-docs/pathfind.ts||reachability (function)|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1780,
+    "second": 1780.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/pathfind.test.ts|packages/engine/src/live-docs/pathfind.ts||searchGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1780,
+    "second": 1780.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/bootstrap/landing.test.ts|packages/engine/src/live-docs/graph.ts||GraphFile|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/bootstrap/landing.test.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/bootstrap/landing.test.ts|packages/explorer/src/client/bootstrap/landing.ts||landingOf|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1767,
+    "second": 1767.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/detailPanel.ts|packages/engine/src/live-docs/document.ts||SymbolBlock|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/detailPanel.ts|packages/engine/src/live-docs/document.ts||TypeRef|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/detailPanel.ts|packages/engine/src/live-docs/graph.ts||GraphFile|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/download.ts|packages/engine/src/live-docs/graph.ts||GraphFile|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/panels/sources-facts.ts|packages/engine/src/live-docs/graph.ts|sourcesFacts (function)|LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/panels/sources-facts.ts|packages/engine/src/live-docs/graph.ts||GraphFile|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/panels/sources-facts.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/panels/sources-facts.ts|packages/engine/src/live-docs/graph.ts||fileAt|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/panels/sources-facts.ts|packages/engine/src/live-docs/pathfind.ts||fileGroups (function)|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1780,
+    "second": 1780.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/panels/sources-facts.ts|packages/engine/src/live-docs/pathfind.ts||reachability (function)|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1780,
+    "second": 1780.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/prototype-names.test.ts|packages/engine/src/config/liveDocumentationConfig.ts||normalizeLiveDocumentationConfig|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/prototype-names.test.ts|packages/engine/src/live-docs/boardGraph.ts||deriveBoardGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1780,
+    "second": 1780.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/prototype-names.test.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/prototype-names.test.ts|packages/explorer/src/client/panels/sources-facts.ts||sourcesFacts (function)|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2405.0001220703125,
+    "second": 2405.000030517578
+   },
+   {
+    "wire": "packages/explorer/src/client/prototype-names.test.ts|packages/explorer/src/client/views/worldMap/model.ts||buildWorldModel|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2392.0001220703125,
+    "second": 2392.000030517578
+   },
+   {
+    "wire": "packages/explorer/src/client/prototype-names.test.ts|packages/explorer/src/shared/graph.ts||explorerGraphOf|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1780,
+    "second": 1780.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/stored-scan.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/stored-scan.ts|packages/explorer/src/shared/staticExplorerData.ts||StaticExplorerData|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3145.0001220703125,
+    "second": 3145.000030517578
+   },
+   {
+    "wire": "packages/explorer/src/client/views/localView/branches.test.ts|packages/engine/src/live-docs/document.ts||LiveDoc|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/views/localView/branches.test.ts|packages/engine/src/live-docs/graph.ts||deriveLiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/views/localView/branches.test.ts|packages/explorer/src/shared/graph.ts||explorerGraphOf|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1780,
+    "second": 1780.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/views/localView/card-reading.ts|packages/engine/src/live-docs/document.ts||TypeRef|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/views/localView/card-reading.ts|packages/engine/src/live-docs/graph.ts||GraphFile|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/views/worldMap/controller.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/views/worldMap/index.ts|packages/engine/src/live-docs/board.ts||parseBoard|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/views/worldMap/index.ts|packages/engine/src/live-docs/boardGraph.ts||deriveBoardGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1780,
+    "second": 1780.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/views/worldMap/index.ts|packages/engine/src/live-docs/document.ts||LiveDocSyntaxError|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/views/worldMap/index.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/views/worldMap/index.ts|packages/explorer/src/client/views/worldMap/model.ts||buildWorldModel|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2392.0001220703125,
+    "second": 2392.000030517578
+   },
+   {
+    "wire": "packages/explorer/src/client/views/worldMap/model.test.ts|packages/engine/src/live-docs/boardGraph.ts||deriveBoardGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1780,
+    "second": 1780.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/views/worldMap/model.test.ts|packages/engine/src/live-docs/document.ts||LiveDoc|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/views/worldMap/model.test.ts|packages/engine/src/live-docs/graph.ts||deriveLiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/views/worldMap/model.test.ts|packages/explorer/src/client/views/worldMap/model.ts||buildWorldModel|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2392.0001220703125,
+    "second": 2392.000030517578
+   },
+   {
+    "wire": "packages/explorer/src/client/views/worldMap/model.ts|packages/engine/src/live-docs/graph.ts|buildWorldModel|LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/views/worldMap/model.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/views/worldMap/model.ts|packages/engine/src/live-docs/graph.ts||fileAt|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/shared/graph.test.ts|packages/engine/src/live-docs/document.ts||LiveDoc|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/shared/graph.test.ts|packages/engine/src/live-docs/graph.ts||deriveLiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/shared/graph.test.ts|packages/explorer/src/shared/graph.ts||explorerGraphOf|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1780,
+    "second": 1780.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/shared/staticBuilder.test.ts|packages/explorer/src/shared/staticBuilder.ts||buildStaticExplorer|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 4186.0001220703125,
+    "second": 4186.000030517578
+   },
+   {
+    "wire": "packages/explorer/src/shared/staticBuilder.ts|packages/engine/src/config/liveDocumentationConfig.ts||DEFAULT_LIVE_DOCUMENTATION_CONFIG|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/shared/staticBuilder.ts|packages/engine/src/config/liveDocumentationConfig.ts||LiveDocumentationConfig|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/shared/staticBuilder.ts|packages/engine/src/config/liveDocumentationConfig.ts||normalizeLiveDocumentationConfig|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/shared/staticBuilder.ts|packages/engine/src/live-docs/board.ts||parseBoard|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/shared/staticBuilder.ts|packages/engine/src/live-docs/document.ts||LiveDocSyntaxError|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/shared/staticBuilder.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/shared/staticBuilder.ts|packages/engine/src/live-docs/graph.ts||resolveDocLink|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/shared/staticBuilder.ts|packages/engine/src/live-docs/graphFiles.ts||readEstateGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2418.0001220703125,
+    "second": 2418.000030517578
+   },
+   {
+    "wire": "packages/explorer/src/shared/staticBuilder.ts|packages/engine/src/live-docs/graphFiles.ts||readLiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2418.0001220703125,
+    "second": 2418.000030517578
+   },
+   {
+    "wire": "packages/explorer/src/shared/staticBuilder.ts|packages/engine/src/live-docs/history/format.ts||HISTORY_DIRECTORY|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2405.0001220703125,
+    "second": 2405.000030517578
+   },
+   {
+    "wire": "packages/explorer/src/shared/staticBuilder.ts|packages/engine/src/live-docs/history/format.ts||HISTORY_FILE|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2405.0001220703125,
+    "second": 2405.000030517578
+   },
+   {
+    "wire": "packages/explorer/src/shared/staticBuilder.ts|packages/engine/src/live-docs/history/format.ts||HISTORY_FORMAT|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2405.0001220703125,
+    "second": 2405.000030517578
+   },
+   {
+    "wire": "packages/explorer/src/shared/staticBuilder.ts|packages/engine/src/live-docs/history/format.ts||HistorySequence|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2405.0001220703125,
+    "second": 2405.000030517578
+   },
+   {
+    "wire": "packages/explorer/src/shared/staticBuilder.ts|packages/engine/src/live-docs/history/sequence.ts||headOf|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3132.0001220703125,
+    "second": 3132.000030517578
+   },
+   {
+    "wire": "packages/explorer/src/shared/staticBuilder.ts|packages/engine/src/live-docs/history/window.ts|ExportedHistory|HistorySelection|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3624.0001220703125,
+    "second": 3624.000030517578
+   },
+   {
+    "wire": "packages/explorer/src/shared/staticBuilder.ts|packages/engine/src/live-docs/history/window.ts||HistorySelection|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3624.0001220703125,
+    "second": 3624.000030517578
+   },
+   {
+    "wire": "packages/explorer/src/shared/staticBuilder.ts|packages/engine/src/live-docs/history/window.ts||windowOf|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3624.0001220703125,
+    "second": 3624.000030517578
+   },
+   {
+    "wire": "packages/explorer/src/shared/staticBuilder.ts|packages/engine/src/live-docs/history/words.ts||WordsPart|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3624.0001220703125,
+    "second": 3624.000030517578
+   },
+   {
+    "wire": "packages/explorer/src/shared/staticBuilder.ts|packages/engine/src/live-docs/history/words.ts||wordsStore|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3624.0001220703125,
+    "second": 3624.000030517578
+   },
+   {
+    "wire": "packages/explorer/src/shared/staticBuilder.ts|packages/engine/src/live-docs/relatedDocs.ts||relatedDocsOf|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1780,
+    "second": 1780.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/shared/staticBuilder.ts|packages/explorer/src/shared/buildAssets.ts|||connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3657.0001220703125,
+    "second": 3657.000030517578
+   },
+   {
+    "wire": "packages/explorer/src/shared/staticBuilder.ts|packages/explorer/src/shared/bundledMarkdownScanner.ts||bundleRelatedDocs|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3637.0001220703125,
+    "second": 3637.000030517578
+   },
+   {
+    "wire": "packages/explorer/src/shared/staticBuilder.ts|packages/explorer/src/shared/staticExplorerData.ts||StaticExplorerData|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3145.0001220703125,
+    "second": 3145.000030517578
+   },
+   {
+    "wire": "packages/explorer/src/shared/staticExplorerData.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/generator/src/history/computeHistory.test.ts|packages/engine/src/live-docs/document.ts||LiveDoc|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "packages/generator/src/history/computeHistory.test.ts|packages/engine/src/live-docs/graph.ts||deriveLiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/generator/src/history/computeHistory.test.ts|packages/engine/src/live-docs/history/summary.ts||summarizeGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1767,
+    "second": 1767.0000305175781
+   },
+   {
+    "wire": "packages/generator/src/history/computeHistory.test.ts|packages/generator/src/history/headCheck.ts||headDifferences|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3145.0001220703125,
+    "second": 3145.000030517578
+   },
+   {
+    "wire": "packages/generator/src/history/computeHistory.test.ts|packages/generator/src/history/headCheck.ts||leftOutAtHead|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3145.0001220703125,
+    "second": 3145.000030517578
+   },
+   {
+    "wire": "packages/generator/src/history/computeHistory.ts|packages/engine/src/config/liveDocumentationConfig.ts||DEFAULT_LIVE_DOCUMENTATION_CONFIG|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "packages/generator/src/history/computeHistory.ts|packages/engine/src/config/liveDocumentationConfig.ts||LiveDocumentationConfig|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "packages/generator/src/history/computeHistory.ts|packages/engine/src/config/liveDocumentationConfig.ts||normalizeLiveDocumentationConfig|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "packages/generator/src/history/computeHistory.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/generator/src/history/computeHistory.ts|packages/engine/src/live-docs/history/format.ts||HISTORY_DIRECTORY|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2405.0001220703125,
+    "second": 2405.000030517578
+   },
+   {
+    "wire": "packages/generator/src/history/computeHistory.ts|packages/engine/src/live-docs/history/format.ts||HISTORY_FILE|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2405.0001220703125,
+    "second": 2405.000030517578
+   },
+   {
+    "wire": "packages/generator/src/history/computeHistory.ts|packages/engine/src/live-docs/history/format.ts||HistorySequence|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2405.0001220703125,
+    "second": 2405.000030517578
+   },
+   {
+    "wire": "packages/generator/src/history/computeHistory.ts|packages/engine/src/live-docs/history/words.ts||wordsStore|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3624.0001220703125,
+    "second": 3624.000030517578
+   },
+   {
+    "wire": "packages/generator/src/history/computeHistory.ts|packages/generator/src/history/headCheck.ts||committedLiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3145.0001220703125,
+    "second": 3145.000030517578
+   },
+   {
+    "wire": "packages/generator/src/history/computeHistory.ts|packages/generator/src/history/headCheck.ts||headDifferences|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3145.0001220703125,
+    "second": 3145.000030517578
+   },
+   {
+    "wire": "packages/generator/src/history/computeHistory.ts|packages/generator/src/history/headCheck.ts||leftOutAtHead|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3145.0001220703125,
+    "second": 3145.000030517578
+   },
+   {
+    "wire": "packages/generator/src/history/headCheck.ts|packages/engine/src/live-docs/document.ts||LiveDocSyntaxError|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "packages/generator/src/history/headCheck.ts|packages/engine/src/live-docs/graph.ts|committedLiveDocGraph|DocLocation|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/generator/src/history/headCheck.ts|packages/engine/src/live-docs/graph.ts|headDifferences|LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/generator/src/history/headCheck.ts|packages/engine/src/live-docs/graph.ts|leftOutAtHead|LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/generator/src/history/headCheck.ts|packages/engine/src/live-docs/graph.ts||DocLocation|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/generator/src/history/headCheck.ts|packages/engine/src/live-docs/graph.ts||GraphFile|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/generator/src/history/headCheck.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/generator/src/history/headCheck.ts|packages/engine/src/live-docs/graph.ts||deriveLiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/generator/src/history/headCheck.ts|packages/engine/src/live-docs/graph.ts||fileAt|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/generator/src/history/headCheck.ts|packages/engine/src/live-docs/graph.ts||linkTarget (function)|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/generator/src/history/summarizeChange.ts|packages/engine/src/config/liveDocumentationConfig.ts||LiveDocumentationConfig|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "packages/generator/src/history/summarizeChange.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/generator/src/history/summarizeChange.ts|packages/engine/src/live-docs/graph.ts||graphFilesByPath|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/generator/src/history/summarizeChange.ts|packages/engine/src/live-docs/graph.ts||withFilesByPath|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/generator/src/history/summarizeChange.ts|packages/engine/src/live-docs/history/summary.ts||summarizeGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1767,
+    "second": 1767.0000305175781
+   },
+   {
+    "wire": "packages/generator/src/history/summarizeChange.ts|packages/engine/src/live-docs/relatedDocs.ts||relatedDocsOf|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1780,
+    "second": 1780.0000305175781
+   },
+   {
+    "wire": "scripts/layout-lab/approximation.test.ts|packages/engine/src/live-docs/graph.ts||deriveLiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "scripts/layout-lab/approximation.test.ts|packages/explorer/src/shared/staticExplorerData.ts||StaticExplorerData|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3145.0001220703125,
+    "second": 3145.000030517578
+   },
+   {
+    "wire": "scripts/live-docs/inspect.ts|packages/engine/src/config/liveDocumentationConfig.ts||DEFAULT_LIVE_DOCUMENTATION_CONFIG|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect.ts|packages/engine/src/config/liveDocumentationConfig.ts||LiveDocumentationConfig|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect.ts|packages/engine/src/config/liveDocumentationConfig.ts||normalizeLiveDocumentationConfig|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect.ts|packages/engine/src/live-docs/graph.ts||GraphFile|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect.ts|packages/engine/src/live-docs/graph.ts||resolveDocLink|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect.ts|packages/engine/src/live-docs/graphFiles.ts||readLiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2418.0001220703125,
+    "second": 2418.000030517578
+   },
+   {
+    "wire": "scripts/live-docs/inspect.ts|packages/engine/src/live-docs/pathfind.ts||fileGroups (function)|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1780,
+    "second": 1780.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect.ts|packages/engine/src/live-docs/pathfind.ts||getNeighbors|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1780,
+    "second": 1780.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect.ts|packages/engine/src/live-docs/pathfind.ts||reachability (function)|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1780,
+    "second": 1780.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect.ts|packages/engine/src/live-docs/pathfind.ts||searchGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1780,
+    "second": 1780.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect.ts|packages/engine/src/live-docs/pathfind.ts||searchSymbolPath|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1780,
+    "second": 1780.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect.ts|packages/engine/src/live-docs/relatedDocs.ts||relatedDocsOf|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1780,
+    "second": 1780.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect.ts|scripts/live-docs/inspect/emit.ts||emitDualDirectionResult|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3145.0001220703125,
+    "second": 3145.000030517578
+   },
+   {
+    "wire": "scripts/live-docs/inspect.ts|scripts/live-docs/inspect/emit.ts||emitDualDirectionSymbolResult|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3145.0001220703125,
+    "second": 3145.000030517578
+   },
+   {
+    "wire": "scripts/live-docs/inspect.ts|scripts/live-docs/inspect/emit.ts||emitGroups|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3145.0001220703125,
+    "second": 3145.000030517578
+   },
+   {
+    "wire": "scripts/live-docs/inspect.ts|scripts/live-docs/inspect/emit.ts||emitNeighbourResult|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3145.0001220703125,
+    "second": 3145.000030517578
+   },
+   {
+    "wire": "scripts/live-docs/inspect.ts|scripts/live-docs/inspect/emit.ts||emitNotFound|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3145.0001220703125,
+    "second": 3145.000030517578
+   },
+   {
+    "wire": "scripts/live-docs/inspect.ts|scripts/live-docs/inspect/emit.ts||emitPathResult|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3145.0001220703125,
+    "second": 3145.000030517578
+   },
+   {
+    "wire": "scripts/live-docs/inspect.ts|scripts/live-docs/inspect/emit.ts||emitReachableFromEntries|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3145.0001220703125,
+    "second": 3145.000030517578
+   },
+   {
+    "wire": "scripts/live-docs/inspect.ts|scripts/live-docs/inspect/emit.ts||emitReachableResult|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3145.0001220703125,
+    "second": 3145.000030517578
+   },
+   {
+    "wire": "scripts/live-docs/inspect.ts|scripts/live-docs/inspect/emit.ts||emitSymbolPathResult|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3145.0001220703125,
+    "second": 3145.000030517578
+   },
+   {
+    "wire": "scripts/live-docs/inspect.ts|scripts/live-docs/inspect/resolve.ts||resolveEnd|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2418.0001220703125,
+    "second": 2418.000030517578
+   },
+   {
+    "wire": "scripts/live-docs/inspect.ts|scripts/live-docs/inspect/resolve.ts||resolveSymbolReference|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2418.0001220703125,
+    "second": 2418.000030517578
+   },
+   {
+    "wire": "scripts/live-docs/inspect/emit.ts|packages/engine/src/live-docs/graph.ts|buildSymbolDescriptors|GraphFile|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect/emit.ts|packages/engine/src/live-docs/graph.ts|describeNode|LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect/emit.ts|packages/engine/src/live-docs/graph.ts|emitDualDirectionResult|LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect/emit.ts|packages/engine/src/live-docs/graph.ts|emitDualDirectionSymbolResult|LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect/emit.ts|packages/engine/src/live-docs/graph.ts|emitGroups|LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect/emit.ts|packages/engine/src/live-docs/graph.ts|emitNeighbourResult|LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect/emit.ts|packages/engine/src/live-docs/graph.ts|emitNotFound|LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect/emit.ts|packages/engine/src/live-docs/graph.ts|emitPathResult|LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect/emit.ts|packages/engine/src/live-docs/graph.ts|emitReachableFromEntries|LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect/emit.ts|packages/engine/src/live-docs/graph.ts|emitReachableResult|LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect/emit.ts|packages/engine/src/live-docs/graph.ts|emitSymbolPathResult|LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect/emit.ts|packages/engine/src/live-docs/graph.ts||GraphFile|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect/emit.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect/emit.ts|scripts/live-docs/inspect/resolve.ts||resolveAnchorToSymbolName|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2418.0001220703125,
+    "second": 2418.000030517578
+   },
+   {
+    "wire": "scripts/live-docs/inspect/resolve.test.ts|packages/engine/src/config/liveDocumentationConfig.ts||normalizeLiveDocumentationConfig|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect/resolve.test.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect/resolve.test.ts|scripts/live-docs/inspect/resolve.ts||resolveArtifactIdentifier|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2418.0001220703125,
+    "second": 2418.000030517578
+   },
+   {
+    "wire": "scripts/live-docs/inspect/resolve.test.ts|scripts/live-docs/inspect/resolve.ts||resolveSymbolReference|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2418.0001220703125,
+    "second": 2418.000030517578
+   },
+   {
+    "wire": "scripts/live-docs/inspect/resolve.ts|packages/engine/src/config/liveDocumentationConfig.ts|resolveArtifactIdentifier|LiveDocumentationConfig|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect/resolve.ts|packages/engine/src/config/liveDocumentationConfig.ts|resolveEnd|LiveDocumentationConfig|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect/resolve.ts|packages/engine/src/config/liveDocumentationConfig.ts|resolveSymbolReference|LiveDocumentationConfig|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect/resolve.ts|packages/engine/src/config/liveDocumentationConfig.ts||LiveDocumentationConfig|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect/resolve.ts|packages/engine/src/live-docs/graph.ts|resolveAnchorToSymbolName|LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect/resolve.ts|packages/engine/src/live-docs/graph.ts|resolveArtifactIdentifier|LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect/resolve.ts|packages/engine/src/live-docs/graph.ts|resolveEnd|LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect/resolve.ts|packages/engine/src/live-docs/graph.ts|resolveSymbolReference|LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/inspect/resolve.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/link/address.test.ts|packages/engine/src/config/liveDocumentationConfig.ts||LiveDocumentationConfig|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/link/address.test.ts|packages/engine/src/config/liveDocumentationConfig.ts||normalizeLiveDocumentationConfig|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/link/address.test.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/link/address.test.ts|packages/engine/src/live-docs/graphFiles.ts||readLiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2418.0001220703125,
+    "second": 2418.000030517578
+   },
+   {
+    "wire": "scripts/live-docs/link/address.test.ts|scripts/live-docs/link/address.ts||snapshotOf|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3145.0001220703125,
+    "second": 3145.000030517578
+   },
+   {
+    "wire": "scripts/live-docs/link/address.ts|packages/engine/src/config/liveDocumentationConfig.ts|snapshotOf|LiveDocumentationConfig|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/link/address.ts|packages/engine/src/config/liveDocumentationConfig.ts||LiveDocumentationConfig|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/link/address.ts|packages/engine/src/live-docs/graph.ts|snapshotOf|LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/link/address.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/link/address.ts|packages/explorer/src/shared/graph.ts||explorerGraphOf|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1780,
+    "second": 1780.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/link/address.ts|scripts/live-docs/inspect/resolve.ts||resolveEnd|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2418.0001220703125,
+    "second": 2418.000030517578
+   },
+   {
+    "wire": "scripts/live-docs/lint.ts|packages/engine/src/config/liveDocumentationConfig.ts||DEFAULT_LIVE_DOCUMENTATION_CONFIG|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/lint.ts|packages/engine/src/config/liveDocumentationConfig.ts||normalizeLiveDocumentationConfig|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/lint.ts|packages/engine/src/live-docs/document.ts||LiveDocSyntaxError|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/lint.ts|packages/engine/src/live-docs/document.ts||LiveDoc|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/lint.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/lint.ts|packages/engine/src/live-docs/graph.ts||deriveLiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/lint.ts|packages/engine/src/live-docs/pathfind.ts||fileGroups (function)|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1780,
+    "second": 1780.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/sample-build.ts|packages/engine/src/config/liveDocumentationConfig.ts||normalizeLiveDocumentationConfig|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/sample-build.ts|packages/explorer/src/shared/staticBuilder.ts||buildStaticExplorer|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 4186.0001220703125,
+    "second": 4186.000030517578
+   },
+   {
+    "wire": "scripts/live-docs/visualize-history-sample.ts|packages/engine/src/config/liveDocumentationConfig.ts||normalizeLiveDocumentationConfig|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/visualize-history-sample.ts|packages/explorer/src/shared/staticBuilder.ts||buildStaticExplorer|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 4186.0001220703125,
+    "second": 4186.000030517578
+   },
+   {
+    "wire": "scripts/live-docs/visualize-static.ts|packages/engine/src/config/liveDocumentationConfig.ts||DEFAULT_LIVE_DOCUMENTATION_CONFIG|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/visualize-static.ts|packages/engine/src/config/liveDocumentationConfig.ts||normalizeLiveDocumentationConfig|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/visualize-static.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "scripts/live-docs/visualize-static.ts|packages/explorer/src/shared/staticBuilder.ts||ExportedHistory|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 4186.0001220703125,
+    "second": 4186.000030517578
+   },
+   {
+    "wire": "scripts/live-docs/visualize-static.ts|packages/explorer/src/shared/staticBuilder.ts||buildStaticExplorer|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 4186.0001220703125,
+    "second": 4186.000030517578
+   },
+   {
+    "wire": "tests/e2e/unconnected-symbols.spec.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "tests/e2e/unconnected-symbols.spec.ts|packages/explorer/src/shared/staticExplorerData.ts||StaticExplorerData|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3145.0001220703125,
+    "second": 3145.000030517578
+   },
+   {
+    "wire": "tests/integration/live-docs/entries.test.ts|packages/engine/src/config/liveDocumentationConfig.ts||normalizeLiveDocumentationConfig|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "tests/integration/live-docs/entries.test.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "tests/integration/live-docs/entries.test.ts|packages/engine/src/live-docs/graphFiles.ts||readLiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2418.0001220703125,
+    "second": 2418.000030517578
+   },
+   {
+    "wire": "tests/integration/live-docs/entries.test.ts|packages/engine/src/live-docs/pathfind.ts||reachability (function)|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1780,
+    "second": 1780.0000305175781
+   },
+   {
+    "wire": "tests/integration/live-docs/expected/repository-entries.json|packages/explorer/src/shared/staticBuilder.ts|||connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 4206.0001220703125,
+    "second": 4206.000030517578
+   },
+   {
+    "wire": "tests/integration/live-docs/generation.test.ts|packages/engine/src/config/liveDocumentationConfig.ts||DEFAULT_LIVE_DOCUMENTATION_CONFIG|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "tests/integration/live-docs/generation.test.ts|packages/engine/src/config/liveDocumentationConfig.ts||normalizeLiveDocumentationConfig|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "tests/integration/live-docs/generation.test.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "tests/integration/live-docs/generation.test.ts|packages/engine/src/live-docs/graphFiles.ts||readLiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2418.0001220703125,
+    "second": 2418.000030517578
+   },
+   {
+    "wire": "tests/integration/live-docs/history-workers.test.ts|packages/engine/src/config/liveDocumentationConfig.ts||normalizeLiveDocumentationConfig|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "tests/integration/live-docs/history-workers.test.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "tests/integration/live-docs/history.test.ts|packages/engine/src/config/liveDocumentationConfig.ts||normalizeLiveDocumentationConfig|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "tests/integration/live-docs/history.test.ts|packages/engine/src/live-docs/graphFiles.ts||readLiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2418.0001220703125,
+    "second": 2418.000030517578
+   },
+   {
+    "wire": "tests/integration/live-docs/history.test.ts|packages/engine/src/live-docs/history/format.ts||HistorySequence|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2405.0001220703125,
+    "second": 2405.000030517578
+   },
+   {
+    "wire": "tests/integration/live-docs/history.test.ts|packages/engine/src/live-docs/history/words.ts||WordsPart|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3624.0001220703125,
+    "second": 3624.000030517578
+   },
+   {
+    "wire": "tests/integration/live-docs/history.test.ts|packages/explorer/src/shared/staticBuilder.ts||buildStaticExplorer|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 4186.0001220703125,
+    "second": 4186.000030517578
+   },
+   {
+    "wire": "tests/integration/live-docs/history.test.ts|packages/explorer/src/shared/staticExplorerData.ts||StaticExplorerData|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3145.0001220703125,
+    "second": 3145.000030517578
+   },
+   {
+    "wire": "tests/integration/live-docs/include-dirs.test.ts|packages/engine/src/config/liveDocumentationConfig.ts||normalizeLiveDocumentationConfig|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "tests/integration/live-docs/include-dirs.test.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "tests/integration/live-docs/include-dirs.test.ts|packages/engine/src/live-docs/graphFiles.ts||readLiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2418.0001220703125,
+    "second": 2418.000030517578
+   },
+   {
+    "wire": "tests/integration/live-docs/manifests.test.ts|packages/engine/src/config/liveDocumentationConfig.ts||normalizeLiveDocumentationConfig|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "tests/integration/live-docs/manifests.test.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "tests/integration/live-docs/manifests.test.ts|packages/engine/src/live-docs/graphFiles.ts||readLiveDocGraph|connection-path outbound",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2418.0001220703125,
+    "second": 2418.000030517578
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3675.0001220703125,
+    "second": 3675.000030517578
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #10",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3183.0001220703125,
+    "second": 3183.000030517578
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #11",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2456.0001220703125,
+    "second": 2456.000030517578
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #12",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3183.0001220703125,
+    "second": 3183.000030517578
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #13",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2456.0001220703125,
+    "second": 2456.000030517578
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #14",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3183.0001220703125,
+    "second": 3183.000030517578
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #15",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2456.0001220703125,
+    "second": 2456.000030517578
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #16",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2456.0001220703125,
+    "second": 2456.000030517578
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #17",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1818,
+    "second": 1818.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #19",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3183.0001220703125,
+    "second": 3183.000030517578
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #2",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1818,
+    "second": 1818.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #20",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3183.0001220703125,
+    "second": 3183.000030517578
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #21",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2456.0001220703125,
+    "second": 2456.000030517578
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #22",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3183.0001220703125,
+    "second": 3183.000030517578
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #23",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2456.0001220703125,
+    "second": 2456.000030517578
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #24",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1818,
+    "second": 1818.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #26",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3183.0001220703125,
+    "second": 3183.000030517578
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #27",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2456.0001220703125,
+    "second": 2456.000030517578
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #28",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1818,
+    "second": 1818.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #3",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3183.0001220703125,
+    "second": 3183.000030517578
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #30",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1818,
+    "second": 1818.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #31",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1818,
+    "second": 1818.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #32",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2456.0001220703125,
+    "second": 2456.000030517578
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #33",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1818,
+    "second": 1818.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #35",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2456.0001220703125,
+    "second": 2456.000030517578
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #36",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1818,
+    "second": 1818.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #38",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1818,
+    "second": 1818.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #39",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1818,
+    "second": 1818.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #4",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3183.0001220703125,
+    "second": 3183.000030517578
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #40",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1818,
+    "second": 1818.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #45",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2456.0001220703125,
+    "second": 2456.000030517578
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #47",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2456.0001220703125,
+    "second": 2456.000030517578
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #48",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1818,
+    "second": 1818.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #49",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2456.0001220703125,
+    "second": 2456.000030517578
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #5",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2456.0001220703125,
+    "second": 2456.000030517578
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #50",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1818,
+    "second": 1818.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #52",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2456.0001220703125,
+    "second": 2456.000030517578
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #53",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1818,
+    "second": 1818.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #6",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3183.0001220703125,
+    "second": 3183.000030517578
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #7",
+    "by": 0.000092,
+    "at": 0,
+    "first": 2456.0001220703125,
+    "second": 2456.000030517578
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #8",
+    "by": 0.000092,
+    "at": 0,
+    "first": 1818,
+    "second": 1818.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #9",
+    "by": 0.000092,
+    "at": 0,
+    "first": 3183.0001220703125,
+    "second": 3183.000030517578
+   },
+   {
+    "wire": "packages/engine/src/live-docs/boardGraph.ts|packages/engine/src/live-docs/graph.ts|deriveBoardGraph|LiveDocGraph|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/boardGraph.ts|packages/engine/src/live-docs/graph.ts|doorsOf|GraphFile|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/boardGraph.ts|packages/engine/src/live-docs/graph.ts||EdgeBasis|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/boardGraph.ts|packages/engine/src/live-docs/graph.ts||GraphFile|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/boardGraph.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/document.fuzz.test.ts|packages/engine/src/live-docs/document.ts||LiveDoc|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/document.fuzz.test.ts|packages/engine/src/live-docs/graph.ts||resolveDocLink|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/estateGraph.ts|packages/engine/src/live-docs/graph.ts|deriveEstateGraph|DocLocation|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/estateGraph.ts|packages/engine/src/live-docs/graph.ts|deriveEstateGraph|LiveDocGraph|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/estateGraph.ts|packages/engine/src/live-docs/graph.ts||DocLocation|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/estateGraph.ts|packages/engine/src/live-docs/graph.ts||GraphEdge|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/estateGraph.ts|packages/engine/src/live-docs/graph.ts||GraphFile|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/estateGraph.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/estateGraph.ts|packages/engine/src/live-docs/graph.ts||graphFilesByPath|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/graph.test.ts|packages/engine/src/live-docs/document.ts||LiveDoc|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/graph.test.ts|packages/engine/src/live-docs/graph.ts||deriveLiveDocGraph|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/graph.test.ts|packages/engine/src/live-docs/graph.ts||linkTarget (function)|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/graph.test.ts|packages/engine/src/live-docs/graph.ts||resolveDocLink|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/graph.ts|packages/engine/src/live-docs/document.ts|GraphFile|LiveDoc|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/graph.ts|packages/engine/src/live-docs/document.ts||LINKS_SECTION|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/graph.ts|packages/engine/src/live-docs/document.ts||LiveDoc|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/graph.ts|packages/engine/src/live-docs/document.ts||SymbolBlock|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/graph.ts|packages/engine/src/live-docs/document.ts||TypeRef|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/graph.ts|packages/engine/src/live-docs/document.ts||readDocumentationReference|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/graph.ts|packages/engine/src/tooling/markdownLinks.ts||linkPath|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/graphFilesCore.ts|packages/engine/src/live-docs/document.ts||LiveDocSyntaxError|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/graphFilesCore.ts|packages/engine/src/live-docs/graph.ts|writeLiveDocGraphWithHost|LiveDocGraph|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/graphFilesCore.ts|packages/engine/src/live-docs/graph.ts||DocLocation|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/graphFilesCore.ts|packages/engine/src/live-docs/graph.ts||GRAPH_INDEX_FILE|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/graphFilesCore.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/graphFilesCore.ts|packages/engine/src/live-docs/graph.ts||deriveLiveDocGraph|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/history/summary.ts|packages/engine/src/live-docs/graph.ts|summarizeGraph|LiveDocGraph|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/history/summary.ts|packages/engine/src/live-docs/graph.ts||EdgeBasis|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/history/summary.ts|packages/engine/src/live-docs/graph.ts||GraphEdge|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/history/summary.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/history/summary.ts|packages/engine/src/live-docs/graph.ts||linkTarget (function)|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/pathfind.ts|packages/engine/src/live-docs/graph.ts|fileGroups (function)|LiveDocGraph|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/pathfind.ts|packages/engine/src/live-docs/graph.ts|getNeighbors|LiveDocGraph|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/pathfind.ts|packages/engine/src/live-docs/graph.ts|isEntry|GraphFile|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/pathfind.ts|packages/engine/src/live-docs/graph.ts|reachability (function)|GraphFile|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/pathfind.ts|packages/engine/src/live-docs/graph.ts|reachability (function)|LiveDocGraph|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/pathfind.ts|packages/engine/src/live-docs/graph.ts|searchGraph|LiveDocGraph|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/pathfind.ts|packages/engine/src/live-docs/graph.ts|searchSymbolPath|LiveDocGraph|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/pathfind.ts|packages/engine/src/live-docs/graph.ts||GraphFile|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/pathfind.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/pathfind.ts|packages/engine/src/live-docs/graph.ts||fileAt|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/relatedDocs.ts|packages/engine/src/live-docs/graph.ts|citingDocuments|DocLocation|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/relatedDocs.ts|packages/engine/src/live-docs/graph.ts|relatedDocsOf|DocLocation|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/relatedDocs.ts|packages/engine/src/live-docs/graph.ts||DocLocation|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/relatedDocs.ts|packages/engine/src/live-docs/graph.ts||linkTarget (function)|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/engine/src/live-docs/relatedDocs.ts|packages/engine/src/live-docs/graph.ts||resolveDocLink|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/bootstrap/landing.ts|packages/engine/src/live-docs/graph.ts|landingOf|LiveDocGraph|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/bootstrap/landing.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/reader-links.ts|packages/engine/src/live-docs/graph.ts||GraphFile|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/reader-links.ts|packages/engine/src/live-docs/graph.ts||fileAt|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/client/reader-links.ts|packages/engine/src/tooling/markdownLinks.ts||linkPath|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/shared/graph.ts|packages/engine/src/live-docs/graph.ts|explorerGraphOf|LiveDocGraph|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/shared/graph.ts|packages/engine/src/live-docs/graph.ts||GraphEdge|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/shared/graph.ts|packages/engine/src/live-docs/graph.ts||GraphFile|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/shared/graph.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/explorer/src/shared/graph.ts|packages/engine/src/live-docs/graph.ts||fileAt|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/generator/src/storedFormSink.ts|packages/engine/src/live-docs/document.ts|liveDocToStoredFile|LiveDoc|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "packages/generator/src/storedFormSink.ts|packages/engine/src/live-docs/document.ts||LINKS_SECTION|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "packages/generator/src/storedFormSink.ts|packages/engine/src/live-docs/document.ts||LiveDoc|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "packages/generator/src/storedFormSink.ts|packages/engine/src/live-docs/document.ts||SymbolBlock|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "packages/generator/src/storedFormSink.ts|packages/engine/src/live-docs/document.ts||TypeRef|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "packages/generator/src/storedFormSink.ts|packages/engine/src/live-docs/document.ts||readDocumentationReference|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 526,
+    "second": 526.0000305175781
+   },
+   {
+    "wire": "packages/generator/src/storedFormSink.ts|packages/engine/src/live-docs/graph.ts|liveDocToStoredFile|DocLocation|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "packages/generator/src/storedFormSink.ts|packages/engine/src/live-docs/graph.ts||DocLocation|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "tests/e2e/search-bar.spec.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "tests/integration/live-docs/adapter-fact-caches.test.ts|packages/engine/src/config/liveDocumentationConfig.ts||normalizeLiveDocumentationConfig|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1166,
+    "second": 1166.0000305175781
+   },
+   {
+    "wire": "tests/integration/live-docs/adapter-fact-caches.test.ts|packages/engine/src/live-docs/graph.ts||LiveDocGraph|connection-path outbound",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1165,
+    "second": 1165.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #18",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1191,
+    "second": 1191.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #25",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1191,
+    "second": 1191.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #29",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1191,
+    "second": 1191.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #34",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1191,
+    "second": 1191.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #37",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1191,
+    "second": 1191.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #41",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1191,
+    "second": 1191.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #42",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1191,
+    "second": 1191.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #43",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1191,
+    "second": 1191.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #44",
+    "by": 0.000031,
+    "at": 0,
+    "first": 551,
+    "second": 551.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #46",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1191,
+    "second": 1191.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #51",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1191,
+    "second": 1191.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #54",
+    "by": 0.000031,
+    "at": 0,
+    "first": 551,
+    "second": 551.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #55",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1191,
+    "second": 1191.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #56",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1191,
+    "second": 1191.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #57",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1191,
+    "second": 1191.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #58",
+    "by": 0.000031,
+    "at": 0,
+    "first": 551,
+    "second": 551.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #59",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1191,
+    "second": 1191.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #60",
+    "by": 0.000031,
+    "at": 0,
+    "first": 1191,
+    "second": 1191.0000305175781
+   },
+   {
+    "wire": "undefined|undefined|||connection-path bundle-run #61",
+    "by": 0.000031,
+    "at": 0,
+    "first": 551,
+    "second": 551.0000305175781
+   }
+  ],
+  "line": "1 of 16 frames differ (frame 1: 245 px); places identical; at rest every card the same; 381 wires drawn differently at rest, up to 0.01 px; the camera the same"
+ },
+ "builds": [
+  {
+   "scenario": "open-directory",
+   "label": "run 1",
+   "step": 32,
+   "animating": [],
+   "atRest": {
+    "tests/integration/live-docs/expected/repository-entries.json": [
+     4459.5,
+     -1675.5,
+     284,
+     204.141
+    ],
+    "tests/integration/live-docs/adapter-fact-caches.test.ts": [
+     1426.5,
+     -2823.5,
+     462,
+     226.641
+    ],
+    "tests/integration/live-docs/entries.test.ts": [
+     2678.5,
+     -3520.5,
+     575,
+     226.641
+    ],
+    "tests/integration/live-docs/include-dirs.test.ts": [
+     2678.5,
+     -3269.5,
+     575,
+     226.641
+    ],
+    "tests/integration/live-docs/manifests.test.ts": [
+     2678.5,
+     -3018.5,
+     575,
+     226.641
+    ],
+    "tests/integration/live-docs/generation.test.ts": [
+     2678.5,
+     -2767.5,
+     575,
+     226.641
+    ],
+    "tests/integration/live-docs/history-workers.test.ts": [
+     2678.5,
+     -2516.5,
+     575,
+     226.641
+    ],
+    "tests/integration/live-docs/history.test.ts": [
+     4446.5,
+     -2003.5,
+     310,
+     226.641
+    ],
+    "tests/e2e/search-bar.spec.ts": [
+     1426.5,
+     -2482.5,
+     462,
+     226.641
+    ],
+    "tests/e2e/unconnected-symbols.spec.ts": [
+     3405.5,
+     -2235.5,
+     340,
+     226.641
+    ],
+    "packages/engine/src/tooling/markdownLinks.ts": [
+     119.5,
+     -169.5,
+     502,
+     273.281
+    ],
+    "packages/engine/src/config/liveDocumentationConfig.ts": [
+     799.5,
+     -2213.5,
+     462,
+     417.281
+    ],
+    "packages/engine/src/live-docs/history/summary.ts": [
+     1452.5,
+     1204.5,
+     410,
+     320.281
+    ],
+    "packages/engine/src/live-docs/history/format.ts": [
+     2066.5,
+     416.5,
+     434,
+     492.281
+    ],
+    "packages/engine/src/live-docs/history/rows.ts": [
+     2066.5,
+     932.5,
+     434,
+     251.281
+    ],
+    "packages/engine/src/live-docs/history/summary.test.ts": [
+     2066.5,
+     1207.5,
+     434,
+     226.641
+    ],
+    "packages/engine/src/live-docs/history/sequence.ts": [
+     2704.5,
+     416.5,
+     523,
+     273.281
+    ],
+    "packages/engine/src/live-docs/history/words.ts": [
+     3431.5,
+     -464.5,
+     288,
+     386.281
+    ],
+    "packages/engine/src/live-docs/history/queries.ts": [
+     3431.5,
+     -11.5,
+     288,
+     433.281
+    ],
+    "packages/engine/src/live-docs/history/window.ts": [
+     3431.5,
+     551.5,
+     288,
+     310.641
+    ],
+    "packages/engine/src/live-docs/document.ts": [
+     119.5,
+     1359.5,
+     502,
+     633.281
+    ],
+    "packages/engine/src/live-docs/graph.ts": [
+     799.5,
+     74.5,
+     462,
+     1214.641
+    ],
+    "packages/engine/src/live-docs/board.ts": [
+     799.5,
+     1356.5,
+     462,
+     273.281
+    ],
+    "packages/engine/src/live-docs/graphFilesCore.ts": [
+     1439.5,
+     -1983.5,
+     436,
+     323.281
+    ],
+    "packages/engine/src/live-docs/estateGraph.ts": [
+     1439.5,
+     -1636.5,
+     436,
+     323.281
+    ],
+    "packages/engine/src/live-docs/graph.test.ts": [
+     1439.5,
+     -1225.5,
+     436,
+     226.641
+    ],
+    "packages/engine/src/live-docs/document.fuzz.test.ts": [
+     1439.5,
+     -974.5,
+     436,
+     226.641
+    ],
+    "packages/engine/src/live-docs/pathfind.ts": [
+     1439.5,
+     -680.5,
+     436,
+     680.281
+    ],
+    "packages/engine/src/live-docs/relatedDocs.ts": [
+     1439.5,
+     94.5,
+     436,
+     395.281
+    ],
+    "packages/engine/src/live-docs/boardGraph.ts": [
+     1439.5,
+     605.5,
+     436,
+     392.281
+    ],
+    "packages/engine/src/live-docs/pathfind.overlapping-ends.test.ts": [
+     2053.5,
+     -1387.5,
+     460,
+     187
+    ],
+    "packages/engine/src/live-docs/pathfind.test.ts": [
+     2053.5,
+     -1133.5,
+     460,
+     187
+    ],
+    "packages/engine/src/live-docs/graphFiles.ts": [
+     2053.5,
+     -922.5,
+     460,
+     467.281
+    ],
+    "packages/engine/src/live-docs/estateGraph.test.ts": [
+     2053.5,
+     -346.5,
+     460,
+     187
+    ],
+    "packages/engine/src/live-docs/boardGraph.test.ts": [
+     2053.5,
+     -92.5,
+     460,
+     187
+    ],
+    "packages/generator/src/history/summarizeChange.ts": [
+     2053.5,
+     1587.5,
+     460,
+     248.281
+    ],
+    "packages/generator/src/history/headCheck.ts": [
+     2691.5,
+     1094.5,
+     549,
+     467.281
+    ],
+    "packages/generator/src/history/computeHistory.ts": [
+     3910.5,
+     880.5,
+     371,
+     248.281
+    ],
+    "packages/generator/src/history/computeHistory.test.ts": [
+     4459.5,
+     788.5,
+     284,
+     226.641
+    ],
+    "packages/generator/src/storedFormSink.ts": [
+     1426.5,
+     1664.5,
+     462,
+     320.281
+    ],
+    "packages/explorer/src/shared/graph.ts": [
+     1439.5,
+     2171.5,
+     436,
+     323.281
+    ],
+    "packages/explorer/src/shared/graph.test.ts": [
+     2053.5,
+     1915.5,
+     460,
+     187
+    ],
+    "packages/explorer/src/shared/staticExplorerData.ts": [
+     2691.5,
+     1641.5,
+     549,
+     320.281
+    ],
+    "packages/explorer/src/shared/buildAssets.ts": [
+     3418.5,
+     1597.5,
+     314,
+     251.281
+    ],
+    "packages/explorer/src/shared/bundledMarkdownScanner.ts": [
+     3418.5,
+     1872.5,
+     314,
+     273.281
+    ],
+    "packages/explorer/src/shared/staticBuilder.ts": [
+     3910.5,
+     1251.5,
+     371,
+     420.641
+    ],
+    "packages/explorer/src/shared/staticBuilder.test.ts": [
+     4459.5,
+     1251.5,
+     284,
+     187
+    ],
+    "packages/explorer/src/client/panels/sources-facts.ts": [
+     2066.5,
+     2272.5,
+     434,
+     320.281
+    ],
+    "packages/explorer/src/client/bootstrap/landing.ts": [
+     1452.5,
+     2681.5,
+     410,
+     323.281
+    ],
+    "packages/explorer/src/client/bootstrap/landing.test.ts": [
+     2066.5,
+     2646.5,
+     434,
+     187
+    ],
+    "packages/explorer/src/client/views/localView/card-reading.ts": [
+     2079.5,
+     3020.5,
+     408,
+     248.781
+    ],
+    "packages/explorer/src/client/views/localView/branches.test.ts": [
+     2079.5,
+     3293.5,
+     408,
+     226.641
+    ],
+    "packages/explorer/src/client/views/worldMap/model.ts": [
+     2079.5,
+     3634.5,
+     408,
+     320.281
+    ],
+    "packages/explorer/src/client/views/worldMap/controller.ts": [
+     2717.5,
+     2900.5,
+     497,
+     248.281
+    ],
+    "packages/explorer/src/client/views/worldMap/model.test.ts": [
+     2717.5,
+     3172.5,
+     497,
+     187
+    ],
+    "packages/explorer/src/client/views/worldMap/index.ts": [
+     3444.5,
+     2900.5,
+     262,
+     248.781
+    ],
+    "packages/explorer/src/client/reader-links.ts": [
+     1439.5,
+     3045.5,
+     436,
+     251.281
+    ],
+    "packages/explorer/src/client/detailPanel.ts": [
+     2053.5,
+     4051.5,
+     460,
+     251.281
+    ],
+    "packages/explorer/src/client/download.ts": [
+     2691.5,
+     3705.5,
+     549,
+     248.781
+    ],
+    "packages/explorer/src/client/prototype-names.test.ts": [
+     2691.5,
+     3978.5,
+     549,
+     226.641
+    ],
+    "packages/explorer/src/client/stored-scan.ts": [
+     3418.5,
+     3662.5,
+     314,
+     251.281
+    ],
+    "scripts/live-docs/inspect/resolve.ts": [
+     2053.5,
+     4843.5,
+     460,
+     536.281
+    ],
+    "scripts/live-docs/inspect/emit.ts": [
+     2691.5,
+     4379.5,
+     549,
+     996.141
+    ],
+    "scripts/live-docs/inspect/resolve.test.ts": [
+     2691.5,
+     5399.5,
+     549,
+     226.641
+    ],
+    "scripts/live-docs/link/address.ts": [
+     2691.5,
+     5740.5,
+     549,
+     323.281
+    ],
+    "scripts/live-docs/link/address.test.ts": [
+     3418.5,
+     5680.5,
+     314,
+     226.641
+    ],
+    "scripts/live-docs/lint.ts": [
+     2040.5,
+     4515.5,
+     486,
+     226.641
+    ],
+    "scripts/live-docs/inspect.ts": [
+     3405.5,
+     4176.5,
+     340,
+     226.641
+    ],
+    "scripts/live-docs/visualize-static.ts": [
+     4446.5,
+     2238.5,
+     310,
+     226.641
+    ],
+    "scripts/live-docs/visualize-history-sample.ts": [
+     4446.5,
+     2489.5,
+     310,
+     226.641
+    ],
+    "scripts/live-docs/sample-build.ts": [
+     4446.5,
+     2740.5,
+     310,
+     248.781
+    ],
+    "scripts/layout-lab/approximation.test.ts": [
+     3405.5,
+     6190.5,
+     340,
+     226.641
+    ]
+   },
+   "frames": [
+    {
+     "frame": 1,
+     "at": 0,
+     "moving": false,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       799.5,
+       74.5,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       3910.5,
+       1251.5,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-192.5px, -3668.5px) scale(1)",
+      "cards": 72,
+      "sum": 540558.516
+     }
+    },
+    {
+     "frame": 2,
+     "at": 32,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       799.5,
+       76.627,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       3910.656,
+       1255.237,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3418.5,
+       527.424,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-192.5px, -3667.56px) scale(1)",
+      "cards": 101,
+      "sum": 735040.353
+     }
+    },
+    {
+     "frame": 3,
+     "at": 64,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       799.5,
+       91.562,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       3911.781,
+       1281.374,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3418.5,
+       533.859,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-192.5px, -3661.11px) scale(1)",
+      "cards": 101,
+      "sum": 737265.018
+     }
+    },
+    {
+     "frame": 4,
+     "at": 96,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       799.5,
+       132.096,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       3914.844,
+       1352.283,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3418.5,
+       551.314,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-192.5px, -3643.67px) scale(1)",
+      "cards": 101,
+      "sum": 743298.754
+     }
+    },
+    {
+     "frame": 5,
+     "at": 128,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       799.5,
+       211.022,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       3920.797,
+       1490.397,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3418.5,
+       585.334,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-192.5px, -3609.65px) scale(1)",
+      "cards": 101,
+      "sum": 755054.829
+     }
+    },
+    {
+     "frame": 6,
+     "at": 160,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       799.5,
+       341.139,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       3930.625,
+       1718.076,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3418.5,
+       641.389,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-192.5px, -3553.58px) scale(1)",
+      "cards": 101,
+      "sum": 774429.84
+     }
+    },
+    {
+     "frame": 7,
+     "at": 192,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       799.5,
+       535.253,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       3945.297,
+       2057.738,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3418.5,
+       725.019,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-192.5px, -3469.95px) scale(1)",
+      "cards": 101,
+      "sum": 803337.181
+     }
+    },
+    {
+     "frame": 8,
+     "at": 224,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       799.5,
+       806.151,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       3965.75,
+       2531.76,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3418.5,
+       841.744,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-192.5px, -3353.24px) scale(1)",
+      "cards": 101,
+      "sum": 843677.156
+     }
+    },
+    {
+     "frame": 9,
+     "at": 256,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       799.5,
+       1082.204,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       3986.594,
+       3014.814,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3418.5,
+       960.704,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-192.5px, -3234.28px) scale(1)",
+      "cards": 101,
+      "sum": 884789.41
+     }
+    },
+    {
+     "frame": 10,
+     "at": 288,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       799.5,
+       1280.729,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4001.594,
+       3362.198,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3418.5,
+       1046.229,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-192.5px, -3148.74px) scale(1)",
+      "cards": 101,
+      "sum": 914352.15
+     }
+    },
+    {
+     "frame": 11,
+     "at": 320,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       799.5,
+       1414.468,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4011.688,
+       3596.234,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3418.5,
+       1103.874,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-192.5px, -3091.11px) scale(1)",
+      "cards": 101,
+      "sum": 934271.043
+     }
+    },
+    {
+     "frame": 12,
+     "at": 352,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       799.5,
+       1496.229,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4017.859,
+       3739.276,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3418.5,
+       1139.089,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-192.5px, -3055.88px) scale(1)",
+      "cards": 101,
+      "sum": 946444.904
+     }
+    },
+    {
+     "frame": 13,
+     "at": 384,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       799.5,
+       1538.778,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4021.078,
+       3813.747,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3418.5,
+       1157.434,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-192.5px, -3037.55px) scale(1)",
+      "cards": 101,
+      "sum": 952782.67
+     }
+    },
+    {
+     "frame": 14,
+     "at": 416,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       799.5,
+       1554.936,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4022.297,
+       3842.014,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3418.5,
+       1164.404,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-192.5px, -3030.58px) scale(1)",
+      "cards": 101,
+      "sum": 955189.496
+     }
+    },
+    {
+     "frame": 15,
+     "at": 448,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       799.5,
+       1557.499,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4022.5,
+       3846.499,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3418.5,
+       1165.499,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-192.5px, -3029.47px) scale(1)",
+      "cards": 101,
+      "sum": 955569.737
+     }
+    },
+    {
+     "frame": 16,
+     "at": 480,
+     "moving": false,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       822.063,
+       1557.503,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4045.063,
+       3846.503,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3441.063,
+       1165.503,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-169.937px, -3029.5px) scale(1)",
+      "cards": 101,
+      "sum": 957850.393
+     }
+    }
+   ],
+   "load": {
+    "before": 1.4,
+    "after": 1.34
+   },
+   "errors": []
+  },
+  {
+   "scenario": "open-directory",
+   "label": "run 2",
+   "step": 32,
+   "animating": [],
+   "atRest": {
+    "tests/integration/live-docs/expected/repository-entries.json": [
+     4459.5,
+     -1675.5,
+     284,
+     204.141
+    ],
+    "tests/integration/live-docs/adapter-fact-caches.test.ts": [
+     1426.5,
+     -2823.5,
+     462,
+     226.641
+    ],
+    "tests/integration/live-docs/entries.test.ts": [
+     2678.5,
+     -3520.5,
+     575,
+     226.641
+    ],
+    "tests/integration/live-docs/include-dirs.test.ts": [
+     2678.5,
+     -3269.5,
+     575,
+     226.641
+    ],
+    "tests/integration/live-docs/manifests.test.ts": [
+     2678.5,
+     -3018.5,
+     575,
+     226.641
+    ],
+    "tests/integration/live-docs/generation.test.ts": [
+     2678.5,
+     -2767.5,
+     575,
+     226.641
+    ],
+    "tests/integration/live-docs/history-workers.test.ts": [
+     2678.5,
+     -2516.5,
+     575,
+     226.641
+    ],
+    "tests/integration/live-docs/history.test.ts": [
+     4446.5,
+     -2003.5,
+     310,
+     226.641
+    ],
+    "tests/e2e/search-bar.spec.ts": [
+     1426.5,
+     -2482.5,
+     462,
+     226.641
+    ],
+    "tests/e2e/unconnected-symbols.spec.ts": [
+     3405.5,
+     -2235.5,
+     340,
+     226.641
+    ],
+    "packages/engine/src/tooling/markdownLinks.ts": [
+     119.5,
+     -169.5,
+     502,
+     273.281
+    ],
+    "packages/engine/src/config/liveDocumentationConfig.ts": [
+     799.5,
+     -2213.5,
+     462,
+     417.281
+    ],
+    "packages/engine/src/live-docs/history/summary.ts": [
+     1452.5,
+     1204.5,
+     410,
+     320.281
+    ],
+    "packages/engine/src/live-docs/history/format.ts": [
+     2066.5,
+     416.5,
+     434,
+     492.281
+    ],
+    "packages/engine/src/live-docs/history/rows.ts": [
+     2066.5,
+     932.5,
+     434,
+     251.281
+    ],
+    "packages/engine/src/live-docs/history/summary.test.ts": [
+     2066.5,
+     1207.5,
+     434,
+     226.641
+    ],
+    "packages/engine/src/live-docs/history/sequence.ts": [
+     2704.5,
+     416.5,
+     523,
+     273.281
+    ],
+    "packages/engine/src/live-docs/history/words.ts": [
+     3431.5,
+     -464.5,
+     288,
+     386.281
+    ],
+    "packages/engine/src/live-docs/history/queries.ts": [
+     3431.5,
+     -11.5,
+     288,
+     433.281
+    ],
+    "packages/engine/src/live-docs/history/window.ts": [
+     3431.5,
+     551.5,
+     288,
+     310.641
+    ],
+    "packages/engine/src/live-docs/document.ts": [
+     119.5,
+     1359.5,
+     502,
+     633.281
+    ],
+    "packages/engine/src/live-docs/graph.ts": [
+     799.5,
+     74.5,
+     462,
+     1214.641
+    ],
+    "packages/engine/src/live-docs/board.ts": [
+     799.5,
+     1356.5,
+     462,
+     273.281
+    ],
+    "packages/engine/src/live-docs/graphFilesCore.ts": [
+     1439.5,
+     -1983.5,
+     436,
+     323.281
+    ],
+    "packages/engine/src/live-docs/estateGraph.ts": [
+     1439.5,
+     -1636.5,
+     436,
+     323.281
+    ],
+    "packages/engine/src/live-docs/graph.test.ts": [
+     1439.5,
+     -1225.5,
+     436,
+     226.641
+    ],
+    "packages/engine/src/live-docs/document.fuzz.test.ts": [
+     1439.5,
+     -974.5,
+     436,
+     226.641
+    ],
+    "packages/engine/src/live-docs/pathfind.ts": [
+     1439.5,
+     -680.5,
+     436,
+     680.281
+    ],
+    "packages/engine/src/live-docs/relatedDocs.ts": [
+     1439.5,
+     94.5,
+     436,
+     395.281
+    ],
+    "packages/engine/src/live-docs/boardGraph.ts": [
+     1439.5,
+     605.5,
+     436,
+     392.281
+    ],
+    "packages/engine/src/live-docs/pathfind.overlapping-ends.test.ts": [
+     2053.5,
+     -1387.5,
+     460,
+     187
+    ],
+    "packages/engine/src/live-docs/pathfind.test.ts": [
+     2053.5,
+     -1133.5,
+     460,
+     187
+    ],
+    "packages/engine/src/live-docs/graphFiles.ts": [
+     2053.5,
+     -922.5,
+     460,
+     467.281
+    ],
+    "packages/engine/src/live-docs/estateGraph.test.ts": [
+     2053.5,
+     -346.5,
+     460,
+     187
+    ],
+    "packages/engine/src/live-docs/boardGraph.test.ts": [
+     2053.5,
+     -92.5,
+     460,
+     187
+    ],
+    "packages/generator/src/history/summarizeChange.ts": [
+     2053.5,
+     1587.5,
+     460,
+     248.281
+    ],
+    "packages/generator/src/history/headCheck.ts": [
+     2691.5,
+     1094.5,
+     549,
+     467.281
+    ],
+    "packages/generator/src/history/computeHistory.ts": [
+     3910.5,
+     880.5,
+     371,
+     248.281
+    ],
+    "packages/generator/src/history/computeHistory.test.ts": [
+     4459.5,
+     788.5,
+     284,
+     226.641
+    ],
+    "packages/generator/src/storedFormSink.ts": [
+     1426.5,
+     1664.5,
+     462,
+     320.281
+    ],
+    "packages/explorer/src/shared/graph.ts": [
+     1439.5,
+     2171.5,
+     436,
+     323.281
+    ],
+    "packages/explorer/src/shared/graph.test.ts": [
+     2053.5,
+     1915.5,
+     460,
+     187
+    ],
+    "packages/explorer/src/shared/staticExplorerData.ts": [
+     2691.5,
+     1641.5,
+     549,
+     320.281
+    ],
+    "packages/explorer/src/shared/buildAssets.ts": [
+     3418.5,
+     1597.5,
+     314,
+     251.281
+    ],
+    "packages/explorer/src/shared/bundledMarkdownScanner.ts": [
+     3418.5,
+     1872.5,
+     314,
+     273.281
+    ],
+    "packages/explorer/src/shared/staticBuilder.ts": [
+     3910.5,
+     1251.5,
+     371,
+     420.641
+    ],
+    "packages/explorer/src/shared/staticBuilder.test.ts": [
+     4459.5,
+     1251.5,
+     284,
+     187
+    ],
+    "packages/explorer/src/client/panels/sources-facts.ts": [
+     2066.5,
+     2272.5,
+     434,
+     320.281
+    ],
+    "packages/explorer/src/client/bootstrap/landing.ts": [
+     1452.5,
+     2681.5,
+     410,
+     323.281
+    ],
+    "packages/explorer/src/client/bootstrap/landing.test.ts": [
+     2066.5,
+     2646.5,
+     434,
+     187
+    ],
+    "packages/explorer/src/client/views/localView/card-reading.ts": [
+     2079.5,
+     3020.5,
+     408,
+     248.781
+    ],
+    "packages/explorer/src/client/views/localView/branches.test.ts": [
+     2079.5,
+     3293.5,
+     408,
+     226.641
+    ],
+    "packages/explorer/src/client/views/worldMap/model.ts": [
+     2079.5,
+     3634.5,
+     408,
+     320.281
+    ],
+    "packages/explorer/src/client/views/worldMap/controller.ts": [
+     2717.5,
+     2900.5,
+     497,
+     248.281
+    ],
+    "packages/explorer/src/client/views/worldMap/model.test.ts": [
+     2717.5,
+     3172.5,
+     497,
+     187
+    ],
+    "packages/explorer/src/client/views/worldMap/index.ts": [
+     3444.5,
+     2900.5,
+     262,
+     248.781
+    ],
+    "packages/explorer/src/client/reader-links.ts": [
+     1439.5,
+     3045.5,
+     436,
+     251.281
+    ],
+    "packages/explorer/src/client/detailPanel.ts": [
+     2053.5,
+     4051.5,
+     460,
+     251.281
+    ],
+    "packages/explorer/src/client/download.ts": [
+     2691.5,
+     3705.5,
+     549,
+     248.781
+    ],
+    "packages/explorer/src/client/prototype-names.test.ts": [
+     2691.5,
+     3978.5,
+     549,
+     226.641
+    ],
+    "packages/explorer/src/client/stored-scan.ts": [
+     3418.5,
+     3662.5,
+     314,
+     251.281
+    ],
+    "scripts/live-docs/inspect/resolve.ts": [
+     2053.5,
+     4843.5,
+     460,
+     536.281
+    ],
+    "scripts/live-docs/inspect/emit.ts": [
+     2691.5,
+     4379.5,
+     549,
+     996.141
+    ],
+    "scripts/live-docs/inspect/resolve.test.ts": [
+     2691.5,
+     5399.5,
+     549,
+     226.641
+    ],
+    "scripts/live-docs/link/address.ts": [
+     2691.5,
+     5740.5,
+     549,
+     323.281
+    ],
+    "scripts/live-docs/link/address.test.ts": [
+     3418.5,
+     5680.5,
+     314,
+     226.641
+    ],
+    "scripts/live-docs/lint.ts": [
+     2040.5,
+     4515.5,
+     486,
+     226.641
+    ],
+    "scripts/live-docs/inspect.ts": [
+     3405.5,
+     4176.5,
+     340,
+     226.641
+    ],
+    "scripts/live-docs/visualize-static.ts": [
+     4446.5,
+     2238.5,
+     310,
+     226.641
+    ],
+    "scripts/live-docs/visualize-history-sample.ts": [
+     4446.5,
+     2489.5,
+     310,
+     226.641
+    ],
+    "scripts/live-docs/sample-build.ts": [
+     4446.5,
+     2740.5,
+     310,
+     248.781
+    ],
+    "scripts/layout-lab/approximation.test.ts": [
+     3405.5,
+     6190.5,
+     340,
+     226.641
+    ]
+   },
+   "frames": [
+    {
+     "frame": 1,
+     "at": 0,
+     "moving": false,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       799.5,
+       74.5,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       3910.5,
+       1251.5,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-192.5px, -3668.5px) scale(1)",
+      "cards": 72,
+      "sum": 540558.516
+     }
+    },
+    {
+     "frame": 2,
+     "at": 32,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       799.5,
+       76.627,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       3910.656,
+       1255.237,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3418.5,
+       527.424,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-192.5px, -3667.56px) scale(1)",
+      "cards": 101,
+      "sum": 735040.353
+     }
+    },
+    {
+     "frame": 3,
+     "at": 64,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       799.5,
+       91.562,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       3911.781,
+       1281.374,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3418.5,
+       533.859,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-192.5px, -3661.11px) scale(1)",
+      "cards": 101,
+      "sum": 737265.018
+     }
+    },
+    {
+     "frame": 4,
+     "at": 96,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       799.5,
+       132.096,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       3914.844,
+       1352.283,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3418.5,
+       551.314,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-192.5px, -3643.67px) scale(1)",
+      "cards": 101,
+      "sum": 743298.754
+     }
+    },
+    {
+     "frame": 5,
+     "at": 128,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       799.5,
+       211.022,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       3920.797,
+       1490.397,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3418.5,
+       585.334,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-192.5px, -3609.65px) scale(1)",
+      "cards": 101,
+      "sum": 755054.829
+     }
+    },
+    {
+     "frame": 6,
+     "at": 160,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       799.5,
+       341.139,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       3930.625,
+       1718.076,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3418.5,
+       641.389,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-192.5px, -3553.58px) scale(1)",
+      "cards": 101,
+      "sum": 774429.84
+     }
+    },
+    {
+     "frame": 7,
+     "at": 192,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       799.5,
+       535.253,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       3945.297,
+       2057.738,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3418.5,
+       725.019,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-192.5px, -3469.95px) scale(1)",
+      "cards": 101,
+      "sum": 803337.181
+     }
+    },
+    {
+     "frame": 8,
+     "at": 224,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       799.5,
+       806.151,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       3965.75,
+       2531.76,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3418.5,
+       841.744,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-192.5px, -3353.24px) scale(1)",
+      "cards": 101,
+      "sum": 843677.156
+     }
+    },
+    {
+     "frame": 9,
+     "at": 256,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       799.5,
+       1082.204,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       3986.594,
+       3014.814,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3418.5,
+       960.704,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-192.5px, -3234.28px) scale(1)",
+      "cards": 101,
+      "sum": 884789.41
+     }
+    },
+    {
+     "frame": 10,
+     "at": 288,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       799.5,
+       1280.729,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4001.594,
+       3362.198,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3418.5,
+       1046.229,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-192.5px, -3148.74px) scale(1)",
+      "cards": 101,
+      "sum": 914352.15
+     }
+    },
+    {
+     "frame": 11,
+     "at": 320,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       799.5,
+       1414.468,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4011.688,
+       3596.234,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3418.5,
+       1103.874,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-192.5px, -3091.11px) scale(1)",
+      "cards": 101,
+      "sum": 934271.043
+     }
+    },
+    {
+     "frame": 12,
+     "at": 352,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       799.5,
+       1496.229,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4017.859,
+       3739.276,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3418.5,
+       1139.089,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-192.5px, -3055.88px) scale(1)",
+      "cards": 101,
+      "sum": 946444.904
+     }
+    },
+    {
+     "frame": 13,
+     "at": 384,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       799.5,
+       1538.778,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4021.078,
+       3813.747,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3418.5,
+       1157.434,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-192.5px, -3037.55px) scale(1)",
+      "cards": 101,
+      "sum": 952782.67
+     }
+    },
+    {
+     "frame": 14,
+     "at": 416,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       799.5,
+       1554.936,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4022.297,
+       3842.014,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3418.5,
+       1164.404,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-192.5px, -3030.58px) scale(1)",
+      "cards": 101,
+      "sum": 955189.496
+     }
+    },
+    {
+     "frame": 15,
+     "at": 448,
+     "moving": true,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       799.5,
+       1557.499,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4022.5,
+       3846.499,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3418.5,
+       1165.499,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-192.5px, -3029.47px) scale(1)",
+      "cards": 101,
+      "sum": 955569.737
+     }
+    },
+    {
+     "frame": 16,
+     "at": 480,
+     "moving": false,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       822.063,
+       1557.503,
+       462,
+       1214.641
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4045.063,
+       3846.503,
+       371,
+       420.641
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       3441.063,
+       1165.503,
+       426,
+       193.281
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "layout": {
+      "camera": "translate(-169.937px, -3029.5px) scale(1)",
+      "cards": 101,
+      "sum": 957850.393
+     }
+    }
+   ],
+   "load": {
+    "before": 1.34,
+    "after": 1.28
+   },
+   "errors": []
+  }
+ ]
+}
