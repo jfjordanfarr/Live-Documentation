@@ -15,6 +15,7 @@ import {
   type ConduitEndpointKind
 } from "./directory-conduits";
 import { isPairLine, linksOf } from "./directory-flow";
+import { withTransformReset } from "./layout-measure";
 import { OVERVIEW_FILES_ATTRIBUTE, OVERVIEW_LINES_ATTRIBUTE } from "./overview-files";
 import { effectiveReads, isMirrored, shownSpan, spanInLayout, type LayoutSpan } from "./reading-direction";
 import { returningConnections, returnRoute, type LaidBox, type ReturningConnections } from "./returning-connections";
@@ -251,10 +252,16 @@ function elementFor<T extends SVGElement>(layer: WireLayer, seen: Set<string>, k
  * coordinates, unscaled, caching each anchor. Hidden elements (display: none
  * or collapsed) return zero-sized rects and are treated as unmeasurable so
  * edges skip them instead of drawing garbage paths.
+ *
+ * It reads with the camera at identity, inside `withTransformReset`, so that the wires are a function of the layout alone
+ * (2026-11-30). Read through the camera, a box came back in single precision at the camera's scale and was divided by
+ * it, and the wires drawn at a load differed from the next load's by thousandths of a pixel, which tipped their paths'
+ * hundredths, while every card's box agreed; the noise grew with the camera's distance, up to half a layout unit at the
+ * overview. At identity the reading is the layout's own, with each box's local transform (a held dot's shift and scale).
  */
-function createAnchorMeasurer(container: HTMLElement, scale: number, reading: PictureReading): (anchor: HTMLElement | null) => AnchorMeasurement | null {
+function createAnchorMeasurer(container: HTMLElement, reading: PictureReading): (anchor: HTMLElement | null) => AnchorMeasurement | null {
   const rootRect = container.getBoundingClientRect();
-  const across = (rect: DOMRect): LayoutSpan => spanInLayout(rect, rootRect.left, reading.axis, scale, reading.mirrored);
+  const across = (rect: DOMRect): LayoutSpan => spanInLayout(rect, rootRect.left, reading.axis, 1, reading.mirrored);
   const positionCache = new Map<HTMLElement, AnchorMeasurement | null>();
   return (anchor: HTMLElement | null): AnchorMeasurement | null => {
     if (!anchor) {
@@ -282,11 +289,11 @@ function createAnchorMeasurer(container: HTMLElement, scale: number, reading: Pi
     const own = across(rect), ofCard = cardRect ? across(cardRect) : own;
     const measurement: AnchorMeasurement = {
       centerX: (own.start + own.end) / 2,
-      centerY: (rect.top - rootRect.top + rect.height / 2) / scale,
+      centerY: rect.top - rootRect.top + rect.height / 2,
       leftX: own.start,
       rightX: own.end,
-      topY: (rect.top - rootRect.top) / scale,
-      bottomY: (rect.bottom - rootRect.top) / scale,
+      topY: rect.top - rootRect.top,
+      bottomY: rect.bottom - rootRect.top,
       isSymbol: anchor.classList.contains("symbol-anchor"),
       cardLeft: ofCard.start,
       cardRight: ofCard.end,
@@ -315,13 +322,14 @@ interface PictureReading { mirrored: boolean; axis: number; axisInLayer: number 
 
 /**
  * Reads the reflection's axis from the page: the content root's own edge, which the stylesheet reflects it about. The
- * root's box lies to the right of that edge unmirrored and to its left mirrored.
+ * root's box lies to the right of that edge unmirrored and to its left mirrored. Read, as the anchors are, with the camera
+ * at identity (createAnchorMeasurer).
  */
 function pictureReading(runtime: LocalViewRuntime, reads: MapReads): PictureReading {
   const mirrored = isMirrored(reads), root = runtime.contentRoot;
   if (!mirrored || !root) return { mirrored: false, axis: 0, axisInLayer: 0 };
   const axis = root.getBoundingClientRect().right;
-  return { mirrored, axis, axisInLayer: (axis - runtime.container.getBoundingClientRect().left) / (runtime.mapTransform.k || 1) };
+  return { mirrored, axis, axisInLayer: axis - runtime.container.getBoundingClientRect().left };
 }
 
 /** Sizes and places the layer's SVG over the content bounds. */
@@ -561,13 +569,27 @@ function drawBranchConnections(
   seen: Set<string>,
   pathPairs: ReadonlySet<string> | null
 ): { drawn: number; doubling: number } {
-  const { runtime, branches, state } = context;
+  const { runtime, branches } = context;
   if (!branches) return { drawn: 0, doubling: 0 };
+  // Measured first: it may bring a camera beyond the farthest zoom back to it, which writes the camera.
   const extents = context.measureLayoutExtents();
   if (!extents) return { drawn: 0, doubling: 0 };
+  return withTransformReset(runtime.container, () => drawBranchWires(context, layer, seen, pathPairs, branches, extents));
+}
+
+/** drawBranchConnections's drawing, with the camera at identity (createAnchorMeasurer). */
+function drawBranchWires(
+  context: ConnectionsContext,
+  layer: WireLayer,
+  seen: Set<string>,
+  pathPairs: ReadonlySet<string> | null,
+  branches: BranchGraph,
+  extents: LayoutExtents
+): { drawn: number; doubling: number } {
+  const { runtime, state } = context;
   const columnOf = new Map(branches.columns.flatMap((nodes, column) => nodes.map(node => [node.id, column] as const)));
   const reading = pictureReading(runtime, effectiveReads(state));
-  const measure = createAnchorMeasurer(runtime.container, runtime.mapTransform.k || 1, reading);
+  const measure = createAnchorMeasurer(runtime.container, reading);
   // The extents are the page's; the overlay is drawn in the layout's own across and reflected with the cards.
   const shown = shownSpan({ start: extents.content.left, end: extents.content.right }, reading.axisInLayer, reading.mirrored);
   const bounds = { ...extents.content, left: shown.left, right: shown.right };
@@ -918,8 +940,20 @@ function drawDirectoryConduitsInLayer(context: ConnectionsContext, layer: WireLa
     clearDirectoryConduits(layer);
     return 0;
   }
-  const reading = pictureReading(runtime, effectiveReads(state));
-  const measure = createAnchorMeasurer(runtime.container, runtime.mapTransform.k || 1, reading);
+  // Every box read with the camera at identity (createAnchorMeasurer), before the overlay is placed.
+  const { reading, measured, labels } = withTransformReset(runtime.container, () => {
+    const reading = pictureReading(runtime, effectiveReads(state));
+    const measure = createAnchorMeasurer(runtime.container, reading);
+    const measured: Array<[string, AnchorMeasurement]> = [];
+    const measureEntity = (kind: ConduitEndpointKind, id: string, el: HTMLElement): void => {
+      const m = measure(el);
+      if (m) measured.push([`${kind}:${id}`, m]);
+    };
+    closedBoxes.forEach((el, dir) => measureEntity("dir", dir, el));
+    openCards.forEach((el, id) => measureEntity("file", id, el));
+    const labels = [...runtime.container.querySelectorAll<HTMLElement>(".local-directory-label")].flatMap(el => { const m = measure(el); return m ? [m] : []; });
+    return { reading, measured, labels };
+  });
   const shownExtents = shownSpan({ start: extents.content.left, end: extents.content.right }, reading.axisInLayer, reading.mirrored);
   const bounds = { ...extents.content, left: shownExtents.left, right: shownExtents.right };
   runtime.overlay.style.transformOrigin = reading.mirrored ? `${reading.axisInLayer}px 0` : "";
@@ -932,22 +966,14 @@ function drawDirectoryConduitsInLayer(context: ConnectionsContext, layer: WireLa
   };
 
   const rectByEntity = new Map<string, { rect: { left: number; top: number; right: number; bottom: number }; presence: number }>();
-  const measureEntity = (kind: ConduitEndpointKind, id: string, el: HTMLElement): void => {
-    const m = measure(el);
-    if (!m) return;
-    rectByEntity.set(`${kind}:${id}`, {
+  for (const [key, m] of measured) {
+    rectByEntity.set(key, {
       rect: { left: m.leftX - bounds.left, right: m.rightX - bounds.left, top: m.topY - bounds.top, bottom: m.bottomY - bounds.top },
       presence: m.presence
     });
-  };
-  closedBoxes.forEach((el, dir) => measureEntity("dir", dir, el));
-  openCards.forEach((el, id) => measureEntity("file", id, el));
+  }
 
-  const labelObstacles: Array<{ left: number; top: number; right: number; bottom: number }> = [];
-  runtime.container.querySelectorAll<HTMLElement>(".local-directory-label").forEach(el => {
-    const m = measure(el);
-    if (m) labelObstacles.push({ left: m.leftX - bounds.left, right: m.rightX - bounds.left, top: m.topY - bounds.top, bottom: m.bottomY - bounds.top });
-  });
+  const labelObstacles = labels.map(m => ({ left: m.leftX - bounds.left, right: m.rightX - bounds.left, top: m.topY - bounds.top, bottom: m.bottomY - bounds.top }));
 
   const seen = new Set<string>();
   let drawn = 0;
