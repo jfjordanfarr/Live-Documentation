@@ -40,6 +40,7 @@ import {
 } from "./persistence";
 import { compressSnapshot, readUrlState, scrubSnapshot, writeUrlState, type UrlStateSnapshot } from "./persistence/compressed-url-state";
 import { canGoBack, canGoForward, onHistoryChange, startHistory, stepWithinPlace } from "./persistence/history";
+import { createOwnSettings } from "./persistence/own-settings";
 import { placeOf } from "./persistence/place";
 import { chooseReading, readingFiles, releaseReading } from "./reading-state";
 import { searchIndexOf, type SearchHit } from "./search/graph-search";
@@ -260,12 +261,6 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   applyMarbles(state.tuning.appearance.marbles);
   applyBackingMarks(state.tuning.localMap.backingMarks);
 
-  const persistUi = createPersistUiScheduler(() => ({
-    filters: state.filters,
-    tuning: state.tuning
-  }));
-  const schedulePersistUi = persistUi.schedule;
-
   const currentNodesById = new Map(graphData.nodes.map(node => [node.id, node]));
   // Historical selection identities are a lookup alongside today's files, never additional nodes in today's graph.
   const nodesById = new Map(currentNodesById);
@@ -277,6 +272,16 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   // The pins and the opened directories ride the address together; `?dir=` names an opened directory on its own.
   const initialExploration = scrubSnapshot(initialSnapshot, nodesById, bundledMarkdown, directory => historyDirectories.has(directory));
   if (new URLSearchParams(window.location.search).has("s")) state.filters = { ...state.filters, ...initialExploration.filters };
+  // What the address brought is shown and never saved: the reader's own settings are held apart from the screen, and
+  // only what their own act on a control changes is written into them and saved (the owner, 2026-11-16: "Opening a sent
+  // link shouldn't cause your local settings to change"; persistence/own-settings.ts).
+  const ownSettings = createOwnSettings(initialUi, { filters: state.filters, tuning: state.tuning });
+  const persistUi = createPersistUiScheduler(() => ownSettings.own());
+  /** The reader acted on a control: what the act changed becomes theirs, and their own settings are saved. */
+  const schedulePersistUi = (): void => {
+    ownSettings.act({ filters: state.filters, tuning: state.tuning });
+    persistUi.schedule();
+  };
   state.pins = initialExploration.pinSet;
   state.openDirectories = initialExploration.openDirectories;
   state.retentionOrder = initialExploration.retentionOrder;
@@ -1868,7 +1873,15 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
 
   syncTuningControls = initTuningPanel({
     state,
-    onTuningChange: () => { schedulePersistUi(); persistExploration(); syncPerspectiveControls(); worldMapView.refresh(); },
+    onTuningChange: reset => {
+      // Reset to defaults is the reader's act on every Tuning setting, and taking it back gives them their own again.
+      if (reset === "reset") ownSettings.resetTuning(getDefaultTuning(), { filters: state.filters, tuning: state.tuning });
+      else if (reset === "undo") ownSettings.undoResetTuning({ filters: state.filters, tuning: state.tuning });
+      schedulePersistUi();
+      persistExploration();
+      syncPerspectiveControls();
+      worldMapView.refresh();
+    },
     onFrame: choice => frame?.apply(choice),
     onRender: () => {
       // The spatial renderer owns both file and directory camera anchors.
@@ -1888,6 +1901,8 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     drawLocalConnections: () => localView.drawConnections(),
     onScanGrowth: () => { if (threeDShown) playScan(); }
   });
+  // The controls, set from what is shown, may have brought a value into their range: that is no act of the reader's.
+  ownSettings.shownByAddress({ filters: state.filters, tuning: state.tuning });
   if (!bundle.history) withholdFirstCommitOrder("First-commit order needs a history, which this map does not carry.");
 
   // The browser's answer on WebGL, when it comes after the controls are built: a no makes the 3D control and Tuning's 3D
@@ -2012,6 +2027,8 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       : state.inspection?.kind === "directory" ? state.inspection : null);
     state.tuning = nextTuning;
     state.filters = nextFilters;
+    // The entry's settings are shown, as the entry says, and none of them becomes the reader's own.
+    ownSettings.shownByAddress({ filters: state.filters, tuning: state.tuning });
     syncFilterControls();
     state.pins = exploration.pinSet;
     state.openDirectories = exploration.openDirectories;

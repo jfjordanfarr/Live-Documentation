@@ -16,11 +16,17 @@ import { getDefaultTuning } from "../persistence/local-storage";
 import type { ExplorerState, TuningConfig } from "../types";
 import { changedSettings, changedSettingsWords, takeTuning, tuningControlId } from "./tuning-changes";
 
+/** A press of Reset to defaults: the reset, or its taking back. */
+export type TuningReset = "reset" | "undo";
+
 /** What the reset needs of the Tuning panel. */
 export interface TuningResetConfig {
   state: ExplorerState;
-  /** Shows `state.tuning` in every control and every picture, saves it and writes it into the address, as a lever's own change does. */
-  apply: () => void;
+  /**
+   * Shows `state.tuning` in every control and every picture, saves it and writes it into the address, as a lever's own
+   * change does; told which press it was, since a reset is the reader's act on every setting (persistence/own-settings.ts).
+   */
+  apply: (press: TuningReset) => void;
 }
 
 /** The marked elements carry this attribute; nothing else sets it. */
@@ -76,7 +82,7 @@ export function initTuningReset(config: TuningResetConfig): () => void {
     if (beforeReset) {
       take(beforeReset);
       beforeReset = null;
-      apply();
+      apply("undo");
       announce("Tuning put back as you had it");
     } else {
       if (changedSettings(state.tuning, getDefaultTuning()).length === 0) return;
@@ -84,7 +90,7 @@ export function initTuningReset(config: TuningResetConfig): () => void {
       // which may hold the focus, is never disabled on the way.
       beforeReset = structuredClone(state.tuning);
       take(getDefaultTuning());
-      apply();
+      apply("reset");
       announce("Tuning reset to defaults");
     }
     refresh();

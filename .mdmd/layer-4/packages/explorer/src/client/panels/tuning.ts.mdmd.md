@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/tuning.ts`
-- Generated At: 2026-11-27T19:07:17.036Z
+- Generated At: 2026-11-30T03:01:28.065Z
 
 ## Authored
 ### Purpose
@@ -54,15 +54,18 @@ Descriptions Zoomed Out joined the 2D layout group on 2026-11-15 ([Turn 1 of the
 
 Since 2026-11-18 the 3D layout's Discovery group holds Beyond the Hops, Everything or Next step, a trial of what stands past the hops with the wrappers on ([Turn 10 of the November 18 record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-10)).
 
+Since 2026-11-29 the panel's change callback is told when a change is Reset to defaults or its taking back (`TuningReset`), since a reset is the reader's act on every setting, which the page's bookkeeping of their own settings cannot find by comparing the screen before and after: a setting a link holds at its default does not move when reset ([Turn 5 of the November 29 record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-29/2026-11-29.1.record.md#turn-5), `persistence/own-settings.ts`).
+
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `TuningChangeCallback` {#symbol-tuningchangecallback}
 - Type: type
 - Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L17)
+- Parameters: `reset`: [`TuningReset`](./tuning-reset.ts.mdmd.md#symbol-tuningreset)
 
 ##### `TuningChangeCallback` — Summary
-Callback for when tuning values change
+Callback for when tuning values change; told the press when the change is Reset to defaults or its taking back.
 
 #### `RenderCallback` {#symbol-rendercallback}
 - Type: type
@@ -119,6 +122,7 @@ description say why, as the 3D control does where the browser refuses WebGL. A s
 - [`tuning-levers.TUNING_HELP`](./tuning-levers.ts.mdmd.md#symbol-tuning_help)
 - [`tuning-levers.tuningHelpId`](./tuning-levers.ts.mdmd.md#symbol-tuninghelpid)
 - [`tuning-levers.whyFewestHops`](./tuning-levers.ts.mdmd.md#symbol-whyfewesthops)
+- [`tuning-reset.TuningReset`](./tuning-reset.ts.mdmd.md#symbol-tuningreset) (type-only)
 - [`tuning-reset.initTuningReset`](./tuning-reset.ts.mdmd.md#symbol-inittuningreset)
 - [`types.ARRIVALS`](../types.ts.mdmd.md#symbol-arrivals)
 - [`types.ARRIVAL_WAITS`](../types.ts.mdmd.md#symbol-arrival_waits)

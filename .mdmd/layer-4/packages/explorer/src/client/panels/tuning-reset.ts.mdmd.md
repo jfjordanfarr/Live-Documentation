@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/tuning-reset.ts`
-- Generated At: 2026-11-22T04:50:10.935Z
+- Generated At: 2026-11-30T03:01:28.035Z
 
 ## Authored
 ### Purpose
@@ -16,20 +16,28 @@ Tuning's Reset to defaults and its undo, and the signs that a viewer's settings 
 - The settings it puts back go through the panel's own path for a lever's change (`apply`, given by `tuning.ts`): the palette and marbles the page wears, every control, the save and the address, and the picture drawn again. It writes into the tuning record the views hold, group by group, rather than replacing it.
 - Whether the reset can still be taken back is decided at each refresh, which the panel runs after every change and every render: once anything differs from the defaults, it cannot. So a change made outside the panel, the 3D map's Hops or the history's play rate, lets go of it too.
 - The reset is said once in the page's status region, as is its undo (`announce.ts`).
+- Since 2026-11-29 `apply` is told which press it was, `"reset"` or `"undo"` (`TuningReset`), so that a reset pressed on a link's view resets the reader's own saved Tuning and its taking back gives them their own again, not the link's picture the screen returns to ([Turn 5 of the November 29 record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-29/2026-11-29.1.record.md#turn-5), `persistence/own-settings.ts`).
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
+#### `TuningReset` {#symbol-tuningreset}
+- Type: type
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning-reset.ts#L20)
+
+##### `TuningReset` — Summary
+A press of Reset to defaults: the reset, or its taking back.
+
 #### `TuningResetConfig` {#symbol-tuningresetconfig}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning-reset.ts#L20)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning-reset.ts#L23)
 
 ##### `TuningResetConfig` — Summary
 What the reset needs of the Tuning panel.
 
 #### `initTuningReset` {#symbol-inittuningreset}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning-reset.ts#L34)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning-reset.ts#L40)
 - Parameters: `config`: [`TuningResetConfig`](#symbol-tuningresetconfig)
 
 ##### `initTuningReset` — Summary
