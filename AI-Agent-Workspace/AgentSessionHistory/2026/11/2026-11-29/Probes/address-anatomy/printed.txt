@@ -1,0 +1,346 @@
+Measured at commit 6ddf91f81499305543802cc1483c8d193e7532e2. Lengths are characters of the query, from its "?". Built states are written for https://example.github.io/live-documentation/ (45 characters before the query); the day's links for http://localhost:8999/ (22).
+Graphs: repository 1421 files, estate 36 files.
+
+## The twenty-one links of 2026-11-29
+
+| State | JSON bytes | Today | Readable | Hybrid, each list | Hybrid, lists in one | Source |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| L01 | 44 | 77 | 38 | 65 | 75 | plain link (44 characters as written) |
+| L02 | 68 | 108 | 67 | 67 | 67 | plain link (71 characters as written) |
+| L03 | 76 | 111 | 69 | 69 | 69 | plain link (70 characters as written) |
+| L04 | 83 | 117 | 48 | 116 | 126 | links-seen-again |
+| L05 | 106 | 141 | 76 | 117 | 117 | links-seen-again |
+| L06 | 93 | 124 | 63 | 104 | 104 | links-seen-again |
+| L07 | 86 | 115 | 57 | 124 | 134 | links-seen-again |
+| L08 | 53 | 86 | 41 | 68 | 78 | plain link (44 characters as written) |
+| L09 | 92 | 123 | 62 | 103 | 103 | links-seen-again |
+| L10 | 102 | 135 | 89 | 130 | 130 | links-seen-again |
+| L11 | 63 | 98 | 79 | 79 | 79 | links-seen-again |
+| L12 | 90 | 122 | 60 | 101 | 101 | links-seen-again |
+| L13 | 109 | 142 | 80 | 121 | 121 | links-seen-again |
+| L14 | 128 | 154 | 81 | 144 | 144 | links-seen-again |
+| L15 | 159 | 179 | 121 | 210 | 215 | links-seen-again |
+| L16 | 159 | 179 | 121 | 210 | 215 | links-seen-again |
+| L17 | 154 | 172 | 106 | 194 | 200 | links-seen-again |
+| C1 | 791 | 746 | 617 | 834 | 797 | link-command |
+| C2 | 784 | 744 | 612 | 829 | 792 | link-command |
+| C3 | 782 | 739 | 613 | 833 | 792 | link-command |
+| C4 | 688 | 665 | 550 | 727 | 703 | link-command |
+
+## Built states
+
+| State | JSON bytes | Today | Readable | Hybrid, each list | Hybrid, lists in one |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| repository: 1 pin, with l | 866 | 807 | 670 | 918 | 877 |
+| repository: 5 pins, with l | 1,482 | 1,252 | 917 | 1,431 | 1,319 |
+| repository: 20 pins, with l | 3,648 | 2,471 | 1,778 | 2,811 | 2,533 |
+| repository: 50 pins, with l | 8,130 | 4,608 | 3,575 | 5,210 | 4,609 |
+| repository: 20 pins, 3 dirs, with l | 4,016 | 2,667 | 1,938 | 3,099 | 2,740 |
+| repository: 20 pins, 10 dirs, with l | 4,928 | 3,107 | 2,345 | 3,618 | 3,196 |
+| repository: 20 pins, reading, with l | 5,337 | 3,246 | 3,048 | 4,013 | 3,356 |
+| repository: 20 pins, path end, with l | 3,696 | 2,504 | 1,817 | 2,850 | 2,572 |
+| repository: 20 pins, commit, with l | 3,695 | 2,544 | 1,826 | 2,859 | 2,581 |
+| repository: 20 pins, 10 dirs, reading, path end, commit, 3D Structure, related docs, with l | 6,736 | 4,039 | 3,721 | 4,926 | 4,085 |
+| repository: 50 pins, 10 dirs, reading, path end, commit, 3D Structure, related docs, with l | 13,798 | 7,009 | 7,448 | 8,626 | 7,025 |
+| repository: 1 pin, no l | 287 | 266 | 191 | 360 | 319 |
+| repository: 5 pins, no l | 903 | 705 | 438 | 873 | 761 |
+| repository: 20 pins, no l | 3,069 | 1,933 | 1,299 | 2,253 | 1,975 |
+| repository: 50 pins, no l | 7,551 | 4,042 | 3,096 | 4,652 | 4,051 |
+| repository: 20 pins, 3 dirs, no l | 3,437 | 2,136 | 1,459 | 2,541 | 2,182 |
+| repository: 20 pins, 10 dirs, no l | 4,349 | 2,581 | 1,866 | 3,060 | 2,638 |
+| repository: 20 pins, reading, no l | 4,758 | 2,741 | 2,569 | 3,455 | 2,798 |
+| repository: 20 pins, path end, no l | 3,117 | 1,968 | 1,338 | 2,292 | 2,014 |
+| repository: 20 pins, commit, no l | 3,116 | 2,015 | 1,347 | 2,301 | 2,023 |
+| repository: 20 pins, 10 dirs, reading, path end, commit, 3D Structure, related docs, no l | 6,157 | 3,518 | 3,242 | 4,368 | 3,527 |
+| repository: 50 pins, 10 dirs, reading, path end, commit, 3D Structure, related docs, no l | 13,219 | 6,503 | 6,969 | 8,068 | 6,467 |
+| estate: 1 pin, with l | 707 | 675 | 564 | 743 | 720 |
+| estate: 5 pins, with l | 1,196 | 1,042 | 757 | 1,191 | 1,099 |
+| estate: 20 pins, with l | 2,792 | 1,872 | 1,339 | 2,136 | 1,946 |
+| estate: 36 pins, with l | 4,440 | 2,540 | 1,939 | 2,891 | 2,593 |
+| estate: 20 pins, 3 dirs, with l | 2,954 | 1,953 | 1,396 | 2,276 | 2,029 |
+| estate: 20 pins, 10 dirs, with l | 3,338 | 2,112 | 1,539 | 2,472 | 2,166 |
+| estate: 20 pins, reading, with l | 4,077 | 2,470 | 2,192 | 3,011 | 2,536 |
+| estate: 20 pins, path end, with l | 2,830 | 1,891 | 1,368 | 2,165 | 1,975 |
+| estate: 20 pins, commit, with l | 2,839 | 1,942 | 1,387 | 2,184 | 1,994 |
+| estate: 20 pins, 10 dirs, reading, path end, commit, 3D Structure, related docs, with l | 4,732 | 2,794 | 2,488 | 3,443 | 2,855 |
+| estate: 36 pins, 10 dirs, reading, path end, commit, 3D Structure, related docs, with l | 7,412 | 3,834 | 3,744 | 4,630 | 3,847 |
+| estate: 1 pin, no l | 128 | 132 | 85 | 185 | 162 |
+| estate: 5 pins, no l | 617 | 503 | 278 | 633 | 541 |
+| estate: 20 pins, no l | 2,213 | 1,324 | 860 | 1,578 | 1,388 |
+| estate: 36 pins, no l | 3,861 | 2,004 | 1,460 | 2,333 | 2,035 |
+| estate: 20 pins, 3 dirs, no l | 2,375 | 1,414 | 917 | 1,718 | 1,471 |
+| estate: 20 pins, 10 dirs, no l | 2,759 | 1,562 | 1,060 | 1,914 | 1,608 |
+| estate: 20 pins, reading, no l | 3,498 | 1,932 | 1,713 | 2,453 | 1,978 |
+| estate: 20 pins, path end, no l | 2,251 | 1,343 | 889 | 1,607 | 1,417 |
+| estate: 20 pins, commit, no l | 2,260 | 1,399 | 908 | 1,626 | 1,436 |
+| estate: 20 pins, 10 dirs, reading, path end, commit, 3D Structure, related docs, no l | 4,153 | 2,292 | 2,009 | 2,885 | 2,297 |
+| estate: 36 pins, 10 dirs, reading, path end, commit, 3D Structure, related docs, no l | 6,833 | 3,258 | 3,265 | 4,072 | 3,289 |
+
+## Each field's cost: bytes in the JSON / characters the token loses when the field alone is left out
+
+1. L15
+2. C3
+3. repository: 20 pins, with l
+4. repository: 20 pins, 10 dirs, reading, path end, commit, 3D Structure, related docs, with l
+5. estate: 36 pins, 10 dirs, reading, path end, commit, 3D Structure, related docs, with l
+
+| Field | L15 | C3 | repository: 20 pins, with l | repository: 20 pins, 10 dirs, reading, path end, commit, 3D Structure, related docs, with l | estate: 36 pins, 10 dirs, reading, path end, commit, 3D Structure, related docs, with l |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `q` perspective (2D/3D) | 9 / 11 |  |  | 9 / 6 | 9 / 24 |
+| `y` 3D layout |  |  |  | 16 / 10 | 16 / 14 |
+| `n` subject | 44 / 29 | 40 / 26 | 54 / 20 | 54 / 18 | 32 / 24 |
+| `p` pins (list) | 60 / 48 | 65 / 49 | 1,434 / 774 | 1,434 / 657 | 1,793 / 726 |
+| `o` retention order (list) |  | 71 / 62 | 1,554 / 844 | 2,291 / 1,065 | 2,379 / 996 |
+| `d` opened directories (list) |  |  |  | 543 / 280 | 176 / 80 |
+| `r` Display: related docs | 9 / 11 | 10 / 6 | 10 / 7 | 9 / 2 | 9 / 16 |
+| `j` Display: citing docs |  | 10 / 10 | 10 / 9 | 10 / -6 | 10 / 32 |
+| `l` layout block (Tuning) | 30 / 34 | 579 / 542 | 579 / 538 | 579 / 521 | 579 / 576 |
+| `x` path end |  |  |  | 48 / 32 | 38 / 24 |
+| `h` history commit |  |  |  | 47 / 80 | 47 / 78 |
+| `u` reading choices (list) |  |  |  | 1,689 / 803 | 2,317 / 951 |
+| whole: JSON / token | 159 / 176 | 782 / 736 | 3,648 / 2,468 | 6,736 / 4,036 | 7,412 / 3,831 |
+
+## Each field's share over every built state carrying the layout block
+
+| Field | Share of the JSON | Share of the token (left out alone) |
+| --- | ---: | ---: |
+| `o` retention order | 37.5% | 29.2% |
+| `p` pins | 30.7% | 23.8% |
+| `l` layout block (Tuning) | 13.6% | 20.6% |
+| `u` reading choices | 13.4% | 9.4% |
+| `d` opened directories | 2.5% | 1.9% |
+| `n` subject | 1.0% | 0.8% |
+| `h` history commit | 0.3% | 0.8% |
+| `x` path end | 0.3% | 0.3% |
+| `j` Display: citing docs | 0.2% | 0.4% |
+| `r` Display: related docs | 0.2% | 0.2% |
+| `y` 3D layout | 0.1% | 0.1% |
+| `q` perspective (2D/3D) | 0.0% | 0.1% |
+
+## Each field's share over every built state without it
+
+| Field | Share of the JSON | Share of the token (left out alone) |
+| --- | ---: | ---: |
+| `o` retention order | 43.4% | 36.2% |
+| `p` pins | 35.5% | 29.9% |
+| `u` reading choices | 15.5% | 12.0% |
+| `d` opened directories | 2.9% | 2.4% |
+| `n` subject | 1.1% | 1.0% |
+| `h` history commit | 0.3% | 1.1% |
+| `x` path end | 0.3% | 0.3% |
+| `j` Display: citing docs | 0.3% | 0.5% |
+| `r` Display: related docs | 0.3% | 0.4% |
+| `y` 3D layout | 0.1% | 0.1% |
+| `q` perspective (2D/3D) | 0.0% | 0.2% |
+
+## The fewest pins at which each form passes each limit
+
+Each cell: Today / Readable / Hybrid, each list / Hybrid, lists in one. "-" means not passed even with every file of the graph pinned.
+
+### pins only, 2D, with the layout block
+
+| Limit | Characters | Measured | repository (1421 files) | estate (36 files) |
+| --- | ---: | --- | --- | --- |
+| Internet Explorer (legacy) | 2,083 | address | 15 / 25 / 11 / 15 | 24 / - / 19 / 21 |
+| Outlook desktop before build 16116 (Safe Links wrapped) | 2,084 | wrapped | 15 / 18 / 11 / 14 | 23 / 30 / 18 / 21 |
+| Slack's recommended message length | 4,000 | address | 43 / 57 / 36 / 42 | - / - / - / - |
+| RFC 9110's floor every server should accept | 8,000 | request | 106 / 121 / 88 / 104 | - / - / - / - |
+| GitHub Pages (Fastly's and nginx's 8 KB, unconfirmed for Pages) | 8,192 | request | 110 / 124 / 91 / 108 | - / - / - / - |
+| Outlook desktop from build 16116 (Safe Links wrapped) | 8,192 | wrapped | 105 / 98 / 88 / 103 | - / - / - / - |
+| Chromium's address bar display | 32,768 | address | 632 / 517 / 553 / 627 | - / - / - / - |
+| Slack message | 40,000 | address | 810 / 632 / 702 / 808 | - / - / - / - |
+| GitHub comment body (unconfirmed) | 65,536 | address | - / 1042 / 1308 / - | - / - / - / - |
+| Teams message, recommended (80 KB) | 81,920 | address | - / 1302 / - / - | - / - / - / - |
+| Firefox standard URL | 1,048,576 | address | - / - / - / - | - / - / - / - |
+| Chromium and Edge | 2,097,152 | address | - / - / - / - | - / - / - / - |
+| Address with every file pinned | | address | 63,591 / 89,589 / 70,122 / 63,655 | 2,585 / 1,984 / 2,936 / 2,638 |
+| Fewest pins at which Today is shorter than Readable | | | 210 | - |
+
+### pins only, 2D, without the layout block
+
+| Limit | Characters | Measured | repository (1421 files) | estate (36 files) |
+| --- | ---: | --- | --- | --- |
+| Internet Explorer (legacy) | 2,083 | address | 22 / 34 / 18 / 22 | - / - / 31 / - |
+| Outlook desktop before build 16116 (Safe Links wrapped) | 2,084 | wrapped | 22 / 27 / 17 / 21 | 35 / - / 29 / 35 |
+| Slack's recommended message length | 4,000 | address | 49 / 64 / 43 / 48 | - / - / - / - |
+| RFC 9110's floor every server should accept | 8,000 | request | 117 / 129 / 97 / 116 | - / - / - / - |
+| GitHub Pages (Fastly's and nginx's 8 KB, unconfirmed for Pages) | 8,192 | request | 120 / 131 / 100 / 119 | - / - / - / - |
+| Outlook desktop from build 16116 (Safe Links wrapped) | 8,192 | wrapped | 117 / 107 / 97 / 116 | - / - / - / - |
+| Chromium's address bar display | 32,768 | address | 643 / 526 / 564 / 643 | - / - / - / - |
+| Slack message | 40,000 | address | 822 / 640 / 716 / 820 | - / - / - / - |
+| GitHub comment body (unconfirmed) | 65,536 | address | - / 1050 / 1324 / - | - / - / - / - |
+| Teams message, recommended (80 KB) | 81,920 | address | - / 1308 / - / - | - / - / - / - |
+| Firefox standard URL | 1,048,576 | address | - / - / - / - | - / - / - / - |
+| Chromium and Edge | 2,097,152 | address | - / - / - / - | - / - / - / - |
+| Address with every file pinned | | address | 63,067 / 89,110 / 69,564 / 63,097 | 2,049 / 1,505 / 2,378 / 2,080 |
+| Fewest pins at which Today is shorter than Readable | | | 210 | - |
+
+### pins with 10 dirs, reading choices, path end, commit, 3D, with the layout block
+
+| Limit | Characters | Measured | repository (1421 files) | estate (36 files) |
+| --- | ---: | --- | --- | --- |
+| Internet Explorer (legacy) | 2,083 | address | 3 / 7 / 1 / 3 | 10 / 15 / 6 / 10 |
+| Outlook desktop before build 16116 (Safe Links wrapped) | 2,084 | wrapped | 3 / 3 / 1 / 3 | 10 / 10 / 5 / 9 |
+| Slack's recommended message length | 4,000 | address | 19 / 23 / 14 / 19 | - / - / 28 / - |
+| RFC 9110's floor every server should accept | 8,000 | request | 62 / 55 / 45 / 62 | - / - / - / - |
+| GitHub Pages (Fastly's and nginx's 8 KB, unconfirmed for Pages) | 8,192 | request | 64 / 57 / 46 / 64 | - / - / - / - |
+| Outlook desktop from build 16116 (Safe Links wrapped) | 8,192 | wrapped | 62 / 45 / 45 / 62 | - / - / - / - |
+| Chromium's address bar display | 32,768 | address | 395 / 246 / 319 / 394 | - / - / - / - |
+| Slack message | 40,000 | address | 509 / 305 / 402 / 508 | - / - / - / - |
+| GitHub comment body (unconfirmed) | 65,536 | address | 946 / 502 / 756 / 945 | - / - / - / - |
+| Teams message, recommended (80 KB) | 81,920 | address | 1240 / 630 / 1005 / 1240 | - / - / - / - |
+| Firefox standard URL | 1,048,576 | address | - / - / - / - | - / - / - / - |
+| Chromium and Edge | 2,097,152 | address | - / - / - / - | - / - / - / - |
+| Address with every file pinned | | address | 92,263 / 184,214 / 107,719 / 92,189 | 3,879 / 3,789 / 4,675 / 3,892 |
+| Fewest pins at which Today is shorter than Readable | | | 35 | - |
+
+### pins with 10 dirs, reading choices, path end, commit, 3D, without the layout block
+
+| Limit | Characters | Measured | repository (1421 files) | estate (36 files) |
+| --- | ---: | --- | --- | --- |
+| Internet Explorer (legacy) | 2,083 | address | 7 / 11 / 4 / 7 | 18 / 21 / 12 / 17 |
+| Outlook desktop before build 16116 (Safe Links wrapped) | 2,084 | wrapped | 7 / 8 / 4 / 7 | 17 / 16 / 11 / 15 |
+| Slack's recommended message length | 4,000 | address | 26 / 27 / 17 / 25 | - / - / 35 / - |
+| RFC 9110's floor every server should accept | 8,000 | request | 67 / 59 / 49 / 68 | - / - / - / - |
+| GitHub Pages (Fastly's and nginx's 8 KB, unconfirmed for Pages) | 8,192 | request | 69 / 60 / 51 / 69 | - / - / - / - |
+| Outlook desktop from build 16116 (Safe Links wrapped) | 8,192 | wrapped | 67 / 47 / 49 / 68 | - / - / - / - |
+| Chromium's address bar display | 32,768 | address | 402 / 250 / 325 / 401 | - / - / - / - |
+| Slack message | 40,000 | address | 518 / 308 / 409 / 520 | - / - / - / - |
+| GitHub comment body (unconfirmed) | 65,536 | address | 955 / 507 / 765 / 956 | - / - / - / - |
+| Teams message, recommended (80 KB) | 81,920 | address | 1249 / 633 / 1016 / 1250 | - / - / - / - |
+| Firefox standard URL | 1,048,576 | address | - / - / - / - | - / - / - / - |
+| Chromium and Edge | 2,097,152 | address | - / - / - / - | - / - / - / - |
+| Address with every file pinned | | address | 91,768 / 183,735 / 107,161 / 91,631 | 3,303 / 3,310 / 4,117 / 3,334 |
+| Fewest pins at which Today is shorter than Readable | | | 33 | 36 |
+
+## Example addresses
+
+### L05
+
+Today, 163 characters:
+
+```text
+http://localhost:8999/?s=N4IgbiBcDMA0IBsqgGYHsBOBjApgcQwEMAHAC2RFLWIGcoAGAX0fgEcoRoATEeAOw7FCWANaEA5jhoB6HH3EBLPjmk1s0rGj4oF46QgVgcAETRYArgFs5AF0I2FWgMJad4gHQ26jIA
+```
+
+Readable, 98 characters:
+
+```text
+http://localhost:8999/?v=3&3d&subject=packages/engine/src/config/liveDocumentationConfig.ts&hops=0
+```
+
+Hybrid, each list, 139 characters:
+
+```text
+http://localhost:8999/?v=3&3d&subject=packages/engine/src/config/liveDocumentationConfig.ts&tuning=N4IgZg9gTgxgpgcSgQwA4AsQC5ToqgZ2wAYBfUoA
+```
+
+Hybrid, lists in one, 139 characters:
+
+```text
+http://localhost:8999/?v=3&3d&subject=packages/engine/src/config/liveDocumentationConfig.ts&tuning=N4IgZg9gTgxgpgcSgQwA4AsQC5ToqgZ2wAYBfUoA
+```
+
+### C1
+
+Today, 768 characters:
+
+```text
+http://localhost:8999/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI+gMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfE6EmkuNgAGJOOyB8bwHTKeUAERB6u5L1QK2VzXw7MDFw6axAFSqOSg1WwOi48AAVqXy5WQKgoABtEBNgA6IHwaw7sA7oPQHUwwx0AHouFjwnV2SOdPUR+gIoCR6CHhxuJsODoex2AFQdgC6IH38AAjlAQNBhbtz-3B8OxxO0LkHDO5wu2EuV7yuBvfPB+E2oBQpAnaYAOQ7eA+k7Pq+6DzouVAcMu2Dfr+ICxueO6FvuFRAA
+```
+
+Readable, 639 characters:
+
+```text
+http://localhost:8999/?v=3&3d&subject=packages/explorer/src/client/palette.ts&related-docs=hidden&citing-docs=hidden&pin=packages/explorer/src/client/palette.ts&columnGap=100&itemGap=24&bandGap=28&heightCost=5&widthCost=5&membraneEvenness=2&membraneSimplicity=200&rowLevelness=2&returnCost=1500&linkGap=110&charge=160&collisionGap=8&coupling=1.6&nodeSize=4&symbolScale=1&gravity=0.015&componentSeparation=0.2&chargeRange=0&approximation=0.3&linkStrength=0.3&updateEnergy=1&tether=0.02&settleHold=0.02&citedByPull=1&linkWidth=1.5&nodeZoomResistance=0.3&wireZoomResistance=0.9&nameAt=12&hops=0&revealFrames=60&shellDepth=2&groupWrappers=skin
+```
+
+Hybrid, each list, 856 characters:
+
+```text
+http://localhost:8999/?v=3&3d&subject=packages/explorer/src/client/palette.ts&related-docs=hidden&citing-docs=hidden&pins=NobwRAdmBcYA4EMDGBrBBzApgZwPSYA84AbAewCdNzdtylcliBLTCAF10WMzbcwDo22MABoww2ACowAXwC6QA&order=NoImB0QBwSwO0gGklAhgYwNaoOYFMBnAejwA8oAbAewCc8aiCb0j0KY84AXItCvLlzwA6LgSSQAVJAC6IGUA&tuning=N4IgNg9gxghmCyMAOIBcooTAVwLYDsBxZNARgAZyAaEASwBcBTXYlVAJgBYaAjGfACas07ABw0AFo1oBzCfQDCEAM700AVhoB3WgPoSlqjTVzMeAJ36MAogDdG+fI2XKRJs5acBlWriRhaKAYATxFKGnMILQAZRnswJxc3EHNGemxzfEM1VFJ1SgBfGgAzCHMoRkJLJAk0UAD8AGthXIoaKAkYcxlGMgA2ahBMMADlWggiElRxIYhsf1p8GTIAOj6afAgBRh8AL17UbhBlYNweLC9YMAPSGhlLWxC0chXyPPaIPwmHei9GJC6MHo43wzxW7HanW6jAASvwes8aMgkJEAB6+IEgsEAZhoDUaXnoqSW+hxNHmAiBNic3VCuRoTH0jHMYPIEOOaXo1wAElgBKz2UEmAIAELBAAK2BGZDxi0aAHVdKTcitNCBNtsAFoQT4w5y0VT8CpkkA6VLa3X6w34Y2oF4ATg2MFMAEEcqR2RIIEhXHaInFGHAAGKWUy+gY0ZRSEYAEX+yvZ9zmSHl1SQzN9x0aixABQKQA
+```
+
+Hybrid, lists in one, 819 characters:
+
+```text
+http://localhost:8999/?v=3&3d&subject=packages/explorer/src/client/palette.ts&related-docs=hidden&citing-docs=hidden&lists=N4IgDiBcDaoHZXAQwMYGskHMCmBnA9NgB5gA2A9gE7aX66Ur4qkCW2cALvmEqdhx2wA6DrhAAaEGMggAVCAC+AXUnko0ENAA64FnB3idPdFjyESFarXqNmbTt179BI3AZ2ydSkEoVA&tuning=N4IgNg9gxghmCyMAOIBcooTAVwLYDsBxZNARgAZyAaEASwBcBTXYlVAJgBYaAjGfACas07ABw0AFo1oBzCfQDCEAM700AVhoB3WgPoSlqjTVzMeAJ36MAogDdG+fI2XKRJs5acBlWriRhaKAYATxFKGnMILQAZRnswJxc3EHNGemxzfEM1VFJ1SgBfGgAzCHMoRkJLJAk0UAD8AGthXIoaKAkYcxlGMgA2ahBMMADlWggiElRxIYhsf1p8GTIAOj6afAgBRh8AL17UbhBlYNweLC9YMAPSGhlLWxC0chXyPPaIPwmHei9GJC6MHo43wzxW7HanW6jAASvwes8aMgkJEAB6+IEgsEAZhoDUaXnoqSW+hxNHmAiBNic3VCuRoTH0jHMYPIEOOaXo1wAElgBKz2UEmAIAELBAAK2BGZDxi0aAHVdKTcitNCBNtsAFoQT4w5y0VT8CpkkA6VLa3X6w34Y2oF4ATg2MFMAEEcqR2RIIEhXHaInFGHAAGKWUy+gY0ZRSEYAEX+yvZ9zmSHl1SQzN9x0aixABQKQA
+```
+
+### repository: 5 pins, no l
+
+Today, 750 characters:
+
+```text
+https://example.github.io/live-documentation/?s=N4IgbiBcDMA0ICcoDMCGAbAzgU3gKxQx3gHsoBtEcgHRAAcBLAO1tlrtQGMBrVAc2yYA9NgAeddCQTYEQzAk5DO6BtiYAXIWFUB3YZM4YAarqE6G0gLR9U6gBYzmfAHTrB615la0AVLQC6IPA09MzeIG6Y6sLYAEzYQkwklkzY6jpS3M6YdNicnuF+IIHB7GFBtJHRQsxufAi2DCRMQnQIJPWoALbCnJh2qAh0IlG2CQDCzeoNnNWTGjPRzn1tJHjh89Nc0QFBVGUsFRHuwrXYnepNLcgMouoArtLCdCQ6Mv3Y6OiW5k9CAIIqVA4YQAVRwlkBDGBgmcdEwAEZCrtSqFDmx6FxeAIYkw+MwEvJFCowNhLAATEh9ISocmoOhuBDPACe9marmZuWkyFc7gKRyKgX88CYUExPH4ghEeIJcgUQhJZMp1Np9MZLLZTA5XOwPKqnj2dAooFFkHF2KlYgkUhkcsUylUGi0un0VOMpl+ZJs9kceN5UQN8EwYp8IAAvrATWKqjF4olkql0plsrl8tE9sGzaGI1GzTGahpzg1Ls1Wu1Oj0lP1BsN3GMhJtFsJG9tMMscu0CEGxS3ZsGcyBTccoqdCxcrkIbndHlKXm8mQ4vj8LFKoTCwRC1yC4YiMyHw5HB2KOBKcdL8ak7QqGKSKVThKqGe9Wqy7Oz1JyZLr-R5092s+G-hhkAA
+```
+
+Readable, 483 characters:
+
+```text
+https://example.github.io/live-documentation/?v=3&subject=packages/engine/src/live-docs/adapters/python.typeref.test.ts&related-docs=hidden&citing-docs=hidden&pin=packages/explorer/src/client/views/localView/wire-gathering.test.ts&pin=tests/e2e/no-network.spec.ts&pin=tests/integration/programs/csharp/estate/Contracts/Contracts.csproj:Contracts&pin=tests/integration/fixtures/powershell-wires/Aliases/Use-Aliases.ps1&pin=packages/engine/src/live-docs/adapters/python.typeref.test.ts
+```
+
+Hybrid, each list, 918 characters:
+
+```text
+https://example.github.io/live-documentation/?v=3&subject=packages/engine/src/live-docs/adapters/python.typeref.test.ts&related-docs=hidden&citing-docs=hidden&pins=NobwRAdmBcYA4EMDGBrBBzApgZwPSYA84AbAewCdNzdtylcliBLTCAF1wDcWB3PMpAmIA1Xrh5NKAWnQI2ACypMI6AHRscbddjAAaMDtgAqMAF9d4KLA3Y2eTACZMuCKSkRMbHhRSrscTCRtPQMYMBNzSzCbO1xlDXRyOSZSCFw4clJEhABbPCRseQRyOHxbOWcAYVS2JKRY6vY6u1UCjNIAKxDDMEba5DszC0hozTx4zGy2FLSAMyYCNgBXSjw4Uh4qQsxiYikJVdwAQWYEbBxcAFVzqROmM5xVOGwARm6wiOGreGQ0LHsVMpnLR6MxOJgpAATUgFXAISEIOAachrACeClS6lRAUos3UmmC+h6EQAukA&order=NoImB0QBwSwO0gGklAhgYwNaoOYFMBnAejwA8oAbAewCc8aiCb0j0KY84AXIgNw4DuxaulQUAaoKICYdALQ5UXABb14OAHRdCXLQSSQAVJAC6IRGBTwDIbQS7E8AJjxE4VOXDxcBtTBoIoPHQ9G2MQMwsIaGtzSDsHInhtHBolGCo4IigaKlTUAFtidAJlVBooEnslVwBhTK409ET67iaHDRKcqgArG1bGjAdTc0sYhDjbHWJkvHyuDKyAMxhSLgBXOmIoKgF6UrwKCjkZLaIAQXZUAkIiAFUbuUuYa8INKAIARjCRqKsJ5DQDDYfCOOA4eCuJgsdi8PByAAmVBKRFQCNQUG0NG2AE8VJktDignQllodKFJuEzCYgA
+```
+
+Hybrid, lists in one, 806 characters:
+
+```text
+https://example.github.io/live-documentation/?v=3&subject=packages/engine/src/live-docs/adapters/python.typeref.test.ts&related-docs=hidden&citing-docs=hidden&lists=N4IgDiBcDaoHZXAQwMYGskHMCmBnA9NgB5gA2A9gE7aX66Ur4qkCW2cALvgG5sDuBCiiSkAav3x8W1ALSYkHABY0WcTADoOeDptwgANCD2QQAKhABfffERbcHAtgBM2fHHIy42Dnypp1uGDYKLoGRojmVjYmdg74qlqYlAos5HD4YJTkSUgAtgQouIpIlGCE9gquAMJpHMkocTWc9Q7qhZnkAFZhxiBNdagOltYgCDHaBAnYORyp6QBmLEQcAK7UBGDkfDRF2KSkMlLr+ACCrEi4ePgAqpcyZywXeOpguACMPRHD0cjoWFfsTCqVz0RisbjYGQAE3IhXwSChSDAWkoGwAnko0po0UFqPNNNpQoZepEALqGchQaAgaAAHXAqnp+npYFQGBwjhIFGotFBTFY7C4vGwAnwQhE4hFkmkkPkShUagJ9l0TPppnppLCdIZcFVIFijhcbg8Xh8fgCQRCDj16pAmsM2rAjIM9IN8U402SszSGSyOXyTCKJTK2kq+H6LQIEcGuDagSynT10YauA1WpZzuZ+om7sSXrm+EWyzWV0221Ryn2hxlBAeTwIt0hdcusdebxtaYdGd1Lt+7IBamBdAYYpYEOhsIICKRKPRmLg2Nx2HxsRVvdtmtJFiAA
+```
+
+### estate: 5 pins, no l
+
+Today, 548 characters:
+
+```text
+https://example.github.io/live-documentation/?s=N4IgbiBcDMA0ICcoDMCGAbAzgU3gKxQx3gHsoBtEcgHRAAcBLAO1tloAkBXAIwHovuAOgDGmOghJ5WtAFS0AuiHg16zaSADCJJgBcEqYTsy8ACqgCeAW2y6AStgCOnbJh0jM6gILDhJTroA5TktubAQFJSpaRhYlWgBxVB1sAHcLXi1dCXR0MOMzKxsjTL0SHLD3dTkQRWVotTiQAV5POjoRbWQGAHN1Jmw3HWE6SF5eAAseQW1xbEtBbAAPVEs6XMgADgB2aABGUwtrXQEIutVYthBE5LTzXgB1YWR+HhMJRfNKxurFeXgmKBXJKpdKPZ4CN4kD7uSJ0CigAGQJo8F5CUTiSSRTCAmQgAC+sARgJK+kM+UORXsThcblEWMB3l8-h0QRCYXxhJAiKBN3SJLKuQQ5MKukw-PKCBh8GxSNxBKJSOarXaviYXW69KR-UGw1GEymMwQcwWy1W622ewOIp0Ag5Cp5ILuYNRkOhdOlOPx8jxQA
+```
+
+Readable, 323 characters:
+
+```text
+https://example.github.io/live-documentation/?v=3&subject=Gateway/Wcf/HubProxy.cs&related-docs=hidden&citing-docs=hidden&pin=Hub/Hub.csproj&pin=Contracts/PaymentRequest.cs:AccountNumber&pin=Gateway/Controllers/PaymentsController.cs&pin=Hub/App.config:net.tcp://hub.onprem.example:8731/PaymentHub&pin=Gateway/Wcf/HubProxy.cs
+```
+
+Hybrid, each list, 678 characters:
+
+```text
+https://example.github.io/live-documentation/?v=3&subject=Gateway/Wcf/HubProxy.cs&related-docs=hidden&citing-docs=hidden&pins=NobwRAdmBcYBIFcBGB6RSB0BjAzgBwCcB7AKzABowcYwAqMAX3PClgGEiIAXAgQyy44UABV4BPALYBTbgCUpARwRScXbNUrVYAQSxYiCbgDkEEpFIKNmkGgHFeXKQHdxKDt2IAbTxaGjJMoLuPETeFuoUVDT0TCw06CjaeHjYnABmAJYA5pFakFJqXFh40CgoABbIGJyEUhIYUgAevBJ4PtAAHADsAMwAjCLi0tzoVnGw9o4uYigA6lhpaMjCxI1iEZrRjAC6QA&order=NoImB0QBwSwO0gGkgCQK4CMD06MDoBjAZygCcB7AKyUgCpIBdERMSWBZyAYXLgBdSAQwJ8iWAAqCAngFsApvwBKcgI5o5RPoSI0QAQQIFyafgDk0MjHNKNmraPF0BxQXzkB3aVh78KAGz9rMUlZBVEfAXIA621dehAmFggHDmQQXCw9KChCXgAzGABzXTg5LT4CKAAuLCwAC0w8XjI5GTw5AA9BGShAqoAOAHYAZgBGCWl5flxbJLZHThAXN08pLAB1AjycTHEKDqlYxfimBiA
+```
+
+Hybrid, lists in one, 586 characters:
+
+```text
+https://example.github.io/live-documentation/?v=3&subject=Gateway/Wcf/HubProxy.cs&related-docs=hidden&citing-docs=hidden&lists=N4IgDiBcDaoHZRACQK4CMD0q0DoDGAzmAE4D2AViADQgGIBUIAvlfIgMKlwAuxAhnm4EMABT4BPALYBTHgCVpARxTSC3fHRp1IIAIJ48pFDwByKSWmnFmrEAh0BxPt2kB3CRk48yAGx9XhMSlZIS9eUj8rDWpaBhs2HWwMXTAwfC4AMwBLAHMY7TtpdW48MEgMDAALdBwuEmlJHGkADz5JMH9IAA4AdgBmAEZRCRkebHi7RCcXd3EMAHU8DKx0ETJm8WitOKYAXRpSKGgQaAAdcCy4c6pzpOwNEgpr8-pz3Zizi6vqc7D+QUCIxCCmUqnUhGeegMRlM5ksxDeH3OYEukOmbg8fwi-mIgOCPAIWMixA0kNeIHeNE+KO+N2Q6GSqXScGyOUhcCKOBKZQq1VwdWIDSarXanV6g2G+O42ERVORqJ+IHRswWSxWaDWpA2pMV5PeuyYQA
+```
+
+### repository: 20 pins, 3 dirs, no l
+
+Today, 2,181 characters:
+
+```text
+https://example.github.io/live-documentation/?s=N4IgbiBcDMA0ICcoDMCGAbAzgU3gKxQx3gHsoBtEcgHRAAcBLAO1tlrtQGMBrVAc2yYA9NgAeddCQTYEQzAk5DO6BtiYAXIWFUB3YZM4YAarqE6G0gLR9U6gBYzmfAHTrB615la0AVLQC6IPA09MzeIG6Y6sLYAEzYQkwklkzY6jpS3M6YdNicnuF+IIHB7GFBtJHRQsxufAi2DCRMQnQIJPWoALbCnJh2qAh0IlG2CQDCzeoNnNWTGjPRzn1tJHjh89Nc0QFBVGUsFRHuwrXYnepNLcgMouoArtLCdCQ6Mv3Y6OiW5k9CAIIqVA4YQAVRwlkBDGBgmcdEwAEZCrtSqFDmx6FxeAIYkw+MwEvJFCowNhLAATEh9ISocmoOhuBDPACe9marmZuWkyFc7gKRyKJX2aPCVRi8SEAC8SCQupZJCRuJhsrl8jsBSjhYx0ZUTjUNOcGpdmq12p0ekJ1JzBJwEAwGUJ0KhmTJsOTLZhOM0bi48JhmsjinsQtrRXq4gkDBhLF16ZZ1M1sCq8vyMYLgwcw1FTgaLldTR0Gha+gMhkIAEbAhiKIlCAAi0L4SSi1eEAGUZNpOIIhAAlbAvBDqDsILtJvqBoUh8oYsUiCXISQ6CkWPIJhDM+N2jDJtVeDVB1Gho4cHj8HtqfGpOQKR0MUkUqnCWn0xnCSnqVLqAAK7Twa+VdUMV-NY137Lg7AAAgACjOBA0G7ABKTVpx1Y5s31OojXzVZzWEPgSCEckBxITQoipbgajcLpnAIycMxFE8sXPfC1BkWwpFaZiBGcP0AwPKdMyOT07QZfRnRIe51HlVByyEdopNhKpU18FChIxU9sQvPECRvYl7zJSlqWkJ03HJOsnxUxBPjGcynwAeWQNTGI07iL3ESRpFkWtlFUDQtF0fQqWMUxyVXWYpE3RdXishhMG-VALAAGQJZzj1cs8cREDypBkPSlBUNRNG0bA9EdYL0BMUqzCkclLBwbpAL5IDVMPLUZ3YNyYhyrz8v6QY3TkdRGk4ABRHqZDrWxUCstthsuMaJoQKbhrSjr0OqM48xNXCi16eSSBwdRhvyqoAH1GFyFRUmWeij3WzSWJEHTr1rElDKfIi4q9UkN15KIrPTVEwukCKNyzTbc2wk0bjuR4exeN4mQcL4flXYQACF7gYdByWckG10iiGcywxoYduB4-hyVBLAQe4NAYLoyS9JgfXx8L12ZYnMMNMmWl2xqhAIoiSLI9cEiZroiaDfx4CYKBMUy7Sr0JW93sfakws9EhfuZf6PGiPY6AoUB5cgRWtO6iRcu829fKKgLSqCwxKtMX4yRsexHDxfXPD2TAFZ8EAAF9YFNhW5wjRJki-DIECyHIU0N+AA-NoPQ-D825y26H+bNPalH6st3DGIRNkWYRy+2ZUVj-f2Far2YA4zkAzY2kneeNa4Kfh55XneFHvnd4QoRhMEIVHkE4UReu05DsPW4Vx6ssvXS3oMjXnzpBl3laVk7HZK0uWwHllOTkBU5AdOF7byOJWlWV5RlJVdz9lPA-nzP2557a88LQWj42lEpoJ0LppDumiCzH0vF-Ty3fnPFut9wwSijN8WMdB4yJlfufS+18v7ZyhnzAseFC6lmGJWTA1Z8oNn4M2Ba7ZOzVh7P2Qcw5GHdmWAHeBV9P6LyzsghI0VlwEzBpuaY0J0DYK4RfD+iCl5dWeirfK6sjJb1fLvD8X4QL-ibm-GR5ttFgWwBBGCcEELYEQrwpBGEc5EIFhaYWxEXhiwolRbANECKzx4XI82y8ewCFSEaTifiYHNC8XgvhF9bT2mqKAyS0knRyQUpEX2ODZE33kUrXESj14PlUfJGyZkLJ9D0ZfEytlimYEclYzJltsrW16j5Qq-kSplVQVVHQX1Qac0sEI0pCs4oJWSgSGpviFFiAaXlJpfliqBXKi7DpNUEB1Qaj0VJ0jcGjItk9CZnkpm3iLoNUYC1xqTOWtNfp5s5ojVOXs85w0tkENJl3YhBdFDtCOidWs51LqfAJMscJWy-HZLXmrDe+StY-RkHrM+GzZGyxAOSCg39bEvNhpTBG-dkafCHujIQWMcZIvgE8zu+Z0W9zkBwWm9NLhM0sFAhgfA9gkt-q8wWjjRZDVykISWkVijByAA
+```
+
+Readable, 1,504 characters:
+
+```text
+https://example.github.io/live-documentation/?v=3&subject=packages/engine/src/live-docs/discovery.test.ts&related-docs=hidden&citing-docs=hidden&pin=packages/explorer/src/client/views/localView/wire-gathering.test.ts&pin=tests/e2e/no-network.spec.ts&pin=tests/integration/programs/csharp/estate/Contracts/Contracts.csproj:Contracts&pin=tests/integration/fixtures/powershell-wires/Aliases/Use-Aliases.ps1&pin=packages/engine/src/live-docs/adapters/python.typeref.test.ts&pin=tests/e2e/zoom-looks.spec.ts&pin=tests/integration/programs/typescript/layered/tsconfig.json&pin=tests/e2e/local-map-tone.spec.ts&pin=tests/integration/programs/csharp/basic/src/Diagnostics/Services/ReportService.cs&pin=tests/e2e/flow-directory-trial.spec.ts&pin=packages/engine/src/live-docs/adapters/dotnetProjects.ts:ProjectReach%20(interface)&pin=tests/integration/programs/go/depot/stock/item.go&pin=packages/generator/package.json&pin=scripts/layout-lab/routes.test.ts&pin=packages/engine/src/live-docs/relatedDocs.ts:relatedDocsOf&pin=packages/explorer/src/client/views/localView/directory-flow.ts:isPairLine&pin=packages/explorer/src/client/views/localView/word-seams.test.ts&pin=packages/explorer/src/shared/staticExplorerData.ts:StaticExplorerData&pin=tests/integration/programs/c/rosetta/src/test_pipeline.c&pin=packages/engine/src/live-docs/discovery.test.ts&open=tests/integration/fixtures/powershell-wires/Build&open=tests/integration/fixtures/spa-runtime-config&open=tests/integration/programs/go/depot/store/memory
+```
+
+Hybrid, each list, 2,586 characters:
+
+```text
+https://example.github.io/live-documentation/?v=3&subject=packages/engine/src/live-docs/discovery.test.ts&related-docs=hidden&citing-docs=hidden&pins=NobwRAdmBcYA4EMDGBrBBzApgZwPSYA84AbAewCdNzdtylcliBLTCAF1wDcWB3PMpAmIA1Xrh5NKAWnQI2ACypMI6AHRscbddjAAaMDtgAqMAF9d4KLA3Y2eTACZMuCKSkRMbHhRSrscTCRtPQMYMBNzSzCbO1xlDXRyOSZSCFw4clJEhABbPCRseQRyOHxbOWcAYVS2JKRY6vY6u1UCjNIAKxDDMEba5DszC0hozTx4zGy2FLSAMyYCNgBXSjw4Uh4qQsxiYikJVdwAQWYEbBxcAFVzqROmM5xVOGwARm6wiOGreGQ0LHsVMpnLR6MxOJgpAATUgFXAISEIOAachrACeClS6lRAUos3UmmC+h6nyi1jG+CcuAAXqRSDkpGRSChsH4AkFBkSPkNSWAYuN2JMktNUulMtk8rg2NicEhyEwkbhiAhUVRMJDJdgkKl5moOthUu9jNyRmTbPZKQIhFIcoipGxUphWYFCaEjZETbzyRMpjNRVkkhKCkUSrgAEZnJj0EG4AAi93QrlskbwAGUqNwkBcAEqYdbkNhp8gZx0FQ3hY3fPkU5yzMg8KGSQL28iou1yoRO9k6Tlur5hRCoDAXVjoIE0OiKpjgqEwvDwxHIvDQtgeNgABUyHSbLI5rrAG86TZzyHkAAIABQTcizZCYACUFdGZriAp9Iva4rw6FIuEhudIHC2DCKBxBoOSqN+ZYkh6A5-BcWAeEKFDpL8Q6qHqBo9uW7rfJqcpIvwyqkEsbAMggoa4JkJGPDELrEo+sCwUOAKjh446glOELQrClBKhokIxrOdFhLxFQCbOADyswMT8g7-PgRBkJQ1DRowLDsFwvD8DCQiiJgPC-o29QUK2tYbMJsBMNga4IJIAAyQIyUx8mECQFBUOxDDMKwHDcPp2mCCIYjeOQkJSOcuQ7gSu70Th-aoS5inuSpE6FMUao0GwyRIAAoklykxnICAWWAKZZdMuX5VQhVZTJVbekKvofgG+SUaQ5xsFlnkxAA+nA8o7ECrRQU5CXDoCbHRmCXGzoZmqkOCLb4rYJURAAukAA&order=NoImB0QBwSwO0gGklAhgYwNaoOYFMBnAejwA8oAbAewCc8aiCb0j0KY84AXIgNw4DuxaulQUAaoKICYdALQ5UXABb14OAHRdCXLQSSQAVJAC6IRGBTwDIbQS7E8AJjxE4VOXDxcBtTBoIoPHQ9G2MQMwsIaGtzSDsHInhtHBolGCo4IigaKlTUAFtidAJlVBooEnslVwBhTK409ET67iaHDRKcqgArG1bGjAdTc0sYhDjbHWJkvHyuDKyAMxhSLgBXOmIoKgF6UrwKCjkZLaIAQXZUAkIiAFUbuUuYa8INKAIARjCRqKsJ5DQDDYfCOOA4eCuJgsdi8PByAAmVBKRFQCNQUG0NG2AE8VJktDignQllodKFJuFImNYAD4tMSC4iAAvKhUApyahUTAEAJBELDSm-GmxQEJGbcOZpBaZbK5fJFIhcImEdA0GCYogUVA4+h4BFKgjoTIrTQ9AiZH4RUbRWk2cWM1wiMRyAoYuRcTJ4PnBCmAqk2-72hmzeaLOV5NKKkplCpEABG1xgLGhRAAIi8cO57MniABlej8dC3ABKeB2NC4BZoRe9JSt1Ntovp9kcTKW1AEiNkwU9NBxHvVYh9Av0Qutf3GNjQWFwt04EK8jGYWpgcMRyOIaIxWOISK4Xi4AAVcj1e7zBYCT71e2WMMoAAQAClmNCWGDwAEphU26VNW0kkphrK3QKsQOBUEQCLllQPD2MimBJNoBQaBBDaBlOkwziCtz4F40q0NkwJzho5qWuOjZBpMRrqpiwg6lQ6xcJyqDxkQuRMW8CR+kYP5UYC2FzmCi5QiusLwkiKJ0Nq2gImmm48SA0k1HJm4APJLHxmECcRoIkOQ1B0AwqZsBw3B8IIwjImIkh4AIUE9s0tADh2uyKTABBHqgsgADKQlpdpYbp84GbQ9DLiwpmcDw-B2VZogSFIvg0Aicg3IUF7kpevETiKf6CXpZCUGFxkrqU5T6owXDpOgACioVGWmSioIpebVQsdUNfQTXVQFzb-okobSuGoFRsU7FUDcXDVRFSo6AA+rAQTsF4nToZOgU6bOhXgpCs3iRuKIIh5xpwv2ZL2IpAaTsddBOf2wYAUN6SyisaybLcOx7NiqhHCcPbEAAQusMAUAiWm3b2zmPYNQHDa9qwbGcgSoHINDrNwMAFPCxpwKaEOOX2OIwxKKTw1ko0ZUQEFQTBcF9q42MFND1omEAA&opened=NoIgLgpgzmUPQEsB2kDmAnAhmBB7JcAZggB5gCu60cADrgO4TpQAWEANuwLT0JXwAhcgnYATEABpw0WIhQQM2PAWJlK1KDUxd05FAgC2ELgGN8xVJOkx4yNFhz5a6XIoPxUuOKIh0wcGFwqOCMDIIBPEABdIA
+```
+
+Hybrid, lists in one, 2,227 characters:
+
+```text
+https://example.github.io/live-documentation/?v=3&subject=packages/engine/src/live-docs/discovery.test.ts&related-docs=hidden&citing-docs=hidden&lists=N4IgDiBcDaoHZXAQwMYGskHMCmBnA9NgB5gA2A9gE7aX66Ur4qkCW2cALvgG5sDuBCiiSkAav3x8W1ALSYkHABY0WcTADoOeDptwgANCD2QQAKhABfffERbcHAtgBM2fHHIy42Dnypp1uGDYKLoGRojmVjYmdg74qlqYlAos5HD4YJTkSUgAtgQouIpIlGCE9gquAMJpHMkocTWc9Q7qhZnkAFZhxiBNdagOltYgCDHaBAnYORyp6QBmLEQcAK7UBGDkfDRF2KSkMlLr+ACCrEi4ePgAqpcyZywXeOpguACMPRHD0cjoWFfsTCqVz0RisbjYGQAE3IhXwSChSDAWkoGwAnko0po0UFqPNNNpQoZepERmMQLFHC58AAvcjkXIyCjkNC4AJBEJDYlfKKjWwTeKcabJWZpDJZHL5fAcHF4FCUFjI-CkJBomjYKHS3AoNKLDSdXBpT4mUk-SmEalCEQyXJImQcNLYdnBInhE3fPnjeyTIUzObi7LJKWFYqlfAAIwuLEYoPwABFHph3PZowQAMo0XgoK4AJWwm0oHAzlCzTsKxrMHvJ5ucrnmFD40OkwQdlDR9oVImdnL03PdvPJYFQGBwjjUwLoDGVLAh0NhBARSJRBBhHC8HAACllOi22Vy3SAt10W3nUIoAAQACimlHmqGwAEoq-zvYLEiL-R1JQRMOR8FD83ILh7FhNB4i0XJ1F-CtTU9X4RyuHAvBFKgMmHf51ANI0+0rAdEG1BVkUEVVyBWDgmSQcN8CyMjnliV0SWfEwhz+UdCHHLxJzBGdIRhOFqBVLQoTjecGMQATKmE+cAHl5iY+D-kcEgKGoWhY2YNhOB4fhBFhERxGwPh-2bBoqHbestjEkwWFwDckGkAAZYF5JYhClLIKgaC4phWHYLheEM3ThDECRfEoKEZEuPI90JfdGLw5j0LY4gPNU7yihKDU6A4FIUAAUWUzzKDjBQkCskA0xy2Z8sK1SSpy+TzSmP0xS-IMCmo8hLg4HLvNiAB9MBFT2YE2hglykoBDiQSncFePnYztXICE2wJexysiABdQxyCgaAQGgAAdcBVGO-RjtcxTCFqrz1N8rSAoEZU9JCwzJGbOQFGUBU1DWnQHDO47TGOzawiOk64EBikBVrNwPHXML-ECF0AYMIGQbBi7TrR6HX2aj9WoldqmAysNtEqfB+haAgqcGNl2m3KHaYaXAMcMcGhshnGmt9AmFiWVZjk2bZUWUfZDmbAgHieAhbkhaXLjZV43ih4GQFB9msa586FOS6bvLmuc4UXZEdgyDFFCxGVcWwfF6NRnW1Y1g6tahmtqTpBkmXpVlu10VW2ZdiG3YFfGUkJwNoulWUCMVLgVTVahNQcHU4D1TDDW19H1cx4PuZhy0XptO0HS8P2Hez52OexnWeffcP0jaqOQxKMpI1waNvITLBk2q9NM2jXNAMLYtSzaVmcad3POZD19YYsxsoRM1t2zqR5SHLifHcD6us91qagU42NDb4hdEVN1F-yA9cjx3Fn-Zx2+T2wM8rxvO9swfHfXfzvHeYbgM358C-n-IBYCDp0DgWwJBX8Acc6azzjrS6bEkI0AUKhZBTosJ7ynggmeONY5EWVCRMiFEqI0TsH9B+294FB3wUgyaY5D4zW4rOU+1E9iSREoUahx0JJCW4bgWS39EEXUYddVKt0pwaT8tpQKz1goGSMkvagpk2wyAXrwkANk7KOWBCI+hYjWIAhumpaR91-I6QUfpUKVAIpRXyFQiuZgDE1yMW5CRKkpExlDFlCo1UCqSOKqVLRlVcqBK8cEnKri9512FAApuwZOrdV6rGAaQ0gisDLigOBVcf4MOMUwicx8eJGxXDZHUK00ROK3pXXOKiWxmVnnEMOop+bLDWFcYWOwxYHCOFcAAQisFgpAoQiIaWotEzSfT1zafgRYHTjiBCQDISgKxOAsFyJCVOepxnLyab-Fp-85mJJ-H+ACmxwGeXwFs3IBzQbbRAFCPauMjmzP9AswWXStg9L2H0yW+AhkjOeYYOJLV2lfIIMs1Z6zZhbJkDslgmAwhgr5oA4mICLlAWytc25Zl1YWCAA
+```
