@@ -8,7 +8,7 @@
  },
  "grid": {
   "from": -100,
-  "to": 5150,
+  "to": 4600,
   "step": 50,
   "foldAfter": 4
  },
@@ -16,97 +16,109 @@
   {
    "scenario": "close-directory",
    "label": "main",
-   "actEpochMs": 1796056400795.3,
-   "actTaskMs": 3751,
-   "layoutMs": 3171,
+   "actEpochMs": 1796061626283.2,
+   "actTaskMs": 3078,
+   "layoutMs": 2662,
    "pictures": [
-    -429.5,
-    3981.9,
-    4125.8,
-    4431.8,
-    4496.3,
-    4532.1,
-    4566.7,
-    4601.5,
-    4668.5,
-    4710.6,
+    -408,
+    3284.1,
+    3419.5,
+    3548.2,
+    3827.5,
+    3875.5,
+    3908.6,
+    3941.3,
+    3986.5,
+    4053,
+    4091.7,
+    4142.5,
     {
-     "at": 4738,
+     "at": 4168.4,
+     "little": 0
+    },
+    {
+     "at": 4187.7,
+     "little": 0
+    },
+    {
+     "at": 4215.8,
+     "little": 0
+    },
+    {
+     "at": 4232.3,
+     "little": 0
+    },
+    {
+     "at": 4262.6,
+     "little": 0
+    },
+    {
+     "at": 4277.4,
+     "little": 0.001
+    },
+    4308.1,
+    {
+     "at": 4323.9,
+     "little": 0
+    },
+    {
+     "at": 4358.8,
+     "little": 0
+    },
+    {
+     "at": 4379.2,
+     "little": 0
+    },
+    {
+     "at": 4409,
+     "little": 0
+    },
+    {
+     "at": 4422.3,
+     "little": 0
+    },
+    {
+     "at": 4444.3,
+     "little": 0
+    },
+    {
+     "at": 4466.9,
+     "little": 0
+    },
+    {
+     "at": 4487,
      "little": 0.0001
     },
     {
-     "at": 4767.7,
-     "little": 0.0001
-    },
-    {
-     "at": 4783,
-     "little": 0.0001
-    },
-    {
-     "at": 4811.5,
-     "little": 0.0001
-    },
-    {
-     "at": 4830.3,
+     "at": 4509.2,
      "little": 0.0011
     },
     {
-     "at": 4860.2,
-     "little": 0.0012
-    },
-    4881.3,
-    {
-     "at": 4910.5,
-     "little": 0
-    },
-    {
-     "at": 4931.7,
-     "little": 0
-    },
-    {
-     "at": 4960.1,
-     "little": 0
-    },
-    {
-     "at": 4981.4,
-     "little": 0
-    },
-    {
-     "at": 5011.3,
-     "little": 0
-    },
-    {
-     "at": 5028,
-     "little": 0
-    },
-    {
-     "at": 5056.3,
-     "little": 0.0017
-    },
-    {
-     "at": 5073.3,
+     "at": 4530.8,
      "little": 0.0018
     },
-    5102.1,
+    4552.7,
     {
-     "at": 5122.3,
+     "at": 4582.1,
      "little": 0
     },
     {
-     "at": 5142.1,
+     "at": 4594,
      "little": 0
     }
    ],
    "frames": [
     {
-     "at": -0.3,
-     "ran": 3753.5,
-     "moving": true,
-     "layoutMs": 3171,
+     "at": -3.2,
+     "ran": -3.2,
+     "moving": false,
+     "layoutMs": 3453,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": -2.9,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        971.8,
@@ -127,48 +139,126 @@
        193.3
       ],
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 109
     },
     {
-     "at": 3932.9,
-     "ran": 3951.2,
+     "at": -11.8,
+     "ran": 3080.3,
      "moving": true,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3258.9,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
-       897.6,
-       1377.9,
+       971.8,
+       2209.5,
        683,
        1214.6
       ],
       "packages/explorer/src/shared/staticBuilder.ts": [
-       4237,
-       2920.5,
+       4381.8,
+       2378.5,
        371,
        420.6
       ],
       "packages/engine/src/live-docs/archetype.ts": [
        1832.8,
-       392.1,
+       626.5,
        436,
        193.3
       ],
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 109
     },
     {
-     "at": 4082.8,
-     "ran": 4091.1,
+     "at": 3238.1,
+     "ran": 3262.2,
      "moving": true,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3389.1,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       908.6,
+       1501.2,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4258.5,
+       2840.2,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       1832.8,
+       426.9,
+       436,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 1169.2,
+     "cards": 109
+    },
+    {
+     "at": 3388.1,
+     "ran": 3392.3,
+     "moving": true,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3516.9,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       889.8,
+       1291,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4221.8,
+       2977.2,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       1832.8,
+       367.7,
+       436,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 349.4,
+     "cards": 109
+    },
+    {
+     "at": 3504.8,
+     "ran": 3520,
+     "moving": true,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3771,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        889.8,
@@ -184,175 +274,1883 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0.9,
+     "cards": 84
     },
     {
-     "at": 4349.5,
-     "ran": 4362.2,
+     "at": 3754.7,
+     "ran": 3774,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": "moving",
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3797.7,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
-       1192.5,
-       1516.2,
+       1150.2,
+       1484.6,
        683,
        1214.6
       ],
       "packages/explorer/src/shared/staticBuilder.ts": [
-       4524.5,
-       3203.2,
+       4482.2,
+       3171.6,
        371,
        420.6
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 260.4,
+     "cards": 84
     },
     {
-     "at": 4366.2,
-     "ran": 4390.9,
+     "at": 3788.1,
+     "ran": 3800.5,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": "moving",
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3821.9,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
-       1246.1,
-       1556.2,
+       1260.3,
+       1566.8,
        683,
        1214.6
       ],
       "packages/explorer/src/shared/staticBuilder.ts": [
-       4578.1,
-       3243.2,
+       4592.3,
+       3253.8,
        371,
        420.6
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 110.1,
+     "cards": 84
     },
     {
-     "at": 4432.8,
-     "ran": 4433.1,
+     "at": 3821.4,
+     "ran": 3830.3,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": "moving",
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3853.6,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
-       1400.4,
-       1671.2,
+       1345.1,
+       1630,
        683,
        1214.6
       ],
       "packages/explorer/src/shared/staticBuilder.ts": [
-       4732.4,
-       3358.2,
+       4677.1,
+       3317,
        371,
        420.6
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 84.8,
+     "cards": 84
     },
     {
-     "at": 4482.8,
-     "ran": 4497.3,
+     "at": 3871.4,
+     "ran": 3878.8,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": "moving",
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3922.8,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
-       1465,
-       1719.3,
+       1432.8,
+       1695.3,
        683,
        1214.6
       ],
       "packages/explorer/src/shared/staticBuilder.ts": [
-       4797,
-       3406.3,
+       4764.8,
+       3382.3,
        371,
        420.6
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 87.6,
+     "cards": 84
     },
     {
-     "at": 4566.2,
-     "ran": 4567.6,
+     "at": 3938.1,
+     "ran": 3944.5,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": "moving",
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3998.2,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
-       1507.1,
-       1750.7,
+       1492.2,
+       1739.7,
        683,
        1214.6
       ],
       "packages/explorer/src/shared/staticBuilder.ts": [
-       4839.1,
-       3437.7,
+       4824.2,
+       3426.7,
        371,
        420.6
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 59.5,
+     "cards": 84
     },
     {
-     "at": 4599.5,
-     "ran": 4610.7,
+     "at": 3988,
+     "ran": 4001.3,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": "moving",
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 4037.5,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
-       1510.4,
-       1753.2,
+       1507.9,
+       1751.3,
        683,
        1214.6
       ],
       "packages/explorer/src/shared/staticBuilder.ts": [
-       4842.4,
-       3440.2,
+       4839.9,
+       3438.3,
        371,
        420.6
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 15.6,
+     "cards": 84
     },
     {
-     "at": 4666.2,
-     "ran": 4667.6,
+     "at": 4021.4,
+     "ran": 4054,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": "moving",
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 4097.2,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
+       1510.5,
+       1753.3,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.5,
+       3440.3,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 2.7,
+     "cards": 84
+    },
+    {
+     "at": 4088.1,
+     "ran": 4100.2,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": "moving",
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4123.3,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0.2,
+     "cards": 84
+    },
+    {
+     "at": 4138,
+     "ran": 4145.7,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4155.4,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4154.7,
+     "ran": 4165.7,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4174.5,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4188.1,
+     "ran": 4190.6,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4199.6,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4204.7,
+     "ran": 4211.1,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4220.8,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4221.4,
+     "ran": 4235.7,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4244.1,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4254.7,
+     "ran": 4258.9,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4278.8,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4271.4,
+     "ran": 4282.5,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4290.3,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4304.7,
+     "ran": 4306.8,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4320,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4321.4,
+     "ran": 4327.5,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4335.6,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4338,
+     "ran": 4339.1,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4347.9,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4354.7,
+     "ran": 4361.6,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4370.9,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4371.4,
+     "ran": 4382.9,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4392.7,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4388,
+     "ran": 4404.1,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4414.2,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4421.4,
+     "ran": 4425.7,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4434.6,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4438.1,
+     "ran": 4447.6,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4456.3,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4454.7,
+     "ran": 4469.3,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4479.1,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4488,
+     "ran": 4490.3,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4499.4,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4504.7,
+     "ran": 4512.8,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4521.9,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4521.4,
+     "ran": 4534,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4543,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4554.7,
+     "ran": 4556.4,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4556.8,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4571.4,
+     "ran": 4577.8,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4578.2,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4588.1,
+     "ran": 4597.2,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4597.6,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4604.7,
+     "ran": 4605.4,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4605.7,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4621.3,
+     "ran": 4622.1,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4622.5,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4638.1,
+     "ran": 4638.8,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4639.1,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4654.7,
+     "ran": 4655.4,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4655.6,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4671.4,
+     "ran": 4672,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4672.2,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4688,
+     "ran": 4689.8,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4690.7,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4704.7,
+     "ran": 4705.7,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4706.2,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4721.4,
+     "ran": 4722.1,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4722.4,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4738,
+     "ran": 4738.7,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4739,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4754.7,
+     "ran": 4755.2,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4755.5,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4771.4,
+     "ran": 4772.1,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4772.3,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4788,
+     "ran": 4788.4,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4788.6,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4804.7,
+     "ran": 4805.3,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4805.4,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4821.3,
+     "ran": 4822,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4822.2,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4838,
+     "ran": 4838.6,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4838.8,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4854.7,
+     "ran": 4855.3,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4855.4,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4871.4,
+     "ran": 4872.2,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4872.4,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4888,
+     "ran": 4888.8,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4889.1,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4904.7,
+     "ran": 4905.4,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4905.6,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4921.4,
+     "ran": 4922.1,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4922.3,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4938.1,
+     "ran": 4938.6,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4938.9,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4954.7,
+     "ran": 4955.3,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4955.6,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4971.3,
+     "ran": 4972.1,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4972.3,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4988.1,
+     "ran": 4988.6,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4988.8,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 5004.7,
+     "ran": 5005.3,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 5005.6,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 5021.4,
+     "ran": 5021.9,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 5022.1,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 5038,
+     "ran": 5038.7,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 5038.9,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 5054.6,
+     "ran": 5055.4,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 5055.5,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 5071.4,
+     "ran": 5072,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 5072.2,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 5088,
+     "ran": 5088.8,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 5089,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 5104.7,
+     "ran": 5105.3,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 5105.6,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 5121.4,
+     "ran": 5121.9,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 5122.2,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 5138.1,
+     "ran": 5138.7,
+     "moving": false,
+     "layoutMs": 2662,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 5138.9,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
        1510.8,
        1753.5,
        683,
@@ -366,17 +2164,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 4699.4,
-     "ran": 4712,
+     "at": 5154.7,
+     "ran": 5155.5,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5155.7,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -392,17 +2194,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 4716.2,
-     "ran": 4732.6,
+     "at": 5171.3,
+     "ran": 5172.1,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5172.5,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -418,17 +2224,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 4749.5,
-     "ran": 4762.9,
+     "at": 5188,
+     "ran": 5188.8,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5189.1,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -444,17 +2254,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 4782.8,
-     "ran": 4784.5,
+     "at": 5204.7,
+     "ran": 5205.3,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5205.7,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -470,17 +2284,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 4799.5,
-     "ran": 4810.6,
+     "at": 5221.3,
+     "ran": 5222,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5222.3,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -496,17 +2314,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 4816.1,
-     "ran": 4831.7,
+     "at": 5238,
+     "ran": 5238.7,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5238.9,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -522,17 +2344,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 4849.5,
-     "ran": 4861,
+     "at": 5254.7,
+     "ran": 5255.5,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5255.8,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -548,17 +2374,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 4866.2,
-     "ran": 4883,
+     "at": 5271.4,
+     "ran": 5272.2,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5280.7,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -574,17 +2404,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 4899.5,
-     "ran": 4911.6,
+     "at": 5288,
+     "ran": 5288.6,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5288.9,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -600,17 +2434,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 4916.1,
-     "ran": 4932.4,
+     "at": 5304.6,
+     "ran": 5305.3,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5305.6,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -626,17 +2464,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 4949.5,
-     "ran": 4960.6,
+     "at": 5321.4,
+     "ran": 5322,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5322.4,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -652,17 +2494,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 4966.2,
-     "ran": 4983,
+     "at": 5338,
+     "ran": 5338.7,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5339,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -678,17 +2524,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 4999.5,
-     "ran": 5008.8,
+     "at": 5354.7,
+     "ran": 5355.3,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5355.6,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -704,17 +2554,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5016.1,
-     "ran": 5029.3,
+     "at": 5371.4,
+     "ran": 5372.1,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5372.4,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -730,17 +2584,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5049.4,
-     "ran": 5055.1,
+     "at": 5388,
+     "ran": 5388.8,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5389,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -756,17 +2614,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5066.2,
-     "ran": 5074.6,
+     "at": 5404.6,
+     "ran": 5405.7,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5406,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -782,17 +2644,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5082.8,
-     "ran": 5085.2,
+     "at": 5421.3,
+     "ran": 5421.9,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5422.2,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -808,17 +2674,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5099.5,
-     "ran": 5103.2,
+     "at": 5438,
+     "ran": 5438.7,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5438.9,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -834,17 +2704,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5116.2,
-     "ran": 5123.6,
+     "at": 5454.7,
+     "ran": 5455.3,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5455.5,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -860,17 +2734,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5132.8,
-     "ran": 5143.3,
+     "at": 5471.4,
+     "ran": 5472.2,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5472.5,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -886,17 +2764,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5149.5,
-     "ran": 5150.2,
+     "at": 5488,
+     "ran": 5488.7,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5489,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -912,17 +2794,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5166.1,
-     "ran": 5166.9,
+     "at": 5504.6,
+     "ran": 5505.5,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5506,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -938,17 +2824,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5182.8,
-     "ran": 5183.4,
+     "at": 5521.3,
+     "ran": 5522.1,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5522.5,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -964,17 +2854,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5199.5,
-     "ran": 5200,
+     "at": 5538,
+     "ran": 5538.8,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5539.1,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -990,17 +2884,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5216.2,
-     "ran": 5216.6,
+     "at": 5554.7,
+     "ran": 5555.3,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5555.6,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1016,17 +2914,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5232.8,
-     "ran": 5233.5,
+     "at": 5571.3,
+     "ran": 5572,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5572.3,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1042,17 +2944,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5249.5,
-     "ran": 5250.1,
+     "at": 5588,
+     "ran": 5588.8,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5589,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1068,17 +2974,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5266.1,
-     "ran": 5266.7,
+     "at": 5604.7,
+     "ran": 5605.5,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5605.8,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1094,17 +3004,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5282.8,
-     "ran": 5283.4,
+     "at": 5621.3,
+     "ran": 5622,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5622.3,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1120,17 +3034,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5299.5,
-     "ran": 5299.9,
+     "at": 5638,
+     "ran": 5638.9,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5639.1,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1146,17 +3064,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5316.2,
-     "ran": 5316.6,
+     "at": 5654.6,
+     "ran": 5655.5,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5655.7,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1172,17 +3094,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5332.8,
-     "ran": 5333.2,
+     "at": 5671.3,
+     "ran": 5672.1,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5672.5,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1198,17 +3124,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5349.5,
-     "ran": 5349.9,
+     "at": 5687.9,
+     "ran": 5688.8,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5689,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1224,17 +3154,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5366.2,
-     "ran": 5366.6,
+     "at": 5704.6,
+     "ran": 5705.4,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5705.7,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1250,17 +3184,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5382.8,
-     "ran": 5383.2,
+     "at": 5721.3,
+     "ran": 5722,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5722.3,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1276,17 +3214,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5399.5,
-     "ran": 5399.8,
+     "at": 5738,
+     "ran": 5738.8,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5739.2,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1302,17 +3244,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5416.1,
-     "ran": 5416.5,
+     "at": 5754.7,
+     "ran": 5755.5,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5755.8,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1328,17 +3274,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5432.8,
-     "ran": 5433.1,
+     "at": 5771.3,
+     "ran": 5771.8,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5772.2,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1354,17 +3304,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5449.4,
-     "ran": 5449.8,
+     "at": 5788,
+     "ran": 5788.6,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5788.7,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1380,17 +3334,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5466.1,
-     "ran": 5466.5,
+     "at": 5804.6,
+     "ran": 5805.4,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5805.7,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1406,17 +3364,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5482.8,
-     "ran": 5483.2,
+     "at": 5821.3,
+     "ran": 5823.2,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5823.9,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1432,17 +3394,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5499.5,
-     "ran": 5499.8,
+     "at": 5838,
+     "ran": 5839.7,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5840.6,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1458,17 +3424,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5516.1,
-     "ran": 5516.5,
+     "at": 5854.6,
+     "ran": 5855.1,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5855.3,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1484,17 +3454,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5532.8,
-     "ran": 5534.7,
+     "at": 5871.3,
+     "ran": 5872.2,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5872.4,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1510,17 +3484,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5549.5,
-     "ran": 5549.8,
+     "at": 5888,
+     "ran": 5888.5,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5888.8,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1536,17 +3514,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5566.1,
-     "ran": 5566.6,
+     "at": 5904.7,
+     "ran": 5905.2,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5905.5,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1562,17 +3544,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5582.8,
-     "ran": 5583.2,
+     "at": 5921.4,
+     "ran": 5921.9,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5922.1,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1588,17 +3574,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5599.4,
-     "ran": 5599.9,
+     "at": 5938,
+     "ran": 5938.6,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5938.8,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1614,17 +3604,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5616.2,
-     "ran": 5616.5,
+     "at": 5954.6,
+     "ran": 5955.1,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5955.3,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1640,17 +3634,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5632.8,
-     "ran": 5633.3,
+     "at": 5971.3,
+     "ran": 5971.8,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5972.1,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1666,17 +3664,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5649.4,
-     "ran": 5649.9,
+     "at": 5988,
+     "ran": 5988.4,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 5988.5,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1692,17 +3694,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5666.1,
-     "ran": 5666.6,
+     "at": 6004.6,
+     "ran": 6005.2,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 6005.3,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1718,17 +3724,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5682.8,
-     "ran": 5684.3,
+     "at": 6021.4,
+     "ran": 6022,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 6022.1,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1744,17 +3754,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5699.5,
-     "ran": 5701,
+     "at": 6038,
+     "ran": 6038.6,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 6038.7,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1770,17 +3784,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5716.1,
-     "ran": 5716.6,
+     "at": 6054.7,
+     "ran": 6055.2,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 6055.4,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1796,17 +3814,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5732.8,
-     "ran": 5733.1,
+     "at": 6071.3,
+     "ran": 6071.9,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 6072,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1822,17 +3844,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5749.4,
-     "ran": 5749.9,
+     "at": 6088,
+     "ran": 6088.4,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 6088.6,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1848,17 +3874,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5766.1,
-     "ran": 5766.6,
+     "at": 6104.6,
+     "ran": 6106.9,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 6107.8,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1874,17 +3904,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5782.7,
-     "ran": 5783.3,
+     "at": 6121.3,
+     "ran": 6122.1,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 6122.3,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1900,17 +3934,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5799.4,
-     "ran": 5799.9,
+     "at": 6138,
+     "ran": 6138.6,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 6138.7,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1926,17 +3964,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5816.1,
-     "ran": 5816.6,
+     "at": 6154.7,
+     "ran": 6155.1,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 6155.3,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1952,17 +3994,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5832.8,
-     "ran": 5833.2,
+     "at": 6171.3,
+     "ran": 6173.4,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 6174.2,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -1978,17 +4024,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5849.4,
-     "ran": 5849.9,
+     "at": 6188,
+     "ran": 6188.5,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 6188.7,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -2004,17 +4054,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5866.1,
-     "ran": 5866.5,
+     "at": 6204.6,
+     "ran": 6205.2,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 6205.4,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -2030,17 +4084,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5882.8,
-     "ran": 5884.5,
+     "at": 6221.3,
+     "ran": 6221.8,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 6221.9,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -2056,17 +4114,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5899.5,
-     "ran": 5899.9,
+     "at": 6237.9,
+     "ran": 6238.4,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 6238.6,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -2082,17 +4144,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5916.1,
-     "ran": 5917.8,
+     "at": 6254.7,
+     "ran": 6255.3,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 6255.5,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -2108,17 +4174,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5932.7,
-     "ran": 5933.3,
+     "at": 6271.3,
+     "ran": 6271.8,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 6272,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -2134,17 +4204,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 5949.4,
-     "ran": 5949.9,
+     "at": 6288,
+     "ran": 6288.5,
      "moving": false,
-     "layoutMs": 3171,
+     "layoutMs": 2662,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 6288.7,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -2160,142 +4234,171 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     }
    ],
    "tasks": [
     [
-     -2.7,
-     3755
+     -4,
+     3083
     ],
     [
-     3753.1,
-     196
+     3079.9,
+     178
     ],
     [
-     3950.9,
-     138
+     3261.9,
+     127
     ],
     [
-     4090.8,
-     269
+     3392,
+     124
+    ],
+    [
+     3519.6,
+     251
+    ],
+    [
+     3944,
+     54
     ]
    ],
    "plant": null,
    "load": {
-    "before": 2.12,
-    "after": 2.26
+    "before": 0.89,
+    "after": 0.92
    },
    "cpuThrottle": 1,
    "search": false,
    "errors": [],
    "ended": "still",
    "numbers": {
-    "actTaskMs": 3751,
-    "layoutMs": 3171,
-    "firstPictureMs": 3981.9,
-    "moveFrom": 3753.5,
-    "moveTo": 4362.2,
-    "moveFrames": 2,
-    "moveLongestGapMs": 143.9000000000001,
-    "longestGapMs": 3981.9,
+    "actTaskMs": 3078,
+    "layoutMs": 2662,
+    "firstPictureMs": 3284.1,
+    "moveFrom": 3080.3,
+    "moveTo": 3774,
+    "moveFrames": 3,
+    "moveLongestGapMs": 135.4000000000001,
+    "longestGapMs": 3284.1,
     "longestGapFrom": 0,
-    "lastPictureMs": 5102.1,
-    "pictures": 11,
-    "longestTaskMs": 3755
+    "lastPictureMs": 4552.7,
+    "pictures": 13,
+    "longestTaskMs": 3083
    },
    "proof": null
   },
   {
    "scenario": "close-directory",
    "label": "mend",
-   "actEpochMs": 1796056416435.7002,
-   "actTaskMs": 1739,
-   "layoutMs": 1264,
+   "actEpochMs": 1796061642124.5,
+   "actTaskMs": 1668,
+   "layoutMs": 1192,
    "pictures": [
-    -410,
-    1960.6,
-    2103.3,
-    2237.1,
-    2551.5,
-    2609.7,
-    2647.8,
-    2685.4,
-    2751.8,
-    2790.8,
-    2857.6,
+    -422.1,
+    1887,
+    2031.4,
+    2262.6,
+    2323.1,
+    2357.8,
+    2402.4,
+    2436.1,
+    2469.6,
+    2528,
+    2565.4,
     {
-     "at": 2884.7,
+     "at": 2593.1,
      "little": 0
     },
     {
-     "at": 2902.5,
+     "at": 2610.6,
      "little": 0
     },
     {
-     "at": 2924.5,
+     "at": 2645,
      "little": 0
     },
     {
-     "at": 2952.5,
+     "at": 2659.1,
      "little": 0
     },
     {
-     "at": 2969.9,
-     "little": 0.0024
-    },
-    2998,
-    {
-     "at": 3027.4,
+     "at": 2688.2,
      "little": 0
     },
     {
-     "at": 3043.7,
+     "at": 2705,
      "little": 0
     },
     {
-     "at": 3071.8,
+     "at": 2733.6,
+     "little": 0.001
+    },
+    {
+     "at": 2750,
+     "little": 0.0017
+    },
+    2779.7,
+    {
+     "at": 2795.9,
      "little": 0
     },
     {
-     "at": 3090.7,
+     "at": 2824.4,
      "little": 0
     },
     {
-     "at": 3119.9,
+     "at": 2842.7,
      "little": 0
     },
     {
-     "at": 3140.1,
+     "at": 2870.6,
      "little": 0
     },
     {
-     "at": 3171.3,
-     "little": 0.0001
+     "at": 2888.7,
+     "little": 0
     },
     {
-     "at": 3195.7,
+     "at": 2918.2,
+     "little": 0
+    },
+    {
+     "at": 2938.2,
+     "little": 0
+    },
+    {
+     "at": 2966.5,
+     "little": 0.0017
+    },
+    {
+     "at": 2996.7,
      "little": 0.0018
     },
+    3014.6,
     {
-     "at": 3228.2,
-     "little": 0.0024
+     "at": 3043.4,
+     "little": 0
     },
     {
-     "at": 3248.9,
-     "little": 0.0026
+     "at": 3060.4,
+     "little": 0
     }
    ],
    "frames": [
     {
-     "at": -8,
-     "ran": 1740.6,
-     "moving": true,
-     "layoutMs": 1264,
+     "at": -9.1,
+     "ran": -9.1,
+     "moving": false,
+     "layoutMs": 1562,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": -8.2,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        971.8,
@@ -2316,48 +4419,91 @@
        193.3
       ],
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 109
     },
     {
-     "at": 1908.5,
-     "ran": 1934.7,
+     "at": -5.6,
+     "ran": 1669.3,
      "moving": true,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 1856.2,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
-       902.1,
-       1428.8,
+       971.8,
+       2209.5,
        683,
        1214.6
       ],
       "packages/explorer/src/shared/staticBuilder.ts": [
-       4245.8,
-       2887.3,
+       4381.8,
+       2378.5,
        371,
        420.6
       ],
       "packages/engine/src/live-docs/archetype.ts": [
        1832.8,
-       406.5,
+       626.5,
        436,
        193.3
       ],
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 109
     },
     {
-     "at": 2058.5,
-     "ran": 2071.3,
+     "at": 1844.3,
+     "ran": 1859.8,
      "moving": true,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 1996.2,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       900.1,
+       1405.8,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4241.8,
+       2902.4,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": [
+       1832.8,
+       400,
+       436,
+       193.3
+      ],
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 1326.7,
+     "cards": 109
+    },
+    {
+     "at": 1994.3,
+     "ran": 1999.7,
+     "moving": true,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 2202,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        889.8,
@@ -2371,180 +4517,203 @@
        371,
        420.6
       ],
-      "packages/engine/src/live-docs/archetype.ts": [
-       1832.8,
-       367.5,
-       436,
-       193.3
-      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 191.6,
+     "cards": 84
     },
     {
-     "at": 2191.8,
-     "ran": 2204,
-     "moving": true,
-     "layoutMs": 1264,
-     "camera": null,
+     "at": 2194.3,
+     "ran": 2205.9,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": "moving",
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 2228.5,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
-       889.8,
-       1290.5,
+       1176.2,
+       1504,
        683,
        1214.6
       ],
       "packages/explorer/src/shared/staticBuilder.ts": [
-       4221.8,
-       2977.5,
+       4508.2,
+       3191,
        371,
        420.6
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 286.4,
+     "cards": 84
     },
     {
-     "at": 2475.1,
-     "ran": 2491.1,
+     "at": 2227.7,
+     "ran": 2231.6,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": "moving",
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 2252.7,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
-       1167.3,
-       1497.4,
+       1280.6,
+       1581.9,
        683,
        1214.6
       ],
       "packages/explorer/src/shared/staticBuilder.ts": [
-       4499.3,
-       3184.4,
+       4612.6,
+       3268.9,
        371,
        420.6
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 104.5,
+     "cards": 84
     },
     {
-     "at": 2508.5,
-     "ran": 2518.6,
+     "at": 2261,
+     "ran": 2263.8,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": "moving",
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 2294.6,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
-       1273.7,
-       1576.7,
+       1360.5,
+       1641.5,
        683,
        1214.6
       ],
       "packages/explorer/src/shared/staticBuilder.ts": [
-       4605.7,
-       3263.7,
+       4692.5,
+       3328.5,
        371,
        420.6
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 79.9,
+     "cards": 84
     },
     {
-     "at": 2541.8,
-     "ran": 2555.1,
+     "at": 2311,
+     "ran": 2324.5,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": "moving",
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 2366,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
-       1355.3,
-       1637.6,
+       1442,
+       1702.2,
        683,
        1214.6
       ],
       "packages/explorer/src/shared/staticBuilder.ts": [
-       4687.3,
-       3324.6,
+       4774,
+       3389.2,
        371,
        420.6
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 81.5,
+     "cards": 84
     },
     {
-     "at": 2608.4,
-     "ran": 2613.1,
+     "at": 2394.3,
+     "ran": 2403.7,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": "moving",
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 2427.1,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
-       1457.9,
-       1714.1,
+       1501.9,
+       1746.9,
        683,
        1214.6
       ],
       "packages/explorer/src/shared/staticBuilder.ts": [
-       4789.9,
-       3401.1,
+       4833.9,
+       3433.9,
        371,
        420.6
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 60,
+     "cards": 84
     },
     {
-     "at": 2675.1,
-     "ran": 2689,
+     "at": 2427.6,
+     "ran": 2437.5,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": "moving",
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 2473.4,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
-       1501.1,
-       1746.3,
+       1508.8,
+       1752,
        683,
        1214.6
       ],
       "packages/explorer/src/shared/staticBuilder.ts": [
-       4833.1,
-       3433.3,
+       4840.8,
+       3439,
        371,
        420.6
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 6.9,
+     "cards": 84
     },
     {
-     "at": 2741.8,
-     "ran": 2755.5,
+     "at": 2461,
+     "ran": 2476.5,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": "moving",
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 2513.1,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.7,
@@ -2560,17 +4729,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 1.9,
+     "cards": 84
     },
     {
-     "at": 2791.7,
-     "ran": 2801.4,
+     "at": 2527.7,
+     "ran": 2529.4,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": "moving",
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 2552.4,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -2586,17 +4759,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0.1,
+     "cards": 84
     },
     {
-     "at": 2858.4,
-     "ran": 2861.4,
+     "at": 2561,
+     "ran": 2566.7,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 2575.2,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -2612,17 +4789,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 2875.1,
-     "ran": 2882.6,
+     "at": 2577.6,
+     "ran": 2591.1,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 2598.8,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -2638,17 +4819,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 2891.8,
-     "ran": 2906.3,
+     "at": 2611,
+     "ran": 2612.3,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 2620.1,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -2664,17 +4849,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 2925.1,
-     "ran": 2928,
+     "at": 2627.7,
+     "ran": 2638.6,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 2646.3,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -2690,17 +4879,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 2941.7,
-     "ran": 2952.2,
+     "at": 2644.3,
+     "ran": 2660.7,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 2668.3,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -2716,17 +4909,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 2958.5,
-     "ran": 2973.7,
+     "at": 2677.6,
+     "ran": 2686,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 2693.9,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -2742,17 +4939,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 2991.8,
-     "ran": 2997.8,
+     "at": 2694.3,
+     "ran": 2706.4,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 2713.5,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -2768,17 +4969,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3008.4,
-     "ran": 3025.2,
+     "at": 2727.7,
+     "ran": 2730.1,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 2738.8,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -2794,17 +4999,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3041.8,
-     "ran": 3047.2,
+     "at": 2744.3,
+     "ran": 2751.7,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 2758.8,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -2820,17 +5029,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3058.4,
-     "ran": 3070.7,
+     "at": 2761,
+     "ran": 2777.1,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 2785.4,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -2846,17 +5059,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3091.7,
-     "ran": 3094.6,
+     "at": 2794.3,
+     "ran": 2797.6,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 2807,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -2872,17 +5089,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3108.4,
-     "ran": 3121.2,
+     "at": 2811,
+     "ran": 2823.2,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 2830.8,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -2898,17 +5119,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3141.8,
-     "ran": 3144.3,
+     "at": 2827.6,
+     "ran": 2844.2,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 2859.9,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -2924,17 +5149,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3158.4,
-     "ran": 3170.9,
+     "at": 2860.9,
+     "ran": 2869.5,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 2877.6,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -2950,17 +5179,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3191.8,
-     "ran": 3199,
+     "at": 2877.7,
+     "ran": 2890.4,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 2897.6,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -2976,17 +5209,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3225.1,
-     "ran": 3231.7,
+     "at": 2911,
+     "ran": 2915.1,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 2923.4,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3002,17 +5239,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3241.8,
-     "ran": 3252.3,
+     "at": 2927.7,
+     "ran": 2939.9,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 2947,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3028,17 +5269,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3258.4,
-     "ran": 3259.2,
+     "at": 2960.9,
+     "ran": 2961.7,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 2969.3,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3054,17 +5299,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3275.1,
-     "ran": 3276,
+     "at": 2977.6,
+     "ran": 2993.8,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3002.3,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3080,17 +5329,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3291.8,
-     "ran": 3292.6,
+     "at": 2994.3,
+     "ran": 3006.9,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3017.8,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3106,17 +5359,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3308.4,
-     "ran": 3309,
+     "at": 3011,
+     "ran": 3021.3,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3021.7,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3132,17 +5389,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3325,
-     "ran": 3325.7,
+     "at": 3027.6,
+     "ran": 3042,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3042.3,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3158,17 +5419,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3341.7,
-     "ran": 3342.3,
+     "at": 3061,
+     "ran": 3061.8,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3062.2,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3184,17 +5449,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3358.4,
-     "ran": 3359.1,
+     "at": 3077.7,
+     "ran": 3078.6,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3078.8,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3210,17 +5479,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3375.1,
-     "ran": 3375.7,
+     "at": 3094.3,
+     "ran": 3094.9,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3095.3,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3236,17 +5509,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3391.7,
-     "ran": 3392.4,
+     "at": 3110.9,
+     "ran": 3111.6,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3111.8,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3262,17 +5539,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3408.4,
-     "ran": 3409,
+     "at": 3127.6,
+     "ran": 3128.3,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3128.5,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3288,17 +5569,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3425.1,
-     "ran": 3425.8,
+     "at": 3144.3,
+     "ran": 3146.3,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3147.1,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3314,17 +5599,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3441.8,
-     "ran": 3442.4,
+     "at": 3160.9,
+     "ran": 3162.3,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3162.9,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3340,17 +5629,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3458.4,
-     "ran": 3459,
+     "at": 3177.7,
+     "ran": 3178.3,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3178.6,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3366,17 +5659,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3475.1,
-     "ran": 3475.7,
+     "at": 3194.2,
+     "ran": 3195,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3195.2,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3392,17 +5689,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3491.7,
-     "ran": 3492.4,
+     "at": 3210.9,
+     "ran": 3211.6,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3211.7,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3418,17 +5719,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3508.4,
-     "ran": 3509,
+     "at": 3227.6,
+     "ran": 3228.3,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3228.5,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3444,17 +5749,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3525.1,
-     "ran": 3525.8,
+     "at": 3244.3,
+     "ran": 3245,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3245.3,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3470,17 +5779,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3541.8,
-     "ran": 3542.4,
+     "at": 3261,
+     "ran": 3261.6,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3261.9,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3496,17 +5809,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3558.5,
-     "ran": 3559.1,
+     "at": 3277.6,
+     "ran": 3278.3,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3278.7,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3522,17 +5839,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3575.1,
-     "ran": 3575.7,
+     "at": 3294.2,
+     "ran": 3294.9,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3295.2,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3548,17 +5869,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3591.8,
-     "ran": 3592.3,
+     "at": 3311,
+     "ran": 3311.6,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3311.9,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3574,17 +5899,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3608.4,
-     "ran": 3609,
+     "at": 3327.6,
+     "ran": 3328.2,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3328.5,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3600,17 +5929,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3625.1,
-     "ran": 3625.7,
+     "at": 3344.3,
+     "ran": 3345,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3345.2,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3626,17 +5959,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3641.8,
-     "ran": 3642.3,
+     "at": 3360.9,
+     "ran": 3361.6,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3361.7,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3652,17 +5989,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3658.4,
-     "ran": 3659,
+     "at": 3377.6,
+     "ran": 3378.3,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3378.5,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3678,17 +6019,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3675.1,
-     "ran": 3675.7,
+     "at": 3394.3,
+     "ran": 3394.8,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3395,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3704,17 +6049,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3691.7,
-     "ran": 3692.4,
+     "at": 3411,
+     "ran": 3411.7,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3411.9,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3730,17 +6079,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3708.4,
-     "ran": 3709,
+     "at": 3427.7,
+     "ran": 3428.1,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3428.3,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3756,17 +6109,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3725.1,
-     "ran": 3725.7,
+     "at": 3444.3,
+     "ran": 3444.9,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3445.1,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3782,17 +6139,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3741.8,
-     "ran": 3742.5,
+     "at": 3460.9,
+     "ran": 3461.4,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3461.6,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3808,17 +6169,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3758.4,
-     "ran": 3759.1,
+     "at": 3477.6,
+     "ran": 3479.3,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3480.2,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3834,17 +6199,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3775,
-     "ran": 3775.7,
+     "at": 3494.3,
+     "ran": 3496.1,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3496.9,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3860,17 +6229,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3791.7,
-     "ran": 3792.4,
+     "at": 3511,
+     "ran": 3512.4,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3513.1,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3886,17 +6259,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3808.4,
-     "ran": 3809,
+     "at": 3527.6,
+     "ran": 3529.3,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3529.9,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3912,17 +6289,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3825.1,
-     "ran": 3825.7,
+     "at": 3544.3,
+     "ran": 3545,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3545.1,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3938,17 +6319,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3841.7,
-     "ran": 3842.2,
+     "at": 3560.9,
+     "ran": 3561.6,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3561.8,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3964,17 +6349,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3858.4,
-     "ran": 3859,
+     "at": 3577.6,
+     "ran": 3578.2,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3578.4,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -3990,17 +6379,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3875,
-     "ran": 3875.8,
+     "at": 3594.3,
+     "ran": 3594.8,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3594.9,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -4016,17 +6409,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3891.7,
-     "ran": 3892.5,
+     "at": 3610.9,
+     "ran": 3611.5,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3611.7,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -4042,17 +6439,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3908.4,
-     "ran": 3909,
+     "at": 3627.6,
+     "ran": 3628.2,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3628.3,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -4068,17 +6469,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3925,
-     "ran": 3925.6,
+     "at": 3644.2,
+     "ran": 3645,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3645.2,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -4094,17 +6499,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3941.7,
-     "ran": 3942.3,
+     "at": 3660.9,
+     "ran": 3661.7,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3662,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -4120,17 +6529,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3958.4,
-     "ran": 3959,
+     "at": 3677.6,
+     "ran": 3678.4,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3678.8,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -4146,17 +6559,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3975,
-     "ran": 3975.7,
+     "at": 3694.2,
+     "ran": 3695,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3695.2,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -4172,17 +6589,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 3991.7,
-     "ran": 3992.4,
+     "at": 3710.9,
+     "ran": 3711.5,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3711.8,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -4198,17 +6619,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 4008.4,
-     "ran": 4009,
+     "at": 3727.6,
+     "ran": 3728.4,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3728.8,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -4224,17 +6649,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 4025,
-     "ran": 4025.7,
+     "at": 3744.3,
+     "ran": 3745.1,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3745.4,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -4250,17 +6679,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 4041.8,
-     "ran": 4042.3,
+     "at": 3760.9,
+     "ran": 3761.6,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3761.9,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -4276,17 +6709,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 4058.4,
-     "ran": 4059.1,
+     "at": 3777.6,
+     "ran": 3778.3,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3778.5,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -4302,17 +6739,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 4075,
-     "ran": 4075.7,
+     "at": 3794.2,
+     "ran": 3794.9,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3795.1,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -4328,17 +6769,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 4091.7,
-     "ran": 4092.3,
+     "at": 3810.9,
+     "ran": 3811.6,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3811.8,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -4354,17 +6799,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 4108.4,
-     "ran": 4109.1,
+     "at": 3827.6,
+     "ran": 3828.3,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3828.7,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -4380,17 +6829,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 4125.1,
-     "ran": 4125.6,
+     "at": 3844.2,
+     "ran": 3845.1,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3845.4,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -4406,17 +6859,21 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
     },
     {
-     "at": 4141.8,
-     "ran": 4142.3,
+     "at": 3860.9,
+     "ran": 3861.7,
      "moving": false,
-     "layoutMs": 1264,
+     "layoutMs": 1192,
      "camera": null,
      "arrival": null,
      "fading": false,
      "search": "capped",
+     "look": "reading",
+     "drawn": 3868.4,
      "places": {
       "packages/engine/src/live-docs/graph.ts": [
        1510.8,
@@ -4432,57 +6889,1521 @@
       ],
       "packages/engine/src/live-docs/archetype.ts": null,
       "packages/engine/src/live-docs/types.ts": null
-     }
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 3877.6,
+     "ran": 3878.3,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3878.5,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 3894.3,
+     "ran": 3894.8,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3895.1,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 3910.9,
+     "ran": 3911.6,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3911.8,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 3927.6,
+     "ran": 3928.3,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3928.6,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 3944.2,
+     "ran": 3944.9,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3945.2,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 3960.9,
+     "ran": 3961.6,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3962,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 3977.6,
+     "ran": 3978.3,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3978.6,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 3994.2,
+     "ran": 3995,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 3995.2,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4010.9,
+     "ran": 4011.5,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4011.7,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4027.6,
+     "ran": 4028.4,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4028.6,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4044.3,
+     "ran": 4044.9,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4045.2,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4061,
+     "ran": 4061.6,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4061.9,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4077.5,
+     "ran": 4078.2,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4078.6,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4094.2,
+     "ran": 4094.9,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4095.2,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4110.9,
+     "ran": 4111.6,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4111.8,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4127.5,
+     "ran": 4128.2,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4128.5,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4144.3,
+     "ran": 4144.9,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4145.1,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4160.9,
+     "ran": 4161.4,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4161.6,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4177.6,
+     "ran": 4178.1,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4178.3,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4194.3,
+     "ran": 4194.8,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4195.2,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4210.9,
+     "ran": 4211.4,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4211.6,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4227.6,
+     "ran": 4228,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4228.2,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4244.2,
+     "ran": 4245.1,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4245.2,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4260.9,
+     "ran": 4261.4,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4261.7,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4277.6,
+     "ran": 4278.2,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4278.4,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4294.2,
+     "ran": 4294.8,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4295,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4310.9,
+     "ran": 4313,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4313.7,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4327.6,
+     "ran": 4329.7,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4330.4,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4344.2,
+     "ran": 4345.6,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4346.2,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4360.9,
+     "ran": 4361.5,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4361.7,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4377.6,
+     "ran": 4378.2,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4378.3,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4394.3,
+     "ran": 4394.7,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4394.9,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4410.9,
+     "ran": 4411.5,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4411.7,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4427.5,
+     "ran": 4428.2,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4428.4,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4444.2,
+     "ran": 4444.8,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4444.9,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4460.9,
+     "ran": 4461.4,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4461.7,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4477.6,
+     "ran": 4479.4,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4479.9,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4494.2,
+     "ran": 4496.4,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4497.3,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4510.9,
+     "ran": 4513.2,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4513.9,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4527.6,
+     "ran": 4528.9,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4529.4,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4544.3,
+     "ran": 4544.9,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4545.1,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4560.9,
+     "ran": 4561.7,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4562,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4577.6,
+     "ran": 4578.3,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4578.5,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4594.2,
+     "ran": 4594.8,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4595.1,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4610.9,
+     "ran": 4611.6,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4611.9,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4627.5,
+     "ran": 4628.1,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4628.4,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4644.2,
+     "ran": 4644.9,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4645.1,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4660.9,
+     "ran": 4661.4,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4661.5,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
+    },
+    {
+     "at": 4677.5,
+     "ran": 4678,
+     "moving": false,
+     "layoutMs": 1192,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": "reading",
+     "drawn": 4678.2,
+     "places": {
+      "packages/engine/src/live-docs/graph.ts": [
+       1510.8,
+       1753.5,
+       683,
+       1214.6
+      ],
+      "packages/explorer/src/shared/staticBuilder.ts": [
+       4842.8,
+       3440.5,
+       371,
+       420.6
+      ],
+      "packages/engine/src/live-docs/archetype.ts": null,
+      "packages/engine/src/live-docs/types.ts": null
+     },
+     "cardsMoved": 0,
+     "cards": 84
     }
    ],
    "tasks": [
     [
-     -0.6,
-     1740
+     -11,
+     1679
     ],
     [
-     1740.1,
-     192
+     1668.8,
+     187
     ],
     [
-     1934.3,
-     134
+     1859.5,
+     136
     ],
     [
-     2070.9,
-     131
-    ],
-    [
-     2203.7,
-     285
-    ],
-    [
-     2612.5,
-     57
+     1999.4,
+     202
     ]
    ],
    "plant": null,
    "load": {
-    "before": 2.26,
-    "after": 2.3
+    "before": 0.92,
+    "after": 1.26
    },
    "cpuThrottle": 1,
    "search": false,
    "errors": [],
    "ended": "still",
    "numbers": {
-    "actTaskMs": 1739,
-    "layoutMs": 1264,
-    "firstPictureMs": 1960.6,
-    "moveFrom": 1740.6,
-    "moveTo": 2491.1,
-    "moveFrames": 3,
-    "moveLongestGapMs": 142.70000000000027,
-    "longestGapMs": 1960.6,
+    "actTaskMs": 1668,
+    "layoutMs": 1192,
+    "firstPictureMs": 1887,
+    "moveFrom": 1669.3,
+    "moveTo": 2205.9,
+    "moveFrames": 2,
+    "moveLongestGapMs": 144.4000000000001,
+    "longestGapMs": 1887,
     "longestGapFrom": 0,
-    "lastPictureMs": 2998,
-    "pictures": 11,
-    "longestTaskMs": 1740
+    "lastPictureMs": 3014.6,
+    "pictures": 12,
+    "longestTaskMs": 1679
    },
    "proof": null
   }

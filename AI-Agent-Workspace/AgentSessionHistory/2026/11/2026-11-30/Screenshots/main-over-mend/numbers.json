@@ -1,109 +1,109 @@
 {
  "open-directory.stepped.main-over-mend": {
-  "comparison": "all 16 frames identical; places identical",
+  "comparison": "2 of 16 frames differ (frame 1: 1934 px, frame 16: 164223 px); places differ by up to 0.003 px (frame 16, packages/explorer/src/shared/staticBuilder.ts); at rest every card the same; 377 wires drawn differently at rest, up to 0.000076 px; the camera the same",
   "loads": [
    {
-    "before": 1.66,
-    "after": 3.79
+    "before": 2.51,
+    "after": 2.54
    },
    {
-    "before": 3.79,
-    "after": 3.39
+    "before": 2.54,
+    "after": 2.28
    }
   ]
  },
  "open-directory.real.main-over-mend": {
   "main": {
-   "actTaskMs": 4206,
-   "layoutMs": 3595,
-   "firstPictureMs": 4452.5,
-   "moveFrom": 4208.6,
-   "moveTo": 4780.7,
-   "moveFrames": 2,
-   "moveLongestGapMs": 112,
-   "longestGapMs": 4452.5,
+   "actTaskMs": 3854,
+   "layoutMs": 3313,
+   "firstPictureMs": 4091.8,
+   "moveFrom": 3856.7,
+   "moveTo": 4587.6,
+   "moveFrames": 3,
+   "moveLongestGapMs": 141.59999999999945,
+   "longestGapMs": 4091.8,
    "longestGapFrom": 0,
-   "lastPictureMs": 5422.9,
-   "pictures": 13,
-   "longestTaskMs": 4209,
+   "lastPictureMs": 5231.4,
+   "pictures": 14,
+   "longestTaskMs": 3857,
    "load": {
-    "before": 3.28,
-    "after": 3.48
+    "before": 2.34,
+    "after": 2.28
    },
    "ended": "still",
    "errors": 0
   },
   "mend": {
-   "actTaskMs": 2002,
-   "layoutMs": 1516,
-   "firstPictureMs": 2222.6,
-   "moveFrom": 2003.6,
-   "moveTo": 2652.2,
+   "actTaskMs": 1923,
+   "layoutMs": 1436,
+   "firstPictureMs": 2128.2,
+   "moveFrom": 1924.9,
+   "moveTo": 2531.2,
    "moveFrames": 4,
-   "moveLongestGapMs": 245,
-   "longestGapMs": 2222.6,
+   "moveLongestGapMs": 227,
+   "longestGapMs": 2128.2,
    "longestGapFrom": 0,
-   "lastPictureMs": 3307.2,
+   "lastPictureMs": 3214.6,
    "pictures": 14,
-   "longestTaskMs": 2003,
+   "longestTaskMs": 1925,
    "load": {
-    "before": 3.48,
-    "after": 3.56
+    "before": 2.28,
+    "after": 2.3
    },
    "ended": "still",
    "errors": 0
   }
  },
  "pin-member.stepped.main-over-mend": {
-  "comparison": "9 of 16 frames differ (frame 1: 3760 px, frame 3: 31162 px, frame 6: 26117 px, frame 7: 31 px, frame 8: 20678 px, frame 9: 19117 px, frame 10: 29359 px, frame 11: 21510 px, frame 13: 20230 px); places differ by up to 0.1 px (frame 8, packages/explorer/src/shared/staticBuilder.ts)",
+  "comparison": "8 of 16 frames differ (frame 1: 4164 px, frame 3: 29859 px, frame 6: 27271 px, frame 8: 20678 px, frame 9: 19117 px, frame 10: 29340 px, frame 11: 21510 px, frame 13: 20230 px); places differ by up to 0.01 px (frame 11, packages/explorer/src/shared/staticBuilder.ts); at rest 101 cards differ, up to 0.003 px (packages/engine/src/config/liveDocumentationConfig.ts); every wire the same at rest; the camera differs in 7 frames",
   "loads": [
    {
-    "before": 3.27,
-    "after": 3.1
+    "before": 2.2,
+    "after": 2.38
    },
    {
-    "before": 3.1,
-    "after": 3.03
+    "before": 2.38,
+    "after": 2.38
    }
   ]
  },
  "pin-member.real.main-over-mend": {
   "main": {
-   "actTaskMs": 4409,
-   "layoutMs": 3805,
-   "firstPictureMs": 4669.3,
-   "moveFrom": 4410.7,
-   "moveTo": 4964.3,
-   "moveFrames": 2,
-   "moveLongestGapMs": 129.89999999999964,
-   "longestGapMs": 4669.3,
+   "actTaskMs": 4195,
+   "layoutMs": 3592,
+   "firstPictureMs": 4551.3,
+   "moveFrom": 4198,
+   "moveTo": 4742.7,
+   "moveFrames": 1,
+   "moveLongestGapMs": null,
+   "longestGapMs": 4551.3,
    "longestGapFrom": 0,
-   "lastPictureMs": 4992.1,
-   "pictures": 3,
-   "longestTaskMs": 4411,
+   "lastPictureMs": 4774.5,
+   "pictures": 2,
+   "longestTaskMs": 4198,
    "load": {
-    "before": 2.95,
-    "after": 2.66
+    "before": 2.33,
+    "after": 2.54
    },
    "ended": "still",
    "errors": 0
   },
   "mend": {
-   "actTaskMs": 2525,
-   "layoutMs": 1857,
-   "firstPictureMs": 2786,
-   "moveFrom": 2527.2,
-   "moveTo": 3149.1,
+   "actTaskMs": 2117,
+   "layoutMs": 1501,
+   "firstPictureMs": 2348,
+   "moveFrom": 2118.5,
+   "moveTo": 2609.3,
    "moveFrames": 2,
-   "moveLongestGapMs": 169.19999999999982,
-   "longestGapMs": 2786,
+   "moveLongestGapMs": 143.5,
+   "longestGapMs": 2348,
    "longestGapFrom": 0,
-   "lastPictureMs": 3182.3,
+   "lastPictureMs": 2640.3,
    "pictures": 3,
-   "longestTaskMs": 2527,
+   "longestTaskMs": 2119,
    "load": {
-    "before": 2.66,
-    "after": 2.64
+    "before": 2.54,
+    "after": 2.45
    },
    "ended": "still",
    "errors": 0
@@ -112,95 +112,95 @@
  "landing.real.main-over-mend": {
   "main": {
    "actTaskMs": null,
-   "layoutMs": 3120,
-   "firstPictureMs": 137.2,
+   "layoutMs": 3138,
+   "firstPictureMs": 138.4,
    "moveFrom": null,
    "moveTo": null,
    "moveFrames": 0,
    "moveLongestGapMs": null,
-   "longestGapMs": 4775.6,
-   "longestGapFrom": 137.2,
-   "lastPictureMs": 8607.3,
-   "pictures": 24,
-   "longestTaskMs": 3826,
+   "longestGapMs": 4838.700000000001,
+   "longestGapFrom": 138.4,
+   "lastPictureMs": 8862.4,
+   "pictures": 28,
+   "longestTaskMs": 3883,
    "load": {
-    "before": 2.51,
-    "after": 2.66
+    "before": 1.24,
+    "after": 1.67
    },
    "ended": "still",
    "errors": 0
   },
   "mend": {
    "actTaskMs": null,
-   "layoutMs": 1967,
-   "firstPictureMs": 122.7,
+   "layoutMs": 1760,
+   "firstPictureMs": 129.4,
    "moveFrom": null,
    "moveTo": null,
    "moveFrames": 0,
    "moveLongestGapMs": null,
-   "longestGapMs": 3513.7000000000003,
-   "longestGapFrom": 122.7,
-   "lastPictureMs": 7184.9,
-   "pictures": 26,
-   "longestTaskMs": 2567,
+   "longestGapMs": 3370.7,
+   "longestGapFrom": 129.4,
+   "lastPictureMs": 7196.6,
+   "pictures": 27,
+   "longestTaskMs": 2389,
    "load": {
-    "before": 2.66,
-    "after": 2.71
+    "before": 1.67,
+    "after": 1.95
    },
    "ended": "still",
    "errors": 0
   }
  },
  "close-directory.stepped.main-over-mend": {
-  "comparison": "12 of 16 frames differ (frame 2: 23427 px, frame 4: 21905 px, frame 5: 10132 px, frame 6: 28435 px, frame 7: 25618 px, frame 8: 13430 px, frame 9: 16757 px, frame 10: 9102 px, frame 11: 18161 px, frame 12: 10457 px, frame 14: 7456 px, frame 15: 18037 px); places differ by up to 0.1 px (frame 7, packages/engine/src/live-docs/archetype.ts)",
+  "comparison": "14 of 16 frames differ (frame 3: 19 px, frame 4: 15 px, frame 5: 15 px, frame 6: 23713 px, frame 7: 15 px, frame 8: 15 px, frame 9: 16757 px, frame 10: 15 px, frame 11: 9035 px, frame 12: 15 px, frame 13: 8796 px, frame 14: 21804 px, frame 15: 24728 px, frame 16: 140462 px); places differ by up to 0.01 px (frame 15, packages/engine/src/live-docs/graph.ts); at rest every card the same; every wire the same at rest; the camera differs in 7 frames",
   "loads": [
    {
-    "before": 2.79,
-    "after": 2.61
+    "before": 0.39,
+    "after": 0.79
    },
    {
-    "before": 2.61,
-    "after": 2.32
+    "before": 0.79,
+    "after": 0.86
    }
   ]
  },
  "close-directory.real.main-over-mend": {
   "main": {
-   "actTaskMs": 3751,
-   "layoutMs": 3171,
-   "firstPictureMs": 3981.9,
-   "moveFrom": 3753.5,
-   "moveTo": 4362.2,
-   "moveFrames": 2,
-   "moveLongestGapMs": 143.9000000000001,
-   "longestGapMs": 3981.9,
+   "actTaskMs": 3078,
+   "layoutMs": 2662,
+   "firstPictureMs": 3284.1,
+   "moveFrom": 3080.3,
+   "moveTo": 3774,
+   "moveFrames": 3,
+   "moveLongestGapMs": 135.4000000000001,
+   "longestGapMs": 3284.1,
    "longestGapFrom": 0,
-   "lastPictureMs": 5102.1,
-   "pictures": 11,
-   "longestTaskMs": 3755,
+   "lastPictureMs": 4552.7,
+   "pictures": 13,
+   "longestTaskMs": 3083,
    "load": {
-    "before": 2.12,
-    "after": 2.26
+    "before": 0.89,
+    "after": 0.92
    },
    "ended": "still",
    "errors": 0
   },
   "mend": {
-   "actTaskMs": 1739,
-   "layoutMs": 1264,
-   "firstPictureMs": 1960.6,
-   "moveFrom": 1740.6,
-   "moveTo": 2491.1,
-   "moveFrames": 3,
-   "moveLongestGapMs": 142.70000000000027,
-   "longestGapMs": 1960.6,
+   "actTaskMs": 1668,
+   "layoutMs": 1192,
+   "firstPictureMs": 1887,
+   "moveFrom": 1669.3,
+   "moveTo": 2205.9,
+   "moveFrames": 2,
+   "moveLongestGapMs": 144.4000000000001,
+   "longestGapMs": 1887,
    "longestGapFrom": 0,
-   "lastPictureMs": 2998,
-   "pictures": 11,
-   "longestTaskMs": 1740,
+   "lastPictureMs": 3014.6,
+   "pictures": 12,
+   "longestTaskMs": 1679,
    "load": {
-    "before": 2.26,
-    "after": 2.3
+    "before": 0.92,
+    "after": 1.26
    },
    "ended": "still",
    "errors": 0
