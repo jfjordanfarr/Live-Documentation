@@ -65,6 +65,22 @@ describe("persisted return cost (2026-11-16)", () => {
   });
 });
 
+describe("the 2D search's defaults (2026-11-30)", () => {
+  // Eight starts before the picture and a least gain of 0.1 per cent since the owner's decision of 2026-11-30; two and
+  // none while the two were that evening's trials. Saved Tuning holds only what differs from the defaults, so a browser
+  // that never moved either lever saved neither and gets the new defaults; a moved value was saved and is kept.
+  it("gives eight starts and 0.1 to a browser that saved neither, and keeps a saved choice of either", () => {
+    expect(getDefaultTuning().localMap).toMatchObject({ orderStarts: 8, searchLeastGain: 0.1 });
+    expect(restoreLocalMap('{"rowLevelness":0.5}')).toMatchObject({ orderStarts: 8, searchLeastGain: 0.1, rowLevelness: 0.5 });
+    expect(restoreLocalMap('{"orderStarts":4}')).toMatchObject({ orderStarts: 4, searchLeastGain: 0.1 });
+    expect(restoreLocalMap('{"searchLeastGain":0.5}')).toMatchObject({ orderStarts: 8, searchLeastGain: 0.5 });
+    // A browser that chose 8 and 0.1 while they were trials saved them, holds the defaults now, and saves nothing more.
+    const chosen = restoreTuning("localMap", '{"orderStarts":8,"searchLeastGain":0.1}');
+    expect(chosen.localMap).toMatchObject({ orderStarts: 8, searchLeastGain: 0.1 });
+    expect(changedFromDefaults({ filters: getDefaultFilters(), tuning: chosen }, { filters: getDefaultFilters(), tuning: getDefaultTuning() })).toEqual({});
+  });
+});
+
 describe("persisted history tuning (2026-10-18)", () => {
   // Changed Files defaults to Dim since 2026-11-15, a design change: the owner wished a changed file to keep its kind's
   // colour while drawing the eye, which dimming the rest does. It was Glow, the changed drawn white.

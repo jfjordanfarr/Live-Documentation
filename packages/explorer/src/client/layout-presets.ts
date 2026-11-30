@@ -14,11 +14,14 @@ export interface LayoutSettings {
 }
 
 /**
- * The continuing search's two trial levers of 2026-11-30 at their defaults, the search as it was: two starts before the
- * picture (Starts Before The Picture) and no least gain (Least Gain). The owner is to choose between today's search, a
- * least gain and more starts first by trying them (AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Probes/search-steps/README.md).
+ * The continuing search's two levers at their defaults: eight starts before the picture (Starts Before The Picture) and
+ * a least gain of 0.1 per cent of the shown picture's price (Least Gain), the owner's decision of 2026-11-30 ("Yes, make
+ * 8 and 0.1 the defaults", AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/2026-11-30.1.record.md#turn-4). They
+ * were two and none until then, and trials for the owner to try that evening. Measured on this repository's map, the
+ * picture no longer moves after it is first shown, for about 0.3 s more before it and a settled price 0.11 to 0.13 %
+ * dearer (AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Probes/search-steps/README.md).
  */
-export const SEARCH_DEFAULTS = { orderStarts: 2, searchLeastGain: 0 } as const;
+export const SEARCH_DEFAULTS = { orderStarts: 8, searchLeastGain: 0.1 } as const;
 
 /** Public control minimum, maximum and step, also used when reading saved or shared values. */
 export const LAYOUT_RANGES = {
@@ -100,8 +103,10 @@ export function readLayoutSettings(value: unknown): LayoutSettings | undefined {
       // The arrival's rest is a lever of the arrival, not of the packing: like Arrival and Arrival Waits it is carried
       // only where it is not its default, and its absence reads as the default (2026-11-22; a share had carried 1.5).
       if (numbers.arrivalRest === ARRIVAL_REST_S) delete numbers.arrivalRest;
-      // Starts Before The Picture and Least Gain, trials of 2026-11-30 for the owner to choose between by trying, likewise:
-      // carried only where they are not their defaults, two starts and no least gain, the search as it was.
+      // Starts Before The Picture and Least Gain (2026-11-30) likewise: carried only where they are not their defaults,
+      // which are eight starts and a least gain of 0.1 since the owner's decision of that evening; two and none were the
+      // defaults while they were trials, so a link made then that carries Local Map settings and says nothing of them,
+      // made with two and none, now opens with eight and 0.1.
       if (numbers.orderStarts === SEARCH_DEFAULTS.orderStarts) delete numbers.orderStarts;
       if (numbers.searchLeastGain === SEARCH_DEFAULTS.searchLeastGain) delete numbers.searchLeastGain;
       const zoomLooks = ZOOM_LOOKS.slice(1).find(choice => choice === (input as Record<string, unknown>).zoomLooks);

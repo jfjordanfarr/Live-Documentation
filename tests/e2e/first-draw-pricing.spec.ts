@@ -84,8 +84,10 @@ const PICTURES: Array<{ name: string; address: string; presses: Presses; reposit
 
 for (const picture of PICTURES) {
   test(`a start priced from the page's kept answers is the start the page measures: ${picture.name}`, async ({ page }) => {
-    // With the oracle on, every render lays each of its three or four starts out twice, measured on the page and priced
-    // from the kept answers; on this repository's map a render is then several seconds, and a case draws ten to twelve.
+    // With the oracle on, every render lays each of its starts out twice, measured on the page and priced from the kept
+    // answers; on this repository's map a render is then several seconds, and a case draws ten to twelve. A render has
+    // nine or ten starts since eight before the picture became the default (2026-11-30; three or four until then); the
+    // file passed that night in 7.0 minutes at two workers, every case within its time.
     test.setTimeout(picture.repository ? 240_000 : 90_000);
     await page.setViewportSize({ width: 1800, height: 1100 });
     await page.addInitScript(({ key, value }) => {

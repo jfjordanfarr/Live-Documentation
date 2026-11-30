@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/layout-presets.ts`
-- Generated At: 2026-11-30T21:35:07.921Z
+- Generated At: 2026-11-30T22:28:52.079Z
 
 ## Authored
 ### Purpose
@@ -68,30 +68,33 @@ Portable numeric settings behind the presets and spatial encodings; older URLs m
 
 #### `SEARCH_DEFAULTS` {#symbol-search_defaults}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L21)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L24)
 
 ##### `SEARCH_DEFAULTS` — Summary
-The continuing search's two trial levers of 2026-11-30 at their defaults, the search as it was: two starts before the
-picture (Starts Before The Picture) and no least gain (Least Gain). The owner is to choose between today's search, a
-least gain and more starts first by trying them (AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Probes/search-steps/README.md).
+The continuing search's two levers at their defaults: eight starts before the picture (Starts Before The Picture) and
+a least gain of 0.1 per cent of the shown picture's price (Least Gain), the owner's decision of 2026-11-30 ("Yes, make
+8 and 0.1 the defaults", AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/2026-11-30.1.record.md#turn-4). They
+were two and none until then, and trials for the owner to try that evening. Measured on this repository's map, the
+picture no longer moves after it is first shown, for about 0.3 s more before it and a settled price 0.11 to 0.13 %
+dearer (AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Probes/search-steps/README.md).
 
 #### `LAYOUT_RANGES` {#symbol-layout_ranges}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L24)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L27)
 
 ##### `LAYOUT_RANGES` — Summary
 Public control minimum, maximum and step, also used when reading saved or shared values.
 
 #### `LAYOUT_PRESETS` {#symbol-layout_presets}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L39)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L42)
 
 ##### `LAYOUT_PRESETS` — Summary
 Packing defaults only: selecting a preset preserves coupling, symbol scaling and unrelated controls.
 
 #### `applyLayoutPreset` {#symbol-applylayoutpreset}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L51)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L54)
 - Returns: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig)
 - Parameters: `tuning`: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig); `preset`: [`LayoutPreset`](#symbol-layoutpreset)
 
@@ -100,7 +103,7 @@ Return a fresh tuning record with both representations' packing set together.
 
 #### `readLayoutSettings` {#symbol-readlayoutsettings}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L84)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L87)
 - Returns: [`LayoutSettings`](#symbol-layoutsettings)
 
 ##### `readLayoutSettings` — Summary
@@ -133,7 +136,7 @@ absence reads as Edge and Ring.
 
 #### `layoutSettingsOf` {#symbol-layoutsettingsof}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L152)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L157)
 - Returns: [`LayoutSettings`](#symbol-layoutsettings)
 - Parameters: `tuning`: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig)
 
@@ -142,7 +145,7 @@ Snapshot the controls that affect packing and spatial encodings, independent of 
 
 #### `applyLayoutSettings` {#symbol-applylayoutsettings}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L167)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L172)
 - Returns: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig)
 - Parameters: `tuning`: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig); `settings`: [`LayoutSettings`](#symbol-layoutsettings)
 

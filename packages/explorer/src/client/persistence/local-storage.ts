@@ -98,7 +98,9 @@ export const getDefaultTuning = (): TuningConfig => ({
     nameGrowth: 1,
     searchStarts: 32,
     searchPatience: 8,
-    // Least Gain, a trial of 2026-11-30: zero adopts any gain, the search as it was.
+    // Least Gain 0.1 and Starts Before The Picture 8 since the owner's decision of 2026-11-30, trials until then at none
+    // and two. Saved Tuning holds only what differs from these defaults, so a viewer who never moved either lever gets
+    // the new ones, and a value moved and saved is kept.
     searchLeastGain: SEARCH_DEFAULTS.searchLeastGain,
     rankingPull: 0,
     rankingTie: "fewest",

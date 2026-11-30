@@ -82,12 +82,14 @@ export interface LocalMapTuning {
   searchPatience: number;
   /**
    * Least Gain, in per cent of the shown picture's price: the continuing search moves the picture to a trial only when
-   * it gains at least this share, its churn counted (a trial of 2026-11-30, default 0, the search as it was). It is the
-   * owner's threshold of 2026-10-07, "stop solving for better if the diff between last best and most recent best is below
-   * some threshold", made a lever so that the owner can choose by trying between today's search, a threshold, and more
-   * starts before the picture (`orderStarts`). On this repository's map 0.1 keeps the seeds' large gains and leaves the
-   * joins' small ones undone (AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Probes/search-steps/README.md).
-   * Carried by a link.
+   * it gains at least this share, its churn counted. It is the owner's threshold of 2026-10-07, "stop solving for better
+   * if the diff between last best and most recent best is below some threshold", made a lever on 2026-11-30 and, with
+   * eight starts before the picture (`orderStarts`), the default by the owner's decision of 2026-11-30 ("Yes, make 8 and
+   * 0.1 the defaults", AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/2026-11-30.1.record.md#turn-4): 0.1. Zero
+   * adopts any gain, the search as it was until then. On this repository's map the seeds' large gains are found before
+   * the picture at eight starts, and 0.1 leaves the joins' small ones undone, so the map does not move after its first
+   * picture, for a settled price about 0.1 % dearer
+   * (AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Probes/search-steps/README.md). Carried by a link.
    */
   searchLeastGain: number;
   /** Which card a move holds still on screen: the one last clicked, or the one last clicked or hovered (2026-10-07). */
@@ -276,11 +278,14 @@ export interface LocalMapTuning {
   orderSeed: number | null;
   /**
    * How many seeded starts the ordering tries before the first picture, beside the ranking's order and the previous
-   * picture's (2026-10-06); two since the search follows the first picture (2026-10-07). Starts Before The Picture on the
-   * page, and a trial since 2026-11-30: once every start after the first was priced from one measurement of the page,
+   * picture's (2026-10-06); two from 2026-10-07, when the search came to follow the first picture, and eight since the
+   * owner's decision of 2026-11-30 ("Yes, make 8 and 0.1 the defaults",
+   * AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/2026-11-30.1.record.md#turn-4), with a Least Gain of 0.1.
+   * Starts Before The Picture on the page. Once every start after the first was priced from one measurement of the page,
    * each costs some 40 to 60 ms of waiting on this repository's map, and at 8 the seeds whose pictures the search used to
-   * move to after the picture (3 on the landing, 7 after Open) are tried before it; the owner is to choose by trying
-   * between today's search, Least Gain and more starts first. Carried by a link since then.
+   * move to after the picture (3 on the landing, 7 after Open) are tried before it
+   * (AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Probes/search-steps/README.md). Carried by a link since
+   * 2026-11-30.
    */
   orderStarts: number;
   /** What one crossing of the order's own count costs when a start's picture is priced, in pixels of wire. */
