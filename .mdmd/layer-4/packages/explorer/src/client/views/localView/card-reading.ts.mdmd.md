@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/card-reading.ts`
-- Generated At: 2026-11-30T16:25:46.640Z
+- Generated At: 2026-11-30T21:14:55.453Z
 
 ## Authored
 ### Purpose
@@ -65,23 +65,44 @@ The file's own line follows the same choice (any value but Hidden): where the Pu
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
+#### `evenPlaces` {#symbol-evenplaces}
+- Type: function
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L41)
+
+##### `evenPlaces` — Summary
+The rows' even places as both their writers write them (2026-11-30): the reading's measure, from the rows' tops as
+measured, and `markFirstPin`, from the rows' heights as last measured when the renderer stands the rows in another
+order without a reading. Both give the bands' tops from the card's top, the first drawn row's measured top included
+(`data-rows-top` on its grid), so that one arithmetic gives one value, and both write it with one rounding, to a
+hundredth, never as "-0.00". Before, `markFirstPin` laid its bands from zero and wrote `toFixed` as it came: after the
+continuing search adopted a picture without measuring the page, a row read 14.64 where the reading had written 14.63,
+and 24 rows "-0.00" for "0.00" (AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Probes/search-steps/README.md).
+
+#### `bandsFrom` {#symbol-bandsfrom}
+- Type: function
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L49)
+- Returns: [`HeadBand`](./ladder-rooms.ts.mdmd.md#symbol-headband)[]
+
+##### `bandsFrom` — Summary
+A grid's drawn rows as bands from the card's top: its first drawn row's top as measured, and each row's height and gap after it.
+
 #### `ReadingTarget` {#symbol-readingtarget}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L33)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L59)
 
 ##### `ReadingTarget` — Summary
 A file's Purpose or one exact symbol's description, named by the card it is read on.
 
 #### `CardReadingOptions` {#symbol-cardreadingoptions}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L36)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L62)
 
 ##### `CardReadingOptions` — Summary
 Canonical text, application-owned choices and the actions a card's text can lead to.
 
 #### `CardReading` {#symbol-cardreading}
 - Type: class
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L86)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L112)
 
 ##### `CardReading` — Summary
 Builds on-card explanations from the same bundled docs as the full reader. A description opens and folds only
@@ -96,7 +117,7 @@ while names open full descriptions in the reader.
 
 #### `textMeasure` {#symbol-textmeasure}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L1099)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L1135)
 - Parameters: `style`: `CSSStyleDeclaration`
 
 ##### `textMeasure` — Summary
@@ -106,7 +127,7 @@ and step, mostly in the same pieces.
 
 #### `markFirstPin` {#symbol-markfirstpin}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L1161)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L1197)
 
 ##### `markFirstPin` — Summary
 Write the pin depths for a card whose rows were just ordered, and its held name's lines at the overview band, whose
@@ -153,6 +174,7 @@ room they bound, from the card's last reading: no layout is read.
 - [`ladder-rooms.FootCount`](./ladder-rooms.ts.mdmd.md#symbol-footcount) (type-only)
 - [`ladder-rooms.HEAD_SPACE`](./ladder-rooms.ts.mdmd.md#symbol-head_space)
 - [`ladder-rooms.HIGHLIGHT_BELOW`](./ladder-rooms.ts.mdmd.md#symbol-highlight_below)
+- [`ladder-rooms.HeadBand`](./ladder-rooms.ts.mdmd.md#symbol-headband) (type-only)
 - [`ladder-rooms.NAME_LINE`](./ladder-rooms.ts.mdmd.md#symbol-name_line)
 - [`ladder-rooms.dotRoom`](./ladder-rooms.ts.mdmd.md#symbol-dotroom)
 - [`ladder-rooms.evenRows`](./ladder-rooms.ts.mdmd.md#symbol-evenrows)
