@@ -13,7 +13,7 @@ describe("what changed between two pictures", () => {
 
   it("measures a tracked card's whole displacement between the two pictures' frames, and any card's move in one frame", () => {
     // Pictures at 150 (frame 1) and 350 (frame 3): the tracked card went 70 px, more than any one frame's move.
-    expect(changeBetween(frames, 150, 350)).toEqual({ moved: 70, lookFrom: "reading", lookTo: "reading" });
+    expect(changeBetween(frames, 150, 350)).toEqual({ moved: 70, entered: 0, lookFrom: "reading", lookTo: "reading" });
     expect(changeWords(changeBetween(frames, 150, 350))).toBe("moved 70 px");
     // An untracked card's move in one frame counts too: frame 2 moved some card 40 px.
     expect(changeBetween([frames[0], { ...frames[1], places: { a: [0, 0, 100, 50] } }], 150, 250).moved).toBe(40);
@@ -21,7 +21,7 @@ describe("what changed between two pictures", () => {
 
   it("tells a change of look with no card moved from a move", () => {
     const change = changeBetween(frames, 350, 450);
-    expect(change).toEqual({ moved: 0.4, lookFrom: "reading", lookTo: "connections" });
+    expect(change).toEqual({ moved: 0.4, entered: 0, lookFrom: "reading", lookTo: "connections" });
     expect(changeWords(change)).toBe("no card moved; look reading to connections");
   });
 
@@ -36,18 +36,54 @@ describe("what changed between two pictures", () => {
     expect(changeBetween(pipelined, 50, 350).moved).toBe(900);
   });
 
-  it("counts a tracked card only where it is seen in the window, before or after", () => {
+  it("counts a tracked card's move only where it is seen in the window before and after", () => {
     const far = [
       { ran: 100, places: { a: [5000, 0, 100, 50] } },
       { ran: 200, places: { a: [9000, 0, 100, 50] } }
     ];
     expect(changeBetween(far, 150, 250, { width: 1800, height: 1100 }).moved).toBe(0);
     expect(changeBetween(far, 150, 250).moved).toBe(4000);
+    // The landing of 2026-11-30: the map's cards placed 3,669 px below the window, then at reading size in it. No one
+    // saw them move; they came into view, as the page's frame loop counted them.
+    const landing = [
+      { ran: 530, drawn: 3658, look: null, cardsMoved: 0, cardsEntered: 0, places: { a: [992, 3743, 462, 1214.6] } },
+      { ran: 3116, drawn: 3720, look: "reading", cardsMoved: 0, cardsEntered: 9, places: { a: [799.5, 74.5, 462, 1214.6] } }
+    ];
+    const change = changeBetween(landing, 3693, 3858, { width: 1800, height: 1100 });
+    expect(change).toEqual({ moved: 0, entered: 9, lookFrom: null, lookTo: "reading" });
+    expect(changeWords(change)).toBe("no card moved; 9 cards came into view; look none to reading");
+  });
+
+  it("takes a new picture for a later frame than the picture before it, where the times would give both one frame", () => {
+    // The landing's ease of 2026-11-30: a frame ran at 5,765 and its rendering was read as done at 5,805, but its
+    // picture was presented at 5,803; the picture before, at 5,764, showed the frame before.
+    const ease = [
+      { ran: 5711, drawn: 5757, cardsMoved: 133, places: { a: [516, 302, 189, 497] } },
+      { ran: 5765, drawn: 5805, cardsMoved: 154, places: { a: [524, 324, 167, 440] } },
+      { ran: 5810, drawn: 5850, cardsMoved: 41, places: { a: [528, 330, 162, 425] } }
+    ];
+    expect(changeBetween(ease, 5764, 5803).moved).toBe(154);
+    // The picture after it is matched by the times as before.
+    expect(changeBetween(ease, 5803, 5856).moved).toBe(154);
+    // No frame ran between the two pictures: nothing to take, and nothing said to have moved.
+    expect(changeBetween(ease, 5760, 5764).moved).toBe(0);
+  });
+
+  it("passes over a frame whose places were never read", () => {
+    const held = [
+      { ran: 0, drawn: 10, cardsMoved: 0, places: { a: [0, 0, 10, 10] } },
+      // Read after the next frame had run: what it logged is the next frame's, so it was marked unread.
+      { ran: 100, drawn: 900, unread: true, cardsMoved: 500, places: { a: [0, 500, 10, 10] } },
+      { ran: 800, drawn: 900, cardsMoved: 20, places: { a: [0, 20, 10, 10] } }
+    ];
+    expect(changeBetween(held, 50, 950).moved).toBe(20);
+    // A new picture at 850 is the unread frame's or the next one's, and the times cannot say which: no note at all.
+    expect(changeBetween(held, 50, 850).moved).toBeNull();
   });
 
   it("says nothing before the map's first frame", () => {
-    expect(changeBetween(frames, 0, 50)).toEqual({ moved: null, lookFrom: null, lookTo: null });
-    expect(changeWords({ moved: null, lookFrom: null, lookTo: null })).toBe("");
+    expect(changeBetween(frames, 0, 50)).toEqual({ moved: null, entered: 0, lookFrom: null, lookTo: null });
+    expect(changeWords({ moved: null, entered: 0, lookFrom: null, lookTo: null })).toBe("");
   });
 });
 

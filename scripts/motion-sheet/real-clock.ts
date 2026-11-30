@@ -39,9 +39,15 @@ export interface LoggedFrame {
   drawn?: number;
   /** The map's look (`data-look`: reading, connections or overview). */
   look: string | null;
-  /** The most any drawn card's box moved since the frame before, in CSS pixels, and how many cards were drawn. */
+  /**
+   * The most any card seen in the window moved since the frame read before, in CSS pixels; how many cards came into the
+   * window since then; and how many cards were drawn.
+   */
   cardsMoved?: number;
+  cardsEntered?: number;
   cards?: number;
+  /** The frame's places were never read: a long task held the reading back past a later frame, which was read instead. */
+  unread?: boolean;
   /** Each tracked card's box as drawn in this frame, [x, y, width, height] in CSS pixels, or null where it is not drawn. */
   places?: Record<string, number[] | null>;
 }
@@ -97,10 +103,15 @@ function pageHook(tracked: readonly string[], plant: Plant | null, auto: boolean
     return [r.x, r.y, r.width, r.height].map(v => Math.round(v * 10) / 10);
   };
   // The places are read in the task after the frame's rendering, where the layout the frame drew is still clean: what
-  // was drawn in the frame, at no cost of a layout of the capture's own.
+  // was drawn in the frame, at no cost of a layout of the capture's own. A long task can hold that task back past a later
+  // frame's rendering; what is read then is the latest frame's, so it is logged as the latest frame's, and the frames
+  // before it as unread (2026-11-30: a landing's frame, read behind a task of 541 ms, logged the next frame's places).
   channel.port1.onmessage = () => {
-    const entry = pending.shift();
-    if (entry) readCards(entry);
+    if (!pending.length) return;
+    const entry = pending.pop();
+    for (const skipped of pending) skipped.unread = true;
+    pending.length = 0;
+    readCards(entry);
   };
   const readCards = entry => {
     // When the frame's rendering was done on the page's thread: its picture is presented after this, and a picture
@@ -118,17 +129,20 @@ function pageHook(tracked: readonly string[], plant: Plant | null, auto: boolean
       const r = card.getBoundingClientRect();
       boxes.set(id, [r.left, r.top, r.right, r.bottom]);
     }
-    // Only a card seen in the window, where it was or where it is, counts: a card moved out of sight moves nothing a
-    // person sees (an Open's first picture, the old picture redrawn, read "moved 4319 px" from cards placed far off).
+    // Only a card seen in the window where it was and where it is counts as moved: a card moved out of sight or into it
+    // from far off moves nothing a person sees; it leaves or comes into view (an Open's first picture, the old picture
+    // redrawn, read "moved 4319 px" from cards placed far off; a landing's first map, its cards placed 3,669 px below the
+    // window a frame before, read "moved 3669 px"). A card seen now and not before, in the window or drawn at all, came
+    // into view.
     const seen = box => box[2] > 0 && box[0] < innerWidth && box[3] > 0 && box[1] < innerHeight;
-    let most = 0;
-    if (lastBoxes) {
-      for (const [id, box] of boxes) {
-        const was = lastBoxes.get(id);
-        if (was && (seen(was) || seen(box))) for (let i = 0; i < 4; i++) most = Math.max(most, Math.abs(box[i] - was[i]));
-      }
+    let most = 0, entered = 0;
+    for (const [id, box] of boxes) {
+      const was = lastBoxes && lastBoxes.get(id);
+      if (was && seen(was) && seen(box)) for (let i = 0; i < 4; i++) most = Math.max(most, Math.abs(box[i] - was[i]));
+      else if (seen(box) && !(was && seen(was))) entered += 1;
     }
     entry.cardsMoved = Math.round(most * 10) / 10;
+    entry.cardsEntered = entered;
     entry.cards = boxes.size;
     lastBoxes = boxes;
   };
@@ -141,6 +155,7 @@ function pageHook(tracked: readonly string[], plant: Plant | null, auto: boolean
     const entry = Object.assign({ at: now, ran: now }, say());
     readCards(entry);
     entry.cardsMoved = 0;
+    entry.cardsEntered = 0;
     M.frames.push(entry);
   };
   const say = () => {

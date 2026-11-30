@@ -31,7 +31,7 @@ import { browserLaunchOptions } from "../../tests/e2e/browser-launch";
 import { openDevDay } from "../layout-lab/dev-day";
 import { optionValue, runCommand, UsageError } from "../live-docs/cli";
 import { composeSite, serve, VIEWPORT, type CaptureOptions, type Served } from "./browser";
-import { boxWords, comparePlaces, comparisonLine, regionsOf, restDifferences, wireDifferences, type PlaceComparison } from "./compare";
+import { boxWords, comparePlaces, comparisonLine, differenceWords, differingWords, regionsOf, restDifferences, STRONG_LEVEL, wireDifferences, type FrameDifference, type PlaceComparison } from "./compare";
 import { DIFFERENCE_TILE, drawSheet, pixelDifferences, shareOfColour, visibleChanges, type DrawnCell, type DrawnColumn, type PixelDifference } from "./draw";
 import { captureReal, type Plant, type RealCapture } from "./real-clock";
 import { SCENARIOS, type Scenario } from "./scenarios";
@@ -276,7 +276,7 @@ async function realSheet(browser: Browser, scenario: Scenario, captures: RealCap
 }
 
 /** The stepped-clock sheet of one scenario over every build, its comparison where there are two, and its log. */
-async function steppedSheet(browser: Browser, scenario: Scenario, captures: SteppedCapture[], stem: string, data: string): Promise<{ line: string | null; differing: number }> {
+async function steppedSheet(browser: Browser, scenario: Scenario, captures: SteppedCapture[], stem: string, data: string): Promise<{ line: string | null; pixels: FrameDifference[] }> {
   let differences: PixelDifference[] | null = null;
   let places: PlaceComparison | null = null;
   if (captures.length === 2) {
@@ -284,7 +284,7 @@ async function steppedSheet(browser: Browser, scenario: Scenario, captures: Step
     differences = await pixelDifferences(browser, below.frames.map((frame, i) => [above.frames[i]?.file ?? frame.file, frame.file] as [string, string]));
     places = comparePlaces(above.frames, below.frames);
   }
-  const pixels = differences?.map(difference => difference.count) ?? null;
+  const pixels = differences?.map(({ count, largest, strong }) => ({ count, largest, strong })) ?? null;
   // Where each differing frame differs, in the picture's pixels, largest region first.
   const regions = differences?.map(difference => regionsOf(difference.tiles, difference.columns, DIFFERENCE_TILE, difference.width, difference.height)) ?? null;
   // The page at rest before the act, card by card, and the camera at every frame: where pixels differ with places the
@@ -302,21 +302,27 @@ async function steppedSheet(browser: Browser, scenario: Scenario, captures: Step
   const columns: DrawnColumn[] = captures[0].frames.map((frame, i) => {
     const cells: DrawnCell[] = captures.map(capture => ({ file: capture.frames[i]?.file ?? null, held: false }));
     if (differences && regions) {
-      // A third row under the two builds: the lower build's picture darkened, every differing pixel in magenta, and
-      // each region outlined, so that a difference of a few pixels is still found on a sheet of small cells.
+      // A third row under the two builds: the lower build's picture darkened, the strong differences in magenta and
+      // the faint in a dim blue, and each region outlined, the strong bold, so that a difference of a few pixels is still
+      // found on a sheet of small cells and shading at the edges of letters is not taken for a fault. A frame whose
+      // differences are all faint is drawn dimmed and says so, as a frame of the same pixels is.
       const difference = differences[i], width = difference.width, height = difference.height;
+      const strongRegions = regions[i].filter(region => region.strong);
+      const boxes = regions[i].map(box => ({ left: box.x / width, top: box.y / height, width: box.width / width, height: box.height / height, strong: box.strong }));
       cells.push(difference.count === 0
         ? { file: captures[1].frames[i]?.file ?? null, held: true, mark: "same pixels" }
-        : {
-          file: difference.file, held: false,
-          note: `${difference.count.toLocaleString("en")} px in ${regions[i].length} region${regions[i].length === 1 ? "" : "s"}; largest ${boxWords(regions[i][0])}`,
-          boxes: regions[i].map(box => ({ left: box.x / width, top: box.y / height, width: box.width / width, height: box.height / height }))
-        });
+        : difference.strong === 0
+          ? { file: difference.file, held: true, mark: "faint only", note: differenceWords(difference), boxes }
+          : {
+            file: difference.file, held: false, boxes,
+            note: `${differenceWords(difference)}; ${strongRegions.length} strong region${strongRegions.length === 1 ? "" : "s"}, largest ${boxWords(strongRegions[0])}`
+          });
     }
     return { stamp: `${frame.frame} · ${frame.at} ms`, act: i === 0, cells };
   });
   await drawSheet(browser, {
-    heading: `${scenario.name}, stepped clock (frames every ${scenario.step} ms of the page's own time, the act at 0 ms after frame 1${captures.length === 2 ? `; ${data}` : ""}): ${scenario.stepped?.did ?? scenario.did}`,
+    heading: `${scenario.name}, stepped clock (frames every ${scenario.step} ms of the page's own time, the act at 0 ms after frame 1${captures.length === 2 ? `; ${data}` : ""}): ${scenario.stepped?.did ?? scenario.did}`
+      + (differences ? ` Difference row: magenta and bold yellow outlines, a channel differing by more than ${STRONG_LEVEL} of 255, which an eye could see; dim blue and dashed outlines, a fainter difference.` : ""),
     rows: [...captures.map(capture => capture.label), ...(differences ? ["difference"] : [])], columns,
     lines: line ? [line] : [`${captures[0].frames.length} frames; load ${captures[0].load.before.toFixed(1)}`],
     across: 4, width: 440
@@ -324,10 +330,10 @@ async function steppedSheet(browser: Browser, scenario: Scenario, captures: Step
   fs.writeFileSync(`${stem}.json`, JSON.stringify({
     scenario: scenario.name, did: scenario.stepped?.did ?? scenario.did, clock: "stepped", viewport: VIEWPORT, step: scenario.step,
     ...(captures.length === 2 ? { data } : null),
-    comparison: pixels && places && regions ? { pixels, regions, places, rest, cameras, wires, line } : null,
+    comparison: pixels && places && regions ? { strongLevel: STRONG_LEVEL, pixels, regions, places, rest, cameras, wires, line } : null,
     builds: captures.map(({ wiresAtRest: _wires, ...capture }) => ({ ...capture, frames: capture.frames.map(({ file: _file, ...frame }) => frame) }))
   }, null, 1));
-  return { line, differing: pixels ? pixels.filter(count => count > 0).length : 0 };
+  return { line, pixels: pixels ?? [] };
 }
 
 /** One row of the printed table: a build's numbers in a scenario. */
@@ -358,7 +364,7 @@ async function main(): Promise<void> {
       data = `${above.label}'s code with ${below.label}'s data`;
     } else data = "each build with its own data";
   }
-  const repeats: { scenario: string; comparison: string; differing: number }[] = [];
+  const repeats: { scenario: string; comparison: string; pixels: FrameDifference[] }[] = [];
   const browser = await chromium.launch(browserLaunchOptions());
   try {
     for (const build of options.builds) build.served = await serve(build.site);
@@ -371,8 +377,8 @@ async function main(): Promise<void> {
         for (let run = 1; run <= 3; run++) runs.push(await captureStepped(browser, options.builds[0].served!.origin, `run ${run}`, scenario, { ...options.capture, work }));
         for (const later of [2, 3]) {
           const stem = path.join(options.out, `${scenario.name}.stepped.repeat-${later}-over-1${suffix}`);
-          const { line, differing } = await steppedSheet(browser, scenario, [runs[0], runs[later - 1]], stem, "the same build, data and all");
-          repeats.push({ scenario: scenario.name, comparison: `run ${later} against run 1`, differing });
+          const { line, pixels } = await steppedSheet(browser, scenario, [runs[0], runs[later - 1]], stem, "the same build, data and all");
+          repeats.push({ scenario: scenario.name, comparison: `run ${later} against run 1`, pixels });
           summary[`${scenario.name}.stepped.repeat-${later}-over-1${suffix}`] = { comparison: line, loads: [runs[0].load, runs[later - 1].load] };
           console.log(`${scenario.name} stepped, run ${later} against run 1: ${line}`);
         }
@@ -417,10 +423,15 @@ async function main(): Promise<void> {
     else for (const entry of fs.readdirSync(work)) if (/-(real|stepped)$|^site-against$/u.test(entry)) fs.rmSync(path.join(work, entry), { recursive: true, force: true });
   }
   if (options.repeatable) {
-    const failed = repeats.filter(repeat => repeat.differing > 0);
+    // Any differing frame fails, faint or strong: that is what repeatable means. The sizes say whether a failure is noise.
+    const failed = repeats.filter(repeat => repeat.pixels.some(difference => difference.count > 0));
+    const strongly = failed.some(repeat => repeat.pixels.some(difference => difference.strong > 0));
     console.log(failed.length === 0
       ? `\nRepeatable: every stepped frame of ${repeats.length} comparisons of the build against itself agrees to the pixel.`
-      : `\nNot repeatable: ${failed.map(repeat => `${repeat.scenario} (${repeat.comparison}: ${repeat.differing} frames differ)`).join("; ")}. A comparison of two builds on these scenarios cannot tell a change of code from the run.`);
+      : `\nNot repeatable: ${failed.map(repeat => `${repeat.scenario} (${repeat.comparison}: ${differingWords(repeat.pixels)})`).join("; ")}. `
+        + (strongly
+          ? "A comparison of two builds on these scenarios cannot tell a change of code from the run."
+          : `Every difference is faint (no channel by more than ${STRONG_LEVEL} of 255): a comparison of two builds can still tell a strong difference from the run, not a faint one.`));
     if (failed.length) process.exitCode = 1;
   }
   if (table.length) {

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/motion-sheet/timeline.ts`
-- Generated At: 2026-11-30T17:53:58.449Z
+- Generated At: 2026-11-30T19:26:30.835Z
 
 ## Authored
 ### Purpose
@@ -15,7 +15,8 @@ The arithmetic of the motion sheet's real clock, kept apart from the browser so 
 - A cell shows the last picture presented at or before its time. It is held when no picture came since the cell before.
 - A run of held columns folds only where every build is held. The first column (the page as the act found it) and the act's own column never fold.
 - A picture belongs to the move when it was presented after the first frame that said `data-moving` ran, and no later than the frame after the move's end ran. The browser stamps a frame before a long task and runs its callbacks after it, so the frames' run times are used, not their stamps (seen on the first captures: the move's first frame was stamped 5 ms after the press and ran 3.4 s later).
-- `timeline.test.ts` holds the grid, the folding and the numbers.
+- `changeBetween` matches a picture to the last frame whose rendering was done before it, and a new picture to at least the frame after the one the picture before it showed. The time a frame was done is read in the page's next task, and the browser may present the frame a little earlier: on a landing of 2026-11-30, 2 ms earlier, so that one cell in the middle of the ease said "no card moved" between cells of hundreds of pixels. Where that next frame was never read, the note says nothing rather than guess.
+- `timeline.test.ts` holds the grid, the folding, the notes and the numbers.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
@@ -105,32 +106,41 @@ What the page's frame loop logged of a frame that a sheet's cell needs: when it 
 
 #### `Change` {#symbol-change}
 - Type: interface
-- Source: [source](../../../../scripts/motion-sheet/timeline.ts#L163)
+- Source: [source](../../../../scripts/motion-sheet/timeline.ts#L170)
 
 ##### `Change` — Summary
-What changed on the map between two pictures: how far cards moved at the most, and the look before and after.
+What changed on the map between two pictures: how far cards seen in the window moved at the most, how many came into
+it, and the look before and after.
 
 #### `changeBetween` {#symbol-changebetween}
 - Type: function
-- Source: [source](../../../../scripts/motion-sheet/timeline.ts#L186)
+- Source: [source](../../../../scripts/motion-sheet/timeline.ts#L203)
 - Returns: [`Change`](#symbol-change)
 
 ##### `changeBetween` — Summary
-What changed on the map between a picture presented at `from` and one presented at `to`. A tracked card's
-displacement is measured whole between the two pictures' frames, and every drawn card's largest move within one frame
-is taken in each frame between them, so that a move is seen whether or not it carries a tracked card.
+What changed on the map between a picture presented at `from` and a new picture presented at `to`. A tracked card's
+displacement is measured whole between the two pictures' frames, and every card's largest move within one frame is
+taken in each frame between them, so that a move is seen whether or not it carries a tracked card. A move counts only
+where the card is seen in the window before and after it: a card that comes from out of sight was not seen to move,
+it came into view, and is counted so.
+
+The time a frame's rendering was done is read in the page's next task, a little after the browser may already have
+presented its picture. A new picture shows a frame later than the one before it showed, so where the times would match
+both pictures to one frame, the second is taken for the next frame that ran before it (2026-11-30: a landing's ease
+presented a frame 2 ms before its rendering was read as done, and the cell said "no card moved" between cells of
+hundreds of pixels).
 
 #### `changeWords` {#symbol-changewords}
 - Type: function
-- Source: [source](../../../../scripts/motion-sheet/timeline.ts#L207)
+- Source: [source](../../../../scripts/motion-sheet/timeline.ts#L234)
 - Parameters: `change`: [`Change`](#symbol-change)
 
 ##### `changeWords` — Summary
-A change as a cell's note: whether cards moved, by how much, and the look where it changed.
+A change as a cell's note: whether cards moved, by how much, whether any came into view, and the look where it changed.
 
 #### `numbersLine` {#symbol-numbersline}
 - Type: function
-- Source: [source](../../../../scripts/motion-sheet/timeline.ts#L217)
+- Source: [source](../../../../scripts/motion-sheet/timeline.ts#L245)
 - Parameters: `numbers`: [`Numbers`](#symbol-numbers)
 
 ##### `numbersLine` — Summary

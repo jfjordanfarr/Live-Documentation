@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/motion-sheet/motion-sheet.ts`
 - Entry: command `motion:sheet` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-11-30T17:53:58.419Z
+- Generated At: 2026-11-30T19:26:30.806Z
 
 ## Authored
 ### Purpose
@@ -49,10 +49,14 @@ _No public symbols detected_
 - [`browser.VIEWPORT`](./browser.ts.mdmd.md#symbol-viewport)
 - [`browser.composeSite`](./browser.ts.mdmd.md#symbol-composesite)
 - [`browser.serve`](./browser.ts.mdmd.md#symbol-serve)
+- [`compare.FrameDifference`](./compare.ts.mdmd.md#symbol-framedifference) (type-only)
 - [`compare.PlaceComparison`](./compare.ts.mdmd.md#symbol-placecomparison) (type-only)
+- [`compare.STRONG_LEVEL`](./compare.ts.mdmd.md#symbol-strong_level)
 - [`compare.boxWords`](./compare.ts.mdmd.md#symbol-boxwords)
 - [`compare.comparePlaces`](./compare.ts.mdmd.md#symbol-compareplaces)
 - [`compare.comparisonLine`](./compare.ts.mdmd.md#symbol-comparisonline)
+- [`compare.differenceWords`](./compare.ts.mdmd.md#symbol-differencewords)
+- [`compare.differingWords`](./compare.ts.mdmd.md#symbol-differingwords)
 - [`compare.regionsOf`](./compare.ts.mdmd.md#symbol-regionsof)
 - [`compare.restDifferences`](./compare.ts.mdmd.md#symbol-restdifferences)
 - [`compare.wireDifferences`](./compare.ts.mdmd.md#symbol-wiredifferences)
