@@ -1,0 +1,86 @@
+{
+ "landing.real.before-over-after": {
+  "before": {
+   "actTaskMs": null,
+   "layoutMs": 1856,
+   "firstPictureMs": 149.8,
+   "moveFrom": null,
+   "moveTo": null,
+   "moveFrames": 0,
+   "moveLongestGapMs": null,
+   "longestGapMs": 3664.3999999999996,
+   "longestGapFrom": 149.8,
+   "lastPictureMs": 7665.2,
+   "pictures": 26,
+   "longestTaskMs": 2681,
+   "load": {
+    "before": 2.1,
+    "after": 2.3
+   },
+   "ended": "still",
+   "errors": 0
+  },
+  "after": {
+   "actTaskMs": null,
+   "layoutMs": 2487,
+   "firstPictureMs": 137,
+   "moveFrom": null,
+   "moveTo": null,
+   "moveFrames": 0,
+   "moveLongestGapMs": null,
+   "longestGapMs": 4549.4,
+   "longestGapFrom": 137,
+   "lastPictureMs": 9512.6,
+   "pictures": 23,
+   "longestTaskMs": 3358,
+   "load": {
+    "before": 2.3,
+    "after": 2.56
+   },
+   "ended": "still",
+   "errors": 0
+  }
+ },
+ "landing.real.before-over-after.search": {
+  "before": {
+   "actTaskMs": null,
+   "layoutMs": 2279,
+   "firstPictureMs": 163.4,
+   "moveFrom": 5817.2,
+   "moveTo": 6401.1,
+   "moveFrames": 0,
+   "moveLongestGapMs": null,
+   "longestGapMs": 8182.9,
+   "longestGapFrom": 15077.6,
+   "lastPictureMs": 23482.8,
+   "pictures": 34,
+   "longestTaskMs": 2998,
+   "load": {
+    "before": 3.63,
+    "after": 3.91
+   },
+   "ended": "still",
+   "errors": 0
+  },
+  "after": {
+   "actTaskMs": null,
+   "layoutMs": 1899,
+   "firstPictureMs": 137.6,
+   "moveFrom": 4144.3,
+   "moveTo": 4724.6,
+   "moveFrames": 1,
+   "moveLongestGapMs": null,
+   "longestGapMs": 3697.4,
+   "longestGapFrom": 137.6,
+   "lastPictureMs": 15760.9,
+   "pictures": 34,
+   "longestTaskMs": 2640,
+   "load": {
+    "before": 3.91,
+    "after": 3.98
+   },
+   "ended": "still",
+   "errors": 0
+  }
+ }
+}
