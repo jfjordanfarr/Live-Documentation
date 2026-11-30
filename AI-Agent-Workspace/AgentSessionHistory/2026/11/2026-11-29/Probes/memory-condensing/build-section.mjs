@@ -14,6 +14,8 @@
 //   @@append <prefix>    the block's text (one line) is added to the end of that line
 //   @@swap <prefix>      the block is two texts parted by a line holding only "=>": the first, found exactly once
 //                        in that line, is replaced by the second
+//   @@replace <prefix>   the block's text stands in place of that whole line; an empty block takes the line out
+//                        (an entry moved elsewhere is copied there with {{L<n>}})
 // A directive whose prefix matches no line, or more than one, stops the build.
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -37,10 +39,10 @@ const fill = text => text
 const from = old.indexOf(heading), to = old.indexOf(headingAfter);
 if (from < 0 || to <= from) throw new Error('the old file does not hold the two headings in that order');
 const inRange = i => i >= from && i < to;
-const after = new Map(), append = new Map(), swap = new Map();
-const blocks = fs.readFileSync(`${pieces}/inserts.txt`, 'utf8').split(/^(?=@@(?:after|append|swap) )/m).filter(b => b.trim());
+const after = new Map(), append = new Map(), swap = new Map(), replace = new Map();
+const blocks = fs.readFileSync(`${pieces}/inserts.txt`, 'utf8').split(/^(?=@@(?:after|append|swap|replace) )/m).filter(b => b.trim());
 for (const block of blocks) {
-  const [, kind, prefix, body] = /^@@(after|append|swap) (.*)\n([\s\S]*)$/.exec(block) ?? [];
+  const [, kind, prefix, body] = /^@@(after|append|swap|replace) (.*)\n?([\s\S]*)$/.exec(block) ?? [];
   if (!kind) throw new Error(`a block without a directive: ${block.slice(0, 60)}`);
   const hits = old.map((l, i) => [l, i]).filter(([l, i]) => !inRange(i) && l.startsWith(prefix));
   if (hits.length !== 1) throw new Error(`"${prefix}" matches ${hits.length} old lines`);
@@ -53,6 +55,7 @@ for (const block of blocks) {
     continue;
   }
   const text = fill(body.replace(/\n+$/, ''));
+  if (kind === 'replace') { if (replace.has(at)) throw new Error(`"${prefix}" is replaced twice`); replace.set(at, text); continue; }
   const target = kind === 'after' ? after : append;
   target.set(at, (target.get(at) ?? []).concat(text));
 }
@@ -60,6 +63,7 @@ const out = [];
 for (let i = 0; i < old.length; i += 1) {
   if (i === from) out.push(...fill(fs.readFileSync(`${pieces}/new-section.txt`, 'utf8').replace(/\n+$/, '')).split('\n'), '');
   if (inRange(i)) continue;
+  if (replace.has(i)) { if (replace.get(i) !== '') out.push(...replace.get(i).split('\n')); continue; }
   let l = old[i];
   for (const [was, becomes] of swap.get(i) ?? []) l = l.replace(was, () => becomes);
   out.push(l + (append.get(i) ?? []).map(t => ' ' + t).join(''));

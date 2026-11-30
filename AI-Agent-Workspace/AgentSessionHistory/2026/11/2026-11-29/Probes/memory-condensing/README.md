@@ -100,3 +100,37 @@ The six losses, each restored after root checked it against the old text or the 
 The pieces were first committed as Markdown files. A link in a piece is written as it will stand in `direction.md`, so it does not resolve from where the piece lies, and the repository's markdown audit, which reads every Markdown file under a day's `Probes`, counted 137 broken links: 132 in the four pieces and five in the two first readers' lists, where a reader had quoted a link of `direction.md` whole; the symbol audit, run after it, counted three more of the same kind in one list, links to headings of `direction.md`. Root had committed both passes without running the gate, on the reasoning that only documents had changed; the audit is part of the gate for exactly such changes. The gate run on the merged state after the link command's merge is what found it.
 
 Mended at its cause: the pieces are a script's input and not documents, so they are text files now (`direction-pieces/new-next.txt`, `direction-pieces/inserts.txt`, `open-pieces/new-section.txt`, `open-pieces/inserts.txt`), the two scripts read them by those names, and both were run again and give the committed `direction.md` byte for byte (the first pass but for its first paragraph, which was edited by hand). The eight quoted links in the readers' lists are shown as text, nothing else of the readers' words changed; where a reader names a piece by its old `.md` name, that is the name it had when read. The built `direction.md` was never at fault: its links were checked at each pass and are checked by the same audit.
+
+## The third pass: sharing gathered into one subject, and the work items first used, on 2026-11-29
+
+**Why this pass, and what it bought.** The owner's reproach of that night ([Turn 5](../../2026-11-29.1.record.md#turn-5)): what was said of sharing "should be intuitive to you based on the typical core/memory docs you read. I feel like it is not, and that it should be." It was not, because it lay in eight sections of `direction.md`, and their decision of 2026-11-16 on links lay under Colour as a rule about the palette, where root did not look and ruled against it. This pass files everything on links under one heading, `### Sharing a view: what a link carries`, with what is decided in their words, what an agent ruled and they never confirmed, what is open, and where their wishes pull against each other. It bought no bytes: `direction.md` went from 417,776 to 430,383, since their answers of the night are quoted whole. The text before is `git show 6ddf91f81:AI-Agent-Workspace/Memory/direction.md`.
+
+**How.** [build-section.mjs](build-section.mjs) over [the pieces](sharing-pieces/), with a fourth directive, `@@replace`, that puts a block in the place of a whole old line, or removes the line when the block is empty; a line that moves is copied by the script (`{{L n}}`) and never retyped. To build it again: `node build-section.mjs 6ddf91f81 sharing-pieces <out> "## Open with the owner" "## The product and its horizon"`, from this folder's path. Seven blocks were placed.
+
+**What moved or changed.** The decision of 2026-11-16 and the entry on a readable link and authoring into a file moved whole into the new subject; a pointer stands under Colour. Two lines of the Open list became one that points at the subject, the question of a budget left the list as answered, and a new entry tells the budget and the owner's three answers. A sentence in the first visit's Now, "A link shares an exploration; the palette and other viewer's settings are never carried", was stale beside the code and is a pointer now.
+
+**The work items, used for the first time** (the owner's word of [Turn 8](../../2026-11-29.1.record.md#turn-8)). [work-items-overlap.mjs](work-items-overlap.mjs) lists, for each work item, the entries of `direction.md` over 600 bytes that share two or more of its quotations or evidence links: 26 such pairings over the ten files of the board when run, 59 KB of entries with an entry counted once for each item it meets, the heaviest with the item on arriving on Windows (nine entries, 18 KB) and the item on a stranger following a request (six, 14 KB). One case was worked: the camera entry's telling of the trial on strangers, 892 bytes, became two sentences and a link to the task that tells it in full. The reader found everything of the old passage in the task. The rest is owed a pass that reads the work items whole first.
+
+**owner.md.** Two entries added (that what was said before is known from Memory and searched before a design is put to them; where the product stands in their eyes), and five shortened to a piece of their words and a pointer, each of the 13 quotations that left standing whole in `direction.md` at the heading pointed to. 254,715 bytes when the day's branch was cut, 255,235 now. `ideas.md` gained one idea, 114,536 to 115,681.
+
+**One independent reader,** given the old and new files and none of root's notes; [its list as handed back](sharing-reader.md). About 45 claims checked: no quotation wrong, both moved entries byte for byte, every new link resolving; one thing lost, three changed, five made stronger than their source, eight lesser notes. Applied, each checked by root at its source first:
+
+- *Changed.* The address is not "rewritten in place at every act": the page makes a new entry for Back when the place changes and rewrites in place otherwise. A control that copies a link was listed among the owner's open questions and is root's proposal. An evening in the 2D map, in `owner.md`, was not in the record.
+- *Lost.* The bubbles popped open in 3D were missing from what an address does not carry.
+- *Stronger than the source, each now marked for whose it is.* Their question on the sharer's open and pin state, filed as a decision; root's inference from it on a plain `node=` address; root's conclusion on Tuning's present shape; "no short core", agreed as root's "no for now"; a press that "changes nothing visible", which the task says of one subject.
+- *The owner's own part in the compression,* which a list of agents' rulings had hidden: on 2026-03-23 they raised `lz-string` themselves and asked that the mechanism be "consistent (always uses lz-string or always doesn't)".
+- *Not sound, one:* a word the reader thought missing from the Open list's line stands there.
+
+**The mechanical check:** 32 quotations in the lines the new file adds, each found word for word in the old file or in its named source.
+
+**Sizes against the budget** (bytes; the day's branch was cut from `30b424faa`):
+
+| File | When the branch was cut | After this pass |
+| --- | ---: | ---: |
+| `direction.md` | 457,748 | 430,383 |
+| `owner.md` | 254,715 | 255,235 |
+| `ideas.md` | 114,536 | 115,681 |
+| `narrative.md` | 293,444 | 293,444 |
+| The four | 1,120,443 | 1,094,743 |
+
+After the first pass the four stood at 1,080,471, the "1.08 MB" root gave the owner; by root's estimate that is about 370,000 tokens at every start.
