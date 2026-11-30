@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/scannerBuilder.ts`
-- Generated At: 2026-11-25T06:34:15.161Z
+- Generated At: 2026-11-30T19:13:51.023Z
 
 ## Authored
 ### Purpose
@@ -39,22 +39,25 @@ Result returned by {@link buildScannerHtml}.
 
 #### `SCANNER_GRAMMARS` {#symbol-scanner_grammars}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L76)
+- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L86)
 
 ##### `SCANNER_GRAMMARS` — Summary
-The 9 `.wasm` files inlined as gzipped base64 `<script data-grammar="...">` payloads: the tree-sitter runtime,
-PowerShell, and the 7 bundled language grammars (`c-sharp`, `cpp`, `go`, `java`, `python`, `ruby`, `rust`).
+The 9 `.wasm` files inlined as gzipped base64 `<script data-grammar="...">` payloads, as absolute paths: the
+tree-sitter runtime, PowerShell, and the 7 bundled language grammars (`c-sharp`, `cpp`, `go`, `java`, `python`,
+`ruby`, `rust`). The packages' files are found by Node's resolution; until 2026-11-30 they were read from a
+`node_modules` under the checkout, which a git worktree does not have, so the scanning page could not be built there
+(`tests/page-scan/build-page.mjs` was mended the same way that afternoon).
 
 #### `scannerCspForHash` {#symbol-scannercspforhash}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L96)
+- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L102)
 
 ##### `scannerCspForHash` — Summary
 Formats the strict `file://`-verified Content-Security-Policy header for a given script SHA-256 hash.
 
 #### `buildScannerHtml` {#symbol-buildscannerhtml}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L215)
+- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L221)
 - Parameters: `options`: [`BuildScannerHtmlOptions`](#symbol-buildscannerhtmloptions)
 
 ##### `buildScannerHtml` — Summary
@@ -66,7 +69,7 @@ Builds the single self-contained HTML scanning page and writes it to `options.ou
 - `esbuild` - `Metafile`, `Plugin`, `build`
 - `node:crypto` - `createHash`
 - `node:fs/promises`
-- `node:module` - `isBuiltin`
+- `node:module` - `createRequire`, `isBuiltin`
 - `node:path`
 - `node:zlib` - `gzipSync`
 - [`palette.DEFAULT_PALETTE`](../client/palette.ts.mdmd.md#symbol-default_palette)

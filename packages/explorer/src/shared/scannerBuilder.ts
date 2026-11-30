@@ -21,7 +21,7 @@
 import { build, type Metafile, type Plugin } from "esbuild";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
-import { isBuiltin } from "node:module";
+import { createRequire, isBuiltin } from "node:module";
 import * as path from "node:path";
 import { gzipSync } from "node:zlib";
 
@@ -69,27 +69,33 @@ export interface BuildScannerHtmlResult {
   metafile: Metafile;
 }
 
-/**
- * The 9 `.wasm` files inlined as gzipped base64 `<script data-grammar="...">` payloads: the tree-sitter runtime,
- * PowerShell, and the 7 bundled language grammars (`c-sharp`, `cpp`, `go`, `java`, `python`, `ruby`, `rust`).
- */
-export const SCANNER_GRAMMARS: readonly string[] = [
-  "node_modules/web-tree-sitter/web-tree-sitter.wasm",
-  "packages/engine/grammars/powershell/tree-sitter-powershell.wasm",
-  ...["c-sharp", "cpp", "go", "java", "python", "ruby", "rust"].map(
-    (grammar) => `node_modules/@vscode/tree-sitter-wasm/wasm/tree-sitter-${grammar}.wasm`
-  )
-];
-
 // Works identically whether executed from `packages/explorer/src/shared` (tsx) or `packages/explorer/dist/shared` (node).
 const explorerPackageRoot = path.resolve(__dirname, "..", "..");
 const repoRoot = path.resolve(explorerPackageRoot, "..", "..");
+
+/** Node's own resolution of a package's file, as the rest of the build finds its packages: a worktree has no `node_modules` of its own. */
+const resolvePackage = createRequire(__filename).resolve;
+
+/**
+ * The 9 `.wasm` files inlined as gzipped base64 `<script data-grammar="...">` payloads, as absolute paths: the
+ * tree-sitter runtime, PowerShell, and the 7 bundled language grammars (`c-sharp`, `cpp`, `go`, `java`, `python`,
+ * `ruby`, `rust`). The packages' files are found by Node's resolution; until 2026-11-30 they were read from a
+ * `node_modules` under the checkout, which a git worktree does not have, so the scanning page could not be built there
+ * (`tests/page-scan/build-page.mjs` was mended the same way that afternoon).
+ */
+export const SCANNER_GRAMMARS: readonly string[] = [
+  resolvePackage("web-tree-sitter/web-tree-sitter.wasm"),
+  path.join(repoRoot, "packages/engine/grammars/powershell/tree-sitter-powershell.wasm"),
+  ...["c-sharp", "cpp", "go", "java", "python", "ruby", "rust"].map(
+    (grammar) => resolvePackage(`@vscode/tree-sitter-wasm/wasm/tree-sitter-${grammar}.wasm`)
+  )
+];
 const clientRoot = path.join(explorerPackageRoot, "src", "client");
 const sharedRoot = path.join(explorerPackageRoot, "src", "shared");
 
 /** Derives the `data-grammar` key (`"runtime"` or language grammar name) from a `.wasm` file path. */
-function grammarKeyOf(relativeFile: string): string {
-  return /tree-sitter-([^/]+)\.wasm$/u.exec(relativeFile)?.[1] ?? "runtime";
+function grammarKeyOf(file: string): string {
+  return /tree-sitter-([^/\\]+)\.wasm$/u.exec(file)?.[1] ?? "runtime";
 }
 
 /** Formats the strict `file://`-verified Content-Security-Policy header for a given script SHA-256 hash. */
@@ -200,10 +206,10 @@ async function extractExplorerBodyMarkup(): Promise<string> {
 /** Reads and gzip-compresses all 9 tree-sitter `.wasm` files into non-executable base64 `<script>` data blocks. */
 async function buildGrammarBlocks(): Promise<{ html: string; count: number }> {
   const blocks = await Promise.all(
-    SCANNER_GRAMMARS.map(async (relativeFile) => {
-      const bytes = await fs.readFile(path.join(repoRoot, relativeFile));
+    SCANNER_GRAMMARS.map(async (file) => {
+      const bytes = await fs.readFile(file);
       const packed = gzipSync(bytes, { level: 9 }).toString("base64");
-      return `<script type="application/octet-stream" data-grammar="${grammarKeyOf(relativeFile)}">${packed}</script>`;
+      return `<script type="application/octet-stream" data-grammar="${grammarKeyOf(file)}">${packed}</script>`;
     })
   );
   return { html: blocks.join("\n"), count: blocks.length };
