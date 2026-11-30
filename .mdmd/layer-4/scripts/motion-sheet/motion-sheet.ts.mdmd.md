@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/motion-sheet/motion-sheet.ts`
 - Entry: command `motion:sheet` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-11-30T16:59:35.763Z
+- Generated At: 2026-11-30T17:53:58.419Z
 
 ## Authored
 ### Purpose
@@ -21,6 +21,10 @@ The command line of `npm run motion:sheet`. It captures an interaction of a buil
   - `--repeatable`: captures the `--bundle` build three times on the stepped clock, compares the second and the third with the first, writes `<scenario>.stepped.repeat-<n>-over-1`, and exits non-zero on any differing frame.
 
   Both answer the root's first use of the command, in which Pin differed from itself as much as from the mend.
+- **Third round, 2026-11-30.**
+  - Under every new picture of a real-clock sheet, a note says how far cards moved since the cell's last new picture and where the look changed (`changeBetween` and `changeWords` in `timeline.ts`). The root had told the owner that a landing's last picture rearranged the cards, when it was the reading look giving way to the connections look with no card moving more than a pixel.
+  - `--cell` and `--across` size the real sheet's cells.
+  - `--runs <n>` makes a real capture `n` times, which is how the mend of the screencast's early stop was proved on five landings.
 - **`--plant`** captures on the real clock only. Its proof is printed and written into the log.
 - **Options and what each clock can and cannot show** are in [internal tooling](../../../layer-2/internal-tooling.mdmd.md#motion-sheet).
 
@@ -68,6 +72,8 @@ _No public symbols detected_
 - [`stepped-clock.SteppedCapture`](./stepped-clock.ts.mdmd.md#symbol-steppedcapture) (type-only)
 - [`stepped-clock.captureStepped`](./stepped-clock.ts.mdmd.md#symbol-capturestepped)
 - [`timeline.Numbers`](./timeline.ts.mdmd.md#symbol-numbers) (type-only)
+- [`timeline.changeBetween`](./timeline.ts.mdmd.md#symbol-changebetween)
+- [`timeline.changeWords`](./timeline.ts.mdmd.md#symbol-changewords)
 - [`timeline.columnsOf`](./timeline.ts.mdmd.md#symbol-columnsof)
 - [`timeline.foldHeld`](./timeline.ts.mdmd.md#symbol-foldheld)
 - [`timeline.gridTimes`](./timeline.ts.mdmd.md#symbol-gridtimes)

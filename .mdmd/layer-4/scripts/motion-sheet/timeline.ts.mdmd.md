@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/motion-sheet/timeline.ts`
-- Generated At: 2026-11-30T15:36:18.461Z
+- Generated At: 2026-11-30T17:53:58.449Z
 
 ## Authored
 ### Purpose
@@ -96,9 +96,41 @@ byte as the one before is not new); `frames` the page's frames, when each ran an
 presented after the first moving frame ran and no later than the frame after the move's end ran: a frame's picture
 is presented after its callbacks run and, on this browser, before the next frame's run.
 
+#### `DrawnFrame` {#symbol-drawnframe}
+- Type: interface
+- Source: [source](../../../../scripts/motion-sheet/timeline.ts#L151)
+
+##### `DrawnFrame` — Summary
+What the page's frame loop logged of a frame that a sheet's cell needs: when it ran, the look, and where cards stood.
+
+#### `Change` {#symbol-change}
+- Type: interface
+- Source: [source](../../../../scripts/motion-sheet/timeline.ts#L163)
+
+##### `Change` — Summary
+What changed on the map between two pictures: how far cards moved at the most, and the look before and after.
+
+#### `changeBetween` {#symbol-changebetween}
+- Type: function
+- Source: [source](../../../../scripts/motion-sheet/timeline.ts#L186)
+- Returns: [`Change`](#symbol-change)
+
+##### `changeBetween` — Summary
+What changed on the map between a picture presented at `from` and one presented at `to`. A tracked card's
+displacement is measured whole between the two pictures' frames, and every drawn card's largest move within one frame
+is taken in each frame between them, so that a move is seen whether or not it carries a tracked card.
+
+#### `changeWords` {#symbol-changewords}
+- Type: function
+- Source: [source](../../../../scripts/motion-sheet/timeline.ts#L207)
+- Parameters: `change`: [`Change`](#symbol-change)
+
+##### `changeWords` — Summary
+A change as a cell's note: whether cards moved, by how much, and the look where it changed.
+
 #### `numbersLine` {#symbol-numbersline}
 - Type: function
-- Source: [source](../../../../scripts/motion-sheet/timeline.ts#L153)
+- Source: [source](../../../../scripts/motion-sheet/timeline.ts#L217)
 - Parameters: `numbers`: [`Numbers`](#symbol-numbers)
 
 ##### `numbersLine` — Summary

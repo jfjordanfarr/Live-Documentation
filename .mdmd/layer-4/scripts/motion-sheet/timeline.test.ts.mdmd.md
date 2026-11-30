@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/motion-sheet/timeline.test.ts`
-- Generated At: 2026-11-30T15:49:56.122Z
+- Generated At: 2026-11-30T17:53:58.443Z
 
 ## Authored
 ### Purpose
@@ -27,6 +27,8 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`timeline.changeBetween`](./timeline.ts.mdmd.md#symbol-changebetween)
+- [`timeline.changeWords`](./timeline.ts.mdmd.md#symbol-changewords)
 - [`timeline.columnsOf`](./timeline.ts.mdmd.md#symbol-columnsof)
 - [`timeline.foldHeld`](./timeline.ts.mdmd.md#symbol-foldheld)
 - [`timeline.gridTimes`](./timeline.ts.mdmd.md#symbol-gridtimes)

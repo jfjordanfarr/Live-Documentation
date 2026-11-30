@@ -147,6 +147,42 @@ Neither shows in `document.getAnimations()` when the clock stops.
 
 **A pitfall the root found.** Two builds carry different data when the repository changed between their builds. One graph had twelve more files, and every stepped frame of an Open differed by 237 px. With `--against`, the command now serves the `--against` build's code with the `--bundle` build's data, unless `--data own` is given, and the sheet's heading says which.
 
+## The last picture, and a move told from a change of look (third round, the same day)
+
+Two faults, both found by [the landing-jump probe](../../Probes/landing-jump/README.md).
+
+**The real clock stopped in a race with the last picture.**
+- *The fault.* The capture ended once 800 ms had passed with no new picture and the page answered that it was at rest. But that answer waits for the page's thread, so it came back just as the page's last long task ended, and the screencast was stopped in a race with the picture that task draws. Two of the probe's five sheets lost their last picture.
+- *The mend.* After the page's answer, the screencast runs one more quiet period, counted from the answer, and the capture ends only if no picture came in it.
+- *The proof.* `landing.real.run-1.json` to `run-5.json`, with run 2's sheet kept (the others are not, the logs carrying what they show): five landings, search off, one lane hold (`--only landing --clock real --runs 5`), load 2.2 to 3.0, build of `06c700a06`.
+
+| Run | The look changes to connections (frame ran, ms) | First picture after it (ms) | Pictures after it | Ended |
+| --- | ---: | ---: | ---: | --- |
+| 1 | 6,764 | 7,472 | 5 | still |
+| 2 | 6,587 | 7,225 | 6 | still |
+| 3 | 6,586 | 7,247 | 7 | still |
+| 4 | 7,943 | 8,502 | 7 | still |
+| 5 | 6,580 | 7,114 | 8 | still |
+
+All five show the late picture. It came 535 to 708 ms after the frame that changed the look ran, which is the switch's long task. An earlier set of five in scratch, before the notes were finished, also showed it five times.
+
+**A change of look read as a change of place.** A real-clock sheet now writes a note under every new picture after the act:
+- "moved N px" when a card moved since the cell's last new picture; "no card moved" when none moved more than a pixel;
+- "look X to Y" when the look changed.
+
+The move is the larger of two measures between the two pictures:
+- a tracked card's whole displacement;
+- any drawn card's largest move within one frame (every card is read in each frame).
+
+Each picture is matched to the last frame whose rendering was done before it was presented, not the last whose callbacks ran. The browser draws one frame while the page runs the next, and on an Open the first picture (the old places) was at first read as the next frame's 1,879 px move. Only cards seen in the window, before or after, count, and the page as the act found it is logged as a frame of its own.
+
+**Read uncharitably, `landing.real.run-2.png`:**
+- **The ease back to the neighbours** (+5,350 to +6,000). The cells say "moved", 5 to 478 px. One cell in the middle (+5,850) says "no card moved"; I did not look into why.
+- **The look change** (+7,300). The cell says "no card moved; look reading to connections". At this cell size the picture still looks like a rearrangement, so the words are what tell a reader it is not.
+- **The first picture of the map** (+3,900). It says "moved 3669 px; look none to reading". The log shows cards already drawn in a frame before stood up to 3,669 px elsewhere; I did not look into why. It is true of the page's frames, though "moved" is a large word for cards no presented picture showed there.
+
+`--cell <px>` and `--across <n>` size the sheet's cells when the text on the cards must be read. The default stays 300 px, six across.
+
 ## What these sheets cannot show
 
 - How the motion looks in the owner's browser, which draws with a graphics card, or what a frame costs there.

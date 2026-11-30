@@ -274,5 +274,115 @@
    "ended": "still",
    "errors": 0
   }
+ },
+ "landing.real.run-1": {
+  "build": {
+   "actTaskMs": null,
+   "layoutMs": 1962,
+   "firstPictureMs": 156.7,
+   "moveFrom": null,
+   "moveTo": null,
+   "moveFrames": 0,
+   "moveLongestGapMs": null,
+   "longestGapMs": 3659.3,
+   "longestGapFrom": 156.7,
+   "lastPictureMs": 7665,
+   "pictures": 26,
+   "longestTaskMs": 2586,
+   "load": {
+    "before": 2.34,
+    "after": 2.52
+   },
+   "ended": "still",
+   "errors": 0
+  }
+ },
+ "landing.real.run-2": {
+  "build": {
+   "actTaskMs": null,
+   "layoutMs": 1981,
+   "firstPictureMs": 107.3,
+   "moveFrom": null,
+   "moveTo": null,
+   "moveFrames": 0,
+   "moveLongestGapMs": null,
+   "longestGapMs": 3586.2,
+   "longestGapFrom": 107.3,
+   "lastPictureMs": 7436.9,
+   "pictures": 26,
+   "longestTaskMs": 2582,
+   "load": {
+    "before": 2.2,
+    "after": 2.78
+   },
+   "ended": "still",
+   "errors": 0
+  }
+ },
+ "landing.real.run-3": {
+  "build": {
+   "actTaskMs": null,
+   "layoutMs": 1958,
+   "firstPictureMs": 98.4,
+   "moveFrom": null,
+   "moveTo": null,
+   "moveFrames": 0,
+   "moveLongestGapMs": null,
+   "longestGapMs": 3602.7999999999997,
+   "longestGapFrom": 98.4,
+   "lastPictureMs": 7471.1,
+   "pictures": 26,
+   "longestTaskMs": 2556,
+   "load": {
+    "before": 2.43,
+    "after": 3.41
+   },
+   "ended": "still",
+   "errors": 0
+  }
+ },
+ "landing.real.run-4": {
+  "build": {
+   "actTaskMs": null,
+   "layoutMs": 2696,
+   "firstPictureMs": 133.9,
+   "moveFrom": null,
+   "moveTo": null,
+   "moveFrames": 0,
+   "moveLongestGapMs": null,
+   "longestGapMs": 4748.700000000001,
+   "longestGapFrom": 133.9,
+   "lastPictureMs": 8685.8,
+   "pictures": 23,
+   "longestTaskMs": 3475,
+   "load": {
+    "before": 2.97,
+    "after": 2.96
+   },
+   "ended": "still",
+   "errors": 0
+  }
+ },
+ "landing.real.run-5": {
+  "build": {
+   "actTaskMs": null,
+   "layoutMs": 1789,
+   "firstPictureMs": 113.4,
+   "moveFrom": null,
+   "moveTo": null,
+   "moveFrames": 0,
+   "moveLongestGapMs": null,
+   "longestGapMs": 3443.9,
+   "longestGapFrom": 113.4,
+   "lastPictureMs": 7330.4,
+   "pictures": 25,
+   "longestTaskMs": 2430,
+   "load": {
+    "before": 2.74,
+    "after": 2.68
+   },
+   "ended": "still",
+   "errors": 0
+  }
  }
 }
