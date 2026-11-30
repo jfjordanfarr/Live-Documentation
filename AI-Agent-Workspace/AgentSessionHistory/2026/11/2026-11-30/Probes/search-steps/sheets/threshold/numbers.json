@@ -1,0 +1,46 @@
+{
+ "landing.real.search": {
+  "threshold": {
+   "actTaskMs": null,
+   "layoutMs": 2382,
+   "firstPictureMs": 164.6,
+   "moveFrom": 5508.2,
+   "moveTo": 6245.3,
+   "moveFrames": 3,
+   "moveLongestGapMs": 199.60000000000036,
+   "longestGapMs": 4414.799999999999,
+   "longestGapFrom": 164.6,
+   "lastPictureMs": 8982.9,
+   "pictures": 22,
+   "longestTaskMs": 3216,
+   "load": {
+    "before": 3.18,
+    "after": 3.61
+   },
+   "ended": "still",
+   "errors": 0
+  }
+ },
+ "open-directory.real.search": {
+  "threshold": {
+   "actTaskMs": 1962,
+   "layoutMs": 1478,
+   "firstPictureMs": 2194.3,
+   "moveFrom": 1963.8,
+   "moveTo": 2595.4,
+   "moveFrames": 3,
+   "moveLongestGapMs": 117.5,
+   "longestGapMs": 2194.3,
+   "longestGapFrom": 0,
+   "lastPictureMs": 4676.7,
+   "pictures": 19,
+   "longestTaskMs": 1966,
+   "load": {
+    "before": 3.36,
+    "after": 3.49
+   },
+   "ended": "still",
+   "errors": 0
+  }
+ }
+}

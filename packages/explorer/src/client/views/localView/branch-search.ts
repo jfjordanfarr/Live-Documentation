@@ -17,8 +17,9 @@
  * The search prices a start without the page: each card's rows are measured
  * once, at the widths the columns give, and a pin's place for any order of
  * the rows is arithmetic from them, so a start costs the order step and the
- * placement and nothing of the page's layout. An adopted picture is measured
- * on the page before it is shown.
+ * placement and nothing of the page's layout. A seed or a join is adopted as
+ * it was priced; only a cycle's order, which changes its cards' feet, is
+ * measured on the page before it is shown (2026-11-30).
  *
  * Pure-function module: no DOM, no clock.
  *

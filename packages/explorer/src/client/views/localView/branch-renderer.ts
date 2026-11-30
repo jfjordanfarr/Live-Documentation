@@ -1461,7 +1461,10 @@ const searchPrice = (search: Search, branches: BranchGraph, scene: Scene, previo
  * One idle trial: a cycle's other order first, then the next ordering seed or a join of the incumbent's flat boundary
  * runs. A cycle's order comes first because it changes the ranking, the columns every other trial orders within, and
  * the seeds and joins then refine what stands (2026-11-16). Cached measurements price the trial against the shown
- * picture; a predicted improvement is measured again before the final decision.
+ * picture. A seed or a join changes the order of the files in their columns, of the rows on each card and where the
+ * boundaries' runs join, and no card's size, so its picture as priced is the picture the page would measure, and an
+ * improvement is adopted as priced (2026-11-30); a cycle's trial dresses its cards anew and is measured before it is
+ * adopted (`tryAdoptPicture`).
  */
 function searchStep(controller: LocalViewController, stage: BranchStage, search: Search): void {
   const kind = nextTrialKind(search.state, search.alignmentIndex < search.alignments.length, search.preferAlignment, cyclePending(search));
@@ -1477,11 +1480,88 @@ function searchStep(controller: LocalViewController, stage: BranchStage, search:
   const priced = searchPrice(search, branches, scene, controller.previousTops, true);
   const judge = kind === "alignment" ? judgeAlignment : judgeStart;
   const { state, adopt } = judge(search.state, priced, searchPrice(search, branches, scene, controller.previousTops, false));
+  search.state = state;
   if (adopt) {
-    const adopted = tryAdoptPicture(controller, stage, search, branches, kind === "seed" ? `seed ${seed}` : stage.root.dataset.orderStart ?? "ranked", priced, alignments, kind);
-    if (adopted && kind === "alignment") search.alignmentAdopted++;
-  } else search.state = state;
+    adoptPriced(controller, stage, search, branches, scene, kind === "seed" ? `seed ${seed}` : stage.root.dataset.orderStart ?? "ranked", priced, alignments);
+    if (kind === "alignment") search.alignmentAdopted++;
+  }
   writeSearch(stage);
+}
+
+/**
+ * A seed's or a join's picture adopted as the search priced it (2026-11-30): its rows stood on the cards and the picture
+ * moved to. The page is not measured again: the search's kept answers and rows are the page's for every order of the
+ * files and their rows (the browser case `search-adoption-pricing.spec.ts`, with the renderer's `adoptionOracle`, holds
+ * the two to one picture on every adoption of real pictures, as `first-draw-pricing.spec.ts` holds the first draw's
+ * starts). Before, each adoption laid the whole page out again to measure what the search already held, and then read
+ * every card's rows again: a task of 0.6 to 1.6 s on this repository's map, eleven or twelve times after a landing.
+ */
+function adoptPriced(controller: LocalViewController, stage: BranchStage, search: Search, branches: BranchGraph, scene: Scene, name: string, priced: number,
+  alignments: readonly BoundaryAlignment[]): void {
+  const { root } = stage;
+  const scale = controller.runtime.mapTransform.k || 1;
+  const oldRows = rowOffsets(stage, scale);
+  if ((window as AdoptionOracleWindow).__localMapAdoptionOracle) adoptionOracle(controller, stage, search, branches, scene, name, alignments);
+  orderRows(cardsOf(stage), branches.rows);
+  root.dataset.orderSignals = JSON.stringify(signalsOf(branches, scene, controller.previousTops));
+  search.incumbent = { branches, scene };
+  search.alignments = search.alignmentEnabled ? alignmentCandidates(scene) : [];
+  search.alignmentIndex = 0;
+  controller.branches = branches;
+  controller.currentSubgraph = branches.subgraph;
+  controller.previousTops = scene.tops;
+  root.dataset.placementCost = String(scene.placement.cost);
+  root.dataset.placementOptimal = String(scene.placement.optimal);
+  root.dataset.orderStart = name;
+  // The adopted picture's price as the search priced it, its ranking's two terms included.
+  root.dataset.orderScore = String(priced);
+  root.dataset.searchPriced = String(priced);
+  showScene(controller, stage, scene, search.sceneTuning, search.moveMs, [], [], oldRows);
+}
+
+/** The window as the oracle of the search's adoptions finds it: a test sets the flag before the page starts. */
+type AdoptionOracleWindow = Window & { __localMapAdoptionOracle?: boolean };
+
+/**
+ * The oracle of an adoption as priced (2026-11-30), run only when a browser test sets `window.__localMapAdoptionOracle`
+ * before the page starts: the adopted seed's or join's picture laid out again on the page, as the page measures a picture
+ * it draws (its rows stood on the cards, every card's width and height and every pin read afresh), and compared with the
+ * picture the search priced from its kept answers, with `sceneDifferences` and by price; and every card's rows read again
+ * and every endpoint's pin worked out from them and from the kept rows for the adopted order. The record goes on the root
+ * as `data-adoption-oracle`, added up over the page's adoptions. The page is left measured in the adopted order, which the
+ * adoption then stands again.
+ */
+function adoptionOracle(controller: LocalViewController, stage: BranchStage, search: Search, branches: BranchGraph, scene: Scene, name: string,
+  alignments: readonly BoundaryAlignment[]): void {
+  const scale = controller.runtime.mapTransform.k || 1;
+  orderRows(cardsOf(stage), branches.rows);
+  const plan = planBranches(branches, search.sceneTuning.bandPadding);
+  const page = layoutScene(plan, branches, pageMeasurer(controller, stage, plan, scale, { natural: new Map(), heights: new Map(), labelHeights: new Map() }), search.sceneTuning, alignments);
+  const differences = sceneDifferences(page, scene);
+  const price = (laid: Scene): number => searchPrice(search, branches, laid, controller.previousTops, true);
+  if (price(page) !== price(scene)) differences.push(`price: ${price(page)} against ${price(scene)}`);
+  const fresh = rowsOf(controller, stage, scale, branches, search.everyEndpoint);
+  let pins = 0;
+  for (const id of new Set([...search.rows.keys(), ...fresh.keys()])) {
+    const kept = search.rows.get(id), now = fresh.get(id);
+    if (!kept || !now) { differences.push(`rows of ${id}: ${kept ? "kept" : "not kept"}, ${now ? "read" : "not read"}`); continue; }
+    for (const key of new Set([...kept.endpoints.keys(), ...now.endpoints.keys()])) {
+      const [direction, symbol] = key.split("\0") as ["inbound" | "outbound", string];
+      if (!kept.endpoints.has(key) || !now.endpoints.has(key)) { differences.push(`endpoint ${id} ${key.replace("\0", " ")}: ${kept.endpoints.has(key) ? "kept" : "not kept"}, ${now.endpoints.has(key) ? "read" : "not read"}`); continue; }
+      const order = branches.rows.get(id), before = pinFor(kept, order, direction, symbol || undefined), after = pinFor(now, order, direction, symbol || undefined);
+      pins++;
+      if (before !== after) differences.push(`pin ${id} ${key.replace("\0", " ")}: ${before} kept against ${after} read`);
+    }
+  }
+  const record = { adoptions: 0, cards: 0, wires: 0, pins: 0, differences: [] as string[] };
+  const before = stage.root.dataset.adoptionOracle ? JSON.parse(stage.root.dataset.adoptionOracle) as typeof record : null;
+  if (before) Object.assign(record, before);
+  record.adoptions++;
+  record.cards += page.items.size;
+  record.wires += page.wires.length;
+  record.pins += pins;
+  record.differences.push(...differences.map(line => `${name}: ${line}`));
+  stage.root.dataset.adoptionOracle = JSON.stringify(record);
 }
 
 /**
@@ -1512,7 +1592,7 @@ function cycleStep(controller: LocalViewController, stage: BranchStage, search: 
   search.cycleRecords.push(record);
   const { state, adopt } = judgeAlignment(search.state, predicted.withChurn, predicted.base);
   if (!adopt) { search.state = state; return; }
-  record.adopted = tryAdoptPicture(controller, stage, search, branches, `cycle ${search.cycleTried}`, predicted.withChurn, [], "cycle", { exploration, orders, record });
+  record.adopted = tryAdoptPicture(controller, stage, search, branches, `cycle ${search.cycleTried}`, predicted.withChurn, { exploration, orders, record });
   if (record.adopted) search.cycleAdopted++;
 }
 
@@ -1571,36 +1651,30 @@ function pricedRecord(search: Search, branches: BranchGraph, scene: Scene, previ
     base: searchPrice(search, branches, scene, previousTops, false), withChurn: searchPrice(search, branches, scene, previousTops, true) };
 }
 
-/** Measures a promising candidate on the page and accepts it only if its actual complete price improves the picture. */
+/**
+ * Measures a cycle's promising trial on the page, dressed with the feet its order returns, which change its cards'
+ * sizes, and accepts it only if its actual complete price improves the picture. A cycle's trial is the only one measured
+ * before it is adopted: a seed's or a join's changes no card (`adoptPriced`), and keeps the widths the search measured
+ * last, as every trial did since 2026-11-19 (on this repository's five-file scope, 98 cards read 30 times in the 80-seed
+ * search, at the reading look and the far look, never differed by a pixel:
+ * AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/map-reds/README.md).
+ */
 function tryAdoptPicture(controller: LocalViewController, stage: BranchStage, search: Search, branches: BranchGraph, name: string, priced: number,
-  alignments: readonly BoundaryAlignment[], kind: "seed" | "alignment" | "cycle", cycle?: { exploration: Exploration; orders: ReadonlyMap<string, readonly string[]>; record: CycleRecord }): boolean {
+  cycle: { exploration: Exploration; orders: ReadonlyMap<string, readonly string[]>; record: CycleRecord }): boolean {
   const { root } = stage;
   const scale = controller.runtime.mapTransform.k || 1;
   const oldRows = rowOffsets(stage, scale);
   orderRows(cardsOf(stage), branches.rows);
   // A cycle's order returns other references: each card's foot is the trial's before the cards are measured.
-  if (cycle) dressReturns(controller, cardsOf(stage), cycle.exploration);
+  dressReturns(controller, cardsOf(stage), cycle.exploration);
   const plan = planBranches(branches, search.sceneTuning.bandPadding);
   const answers: PageAnswers = { natural: new Map(), heights: new Map(), labelHeights: new Map() };
-  const measurer = pageMeasurer(controller, stage, plan, scale, answers);
-  // A card's natural width depends on what the card holds (its name, the rows it shows and their words, its foot of
-  // returning connections), on the cap on a card's width and on the fonts, which are the system's and present at the
-  // first paint. Within one search the cards change only through a render or `refreshReadingGeometry`, each of which
-  // measures afresh and begins or prices the search again, or through a cycle's trial, whose feet are its own: so a seed's
-  // or a join's trial keeps the widths the search measured last. Measured on 2026-11-19 not to depend on the rows' order
-  // nor on the looks the card reading left at the trial before (`CardReading.measure` takes them back only once the
-  // widths are read): on this repository's five-file scope, 98 cards read 30 times in the 80-seed search, at the reading
-  // look and again zoomed out to the far look, never differed by a pixel, nor from a reading with those looks taken back
-  // (AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/map-reds/README.md). Before, every such trial laid
-  // the page out at its cards' natural widths to read them again.
-  if (!cycle) { const natural = search.answers.natural; measurer.widths = () => (answers.natural = natural); }
-  const scene = layoutScene(plan, branches, measurer, search.sceneTuning, alignments);
+  const scene = layoutScene(plan, branches, pageMeasurer(controller, stage, plan, scale, answers), search.sceneTuning);
   const signals = signalsOf(branches, scene, controller.previousTops);
   const measured = searchPrice(search, branches, scene, controller.previousTops, false);
   const actual = searchPrice(search, branches, scene, controller.previousTops, true);
-  const judge = kind === "seed" ? judgeStart : judgeAlignment;
-  if (cycle) cycle.record.measured = pricedRecord(search, branches, scene, controller.previousTops);
-  const decision = judge(search.state, actual, measured);
+  cycle.record.measured = pricedRecord(search, branches, scene, controller.previousTops);
+  const decision = judgeAlignment(search.state, actual, measured);
   search.state = decision.state;
   root.dataset.searchPredicted = String(priced);
   root.dataset.searchMeasured = String(actual);
@@ -1610,7 +1684,7 @@ function tryAdoptPicture(controller: LocalViewController, stage: BranchStage, se
     // while leaving its measurement cache uncontaminated by the rejected one.
     const incumbent = search.incumbent;
     orderRows(cardsOf(stage), incumbent.branches.rows);
-    if (cycle) dressReturns(controller, cardsOf(stage), search.exploration);
+    dressReturns(controller, cardsOf(stage), search.exploration);
     const drawn = new Set<string>();
     for (const box of incumbent.scene.boxes) {
       if (box.kind !== "directory") continue;
@@ -1624,11 +1698,9 @@ function tryAdoptPicture(controller: LocalViewController, stage: BranchStage, se
   }
   search.answers = answers;
   search.incumbent = { branches, scene };
-  if (cycle) {
-    search.exploration = cycle.exploration;
-    const memory = cycleMemory.get(controller) ?? cycleMemory.set(controller, new Map()).get(controller)!;
-    for (const [key, order] of cycle.orders) memory.set(key, [...order]);
-  }
+  search.exploration = cycle.exploration;
+  const memory = cycleMemory.get(controller) ?? cycleMemory.set(controller, new Map()).get(controller)!;
+  for (const [key, order] of cycle.orders) memory.set(key, [...order]);
   search.alignments = search.alignmentEnabled ? alignmentCandidates(scene) : [];
   search.alignmentIndex = 0;
   search.rows = rowsOf(controller, stage, scale, branches, search.everyEndpoint);

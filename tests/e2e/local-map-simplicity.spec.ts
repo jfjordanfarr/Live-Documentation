@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { getDefaultTuning, PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { captureFromPage } from "../../scripts/layout-lab/capture";
-import { baselineConfig, driftOf, evaluate } from "../../scripts/layout-lab/evaluate";
+import { baselineConfig, driftOf, layOut } from "../../scripts/layout-lab/evaluate";
 import { refine } from "../../scripts/layout-lab/refine";
 import { loadBundleGraph, type ScopeRun } from "../../scripts/layout-lab/scopes";
 import { DECK_SCOPES } from "./scopes";
@@ -187,7 +187,7 @@ for (const run of runs) {
     const first = await picture(page);
     const graph = await loadBundleGraph(run);
     expect(capture.warnings).toEqual([]);
-    expect(driftOf(capture, evaluate(capture, graph, run, config))).toEqual([]);
+    expect(driftOf(capture, layOut(capture, graph, run, config))).toEqual([]);
     const settings = { searchStarts: 4, searchPatience: 2, churnCost: getDefaultTuning().localMap.churnCost };
     const expected = refine(capture, graph, run, config, settings);
     expect(expected.alignmentTried).toBeGreaterThan(0);
