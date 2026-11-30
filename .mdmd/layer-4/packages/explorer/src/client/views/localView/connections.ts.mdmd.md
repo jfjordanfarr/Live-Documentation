@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/connections.ts`
-- Generated At: 2026-11-25T03:35:22.301Z
+- Generated At: 2026-11-30T19:40:58.760Z
 
 ## Authored
 ### Purpose
@@ -44,7 +44,7 @@ Since 2026-11-19 ([Turn 23 of the November 18 record](../../../../../../../../AI
 ### Public Symbols
 #### `ConnectionsContext` {#symbol-connectionscontext}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L34)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L35)
 
 ##### `ConnectionsContext` — Summary
 Ambient context required by {@link drawConnections} to measure DOM
@@ -52,7 +52,7 @@ anchors, read explorer state, and emit SVG paths.
 
 #### `drawConnections` {#symbol-drawconnections}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L105)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L106)
 - Parameters: `context`: [`ConnectionsContext`](#symbol-connectionscontext)
 
 ##### `drawConnections` — Summary
@@ -71,7 +71,7 @@ counted, and the cycles' returns, the ordinary case, never lit it).
 
 #### `refreshDirectoryConduits` {#symbol-refreshdirectoryconduits}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L135)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L136)
 - Parameters: `context`: [`ConnectionsContext`](#symbol-connectionscontext)
 
 ##### `refreshDirectoryConduits` — Summary
@@ -80,7 +80,7 @@ focusing a closed directory box) without re-measuring or redrawing file-to-file 
 
 #### `drawsReference` {#symbol-drawsreference}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L164)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L165)
 - Parameters: `_unnamed_`: [`ConnectionsContext`](#symbol-connectionscontext); `edge`: [`LocalEdge`](./types.ts.mdmd.md#symbol-localedge)
 
 ##### `drawsReference` — Summary
@@ -90,7 +90,7 @@ and with files only (2026-11-15). The card's foot asks it before the picture is 
 
 #### `clearConnections` {#symbol-clearconnections}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L221)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L222)
 - Parameters: `runtime`: [`LocalViewRuntime`](./runtime.ts.mdmd.md#symbol-localviewruntime)
 
 ##### `clearConnections` — Summary
@@ -127,6 +127,7 @@ Takes every wire off the overlay and forgets the layer; the next drawing makes a
 - [`directory-conduits.visibleDirectoryConduits`](./directory-conduits.ts.mdmd.md#symbol-visibledirectoryconduits)
 - [`directory-flow.isPairLine`](./directory-flow.ts.mdmd.md#symbol-ispairline)
 - [`directory-flow.linksOf`](./directory-flow.ts.mdmd.md#symbol-linksof)
+- [`layout-measure.withTransformReset`](./layout-measure.ts.mdmd.md#symbol-withtransformreset)
 - [`overview-files.OVERVIEW_FILES_ATTRIBUTE`](./overview-files.ts.mdmd.md#symbol-overview_files_attribute)
 - [`overview-files.OVERVIEW_LINES_ATTRIBUTE`](./overview-files.ts.mdmd.md#symbol-overview_lines_attribute)
 - [`reading-direction.LayoutSpan`](./reading-direction.ts.mdmd.md#symbol-layoutspan) (type-only)

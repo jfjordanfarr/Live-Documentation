@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/layout-measure.ts`
-- Generated At: 2026-11-24T11:19:16.945Z
+- Generated At: 2026-11-30T19:40:59.027Z
 
 ## Authored
 ### Purpose
@@ -71,9 +71,20 @@ Measures the bounds of a single element.
 Executes a callback with transform temporarily reset to "none",
 then restores the original transform.
 
+#### `afterLayout` {#symbol-afterlayout}
+- Type: function
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/layout-measure.ts#L127)
+
+##### `afterLayout` — Summary
+Runs `callback` once, in the next frame the browser renders, after that frame's own style and layout and before its
+paint (2026-11-30): a ResizeObserver delivers its first observation of an element there, whatever its size. Script
+that reads the page there reads the layout the browser has just made, and forces no style or layout of its own; what
+it writes is laid out again in the same frame and painted with it. Returns a function that cancels the callback.
+Without ResizeObserver, the next animation frame stands in.
+
 #### `computeLayoutExtents` {#symbol-computelayoutextents}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/layout-measure.ts#L123)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/layout-measure.ts#L143)
 - Returns: [`LayoutExtents`](#symbol-layoutextents)
 
 ##### `computeLayoutExtents` — Summary
@@ -81,7 +92,7 @@ Computes layout extents for the content and focus element.
 
 #### `computeFitTransform` {#symbol-computefittransform}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/layout-measure.ts#L156)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/layout-measure.ts#L176)
 - Returns: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform)
 - Parameters: `extents`: [`LayoutExtents`](#symbol-layoutextents); `viewportRect`: [`Frame`](#symbol-frame)
 
@@ -90,14 +101,14 @@ Computes the target transform to fit content within the viewport.
 
 #### `Frame` {#symbol-frame}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/layout-measure.ts#L226)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/layout-measure.ts#L246)
 
 ##### `Frame` — Summary
 The size of the frame a fit is computed for; a DOMRect is one.
 
 #### `framePadding` {#symbol-framepadding}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/layout-measure.ts#L232)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/layout-measure.ts#L252)
 - Parameters: `frame`: [`Frame`](#symbol-frame)
 
 ##### `framePadding` — Summary
@@ -105,7 +116,7 @@ The room a fit leaves between the picture and the frame's edges: two percent of 
 
 #### `settleTransform` {#symbol-settletransform}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/layout-measure.ts#L254)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/layout-measure.ts#L274)
 - Returns: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform)
 - Parameters: `content`: [`Bounds`](#symbol-bounds); `current`: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform); `frame`: [`Frame`](#symbol-frame)
 
@@ -116,7 +127,7 @@ a picture already inside it does not move.
 
 #### `wholeTransform` {#symbol-wholetransform}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/layout-measure.ts#L270)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/layout-measure.ts#L290)
 - Returns: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform)
 - Parameters: `content`: [`Bounds`](#symbol-bounds); `frame`: [`Frame`](#symbol-frame)
 
@@ -128,7 +139,7 @@ is always closer than the farthest zoom, which is at most four fifths of the who
 
 #### `focusTransform` {#symbol-focustransform}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/layout-measure.ts#L285)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/layout-measure.ts#L305)
 - Returns: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform)
 - Parameters: `target`: [`Bounds`](#symbol-bounds); `current`: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform); `frame`: [`Frame`](#symbol-frame)
 
@@ -141,7 +152,7 @@ beside the columns of the folder that holds it).
 
 #### `cardReadingTransform` {#symbol-cardreadingtransform}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/layout-measure.ts#L300)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/layout-measure.ts#L320)
 - Returns: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform)
 - Parameters: `card`: [`Bounds`](#symbol-bounds); `frame`: [`Frame`](#symbol-frame)
 
@@ -150,7 +161,7 @@ A card's own reading reference: use available room, keep text at least its autho
 
 #### `hiddenEdges` {#symbol-hiddenedges}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/layout-measure.ts#L312)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/layout-measure.ts#L332)
 - Parameters: `content`: [`Bounds`](#symbol-bounds); `transform`: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform); `frame`: [`Frame`](#symbol-frame)
 
 ##### `hiddenEdges` — Summary
@@ -158,7 +169,7 @@ Which edges of the frame the picture continues past, by more than `tolerance` px
 
 #### `computePathFitTransform` {#symbol-computepathfittransform}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/layout-measure.ts#L345)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/layout-measure.ts#L365)
 - Returns: [`MapTransform`](./types.ts.mdmd.md#symbol-maptransform)
 - Parameters: `content`: [`Bounds`](#symbol-bounds); `frame`: [`Frame`](#symbol-frame); `firstCard`: [`Bounds`](#symbol-bounds)
 
@@ -173,7 +184,7 @@ the top padding when the first file itself is taller than the frame).
 
 #### `applyContainerDimensions` {#symbol-applycontainerdimensions}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/layout-measure.ts#L385)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/layout-measure.ts#L405)
 - Parameters: `content`: [`Bounds`](#symbol-bounds)
 
 ##### `applyContainerDimensions` — Summary

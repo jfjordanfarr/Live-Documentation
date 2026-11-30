@@ -118,6 +118,26 @@ export function withTransformReset<T>(
 }
 
 /**
+ * Runs `callback` once, in the next frame the browser renders, after that frame's own style and layout and before its
+ * paint (2026-11-30): a ResizeObserver delivers its first observation of an element there, whatever its size. Script
+ * that reads the page there reads the layout the browser has just made, and forces no style or layout of its own; what
+ * it writes is laid out again in the same frame and painted with it. Returns a function that cancels the callback.
+ * Without ResizeObserver, the next animation frame stands in.
+ */
+export function afterLayout(element: Element, callback: () => void): () => void {
+  if (typeof ResizeObserver === "undefined") {
+    const frame = requestAnimationFrame(() => callback());
+    return () => cancelAnimationFrame(frame);
+  }
+  const observer = new ResizeObserver(() => {
+    observer.disconnect();
+    callback();
+  });
+  observer.observe(element);
+  return () => observer.disconnect();
+}
+
+/**
  * Computes layout extents for the content and focus element.
  */
 export function computeLayoutExtents(

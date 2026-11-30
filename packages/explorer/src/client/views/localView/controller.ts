@@ -45,6 +45,7 @@ import {
   cardReadingTransform,
   wholeTransform,
   withTransformReset,
+  afterLayout,
   type Bounds,
   type Frame,
   type LayoutExtents
@@ -171,8 +172,10 @@ export class LocalViewController implements LocalViewApi {
   private ladderStep: number | null = null;
   /** The zoom look of the trial beside the ladder (Tuning's Zoom Looks, 2026-11-10), read from the container's `data-look`. */
   private look: ZoomLook = "reading";
-  /** The timer that ends a change of look's fade; 0 when none runs. */
-  private lookFade = 0;
+  /** The frame that moves a change of look's fade on, or ends it; 0 when none runs. */
+  private lookFadeFrame = 0;
+  /** Cancels the hold of a change of look's fade at its start, owed after the frame that first draws the new look. */
+  private lookFadeHold: () => void = () => undefined;
   /** The zoom ratio at which the look shown was last drawn, from which a change of look starts its held things' sizes. */
   private lookRatio = 1;
   /** What the stylesheet was last given by the ladder, so that a frame with the same band and held scales writes nothing. */
@@ -181,8 +184,8 @@ export class LocalViewController implements LocalViewApi {
   private cameraMoving = false;
   /** The frame at which the camera's motion is looked at again while it moves; 0 at rest. */
   private cameraFrame = 0;
-  /** The frame at which the wires are drawn again for a new step of the ladder; 0 when none is owed. */
-  private ladderRedraw = 0;
+  /** What a change owes the frame that first draws it, once that frame's layout is made (afterChange); null when nothing. */
+  private owed: { handles: boolean; wires: boolean; cancel: () => void } | null = null;
   private readingVisible = true;
   private readingReferenceScale = 1;
   /** The frame's size as last read, against which the farthest zoom is reckoned; null before the first reading. */
@@ -710,8 +713,10 @@ export class LocalViewController implements LocalViewApi {
     cancelAnimationFrame(this.readingFrame);
     cancelAnimationFrame(this.cameraFrame);
     this.cameraFrame = 0;
-    cancelAnimationFrame(this.ladderRedraw);
-    this.ladderRedraw = 0;
+    this.owed?.cancel();
+    this.owed = null;
+    this.lookFadeHold();
+    cancelAnimationFrame(this.lookFadeFrame);
     this.reading?.dispose();
     cancelAnimationFrame(this.pendingRender);
     this.viewport.removeEventListener("pointerleave", this.handlePointerLeave);
@@ -2406,11 +2411,9 @@ export class LocalViewController implements LocalViewApi {
     if (written === this.ladderWritten) return;
     // A new band or held size draws the anchor dots anew: at a new size from their edge beside the name, on their
     // name's line as it is held, or following the map where the overview silences their rows; so the wires that end at
-    // them are drawn again once, the frame after (a render draws them itself; the first writing is a render's).
-    if (this.ladderWritten && !this.ladderRedraw && this.stage) this.ladderRedraw = requestAnimationFrame(() => {
-      this.ladderRedraw = 0;
-      if (this.stage && this.isShown()) this.drawConnections();
-    });
+    // them are drawn again once, in the frame that first draws them (a render draws them itself; the first writing is a
+    // render's).
+    if (this.ladderWritten && this.stage) this.afterChange("wires");
     this.ladderWritten = written;
     const style = container.style;
     const bandChanged = dataset.lod !== band;
@@ -2421,7 +2424,32 @@ export class LocalViewController implements LocalViewApi {
     style.setProperty("--control-scale", control);
     // Slot prose follows the band; keep its reading controls and segment-aware directory handles in sync with the new scale.
     if (bandChanged) this.reading?.updatePresentation(this.readingVisible);
-    if (this.stage) syncHandleParents(this.stage);
+    if (this.stage) this.afterChange("handles");
+  }
+
+  /**
+   * What a change of the ladder or the look owes the frame that first draws it, done in that frame once the browser has
+   * made its style and layout (afterLayout), each part once however many changes asked for it (2026-11-30): the handles'
+   * parent paths cut afresh (syncHandleParents), then the wires drawn again. Each reads the page, and read in the
+   * change's own task, at the end of an arrival's ease, the first forced the browser to restyle and lay out the whole
+   * map in the new look there and then (370 to 560 ms on this repository's landing), and the wires drawn at the end of
+   * the look's fade forced its restyle again (120 to 180 ms): the browser then restyled once more in its own frame. Done
+   * after the frame's layout they read what the browser has made, and what they write is laid out again and painted in
+   * the same frame. The picture at rest is the same; the measurements are in the day's `Probes/look-change-and-wires/`.
+   */
+  private afterChange(part: "handles" | "wires"): void {
+    if (!this.owed) {
+      const owed = { handles: false, wires: false, cancel: () => undefined as void };
+      owed.cancel = afterLayout(this.container, () => {
+        if (this.owed !== owed) return;
+        this.owed = null;
+        if (!this.stage) return;
+        if (owed.handles) syncHandleParents(this.stage);
+        if (owed.wires && this.isShown()) this.drawConnections();
+      });
+      this.owed = owed;
+    }
+    this.owed[part] = true;
   }
 
   /**
@@ -2436,10 +2464,27 @@ export class LocalViewController implements LocalViewApi {
    * (2026-11-19, the record's Turn 37; the numbers are in that day's `Probes/look-change-freeze/`). The wires are drawn
    * again at the end: drawn the frame after the change, they had ended where a travelling dot stood at its first frame,
    * and stayed there at rest (a pinned symbol's wire 1.5 px off its dot at the overview, found 2026-11-13).
+   *
+   * The fade's clock is the frames the browser draws (2026-11-30). The frame that first draws a new look restyles and
+   * repaints the whole map, 0.6 to 1.3 s on this repository's picture in the suite's browser, and a CSS animation's clock
+   * starts at that frame's own time: the fade, and the 200 ms timer that ended it, started at the change, had both run
+   * out before the browser presented one picture of the new look, which then stood there at once, 1.1 to 1.4 s after the
+   * camera came to rest (the day's `Probes/landing-jump/`). Played from a later frame on their own clock, they fared no
+   * better: the painting of the change's frame held the frames after it at the browser's commit, one or two frames on and
+   * 0.4 s long, and the fade was again presented in one picture, at its start (`Probes/look-change-and-wires/`). So the
+   * animations the change starts are held, once the frame that first draws it has made its layout (afterLayout), and
+   * moved on by the frames: each animation frame after that one moves them by the time since the frame before, at most
+   * LOOK_FADE_STEP_MS, so that every frame drawn shows a step of the fade and none is skipped by a long one; the class
+   * goes when that clock has passed the fade's time (200 ms, 360 from the overview to the connections look, whose rows
+   * fade out and then in). Where the person prefers reduced motion no animation runs, and the clock still ends the class.
    */
   private morphLook(from: ZoomLook, zoom: number): void {
     const container = this.container, style = container.style;
     const fading = container.classList.contains("local-look-fading");
+    this.lookFadeHold();
+    this.lookFadeHold = () => undefined;
+    cancelAnimationFrame(this.lookFadeFrame);
+    this.lookFadeFrame = 0;
     container.classList.remove("local-look-fading");
     container.dataset.lookFrom = from;
     const moved = Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
@@ -2452,11 +2497,26 @@ export class LocalViewController implements LocalViewApi {
     // on this repository's picture (measured 2026-11-19).
     if (fading) void container.offsetWidth;
     container.classList.add("local-look-fading");
-    window.clearTimeout(this.lookFade);
-    this.lookFade = window.setTimeout(() => {
-      container.classList.remove("local-look-fading");
-      if (this.stage && this.isShown()) this.drawConnections();
-    }, from === "overview" && this.look === "connections" ? 360 : 200);
+    const fadeMs = from === "overview" && this.look === "connections" ? 360 : 200;
+    this.lookFadeHold = afterLayout(container, () => {
+      this.lookFadeHold = () => undefined;
+      const held = heldLookFade(container);
+      for (const animation of held) animation.pause();
+      let clock = 0, last: number | null = null;
+      const step = (now: number): void => {
+        if (last !== null) clock += Math.min(Math.max(0, now - last), LOOK_FADE_STEP_MS);
+        last = now;
+        if (clock >= fadeMs) {
+          this.lookFadeFrame = 0;
+          container.classList.remove("local-look-fading");
+          if (this.stage) this.afterChange("wires");
+          return;
+        }
+        for (const animation of held) animation.currentTime = clock;
+        this.lookFadeFrame = requestAnimationFrame(step);
+      };
+      this.lookFadeFrame = requestAnimationFrame(step);
+    });
   }
 
 
@@ -2893,7 +2953,8 @@ export class LocalViewController implements LocalViewApi {
         this.arrivedSubject = subject;
         this.readingFrameTarget = null;
         this.mapInitialTransform = { ...pose.transform };
-        this.drawConnections();
+        // In the frame's own layout: the look the ease's end releases would be restyled for a reading here (afterChange).
+        if (this.stage) this.afterChange("wires");
         this.watchCamera();
         if (!this.runtime.mapAnimationTarget && !this.stage?.move) this.stage?.search?.resume();
         return;
@@ -3276,4 +3337,22 @@ export class LocalViewController implements LocalViewApi {
     this.scheduleConnectionRedraw();
   }
 
+}
+
+/**
+ * The most a change of look's fade moves on in one frame, in ms (2026-11-30, morphLook): two frames at 60 a second, so
+ * that a machine that draws every frame sees the fade in its own time, and one that draws a frame in 0.4 s still sees it
+ * over five or six frames instead of at its end.
+ */
+const LOOK_FADE_STEP_MS = 33;
+
+/**
+ * What a change of look set animating in the map, as the frame that first draws it has just styled it: the stylesheet's
+ * `local-look-*` animations under `local-look-fading`, and the transitions the class starts (the rows' fade between the
+ * connections and overview looks), which are pending, not yet begun, in that frame (morphLook).
+ */
+function heldLookFade(container: HTMLElement): Animation[] {
+  return container.getAnimations({ subtree: true }).filter(animation =>
+    (animation instanceof CSSAnimation && animation.animationName.startsWith("local-look-"))
+    || (animation instanceof CSSTransition && animation.pending));
 }
