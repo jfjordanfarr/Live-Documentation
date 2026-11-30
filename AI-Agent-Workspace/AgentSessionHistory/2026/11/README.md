@@ -254,6 +254,8 @@ Each day's pictures of the built Explorer, as the index `Screenshots/README.md` 
 
 [Seventeen links opened again, cold](2026-11-29/Screenshots/links-seen-again/README.md): every preview link the November 27 session gave the owner, opened in a fresh browser profile on that day's build, each with its picture at rest, what its token says, what the page said of itself, and a description written blind to what had been claimed; and a measurement of what opening a link leaves in the browser's storage. Ten of the seventeen arrive with nothing pinned; none stores a setting.
 
+[Four links made by the link command, opened cold](2026-11-29/Screenshots/link-command/README.md): a file pinned in 3D at zero hops, a file at one hop with related documents shown, a symbol pinned in 2D and a directory opened in 2D, each with the command line as typed, the address printed, the picture at rest and what the page said of its pins, Hops and switches. Each arrives with what was asked pinned.
+
 ### 2026-11-27
 
 [The zero-hop trial](2026-11-27/Screenshots/zero-hops-trial/README.md): a pinned directory, a hub file, an ordinary file and the estate's `Portal` at zero hops beside one hop, with the builder's own uncharitable notes; the wires that stopped short of their bubbles are in these.
