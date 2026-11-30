@@ -27,7 +27,9 @@ for (const run of DECK_SCOPES) {
     // scopes ran alone (`@alone`), the chain since 2026-11-18; with the capture mended and the budget stated neither
     // earns the tag, by the rule in `playwright.config.ts`: at two workers, beside the still-picture deck's cases on
     // the same picture, each passed twice (22 to 29 s as the runner counts them). The estate's two take seconds on
-    // the default.
+    // the default. On 2026-11-30 the lab's part was found to be its scoring of the routed wires, which nothing here
+    // reads (11 to 12 s of a 12 s evaluation of the five files): the case lays out without it (`layOut`, about a
+    // second); before, it took 27.6 to 40.3 s beside a second worker.
     if (run.bundle === "repository") test.setTimeout(60_000);
     // The capture's subject is the picture at reading size, as the lab lays it out; it reads half a second after the
     // wires stand, which since 2026-11-22 is during the shipped arrival's rest, with the easing to another look still
@@ -39,9 +41,9 @@ for (const run of DECK_SCOPES) {
     const capture = await captureFromPage(page, run);
     expect(capture.warnings, "Pretext lays out every text as the page does").toEqual([]);
     const graph = await loadBundleGraph(run);
-    const baseline = evaluate(capture, graph, run, baselineConfig());
+    const baseline = layOut(capture, graph, run, baselineConfig());
     expect(driftOf(capture, baseline), "the lab's baseline is the page").toEqual([]);
-    expect(baseline.signals.placementCost).toBe(capture.truth.placementCost);
+    expect(baseline.scene.placement.cost).toBe(capture.truth.placementCost);
   });
 
   test(`the page keeps the cheapest of the order step's starts: ${run.bundle}, ${run.scopeName}`, async ({ page }) => {
@@ -81,7 +83,7 @@ for (const run of [DECK_SCOPES[0], DECK_SCOPES[3]]) {
     const capture = await captureFromPage(page, run);
     const graph = await loadBundleGraph(run);
     const config = { ...baselineConfig(), cardMaxWidth: 400 };
-    const predicted = evaluate(capture, graph, run, config);
+    const predicted = layOut(capture, graph, run, config);
     await page.addInitScript(({ key, value }) => window.localStorage.setItem(key, value), {
       key: PERSISTED_UI_KEY,
       value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, cardMaxWidth: 400, cardText: "grow" } } })
@@ -206,10 +208,10 @@ test("indented code in a reading block preserves whitespace in the capture and n
   });
   await page.goto(localRetainUrl(run.base, run.scope));
   const capture = await captureFromPage(page, run), graph = await loadBundleGraph(run);
-  expect(driftOf(capture, evaluate(capture, graph, run, baselineConfig()))).toEqual([]);
+  expect(driftOf(capture, layOut(capture, graph, run, baselineConfig()))).toEqual([]);
   expect(await page.locator(`.node-card[data-id="${run.subject}"] .local-reading-purpose pre code`).textContent()).toBe(code.join("\n"));
   const config = { ...baselineConfig(), cardMaxWidth: 400 };
-  const predicted = evaluate(capture, graph, run, config);
+  const predicted = layOut(capture, graph, run, config);
   await page.addInitScript(({ key, value }) => window.localStorage.setItem(key, value), {
     key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, cardMaxWidth: 400, cardText: "grow" } } })
   });
