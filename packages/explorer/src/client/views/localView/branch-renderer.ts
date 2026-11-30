@@ -470,8 +470,8 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
     });
   }
 
-  // The starts, each ordered, its rows stood on the cards, planned, measured on the page and placed; the cheapest
-  // picture is kept. The page's answers that no start changes are kept for the search.
+  // The starts, each ordered, planned, priced and placed; the cheapest picture is kept. The page's answers that no start
+  // changes are kept for the search.
   const answers: PageAnswers = { natural: new Map(), heights: new Map(), labelHeights: new Map() };
   const costs = startCostsOf(tuning);
   // In flow order the opened directories stand in the shape the price chooses (2026-11-13), on the directories alone:
@@ -501,14 +501,25 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
   const ranked = exploration.ranking.columns.map(column => column.map(node => node.id));
   const starts = candidateStarts(tuning.orderStarts, tuning.orderSeed, controller.previousTops, ranked);
   if ((window as StartOracleWindow).__localMapStartOracle) startOracle(controller, stage, exploration, starts, sceneTuning, scale);
+  // The first start is measured on the page; its answers and each card's rows as they then stand price every other start
+  // as the continuing search prices its trials (2026-11-30): what a start changes is the order of the files in their
+  // columns and of the rows on each card, which moves the pins and no card's size. The browser case
+  // `first-draw-pricing.spec.ts` holds the two pricings to one picture on every start of real pictures. Before, every
+  // start was measured on the page, each a layout of the whole page several times over (3 to 5 s a press on this
+  // repository's map).
+  const measured: KeptAnswers = { answers, rows: new Map() };
   const { chosen, outcomes } = layoutStarts(starts, start => {
     const branches = orderExploration(exploration, { sweeps: tuning.orderSweeps, ...startOrder(start) });
-    orderRows(cardsOf(stage), branches.rows);
     const plan = planBranches(branches, sceneTuning.bandPadding);
-    return { branches, scene: layoutScene(plan, branches, pageMeasurer(controller, stage, plan, scale, answers), sceneTuning) };
+    if (start !== starts[0]) return { branches, scene: layoutScene(plan, branches, answersMeasurer(measured, plan, branches), sceneTuning) };
+    orderRows(cardsOf(stage), branches.rows);
+    const scene = layoutScene(plan, branches, pageMeasurer(controller, stage, plan, scale, answers), sceneTuning);
+    measured.rows = rowsOf(controller, stage, scale, branches);
+    return { branches, scene };
   }, costs, tuning.returnCost, controller.previousTops);
   const { branches, scene } = chosen;
-  if (outcomes[outcomes.length - 1] !== chosen) orderRows(cardsOf(stage), branches.rows);
+  // The chosen start's rows stand on the cards; its pins are where its price put them.
+  if (chosen !== outcomes[0]) orderRows(cardsOf(stage), branches.rows);
   // Drawn files only, the picture with its rows is laid out once more for its size, which Fit frames (2026-11-13).
   const rowsPicture = controller.getContainer().hasAttribute(OVERVIEW_FILES_ATTRIBUTE) ? rowsPictureOf(controller, stage, branches, sceneTuning, scale, answers.natural) : null;
   controller.branches = branches;
@@ -524,7 +535,7 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
 
   const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const moveMs = reduced ? 0 : Math.max(0, tuning.moveMs);
-  const measuredRows = rowsOf(controller, stage, scale, branches);
+  const measuredRows = chosen === outcomes[0] ? measured.rows : rowsOf(controller, stage, scale, branches);
   showScene(controller, stage, scene, sceneTuning, previous ? moveMs : 0, leaving, entering, oldRows);
   for (const [id, target] of refocusDisclosure) {
     const wrapper = stage.wrappers.get(id);
