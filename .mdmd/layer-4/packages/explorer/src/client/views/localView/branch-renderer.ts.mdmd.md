@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/branch-renderer.ts`
-- Generated At: 2026-11-25T03:35:22.100Z
+- Generated At: 2026-11-30T15:37:35.002Z
 
 ## Authored
 ### Purpose
@@ -148,7 +148,7 @@ The layout's dials come from the Local Map's tuning.
 
 #### `refreshReadingGeometry` {#symbol-refreshreadinggeometry}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-renderer.ts#L596)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-renderer.ts#L640)
 - Parameters: `controller`: [`LocalViewController`](./controller.ts.mdmd.md#symbol-localviewcontroller); `stage`: [`BranchStage`](#symbol-branchstage)
 
 ##### `refreshReadingGeometry` — Summary
@@ -159,11 +159,11 @@ competition begins from the new picture.
 
 #### `BAND_BORDER` {#symbol-band_border}
 - Type: unknown
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-renderer.ts#L682)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-renderer.ts#L726)
 
 #### `syncHandleParents` {#symbol-synchandleparents}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-renderer.ts#L822)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-renderer.ts#L866)
 - Parameters: `stage`: [`BranchStage`](#symbol-branchstage)
 
 ##### `syncHandleParents` — Summary
@@ -182,6 +182,7 @@ read before any path is written, so that a pass lays the page out once rather th
 - [`branch-motion.scenePose`](./branch-motion.ts.mdmd.md#symbol-scenepose)
 - [`branch-motion.tweenPose`](./branch-motion.ts.mdmd.md#symbol-tweenpose)
 - [`branch-placement.BoundaryAlignment`](./branch-placement.ts.mdmd.md#symbol-boundaryalignment) (type-only)
+- [`branch-restarts.Start`](./branch-restarts.ts.mdmd.md#symbol-start) (type-only)
 - [`branch-restarts.StartCosts`](./branch-restarts.ts.mdmd.md#symbol-startcosts) (type-only)
 - [`branch-restarts.StartSignals`](./branch-restarts.ts.mdmd.md#symbol-startsignals) (type-only)
 - [`branch-restarts.candidateStarts`](./branch-restarts.ts.mdmd.md#symbol-candidatestarts)
@@ -200,6 +201,7 @@ read before any path is written, so that a pass lays the page out once rather th
 - [`branch-scene.hostOf`](./branch-scene.ts.mdmd.md#symbol-hostof)
 - [`branch-scene.layoutScene`](./branch-scene.ts.mdmd.md#symbol-layoutscene)
 - [`branch-scene.planBranches`](./branch-scene.ts.mdmd.md#symbol-planbranches)
+- [`branch-scene.sceneDifferences`](./branch-scene.ts.mdmd.md#symbol-scenedifferences)
 - [`branch-search.CardRows`](./branch-search.ts.mdmd.md#symbol-cardrows) (type-only)
 - [`branch-search.ResolvedPin`](./branch-search.ts.mdmd.md#symbol-resolvedpin) (type-only)
 - [`branch-search.RowMeasure`](./branch-search.ts.mdmd.md#symbol-rowmeasure) (type-only)

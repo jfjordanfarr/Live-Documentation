@@ -348,3 +348,31 @@ export function layoutScene(plan: ScenePlan, branches: BranchGraph, measurer: Sc
   for (const segments of placement.boxes.values()) for (const segment of segments) pictureHeight = Math.max(pictureHeight, segment.bottom);
   return { ...plan, widths, lefts, pictureWidth, pictureHeight, heights, wires: [...wires.values()], placement, tops, slotLines };
 }
+
+/**
+ * Where two layouts of one plan differ, as sentences, or nothing when they are the same picture to the digit: the columns'
+ * widths and lefts, the picture's size, every card's height and top, every lane's slot lines, every wire with its pins and
+ * weight, every box's segments and the room over its first member, and the placement's measure. The oracle of the first
+ * draw's pricing reads it (2026-11-30): a start laid out from the page's kept answers must be the start the page itself
+ * measures and lays out (`branch-renderer.ts`).
+ */
+export function sceneDifferences(a: Scene, b: Scene): string[] {
+  const found: string[] = [];
+  const same = (what: string, x: unknown, y: unknown): void => {
+    const left = JSON.stringify(x), right = JSON.stringify(y);
+    if (left !== right) found.push(`${what}: ${left} against ${right}`);
+  };
+  same("column widths", a.widths, b.widths);
+  same("column lefts", a.lefts, b.lefts);
+  same("picture size", [a.pictureWidth, a.pictureHeight], [b.pictureWidth, b.pictureHeight]);
+  same("placement measure", a.placement.cost, b.placement.cost);
+  for (const id of new Set([...a.heights.keys(), ...b.heights.keys()])) same(`height of ${id}`, a.heights.get(id), b.heights.get(id));
+  for (const id of new Set([...a.tops.keys(), ...b.tops.keys()])) same(`top of ${id}`, a.tops.get(id), b.tops.get(id));
+  for (const key of new Set([...a.slotLines.keys(), ...b.slotLines.keys()])) same(`slot lines of lane ${key}`, a.slotLines.get(key), b.slotLines.get(key));
+  const wires = (scene: Scene): string[] => scene.wires.map(wire => `${wire.from.item}@${wire.from.offset} to ${wire.to.item}@${wire.to.offset} x${wire.weight}`).sort();
+  same("wires", wires(a), wires(b));
+  const boxes = (scene: Scene): Map<string, unknown> => new Map(scene.boxes.map(box => [box.key, [box.insetTop, box.segments.map(segment => [segment.column, segment.left, segment.top, segment.right, segment.bottom])]]));
+  const left = boxes(a), right = boxes(b);
+  for (const key of new Set([...left.keys(), ...right.keys()])) same(`box ${key.replace("\0", " #")}`, left.get(key), right.get(key));
+  return found;
+}

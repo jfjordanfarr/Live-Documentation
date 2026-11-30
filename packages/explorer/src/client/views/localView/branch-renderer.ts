@@ -5,8 +5,8 @@ import { normalizeSymbolIdentifier } from "../symbolAnchors";
 import { alignmentCandidates } from "./branch-alignments";
 import { boxKeyOf, easeInOutCubic, scenePose, tweenPose, type Pose } from "./branch-motion";
 import type { BoundaryAlignment } from "./branch-placement";
-import { candidateStarts, layoutStarts, pictureScore, scoreOf, signalsOf, startName, startOrder, type StartCosts, type StartSignals } from "./branch-restarts";
-import { BAND_BORDER, hostOf, layoutScene, planBranches, type Scene, type SceneBox, type SceneMeasurer, type ScenePlan, type SceneTuning } from "./branch-scene";
+import { candidateStarts, layoutStarts, pictureScore, scoreOf, signalsOf, startName, startOrder, type Start, type StartCosts, type StartSignals } from "./branch-restarts";
+import { BAND_BORDER, hostOf, layoutScene, planBranches, sceneDifferences, type Scene, type SceneBox, type SceneMeasurer, type ScenePlan, type SceneTuning } from "./branch-scene";
 import { beginSearch, endpointKey, judgeAlignment, judgeStart, nextTrialKind, pinFor, rowBounds, type CardRows, type ResolvedPin, type RowMeasure, type SearchState } from "./branch-search";
 import { arrangeExploration, edgeKey, exploreBranches, isClosedDirectory, orderExploration, type BranchGraph, type DirectoryDisclosure, type Exploration } from "./branches";
 import { countsOf, createClosedDirectory, createHiddenCells, createHiddenField, createNodeCard, hasCloseAction, PIN_GLYPH } from "./card-factory";
@@ -500,6 +500,7 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
   }
   const ranked = exploration.ranking.columns.map(column => column.map(node => node.id));
   const starts = candidateStarts(tuning.orderStarts, tuning.orderSeed, controller.previousTops, ranked);
+  if ((window as StartOracleWindow).__localMapStartOracle) startOracle(controller, stage, exploration, starts, sceneTuning, scale);
   const { chosen, outcomes } = layoutStarts(starts, start => {
     const branches = orderExploration(exploration, { sweeps: tuning.orderSweeps, ...startOrder(start) });
     orderRows(cardsOf(stage), branches.rows);
@@ -550,6 +551,49 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
   stage.search = search;
   writeSearch(stage);
   if (!stage.move) scheduleSearch(controller, stage);
+}
+
+/** The window as the oracle of the first draw's pricing finds it: a test sets the flag before the page starts. */
+type StartOracleWindow = Window & { __localMapStartOracle?: boolean };
+
+/**
+ * The oracle of the first draw's pricing (2026-11-30, `AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/2026-11-30.1.record.md#turn-1`),
+ * run only when a browser test sets `window.__localMapStartOracle` before the page starts, as `window.__worldMap` is a
+ * handle for tests: every candidate start of this render laid out twice, once measured on the page as the page measures
+ * a picture it draws, and once priced from the answers and rows kept from one measurement of the first start, the way
+ * the continuing search prices its trials; `sceneDifferences` names where the two pictures part, and the two prices are
+ * compared too. The record goes on the root as `data-start-oracle`, added up over the page's renders: the renders,
+ * starts, cards and wires compared and every difference. It runs before the render's own
+ * layout, which then measures the page afresh, so that what the render draws is what it draws without the oracle.
+ */
+function startOracle(controller: LocalViewController, stage: BranchStage, exploration: Exploration, starts: readonly Start[], sceneTuning: SceneTuning, scale: number): void {
+  const tuning = controller.options.state.tuning.localMap, sweeps = tuning.orderSweeps, costs = startCostsOf(tuning);
+  const ordered = (start: Start): BranchGraph => orderExploration(exploration, { sweeps, ...startOrder(start) });
+  const first = ordered(starts[0]);
+  orderRows(cardsOf(stage), first.rows);
+  const firstPlan = planBranches(first, sceneTuning.bandPadding);
+  const kept: KeptAnswers = { answers: { natural: new Map(), heights: new Map(), labelHeights: new Map() }, rows: new Map() };
+  layoutScene(firstPlan, first, pageMeasurer(controller, stage, firstPlan, scale, kept.answers), sceneTuning);
+  kept.rows = rowsOf(controller, stage, scale, first);
+  // The record adds up over the page's renders, so that a test reads every render's since the page started.
+  const record = { renders: 1, starts: 0, cards: 0, wires: 0, differences: [] as string[] };
+  const before = stage.root.dataset.startOracle ? JSON.parse(stage.root.dataset.startOracle) as typeof record : null;
+  if (before) Object.assign(record, { renders: before.renders + 1, starts: before.starts, cards: before.cards, wires: before.wires, differences: before.differences });
+  for (const start of starts) {
+    const branches = ordered(start);
+    orderRows(cardsOf(stage), branches.rows);
+    const pagePlan = planBranches(branches, sceneTuning.bandPadding), keptPlan = planBranches(branches, sceneTuning.bandPadding);
+    const page = layoutScene(pagePlan, branches, pageMeasurer(controller, stage, pagePlan, scale, { natural: new Map(), heights: new Map(), labelHeights: new Map() }), sceneTuning);
+    const priced = layoutScene(keptPlan, branches, answersMeasurer(kept, keptPlan, branches), sceneTuning);
+    record.starts++;
+    record.cards += page.items.size;
+    record.wires += page.wires.length;
+    const price = (scene: Scene): number => pictureScore(signalsOf(branches, scene, controller.previousTops), costs, tuning.returnCost, scene, branches);
+    const differences = sceneDifferences(page, priced);
+    if (price(page) !== price(priced)) differences.push(`price: ${price(page)} against ${price(priced)}`);
+    record.differences.push(...differences.map(line => `${startName(start)}: ${line}`));
+  }
+  stage.root.dataset.startOracle = JSON.stringify(record);
 }
 
 /**
@@ -1018,20 +1062,27 @@ function standHubs(stage: BranchStage, scale: number): void {
   for (const [wrapper, y] of lines) wrapper.style.setProperty("--hub-y", String(y));
 }
 
+/** One measurement of the page kept: its answers that no start changes, and each card's rows as they then stood. */
+interface KeptAnswers {
+  answers: PageAnswers;
+  rows: Map<string, CardRows>;
+}
+
 /**
  * The page's answers as the scene's measurer, with every pin arithmetic from
- * the card's rows as measured once, so that the search prices a start
- * without the page's layout.
+ * the card's rows as measured once, so that a start is priced without the
+ * page's layout: the search's trials, and the first draw's starts after the
+ * first (2026-11-30).
  */
-function answersMeasurer(search: Search, plan: ScenePlan, branches: BranchGraph, heights: ReadonlyMap<string, number> = search.answers.heights): SceneMeasurer {
+function answersMeasurer(kept: KeptAnswers, plan: ScenePlan, branches: BranchGraph, heights: ReadonlyMap<string, number> = kept.answers.heights): SceneMeasurer {
   const boxes = new Map(plan.boxes.map(box => [box.key, box]));
   return {
-    widths: () => search.answers.natural,
+    widths: () => kept.answers.natural,
     measure: (_cardWidths, labelWidths) => ({
       heights,
-      labelHeights: new Map([...labelWidths.keys()].map(key => [key, search.answers.labelHeights.get(boxes.get(key)!.directory) ?? 0])),
+      labelHeights: new Map([...labelWidths.keys()].map(key => [key, kept.answers.labelHeights.get(boxes.get(key)!.directory) ?? 0])),
       pin: (id, direction, symbol) => {
-        const card = search.rows.get(id);
+        const card = kept.rows.get(id);
         if (!card) throw new Error(`The search has no measured endpoints for card ${JSON.stringify(id)}.`);
         return pinFor(card, branches.rows.get(id), direction, symbol);
       }
@@ -1652,6 +1703,7 @@ function rowsOf(controller: LocalViewController, stage: BranchStage, scale: numb
     request(edge.targetId, "outbound", edge.targetSymbol);
     request(edge.sourceId, "inbound", edge.sourceSymbol);
   }
+  const filesOnly = controller.getContainer().hasAttribute(OVERVIEW_FILES_ATTRIBUTE);
   for (const [id, wrapper] of stage.wrappers) {
     const card = wrapper.querySelector<HTMLElement>(".node-card");
     if (!card) continue;
@@ -1696,7 +1748,8 @@ function rowsOf(controller: LocalViewController, stage: BranchStage, scale: numb
       : undefined;
     const endpoints = new Map<string, ResolvedPin | null>();
     for (const [key, { direction, symbol }] of requests.get(id) ?? []) {
-      const anchor = controller.getAnchor(id, "center", direction, symbol);
+      // With files only at the overview every wire ends at its card's node-level hub, as the page's measurer reads it.
+      const anchor = controller.getAnchor(id, "center", direction, filesOnly ? NODE_HUB : symbol);
       const rect = anchor?.getBoundingClientRect();
       if (!anchor || !rect || (!rect.width && !rect.height)) { endpoints.set(key, null); continue; }
       const row = anchor.closest<HTMLElement>(".symbol-row");
