@@ -20,6 +20,7 @@ import { chevronMarkup, fitParentPath, handleParts, handleReach, HANDLE_AIR, HAN
 import { CONTROLS_GAP } from "./held-lines";
 import { FILE_KEPT_AIR, footStackHold, headHeight, layoutTopOf, NAME_LINE, type FootCount } from "./ladder-rooms";
 import { LOOK_SCALES } from "./ladder-steps";
+import { onLayoutGrid } from "./layout-grid";
 import { membranePath } from "./membrane-outline";
 import { OVERVIEW_FILES_ATTRIBUTE, OVERVIEW_LINES_ATTRIBUTE, type PictureSize } from "./overview-files";
 import { connectionCount, returningConnections } from "./returning-connections";
@@ -946,25 +947,6 @@ function anchorCentre(anchor: HTMLElement, wrapper: HTMLElement, scale: number):
 }
 
 /**
- * Chromium's and WebKit's layout unit, 1/64 px. Gecko's is 1/60 px: there the snap moves a value by under 1/128 px and
- * never across a pin's rounding, since no sixtieth lies within that of a half but the half itself, which both grids hold.
- */
-const LAYOUT_UNIT = 64;
-
-/**
- * A length in the map's own units read from the drawn page, put back on the layout's grid, where every box the layout
- * gives stands. The page is always transformed, at reading scale too (the camera's own scale and translation), and a
- * transformed page's boxes are computed in single precision, so a reading carries noise that grows with its distance
- * down the picture: far down a tall one it reached a few thousandths of a pixel (an Internals dot laid out at 4292.5
- * read back at 4292.4984 one press out, against 4292.5 at reading scale, the root's review of the far bands,
- * 2026-11-06), enough to tip a half-pixel pin's rounding. The snap takes away noise under half a unit, and so is what
- * makes readings at different scales agree.
- */
-function onLayoutGrid(value: number): number {
-  return Math.round(value * LAYOUT_UNIT) / LAYOUT_UNIT;
-}
-
-/**
  * Where an element stands as the layout placed it, in screen pixels, for the placement's pins and the layout search's
  * rows, which keep the fractions: its drawn box, with the shift and the scale about its centre that the card ladder draws
  * a held dot with taken back (2026-11-06), so that both read the same rows and pins in every band.
@@ -1346,9 +1328,12 @@ function startMove(controller: LocalViewController, stage: BranchStage, from: Po
     for (const motion of move.rows) shiftRow(motion, motion.delta * (1 - eased));
     hold();
     stage.pose = frame;
-    controller.drawConnections();
-    if (t < 1) move.frame = requestAnimationFrame(step);
-    else {
+    if (t < 1) {
+      controller.drawConnections();
+      move.frame = requestAnimationFrame(step);
+    } else {
+      // The last frame's wires are drawn once, on the settled picture below: drawn here too, every wire was laid twice in
+      // the frame that ends the move (2026-11-30).
       endMove(stage, true);
       // The end of a move settles what the frames tweened; the hold is made exact once more on the settled picture
       // (a residual of two pixels over a long move, measured 2026-10-15).
