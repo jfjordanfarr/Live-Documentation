@@ -11,6 +11,14 @@ import { AT_READING_SIZE, localMapSettled, localRetainUrl } from "./still-pictur
 /** The inspected generator/warehouse improvements and the actual browser-to-command competition, including its wires. */
 test.use({ viewport: { width: 1600, height: 1000 } });
 
+/**
+ * The alignment joins this file watches gain a step's weight, 50 or 100 in a price of 50,000 to 300,000: under the
+ * least gain of 0.1 per cent that the page's search has by default since 2026-11-30, most are refused, and the
+ * competition these cases hold (a join adopted, a membrane reshaped, the page and the command adopting alike) is never
+ * seen. So the cases that watch an adoption ask for no least gain, the search as it was, and give the command the same.
+ */
+const NO_LEAST_GAIN = { searchLeastGain: 0 };
+
 async function tuning(page: Page, localMap: Record<string, number>): Promise<void> {
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
     key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...localMap } } })
@@ -55,7 +63,7 @@ test("the simplicity slider restarts competition and removes unnecessary generat
   // Keep the inspected counterexample's alignment weight explicit. The
   // stronger Relaxed default already flattens its remaining top at50, so it
   // cannot demonstrate the additional join that this test exercises at100.
-  await tuning(page, { rowLevelness: 0.25, membraneSimplicity: 0, searchStarts: 32, searchPatience: 8, moveMs: 0 });
+  await tuning(page, { rowLevelness: 0.25, membraneSimplicity: 0, searchStarts: 32, searchPatience: 8, moveMs: 0, ...NO_LEAST_GAIN });
   await page.goto("/?view=local&mode=2d&node=packages/generator/src/generator.ts");
   await page.locator(".local-placed").waitFor();
   await localMapSettled(page);
@@ -106,7 +114,7 @@ test("the simplicity slider restarts competition and removes unnecessary generat
 });
 
 test("alignment trials animate their outlines while the selected file stays in place", async ({ page }) => {
-  await tuning(page, { membraneSimplicity: 0, searchStarts: 16, searchPatience: 8, moveMs: 300 });
+  await tuning(page, { membraneSimplicity: 0, searchStarts: 16, searchPatience: 8, moveMs: 300, ...NO_LEAST_GAIN });
   await page.goto("/?view=local&mode=2d&node=packages/generator/src/generator.ts");
   await page.locator(".local-placed").waitFor();
   await localMapSettled(page);
@@ -188,7 +196,7 @@ for (const run of runs) {
     const graph = await loadBundleGraph(run);
     expect(capture.warnings).toEqual([]);
     expect(driftOf(capture, layOut(capture, graph, run, config))).toEqual([]);
-    const settings = { searchStarts: 4, searchPatience: 2, churnCost: getDefaultTuning().localMap.churnCost };
+    const settings = { searchStarts: 4, searchPatience: 2, churnCost: getDefaultTuning().localMap.churnCost, ...NO_LEAST_GAIN };
     const expected = refine(capture, graph, run, config, settings);
     expect(expected.alignmentTried).toBeGreaterThan(0);
     if (run.adopts) expect(expected.alignmentAdopted).toBeGreaterThan(0);

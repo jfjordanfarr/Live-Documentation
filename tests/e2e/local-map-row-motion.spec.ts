@@ -11,8 +11,13 @@ test.use({ viewport: { width: 900, height: 700 } });
 
 for (const searching of [false, true]) {
   test(`expanded symbol text stays separate ${searching ? "while the search changes row order" : "with the search disabled"}`, async ({ page }) => {
-    await page.addInitScript(({ key, version, searching, subject }) => {
-      localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { arrival: "reading", searchStarts: searching ? 32 : 0, moveMs: 1500, cardText: "grow" } } }));
+    // The searching case needs the search to move this card's rows after the picture. Since eight starts before the
+    // picture and a least gain of 0.1 per cent became the defaults (2026-11-30) it does not here: the order it used to
+    // move to is found before the picture, or gains less than the least, and the rows never change. So this case asks
+    // for the search as it was until then, two starts and no least gain, whose moves are made by the same code.
+    const search = searching ? { searchStarts: 32, orderStarts: 2, searchLeastGain: 0 } : { searchStarts: 0 };
+    await page.addInitScript(({ key, version, search, subject }) => {
+      localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { arrival: "reading", ...search, moveMs: 1500, cardText: "grow" } } }));
       const frames: RowFrame[] = [];
       (window as unknown as { rowFrames: RowFrame[] }).rowFrames = frames;
       const opaque = (row: HTMLElement): boolean => {
@@ -44,7 +49,7 @@ for (const searching of [false, true]) {
         requestAnimationFrame(sample);
       };
       requestAnimationFrame(sample);
-    }, { key: PERSISTED_UI_KEY, version: PERSISTED_UI_VERSION, searching, subject: SUBJECT });
+    }, { key: PERSISTED_UI_KEY, version: PERSISTED_UI_VERSION, search, subject: SUBJECT });
     await page.goto(`/?view=local&node=${SUBJECT}`);
     await page.locator(`.node-card[data-id="${SUBJECT}"] .local-reading-block:visible`).first().waitFor();
     await localMapSettled(page);
