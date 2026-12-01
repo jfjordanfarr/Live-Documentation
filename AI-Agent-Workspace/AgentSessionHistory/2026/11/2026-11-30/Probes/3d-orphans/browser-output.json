@@ -1,0 +1,194 @@
+[
+ {
+  "label": "the link opened fresh",
+  "status": "1,444 files, 9,355 references, 1,565 dependencies outside the scan · 3 of 902 files shown · 46 groups, 74 alone",
+  "spheres": 3,
+  "wires": 13,
+  "lineless": [],
+  "named": [],
+  "addressCarries": {
+   "pins": [
+    "scripts/live-docs/generate.ts",
+    "scripts/live-docs/inspect/resolve.ts",
+    "scripts/live-docs/link/address.ts"
+   ],
+   "directories": [
+    "packages/engine/src/live-docs/history"
+   ]
+  }
+ },
+ {
+  "label": "+ press on the opened directory's bubble, history",
+  "status": "1,444 files, 9,355 references, 1,565 dependencies outside the scan · 21 of 902 files shown · 46 groups, 74 alone",
+  "spheres": 21,
+  "wires": 43,
+  "lineless": [
+   "packages/engine/src/live-docs/history/derive.ts"
+  ],
+  "named": [],
+  "addressCarries": {
+   "pins": [
+    "scripts/live-docs/generate.ts",
+    "scripts/live-docs/inspect/resolve.ts",
+    "scripts/live-docs/link/address.ts"
+   ],
+   "directories": [
+    "packages/engine/src/live-docs/history"
+   ]
+  }
+ },
+ {
+  "label": "+ press on the shell live-docs",
+  "status": "1,444 files, 9,355 references, 1,565 dependencies outside the scan · 41 of 902 files shown · 46 groups, 74 alone",
+  "spheres": 41,
+  "wires": 46,
+  "lineless": [
+   "packages/engine/src/live-docs/history/derive.ts",
+   "scripts/contact-sheet/contact-sheet.ts",
+   "scripts/live-docs/absoluteLinks.ts",
+   "scripts/live-docs/board.ts",
+   "scripts/live-docs/build-scanner.ts",
+   "scripts/live-docs/find-orphans.ts",
+   "scripts/live-docs/history.ts",
+   "scripts/live-docs/leave-out.ts",
+   "scripts/live-docs/lint.ts",
+   "scripts/live-docs/run-all.ts",
+   "scripts/live-docs/sample-build.ts",
+   "scripts/live-docs/visualize-history-sample.ts",
+   "scripts/live-docs/visualize-rosetta.ts",
+   "scripts/live-docs/visualize-sample.ts",
+   "scripts/live-docs/visualize-static.ts",
+   "scripts/motion-sheet/motion-sheet.ts",
+   "scripts/oracle/fixture.ts",
+   "scripts/real-repositories/real-repositories.ts"
+  ],
+  "named": [
+   "scripts/live-docs/board.ts",
+   "scripts/live-docs/lint.ts",
+   "scripts/live-docs/run-all.ts",
+   "scripts/live-docs/visualize-rosetta.ts",
+   "scripts/motion-sheet/motion-sheet.ts",
+   "scripts/oracle/fixture.ts"
+  ],
+  "addressCarries": {
+   "pins": [
+    "scripts/live-docs/generate.ts",
+    "scripts/live-docs/inspect/resolve.ts",
+    "scripts/live-docs/link/address.ts"
+   ],
+   "directories": [
+    "packages/engine/src/live-docs/history"
+   ]
+  }
+ },
+ {
+  "label": "+ press on the shell inspect",
+  "status": "1,444 files, 9,355 references, 1,565 dependencies outside the scan · 43 of 902 files shown · 46 groups, 74 alone",
+  "spheres": 43,
+  "wires": 40,
+  "lineless": [
+   "packages/engine/src/live-docs/history/derive.ts",
+   "scripts/contact-sheet/contact-sheet.ts",
+   "scripts/live-docs/absoluteLinks.ts",
+   "scripts/live-docs/board.ts",
+   "scripts/live-docs/build-scanner.ts",
+   "scripts/live-docs/find-orphans.ts",
+   "scripts/live-docs/history.ts",
+   "scripts/live-docs/inspect/history.ts",
+   "scripts/live-docs/leave-out.ts",
+   "scripts/live-docs/lint.ts",
+   "scripts/live-docs/run-all.ts",
+   "scripts/live-docs/sample-build.ts",
+   "scripts/live-docs/visualize-history-sample.ts",
+   "scripts/live-docs/visualize-rosetta.ts",
+   "scripts/live-docs/visualize-sample.ts",
+   "scripts/live-docs/visualize-static.ts",
+   "scripts/motion-sheet/motion-sheet.ts",
+   "scripts/oracle/fixture.ts",
+   "scripts/real-repositories/real-repositories.ts"
+  ],
+  "named": [
+   "scripts/live-docs/board.ts",
+   "scripts/live-docs/lint.ts",
+   "scripts/live-docs/run-all.ts",
+   "scripts/live-docs/visualize-rosetta.ts",
+   "scripts/motion-sheet/motion-sheet.ts",
+   "scripts/oracle/fixture.ts"
+  ],
+  "addressCarries": {
+   "pins": [
+    "scripts/live-docs/generate.ts",
+    "scripts/live-docs/inspect/resolve.ts",
+    "scripts/live-docs/link/address.ts"
+   ],
+   "directories": [
+    "packages/engine/src/live-docs/history"
+   ]
+  }
+ },
+ {
+  "label": "the same, the camera drawn back for the picture",
+  "inFrame": [
+   {
+    "id": "scripts/live-docs/board.ts",
+    "x": 708,
+    "y": 173
+   },
+   {
+    "id": "scripts/live-docs/lint.ts",
+    "x": 810,
+    "y": 524
+   },
+   {
+    "id": "scripts/live-docs/run-all.ts",
+    "x": 988,
+    "y": 232
+   },
+   {
+    "id": "scripts/live-docs/visualize-rosetta.ts",
+    "x": 1114,
+    "y": 261
+   },
+   {
+    "id": "scripts/motion-sheet/motion-sheet.ts",
+    "x": 1158,
+    "y": 220
+   },
+   {
+    "id": "scripts/oracle/fixture.ts",
+    "x": 866,
+    "y": 59
+   }
+  ]
+ },
+ {
+  "hover": "scripts/live-docs/board.ts",
+  "name": "board.ts",
+  "title": "scripts/live-docs/board.ts · 2 public symbols · Pin this file",
+  "wiresTouchingIt": 0
+ },
+ {
+  "hover": "scripts/oracle/fixture.ts",
+  "name": "fixture.ts",
+  "title": "scripts/oracle/fixture.ts · 4 public symbols · 4 more connected, not shown · Pin this file",
+  "wiresTouchingIt": 0
+ },
+ {
+  "label": "the same link opened fresh again",
+  "status": "1,444 files, 9,355 references, 1,565 dependencies outside the scan · 3 of 902 files shown · 46 groups, 74 alone",
+  "spheres": 3,
+  "wires": 13,
+  "lineless": [],
+  "named": [],
+  "addressCarries": {
+   "pins": [
+    "scripts/live-docs/generate.ts",
+    "scripts/live-docs/inspect/resolve.ts",
+    "scripts/live-docs/link/address.ts"
+   ],
+   "directories": [
+    "packages/engine/src/live-docs/history"
+   ]
+  }
+ }
+]
