@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/branch-renderer.ts`
-- Generated At: 2026-11-30T22:28:53.111Z
+- Generated At: 2026-12-01T16:33:58.464Z
 
 ## Authored
 ### Purpose
@@ -165,7 +165,7 @@ competition begins from the new picture.
 
 #### `syncHandleParents` {#symbol-synchandleparents}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-renderer.ts#L885)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-renderer.ts#L883)
 - Parameters: `stage`: [`BranchStage`](#symbol-branchstage)
 
 ##### `syncHandleParents` — Summary

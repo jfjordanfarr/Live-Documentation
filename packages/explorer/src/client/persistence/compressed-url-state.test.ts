@@ -330,6 +330,39 @@ describe("the opened directories", () => {
   });
 });
 
+describe("the 3D map's popped bubbles (2026-12-01)", () => {
+  it("ride the payload as `k`, sorted, are omitted when empty, and stay backward-compatible with older links", () => {
+    expect(snapshotToPayload(DEFAULT_SNAPSHOT).k).toBeUndefined();
+    expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, poppedDirectories: new Set() }).k).toBeUndefined();
+    const payload = snapshotToPayload({ ...DEFAULT_SNAPSHOT, perspective: "3d", poppedDirectories: new Set(["scripts/live-docs", "packages/explorer"]) });
+    expect(payload.k).toEqual(["packages/explorer", "scripts/live-docs"]);
+
+    const restored = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", poppedDirectories: new Set(["scripts/live-docs", ""]) }));
+    expect([...(restored.poppedDirectories ?? [])].sort()).toEqual(["", "scripts/live-docs"]);
+
+    // Older v1/v2/v3 payloads without `k` decode cleanly with no popped bubbles.
+    for (const version of [1, 2, 3]) expect(payloadToSnapshot({ v: version }).poppedDirectories).toBeUndefined();
+    // Malformed `k` values are ignored safely without dropping valid exploration state.
+    const malformed = payloadToSnapshot({ v: 3, n: "src/a.ts", k: "scripts" as unknown as string[] });
+    expect(malformed.selectedNodeId).toBe("src/a.ts");
+    expect(malformed.poppedDirectories).toBeUndefined();
+    expect([...(payloadToSnapshot({ v: 3, k: ["scripts", 7 as unknown as string, "packages"] }).poppedDirectories ?? [])].sort()).toEqual(["packages", "scripts"]);
+  });
+
+  it("are scrubbed to directories holding a live file or historical directory", () => {
+    const nodes = new Map([["packages/explorer/a.ts", {}], ["root.ts", {}]]);
+    const scrubbed = scrubSnapshot(
+      { ...DEFAULT_SNAPSHOT, perspective: "3d", poppedDirectories: new Set(["packages", "packages/explorer", "packages/exp", "gone", "", "old/dir"]) },
+      nodes,
+      undefined,
+      directory => directory === "old/dir"
+    );
+    expect([...(scrubbed.poppedDirectories ?? [])].sort()).toEqual(["", "old/dir", "packages", "packages/explorer"]);
+    const allStale = scrubSnapshot({ ...DEFAULT_SNAPSHOT, poppedDirectories: new Set(["gone"]) }, nodes);
+    expect(allStale.poppedDirectories).toBeUndefined();
+  });
+});
+
 describe("retired view migration", () => {
   it("keeps the deepest opened folders and pins of old Membrane Map links", () => {
     const migrated = payloadToSnapshot({ v: 1, w: "membrane", n: "a/b/file.ts", e: ["a", "a/b", "other"], p: [{ n: "a/b/file.ts", s: "run" }], t: [50, -40, 2], c: ["a/b/file.ts"] });

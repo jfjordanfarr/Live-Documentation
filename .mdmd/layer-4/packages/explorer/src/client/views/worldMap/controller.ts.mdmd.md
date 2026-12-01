@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/worldMap/controller.ts`
-- Generated At: 2026-11-24T19:00:59.531Z
+- Generated At: 2026-12-01T16:33:59.218Z
 
 ## Authored
 ### Purpose
@@ -73,7 +73,7 @@ Draws a board and answers the pointer.
 
 #### `WorldMapApi` {#symbol-worldmapapi}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/controller.ts#L2483)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/controller.ts#L2605)
 
 ##### `WorldMapApi` — Summary
 The handle a test or a screenshot script drives, at `window.__worldMap`.
@@ -116,7 +116,7 @@ The handle a test or a screenshot script drives, at `window.__worldMap`.
 - [`layout.inRect`](./layout.ts.mdmd.md#symbol-inrect)
 - [`layout.labelAnchor`](./layout.ts.mdmd.md#symbol-labelanchor)
 - [`layout.labelMoves`](./layout.ts.mdmd.md#symbol-labelmoves)
-- [`layout.panelBeside`](./layout.ts.mdmd.md#symbol-panelbeside)
+- [`layout.panelDocked`](./layout.ts.mdmd.md#symbol-paneldocked)
 - [`layout.pixelsToUnits`](./layout.ts.mdmd.md#symbol-pixelstounits)
 - [`layout.placePiece`](./layout.ts.mdmd.md#symbol-placepiece)
 - [`layout.rectAround`](./layout.ts.mdmd.md#symbol-rectaround)

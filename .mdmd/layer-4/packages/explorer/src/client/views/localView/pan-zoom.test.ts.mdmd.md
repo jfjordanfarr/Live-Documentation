@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/pan-zoom.test.ts`
-- Generated At: 2026-11-19T21:10:17.001Z
+- Generated At: 2026-12-01T16:33:58.979Z
 
 ## Authored
 ### Purpose
@@ -21,8 +21,10 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`pan-zoom.WHEEL_ZOOM_DURATION_MS`](./pan-zoom.ts.mdmd.md#symbol-wheel_zoom_duration_ms)
 - [`pan-zoom.clamp`](./pan-zoom.ts.mdmd.md#symbol-clamp)
 - [`pan-zoom.easeOutCubic`](./pan-zoom.ts.mdmd.md#symbol-easeoutcubic)
+- [`pan-zoom.interpolateMapTransform`](./pan-zoom.ts.mdmd.md#symbol-interpolatemaptransform)
 - [`pan-zoom.zoomAtPoint`](./pan-zoom.ts.mdmd.md#symbol-zoomatpoint)
 - [`runtime.LocalViewRuntime`](./runtime.ts.mdmd.md#symbol-localviewruntime) (type-only)
 - [`types.MapTransform`](./types.ts.mdmd.md#symbol-maptransform) (type-only)

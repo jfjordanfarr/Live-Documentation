@@ -347,10 +347,11 @@ export const GRAPHITE_VIVID: Palette = {
 };
 
 /**
- * Moonlit ink (refined 2026-11-25, OKLab/CVD verified): deep cool-ink 2D aesthetic with calm cyan/mint wires and warm
- * ivory documents preserved, paired with sharpened 3D quick-read distinction — luminous ice-periwinkle implementation
- * (apart from grey shells and white wires), brightened moonlit amethyst-lavender test and test ring, solar gold history changes,
- * and coral-amber cue.
+ * Moonlit ink (holistically revised 2026-12-01, OKLab/CVD, marble & overview backing-mark verified): preserves the
+ * signature cool nocturnal ink ground (`#13151b` / `#1d2028` / `#070a12`) and crisp silver selection, paired with
+ * luminous sky/mint wires (`#52d4fb` / `#48f2a8`), twilight sapphire implementation (`#0486fc`), fresh meadow-emerald
+ * test and test-backed ring (`#84be36`), moonlit amethyst document and documented edge (`#ad58c2`, balanced at overview
+ * so the test ring matches or exceeds edge contrast), coral-rose assets, warm amber directories, and solar gold changes.
  */
 export const MOONLIT_INK: Palette = {
   ...TODAY,
@@ -361,28 +362,28 @@ export const MOONLIT_INK: Palette = {
   line: { border: "#2a2e38", interactive: "#3a3f4c", hover: "#737b8a", membrane: "#383d4a" },
   text: { ...TODAY.text, cardUnconnected: "#8e94a3", onSelected: "#10131a" },
   state: { selected: "#dfe5ef", selectedHover: "#bcc5d3" },
-  role: { offers: "#01aafd", uses: "#64e9a4" },
-  kind: { ...TODAY.kind, implementation: "#a8d2ff", test: "#b686c9", asset: "#de4282", document: "#fef4e1", directory: "#c66905" },
-  hasTests: { mark: "#b686c9", text: "#f3ebfc", textMuted: "#dfd0f2", label: "#cab0e8" },
-  hasDocs: { mark: "#fef4e1", text: "#fef9ef", textMuted: "#ede2cc", label: "#d9c8a8" },
-  history: { changed: "#ffe438" },
-  signal: { ...TODAY.signal, cue: "#f78b7e", cueText: "#fad0be" },
+  role: { offers: "#52d4fb", uses: "#48f2a8" },
+  kind: { ...TODAY.kind, implementation: "#0486fc", test: "#84be36", asset: "#fc4686", document: "#ad58c2", directory: "#c46806" },
+  hasTests: { mark: "#84be36", text: "#eef8e0", textMuted: "#d5e9ba", label: "#b4d984" },
+  hasDocs: { mark: "#ad58c2", text: "#f4eafb", textMuted: "#dfc8f0", label: "#cc9fe6" },
+  history: { changed: "#ffe638" },
+  signal: { ...TODAY.signal, cue: "#f59f64", cueText: "#fad0b6", error: "#ff6674" },
   typeRef: PLAIN_TYPE_REF,
   scene: {
     ...TODAY.scene,
-    ground: "#070a12", citedBy: "#fbf6e8", skin: "#929eb0", skinShine: "#4d596b", cloud: "#8896ab",
+    ground: "#070a12", citedBy: "#dfbef2", skin: "#929eb0", skinShine: "#4d596b", cloud: "#8896ab",
     hoverRim: "#dde8ff", keySample: "#aab4c4", labelGround: "#070a12", labelLine: "#3f4a60",
     directoryLabel: "#f0b47a", directoryLabelLine: "#6b4a28", travellingName: "#12151c"
   },
   world: {
     light: TODAY.world.light,
-    dark: { ...TODAY.world.dark, offers: "#01aafd", uses: "#64e9a4", warm: "#f78b7e" }
+    dark: { ...TODAY.world.dark, offers: "#52d4fb", uses: "#48f2a8", warm: "#f59f64" }
   },
   secondValues: {
-    offersPin: "#01aafd", usesPin: "#64e9a4", selectedRing: "#dfe5ef", sourcesHover: "#bcc5d3",
-    testLabel: "#b686c9", implementationLabelTint: "#a8d2ff", testLabelTint: "#b686c9", assetLabelTint: "#de4282",
-    errorWash: "#ff8888", pathFoundWash: "#8bd49a", worldLightPressed: "#d7e7f2",
-    worldLightWireOffers: "#046aac", worldLightWireUses: "#008e60", worldDarkWireOffers: "#01aafd", worldDarkWireUses: "#64e9a4"
+    offersPin: "#52d4fb", usesPin: "#48f2a8", selectedRing: "#dfe5ef", sourcesHover: "#bcc5d3",
+    testLabel: "#84be36", implementationLabelTint: "#0486fc", testLabelTint: "#84be36", assetLabelTint: "#fc4686",
+    errorWash: "#ff6674", pathFoundWash: "#8bd49a", worldLightPressed: "#d7e7f2",
+    worldLightWireOffers: "#046aac", worldLightWireUses: "#008e60", worldDarkWireOffers: "#52d4fb", worldDarkWireUses: "#48f2a8"
   }
 };
 

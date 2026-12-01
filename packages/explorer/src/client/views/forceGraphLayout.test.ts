@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { applyLayoutPreset } from "../layout-presets";
 import { getDefaultTuning } from "../persistence/local-storage";
 import type { ForceGraphTuning } from "../types";
-import { COLLISION_STIFFNESS, easeSpatialLayout, HAND_TICKS, linkPulls, motionForce, placeNewSpheres, QUIET_TICKS, seededDirection, shellMass, SHELL_SOFTNESS, spatialFieldOf, spatialLinkDistance, spatialNodeRadius, spatialNodeValue, springStrength, symbolCountOf, type PlaceableNode, type SpatialLink, type SpatialNode } from "./forceGraphLayout";
+import { COLLISION_STIFFNESS, easeSpatialLayout, FILTER_RETURN_STEPS, FilterPoseCache, HAND_TICKS, linkPulls, motionForce, placeNewSpheres, QUIET_TICKS, seededDirection, shellMass, SHELL_SOFTNESS, spatialFieldOf, spatialLinkDistance, spatialNodeRadius, spatialNodeValue, springStrength, symbolCountOf, type PlaceableNode, type SpatialLink, type SpatialNode } from "./forceGraphLayout";
 import { diagonalOf, SpatialMotion } from "./forceGraphPhysics";
 
 const node = (id: string, symbols: number): SpatialNode => ({ id, publicSymbols: Array.from({ length: symbols }, (_, index) => `symbol${index}`) });
@@ -801,5 +801,236 @@ describe("the reveal of a picture", () => {
     simulation.tick();
     expect(motion.still).toBe(true);
     expect(Math.max(...placesOf(pair).flat().map((value, i) => Math.abs(value - rest.flat()[i])))).toBeLessThan(1e-3 * sizeOf(pair));
+  });
+});
+
+describe("pure Display filter toggle motion cure (2026-12-01)", () => {
+  const tuning = getDefaultTuning().forceGraph;
+
+  it("caches settled poses per (scopeKey, filterKey) with bounded LRU eviction and explicit clear", () => {
+    const cache = new FilterPoseCache(2);
+    cache.set("scopeA", "1:0:0:0", [{ id: "a", x: 1, y: 2, z: 3 }, { id: "bad", x: NaN, y: 0, z: 0 }]);
+    cache.set("scopeA", "0:0:0:0", [{ id: "a", x: 4, y: 5, z: 6 }]);
+    expect(cache.size).toBe(2);
+    expect(cache.get("scopeA", "1:0:0:0")?.get("a")).toEqual({ x: 1, y: 2, z: 3 });
+    expect(cache.get("scopeA", "1:0:0:0")?.has("bad")).toBe(false);
+    // Reading "1:0:0:0" refreshed its recency, so inserting a third entry evicts "0:0:0:0".
+    cache.set("scopeA", "1:1:0:0", [{ id: "a", x: 7, y: 8, z: 9 }]);
+    expect(cache.size).toBe(2);
+    expect(cache.get("scopeA", "0:0:0:0")).toBeUndefined();
+    expect(cache.get("scopeA", "1:0:0:0")?.get("a")).toEqual({ x: 1, y: 2, z: 3 });
+    cache.clear();
+    expect(cache.size).toBe(0);
+  });
+
+  it("eliminates the staying-sphere earthquake on Show Tests OFF, returns with zero drift on OFF -> ON, reveals new kinds without freeze-then-explode, and preserves Swings drag", () => {
+    // Synthetic multi-kind 1-hop hub neighbourhood modeled on `types.ts`:
+    // 1 hub + 55 staying implementation files + 3 directory shells + 25 test files + 6 related docs.
+    const hub = node("src/types.ts", 20);
+    const impls = Array.from({ length: 55 }, (_, i) => node(`src/impl-${String(i).padStart(2, "0")}.ts`, 1 + (i % 7)));
+    const shells: SpatialNode[] = [
+      { id: "shell:engine/src", publicSymbols: [], shellFiles: 10 },
+      { id: "shell:explorer/src", publicSymbols: [], shellFiles: 22 },
+      { id: "shell:scripts", publicSymbols: [], shellFiles: 14 }
+    ];
+    const tests = Array.from({ length: 25 }, (_, i) => node(`src/impl-${String(i).padStart(2, "0")}.test.ts`, 0));
+    const docs: SpatialNode[] = Array.from({ length: 6 }, (_, i) => ({ ...node(`related:docs/doc-${i}.md`, 0), archetype: "related-doc" }));
+
+    const allNodes: SpatialNode[] = [hub, ...impls, ...shells, ...tests, ...docs];
+    const allLinks: SpatialLink[] = [
+      ...impls.map((f, i) => ({ source: hub.id, target: f.id, count: 1 + (i % 4), kind: "dependency" })),
+      ...impls.slice(0, 30).map((f, i) => ({ source: f.id, target: impls[(i + 7) % 55].id, count: 1, kind: "dependency" })),
+      { source: hub.id, target: "shell:engine/src", count: 8, kind: "dependency" },
+      { source: impls[2].id, target: "shell:engine/src", count: 3, kind: "dependency" },
+      { source: hub.id, target: "shell:explorer/src", count: 6, kind: "dependency" },
+      { source: impls[12].id, target: "shell:explorer/src", count: 2, kind: "dependency" },
+      { source: hub.id, target: "shell:scripts", count: 4, kind: "dependency" },
+      ...tests.flatMap((t, i) => [
+        { source: t.id, target: hub.id, count: 2, kind: "dependency" },
+        { source: t.id, target: impls[i].id, count: 3, kind: "dependency" }
+      ]),
+      ...docs.map((d, i) => ({ source: impls[i * 5].id, target: d.id, count: 1, kind: "related-doc" }))
+    ];
+    const linksFor = (visible: ReadonlySet<string>): SpatialLink[] =>
+      allLinks.filter(l => visible.has(String(l.source)) && visible.has(String(l.target))).map(l => ({ ...l }));
+    const median = (values: number[]): number => {
+      const sorted = [...values].sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+    };
+    const snapshotPos = (nodes: readonly SpatialNode[]): Map<string, { x: number; y: number; z: number }> =>
+      new Map(nodes.map(n => [n.id, { x: n.x!, y: n.y!, z: n.z! }]));
+
+    // 1. Settle initial scene with Show Tests ON (no docs).
+    const onIds = new Set([hub, ...impls, ...shells, ...tests].map(n => n.id));
+    const offIds = new Set([hub, ...impls, ...shells].map(n => n.id));
+    const settledOn = easeSpatialLayout(
+      allNodes.filter(n => onIds.has(n.id)),
+      linksFor(onIds),
+      tuning,
+      "connections",
+      { reveal: { asked: onIds } }
+    );
+    expect(settledOn.still).toBe(true);
+    const baselinePos = snapshotPos(settledOn.nodes);
+
+    // 2. BEFORE baseline: ordinary `wake("hold")` on Show Tests OFF, then ordinary `wake("hold")` on Show Tests ON.
+    const runLegacy = () => {
+      let currentLinks = linksFor(offIds);
+      const offNodes = settledOn.nodes.filter(n => offIds.has(n.id)).map(n => ({ ...n }));
+      const sim = forceSimulation(offNodes, 3).stop();
+      const m = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "connections", links: () => currentLinks, strength: () => tuning.updateEnergy });
+      m.wake("hold");
+      sim.force("motion", m);
+      let maxStepOff = 0;
+      for (let tick = 0; tick < 2000 && !m.still; tick++) {
+        const prev = snapshotPos(offNodes);
+        sim.tick();
+        for (const n of offNodes) maxStepOff = Math.max(maxStepOff, distance(n, prev.get(n.id)!));
+      }
+      const offDisps = offNodes.map(n => distance(n, baselinePos.get(n.id)!));
+      // Toggle back ON: newly revealed tests placed beside staying partners, ordinary wake("hold").
+      const onAgain: SpatialNode[] = [...offNodes.map(n => ({ ...n })), ...tests.map(t => ({ ...t }))];
+      currentLinks = linksFor(onIds);
+      for (const [id, at] of placeNewSpheres(onAgain, currentLinks, tuning, "connections")) {
+        const n = onAgain.find(item => item.id === id)!;
+        n.x = at.x; n.y = at.y; n.z = at.z;
+      }
+      sim.nodes(onAgain);
+      m.wake("hold");
+      let maxStepOn = 0;
+      for (let tick = 0; tick < 2000 && !m.still; tick++) {
+        const prev = snapshotPos(onAgain);
+        sim.tick();
+        for (const n of onAgain) if (offIds.has(n.id)) maxStepOn = Math.max(maxStepOn, distance(n, prev.get(n.id)!));
+      }
+      const roundTrip = onAgain.filter(n => offIds.has(n.id)).map(n => distance(n, baselinePos.get(n.id)!));
+      // Uncached doc reveal baseline: all 6 docs enter at once, ordinary wake("hold").
+      const withDocsIds = new Set([...onIds, ...docs.map(d => d.id)]);
+      const beforeDocs = snapshotPos(settledOn.nodes);
+      const withDocsNodes: SpatialNode[] = [...settledOn.nodes.map(n => ({ ...n })), ...docs.map(d => ({ ...d }))];
+      currentLinks = linksFor(withDocsIds);
+      for (const [id, at] of placeNewSpheres(withDocsNodes, currentLinks, tuning, "connections")) {
+        const n = withDocsNodes.find(item => item.id === id)!;
+        n.x = at.x; n.y = at.y; n.z = at.z;
+      }
+      sim.nodes(withDocsNodes);
+      m.wake("hold");
+      let maxStepDocs = 0;
+      for (let tick = 0; tick < 2000 && !m.still; tick++) {
+        const prev = snapshotPos(withDocsNodes);
+        sim.tick();
+        for (const n of withDocsNodes) if (onIds.has(n.id)) maxStepDocs = Math.max(maxStepDocs, distance(n, prev.get(n.id)!));
+      }
+      const docsStayingMove = withDocsNodes.filter(n => onIds.has(n.id)).map(n => distance(n, beforeDocs.get(n.id)!));
+      return {
+        medianOff: median(offDisps),
+        maxOff: Math.max(...offDisps),
+        maxStepOff,
+        maxStepOn,
+        medianRoundTrip: median(roundTrip),
+        maxRoundTrip: Math.max(...roundTrip),
+        medianDocsStaying: median(docsStayingMove),
+        maxDocsStaying: Math.max(...docsStayingMove),
+        maxStepDocs
+      };
+    };
+
+    // 3. AFTER cure: FilterPoseCache + wakeFilterToggle on OFF + wakeFilterReturn on OFF -> ON + uncached reveal of docs.
+    const runCured = () => {
+      const cache = new FilterPoseCache();
+      cache.set("scope", "1:0:0:0", settledOn.nodes);
+      let currentLinks = linksFor(offIds);
+      const offNodes = settledOn.nodes.filter(n => offIds.has(n.id)).map(n => ({ ...n }));
+      const sim = forceSimulation(offNodes, 3).stop();
+      const m = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "connections", links: () => currentLinks, strength: () => tuning.updateEnergy });
+      sim.force("motion", m);
+      m.wakeFilterToggle(offIds);
+      let maxStepOff = 0, ticksOff = 0;
+      for (; ticksOff < 2000 && !m.still; ticksOff++) {
+        const prev = snapshotPos(offNodes);
+        sim.tick();
+        for (const n of offNodes) maxStepOff = Math.max(maxStepOff, distance(n, prev.get(n.id)!));
+      }
+      expect(m.still).toBe(true);
+      cache.set("scope", "0:0:0:0", offNodes);
+      const offDisps = offNodes.map(n => distance(n, baselinePos.get(n.id)!));
+
+      // Toggle Show Tests back ON: cached pose hits -> immediate entry + smooth glide to exact equilibrium.
+      const cachedOn = cache.get("scope", "1:0:0:0")!;
+      const onAgain: SpatialNode[] = [
+        ...offNodes.map(n => ({ ...n })),
+        ...tests.map(t => ({ ...t, ...cachedOn.get(t.id)! }))
+      ];
+      currentLinks = linksFor(onIds);
+      sim.nodes(onAgain);
+      m.wakeFilterReturn(cachedOn, FILTER_RETURN_STEPS);
+      let maxStepOn = 0, ticksOn = 0;
+      for (; ticksOn < 100 && !m.still; ticksOn++) {
+        const prev = snapshotPos(onAgain);
+        sim.tick();
+        for (const n of onAgain) if (offIds.has(n.id)) maxStepOn = Math.max(maxStepOn, distance(n, prev.get(n.id)!));
+      }
+      expect(m.still).toBe(true);
+      expect(ticksOn).toBe(FILTER_RETURN_STEPS);
+      const roundTrip = onAgain.filter(n => offIds.has(n.id)).map(n => distance(n, baselinePos.get(n.id)!));
+
+      // Uncached reveal of a new kind (Related Docs ON): all 6 docs enter at once, staying spheres stay calm.
+      const withDocsIds = new Set([...onIds, ...docs.map(d => d.id)]);
+      const withDocsNodes: SpatialNode[] = [...onAgain.map(n => ({ ...n })), ...docs.map(d => ({ ...d }))];
+      currentLinks = linksFor(withDocsIds);
+      for (const [id, at] of placeNewSpheres(withDocsNodes, currentLinks, tuning, "connections")) {
+        const n = withDocsNodes.find(item => item.id === id)!;
+        n.x = at.x; n.y = at.y; n.z = at.z;
+      }
+      const beforeDocs = snapshotPos(onAgain);
+      sim.nodes(withDocsNodes);
+      m.wakeFilterToggle(onIds);
+      let maxStepDocs = 0;
+      for (let tick = 0; tick < 2000 && !m.still; tick++) {
+        const prev = snapshotPos(withDocsNodes);
+        sim.tick();
+        for (const n of withDocsNodes) if (onIds.has(n.id)) maxStepDocs = Math.max(maxStepDocs, distance(n, prev.get(n.id)!));
+      }
+      expect(m.still).toBe(true);
+      const docsStayingMove = withDocsNodes.filter(n => onIds.has(n.id)).map(n => distance(n, beforeDocs.get(n.id)!));
+
+      // Swings drag after a filter toggle still responds freely at full strength!
+      const dragged = withDocsNodes.find(n => n.id === hub.id)!;
+      const partner = withDocsNodes.find(n => n.id === impls[0].id)!;
+      const partnerBefore = { x: partner.x!, y: partner.y!, z: partner.z! };
+      dragged.fx = dragged.x! + 250; dragged.fy = dragged.y!; dragged.fz = dragged.z!;
+      for (let tick = 0; tick < 200; tick++) sim.tick();
+      expect(distance(partner, partnerBefore)).toBeGreaterThan(80);
+      delete dragged.fx; delete dragged.fy; delete dragged.fz;
+
+      return {
+        medianOff: median(offDisps),
+        maxOff: Math.max(...offDisps),
+        maxStepOff,
+        maxStepOn,
+        medianRoundTrip: median(roundTrip),
+        maxRoundTrip: Math.max(...roundTrip),
+        medianDocsStaying: median(docsStayingMove),
+        maxDocsStaying: Math.max(...docsStayingMove),
+        maxStepDocs
+      };
+    };
+
+    const legacy = runLegacy();
+    const cured = runCured();
+
+    // Staying spheres move dramatically less on Show Tests OFF and experience no single-frame jolt.
+    expect(cured.medianOff).toBeLessThan(legacy.medianOff * 0.2);
+    expect(cured.maxOff).toBeLessThan(legacy.maxOff * 0.25);
+    expect(cured.maxStepOff).toBeLessThan(legacy.maxStepOff * 0.25);
+    // Toggling Show Tests OFF -> ON glides back smoothly with exact zero round-trip drift.
+    expect(cured.maxStepOn).toBeLessThan(legacy.maxStepOn * 0.1);
+    expect(cured.maxRoundTrip).toBeLessThan(1e-9);
+    expect(legacy.maxRoundTrip).toBeGreaterThan(1);
+    // Uncached doc reveal keeps staying spheres far calmer and smoother than ordinary wake("hold").
+    expect(cured.medianDocsStaying).toBeLessThan(legacy.medianDocsStaying * 0.1);
+    expect(cured.maxDocsStaying).toBeLessThan(legacy.maxDocsStaying * 0.15);
+    expect(cured.maxStepDocs).toBeLessThan(legacy.maxStepDocs * 0.3);
   });
 });

@@ -74,17 +74,27 @@ const cameraOf = (page: Page) => page.evaluate(() => ({
 
 const card = (id: string): string => `#map-container .node-card[data-id="${id}"]`;
 
+/** Open history's bundled hidden-file cluster picker and return its file rows. */
+async function openHistoryFiles(page: Page) {
+  const trigger = page.locator(`.local-directory-label[data-directory="${HISTORY}"] .local-directory-field .local-directory-cells-trigger:not([hidden])`).first();
+  await expect(trigger).toBeVisible();
+  await trigger.click();
+  const picker = page.locator(`.local-cells-picker[data-directory="${HISTORY}"]`);
+  await expect(picker).toBeVisible();
+  return picker.locator(".local-cells-picker__item--file");
+}
+
 test("a cell's press brings its new card wholly into view at the same scale under Least Pan, or its top where it is taller than the view, and marks it", async ({ browser }) => {
   test.setTimeout(120_000);
-  // The owner's case: the reading look at pathfind.ts, a cell under live-docs/history. Its first cell's card was placed
-  // past the view's right edge; its sixteenth cell's card is taller than the view at this scale.
+  // The owner's case: the reading look at pathfind.ts, a file under live-docs/history picked from its bundled cell cluster.
+  // Its first file's card was placed past the view's right edge; its sixteenth file's card is taller than the view at this scale.
   for (const index of [0, 15]) {
     // Least Pan is the subject here, taken from reading size as the owner took it: the arrival is held there.
     const { context, page } = await visitStep(browser, "least");
-    const cell = page.locator(`.local-directory-label[data-directory="${HISTORY}"] .local-directory-field .local-directory-cell--file:not([hidden])`).nth(index);
-    const path = (await cell.getAttribute("data-path"))!;
+    const item = (await openHistoryFiles(page)).nth(index);
+    const path = (await item.getAttribute("data-path"))!;
     const before = await cameraOf(page);
-    await cell.click();
+    await item.click();
     // The newcomer's outline is drawn emphasised for about a second once the picture has settled.
     await expect(page.locator(`${card(path)}.local-step-mark`)).toHaveCount(1, { timeout: 10_000 });
     await still(page);
@@ -544,11 +554,10 @@ const scaleOf = (page: Page): Promise<number> => page.evaluate(() => new DOMMatr
 
 const row = (id: string, symbol: string): string => `${card(id)} .symbol-row[data-symbol="${symbol}"]`;
 const follow = (page: Page) => page.locator(".perspective-controls button[aria-label='Follow pins']");
-const cells = (page: Page) => page.locator(`.local-directory-label[data-directory="${HISTORY}"] .local-directory-field .local-directory-cell--file:not([hidden])`);
 
 /**
- * The first of `history`'s cells whose card, once pinned, cannot be framed with the subject's name at the scale the
- * following camera may hold: found by measure on the picture as it is today, by hand, one fresh visit a cell. The box
+ * The first of `history`'s hidden files whose card, once pinned, cannot be framed with the subject's name at the scale the
+ * following camera may hold: found by measure on the picture as it is today, by hand, one fresh visit a file. The box
  * that holds the subject's name line and the new card, in the map's own units, against the whole frame at the floor
  * (the arrival's, a twentieth under it, so that no padding decides it). This repository's own map moves under these
  * cases: until 2026-11-22 the first cell was far enough, and that day `history` gained a file that sorts first and
@@ -558,7 +567,7 @@ let farCell: Promise<number> | undefined;
 const farCellIndex = (browser: Browser): Promise<number> => farCell ??= (async () => {
   for (let index = 0; index < 8; index += 1) {
     const { context, page } = await visitFraming(browser, `/?view=local&node=${encodeURIComponent(SUBJECT)}`, "hand");
-    const readingK = await scaleOf(page), target = cells(page).nth(index);
+    const readingK = await scaleOf(page), target = (await openHistoryFiles(page)).nth(index);
     const path = (await target.getAttribute("data-path"))!;
     await target.click();
     await expect(page.locator(card(path))).toHaveCount(1);
@@ -569,7 +578,7 @@ const farCellIndex = (browser: Browser): Promise<number> => farCell ??= (async (
     const across = (Math.max(name.right, drawn.right) - Math.min(name.left, drawn.left)) / k, down = (Math.max(name.bottom, drawn.bottom) - Math.min(name.top, drawn.top)) / k;
     if (Math.min((frame.right - frame.left) / across, (frame.bottom - frame.top) / down) < readingK * ARRIVAL_FLOOR_RATIO * 0.95) return index;
   }
-  throw new Error("none of history's first eight cells lands too far from pathfind.ts to be framed with it");
+  throw new Error("none of history's first eight files lands too far from pathfind.ts to be framed with it");
 })();
 
 test("following, the owner's two pinned symbols are framed with their cards' names; by hand they are not", async ({ browser }) => {
@@ -590,16 +599,16 @@ test("following, the owner's two pinned symbols are framed with their cards' nam
 
 test("following, a cell's press far from the subject frames the new card and says the subject is left out; by hand it pans at its scale and says nothing", async ({ browser }) => {
   test.setTimeout(120_000);
-  // The owner's case: a history cell whose card lands farther from pathfind.ts's name than the floor can hold beside it
-  // in a 900 px window (about 2,700 map px below it, when this was written, for the first cell), so the newest is framed
-  // alone and the subject said left out. Which cell that is today is found by measure (farCellIndex). After the hold
+  // The owner's case: a history file whose card lands farther from pathfind.ts's name than the floor can hold beside it
+  // in a 900 px window (about 2,700 map px below it, when this was written, for the first file), so the newest is framed
+  // alone and the subject said left out. Which file that is today is found by measure (farCellIndex). After the hold
   // of the pressed handle the rest of the move is under a frame's diagonal at this size, so it eases flat; at 390 px it
   // takes the smooth zoom's path (the evidence's README), which camera-intent.test.ts holds to its shape.
   const far = await farCellIndex(browser);
   for (const framing of ["hand", "follows"] as const) {
     const { context, page } = await visitFraming(browser, `/?view=local&node=${encodeURIComponent(SUBJECT)}`, framing);
     const before = await scaleOf(page);
-    const target = cells(page).nth(far);
+    const target = (await openHistoryFiles(page)).nth(far);
     const path = (await target.getAttribute("data-path"))!;
     await target.click();
     await expect(page.locator(card(path))).toHaveCount(1);
@@ -628,8 +637,8 @@ test("the person's wheel takes the camera: a new pin then only pans at the same 
   await still(page);
   await expect(follow(page)).toHaveAttribute("aria-pressed", "false");
   const before = await scaleOf(page);
-  // A cell too far to be framed with the subject, found by measure: Fit then says the subject is left out.
-  const target = cells(page).nth(far);
+  // A file too far to be framed with the subject, found by measure: Fit then says the subject is left out.
+  const target = (await openHistoryFiles(page)).nth(far);
   const path = (await target.getAttribute("data-path"))!;
   await target.click();
   await expect(page.locator(card(path))).toHaveCount(1);

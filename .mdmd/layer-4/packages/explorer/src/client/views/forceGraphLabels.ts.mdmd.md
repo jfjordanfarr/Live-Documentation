@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphLabels.ts`
-- Generated At: 2026-11-25T02:53:39.868Z
+- Generated At: 2026-12-01T16:33:58.050Z
 
 ## Authored
 ### Purpose
@@ -51,14 +51,14 @@ Inputs that decide whether a 3D node participates in label placement and at what
 
 #### `LabelAttentionState` {#symbol-labelattentionstate}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLabels.ts#L36)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLabels.ts#L38)
 
 ##### `LabelAttentionState` — Summary
 Resolved hover-attention label state; `priority: null` excludes faded non-partners from label placement.
 
 #### `spatialLabelAttention` {#symbol-spatiallabelattention}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLabels.ts#L48)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLabels.ts#L50)
 - Returns: [`LabelAttentionState`](#symbol-labelattentionstate)
 - Parameters: `input`: [`LabelAttentionInput`](#symbol-labelattentioninput)
 
@@ -69,11 +69,46 @@ from both label candidates and blocking bodies so lit partners reliably claim la
 
 #### `placeSpatialLabels` {#symbol-placespatiallabels}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLabels.ts#L61)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLabels.ts#L80)
 - Parameters: `previous`: `ReadonlyMap`
 
 ##### `placeSpatialLabels` — Summary
 Place names near their spheres, keeping text readable and leaving crowded names for a closer view.
+
+#### `fallbackSpatialLabelBox` {#symbol-fallbackspatiallabelbox}
+- Type: function
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLabels.ts#L137)
+- Returns: [`LabelBox`](#symbol-labelbox)
+- Parameters: `label`: [`SpatialLabel`](#symbol-spatiallabel)
+
+##### `fallbackSpatialLabelBox` — Summary
+Fallback placement for the active action-bar target when all 8 un-clamped sides were blocked by panels, bodies, or
+viewport edges (2026-12-01): clamps each candidate inside the viewport and picks the spot with the least overlap
+against `obstacles` (such as the action bar itself), ensuring an action strip never floats over an unnamed dot.
+
+#### `MIN_SPATIAL_HIT_RADIUS` {#symbol-min_spatial_hit_radius}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLabels.ts#L164)
+
+##### `MIN_SPATIAL_HIT_RADIUS` — Summary
+Minimum CSS-pixel screen-space hit radius (28 px diameter) for tiny distant 3D spheres and shells (2026-12-01).
+
+#### `ProjectedHitCandidate` {#symbol-projectedhitcandidate}
+- Type: interface
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLabels.ts#L167)
+
+##### `ProjectedHitCandidate` — Summary
+A projected visible 3D node considered by the screen-space hit fallback.
+
+#### `pickNearestProjectedNode` {#symbol-picknearestprojectednode}
+- Type: function
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLabels.ts#L183)
+
+##### `pickNearestProjectedNode` — Summary
+Screen-space hit fallback when direct 3D mesh/wrapper raycast misses a tiny distant sphere or shell edge (2026-12-01):
+picks the nearest frontmost visible node within `Math.max(minRadius, node.radius)` CSS pixels of `(px, py)`.
+Prefers non-shell spheres over translucent shells (matching `pickedAt`), then smallest distance past the visual
+surface, then frontmost depth.
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->

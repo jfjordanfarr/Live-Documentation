@@ -260,7 +260,7 @@ These are stated so a builder does not mistake them for accidents. Each is in [t
 - Status: holds by construction; not tested as a whole journey. An outsider counted 18 stops before the first map content on the World Map ([first visit](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-12/Screenshots/first-visit/README.md), finding 17); since 2026-11-19 the World Map's toolbar is one stop where it was nine (see 5.3). There is no skip link (see 7, SC 2.4.1).
 
 **Rule: a group of like items is one stop, and the arrow keys move inside it** (*roving tabindex*: only the current item of a group has `tabindex="0"`, the others `-1`, and the arrows move that zero).
-- Where: the hidden-file cells (`views/localView/card-factory.ts:622-690`); the menu (`panels/item-menu.ts:34-45`); search results by `aria-activedescendant` (`search/search-field.ts:173-200`); the scrubber's slider (`history/scrubber.ts:272-283`).
+- Where: the menu (`panels/item-menu.ts:34-45`); search results by `aria-activedescendant` (`search/search-field.ts:173-200`); the scrubber's slider (`history/scrubber.ts:272-283`); the World Map's toolbar (`views/worldMap/controller.ts:275`). Since 2026-12-01, a directory's hidden-file cell cluster is one stop (`.local-directory-cells-trigger`, ≥24 px) that opens an anchored fan-out picker dialog (`.local-cells-picker`, arrow-navigable, Escape restores focus to the trigger).
 - Why: WAI-ARIA Authoring Practices, "Developing a Keyboard Interface"; it keeps the tab order short.
 - Status: holds where used. Cards and their actions are each a stop (Tab walks every card and each action), which a large map makes long; tested by `tests/e2e/local-map-keyboard.spec.ts`.
 
@@ -360,9 +360,9 @@ Counted in the client source and the template on 2026-11-18: 236 `aria-` attribu
 | --- | --- | --- |
 | Combobox with listbox | the two search fields, `search/search-field.ts:49-76` | yes; the empty result is `role="presentation"` and so is never announced |
 | Menu button and menu | More, `panels/item-menu.ts` | yes |
-| Toolbar | World Map tools (`views/worldMap/controller.ts:275`), hidden-file cells (`views/localView/card-factory.ts:622`) | yes for the World Map since 2026-11-19: one Tab stop, the arrows (wrapping), Home and End inside it, the tool last used the stop (`views/worldMap/controller.ts:302`, `:1824-1842`); checked by `world-map.spec.ts` ("the toolbar is one Tab stop …") |
+| Toolbar | World Map tools (`views/worldMap/controller.ts:275`) | yes for the World Map since 2026-11-19: one Tab stop, the arrows (wrapping), Home and End inside it, the tool last used the stop (`views/worldMap/controller.ts:302`, `:1824-1842`); checked by `world-map.spec.ts` ("the toolbar is one Tab stop …") |
 | Slider | the scrubber's track, `history/scrubber.ts:131` | yes, with `aria-valuetext` |
-| Dialog (modal) | reader, step panel (`<dialog>`), scrubber's finder, ancestry chooser | yes |
+| Dialog (modal / anchored popover) | reader, step panel (`<dialog>`), scrubber's finder, ancestry chooser, hidden-file cell fan-out picker (`views/localView/card-factory.ts`) | yes |
 | Disclosure | Tuning (`<details>`), pin tray, World Map help | yes |
 | Toggle button | toolbars, Pin, Play | see 5.4 |
 | Tooltip | the 3D hover, `views/forceGraphRenderer.ts:73` | the only custom tooltip; 90 others are the native `title` |
@@ -472,7 +472,7 @@ How each was judged: **code** means read from the source here, which can show a 
 | 2.5.3 Label in Name | A | Meets (code, tested at its one known failure) | "Clear all" is named "Clear all pins" since 2026-11-19 (`panels/pin-tray.ts`; `tests/e2e/shell-accessibility.spec.ts`); it had been "Clear exploration pins". |
 | 2.5.4 Motion Actuation | A | Not applicable | |
 | 2.5.7 Dragging Movements | AA | **Fails** (code) | Turning the 3D camera has only a drag (the World Map has turn buttons; the 3D map has none); moving a World Map piece has only a drag. |
-| 2.5.8 Target Size (Minimum) | AA | Partly tested; likely fails | 8: the search's clear button is 24×24 since 2026-11-19 (`tests/e2e/shell-accessibility.spec.ts`; it was 18×18); in-map controls are 17×17 at map scale 1, and the sidebar's small buttons need a browser. |
+| 2.5.8 Target Size (Minimum) | AA | Meets at screen space and 2D reading scale (tested) | 8: screen-space controls (including sidebar toggle/Back/Forward at 28×28 and search clear at 24×24), 2D reading-look card/symbol/directory actions (24×24 hit targets), bundled hidden-file cell clusters (≥24×24 trigger opening ≥34 px picker rows, `tests/e2e/hidden-file-cells.spec.ts`), 3D sphere screen picking (28 px diameter), and World Map wire/port hit targets (24 px) all meet 24×24 since 2026-12-01. |
 | 3.1.1 Language of Page | A | Meets (code) | `lang="en"`. |
 | 3.1.2 Language of Parts | AA | Not applicable | Code identifiers are not a human language. |
 | 3.2.1 On Focus | A | Meets (code) | Focus previews and brings a control into view; it changes nothing. |
@@ -508,32 +508,32 @@ How each was judged: **code** means read from the source here, which can show a 
 
 ### 8.2 What the owner decided
 
-- **Collapse a card's actions into More only when two buttons on a card cannot be told apart by a tap**; keep a direct Pin wherever actions remain separately tappable (2026-10-20, [direction, The card](../../../AI-Agent-Workspace/Memory/direction.md#the-card-its-box-its-rows-and-its-text)). The measured phone targets that day: 17 px for symbol actions and 20 px for header actions at map scale 1.
+- **Anything interactive must be reasonably clickable or tappable** (2026-12-01, Turn 1: *"Anything which can be interacted with should not be so small or thin that it cannot be reasonably clicked or tapped. (Therefore you might have to get creative with bundling elements, zooming up and separating them on click, or some other clever interaction -- things can get smaller than hair-thin)."*). This lifts the 24×24 CSS px target floor into active interactive surfaces across the sidebar, 2D reading-look controls, bundled hidden-file cell clusters (fanned out into a ≥34 px picker popover rather than 7 px per-cell micro-buttons), 3D sphere hit radii (≥28 px screen diameter), and World Map wire/door hit areas (24 px stroke/port hit targets).
+- **Collapse a card's actions into More only when two buttons on a card cannot be told apart by a tap**; keep a direct Pin wherever actions remain separately tappable (2026-10-20, [direction, The card](../../../AI-Agent-Workspace/Memory/direction.md#the-card-its-box-its-rows-and-its-text)).
 - **The phone and touch pass is a pass of its own**, deferred (2026-10-20, Turn 7), widened to what a heavily zoomed-out map can show legibly.
 
 ### 8.3 What the product has
 
 | Control | Size | Source | Against 24×24 |
 | --- | --- | --- | --- |
-| Zoom controls | 36×36 | `styles/view-shared.css:321-323` | meets |
-| 3D sphere actions | 32×32 | `styles/graph.css:65-71` | meets |
-| Map toolbar | 34 wide, about 32 tall | `styles/local.css:310` | meets (height not measured) |
-| World Map tools | 32×30 | `styles/world.css:417-423` | meets |
-| World Map help | 30×30 | `styles/world.css:459-464` | meets |
-| Scrubber buttons | 32 wide | `styles/history.css:11` | meets (height not measured) |
-| Card header actions | 20×20 at map scale 1 | `styles/local.css:263-265` | below |
-| Symbol Pin and More | 17×17 at map scale 1 | `styles/local.css:243` | below |
-| Directory controls | 17×15 at map scale 1 | `styles/local.css:446` | below |
-| Search's clear | 24×24, its glyph 14 px | `styles/search.css` (`.search-clear`) | meets since 2026-11-19 (`tests/e2e/shell-accessibility.spec.ts`); it was 18×18 inside the input, where the spacing exception could not save it |
-| Sidebar toggle, Back, Forward | 12 px glyph and 4×8 padding (15 px at 2×6 for some): about 22 to 24 tall, by the font's line height | `styles/shell.css:34-45`, `:52-55` | likely below; needs a browser |
-| Under `(pointer: coarse)` | counts 44 tall; card actions 32; symbol actions 26 | `styles/reading.css:101-106` | meets on touch, in the reading look only |
+| Zoom controls | 36×36 | `styles/view-shared.css` | meets |
+| 3D sphere actions | 32×32 | `styles/graph.css` | meets |
+| 3D sphere pointer hit radius | ≥ 14 px screen radius (28 px diameter) via screen-space nearest-sphere picking | `views/forceGraphView.ts` | meets since 2026-12-01 |
+| Map toolbar | 34 wide, ≥ 32 tall | `styles/local.css` | meets |
+| World Map tools & help | 32×30 / 30×30 | `styles/world.css` | meets |
+| World Map wire/door hit targets | 24 px stroke hit width / 24 px port hit radius | `views/worldMap/layout.ts` | meets since 2026-12-01 |
+| Scrubber buttons | 32 wide | `styles/history.css` | meets |
+| Sidebar toggle, Back, Forward | 28×28 (`min-width`/`min-height: 28px`, full `text.muted` contrast) | `styles/shell.css` | meets since 2026-12-01 |
+| Search's clear | 24×24, its glyph 14 px | `styles/search.css` (`.search-clear`) | meets since 2026-11-19 (`tests/e2e/shell-accessibility.spec.ts`) |
+| Card header actions | 24×24 hit target at map scale 1 (via hit expansion) | `styles/local.css` | meets at reading scale since 2026-12-01 |
+| Symbol Pin and More | 24×24 hit target at map scale 1 (via hit expansion) | `styles/local.css` | meets at reading scale since 2026-12-01 |
+| Directory controls (More, Ancestry) | 24×24 hit target at map scale 1 (via hit expansion) | `styles/local.css` | meets at reading scale since 2026-12-01 |
+| Hidden-file cells | One bundled cluster trigger (≥ 24×24; ≥ 28×24 under name) opening a fan-out picker with ≥ 34 px tall rows | `views/localView/card-factory.ts`, `styles/local.css` | meets since 2026-12-01 (`tests/e2e/hidden-file-cells.spec.ts`) |
+| Under `(pointer: coarse)` | counts 44 tall; card actions 32; symbol actions 26 | `styles/reading.css` | meets on touch, in the reading look |
 
-**Rule: a control drawn in screen space (outside the map) is at least 24×24 CSS px.**
-- Why: WCAG 2.2 SC 2.5.8; Fitts's law. The map's own controls scale with zoom and are the deferred touch pass's subject; the controls around the map do not scale and have no reason to be small.
-- Status: proposed; probably broken at the sidebar's three small buttons. The search's clear meets it since 2026-11-19.
-
-**Rule: a control inside the map is reachable at its reading scale by a route that meets 24×24** (the equivalent-control exception of SC 2.5.8). Today: a symbol can be pinned from a search result row and from More's menu items (about 36 px tall, `styles/shell.css:412-416`), but More itself is 17 px.
-- Status: proposed; the touch pass decides the in-map sizes.
+**Rule: every interactive control in screen space and at 2D reading scale meets at least 24×24 CSS px; dense micro-marks (such as hidden-file cells) bundle into one ≥24 px cluster trigger that fans out into a spacious picker rather than exposing sub-10 px per-mark buttons.**
+- Why: WCAG 2.2 SC 2.5.8; Fitts's law; owner's 2026-12-01 standing constraint.
+- Status: holds since 2026-12-01 across screen-space controls, 2D reading-look actions, hidden-file cell clusters, 3D spheres, and World Map wires/ports. Deeply zoomed-out 2D overview cards intentionally hand navigation to zooming in or bundled handles rather than exposing unclickable 4–7 px micro-targets.
 
 ---
 
@@ -612,7 +612,7 @@ All browser storage is `localStorage`, every read and write inside `try`, so a b
 ### 10.4 What a shared link carries
 
 **Rule: a link carries the exploration (what is looked at and how it is laid out), never the viewer's look.**
-- Carried, in `?s=` (`persistence/compressed-url-state.ts:48-93`): view, 2D or 3D, the 3D layout, subject, reader target, discovery, pins and their order, opened directories, the filters, Related and Citing docs, the path's end, Knowledge Sources' walk, the history's commit and authors, reading choices, and the layout settings (`l`).
+- Carried, in `?s=` (`persistence/compressed-url-state.ts:48-93`): view, 2D or 3D, the 3D layout, subject, reader target, discovery, pins and their order, opened directories, popped 3D directory shells (`k`, settable via `live-docs:link --pop` since 2026-12-01), the filters, Related and Citing docs, the path's end, Knowledge Sources' walk, the history's commit and authors, reading choices, and the layout settings (`l`).
 - Not carried: the palette and marbles; the World Map's theme and positions.
 - Why: owner, 2026-11-16: "by default, no. Opening a sent link shouldn't cause your local settings to change."
 - Open since 2026-11-29: the owner, "Should be up to the person who shares the link as to whether they want to share the same Tuning settings." Whether a link's layout settings belong to what it shows or to the sharer's look is being weighed; until then they are carried as before and, since this mend, never saved.

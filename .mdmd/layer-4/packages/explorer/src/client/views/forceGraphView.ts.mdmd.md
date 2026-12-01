@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphView.ts`
-- Generated At: 2026-11-27T21:49:41.133Z
+- Generated At: 2026-12-01T16:33:58.308Z
 
 ## Authored
 ### Purpose
@@ -130,14 +130,14 @@ Options passed to the Force Graph view factory.
 
 #### `ForceGraphViewApi` {#symbol-forcegraphviewapi}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L205)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L208)
 
 ##### `ForceGraphViewApi` — Summary
 Public API surface of the Force Graph view.
 
 #### `createForceGraphView` {#symbol-createforcegraphview}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L251)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L256)
 - Returns: [`ForceGraphViewApi`](#symbol-forcegraphviewapi)
 - Parameters: `options`: [`ForceGraphViewOptions`](#symbol-forcegraphviewoptions)
 
@@ -213,10 +213,15 @@ Creates the Force Graph (3D) view for the Live Docs Explorer.
 - [`forceGraphEmphasis.pairKey`](./forceGraphEmphasis.ts.mdmd.md#symbol-pairkey)
 - [`forceGraphEmphasis.rimmed`](./forceGraphEmphasis.ts.mdmd.md#symbol-rimmed)
 - [`forceGraphLabels.LabelBox`](./forceGraphLabels.ts.mdmd.md#symbol-labelbox) (type-only)
+- [`forceGraphLabels.ProjectedHitCandidate`](./forceGraphLabels.ts.mdmd.md#symbol-projectedhitcandidate) (type-only)
 - [`forceGraphLabels.SpatialLabel`](./forceGraphLabels.ts.mdmd.md#symbol-spatiallabel) (type-only)
 - [`forceGraphLabels.SpatialLabelBody`](./forceGraphLabels.ts.mdmd.md#symbol-spatiallabelbody) (type-only)
+- [`forceGraphLabels.fallbackSpatialLabelBox`](./forceGraphLabels.ts.mdmd.md#symbol-fallbackspatiallabelbox)
+- [`forceGraphLabels.pickNearestProjectedNode`](./forceGraphLabels.ts.mdmd.md#symbol-picknearestprojectednode)
 - [`forceGraphLabels.placeSpatialLabels`](./forceGraphLabels.ts.mdmd.md#symbol-placespatiallabels)
 - [`forceGraphLabels.spatialLabelAttention`](./forceGraphLabels.ts.mdmd.md#symbol-spatiallabelattention)
+- [`forceGraphLayout.FILTER_RETURN_STEPS`](./forceGraphLayout.ts.mdmd.md#symbol-filter_return_steps)
+- [`forceGraphLayout.FilterPoseCache`](./forceGraphLayout.ts.mdmd.md#symbol-filterposecache)
 - [`forceGraphLayout.MotionForce`](./forceGraphLayout.ts.mdmd.md#symbol-motionforce-interface) (type-only)
 - [`forceGraphLayout.MotionStart`](./forceGraphLayout.ts.mdmd.md#symbol-motionstart) (type-only)
 - [`forceGraphLayout.Placed`](./forceGraphLayout.ts.mdmd.md#symbol-placed) (type-only)
@@ -236,6 +241,7 @@ Creates the Force Graph (3D) view for the Live Docs Explorer.
 - [`forceGraphScope.directoryHubOf`](./forceGraphScope.ts.mdmd.md#symbol-directoryhubof)
 - [`forceGraphScope.directoryMembersWithinHops`](./forceGraphScope.ts.mdmd.md#symbol-directorymemberswithinhops)
 - [`forceGraphScope.hopsDrawn`](./forceGraphScope.ts.mdmd.md#symbol-hopsdrawn)
+- [`forceGraphScope.isConnectionsReferenceVisibleAtRest`](./forceGraphScope.ts.mdmd.md#symbol-isconnectionsreferencevisibleatrest)
 - [`forceGraphScope.pinnedDirectories`](./forceGraphScope.ts.mdmd.md#symbol-pinneddirectories)
 - [`forceGraphScope.spatialScope`](./forceGraphScope.ts.mdmd.md#symbol-spatialscope-function)
 - [`forceGraphScope.startHops`](./forceGraphScope.ts.mdmd.md#symbol-starthops)

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/closed-looks.ts`
-- Generated At: 2026-11-19T21:10:16.415Z
+- Generated At: 2026-12-01T16:33:58.666Z
 
 ## Authored
 ### Purpose
@@ -188,16 +188,27 @@ fit, the last mark shown fades under a veil and names nothing, as a closed field
 is. So the marks shown, the one veiled among them and those left out are always as many as the count says. Pure: the
 line's room is an input, never an output.
 
+#### `clusterBounds` {#symbol-clusterbounds}
+- Type: function
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L315)
+- Returns: [`Rect`](#symbol-rect)
+- Parameters: `field`: [`CellField`](#symbol-cellfield-interface); `room`: [`CellRoom`](#symbol-cellroom)
+
+##### `clusterBounds` — Summary
+Tight bounding box around the drawn marks of a cell field, expanded around its centre to at least
+`minWidth × minHeight` (clamped inside `room`) so a bundled cluster trigger is always comfortably clickable/tappable
+while leaving open air outside the cluster free for the directory handle beneath it. Returns `null` when nothing is drawn.
+
 #### `SHAPE_CORNER` {#symbol-shape_corner}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L311)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L347)
 
 ##### `SHAPE_CORNER` — Summary
 Each shape's corner, in the map's units: the capsule's, a file card's, and between the two for the folder.
 
 #### `tabOutline` {#symbol-taboutline}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L320)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L356)
 
 ##### `tabOutline` — Summary
 A folder's outline as path data, in a box `width` by `height` from its top left: a tab over the first `tab.width`
@@ -208,7 +219,7 @@ corners, there is no step to draw and the outline is the box's rounded rectangle
 
 #### `stackEdges` {#symbol-stackedges}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L334)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L370)
 
 ##### `stackEdges` — Summary
 How many cards a stack shows under its top card, by the files under it at any depth: one, two or three.

@@ -399,6 +399,34 @@ export function panelBeside(subject: ScreenBox, size: { width: number; height: n
   return best.at;
 }
 
+/**
+ * Quiet corner-first placement for hover peek panels (2026-12-01): prefers the
+ * bottom-left corner of `room` when it clears both `subject` and every box in
+ * `avoid` (wired neighbours, pieces, and visible labels), so hovering a piece
+ * or wire never drops a card onto the graph beneath the pointer and stays
+ * spatially consistent with the bottom-left pinned inspector. Falls back to
+ * other clear corners and then `panelBeside` when the graph occupies the dock.
+ */
+export function panelDocked(subject: ScreenBox, size: { width: number; height: number }, room: ScreenBox, avoid: Avoid[] = [], gap = 14): { left: number; top: number } {
+  const hold = (left: number, top: number): { left: number; top: number } => ({
+    left: Math.max(room.left, Math.min(room.right - size.width, left)),
+    top: Math.max(room.top, Math.min(room.bottom - size.height, top))
+  });
+  const candidates = [
+    hold(room.left, room.bottom - size.height),
+    hold(room.left, room.top),
+    hold(room.right - size.width, room.top),
+    hold(room.right - size.width, room.bottom - size.height)
+  ];
+  for (const at of candidates) {
+    const box: ScreenBox = { left: at.left, top: at.top, right: at.left + size.width, bottom: at.top + size.height };
+    if (overlap(box, subject) === 0 && avoid.every((item) => overlap(box, item.box) === 0)) {
+      return at;
+    }
+  }
+  return panelBeside(subject, size, room, avoid, gap);
+}
+
 /** The area two boxes share. */
 function overlap(a: ScreenBox, b: ScreenBox): number {
   return Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));

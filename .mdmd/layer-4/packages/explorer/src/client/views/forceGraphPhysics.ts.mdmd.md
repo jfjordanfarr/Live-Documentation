@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphPhysics.ts`
-- Generated At: 2026-11-19T21:10:15.198Z
+- Generated At: 2026-12-01T16:33:58.154Z
 
 ## Authored
 ### Purpose
@@ -76,7 +76,7 @@ the browser long enough to be offered its end (the owner, 2026-10-28). `forces` 
 
 #### `SpatialField` {#symbol-spatialfield}
 - Type: class
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L145)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L147)
 
 ##### `SpatialField` — Summary
 The field over spheres at fixed indices. Positions and forces are flat arrays, x, y, z per sphere. At `approximation`
@@ -89,14 +89,14 @@ spheres.
 
 #### `MotionSettings` {#symbol-motionsettings}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L529)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L552)
 
 ##### `MotionSettings` — Summary
 The motion's constants: the step of time per tick and the drag per unit of time.
 
 #### `MotionTick` {#symbol-motiontick}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L536)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L559)
 - Extends: [`FieldReading`](#symbol-fieldreading)
 
 ##### `MotionTick` — Summary
@@ -104,7 +104,7 @@ How far one tick moved the spheres, beside the field's reading at the new positi
 
 #### `SpatialMotion` {#symbol-spatialmotion}
 - Type: class
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L568)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L591)
 
 ##### `SpatialMotion` — Summary
 Damped velocity Verlet through a field at a constant strength: half a kick, a drift, the forces at the new place, half a
@@ -124,7 +124,7 @@ are the same either way.
 
 #### `diagonalOf` {#symbol-diagonalof}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L760)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L819)
 
 ##### `diagonalOf` — Summary
 The diagonal of the box around the spheres, the measure of the picture's size that stillness is judged against.

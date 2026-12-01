@@ -38,6 +38,8 @@ export interface LinkRequest {
   layout?: SpatialLayout;
   /** The 3D map's Hops; the fewest the layout draws when not given. */
   hops?: number;
+  /** Directories whose 3D bubbles are popped open (`--pop`), in Connections layout. */
+  popped?: readonly string[];
   /** The end of a path from the newest pin or opened directory: a file, `file#Symbol` or a directory. */
   to?: string;
   /** The Display switches; each not given is as a fresh page has it. */
@@ -70,8 +72,9 @@ const [FEWEST_HOPS, MOST_HOPS] = LAYOUT_RANGES.forceGraph.hops;
 /** Parses the command line, refusing an option it does not know and a value an option does not take, in one line. */
 export function parseLinkArgs(argv: readonly string[]): LinkArgs {
   const args = [...argv];
-  const parsed: LinkArgs = { help: false, version: false, json: false, retained: [], threeD: false, display: {} };
+  const parsed: LinkArgs = { help: false, version: false, json: false, retained: [], popped: [], threeD: false, display: {} };
   const retained: Array<{ kind: "pin" | "open"; typed: string }> = [];
+  const popped: string[] = [];
   for (let index = 0; index < args.length; index += 1) {
     const current = args[index];
     switch (current) {
@@ -87,6 +90,7 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
       case "--extension": parsed.extension = optionValue(args, ++index, current); break;
       case "--pin": retained.push({ kind: "pin", typed: optionValue(args, ++index, current) }); break;
       case "--open": retained.push({ kind: "open", typed: optionValue(args, ++index, current) }); break;
+      case "--pop": popped.push(optionValue(args, ++index, current)); break;
       case "--subject": parsed.subject = once(parsed.subject, current, optionValue(args, ++index, current)); break;
       case "--to": parsed.to = once(parsed.to, current, optionValue(args, ++index, current)); break;
       case "--base": parsed.base = once(parsed.base, current, optionValue(args, ++index, current)); break;
@@ -125,6 +129,7 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
     }
   }
   parsed.retained = retained;
+  parsed.popped = popped;
   return parsed;
 }
 
@@ -153,15 +158,22 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
   if (request.retained.length === 0 && request.subject === undefined) {
     throw new UsageError("Name what the link shows: --pin a file or file#Symbol, --open a directory, or --subject a file.");
   }
+  const requestedPopped = request.popped ?? [];
   if (!request.threeD) {
     if (request.layout !== undefined || request.hops !== undefined) {
       throw new UsageError(`${request.layout !== undefined ? "--layout" : "--hops"} shapes the 3D map; add --3d, or leave it out for the 2D map.`);
+    }
+    if (requestedPopped.length > 0) {
+      throw new UsageError("--pop opens bubbles in the 3D map only; add --3d, or leave it out for the 2D map.");
     }
     for (const [flag, key] of [["--related-docs", "relatedDocs"], ["--citing-docs", "citingDocs"]] as const) {
       if (request.display[key] === true) {
         throw new UsageError(`${flag} shown draws documents in the 3D map only; add --3d.`);
       }
     }
+  }
+  if (request.layout === "structure" && requestedPopped.length > 0) {
+    throw new UsageError("--pop opens shells in the Connections layout only; open folders with --open in the Structure layout, or leave --layout out.");
   }
 
   // The page's own projection of the docs, which names each file's symbols as the page's pins name them.
@@ -185,6 +197,15 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
     if (pin.symbol === "*" && narrowed) {
       throw new UsageError(`${pin.nodeId} is pinned whole and by its symbol ${narrowed.symbol}, which the page cannot hold together: give --pin ${pin.nodeId} for the whole file, or --pin ${pin.nodeId}#${narrowed.symbol}.`);
     }
+  }
+
+  const poppedDirs = new Set<string>();
+  for (const typed of requestedPopped) {
+    const dir = directoryOf(typed, graph, workspaceRoot, config);
+    if (poppedDirs.has(dir)) {
+      throw new UsageError(`--pop ${typed} is named twice; name it once.`);
+    }
+    poppedDirs.add(dir);
   }
 
   const subject = request.subject === undefined ? pins.at(-1)?.nodeId ?? null : subjectOf(request.subject, graph, workspaceRoot, config);
@@ -218,6 +239,7 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
     selectedNodeId: subject,
     pinSet: { entries: pins },
     openDirectories: new Set(items.flatMap(item => item.kind === "directory" ? [item.directory] : [])),
+    ...(poppedDirs.size > 0 ? { poppedDirectories: poppedDirs } : {}),
     retentionOrder: items.map(retainedKey),
     // Every switch is written, so that the link opens with them as asked whatever the visitor's own say.
     filters: {
@@ -361,6 +383,8 @@ export interface LinkState {
   pins: Array<{ file: string; symbol?: string } | { directory: string }>;
   /** The end of the path asked from the newest pin, or null. */
   destination: { file: string; symbol?: string } | { directory: string } | null;
+  /** The 3D bubbles popped open, in path order; omitted when none. */
+  popped?: string[];
   /** The Display switches. */
   display: { tests: boolean; assets: boolean; relatedDocs: boolean; citingDocs: boolean };
 }
@@ -376,6 +400,7 @@ export function stateOf(address: string): LinkState {
       : item.pin.symbol === "*" ? { file: item.pin.nodeId } : { file: item.pin.nodeId, symbol: item.pin.symbol });
   const destination = snapshot.destination?.kind === "directory" ? { directory: snapshot.destination.directory }
     : snapshot.destination ? { file: snapshot.destination.nodeId, ...(snapshot.destination.symbol ? { symbol: snapshot.destination.symbol } : {}) } : null;
+  const popped = threeD && snapshot.poppedDirectories?.size ? [...snapshot.poppedDirectories].sort() : undefined;
   return {
     perspective: snapshot.perspective,
     layout: threeD ? snapshot.spatialLayout : null,
@@ -383,6 +408,7 @@ export function stateOf(address: string): LinkState {
     subject: snapshot.selectedNodeId,
     pins,
     destination,
+    ...(popped ? { popped } : {}),
     display: {
       tests: snapshot.filters.showTests,
       assets: snapshot.filters.showAssets,

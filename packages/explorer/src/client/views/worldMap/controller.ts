@@ -28,7 +28,7 @@ import {
   inRect,
   labelAnchor,
   labelMoves,
-  panelBeside,
+  panelDocked,
   pixelsToUnits,
   placePiece,
   rectAround,
@@ -584,7 +584,7 @@ export class WorldMapController {
     // An imagined thing is hollow: its edges dashed, its faces all but unfilled, its shadow faint. A promise and a fact are not the same solid.
     const imagined = this.model.pieces.find((piece) => piece.name === placed.name)?.imagined === true;
     const footprint = placed.form === "tank" ? ring(placed.cx, placed.cy, placed.r, 0, 24).map((p) => [p[0], p[1]] as Point2) : corners({ x: placed.x, y: placed.y, w: placed.w, d: placed.d });
-    svgElement("polygon", { class: "w-shadow", filter: "url(#world-blur)", "fill-opacity": SHADOW_STRENGTH[this.theme] * (placed.z0 > FLOAT ? 0.6 : 1) * (imagined ? 0.35 : 1), points: footprint.map(([x, y]) => this.P(x + 6, y + 6, 0)).join(" ") }, this.layers.shadows);
+    svgElement("polygon", { class: "w-shadow", "data-piece": placed.name, filter: "url(#world-blur)", "fill-opacity": SHADOW_STRENGTH[this.theme] * (placed.z0 > FLOAT ? 0.6 : 1) * (imagined ? 0.35 : 1), points: footprint.map(([x, y]) => this.P(x + 6, y + 6, 0)).join(" ") }, this.layers.shadows);
     const group = svgElement("g", { class: `w-piece${imagined ? " imagined" : ""}`, "data-piece": placed.name }, this.layers.blocks);
     if (placed.form === "tank") {
       this.drawTank(group, placed, imagined);
@@ -749,7 +749,7 @@ export class WorldMapController {
       const q = project(this.camera, this.pivot, to[0], to[1]);
       svgElement("line", { class: "w-tunnel-dashed", x1: p[0], y1: p[1], x2: q[0], y2: q[1] }, group);
       svgElement("line", { class: "w-road-hit", x1: p[0], y1: p[1], x2: q[0], y2: q[1] }, group);
-      const tag = svgElement("text", { class: "w-tag", "data-fixed": this.P((from[0] + to[0]) / 2, (from[1] + to[1]) / 2), "text-anchor": "middle", dy: "-8", "data-dy": "-8" }, this.layers.labels);
+      const tag = svgElement("text", { class: "w-tag", "data-tag-crossing": crossing.id, "data-fixed": this.P((from[0] + to[0]) / 2, (from[1] + to[1]) / 2), "text-anchor": "middle", dy: "-14", "data-dy": "-14" }, this.layers.labels);
       tag.textContent = `${crossing.over ?? "crossing"} · declared`;
     }
     for (const door of this.doors) {
@@ -759,8 +759,12 @@ export class WorldMapController {
         // The stub into the air: a call that leaves the wall and lands nowhere on the board, or a promised door that nothing on the board reaches.
         const far = project(this.camera, this.pivot, door.anchor.p[0] + door.anchor.out[0] * 34, door.anchor.p[1] + door.anchor.out[1] * 34, door.anchor.p[2]);
         svgElement("path", { class: `w-stub ${door.role}`, d: `M${s[0]},${s[1]} L${far[0]},${far[1]}` }, group);
+        svgElement("path", { class: "w-road-hit", d: `M${s[0]},${s[1]} L${far[0]},${far[1]}` }, group);
+        svgElement("circle", { class: "w-door-hit", r: 12, "data-fixed": far.join(",") }, group);
         svgElement("circle", { class: "w-ghost-end", r: 3, "data-fixed": far.join(",") }, group);
       }
+      // 24 px screen-space hit circle around every door port so small 10 px visual ports remain effortless to click/tap.
+      svgElement("circle", { class: "w-door-hit", r: 12, "data-fixed": s.join(",") }, group);
       svgElement("circle", { class: `w-door ${door.role}${door.ghost ? " ghost" : ""}${door.declared ? " declared" : ""}`, r: 5, "data-fixed": s.join(",") }, group);
       const leftward = door.anchor.out[0] < 0 || (door.anchor.out[0] === 0 && door.anchor.out[1] < 0);
       const text = svgElement("text", { class: "w-doorlabel", "data-fixed": s.join(","), "data-piece": door.piece, "data-roads": door.roads.join(" "), "data-anchor": leftward ? "end" : "start", "data-dx": leftward ? -10 : 10, "text-anchor": leftward ? "end" : "start", dx: leftward ? -10 : 10, dy: door.role === "offers" ? -6 : 14 }, this.layers.labels);
@@ -805,8 +809,9 @@ export class WorldMapController {
     }
     const mid = points[Math.floor(points.length / 2)];
     const at = project(this.camera, this.pivot, mid[0], mid[1], mid[2]);
-    // The tag rests below the sleeve's middle; settling moves it off the labels and the pieces' outlines from there.
-    const tag = svgElement("text", { class: "w-tag", "data-fixed": at.join(","), "text-anchor": "middle", dy: 24, "data-dy": 24 }, this.layers.labels);
+    // The tag rests above the sleeve's middle (clear of region banners and stand lines below); settling moves it off
+    // labels, wires and pieces' outlines from there with 6 px breathing room.
+    const tag = svgElement("text", { class: "w-tag", "data-tag-road": road.id, "data-fixed": at.join(","), "text-anchor": "middle", dy: -16, "data-dy": -16 }, this.layers.labels);
     tag.textContent = `${crossing.over ?? "crossing"} · declared`;
   }
 
@@ -1016,13 +1021,25 @@ export class WorldMapController {
       return [s[0] + left, s[1] + top];
     })]));
     const outlines = [...outlineOf.values()];
-    // Interior sample points of visible call wires in client coordinates: used as a soft tie-breaker so piece labels
-    // nudge off dense wire crossings when a collision-free slot exists, without ever disturbing already-clear boards.
+    // Interior sample points of visible call wires and built-in stand lines in client coordinates: used as a soft
+    // tie-breaker so piece labels, region banners, and crossing tags keep off passing wires and dotted stand lines.
     const wirePoints: Point2[] = [];
     for (const curve of this.roadCurves.values()) {
       for (let i = 1; i <= 15; i += 1) {
         const p = bezierAt(curve, i / 16);
         const s = toScreen(this.screen, project(this.camera, this.pivot, p[0], p[1], p[2]));
+        wirePoints.push([s[0] + left, s[1] + top]);
+      }
+    }
+    for (const road of this.model.roads) {
+      if (road.kind !== "stands") {
+        continue;
+      }
+      const from = this.place(road.from);
+      const to = this.place(road.to);
+      for (let i = 1; i <= 11; i += 1) {
+        const t = i / 12;
+        const s = toScreen(this.screen, project(this.camera, this.pivot, from.cx + (to.cx - from.cx) * t, from.cy + (to.cy - from.cy) * t, 0));
         wirePoints.push([s[0] + left, s[1] + top]);
       }
     }
@@ -1059,7 +1076,7 @@ export class WorldMapController {
     const moved = (box: ScreenBox, dx: number, dy: number): ScreenBox => ({ left: box.left + dx, right: box.right + dx, top: box.top + dy, bottom: box.bottom + dy });
     // A region's name labels an area, not a point, so it may travel further along the region's side than the others.
     // Door labels include fine vertical steps so dense multi-door walls (e.g. live-docs) stack with 0 px² overlap.
-    const steps: Record<string, number[]> = { "w-zone": [0, -18, 18, -36, 36, -54, 54, -72, 72], "w-tag": [0, -20, 20, -40, 40, -60, 60], "w-tokenlabel": [0, -52, 18, -70, 36, -88, 54, -106, 72], "w-doorlabel": [0, -4, 4, -8, 8, -14, 14, -20, 20, -28, 28, -42, 42, -56, 56, -70, 70, -84, 84] };
+    const steps: Record<string, number[]> = { "w-zone": [0, -18, 18, -36, 36, -54, 54, -72, 72], "w-tag": [0, -18, 18, -36, 36, -54, 54, -72, 72], "w-tokenlabel": [0, -52, 18, -70, 36, -88, 54, -106, 72], "w-doorlabel": [0, -4, 4, -8, 8, -14, 14, -20, 20, -28, 28, -42, 42, -56, 56, -70, 70, -84, 84] };
     const doorBoxes: ScreenBox[] = [];
     const subsShown = new Map<SVGElement, ScreenBox>();
     // A piece's name takes the smallest move where it covers nothing and the line under it, at the same height, has a
@@ -1141,9 +1158,15 @@ export class WorldMapController {
         const sides = sidesOf(node);
         // A door's label keeps to its door; a region's banner may travel up to a full width sideways to stay clear of
         // pieces, labels, and HUD controls on narrower viewports; any other moves by up to half its width.
-        const shifts = node.dataset.anchor ? [0] : kind === "w-zone" ? [0, -0.25, 0.25, -0.5, 0.5, -0.75, 0.75, -1, 1, -1.25, 1.25] : SHIFTS;
+        const shifts = node.dataset.anchor
+          ? [0]
+          : kind === "w-zone"
+            ? [0, -0.25, 0.25, -0.5, 0.5, -0.75, 0.75, -1, 1, -1.25, 1.25]
+            : kind === "w-tag"
+              ? [0, -0.25, 0.25, -0.5, 0.5, -0.75, 0.75]
+              : SHIFTS;
         const labelSlack = 0;
-        const zonePad = kind === "w-zone" ? 6 : 0;
+        const zonePad = kind === "w-zone" || kind === "w-tag" ? 6 : 0;
         let best = { dy: rest, dx: Number(node.dataset.dx ?? "0"), cover: Number.POSITIVE_INFINITY, padded: Number.POSITIVE_INFINITY, wires: Number.POSITIVE_INFINITY, side: sides[0], box: resting as ScreenBox, sideDx: 0 };
         search: for (const [index, side] of sides.entries()) {
           const sideDx = Number(side?.dx ?? "0");
@@ -1167,7 +1190,7 @@ export class WorldMapController {
               const padded = zonePad > 0
                 ? covered({ left: positioned.left - zonePad, right: positioned.right + zonePad, top: positioned.top - zonePad, bottom: positioned.bottom + zonePad }, 0)
                 : cover;
-              const wires = kind === "w-zone" ? wireHits(positioned) : 0;
+              const wires = kind === "w-zone" || kind === "w-tag" ? wireHits(positioned) : 0;
               if (cover < best.cover || (cover === best.cover && (padded < best.padded || (padded === best.padded && wires < best.wires)))) {
                 best = { dy: rest + step, dx: sideDx + shift * box.width + beyond, cover, padded, wires, side, box, sideDx };
               }
@@ -1319,8 +1342,9 @@ export class WorldMapController {
     const roads = [...this.svg.querySelectorAll<SVGElement>(".w-road-group")];
     const pieces = [...this.camGroup.querySelectorAll<SVGElement>("[data-piece]")];
     const tokens = [...this.svg.querySelectorAll<SVGElement>(".w-token")];
+    const tags = [...this.layers.labels.querySelectorAll<SVGElement>("text.w-tag")];
     const doorLabels = [...this.svg.querySelectorAll<SVGElement>("text.w-doorlabel")];
-    for (const node of [...roads, ...pieces, ...tokens]) {
+    for (const node of [...roads, ...pieces, ...tokens, ...tags]) {
       node.classList.remove("dim", "dim-soft");
     }
     for (const node of doorLabels) {
@@ -1330,6 +1354,11 @@ export class WorldMapController {
       const road = this.model.roads.find((candidate) => candidate.id === h.id);
       for (const node of roads) {
         if (node.dataset.road !== h.id) {
+          node.classList.add("dim");
+        }
+      }
+      for (const node of tags) {
+        if (node.dataset.tagRoad !== h.id) {
           node.classList.add("dim");
         }
       }
@@ -1348,6 +1377,11 @@ export class WorldMapController {
       const near = new Set([h.id, ...this.model.roads.filter((road) => touching.has(road.id)).flatMap((road) => [road.from, road.to])]);
       for (const node of roads) {
         if (node.dataset.road && !touching.has(node.dataset.road)) {
+          node.classList.add("dim");
+        }
+      }
+      for (const node of tags) {
+        if (node.dataset.tagRoad ? !touching.has(node.dataset.tagRoad) : true) {
           node.classList.add("dim");
         }
       }
@@ -1381,8 +1415,12 @@ export class WorldMapController {
       for (const node of roads) {
         node.classList.add("dim");
       }
+      for (const node of tags) {
+        node.classList.add("dim");
+      }
     } else if (h?.kind === "door") {
       const door = this.doors.find((candidate) => candidate.key === h.id);
+      const near = new Set(door ? [door.piece, ...this.model.roads.filter((road) => door.roads.includes(road.id)).flatMap((road) => [road.from, road.to])] : []);
       for (const node of doorLabels) {
         if (door && node.dataset.piece === door.piece) {
           node.style.display = "inline";
@@ -1393,11 +1431,54 @@ export class WorldMapController {
           node.classList.add("dim");
         }
       }
+      for (const node of tags) {
+        if (door && (!node.dataset.tagRoad || !door.roads.includes(node.dataset.tagRoad))) {
+          node.classList.add("dim");
+        }
+      }
+      for (const node of pieces) {
+        if (door && !near.has(node.dataset.piece ?? "")) {
+          node.classList.add("dim-soft");
+        }
+      }
     } else if (h?.kind === "region") {
       const region = this.model.regions.find((candidate) => candidate.name === h.id);
+      const regionPieces = new Set(region?.pieces ?? []);
+      const touching = new Set(this.model.roads.filter((road) => regionPieces.has(road.from) || regionPieces.has(road.to)).map((road) => road.id));
       for (const node of pieces) {
-        if (region && !region.pieces.includes(node.dataset.piece ?? "")) {
+        if (region && !regionPieces.has(node.dataset.piece ?? "")) {
           node.classList.add("dim-soft");
+        }
+      }
+      for (const node of roads) {
+        if (region && node.dataset.road && !touching.has(node.dataset.road)) {
+          node.classList.add("dim");
+        }
+      }
+      for (const node of tags) {
+        if (region && node.dataset.tagRoad && !touching.has(node.dataset.tagRoad)) {
+          node.classList.add("dim");
+        }
+      }
+    } else if (h?.kind === "crossing") {
+      const crossing = this.model.crossings.find((candidate) => candidate.id === h.id);
+      const crossingRoads = new Set(crossing ? this.model.roads.filter((road) => this.crosses(road, crossing)).map((road) => road.id) : []);
+      for (const node of roads) {
+        if (node.dataset.crossing !== h.id && !(node.dataset.road && crossingRoads.has(node.dataset.road))) {
+          node.classList.add("dim");
+        }
+      }
+      for (const node of tags) {
+        if (node.dataset.tagCrossing !== h.id && !(node.dataset.tagRoad && crossingRoads.has(node.dataset.tagRoad))) {
+          node.classList.add("dim");
+        }
+      }
+      for (const node of pieces) {
+        if (crossing) {
+          const regs = regionsOf(this.model, node.dataset.piece ?? "").map((r) => r.name);
+          if (!regs.includes(crossing.from) && !regs.includes(crossing.to)) {
+            node.classList.add("dim-soft");
+          }
         }
       }
     }
@@ -1449,44 +1530,75 @@ export class WorldMapController {
   }
 
   /**
-   * Where the panel stands. A piece's panel, pinned or peeking at the keyboard's piece, and any wire's panel stand
-   * beside their subject, never on it, inside the view below the tools, and as clear as they can be of wired pieces
-   * and visible board labels; any other panel, and a peek at the pointer's piece, follows the pointer.
+   * Where the panel stands. Pinned inspectors anchor cleanly to the bottom-left dock (via `.world-evidence.pinned`)
+   * so walking links never teleports the card or its close control across the screen; hover peeks dock in the quiet
+   * bottom-left corner when clear of the subject, its connected neighbours, and visible board labels, or step to the
+   * least-occluding slot beside the subject so hovering never buries the graph under the pointer (2026-12-01).
    */
   private placeEvidence(h: Hover, pinned: boolean): void {
     const box = this.evidence;
-    const { width, height } = this.viewport();
+    if (pinned) {
+      box.style.left = "";
+      box.style.top = "";
+      box.style.bottom = "";
+      return;
+    }
     // Measured at the left edge, where nothing narrows it, so that its size is its own wherever it then stands.
+    box.style.bottom = "";
     box.style.left = "0px";
     box.style.top = "0px";
     const rect = box.getBoundingClientRect();
-    if (h.kind === "piece" && (pinned || this.focused === h.id)) {
+    let subject: ScreenBox;
+    let avoid: Avoid[];
+    if (h.kind === "piece") {
       const wired = new Set(this.model.roads.filter((road) => road.from === h.id || road.to === h.id).flatMap((road) => [road.from, road.to]));
-      const avoid = this.panelAvoid(h.id, wired);
-      const at = panelBeside(this.pieceBox(h.id), { width: rect.width, height: rect.height }, this.panelRoom(), avoid);
-      box.style.left = `${at.left}px`;
-      box.style.top = `${at.top}px`;
-      return;
-    }
-    if (h.kind === "road") {
+      subject = this.pieceBox(h.id);
+      avoid = this.panelAvoid(h.id, wired);
+    } else if (h.kind === "road") {
       const road = this.model.roads.find((candidate) => candidate.id === h.id);
-      if (road) {
-        const endpoints = new Set([road.from, road.to]);
-        const avoid = this.panelAvoid(undefined, endpoints, 3);
-        const at = panelBeside(this.roadBox(road), { width: rect.width, height: rect.height }, this.panelRoom(), avoid);
-        box.style.left = `${at.left}px`;
-        box.style.top = `${at.top}px`;
-        return;
+      const endpoints = new Set(road ? [road.from, road.to] : []);
+      subject = road ? this.roadBox(road) : this.pointerBox();
+      avoid = this.panelAvoid(undefined, endpoints, 3);
+    } else if (h.kind === "door") {
+      const door = this.doors.find((candidate) => candidate.key === h.id);
+      const related = new Set(door ? [door.piece, ...this.model.roads.filter((road) => door.roads.includes(road.id)).flatMap((road) => [road.from, road.to])] : []);
+      subject = door ? this.pieceBox(door.piece) : this.pointerBox();
+      avoid = this.panelAvoid(door?.piece, related, 2);
+    } else if (h.kind === "token") {
+      const token = this.tokens.find((candidate) => candidate.key === h.id);
+      const users = new Set(token?.users ?? []);
+      if (token) {
+        const at = toScreen(this.screen, project(this.camera, this.pivot, token.at[0], token.at[1], 0));
+        subject = { left: at[0] - 18, top: at[1] - 18, right: at[0] + 18, bottom: at[1] + 18 };
+      } else {
+        subject = this.pointerBox();
       }
+      avoid = this.panelAvoid(undefined, users, 2);
+    } else if (h.kind === "region") {
+      const region = this.model.regions.find((candidate) => candidate.name === h.id);
+      const held = new Set(region?.pieces ?? []);
+      subject = this.pointerBox();
+      avoid = this.panelAvoid(undefined, held, 2);
+    } else {
+      const crossing = this.model.crossings.find((candidate) => candidate.id === h.id);
+      const related = new Set(crossing ? this.model.pieces.filter((p) => regionsOf(this.model, p.name).some((r) => r.name === crossing.from || r.name === crossing.to)).map((p) => p.name) : []);
+      subject = this.pointerBox();
+      avoid = this.panelAvoid(undefined, related, 2);
     }
-    box.style.left = `${clamp(this.lastPointer[0] + 18, 12, width - rect.width - 12)}px`;
-    box.style.top = `${clamp(this.lastPointer[1] + 18, 12, height - rect.height - 12)}px`;
+    const at = panelDocked(subject, { width: rect.width, height: rect.height }, this.panelRoom(), avoid);
+    box.style.left = `${at.left}px`;
+    box.style.top = `${at.top}px`;
+  }
+
+  private pointerBox(): ScreenBox {
+    const [x, y] = this.lastPointer;
+    return { left: x - 12, top: y - 12, right: x + 12, bottom: y + 12 };
   }
 
   /**
-   * Obstacles an evidence panel avoids, in view pixels: every other piece's footprint and every visible piece, door,
-   * crossing, and region label on the board, weighted so the panel never slices through a visible name or endpoint
-   * when open board space exists (2026-11-24).
+   * Obstacles an evidence panel avoids, in view pixels: every other piece's footprint, every visible piece, door,
+   * crossing, and region label on the board, and persistent corner chrome (`?` button and active tour card), weighted
+   * so the panel never slices through a visible name, endpoint, or control when open board space exists.
    */
   private panelAvoid(excludePiece: string | undefined, priorityPieces: ReadonlySet<string>, priorityWeight = 1): Avoid[] {
     const avoid: Avoid[] = this.model.pieces
@@ -1506,6 +1618,12 @@ export class WorldMapController {
       if (r.width > 0 && r.height > 0) {
         const weight = text.classList.contains("w-doorlabel") || (owner !== undefined && priorityPieces.has(owner)) ? 2 : 1.5;
         avoid.push({ box: { left: r.left - left - 4, top: r.top - top - 3, right: r.right - left + 4, bottom: r.bottom - top + 3 }, weight });
+      }
+    }
+    for (const chrome of [this.helpButton, this.tourBox]) {
+      const r = chrome.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        avoid.push({ box: { left: r.left - left - 6, top: r.top - top - 6, right: r.right - left + 6, bottom: r.bottom - top + 6 }, weight: 4 });
       }
     }
     return avoid;
@@ -1538,7 +1656,7 @@ export class WorldMapController {
   private panelRoom(): ScreenBox {
     const { width, height } = this.viewport();
     const below = this.hud.getBoundingClientRect().bottom - this.svgTop();
-    return { left: 12, top: Math.max(12, below + 8), right: width - 12, bottom: height - 12 };
+    return { left: 16, top: Math.max(16, below + 8), right: width - 16, bottom: height - 16 };
   }
 
   /** A piece on the screen, in the view's pixels: its outline and the label above it. */
@@ -1579,6 +1697,13 @@ export class WorldMapController {
       const verb = road.kind === "call" ? "calls" : "stands on";
       const door = road.door ? `<div>${escapeHtml(road.door.name)}${road.door.kind ? ` <span class="k">· ${escapeHtml(road.door.kind)}</span>` : ""}</div>` : "";
       const over = road.over ? `<div><span class="k">over</span> ${escapeHtml(road.over)}</div>` : "";
+      const crossing = road.kind === "call" ? this.model.crossings.find((candidate) => this.crosses(road, candidate)) : undefined;
+      let crossingLine = "";
+      if (crossing) {
+        const fromRegions = regionsOf(this.model, road.from).map((region) => region.name);
+        const [cFrom, cTo] = fromRegions.includes(crossing.from) ? [crossing.from, crossing.to] : [crossing.to, crossing.from];
+        crossingLine = `<div class="via">${escapeHtml(crossing.over ?? "crossing")} <span class="k">· ${this.pinLink("region", cFrom)} &rarr; ${this.pinLink("region", cTo)}</span></div>`;
+      }
       const meaning = road.kind === "stands" ? `<div class="k">its code built in; no call crosses this while they run</div>` : "";
       const shown = full ? road.lines : road.lines.slice(0, 6);
       const lines = shown.map((line) => {
@@ -1592,7 +1717,7 @@ export class WorldMapController {
       // declared wire has no file behind it and offers none.
       const open = full && road.lines.length && this.onOpenWire && this.carriesQuestion()
         ? `<a href="#" class="open" data-open-road="${escapeHtml(road.id)}">open ${escapeHtml(road.from)} and ${escapeHtml(road.to)}</a>` : "";
-      return { head: title(`${this.pinLink("piece", road.from)} ${verb} ${this.pinLink("piece", road.to)}`, BASIS_WORDS[road.basis]), body: `${door}${over}${meaning}${lines}${more}${open}${source}` };
+      return { head: title(`${this.pinLink("piece", road.from)} ${verb} ${this.pinLink("piece", road.to)}`, BASIS_WORDS[road.basis]), body: `${door}${over}${crossingLine}${meaning}${lines}${more}${open}${source}` };
     }
     if (h.kind === "piece") {
       const piece = this.model.pieces.find((candidate) => candidate.name === h.id);
@@ -1682,7 +1807,7 @@ export class WorldMapController {
     }
     const crossing = this.model.crossings.find((candidate) => candidate.id === h.id);
     return crossing
-      ? { head: title(`${this.pinLink("region", crossing.from)} and ${this.pinLink("region", crossing.to)}`, "declared"), body: `${crossing.over ? `<div><span class="k">over</span> ${escapeHtml(crossing.over)}</div>` : ""}<div class="src">declared on the board</div>` }
+      ? { head: title(`${escapeHtml(crossing.over ?? "crossing")} · ${this.pinLink("region", crossing.from)} &rarr; ${this.pinLink("region", crossing.to)}`, "declared"), body: `<div class="src">declared on the board</div>` }
       : nothing;
   }
 
@@ -2152,9 +2277,6 @@ export class WorldMapController {
     } else if (JSON.stringify(rested) !== JSON.stringify(this.hover)) {
       this.hover = rested;
       this.applyHover();
-    } else if (rested) {
-      // A peek follows the pointer about its thing.
-      this.showEvidence(rested);
     }
   }
 

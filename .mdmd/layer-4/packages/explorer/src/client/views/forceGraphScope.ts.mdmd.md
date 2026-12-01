@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphScope.ts`
-- Generated At: 2026-11-27T19:07:17.516Z
+- Generated At: 2026-12-01T16:33:58.187Z
 
 ## Authored
 ### Purpose
@@ -124,9 +124,18 @@ The wires a picture at zero hops draws (a trial, 2026-11-27): those with an end 
 `hops`, and no other, so that each thing one step away hangs on one wire from the subject and the wires among the
 neighbours, which answer no question asked, are left out. In the order given.
 
+#### `isConnectionsReferenceVisibleAtRest` {#symbol-isconnectionsreferencevisibleatrest}
+- Type: function
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L196)
+
+##### `isConnectionsReferenceVisibleAtRest` — Summary
+Whether a file-to-file reference wire in 3D Connections stays visible at rest (2026-11-25, unified with hop 0 on
+2026-12-01): unpinned peer-to-peer chords are hidden at rest to eliminate background cobwebs, while any wire touching
+an asked subject/pin, a hop-0 standing member of an opened directory, a shell, or the hovered sphere stays visible.
+
 #### `mostConnectedFirst` {#symbol-mostconnectedfirst}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L192)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L217)
 - Parameters: `beside`: `ReadonlyMap`
 
 ##### `mostConnectedFirst` — Summary
@@ -134,7 +143,7 @@ Most connected first, then by id, so that a choice is the same on every machine.
 
 #### `componentMembers` {#symbol-componentmembers}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L210)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L235)
 - Parameters: `beside`: `ReadonlyMap`
 
 ##### `componentMembers` — Summary
@@ -144,7 +153,7 @@ connected member. The walk visits every node once, so a picture of thousands of 
 
 #### `componentLandmarks` {#symbol-componentlandmarks}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L229)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L254)
 - Parameters: `beside`: `ReadonlyMap`
 
 ##### `componentLandmarks` — Summary
@@ -152,7 +161,7 @@ One real file and member count for each disconnected component, including isolat
 
 #### `startOf` {#symbol-startof}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L239)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L264)
 - Parameters: `layout`: [`SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout); `link`: [`SpatialLink`](./forceGraphLayout.ts.mdmd.md#symbol-spatiallink)
 - Constraints: [`StartableNode`](#symbol-startablenode)
 
@@ -164,7 +173,7 @@ no start.
 
 #### `startHops` {#symbol-starthops}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L255)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L280)
 - Parameters: `layout`: [`SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout)
 
 ##### `startHops` — Summary
@@ -175,7 +184,7 @@ the start alone; it is now the structure layout's for every picture, said once.
 
 #### `leastHopsDrawn` {#symbol-leasthopsdrawn}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L268)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L293)
 - Parameters: `groupWrappers`: [`GroupWrappers`](../types.ts.mdmd.md#symbol-groupwrappers); `layout`: [`SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout)
 
 ##### `leastHopsDrawn` — Summary
@@ -189,7 +198,7 @@ click on a file. So in both the smallest picture is one hop, whose last hop is d
 
 #### `hopsDrawn` {#symbol-hopsdrawn}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L279)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L304)
 - Parameters: `layout`: [`SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout)
 
 ##### `hopsDrawn` — Summary
@@ -201,7 +210,7 @@ Structure is drawn at one hop and is zero again in Connections with a wrapper on
 
 #### `structureSeeds` {#symbol-structureseeds}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L289)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L314)
 - Parameters: `asked`: `ReadonlySet`
 - Constraints: [`StartableNode`](#symbol-startablenode)
 

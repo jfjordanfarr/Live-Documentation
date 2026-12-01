@@ -75,11 +75,11 @@ import { cornerPanelInsets, focusedCameraPosition, frameCameraSpheres, screenAnc
 import { directoryNodeId, labelNamesOf, spatialGraphOf, type SpatialGraphData, type SpatialGraphNode, type SpatialLinkKind } from "./forceGraphData";
 import { documentsBesideAsked } from "./forceGraphDocuments";
 import { bodyChanges, deletionHomes, emphasizedSkin, emphasizedSphere, emphasizedUnits, emphasizedWireAlpha, glows, pairKey, rimmed } from "./forceGraphEmphasis";
-import { placeSpatialLabels, spatialLabelAttention, type SpatialLabel, type SpatialLabelBody, type LabelBox } from "./forceGraphLabels";
-import { linkPulls, motionForce, placeNewSpheres, spatialNodeRadius, symbolCountOf, type MotionForce, type MotionStart, type Placed } from "./forceGraphLayout";
+import { fallbackSpatialLabelBox, pickNearestProjectedNode, placeSpatialLabels, spatialLabelAttention, type ProjectedHitCandidate, type SpatialLabel, type SpatialLabelBody, type LabelBox } from "./forceGraphLabels";
+import { FILTER_RETURN_STEPS, FilterPoseCache, linkPulls, motionForce, placeNewSpheres, spatialNodeRadius, symbolCountOf, type MotionForce, type MotionStart, type Placed } from "./forceGraphLayout";
 import { SPATIAL_DRAG_SLOP, SpatialRenderer } from "./forceGraphRenderer";
 import { nextRevealCount, REVEAL, revealCorresponding, revealLayers } from "./forceGraphReveal";
-import { componentLandmarks, connectedNeighbours, directoryHubOf, directoryMembersWithinHops, hopsDrawn, pinnedDirectories, spatialScope, startHops, startOf, structureSeeds, wiresFromAsked, withoutUnreachedSeeds } from "./forceGraphScope";
+import { componentLandmarks, connectedNeighbours, directoryHubOf, directoryMembersWithinHops, hopsDrawn, isConnectionsReferenceVisibleAtRest, pinnedDirectories, spatialScope, startHops, startOf, structureSeeds, wiresFromAsked, withoutUnreachedSeeds } from "./forceGraphScope";
 import { bodySteps, pictureVeils, poppedAfter, releaseOf, shellId, shellPicture, structureCells, structureSpokes, veiledUnits, type BodyBuilding, type DirectoryShell, type Spoke,
   type StructureCell } from "./forceGraphShells";
 import { spatialSizeScale } from "./forceGraphSizing";
@@ -188,11 +188,14 @@ export interface ForceGraphViewOptions {
   onCloseDirectory: (directory: string) => void;
   /** The drawn path's files as the picture shown names them: a moment's names while a moment is shown, asked over its wires (2026-10-30). */
   getPath?: () => readonly string[] | undefined;
-  /** How many files the picture shows of the files the filters allow, told at every change of what is shown (2026-10-31). */
-  /** How many files the picture shows of those the filters allow, and among them the groups of two or more files and the lone files (2026-11-02). */
-  onShown?: (shown: number, total: number, groups: number, alone: number) => void;
+  /** How many files the picture shows of those the filters allow, and when all groups are shown, the groups of two or more files and the lone files (2026-11-02, scoped 2026-12-01). */
+  onShown?: (shown: number, total: number, groups?: number, alone?: number) => void;
   /** How many file-to-file reference links among currently shown files are not drawn as opaque wires in 3D Structure (2026-11-24). */
   onUnshownConnections?: (count: number) => void;
+  /** Initial popped 3D directory bubbles restored from the URL (2026-12-01). */
+  initialPopped?: ReadonlySet<string>;
+  /** Called whenever the user pops or wraps a 3D directory bubble so the URL stays in sync (2026-12-01). */
+  onPoppedChange?: (popped: ReadonlySet<string>) => void;
   /**
    * The tests that use each file and the documentation that backs it, today's: the very maps the 2D cards read their
    * marks from, for the spheres' backing marks (the trial of 2026-11-27, `forceGraphBackingMarks.ts`).
@@ -228,8 +231,10 @@ export interface ForceGraphViewApi {
    * when the view is shown, else at its next render.
    */
   setMoment(moment: HistoryMoment | null, renames: Renames, energy?: number, changes?: HistoryChanges | null): void;
-  /** The directories the Connections layout has popped open, the view's own memory; none where it draws no shells. */
+  /** The directories the Connections layout has popped open; none where it draws no shells. */
   poppedGroups(): ReadonlySet<string>;
+  /** Restore popped 3D directory bubbles from a URL snapshot (2026-12-01); applied at the next render. */
+  setPoppedGroups(popped: ReadonlySet<string>): void;
   /** Wrap every pop but these again, at the next render: Fold others away and Unpin others. */
   keepPoppedGroups(kept: ReadonlySet<string>): void;
   /** The nearest popped directory a file stands inside, or null: what "Wrap this group again" wraps. */
@@ -306,6 +311,15 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let membership = "";
   let forceSettings = "";
   let sizeSettings = "";
+  /** Pure Display filter toggle state: settled poses cached per `(scopeKey, filterKey)` for drift-free round trips (2026-12-01). */
+  const filterPoseCache = new FilterPoseCache();
+  let lastScopeKey = "";
+  let lastFilterKey = "";
+  let poseSettled = false;
+  let lastWasFilterToggle = false;
+  /** Pin count and focused id from the last completed render, to auto-frame when pinning from the unpinned overview (2026-12-01). */
+  let previousPinCount = 0;
+  let previousFocusedId: string | null = null;
   let wireWidth: number | undefined;
   let reportedUnshown = -1;
   let pictureRevision = 0;
@@ -373,6 +387,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   const bursts = new Map<string, { started: number | null; key: string; fit: number; place?: Placed }>();
   const bornAt = new Map<string, Placed>();
   let popped = new Set<string>();
+  /** Popped directories restored from the URL before `pinnedNow` has been computed by `render()` (2026-12-01). */
+  let pendingPopped: Set<string> | null = options.initialPopped?.size ? new Set(options.initialPopped) : null;
   /**
    * Zero hops, a trial (2026-11-27): the directories the picture draws as bubbles of their own, asked about whole at zero
    * hops in the connections layout, none otherwise; the shells that draw them, at hop 0; and the pops of those bubbles and
@@ -612,9 +628,48 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     pointerPickNeeded = true;
   }
 
-  /** Pick the actual uploaded sphere, including a press with no preceding hover frame. */
+  /**
+   * Pick the actual uploaded sphere or wrapper under the pointer, including a press with no preceding hover frame.
+   * When direct mesh/wrapper raycast misses (e.g. a 2-5 px distant lone sphere or the edge of a small shell), falls back
+   * to projected screen-space picking with a minimum 14 px hit radius (28 px diameter) so interactive targets are never
+   * too tiny to click or tap (2026-12-01).
+   */
   function nodeAt(clientX: number, clientY: number): string | undefined {
-    return forceGraphInstance?.nodeAt(clientX, clientY)?.id;
+    const instance = forceGraphInstance;
+    if (!instance) return undefined;
+    const direct = instance.nodeAt(clientX, clientY)?.id;
+    if (direct) return direct;
+    const rect = instance.renderer().domElement.getBoundingClientRect();
+    if (!(rect.width > 0 && rect.height > 0)) return undefined;
+    const px = clientX - rect.left, py = clientY - rect.top;
+    if (px < 0 || py < 0 || px > rect.width || py > rect.height) return undefined;
+    const camera = instance.camera();
+    const target = (instance.controls() as { target: Vector3 }).target;
+    camera.lookAt(target);
+    camera.updateMatrixWorld();
+    const projection = new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    const right = new Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+    const sphereScale = spatialSizeScale(target, camera, rect.height, state.tuning.forceGraph.nodeZoomResistance);
+    const point = new Vector3(), projected = new Vector3(), edge = new Vector3();
+    const candidates: ProjectedHitCandidate[] = [];
+    for (const node of instance.graphData().nodes) {
+      const { x, y, z } = node;
+      if (x === undefined || y === undefined || z === undefined || !Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) continue;
+      point.set(x, y, z);
+      projected.copy(point).applyMatrix4(projection);
+      if (projected.z < -1 || projected.z > 1) continue;
+      const sx = (projected.x + 1) * rect.width / 2;
+      const sy = (1 - projected.y) * rect.height / 2;
+      const base = spatialNodeRadius(node, state.tuning.forceGraph);
+      const isShell = node.shellFiles !== undefined;
+      const worldRadius = isShell
+        ? base
+        : Math.max(base * sphereScale, isWrapped(node.id) ? (hullOf(node.id)?.radius ?? shapeOf(node.id)?.radius ?? 0) * fitOf(node.id) : 0);
+      edge.copy(point).addScaledVector(right, worldRadius).applyMatrix4(projection);
+      const radius = Math.abs(edge.x - projected.x) * rect.width / 2;
+      candidates.push({ id: node.id, x: sx, y: sy, radius, depth: projected.z, isShell });
+    }
+    return pickNearestProjectedNode(candidates, px, py);
   }
 
   /** Whether the map is building now, as the container shows it. */
@@ -966,7 +1021,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const box = element.getBoundingClientRect();
       if (box.width && box.height && getComputedStyle(element).visibility !== "hidden") obstacles.push({ x: box.left - frame.left, y: box.top - frame.top, width: box.width, height: box.height });
     }
-    const nameState = JSON.stringify([pictureRevision, focusedId, hoveredId, inspectedActionId,
+    const nameState = JSON.stringify([pictureRevision, focusedId, hoveredId, inspectedActionId, actionTargetId,
       attentionNodes ? [...attentionNodes].sort() : null,
       hoverPartnerRoles.size ? [...hoverPartnerRoles.entries()].sort() : null,
       state.tuning.forceGraph.nodeZoomResistance, frame.x, frame.y, frame.width, frame.height,
@@ -996,6 +1051,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         focusedId,
         hoveredId,
         inspectedActionId,
+        actionTargetId,
         attentionNodes
       });
       // Exclude faded non-partners from both label candidates and blocking bodies while hovering so lit partners get named (2026-11-25).
@@ -1119,6 +1175,15 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       candidates.push({ ...candidate, width: size.width, height: size.height });
     }
     const placements = placeSpatialLabels(candidates, { width: frame.width, height: frame.height }, obstacles, labelSides, labelBodies);
+    // Never float an anonymous 3D action bar over an unnamed dot (2026-12-01): if all 8 un-clamped sides around the
+    // active action target were blocked, fall back to a clamped slot opposite the action strip.
+    if (actionTargetId && !placements.has(actionTargetId)) {
+      const targetCandidate = candidates.find(candidate => candidate.id === actionTargetId);
+      if (targetCandidate) {
+        const fallback = fallbackSpatialLabelBox(targetCandidate, { width: frame.width, height: frame.height }, obstacles);
+        if (fallback) placements.set(actionTargetId, fallback);
+      }
+    }
     labelSides = new Map([...placements].map(([id, box]) => [id, box.side]));
     for (const label of [focusLabel, ...nameLabels.values()]) {
       const id = label.dataset.nodeId ?? "";
@@ -1466,8 +1531,14 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     }
     moreAction.title = moreAction.getAttribute("aria-label")!;
     actionStrip.dataset.nodeId = id;
-    if (action.kind === "shell") positionNames();
-    positionActionStrip();
+    placedNames = "";
+    if (action.kind === "shell") {
+      positionNames();
+      positionActionStrip();
+    } else {
+      positionActionStrip();
+      positionNames();
+    }
   }
 
   /** A short exit grace lets a pointer cross from a sphere to its controls without losing them. */
@@ -1711,6 +1782,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const pinnedRoots = hasQuestion && hopsShown === 0 && shelling() && !path?.length
       ? pinnedDirectories([...directories, ...(discovery?.kind === "directory" ? [directoryAt(discovery.directory)] : [])]) : [];
     pinnedNow = pinnedRoots;
+    if (pendingPopped !== null) {
+      const restored = new Set([...pendingPopped].map(directoryAt));
+      popped = new Set([...restored].filter(dir => !inPinned(dir)));
+      pinnedPopped = new Set([...restored].filter(inPinned));
+      pendingPopped = null;
+    }
     const scope = horizon ? withoutUnreachedSeeds(reached, hopsShown) : reached;
     // While a scan fills the picture, a group's seed is whichever of its files is the most connected so far, so a group
     // changes its seed as it grows and two groups become one under a third file. The new seed is born where the group
@@ -1763,6 +1840,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         }
         held = shellPicture({ nodes: byId, links: data.links, shown: new Set(scope.hops.keys()), hidden: scope.hidden,
           depth: tuning.shellDepth, popped, beside: scope.beside, reach: horizon ? "next-step" : "everything",
+          expandPops: !(hasQuestion && hopsShown === 0),
           bundles: link => pulls(link) && link.kind !== "related-doc" && link.kind !== "cited-by",
           pinned: pinnedRoots.map(directory => ({ directory, files: [...members].filter(id => !asked.has(id) && under(id, directory)).sort() })), pinnedPopped });
         for (const shell of [...held.shells, ...held.pinned.shells]) named.push({ id: shell.id, key: `shell\0${shell.directory}\0${keyOf(shell.files)}`, files: shell.files, directory: shell.directory });
@@ -1904,8 +1982,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const roomChanged = JSON.stringify([...room]) !== JSON.stringify([...wrapperRoom]);
     wrapperRoom = room;
     const hasFrontier = [...scopeHops.keys()].some(atFrontier);
-    // The repository's groups over its references, whatever the layout: how many, and how many files stand alone.
-    const groupSizes = [...componentLandmarks(connectedNeighbours(data.nodes.filter(node => node.directoryPath === undefined && node.archetype !== "related-doc"), data.links, link => linkPulls(link, "connections"))).values()];
+    // Only report repository-wide group/alone counts when every group is represented on screen (unpinned overview,
+    // Whole, or Group Wrappers Off / Beyond Hops: Everything); when a pinned question hides unreached groups behind
+    // the horizon, printing stale "51 groups, 91 alone" beside "1 of 1,430 files shown" contradicts the picture (2026-12-01).
+    const showGroups = (!horizon && !(cellsMode && hasQuestion)) || wholeRoot;
+    const groupSizes = showGroups
+      ? [...componentLandmarks(connectedNeighbours(data.nodes.filter(node => node.directoryPath === undefined && node.archetype !== "related-doc"), data.links, link => linkPulls(link, "connections"))).values()]
+      : null;
     const shownLinks = [...data.links.filter(link => scopeHops.has(link.source) && scopeHops.has(link.target)), ...shellWires];
     // At zero hops (a trial, 2026-11-27) only the wires from what was asked about are drawn: one to each thing one step
     // away, none among them.
@@ -1928,7 +2011,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     openDeeper.setAttribute("aria-label", `Open ${deeperPath || "Scan root"}`);
     openDeeper.title = `Show every eligible file under ${deeperPath || "the scan root"}`;
     const isFile = (node: SpatialGraphNode): boolean => node.directoryPath === undefined && node.shellFiles === undefined && !node.id.startsWith("related:");
-    options.onShown?.(picture.nodes.filter(isFile).length, data.nodes.filter(isFile).length, groupSizes.filter(size => size > 1).length, groupSizes.filter(size => size === 1).length);
+    options.onShown?.(
+      picture.nodes.filter(isFile).length,
+      data.nodes.filter(isFile).length,
+      groupSizes ? groupSizes.filter(size => size > 1).length : undefined,
+      groupSizes ? groupSizes.filter(size => size === 1).length : undefined
+    );
     // Keep node data by id and link data by pair across membership changes. Positions and stable instance bindings
     // follow those data objects, including through historical renames; the 2D wires keep their elements the same way.
     const graphNodes: ForceGraphNode[] = picture.nodes.map(node => {
@@ -1981,6 +2069,62 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const nextMembership = JSON.stringify([graphNodes.map(node => [node.id, symbolCountOf(node), node.directoryPath, node.shellFiles, node.shellBody]),
       picture.links.map(link => { const rest = restOf(link); return rest === undefined ? [linkKey(link), link.count] : [linkKey(link), link.count, rest]; })]);
     const membershipChanged = nextMembership !== membership;
+    // Detect a pure Display filter toggle (only Show Tests / Assets / Related Docs / Citing Docs changed while the
+    // question, layout, hops, pops and force tuning stayed identical) so staying spheres stay calm, newly revealed
+    // spheres enter in one immediate step (no 15-frame freeze-then-explode), and toggling OFF -> ON glides back to
+    // the exact cached equilibrium pose (2026-12-01).
+    const nextFilterKey = JSON.stringify([
+      Boolean(state.filters.showTests),
+      Boolean(state.filters.showAssets),
+      Boolean(state.filters.showRelatedDocs),
+      Boolean(state.filters.showCitingDocs)
+    ]);
+    const tf = state.tuning.forceGraph;
+    const nextScopeKey = JSON.stringify([
+      pins.entries.map(pin => [pin.nodeId, pin.symbol]),
+      subjectAt,
+      directories,
+      discovery ?? null,
+      path ?? null,
+      state.spatialLayout,
+      hopsShown,
+      tf.groupWrappers,
+      tf.shellDepth,
+      tf.beyondHops,
+      [...poppedNow()].sort(),
+      moment?.step ?? null,
+      arriving ? arriving.nodes.length : null,
+      tf.nodeSize, tf.symbolScale, tf.linkGap, tf.charge, tf.collisionGap, tf.coupling,
+      tf.gravity, tf.componentSeparation, tf.chargeRange, tf.approximation, tf.linkStrength, tf.tether, tf.citedByPull
+    ]);
+    const pureFilterToggle = Boolean(
+      forceGraphInstance
+      && membershipChanged
+      && lastScopeKey !== ""
+      && nextScopeKey === lastScopeKey
+      && nextFilterKey !== lastFilterKey
+      && !arriving
+      && reveal.shown >= reveal.order.length
+      && graphNodes.some(node => Number.isFinite(node.x) && Number.isFinite(node.y) && Number.isFinite(node.z))
+    );
+    let filterStayingIds: Set<string> | null = null;
+    let filterCachedPose: ReadonlyMap<string, Placed> | undefined;
+    if (pureFilterToggle) {
+      if (poseSettled || (!lastWasFilterToggle && !filterPoseCache.get(lastScopeKey, lastFilterKey))) {
+        captureFilterPose();
+      }
+      const cached = filterPoseCache.get(nextScopeKey, nextFilterKey);
+      if (cached && graphNodes.every(node => cached.has(node.id))) filterCachedPose = cached;
+      filterStayingIds = new Set(graphNodes.filter(node => onScreenIds.has(node.id)).map(node => node.id));
+      for (const node of graphNodes) {
+        if (filterStayingIds.has(node.id)) continue;
+        if (filterCachedPose) {
+          bornAt.set(node.id, filterCachedPose.get(node.id)!);
+        } else if (!bornAt.has(node.id)) {
+          delete node.x; delete node.y; delete node.z;
+        }
+      }
+    }
 
     /** Build the field again when the forces' settings changed; unfold at full strength for a change of the forces alone, since a membership change is fed at the update energy instead. */
     const updateForces = (reheat: boolean): void => {
@@ -2006,6 +2150,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       }
       const nextSettings = JSON.stringify([forces, state.spatialLayout]);
       if (forceSettings === nextSettings) return;
+      if (forceSettings !== "") filterPoseCache.clear();
       const subjectId = focusedDirectory !== null
         ? state.spatialLayout === "structure" ? directoryNodeId(directoryAt(focusedDirectory)) : null
         : subjectAt;
@@ -2029,7 +2174,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           // A wrapped group's seed keeps the room its wrapper takes, so that no wrapper covers another or what is shown.
           clearance: node => wrapperRoom.get(node.id),
           // A picture still part way through its reveal is not still: the rest enters first.
-          onStill: () => { if (reveal.shown === reveal.order.length) simulationRunning = false; },
+          onStill: () => {
+            if (reveal.shown === reveal.order.length) {
+              simulationRunning = false;
+              poseSettled = true;
+              captureFilterPose();
+            }
+          },
           onNodes: () => { pictureChanged(); },
           // A whole tick at a call until the first picture has warmed up hidden; a part within the frame's budget after.
           budget: () => ready ? FRAME_BUDGET : undefined
@@ -2058,7 +2209,21 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       shownWholeRoot = wholeRoot;
       const shown = shownData();
       setPiece(shown);
-      move(energy ?? state.tuning.forceGraph.updateEnergy, start);
+      const at = energy ?? state.tuning.forceGraph.updateEnergy;
+      if (pureFilterToggle && motion && at > 0 && shown.nodes.length > 0) {
+        strength = at;
+        poseSettled = false;
+        if (filterCachedPose) {
+          const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          motion.wakeFilterReturn(filterCachedPose, reduced ? 1 : FILTER_RETURN_STEPS);
+        } else {
+          motion.wakeFilterToggle(filterStayingIds ?? new Set());
+        }
+        simulationRunning = true;
+        requireElement("graph-svg").setAttribute("aria-busy", "true");
+        return;
+      }
+      move(at, start);
     };
     const present = new Set(graphNodes.map(node => node.id));
     if (hoveredId && !present.has(hoveredId)) hoveredId = null;
@@ -2123,7 +2288,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       // the 2D picture's neighbourhood crosses into 3D together; the rest, an open directory's files among them, at the pace.
       const entering = [...enteringFirst].filter(id => liveNodes.has(id) && !keptIds.has(id)).length;
       const first = (layers[0]?.length ?? 0) + (enteringFirst.size ? layers[1]?.length ?? 0 : 0);
-      const shown = Math.min(order.length, Math.max(kept.length ? nextRevealCount(kept.length, order.length, state.tuning.forceGraph.revealFrames) : first, kept.length + born.length + entering));
+      // On a pure Display filter toggle, admit all newly revealed spheres of that kind in one immediate step instead of
+      // dripping them 2/frame (which froze staying spheres for 15 frames and then jolted on frame 16; 2026-12-01).
+      const shown = pureFilterToggle ? order.length
+        : Math.min(order.length, Math.max(kept.length ? nextRevealCount(kept.length, order.length, state.tuning.forceGraph.revealFrames) : first, kept.length + born.length + entering));
       reveal = { order, nodes: liveNodes, links: graphLinks, shown };
     }
     labelNames = labelNamesOf(graphNodes);
@@ -2210,13 +2378,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const isReferenceVisible = (link: ForceGraphLink, hovered: string | null, hoveredDirectory: string | undefined): boolean => {
       if (state.spatialLayout !== "structure") {
         // In 3D Connections with an asked subject/pin, hide unpinned peer-to-peer file chords at rest to eliminate
-        // background cobwebs; hovering any sphere or asking a path immediately reveals its wires (2026-11-25).
-        if (isReferenceLink(link) && askedAbout.size > 0 && !path?.length) {
+        // background cobwebs while staying unified with hop-0 standing members of opened directories (2026-11-25, 2026-12-01).
+        if (isReferenceLink(link)) {
           const a = resolveLinkEndpoint(link.source), b = resolveLinkEndpoint(link.target);
-          const touchesAsked = askedAbout.has(a) || askedAbout.has(b);
-          const touchesHovered = Boolean(hovered && (a === hovered || b === hovered));
-          const touchesShell = shells.has(a) || shells.has(b);
-          if (!touchesAsked && !touchesHovered && !touchesShell) return false;
+          return isConnectionsReferenceVisibleAtRest(a, b, { askedAbout, scopeHops, shells, hovered, hasPath: Boolean(path?.length) });
         }
         return true;
       }
@@ -2442,7 +2607,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           alpha = 0.14;
         } else {
           const a = resolveLinkEndpoint(link.source), b = resolveLinkEndpoint(link.target);
-          const touchesAsked = askedAbout.has(a) || askedAbout.has(b);
+          const touchesAsked = askedAbout.has(a) || askedAbout.has(b) || scopeHops.get(a) === 0 || scopeHops.get(b) === 0;
           if (shells.has(a) || shells.has(b)) {
             alpha = touchesAsked ? 0.18 : 0.08;
           } else if (touchesAsked) {
@@ -2462,7 +2627,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         const a = resolveLinkEndpoint(link.source), b = resolveLinkEndpoint(link.target);
         if (path?.length && pathPairs.has(JSON.stringify([a, b].sort()))) return true;
         if (hovered && (a === hovered || b === hovered)) return true;
-        return isReferenceLink(link) && link.count >= 4 && (askedAbout.has(a) || askedAbout.has(b));
+        return isReferenceLink(link) && link.count >= 4 && (askedAbout.has(a) || askedAbout.has(b) || scopeHops.get(a) === 0 || scopeHops.get(b) === 0);
       });
       forceGraphInstance?.linkVisibility((link: ForceGraphLink) => isReferenceVisible(link, hovered, hoveredDirectory));
     };
@@ -2472,12 +2637,31 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       // Cached data objects can carry new sizes or archetypes even when attention is unchanged.
       forceGraphInstance.invalidateAppearance();
       focusSelection();
+      // Auto-frame when pinning from the unpinned 3D overview or when the focused subject changes at zero hops so the
+      // newly pinned neighbourhood zooms smoothly into view instead of staying a tiny clump in empty space (2026-12-01).
+      if (!moment && !arriving && !path?.length
+        && ((previousPinCount === 0 && pins.entries.length > 0 && directories.length === 0)
+          || (hopsShown === 0 && focusedId !== null && focusedId !== previousFocusedId))) {
+        following = true;
+        focusMotion = null;
+        framedPicture = "";
+        fittingScope = false;
+        subjectAnchor = null;
+        zoomMotion = null;
+      }
+      previousPinCount = pins.entries.length;
+      previousFocusedId = focusedId;
       syncInspectionAction();
       updateAttention();
       refreshActionStrip();
       updateForces(!membershipChanged);
-      if (membershipChanged) { feed(); updateBuilding(true); }
-      else if (roomChanged && motion) {
+      lastScopeKey = nextScopeKey;
+      lastFilterKey = nextFilterKey;
+      if (membershipChanged) {
+        lastWasFilterToggle = pureFilterToggle;
+        feed();
+        updateBuilding(true);
+      } else if (roomChanged && motion) {
         // A change of room alone rearranges the whole: held from where the spheres stood, their tethers fought the
         // wrappers' room, so that switching Off to Skin at rest took a minute to fall still against some 25 s unfolding (2026-11-05).
         motion.invalidate();
@@ -2531,6 +2715,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       },
       onDrag: () => {
         pictureChanged(); cancelPress(); interrupt();
+        filterPoseCache.clear();
         if (!draggingNode) move(1, "hold");
         draggingNode = true;
         if (actionStrip) actionStrip.hidden = true;
@@ -2547,6 +2732,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     shownLayout = state.spatialLayout;
     shownWholeRoot = wholeRoot;
     membership = nextMembership;
+    lastScopeKey = nextScopeKey;
+    lastFilterKey = nextFilterKey;
+    lastWasFilterToggle = false;
+    previousPinCount = pins.entries.length;
+    previousFocusedId = focusedId;
     focusLabel = document.createElement("button");
     focusLabel.type = "button";
     focusLabel.className = "force-graph-focus";
@@ -2983,6 +3173,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (inPinned(directory)) pinnedPopped = poppedAfter(pinnedPopped, directory, true);
     else popped = poppedAfter(popped, directory, true);
     render();
+    options.onPoppedChange?.(poppedGroups());
   }
 
   /** Wrap a popped directory's files again, with every directory popped beneath it. */
@@ -2990,15 +3181,25 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (inPinned(directory)) pinnedPopped = poppedAfter(pinnedPopped, directory, false);
     else popped = poppedAfter(popped, directory, false);
     render();
+    options.onPoppedChange?.(poppedGroups());
   }
 
   /** The directories popped open where the picture draws shells; none where it draws none. */
   function poppedGroups(): ReadonlySet<string> {
-    return shelling() ? poppedNow() : new Set();
+    if (!shelling()) return new Set();
+    return pendingPopped !== null ? new Set(pendingPopped) : poppedNow();
+  }
+
+  /** Restore popped 3D directory bubbles from a URL snapshot (2026-12-01); applied at the next render. */
+  function setPoppedGroups(next: ReadonlySet<string>): void {
+    popped = new Set();
+    pinnedPopped = new Set();
+    pendingPopped = next.size > 0 ? new Set(next) : null;
   }
 
   /** Keep only these pops, for Fold others away and Unpin others (2026-11-19); drawn at the next render. */
   function keepPoppedGroups(kept: ReadonlySet<string>): void {
+    if (pendingPopped !== null) pendingPopped = new Set([...pendingPopped].filter(directory => kept.has(directory)));
     popped = new Set([...popped].filter(directory => kept.has(directory)));
     pinnedPopped = new Set([...pinnedPopped].filter(directory => kept.has(directory) || !inPinned(directory)));
   }
@@ -3098,6 +3299,16 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     requireElement("graph-svg").setAttribute("aria-busy", String(simulationRunning));
   }
 
+  /** Save the settled positions of the current `(scopeKey, filterKey)` so toggling a Display filter back restores them. */
+  function captureFilterPose(): void {
+    if (!forceGraphInstance || !lastScopeKey || !lastFilterKey || arriving || draggingNode) return;
+    if (reveal.shown < reveal.order.length) return;
+    const currentNodes = forceGraphInstance.graphData().nodes;
+    if (currentNodes.length > 0 && currentNodes.every(node => Number.isFinite(node.x) && Number.isFinite(node.y) && Number.isFinite(node.z))) {
+      filterPoseCache.set(lastScopeKey, lastFilterKey, currentNodes);
+    }
+  }
+
   /**
    * Begin a motion at this strength, held where the spheres stand or unfolding first, and run the engine until the motion
    * finds them still; at zero nothing moves and only the placed picture is drawn.
@@ -3112,10 +3323,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       container.setAttribute("aria-busy", "false");
       return;
     }
+    poseSettled = false;
     motion.wake(start);
     simulationRunning = true;
     container.setAttribute("aria-busy", "true");
   }
 
-  return { render, setActive, focusNode, focusDirectory, fit, keepInspectionVisible, cameraRoom, getSubjectAnchor, placeSubjectAnchor, settleIntoFrame, captureScene, revealForTransition, setMoment, setArrived, packing: () => packing.size > 0, settle, poppedGroups, keepPoppedGroups, groupHolding, wrapGroup: wrapShell, whenReady: () => ready && !packing.size ? Promise.resolve() : new Promise(resolve => readyWaiters.push(resolve)) };
+  return { render, setActive, focusNode, focusDirectory, fit, keepInspectionVisible, cameraRoom, getSubjectAnchor, placeSubjectAnchor, settleIntoFrame, captureScene, revealForTransition, setMoment, setArrived, packing: () => packing.size > 0, settle, poppedGroups, setPoppedGroups, keepPoppedGroups, groupHolding, wrapGroup: wrapShell, whenReady: () => ready && !packing.size ? Promise.resolve() : new Promise(resolve => readyWaiters.push(resolve)) };
 }

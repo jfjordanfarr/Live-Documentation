@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/connections.ts`
-- Generated At: 2026-11-30T19:40:58.760Z
+- Generated At: 2026-12-01T16:33:58.691Z
 
 ## Authored
 ### Purpose
@@ -44,7 +44,7 @@ Since 2026-11-19 ([Turn 23 of the November 18 record](../../../../../../../../AI
 ### Public Symbols
 #### `ConnectionsContext` {#symbol-connectionscontext}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L35)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L36)
 
 ##### `ConnectionsContext` — Summary
 Ambient context required by {@link drawConnections} to measure DOM
@@ -52,7 +52,7 @@ anchors, read explorer state, and emit SVG paths.
 
 #### `drawConnections` {#symbol-drawconnections}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L106)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L128)
 - Parameters: `context`: [`ConnectionsContext`](#symbol-connectionscontext)
 
 ##### `drawConnections` — Summary
@@ -64,6 +64,11 @@ no longer has leaves with its gradient (2026-10-16; the drawing of
 2026-10-07 built the SVG anew each frame and reconciled it by key, which
 cost more than the measuring and the routing together).
 
+All DOM reads (extents, reading axis, column bounds, lanes, anchors, and
+closed-directory conduit boxes/labels) run inside ONE single
+`withTransformReset` before any DOM/SVG writes (2026-12-01), eliminating
+repeated transform-reset and write-before-read reflows on every move frame.
+
 Returns, and writes on the overlay as `data-backward-connections`, how many connections the picture draws against
 its left-to-right order: the returning references, as the cards' feet count them, each once, and the forward wires
 whose route doubles back. The 3D button lights for that number (2026-11-15; until then only the doubling wires
@@ -71,7 +76,7 @@ counted, and the cycles' returns, the ordinary case, never lit it).
 
 #### `refreshDirectoryConduits` {#symbol-refreshdirectoryconduits}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L136)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L258)
 - Parameters: `context`: [`ConnectionsContext`](#symbol-connectionscontext)
 
 ##### `refreshDirectoryConduits` — Summary
@@ -80,7 +85,7 @@ focusing a closed directory box) without re-measuring or redrawing file-to-file 
 
 #### `drawsReference` {#symbol-drawsreference}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L165)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L328)
 - Parameters: `_unnamed_`: [`ConnectionsContext`](#symbol-connectionscontext); `edge`: [`LocalEdge`](./types.ts.mdmd.md#symbol-localedge)
 
 ##### `drawsReference` — Summary
@@ -90,7 +95,7 @@ and with files only (2026-11-15). The card's foot asks it before the picture is 
 
 #### `clearConnections` {#symbol-clearconnections}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L222)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/connections.ts#L385)
 - Parameters: `runtime`: [`LocalViewRuntime`](./runtime.ts.mdmd.md#symbol-localviewruntime)
 
 ##### `clearConnections` — Summary
@@ -119,6 +124,7 @@ Takes every wire off the overlay and forgets the layer; the next drawing makes a
 - [`branches.BranchGraph`](./branches.ts.mdmd.md#symbol-branchgraph) (type-only)
 - [`branches.edgeKey`](./branches.ts.mdmd.md#symbol-edgekey)
 - [`directory-conduits.ConduitEndpointKind`](./directory-conduits.ts.mdmd.md#symbol-conduitendpointkind) (type-only)
+- [`directory-conduits.DirectoryConduit`](./directory-conduits.ts.mdmd.md#symbol-directoryconduit) (type-only)
 - [`directory-conduits.computeDirectoryConduits`](./directory-conduits.ts.mdmd.md#symbol-computedirectoryconduits)
 - [`directory-conduits.conduitDescription`](./directory-conduits.ts.mdmd.md#symbol-conduitdescription)
 - [`directory-conduits.conduitKey`](./directory-conduits.ts.mdmd.md#symbol-conduitkey)
@@ -127,6 +133,8 @@ Takes every wire off the overlay and forgets the layer; the next drawing makes a
 - [`directory-conduits.visibleDirectoryConduits`](./directory-conduits.ts.mdmd.md#symbol-visibledirectoryconduits)
 - [`directory-flow.isPairLine`](./directory-flow.ts.mdmd.md#symbol-ispairline)
 - [`directory-flow.linksOf`](./directory-flow.ts.mdmd.md#symbol-linksof)
+- [`layout-measure.measureElementBounds`](./layout-measure.ts.mdmd.md#symbol-measureelementbounds)
+- [`layout-measure.measureElementsBounds`](./layout-measure.ts.mdmd.md#symbol-measureelementsbounds)
 - [`layout-measure.withTransformReset`](./layout-measure.ts.mdmd.md#symbol-withtransformreset)
 - [`overview-files.OVERVIEW_FILES_ATTRIBUTE`](./overview-files.ts.mdmd.md#symbol-overview_files_attribute)
 - [`overview-files.OVERVIEW_LINES_ATTRIBUTE`](./overview-files.ts.mdmd.md#symbol-overview_lines_attribute)

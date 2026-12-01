@@ -405,6 +405,54 @@ describe("the damped motion through it", () => {
     expect(diagonalOf(Float64Array.from([0, 0, 0, 3, 4, 12]))).toBe(13);
     expect(diagonalOf(new Float64Array(0))).toBe(0);
   });
+
+  it("applies per-sphere tether strengths conservatively with mass-aware stiffness and zero force discontinuity on settleHere (2026-12-01)", () => {
+    const { x } = scene();
+    const base = scene({ ...SETTINGS, tether: 0.02 });
+    const mass = Float64Array.from([1, 4, 1, 1, 2]);
+    const field = new SpatialField(base.field.radii, base.field.springs, { ...SETTINGS, tether: 0.02 }, UP, undefined, mass);
+    const anchor = x.map((value, k) => value + 5 * Math.cos(k + 1));
+    const perSphere = Float64Array.from([0.5, 2.0, 0.02, 0.5, 1.0]);
+    const force = new Float64Array(x.length);
+    const reading = field.forces(x, force, anchor, 0.02, perSphere);
+    // Exact negative energy gradient on every coordinate.
+    const h = 1e-6;
+    for (let k = 0; k < x.length; k++) {
+      const plus = x.slice(), minus = x.slice();
+      plus[k] += h; minus[k] -= h;
+      const ePlus = field.forces(plus, new Float64Array(x.length), anchor, 0.02, perSphere).energy;
+      const eMinus = field.forces(minus, new Float64Array(x.length), anchor, 0.02, perSphere).energy;
+      expect(force[k]).toBeCloseTo(-(ePlus - eMinus) / (2 * h), 4);
+    }
+    // Stiffness adds max_i(tether_i / mass_i) = 0.5 (since 2.0/4 = 0.5 and 1.0/2 = 0.5).
+    const unanchored = field.forces(x, new Float64Array(x.length)).stiffness;
+    expect(reading.stiffness).toBeCloseTo(unanchored + 0.5, 12);
+
+    // Uniform per-sphere tethers match the scalar tether path identically.
+    const uniform = new Float64Array(5).fill(0.02);
+    const fUniform = new Float64Array(x.length), fScalar = new Float64Array(x.length);
+    expect(field.forces(x, fUniform, anchor, 0.02, uniform)).toEqual(field.forces(x, fScalar, anchor, 0.02));
+    expect(Array.from(fUniform)).toEqual(Array.from(fScalar));
+
+    // SpatialMotion.anchorWithTethers + settleHere preserves exact force continuity when settling hold engages.
+    const motion = new SpatialMotion(field, x.slice(), { step: 0.5, drag: 0.2 });
+    motion.anchorWithTethers(perSphere);
+    for (let tick = 0; tick < 10; tick++) motion.tick(1);
+    const here = motion.positions.slice();
+    const before = new Float64Array(x.length);
+    field.forces(here, before, motion.anchor, 0.02, perSphere);
+    motion.settleHere(0.02);
+    const after = new Float64Array(x.length);
+    const bumped = Float64Array.from(perSphere, value => value + 0.02);
+    field.forces(here, after, motion.anchor, 0.04, bumped);
+    for (let k = 0; k < x.length; k++) expect(after[k]).toBeCloseTo(before[k], 9);
+
+    // anchorHere clears per-sphere tethers back to the field's default scalar tether.
+    motion.anchorHere();
+    expect(motion.current.energy).toBeCloseTo(field.forces(motion.positions, new Float64Array(x.length), motion.positions).energy, 9);
+    expect(() => motion.anchorWithTethers(Float64Array.from([0.5, -1, 0.5, 0.5, 0.5]))).toThrow("nonnegative");
+    expect(() => motion.anchorWithTethers(Float64Array.from([0.5]))).toThrow("one per sphere");
+  });
 });
 
 /** A generator of numbers in [0, 1) from a seed, the same on every machine. */

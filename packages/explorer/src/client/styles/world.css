@@ -133,7 +133,8 @@
 .world .w-road-hit {
   fill: none;
   stroke: transparent;
-  stroke-width: 16;
+  stroke-width: 24;
+  stroke-linecap: round;
   vector-effect: non-scaling-stroke;
   cursor: pointer;
 }
@@ -197,6 +198,12 @@
   pointer-events: none;
 }
 
+.world .w-door-hit {
+  fill: transparent;
+  stroke: none;
+  cursor: pointer;
+}
+
 .world .w-door {
   stroke-width: 2;
   fill: var(--w-board);
@@ -249,7 +256,8 @@
 .world .w-spoke-hit {
   fill: none;
   stroke: transparent;
-  stroke-width: 14;
+  stroke-width: 22;
+  stroke-linecap: round;
   vector-effect: non-scaling-stroke;
   cursor: pointer;
 }
@@ -346,9 +354,15 @@
   opacity: 0.35;
 }
 
+/* Bold piece names carry heavy visual weight on the light board; match their dimmed appearance to dimmed cubes. */
+.world .w-label.dim-soft {
+  opacity: 0.25;
+}
+
 .world [data-piece],
 .world .w-road-group,
-.world .w-token {
+.world .w-token,
+.world text.w-tag {
   transition: opacity 0.25s;
 }
 
@@ -424,8 +438,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
   width: 32px;
-  height: 30px;
+  height: 32px;
   padding: 0;
   background: var(--w-panel);
   color: var(--w-text);
@@ -436,6 +452,7 @@
 
 .world-help button,
 .world-tour button {
+  min-height: 28px;
   background: var(--w-panel);
   color: var(--w-text);
   border: 1px solid var(--w-line);
@@ -466,8 +483,8 @@
   position: absolute;
   right: 16px;
   bottom: 16px;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   border: 1px solid var(--w-line);
   background: var(--w-panel);
@@ -601,7 +618,7 @@
   position: absolute;
   display: none;
   box-sizing: border-box;
-  max-width: 466px;
+  max-width: min(384px, calc(50% - 24px));
   padding: 10px 12px;
   background: var(--w-panel);
   box-shadow: 0 8px 30px rgba(var(--w-shade-rgb), 0.18);
@@ -614,14 +631,22 @@
   color: var(--w-text);
 }
 
-/* Pinned, the panel stands clear of the board's middle band and scrolls inside, so the map stays in sight beside it */
+/* Pinned, the panel anchors stably in the bottom-left dock so walking links never teleports the card or close control,
+   while staying clear of the board's pieces and scrolling inside when unfolded (2026-12-01). */
 .world-evidence.pinned {
+  left: 16px;
+  bottom: 16px;
+  top: auto;
   pointer-events: auto;
   border-color: var(--w-offers);
   border-left-width: 3px;
-  max-height: 44%;
+  max-height: min(42%, calc(100% - 80px));
   overflow: auto;
   padding-top: 0;
+}
+
+.world:has(.world-tour.on) .world-evidence.pinned {
+  bottom: 120px;
 }
 
 /* The line that names what the panel is about, with the close control: pinned, it stays at the top while the rest
@@ -688,8 +713,14 @@
 .world-evidence .close {
   flex: none;
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  width: 28px;
+  height: 28px;
   margin: -4px -6px 0 0;
-  padding: 3px;
+  padding: 4px;
   border: 0;
   border-radius: 4px;
   background: none;

@@ -231,8 +231,8 @@ describe("the horizon", () => {
   const hidden = [...ids.slice(1), doc.id];
   const shown = new Set(["app/s.ts"]);
   const pathOf = (id: string): string | undefined => (id === doc.id ? undefined : id);
-  const picture = (reach: "everything" | "next-step", popped: readonly string[] = []) => shellPicture({ nodes: all, links, shown, hidden, depth: 1,
-    popped: new Set(popped), beside, reach, bundles: link => link.kind !== "cited-by" });
+  const picture = (reach: "everything" | "next-step", popped: readonly string[] = [], expandPops = true) => shellPicture({ nodes: all, links, shown, hidden, depth: 1,
+    popped: new Set(popped), beside, reach, expandPops, bundles: link => link.kind !== "cited-by" });
 
   it("holds only the files one step past what is shown: a ring forms, and nothing two steps away is held", () => {
     expect(nextStepFiles(hidden, shown, beside, pathOf, 1, new Set())).toEqual(["x/a1.ts", "x/a2.ts", "w/d1.ts"]);
@@ -266,6 +266,21 @@ describe("the horizon", () => {
     expect(everything.lone).toEqual(["w/d1.ts", "z/c1.ts"]);
     // A directory popped beyond the horizon opens nothing under it: what is not at the edge is not held, popped or not.
     expect(shellsOf(picture("next-step", ["y"]))).toEqual({ x: ["x/a1.ts", "x/a2.ts"] });
+  });
+
+  it("releases only the direct horizon when expandPops is false (zero-hop mode), pulling no 2-hop shells or unwired spheres (2026-12-01)", () => {
+    expect(nextStepFiles(hidden, shown, beside, pathOf, 1, new Set(["x"]), false)).toEqual(["x/a1.ts", "x/a2.ts", "w/d1.ts"]);
+    const popped = picture("next-step", ["x"], false);
+    expect(popped.released).toEqual(["x/a1.ts", "x/a2.ts"]);
+    expect(popped.shells).toEqual([]);
+    expect(popped.lone).toEqual(["w/d1.ts"]);
+    // No 2-hop shell y is pulled in, so every released file still has its direct wire to app/s.ts and zero unwired bodies appear.
+    expect(popped.wires).toEqual([]);
+    // Deeper pop of an unreached directory beyond the direct horizon still releases nothing.
+    const deeper = picture("next-step", ["x", "y"], false);
+    expect(deeper.released).toEqual(["x/a1.ts", "x/a2.ts"]);
+    expect(deeper.shells).toEqual([]);
+    expect(deeper.lone).toEqual(["w/d1.ts"]);
   });
 });
 

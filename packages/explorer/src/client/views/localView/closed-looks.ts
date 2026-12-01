@@ -307,6 +307,42 @@ export function lineMarks(contents: ClosedContents, room: CellRoom): MarkLine {
 
 
 
+/**
+ * Tight bounding box around the drawn marks of a cell field, expanded around its centre to at least
+ * `minWidth × minHeight` (clamped inside `room`) so a bundled cluster trigger is always comfortably clickable/tappable
+ * while leaving open air outside the cluster free for the directory handle beneath it. Returns `null` when nothing is drawn.
+ */
+export function clusterBounds(field: CellField, room: CellRoom, minWidth = 28, minHeight = 24): Rect | null {
+  if (!field.cells.length && !field.skins.length) return null;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const skin of field.skins) {
+    minX = Math.min(minX, skin.x);
+    minY = Math.min(minY, skin.y);
+    maxX = Math.max(maxX, skin.x + skin.w);
+    maxY = Math.max(maxY, skin.y + skin.h);
+  }
+  for (const cell of field.cells) {
+    minX = Math.min(minX, cell.x - cell.r);
+    minY = Math.min(minY, cell.y - cell.r);
+    maxX = Math.max(maxX, cell.x + cell.r);
+    maxY = Math.max(maxY, cell.y + cell.r);
+  }
+  const pad = 4;
+  minX -= pad;
+  minY -= pad;
+  maxX += pad;
+  maxY += pad;
+  const maxW = Math.max(0, room.width);
+  const maxH = Math.max(0, room.height);
+  const w = Math.min(maxW, Math.max(maxX - minX, minWidth));
+  const h = Math.min(maxH, Math.max(maxY - minY, minHeight));
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+  const x = Math.max(0, Math.min(maxW - w, cx - w / 2));
+  const y = Math.max(0, Math.min(maxH - h, cy - h / 2));
+  return { x, y, w, h };
+}
+
 /** Each shape's corner, in the map's units: the capsule's, a file card's, and between the two for the folder. */
 export const SHAPE_CORNER: Readonly<Record<ClosedDirectoryShape, number>> = { round: 24, square: 6, tab: 10 };
 

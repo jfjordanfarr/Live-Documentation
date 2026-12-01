@@ -444,10 +444,97 @@ export function shellMass(files: number | undefined): number {
  */
 export type MotionStart = "hold" | "unfold";
 
+/** Staying-sphere tether strength (scaled by mass) during an uncached pure Display filter toggle (2026-12-01). */
+export const FILTER_STAYING_TETHER = 1.5;
+/** Ticks over which force strength ramps smoothly from `FILTER_RAMP_MIN` to 1 on an uncached Display filter toggle. */
+export const FILTER_RAMP_TICKS = 16;
+/** Initial force strength multiplier on tick 1 of an uncached Display filter toggle, avoiding a single-frame jolt. */
+export const FILTER_RAMP_MIN = 0.08;
+/** Ticks used by `wakeFilterReturn` to smoothly glide spheres back to a cached equilibrium pose. */
+export const FILTER_RETURN_STEPS = 16;
+/** Maximum `(scopeKey, filterKey)` settled poses retained in `FilterPoseCache` before LRU eviction. */
+export const FILTER_POSE_CACHE_LIMIT = 16;
+
+/** Cubic Hermite smoothstep on [0, 1]: zero slope at both ends, monotone with no overshoot. */
+export function smoothstep(t: number): number {
+  const u = Math.max(0, Math.min(1, t));
+  return u * u * (3 - 2 * u);
+}
+
+/** Force strength multiplier at tick `tick` (1-based) during a filter toggle's smooth ramp-in. */
+export function filterRampFactor(tick: number, total = FILTER_RAMP_TICKS, min = FILTER_RAMP_MIN): number {
+  if (!(total > 0) || tick >= total) return 1;
+  return min + (1 - min) * smoothstep(Math.max(0, tick - 1) / Math.max(1, total - 1));
+}
+
+/**
+ * Bounded LRU cache of settled 3D positions keyed by `(scopeKey, filterKey)` (2026-12-01): remembers the equilibrium
+ * of each Display-filter combination for the active question so toggling a kind OFF and back ON returns to the exact
+ * prior arrangement (0.0 px round-trip drift). Cleared on drag or layout/force tuning changes.
+ */
+export class FilterPoseCache {
+  private readonly entries = new Map<string, Map<string, Placed>>();
+
+  constructor(private readonly maxEntries = FILTER_POSE_CACHE_LIMIT) {}
+
+  private keyOf(scopeKey: string, filterKey: string): string {
+    return `${scopeKey}\0${filterKey}`;
+  }
+
+  /** Retrieve the cached pose for `(scopeKey, filterKey)`, refreshing its LRU recency on hit. */
+  get(scopeKey: string, filterKey: string): ReadonlyMap<string, Placed> | undefined {
+    const key = this.keyOf(scopeKey, filterKey);
+    const hit = this.entries.get(key);
+    if (!hit) return undefined;
+    this.entries.delete(key);
+    this.entries.set(key, hit);
+    return hit;
+  }
+
+  /** Store finite `(x, y, z)` positions for `(scopeKey, filterKey)`, evicting the least-recently-used entry past the cap. */
+  set(scopeKey: string, filterKey: string, nodes: ReadonlyArray<{ id: string; x?: number; y?: number; z?: number }>): void {
+    const pose = new Map<string, Placed>();
+    for (const node of nodes) {
+      if (Number.isFinite(node.x) && Number.isFinite(node.y) && Number.isFinite(node.z)) {
+        pose.set(node.id, { x: node.x!, y: node.y!, z: node.z! });
+      }
+    }
+    if (!pose.size) return;
+    const key = this.keyOf(scopeKey, filterKey);
+    this.entries.delete(key);
+    this.entries.set(key, pose);
+    while (this.entries.size > this.maxEntries) {
+      const oldest = this.entries.keys().next().value;
+      if (oldest === undefined) break;
+      this.entries.delete(oldest);
+    }
+  }
+
+  /** Discard all cached poses (e.g. after a manual sphere drag or a change to force/layout tuning). */
+  clear(): void {
+    this.entries.clear();
+  }
+
+  /** Number of cached `(scopeKey, filterKey)` equilibrium poses currently held. */
+  get size(): number {
+    return this.entries.size;
+  }
+}
+
 /** The one force that moves the 3D picture, with what the page asks of it. */
 export interface MotionForce<N extends SpatialNode> extends Force<N> {
   /** Ease again from where the spheres stand, held there or unfolding first; held unless said. */
   wake(start?: MotionStart): void;
+  /**
+   * Ease a pure Display filter toggle to an uncached filter state: holds `stayingIds` with a firmer mass-scaled tether
+   * while newly revealed spheres settle freely, and ramps force strength smoothly over `rampTicks` to eliminate jolts.
+   */
+  wakeFilterToggle(stayingIds: ReadonlySet<string>, options?: { stayingTether?: number; rampTicks?: number }): void;
+  /**
+   * Smoothly glide spheres back to a cached equilibrium pose for this `(scopeKey, filterKey)` over `steps` ticks,
+   * delivering exact round-trip return; cancelled immediately if a hand drags a sphere.
+   */
+  wakeFilterReturn(targets: ReadonlyMap<string, Placed>, steps?: number): void;
   /** Build the field again before the next tick, since the spheres' sizes, the links or the tuning changed. */
   invalidate(): void;
   /** Count stillness afresh without changing how the motion holds: spheres entered the picture while it moved (2026-10-28). */
@@ -524,6 +611,12 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
   /** Whether a piece has been applied since the last call: its first call is one evaluation at most, as it always was. */
   let arrived = false;
   let begin: MotionStart | null = "unfold";
+  /** Active pure Display filter toggle state: firmer per-sphere tether for staying spheres and smooth strength ramp-in. */
+  let filterTether: { stayingIds: ReadonlySet<string>; stayingTether: number } | null = null;
+  let ramp: { tick: number; total: number } | null = null;
+  /** Active smooth glide back to a cached `(scopeKey, filterKey)` equilibrium pose. */
+  let pendingReturn: { targets: ReadonlyMap<string, Placed>; steps: number } | null = null;
+  let returnGlide: { from: Float64Array; to: Float64Array; step: number; steps: number } | null = null;
   const kept = new Map<string, { velocity: number[]; anchor: number[] }>();
   const keep = (): void => {
     const last = motion;
@@ -543,7 +636,16 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
     const anchor = Float64Array.from(nodes.flatMap((node, i) => kept.get(node.id)?.anchor ?? places[i]));
     kept.clear();
     builtFor = nodes.map(node => node.id);
-    const next = new SpatialMotion(field, positions, MOTION, velocity, anchor, field.settings.tether + settledHold);
+    let perSphere: Float64Array | undefined;
+    if (holding && filterTether) {
+      const baseTether = field.settings.tether;
+      perSphere = new Float64Array(nodes.length);
+      for (let i = 0; i < nodes.length; i++) {
+        const mass = field.mass?.[i] ?? 1;
+        perSphere[i] = (filterTether.stayingIds.has(nodes[i].id) ? Math.max(baseTether, filterTether.stayingTether) * mass : baseTether) + settledHold;
+      }
+    }
+    const next = new SpatialMotion(field, positions, MOTION, velocity, anchor, field.settings.tether + settledHold, perSphere);
     if (!holding) next.release();
     return next;
   };
@@ -569,6 +671,73 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
   };
   const force = ((): void => {
     if (!nodes.length) return;
+    const anyFixed = nodes.some(node => node.fx != null || node.fy != null || node.fz != null);
+    // A hand grabbing a sphere immediately cancels any filter-toggle glide or calm tether so Swings responds at full strength.
+    if (anyFixed && (pendingReturn || returnGlide || filterTether || ramp)) {
+      pendingReturn = null;
+      returnGlide = null;
+      filterTether = null;
+      ramp = null;
+      begin = "hold";
+    }
+    if (pendingReturn) {
+      if (!(source.strength() > 0)) return;
+      const { targets, steps } = pendingReturn;
+      pendingReturn = null;
+      if (nodes.every(node => targets.has(node.id))) {
+        const from = new Float64Array(3 * nodes.length);
+        const to = new Float64Array(3 * nodes.length);
+        nodes.forEach((node, i) => {
+          const target = targets.get(node.id)!;
+          const a = 3 * i;
+          from[a] = Number.isFinite(node.x) ? node.x! : target.x;
+          from[a + 1] = Number.isFinite(node.y) ? node.y! : target.y;
+          from[a + 2] = Number.isFinite(node.z) ? node.z! : target.z;
+          to[a] = target.x; to[a + 1] = target.y; to[a + 2] = target.z;
+        });
+        returnGlide = { from, to, step: 0, steps };
+      } else {
+        const stayingIds = new Set(nodes.filter(node => Number.isFinite(node.x)).map(node => node.id));
+        begin = "hold";
+        filterTether = { stayingIds, stayingTether: FILTER_STAYING_TETHER };
+        ramp = { tick: 0, total: FILTER_RAMP_TICKS };
+      }
+    }
+    if (returnGlide) {
+      if (!(source.strength() > 0)) return;
+      returnGlide.step++;
+      const k = smoothstep(returnGlide.step / returnGlide.steps);
+      const { from, to } = returnGlide;
+      let changed = false;
+      nodes.forEach((node, i) => {
+        const a = 3 * i;
+        const nx = k === 1 ? to[a] : from[a] + (to[a] - from[a]) * k;
+        const ny = k === 1 ? to[a + 1] : from[a + 1] + (to[a + 1] - from[a + 1]) * k;
+        const nz = k === 1 ? to[a + 2] : from[a + 2] + (to[a + 2] - from[a + 2]) * k;
+        changed ||= node.x !== nx || node.y !== ny || node.z !== nz;
+        node.x = nx; node.y = ny; node.z = nz;
+        node.vx = 0; node.vy = 0; node.vz = 0;
+      });
+      if (motion) {
+        nodes.forEach((node, i) => {
+          const a = 3 * i;
+          motion!.positions[a] = node.x!; motion!.positions[a + 1] = node.y!; motion!.positions[a + 2] = node.z!;
+        });
+        motion.velocity.fill(0);
+        motion.refresh();
+      }
+      if (changed) revision++;
+      if (returnGlide.step >= returnGlide.steps) {
+        if (motion) motion.anchorHere();
+        else kept.clear();
+        returnGlide = null;
+        holding = true;
+        still = true;
+        quiet = QUIET_TICKS;
+        source.onStill?.();
+      }
+      return;
+    }
     motion ??= build();
     const x = motion.positions;
     const fixed = new Set<number>();
@@ -584,7 +753,18 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
     if (moved || carriedByHand) motion.refresh();
     if (begin) {
       holding = begin === "hold";
-      if (holding) motion.anchorHere(); else motion.release();
+      if (holding && filterTether) {
+        const baseTether = motion.field.settings.tether;
+        const perSphere = new Float64Array(nodes.length);
+        const { stayingIds, stayingTether } = filterTether;
+        for (let i = 0; i < nodes.length; i++) {
+          const mass = motion.field.mass?.[i] ?? 1;
+          perSphere[i] = stayingIds.has(nodes[i].id) ? Math.max(baseTether, stayingTether) * mass : baseTether;
+        }
+        motion.anchorWithTethers(perSphere);
+        motion.velocity.fill(0);
+      } else if (holding) motion.anchorHere();
+      else motion.release();
       begin = null;
     }
     // A drag swings what it holds (the owner, 2026-11-22: "the one place I would want that responsiveness back is when
@@ -600,10 +780,11 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
       for (const i of tiedTo(fixed)) for (let k = 0; k < 3; k++) anchor[3 * i + k] = x[3 * i + k];
       motion.refresh();
     }
+    const stepStrength = source.strength() * (ramp ? filterRampFactor(ramp.tick + 1, ramp.total) : 1);
     const budget = source.budget?.();
     let tick: MotionTick | null;
     if (budget === undefined) {
-      tick = motion.tick(source.strength(), fixed);
+      tick = motion.tick(stepStrength, fixed);
       evaluations += motion.evaluated / motion.field.count;
     }
     else {
@@ -624,7 +805,7 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
       if (!(part <= count)) part = count;
       const asked = entering || !Number.isFinite(reach) ? part : reach;
       const started = performance.now();
-      tick = motion.advance(source.strength(), fixed, asked);
+      tick = motion.advance(stepStrength, fixed, asked);
       const took = Math.max(performance.now() - started, 0.1);
       // Aim the next part at the budget by this part's time: more spheres when it was quick, fewer when it was slow.
       if (entering) part = Math.max(PART_FLOOR, Math.min(count, Math.round(part * budget / took)));
@@ -635,7 +816,7 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
       // what was tied to the dragged sphere came after the hand at a few ticks a second.
       if (fixed.size && !entering) {
         for (let whole = tick ? 1 : 0; whole < HAND_TICKS && performance.now() - started < budget;) {
-          const next = motion.advance(source.strength(), fixed, reach);
+          const next = motion.advance(stepStrength, fixed, reach);
           evaluations += motion.evaluated / count;
           if (next) { tick = next; whole++; }
         }
@@ -649,6 +830,11 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
     });
     if (changed) revision++;
     if (!tick) return;
+    if (ramp) {
+      ramp.tick++;
+      if (ramp.tick >= ramp.total) ramp = null;
+    }
+    const rampDone = ramp === null;
     const diagonal = diagonalOf(x, motion.field.radii);
     const entered = source.readyToAnchor?.() ?? true, calm = tick.moveMax <= UNFOLDED_FRACTION * diagonal;
     if (!holding && entered && calm) {
@@ -660,21 +846,32 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
     // grown discovery group, the picture calms 149 ticks after its last piece and its 204 new spheres then rearrange for
     // 2,450 more, a median of 205 units each, against their tethers to the places they were born.
     const hold = source.tuning().settleHold ?? 0;
-    if (!settled && hold > 0 && holding && entered && calm && !fixed.size) {
+    if (!settled && hold > 0 && holding && entered && calm && rampDone && !fixed.size) {
       motion.settleHere(hold);
       settled = true;
       settledHold = hold;
     }
     if (still) return;
-    quiet = holding && !fixed.size && tick.moveMax <= STILL_FRACTION * diagonal ? quiet + 1 : 0;
+    quiet = holding && rampDone && !fixed.size && tick.moveMax <= STILL_FRACTION * diagonal ? quiet + 1 : 0;
     if (quiet >= QUIET_TICKS) {
       still = true;
       source.onStill?.();
     }
   }) as unknown as MotionForce<N>;
   Object.assign(force, {
-    initialize: (next: N[]): void => { keep(); motion = null; nodes = next; arrived = true; settled = false; settledHold = 0; source.onNodes?.(next); },
-    wake: (start: MotionStart = "hold"): void => { still = false; quiet = 0; begin = start; settled = false; settledHold = 0; },
+    initialize: (next: N[]): void => { keep(); motion = null; nodes = next; arrived = true; settled = false; settledHold = 0; returnGlide = null; source.onNodes?.(next); },
+    wake: (start: MotionStart = "hold"): void => { still = false; quiet = 0; begin = start; settled = false; settledHold = 0; filterTether = null; ramp = null; pendingReturn = null; returnGlide = null; },
+    wakeFilterToggle: (stayingIds: ReadonlySet<string>, { stayingTether = FILTER_STAYING_TETHER, rampTicks = FILTER_RAMP_TICKS }: { stayingTether?: number; rampTicks?: number } = {}): void => {
+      still = false; quiet = 0; begin = "hold"; settled = false; settledHold = 0;
+      filterTether = { stayingIds: new Set(stayingIds), stayingTether };
+      ramp = rampTicks > 0 ? { tick: 0, total: rampTicks } : null;
+      pendingReturn = null; returnGlide = null;
+    },
+    wakeFilterReturn: (targets: ReadonlyMap<string, Placed>, steps = FILTER_RETURN_STEPS): void => {
+      still = false; quiet = 0; begin = null; settled = false; settledHold = 0;
+      filterTether = null; ramp = null; returnGlide = null;
+      pendingReturn = { targets, steps: Math.max(1, Math.round(steps)) };
+    },
     invalidate: (): void => { keep(); motion = null; },
     stir: (): void => { still = false; quiet = 0; }
   });

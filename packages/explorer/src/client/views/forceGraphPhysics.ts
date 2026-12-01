@@ -116,6 +116,8 @@ interface Progress {
   readonly anchor: Float64Array | undefined;
   /** How hard the tether pulls toward the anchor, per unit of distance. */
   readonly tether: number;
+  /** Optional per-sphere tether strengths (one per sphere), overriding `tether` when present. */
+  readonly tetherPerSphere: Float64Array | undefined;
   readonly measureEnergy: boolean;
   readonly scratch: Scratch;
   /** The repulsion's reach, infinite when unbounded, and its energy's offset there. */
@@ -198,8 +200,8 @@ export class SpatialField {
    * Write the forces at these positions into `out` and return the energy, with the overlaps found; the tether pulls toward
    * `anchor`, with the field's own strength unless another is given.
    */
-  forces(x: Float64Array, out: Float64Array, anchor?: Float64Array, tether = this.settings.tether): FieldReading {
-    const evaluation = this.begin(x, out, anchor, tether);
+  forces(x: Float64Array, out: Float64Array, anchor?: Float64Array, tether = this.settings.tether, tetherPerSphere?: Float64Array): FieldReading {
+    const evaluation = this.begin(x, out, anchor, tether, tetherPerSphere);
     evaluation.step(0, this.count);
     return evaluation.finish();
   }
@@ -207,12 +209,13 @@ export class SpatialField {
   /**
    * Begin an evaluation at these positions, to be summed in steps and finished, writing its forces into `out`; the tether
    * pulls toward `anchor`, with the field's own strength unless another is given (a motion that has settled holds harder,
-   * 2026-11-19). The springs are summed and the tree built here. The positions and the anchor must not change
-   * until it finishes. A field holds one evaluation at a time: beginning another, or calling `forces`, ends this one,
-   * whose steps then refuse to go on rather than read scratch the later one has written.
+   * 2026-11-19), or per sphere when `tetherPerSphere` is supplied (2026-12-01). The springs are summed and the tree built
+   * here. The positions and the anchor must not change until it finishes. A field holds one evaluation at a time:
+   * beginning another, or calling `forces`, ends this one, whose steps then refuse to go on rather than read scratch the
+   * later one has written.
    */
-  begin(x: Float64Array, out: Float64Array, anchor?: Float64Array, tether = this.settings.tether): FieldEvaluation {
-    const progress = this.start(x, out, anchor, false, this.scratch, tether);
+  begin(x: Float64Array, out: Float64Array, anchor?: Float64Array, tether = this.settings.tether, tetherPerSphere?: Float64Array): FieldEvaluation {
+    const progress = this.start(x, out, anchor, false, this.scratch, tether, tetherPerSphere);
     this.current = progress;
     const own = (): void => {
       if (this.current !== progress) throw new Error("A later evaluation of this field has begun; this one cannot go on.");
@@ -235,9 +238,12 @@ export class SpatialField {
   }
 
   /** An evaluation's first step: check the arrays, clear the forces, sum the springs and build the tree. */
-  private start(x: Float64Array, out: Float64Array, anchor: Float64Array | undefined, measureEnergy: boolean, scratch: Scratch, tether: number): Progress {
+  private start(x: Float64Array, out: Float64Array, anchor: Float64Array | undefined, measureEnergy: boolean, scratch: Scratch, tether: number, tetherPerSphere?: Float64Array): Progress {
     const n = this.count;
     if (!(Number.isFinite(tether) && tether >= 0)) throw new Error("The tether's strength must be finite and nonnegative.");
+    if (tetherPerSphere && (tetherPerSphere.length !== n || !tetherPerSphere.every(value => Number.isFinite(value) && value >= 0))) {
+      throw new Error("Per-sphere tether strengths must be finite and nonnegative, one per sphere.");
+    }
     if (x.length !== 3 * n || out.length !== 3 * n || (anchor && anchor.length !== 3 * n)) throw new Error("Positions, forces and anchors must hold three numbers per sphere.");
     if (!x.every(Number.isFinite) || (anchor && !anchor.every(Number.isFinite))) throw new Error("The spatial field needs finite positions and anchors.");
     out.fill(0);
@@ -264,7 +270,7 @@ export class SpatialField {
     // with a bounded reach it is offset to meet zero at the bound.
     const offset = Number.isFinite(range) && range > 1 ? charge * Math.log(range) : 0;
     if (scratch.tree && (charge > 0 || collisionStiffness > 0)) scratch.tree.build(x);
-    return { x, out, anchor, tether, measureEnergy, scratch, range, offset, next: 0, energy, pushEnergy: 0, overlaps: 0, worstOverlap: 0, greatest: 0 };
+    return { x, out, anchor, tether, tetherPerSphere, measureEnergy, scratch, range, offset, next: 0, energy, pushEnergy: 0, overlaps: 0, worstOverlap: 0, greatest: 0 };
   }
 
   /** Sum the next run of spheres, from `from` up to `to`. */
@@ -445,7 +451,7 @@ export class SpatialField {
   /** An evaluation's last step: add the approximated repulsion, gravity and the tether, check every number, and read it. */
   private complete(progress: Progress): FieldReading {
     if (progress.next !== this.count) throw new Error("An evaluation must sum every sphere before it finishes.");
-    const { x, out, anchor, tether, measureEnergy, scratch } = progress, { charge, gravity } = this.settings;
+    const { x, out, anchor, tether, tetherPerSphere, measureEnergy, scratch } = progress, { charge, gravity } = this.settings;
     let energy = progress.energy, greatestStiffness = progress.greatest;
     const overlaps = progress.overlaps, worstOverlap = progress.worstOverlap;
     if (scratch.tree) {
@@ -480,23 +486,40 @@ export class SpatialField {
         }
       }
     }
-    if (tether > 0 && anchor) {
-      for (let k = 0; k < x.length; k++) {
-        const pull = anchor[k] - x[k];
-        if (measureEnergy) energy += tether * pull * pull / 2;
-        out[k] += tether * pull;
+    let tetherStiffness = 0;
+    if (anchor) {
+      if (tetherPerSphere) {
+        for (let i = 0; i < this.count; i++) {
+          const ti = tetherPerSphere[i];
+          if (!(ti > 0)) continue;
+          const a = 3 * i;
+          for (let k = a; k < a + 3; k++) {
+            const pull = anchor[k] - x[k];
+            if (measureEnergy) energy += ti * pull * pull / 2;
+            out[k] += ti * pull;
+          }
+          const perMass = this.mass ? ti / this.mass[i] : ti;
+          if (perMass > tetherStiffness) tetherStiffness = perMass;
+        }
+      } else if (tether > 0) {
+        for (let k = 0; k < x.length; k++) {
+          const pull = anchor[k] - x[k];
+          if (measureEnergy) energy += tether * pull * pull / 2;
+          out[k] += tether * pull;
+        }
+        tetherStiffness = tether;
       }
     }
     // Component gravity has eigenvalues g internally and g * (1 - separation) in translation: g still bounds both, and
     // per unit of a heavy sphere's mass they are less.
-    const stiffness = greatestStiffness + gravity + (anchor ? tether : 0);
+    const stiffness = greatestStiffness + gravity + tetherStiffness;
     if (!out.every(Number.isFinite) || !Number.isFinite(stiffness)) throw new Error("The spatial field produced non-finite forces or stiffness.");
     if (measureEnergy) return { energy, stiffness, overlaps, worstOverlap };
     // The browser asks how far the picture moved, not for its potential energy. Retain the sampled positions so a
     // later energy read is still this reading, computed by the very same field evaluation and cached once.
-    const positions = x.slice(), anchors = anchor?.slice();
+    const positions = x.slice(), anchors = anchor?.slice(), tethers = tetherPerSphere?.slice();
     let measured: number | undefined;
-    const readEnergy = (): number => measured ??= this.measure(positions, anchors, tether);
+    const readEnergy = (): number => measured ??= this.measure(positions, anchors, tether, tethers);
     return { get energy() { return readEnergy(); }, stiffness, overlaps, worstOverlap };
   }
 
@@ -518,8 +541,8 @@ export class SpatialField {
   }
 
   /** A whole evaluation for a later read of an energy, in scratch of its own, so that it never disturbs one in progress. */
-  private measure(x: Float64Array, anchor: Float64Array | undefined, tether: number): number {
-    const progress = this.start(x, new Float64Array(x.length), anchor, true, this.scratchFor(), tether);
+  private measure(x: Float64Array, anchor: Float64Array | undefined, tether: number, tetherPerSphere?: Float64Array): number {
+    const progress = this.start(x, new Float64Array(x.length), anchor, true, this.scratchFor(), tether, tetherPerSphere);
     this.advance(progress, 0, this.count);
     return this.complete(progress).energy;
   }
@@ -571,6 +594,8 @@ export class SpatialMotion {
   private held = true;
   /** How hard the tether pulls: the field's own, until the motion settles and holds harder (`settleHere`). */
   private tether: number;
+  /** Optional per-sphere tether strengths set by `anchorWithTethers` (e.g. calm staying spheres on a filter toggle). */
+  private perSphereTether: Float64Array | null = null;
   private readonly force: Float64Array;
   private readonly next: Float64Array;
   private readonly nextPositions: Float64Array;
@@ -587,12 +612,18 @@ export class SpatialMotion {
    */
   evaluated = 0;
 
-  constructor(readonly field: SpatialField, readonly positions: Float64Array, readonly settings: MotionSettings, velocity?: Float64Array, anchor?: Float64Array, tether = field.settings.tether) {
+  constructor(readonly field: SpatialField, readonly positions: Float64Array, readonly settings: MotionSettings, velocity?: Float64Array, anchor?: Float64Array, tether = field.settings.tether, perSphereTether?: Float64Array) {
     if (!(settings.step > 0 && Number.isFinite(settings.step) && settings.drag >= 0 && Number.isFinite(settings.drag))) throw new Error("The motion needs a positive step and a nonnegative drag.");
     if (positions.length !== 3 * field.count) throw new Error("Positions must hold three numbers per sphere.");
     this.velocity = velocity ?? new Float64Array(positions.length);
     this.anchor = anchor ?? Float64Array.from(positions);
     this.tether = tether;
+    if (perSphereTether !== undefined) {
+      if (perSphereTether.length !== field.count || !perSphereTether.every(value => Number.isFinite(value) && value >= 0)) {
+        throw new Error("Per-sphere tether strengths must be finite and nonnegative, one per sphere.");
+      }
+      this.perSphereTether = Float64Array.from(perSphereTether);
+    }
     if (this.velocity.length !== positions.length || this.anchor.length !== positions.length) throw new Error("Velocities and anchors must hold three numbers per sphere.");
     if (!this.velocity.every(Number.isFinite)) throw new Error("The spatial motion needs finite velocities.");
     this.force = new Float64Array(positions.length);
@@ -612,7 +643,7 @@ export class SpatialMotion {
   get current(): FieldReading {
     if (!this.reading) {
       this.rereading = null;
-      this.reading = this.field.forces(this.positions, this.force, this.held ? this.anchor : undefined, this.tether);
+      this.reading = this.field.forces(this.positions, this.force, this.held ? this.anchor : undefined, this.tether, this.perSphereTether ?? undefined);
     }
     return this.reading;
   }
@@ -631,6 +662,22 @@ export class SpatialMotion {
   anchorHere(): void {
     this.anchor.set(this.positions);
     this.tether = this.field.settings.tether;
+    this.perSphereTether = null;
+    this.held = true;
+    this.refresh();
+  }
+
+  /**
+   * Hold each sphere where it stands with its own tether strength (2026-12-01): lets staying spheres hold firmly during
+   * a Display filter toggle while newly revealed spheres settle freely at the field's default tether.
+   */
+  anchorWithTethers(tethers: Float64Array): void {
+    if (tethers.length !== this.field.count || !tethers.every(value => Number.isFinite(value) && value >= 0)) {
+      throw new Error("Per-sphere tether strengths must be finite and nonnegative, one per sphere.");
+    }
+    this.anchor.set(this.positions);
+    this.tether = this.field.settings.tether;
+    this.perSphereTether = Float64Array.from(tethers);
     this.held = true;
     this.refresh();
   }
@@ -646,9 +693,20 @@ export class SpatialMotion {
   settleHere(strength: number): void {
     if (!(Number.isFinite(strength) && strength >= 0)) throw new Error("A settling hold's strength must be finite and nonnegative.");
     if (!(strength > 0)) return;
-    const was = this.held ? this.tether : 0, x = this.positions, a = this.anchor;
-    for (let k = 0; k < x.length; k++) a[k] = (was * a[k] + strength * x[k]) / (was + strength);
-    this.tether = was + strength;
+    const x = this.positions, a = this.anchor;
+    if (this.perSphereTether) {
+      for (let i = 0; i < this.field.count; i++) {
+        const was = this.held ? this.perSphereTether[i] : 0;
+        const next = was + strength;
+        for (let k = 3 * i; k < 3 * i + 3; k++) a[k] = (was * a[k] + strength * x[k]) / next;
+        this.perSphereTether[i] = next;
+      }
+      this.tether = (this.held ? this.tether : 0) + strength;
+    } else {
+      const was = this.held ? this.tether : 0;
+      for (let k = 0; k < x.length; k++) a[k] = (was * a[k] + strength * x[k]) / (was + strength);
+      this.tether = was + strength;
+    }
     this.held = true;
     this.refresh();
   }
@@ -656,6 +714,7 @@ export class SpatialMotion {
   /** Let the tether go, so that the spheres unfold by the other forces alone until `anchorHere`. */
   release(): void {
     this.held = false;
+    this.perSphereTether = null;
     this.refresh();
   }
 
@@ -685,7 +744,7 @@ export class SpatialMotion {
     this.evaluated = 0;
     if (!this.reading) {
       if (!x.every(Number.isFinite)) throw new Error("The spatial motion needs finite positions and velocities.");
-      this.rereading ??= { evaluation: this.field.begin(x, this.force, anchor, this.tether), next: 0 };
+      this.rereading ??= { evaluation: this.field.begin(x, this.force, anchor, this.tether, this.perSphereTether ?? undefined), next: 0 };
       const read = this.rereading;
       while (read.next < n && left > 0) { const to = Math.min(n, read.next + left); read.evaluation.step(read.next, to); left -= to - read.next; this.evaluated += to - read.next; read.next = to; }
       if (read.next < n) return null;
@@ -723,7 +782,7 @@ export class SpatialMotion {
           }
           this.moves[i] = held ? 0 : h * Math.hypot(this.nextVelocity[a], this.nextVelocity[a + 1], this.nextVelocity[a + 2]);
         }
-        trial = pending.trial = { h, decay, evaluation: this.field.begin(this.nextPositions, this.next, anchor, this.tether), next: 0 };
+        trial = pending.trial = { h, decay, evaluation: this.field.begin(this.nextPositions, this.next, anchor, this.tether, this.perSphereTether ?? undefined), next: 0 };
       }
       while (trial.next < n && left > 0) { const to = Math.min(n, trial.next + left); trial.evaluation.step(trial.next, to); left -= to - trial.next; this.evaluated += to - trial.next; trial.next = to; }
       if (trial.next < n) return null;

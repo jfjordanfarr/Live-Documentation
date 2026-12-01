@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphLayout.ts`
-- Generated At: 2026-11-27T21:17:04.121Z
+- Generated At: 2026-12-01T16:33:58.102Z
 
 ## Authored
 ### Purpose
@@ -330,9 +330,67 @@ How a motion begins: held from where the spheres stand, for a change of what is 
 keeps a person's bearings; or unfolding freely until it calms and held there, for a first picture, a layout or new
 forces, which rearrange the whole and leave the old places no reference.
 
+#### `FILTER_STAYING_TETHER` {#symbol-filter_staying_tether}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L448)
+
+##### `FILTER_STAYING_TETHER` — Summary
+Staying-sphere tether strength (scaled by mass) during an uncached pure Display filter toggle (2026-12-01).
+
+#### `FILTER_RAMP_TICKS` {#symbol-filter_ramp_ticks}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L450)
+
+##### `FILTER_RAMP_TICKS` — Summary
+Ticks over which force strength ramps smoothly from `FILTER_RAMP_MIN` to 1 on an uncached Display filter toggle.
+
+#### `FILTER_RAMP_MIN` {#symbol-filter_ramp_min}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L452)
+
+##### `FILTER_RAMP_MIN` — Summary
+Initial force strength multiplier on tick 1 of an uncached Display filter toggle, avoiding a single-frame jolt.
+
+#### `FILTER_RETURN_STEPS` {#symbol-filter_return_steps}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L454)
+
+##### `FILTER_RETURN_STEPS` — Summary
+Ticks used by `wakeFilterReturn` to smoothly glide spheres back to a cached equilibrium pose.
+
+#### `FILTER_POSE_CACHE_LIMIT` {#symbol-filter_pose_cache_limit}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L456)
+
+##### `FILTER_POSE_CACHE_LIMIT` — Summary
+Maximum `(scopeKey, filterKey)` settled poses retained in `FilterPoseCache` before LRU eviction.
+
+#### `smoothstep` {#symbol-smoothstep}
+- Type: function
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L459)
+
+##### `smoothstep` — Summary
+Cubic Hermite smoothstep on [0, 1]: zero slope at both ends, monotone with no overshoot.
+
+#### `filterRampFactor` {#symbol-filterrampfactor}
+- Type: function
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L465)
+
+##### `filterRampFactor` — Summary
+Force strength multiplier at tick `tick` (1-based) during a filter toggle's smooth ramp-in.
+
+#### `FilterPoseCache` {#symbol-filterposecache}
+- Type: class
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L475)
+
+##### `FilterPoseCache` — Summary
+Bounded LRU cache of settled 3D positions keyed by `(scopeKey, filterKey)` (2026-12-01): remembers the equilibrium
+of each Display-filter combination for the active question so toggling a kind OFF and back ON returns to the exact
+prior arrangement (0.0 px round-trip drift). Cleared on drag or layout/force tuning changes.
+
 #### `MotionForce (interface)` {#symbol-motionforce-interface}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L448)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L525)
 - Extends: `Force`
 - Constraints: [`SpatialNode`](#symbol-spatialnode)
 
@@ -341,7 +399,7 @@ The one force that moves the 3D picture, with what the page asks of it.
 
 #### `MotionSource` {#symbol-motionsource}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L469)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L556)
 - Constraints: [`SpatialNode`](#symbol-spatialnode)
 
 ##### `MotionSource` — Summary
@@ -349,7 +407,7 @@ What the motion force reads at every tick.
 
 #### `HAND_TICKS` {#symbol-hand_ticks}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L502)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L589)
 
 ##### `HAND_TICKS` — Summary
 The most whole ticks one paced call takes while a hand holds a sphere (2026-11-22), within the call's budget: the
@@ -360,7 +418,7 @@ after the hand that many times slower than it settles. Eight is a starting value
 
 #### `motionForce (function)` {#symbol-motionforce-function}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L515)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L602)
 - Returns: [`MotionForce`](#symbol-motionforce-interface)
 - Parameters: `source`: [`MotionSource`](#symbol-motionsource)
 - Constraints: [`SpatialNode`](#symbol-spatialnode)
@@ -378,14 +436,14 @@ its last part (2026-10-28); the spheres are written back after every part, so th
 
 #### `EaseOptions` {#symbol-easeoptions}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L688)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L885)
 
 ##### `EaseOptions` — Summary
 How a headless easing runs: its constant strength, how it begins, and the most ticks it may take.
 
 #### `easeSpatialLayout` {#symbol-easespatiallayout}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L713)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L910)
 - Parameters: `tuning`: [`ForceGraphTuning`](../types.ts.mdmd.md#symbol-forcegraphtuning); `layout`: [`SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout); `_unnamed_`: [`EaseOptions`](#symbol-easeoptions)
 
 ##### `easeSpatialLayout` — Summary

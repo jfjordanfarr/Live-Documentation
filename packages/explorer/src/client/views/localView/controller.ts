@@ -475,6 +475,9 @@ export class LocalViewController implements LocalViewApi {
   /** Cleanup function for state subscription */
   private stateUnsubscribe: (() => void) | null = null;
   private pendingRender = 0;
+  private connectionRedrawFrame = 0;
+  /** Cached frame place during an active `stage.move` so intermediate move frames avoid re-measuring static viewport/sidebar boxes. */
+  private moveFramePlace: FramePlace | null = null;
   private readonly handlePointerLeave = (): void => this.clearSymbolHighlight();
   /**
    * A render asked for while the map was not the view shown, owed when it is shown again (the owner's choice,
@@ -658,6 +661,7 @@ export class LocalViewController implements LocalViewApi {
   }
 
   private keepContentPutWhenLayerMoves(): void {
+    this.moveFramePlace = null;
     if (!this.isShown()) return;
     const top = this.measureLayerTop();
     if (this.layerTop !== null && top !== this.layerTop) {
@@ -728,6 +732,9 @@ export class LocalViewController implements LocalViewApi {
     this.lookFadeHeld = [];
     this.reading?.dispose();
     cancelAnimationFrame(this.pendingRender);
+    cancelAnimationFrame(this.connectionRedrawFrame);
+    this.connectionRedrawFrame = 0;
+    this.moveFramePlace = null;
     this.viewport.removeEventListener("pointerleave", this.handlePointerLeave);
     for (const type of ARRIVAL_ENDING_INPUTS) this.viewport.removeEventListener(type, this.endArrivalByInput, { capture: true });
     this.cancelArrival();
@@ -761,6 +768,7 @@ export class LocalViewController implements LocalViewApi {
   render(): void {
     cancelAnimationFrame(this.pendingRender);
     this.pendingRender = 0;
+    this.moveFramePlace = null;
     if (!this.isShown()) {
       this.renderOwed = true;
       return;
@@ -902,9 +910,19 @@ export class LocalViewController implements LocalViewApi {
     }
     renderBranches(this, stage);
     this.applyHistoryEmphasis();
+    // On an initial root or single-directory landing (no subject, pins, or path), populate `cutStep` so off-screen
+    // items immediately advertise their edge cut count (`> N`) and let the reader pan directly to them (2026-12-01).
+    if (path) {
+      this.cutStep = null;
+    } else if (!this.subject && this.pins.entries.length === 0 && this.readingFiles.size === 0 && this.openDirectories.size <= 1 && !this.cutStep && !this.stage?.move) {
+      const initialDir = this.openDirectories.size === 1 ? [...this.openDirectories][0] : "";
+      const opened = this.stepProduced({ directory: initialDir });
+      if (opened) this.cutStep = { step: { directory: initialDir }, cards: opened.cards };
+    }
     if (path) this.fitMapToPath();
     else if (!this.mapHasInitialFit) this.fitMapToContent();
     else this.updateMapTransform();
+    this.sayCut();
     this.scheduleConnectionRedraw();
   }
 
@@ -965,16 +983,22 @@ export class LocalViewController implements LocalViewApi {
 
   /** Shared context passed to `drawConnections` and targeted conduit refreshes. */
   private connectionsContext() {
+    const { filters } = this.options.state;
+    const pinned = this.pins.entries.length
+      ? [...new Set(this.pins.entries.map(pin => pin.nodeId))].sort().join("\0")
+      : "";
     return {
       runtime: this.runtime,
       state: this.options.state,
       svgNamespace: this.svgNamespace,
       getAnchor: (nodeId: string, columnRole: ColumnRole, direction: "inbound" | "outbound", symbol?: string) => this.getAnchor(nodeId, columnRole, direction, symbol),
       measureLayoutExtents: () => this.measureLayoutExtents(),
+      onLayoutExtents: (extents: LayoutExtents | null) => this.applyLayoutExtents(extents),
       branches: this.branches ?? undefined,
       activePath: this.getActivePath(),
       graph: this.graph,
       includeNode: (node: ExplorerNodePayload) => this.shouldIncludeNode(node),
+      includeSignature: `${filters.showTests ? 1 : 0}:${filters.showAssets ? 1 : 0}:${this.subject?.id ?? ""}:${pinned}`,
       hoveredClosedDirectory: this.closedDirectoryHover
     };
   }
@@ -987,6 +1011,10 @@ export class LocalViewController implements LocalViewApi {
 
   /** Redraws all SVG connection lines between symbol anchors in the current subgraph. */
   drawConnections(): void {
+    if (this.connectionRedrawFrame) {
+      cancelAnimationFrame(this.connectionRedrawFrame);
+      this.connectionRedrawFrame = 0;
+    }
     // While the picture's plane turns, a measurement of the page is not the layout's: the wires wait for its rest.
     if (this.mirrorMotion?.holdsWires) return;
     const backward = drawConnections(this.connectionsContext());
@@ -1010,8 +1038,15 @@ export class LocalViewController implements LocalViewApi {
     const branches = this.branches;
     if (!branches) return { source: "none", wires: [] };
 
+    const hasSymbolHover = this.overlay.classList.contains("symbol-hover-active");
+    const hasFlowHover = this.overlay.classList.contains("flow-hover") && !!this.flowHover;
+    const activePath = this.getActivePath();
+    const hasPath = !!activePath && activePath.nodeIds.length >= 2;
+    // Fast exit before touching layout (`getBoundingClientRect` / `framePlace`) when nothing is focused.
+    if (!hasSymbolHover && !hasFlowHover && !hasPath) return { source: "none", wires: [] };
+
     const viewRect = this.viewport.getBoundingClientRect();
-    const place = this.framePlace();
+    const place = this.framePlaceForFrame();
     const originX = viewRect.left + place.left;
     const originY = viewRect.top + place.top;
     const { x: tx, y: ty, k } = this.mapTransform;
@@ -1073,7 +1108,7 @@ export class LocalViewController implements LocalViewApi {
     };
 
     // 1. Symbol / returning-lace / Wire-Answers highlight
-    if (this.overlay.classList.contains("symbol-hover-active")) {
+    if (hasSymbolHover) {
       const seen = new Set<string>();
       this.overlay.querySelectorAll<SVGElement>(".connection-path.connection-highlighted:not(.bundle-run):not(.self-loop)").forEach(path => {
         const consumerId = path.dataset.sourceId;
@@ -1088,8 +1123,8 @@ export class LocalViewController implements LocalViewApi {
     }
 
     // 2. Flow / Structure card hover or keyboard focus
-    if (this.overlay.classList.contains("flow-hover") && this.flowHover) {
-      const focusedId = this.flowHover;
+    if (hasFlowHover) {
+      const focusedId = this.flowHover!;
       const seen = new Set<string>();
       const hoverLinks = branches.unshownPairs.length
         ? [...branches.subgraph.links, ...branches.unshownPairs]
@@ -1105,8 +1140,7 @@ export class LocalViewController implements LocalViewApi {
     }
 
     // 3. Explicit FROM/TO active path
-    const activePath = this.getActivePath();
-    if (activePath && activePath.nodeIds.length >= 2) {
+    if (hasPath) {
       const adjacent = new Set<string>();
       for (let i = 0; i < activePath.nodeIds.length - 1; i++) {
         adjacent.add(`${activePath.nodeIds[i]}\0${activePath.nodeIds[i + 1]}`);
@@ -1128,10 +1162,11 @@ export class LocalViewController implements LocalViewApi {
 
   /** Rebuilds focused wire candidates and projects off-screen border portals. */
   private refreshExitPortals(allowSticky: boolean): void {
+    const previousSource = this.portalSource;
     if (!this.isShown() || !this.branches || this.isDragging) {
       this.portalSource = "none";
       this.portalWires = [];
-      this.exitPortals.clear();
+      if (previousSource !== "none") this.exitPortals.clear();
       return;
     }
     const { source, wires } = this.collectFocusedPortalWires();
@@ -1140,31 +1175,32 @@ export class LocalViewController implements LocalViewApi {
     if (source === "hover" && this.lastPointerType === "touch") {
       this.portalSource = "none";
       this.portalWires = [];
-      this.exitPortals.clear();
+      if (previousSource !== "none") this.exitPortals.clear();
       return;
     }
     this.portalSource = source;
     this.portalWires = wires;
     if (source === "none") {
-      this.exitPortals.update([], this.framePlace(), { sticky: allowSticky });
+      if (previousSource === "none") return;
+      this.exitPortals.update([], this.framePlaceForFrame(), { sticky: allowSticky });
       return;
     }
     this.projectExitPortals();
   }
 
   /** Cheaply re-projects cached exit-portal rays on camera pan/zoom (O(1) no-op at rest). */
-  private updateExitPortalsForCamera(): void {
+  private updateExitPortalsForCamera(place?: FramePlace): void {
     if (this.portalSource === "none") return;
     if (!this.isShown() || this.isDragging) {
       this.exitPortals.clear();
       return;
     }
-    this.projectExitPortals();
+    this.projectExitPortals(place);
   }
 
   /** Projects `this.portalWires` onto the current frame borders while clearing visible `.map-cut-sign` pills. */
-  private projectExitPortals(): void {
-    const place = this.framePlace();
+  private projectExitPortals(knownPlace?: FramePlace): void {
+    const place = knownPlace ?? this.framePlaceForFrame();
     const viewRect = this.viewport.getBoundingClientRect();
     const originX = viewRect.left + place.left;
     const originY = viewRect.top + place.top;
@@ -1391,26 +1427,59 @@ export class LocalViewController implements LocalViewApi {
     try { this.options.onPressPin(file, "*"); } finally { this.pinHeldDirectory = null; }
   }
 
+  /** Whether `directory` is currently the sole opened directory on the canvas (no subject, pins, or reading files). */
+  private isSoleOpenedDirectory(directory: string): boolean {
+    return !this.subject && this.pins.entries.length === 0 && this.readingFiles.size === 0
+      && this.openDirectories.size === 1 && this.openDirectories.has(directory);
+  }
+
   /** Capture an opened directory's label or closed box before the application changes the opened set. */
   captureDirectoryChange(directory: string): LocalExplorationFrame {
     this.lastInteracted = directory;
     this.lastInteractedSymbol = null;
-    const selector = `.local-directory-label[data-directory="${CSS.escape(directory)}"], .local-directory-closed[data-directory="${CSS.escape(directory)}"]`;
+    const wasRootLanding = this.isShown() && !this.getActivePath() && !this.subject && this.pins.entries.length === 0
+      && this.openDirectories.size === 0 && this.readingFiles.size === 0;
     const label = `.local-directory-label[data-directory="${CSS.escape(directory)}"]`;
+    const closed = `.local-directory-closed[data-directory="${CSS.escape(directory)}"]`;
+    // Priority-ordered selectors: prefer the new membrane label over any fading closed box in document order.
+    const selector = [label, closed] as const;
     // What the directory is after the change takes the focus: its label's handle where it is drawn as a membrane, else its
     // box's (a closed directory's label is gone by then). In that order, since on opening the box it was stays in the page
     // while it fades, before the label in the document, and
     // the focus had stayed on it and been dropped with it (found 2026-11-15, on the keyboard's way to close what it opened).
-    const focusSelector = [`${label} .local-directory-handle`, `.local-directory-closed[data-directory="${CSS.escape(directory)}"] .local-directory-handle`];
-    const frame = this.captureExplorationFrame(selector, focusSelector, ".local-file-name, .local-directory-closed__name, .empty-hint");
+    const focusSelector = [`${label} .local-directory-handle`, `${closed} .local-directory-handle`];
+    const isSoleOpenedFromRoot = (): boolean => wasRootLanding
+      && this.isSoleOpenedDirectory(directory)
+      && !this.focusRequest
+      && !!this.container.querySelector(label);
+    const frame = this.captureExplorationFrame(selector, focusSelector, ".local-file-name, .local-directory-closed__name, .empty-hint", {
+      skipAnchor: isSoleOpenedFromRoot
+    });
     return { ...frame, afterRender: () => {
       frame.afterRender();
+      const openedLabel = !!this.container.querySelector(label);
       // Opened while following, the directory is framed with the pins as their newest (the trial's choice, 2026-11-19).
-      this.followDirectory = this.container.querySelector(label) ? directory : null;
+      this.followDirectory = openedLabel ? directory : null;
       // Every opening is a step whose newcomer is the opened directory, its handle's label drawn before or not: a
       // directory opened by the handle on its drawn label is a directory opened (the root's ruling, 2026-11-21; until
       // then only a label not drawn before was, and live-docs/history opened by its handle stood cut at the view's edge).
-      if (this.container.querySelector(label)) this.stepNewcomer ??= { directory };
+      // Keep `??=` so `pinFromHandle` retains `{ card: nodeId }` as the newcomer when pinning a hidden file from a handle.
+      if (openedLabel) this.stepNewcomer ??= { directory };
+      // When opening a directory from the visible root replaces the whole picture (no other items remain), pan smoothly
+      // to its destination frame instead of pinning its left edge at its old root column offset over empty dark void (2026-12-01).
+      if (isSoleOpenedFromRoot() && this.stage?.move) {
+        const to = this.stage.move.to;
+        const toBounds: Bounds = { left: 0, top: 0, right: to.pictureWidth, bottom: to.pictureHeight, width: to.pictureWidth, height: to.pictureHeight };
+        const k = this.mapTransform.k;
+        const target = computeFitTransform({ content: toBounds, focus: null }, this.frameRect(), { maxScale: k });
+        this.focusRequest = null;
+        this.readingCalibrationPending = false;
+        this.readingFrameTarget = null;
+        this.mapHasInitialFit = true;
+        this.mapUserAdjusted = true;
+        this.mapInitialTransform = { ...target };
+        this.animateCamera(target);
+      }
       this.directoryArrivalPending = this.isShown();
       if (!this.stage?.move) this.settleArrival();
     } };
@@ -1484,6 +1553,7 @@ export class LocalViewController implements LocalViewApi {
 
   /** Keep the opened identity through its unfolding, then recover usable space; a person's camera gesture cancels this. */
   settleArrival(): void {
+    this.moveFramePlace = null;
     if (this.stage?.move || !this.isShown()) return;
     if (this.focusRequest) {
       const element = this.container.querySelector<HTMLElement>(this.focusRequest);
@@ -1502,8 +1572,14 @@ export class LocalViewController implements LocalViewApi {
     this.directoryArrivalPending = false;
     // What the last step opened, measured again once the picture has settled, since the layout may have moved it.
     const cut = step ?? this.cutStep?.step;
-    const opened = cut ? this.stepProduced(cut) : null;
-    this.cutStep = cut && opened ? { step: cut, cards: opened.cards } : null;
+    let opened = cut ? this.stepProduced(cut) : null;
+    if (!opened && !this.getActivePath() && !this.subject && this.pins.entries.length === 0 && this.readingFiles.size === 0 && this.openDirectories.size <= 1) {
+      const initialDir = this.openDirectories.size === 1 ? [...this.openDirectories][0] : "";
+      opened = this.stepProduced({ directory: initialDir });
+      this.cutStep = opened ? { step: { directory: initialDir }, cards: opened.cards } : null;
+    } else {
+      this.cutStep = cut && opened ? { step: cut, cards: opened.cards } : null;
+    }
     this.sayCut();
     if (this.followsPins()) {
       // Following: once the picture has settled, after a pin, an opening, the search's rearrangement or a card grown by
@@ -1516,7 +1592,7 @@ export class LocalViewController implements LocalViewApi {
   }
 
   /** Says at the frame's edges what of the last step's opening is cut, where Tuning's Cut Counted is on. */
-  private sayCut(): void {
+  private sayCut(knownPlace?: FramePlace): void {
     const on = this.options.state.tuning.localMap.cutCounted === "on" && this.isShown();
     // What the controls watch, said on the map for whoever reads the page: the step's thing and how many cards it holds.
     const watched = this.cutStep ? ("card" in this.cutStep.step ? this.cutStep.step.card : `${this.cutStep.step.directory}/`) : null;
@@ -1525,7 +1601,7 @@ export class LocalViewController implements LocalViewApi {
       this.container.dataset.cutOf = watched;
       this.container.dataset.cutCards = String(this.cutStep!.cards.length);
     }
-    this.cutSigns.update(on ? this.cutStep?.cards ?? null : null, this.mapTransform, this.framePlace());
+    this.cutSigns.update(on ? this.cutStep?.cards ?? null : null, this.mapTransform, knownPlace ?? this.framePlaceForFrame());
   }
 
   /** Whether Tuning's Framing is Follows Pins. */
@@ -1704,16 +1780,23 @@ export class LocalViewController implements LocalViewApi {
   }
 
   /** The view's visual half of an application-owned exploration transaction. */
-  private captureExplorationFrame(selector: string, focusSelector: string | readonly string[], fallbackSelector: string): LocalExplorationFrame {
+  private captureExplorationFrame(
+    selector: string | readonly string[],
+    focusSelector: string | readonly string[],
+    fallbackSelector: string,
+    options?: { skipAnchor?: () => boolean }
+  ): LocalExplorationFrame {
     this.readingFrameTarget = null;
     const leavingPath = !!this.localMapState.getState().activePath;
-    const before = this.isShown() ? this.container.querySelector<HTMLElement>(selector)?.getBoundingClientRect() : undefined;
+    const selectors = typeof selector === "string" ? [selector] : selector;
+    const findAnchor = (): HTMLElement | null => selectors.map(each => this.container.querySelector<HTMLElement>(each)).find(found => found) ?? null;
+    const before = this.isShown() ? findAnchor()?.getBoundingClientRect() : undefined;
     const beforeTop = this.isShown() ? this.viewport.getBoundingClientRect().top + this.framePlace().top : 0;
     const keyboardFocus = this.container.contains(document.activeElement);
     return {
       leavingPath,
       afterRender: () => {
-        const after = this.container.querySelector<HTMLElement>(selector)?.getBoundingClientRect();
+        const after = options?.skipAnchor?.() ? undefined : findAnchor()?.getBoundingClientRect();
         if (before && after) {
           // An anchored action owns this arrival, including when leaving a path requested an incidental pending fit.
           this.focusRequest = null;
@@ -2175,9 +2258,14 @@ export class LocalViewController implements LocalViewApi {
     return this.normalizeAnchorKey(anchorKey);
   }
 
-  /** Schedules a connection line redraw on the next animation frame. */
+  /** Schedules a single coalesced connection line redraw on the next animation frame. */
   scheduleConnectionRedraw(): void {
-    requestAnimationFrame(() => this.drawConnections());
+    if (this.connectionRedrawFrame) return;
+    this.connectionRedrawFrame = requestAnimationFrame(() => {
+      this.connectionRedrawFrame = 0;
+      if (this.stage?.move) return;
+      this.drawConnections();
+    });
   }
 
   /**
@@ -2239,14 +2327,19 @@ export class LocalViewController implements LocalViewApi {
     await this.options.onShowDirectoryActions(directory, anchor);
   }
 
+  /** Records measured layout extents and refreshes the camera's farthest zoom floor. */
+  private applyLayoutExtents(extents: LayoutExtents | null): void {
+    this.contentBounds = extents?.content ?? null;
+    this.updateZoomFloor();
+  }
+
   /**
    * Measures content and column bounding boxes used for fit-to-content and centering calculations, and derives from them
    * the camera's farthest zoom, which follows the picture whenever it is measured.
    */
   measureLayoutExtents(): LayoutExtents | null {
     const extents = computeLayoutExtents(this.container, this.contentRoot);
-    this.contentBounds = extents?.content ?? null;
-    this.updateZoomFloor();
+    this.applyLayoutExtents(extents);
     return extents;
   }
 
@@ -2258,9 +2351,12 @@ export class LocalViewController implements LocalViewApi {
    * gesture or a move holds the camera.
    */
   private updateZoomFloor(): void {
-    const floor = farthestScale(this.contentBounds, this.zoomFrame, this.readingReferenceScale);
+    const bounds = this.contentBounds && this.container.hasAttribute(OVERVIEW_FILES_ATTRIBUTE) && this.stage?.pose && this.stage.rowsPicture
+      ? rowsFrame(this.contentBounds, { width: this.stage.pose.pictureWidth, height: this.stage.pose.pictureHeight }, this.stage.rowsPicture)
+      : this.contentBounds;
+    const floor = farthestScale(bounds, this.zoomFrame, this.readingReferenceScale);
     this.runtime.zoomFloor = floor;
-    const runtime = this.runtime, moving = runtime.isDragging || this.pinch !== null || runtime.mapInertiaFrame !== 0 || runtime.mapAnimationTarget !== null;
+    const runtime = this.runtime, moving = runtime.isDragging || this.pinch !== null || runtime.mapInertiaFrame !== 0 || runtime.mapAnimationTarget !== null || !!this.stage?.move;
     if (floor !== null && !moving && this.mapTransform.k < floor && !atScale(this.mapTransform.k, floor) && this.zoomFrame) {
       const { x, y, k } = this.mapTransform, middle = { x: this.zoomFrame.width / 2, y: this.zoomFrame.height / 2 };
       this.mapTransform = { x: middle.x - (middle.x - x) * floor / k, y: middle.y - (middle.y - y) * floor / k, k: floor };
@@ -2308,9 +2404,10 @@ export class LocalViewController implements LocalViewApi {
         viewport.style.transform = `translate(${this.mapTransform.x}px, ${this.mapTransform.y}px) scale(${this.mapTransform.k})`;
       }
     }
-    this.edgeSigns.update(this.contentRoot ? this.contentBounds : null, this.mapTransform, this.framePlace());
-    this.sayCut();
-    this.updateExitPortalsForCamera();
+    const place = this.framePlaceForFrame();
+    this.edgeSigns.update(this.contentRoot ? this.contentBounds : null, this.mapTransform, place);
+    this.sayCut(place);
+    this.updateExitPortalsForCamera(place);
     this.answerWires();
     if (!this.runtime.mapAnimationTarget && !this.stage?.move && !this.isArrivalEasing()) this.stage?.search?.resume();
     // From this frame's own scale, not the animation's destination: the owner saw the fonts "jump up in size before
@@ -2522,16 +2619,22 @@ export class LocalViewController implements LocalViewApi {
     if (prefersReducedMotion()) return;
     container.classList.add("local-look-fading");
     const fadeMs = from === "overview" && this.look === "connections" ? 360 : 200;
+    // Hard real-wall-clock ceiling so local-look-fading never stalls for seconds or hangs rapid zoom presses on weak hardware.
+    const wallCeilingMs = Math.max(fadeMs * 2.5, 450);
+    const beganAt = performance.now();
     this.lookFadeHold = afterLayout(container, () => {
       this.lookFadeHold = () => undefined;
-      const held = heldLookFade(container);
+      const layoutAt = performance.now();
+      if (layoutAt - beganAt >= wallCeilingMs) { this.endLookFade(); return; }
+      const held = heldLookFade(container, this.viewport);
       for (const animation of held) animation.pause();
       this.lookFadeHeld = held;
-      const fadeClock = createFrameClock(fadeMs);
+      // Seed the frame clock with `layoutAt` so the very first animation frame advances cleanly instead of wasting a frame at elapsed = 0.
+      const fadeClock = createFrameClock(fadeMs, layoutAt);
       const step = (now: number): void => {
         const clock = fadeClock(now);
         this.lookFadeFrame = 0;
-        if (clock >= fadeMs) { this.endLookFade(); return; }
+        if (clock >= fadeMs || now - beganAt >= wallCeilingMs) { this.endLookFade(); return; }
         for (const animation of held) animation.currentTime = clock;
         this.lookFadeFrame = requestAnimationFrame(step);
       };
@@ -2613,6 +2716,16 @@ export class LocalViewController implements LocalViewApi {
   }
 
   /**
+   * Reuses the measured frame place across intermediate `stage.move` animation frames so pan/move ticks do not
+   * re-query static viewport and sidebar rects repeatedly; clears the cache immediately when no move is running.
+   */
+  private framePlaceForFrame(): FramePlace {
+    if (this.stage?.move) return (this.moveFramePlace ??= this.framePlace());
+    this.moveFramePlace = null;
+    return this.framePlace();
+  }
+
+  /**
    * Where the map layer stands inside the view and how much of it is open: its offsets, which no transform changes,
    * less what the open reader covers at the right. Cheap enough to read on every camera move.
    */
@@ -2650,6 +2763,7 @@ export class LocalViewController implements LocalViewApi {
    * less what the open reader covers. The layer's top is kept for {@link keepContentPutWhenLayerMoves}.
    */
   private frameRect(): Frame & { left: number; top: number } {
+    this.moveFramePlace = null;
     const layer = this.container.parentElement ?? this.viewport;
     const rect = withTransformReset(this.container, () => layer.getBoundingClientRect());
     this.layerTop = rect.top;
@@ -2669,7 +2783,13 @@ export class LocalViewController implements LocalViewApi {
     const extents = this.measureLayoutExtents();
     if (!extents) return;
     const current = this.runtime.mapAnimationTarget ?? this.mapTransform, frame = this.frameRect();
-    let next = settle ? settleTransform(extents.content, current, frame) : current;
+    // When an opened directory is the sole item on the canvas (no subject, pins, or other opened directories), frame it
+    // cleanly at the current scale (centred when it fits, left/top padded when larger) rather than leaving empty void
+    // beside its old root column position (2026-12-01).
+    const soleOpenedDirectory = step !== null && "directory" in step && this.isSoleOpenedDirectory(step.directory);
+    let next = soleOpenedDirectory
+      ? computeFitTransform(extents, frame, { maxScale: current.k })
+      : settle ? settleTransform(extents.content, current, frame) : current;
     // A step's newcomer (camera-intent.ts): the least pan that brings it wholly into view at this scale, which wins over
     // the hold of what was pressed, and its outline emphasised for a moment, so that the eye finds it.
     const newcomer = step ? this.newcomerOf(step) : null;
@@ -2695,6 +2815,16 @@ export class LocalViewController implements LocalViewApi {
     if (newcomer) {
       const pan = revealPan(newcomer.bounds, next, frame);
       next = { x: next.x + pan.x, y: next.y + pan.y, k: next.k };
+      // If an opened directory's full width fits horizontally inside the frame at this scale, bring its horizontal span
+      // cleanly into view too so its opened membrane never stays clipped off the right edge.
+      if (step && "directory" in step) {
+        const produced = whole ?? this.stepProduced(step);
+        const { horizontal } = framePadding(frame);
+        if (produced && produced.bounds.width * next.k <= frame.width - 2 * horizontal + 0.5) {
+          const widthPan = revealPan(produced.bounds, next, frame);
+          next = { x: next.x + widthPan.x, y: next.y, k: next.k };
+        }
+      }
       this.markNewcomer(newcomer.mark);
     }
     if (Math.abs(next.x - current.x) < 0.5 && Math.abs(next.y - current.y) < 0.5) return;
@@ -2718,6 +2848,7 @@ export class LocalViewController implements LocalViewApi {
    * move nothing.
    */
   keepInspectionVisible(target: InspectionTarget): void {
+    this.moveFramePlace = null;
     if (!this.isShown() || target.kind === "bundled-doc") return;
     const layer = this.container.parentElement ?? this.viewport;
     const place = this.framePlace();
@@ -2802,6 +2933,18 @@ export class LocalViewController implements LocalViewApi {
       if ("card" in step) {
         const card = this.container.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(step.card)}"]`);
         return card ? { bounds: local(card), ids: [step.card], cards: [{ key: step.card, bounds: local(card) }] } : null;
+      }
+      if (step.directory === "") {
+        const root = this.container.querySelector<HTMLElement>(".local-directory-root") ?? this.contentRoot;
+        if (!root) return null;
+        const held = [...root.querySelectorAll<HTMLElement>(".node-card[data-id], .local-directory-closed[data-directory]")];
+        if (!held.length) return null;
+        const cards = held.map(element => ({ key: element.dataset.id ?? element.dataset.directory ?? "", bounds: local(element) }));
+        return {
+          bounds: unionOf(cards.map(card => card.bounds))!,
+          ids: held.filter(element => element.classList.contains("node-card")).map(element => element.dataset.id!),
+          cards
+        };
       }
       const key = CSS.escape(step.directory);
       const label = this.container.querySelector<HTMLElement>(`.local-directory-label[data-directory="${key}"]`);
@@ -3457,13 +3600,32 @@ function finishHeld(held: readonly Animation[]): void {
 }
 
 /**
- * What a change of look set animating in the map, as the frame that first draws it has just styled it: the stylesheet's
- * `local-look-*` animations under `local-look-fading`, and the transitions the change starts (the rows' fade between the
- * connections and overview looks, the reading look's descriptions leaving), which are pending, not yet begun, in that
- * frame (morphLook).
+ * What a change of look set animating inside (or within 200 px of) the current viewport, as the frame that first draws
+ * it has just styled it: the stylesheet's `local-look-*` animations under `local-look-fading`, and the transitions the
+ * change starts (the rows' fade between the connections and overview looks, the reading look's descriptions leaving),
+ * which are pending, not yet begun, in that frame (morphLook). Scoping to visible cards/labels/closed boxes avoids
+ * collecting and JS-scrubbing thousands of off-screen animations on dense directories (2026-12-01).
  */
-function heldLookFade(container: HTMLElement): Animation[] {
-  return container.getAnimations({ subtree: true }).filter(animation =>
-    (animation instanceof CSSAnimation && animation.animationName.startsWith("local-look-"))
-    || (animation instanceof CSSTransition && animation.pending));
+function heldLookFade(container: HTMLElement, viewport: HTMLElement): Animation[] {
+  const view = viewport.getBoundingClientRect();
+  const hasView = view.width > 0 && view.height > 0;
+  const margin = 200;
+  const left = view.left - margin, right = view.right + margin;
+  const top = view.top - margin, bottom = view.bottom + margin;
+  const held: Animation[] = [];
+  for (const item of container.querySelectorAll<HTMLElement>(".node-card, .local-directory-label, .local-directory-closed")) {
+    if (typeof item.getAnimations !== "function") continue;
+    if (hasView) {
+      const rect = item.getBoundingClientRect();
+      if (!rect.width && !rect.height) continue;
+      if (rect.right < left || rect.left > right || rect.bottom < top || rect.top > bottom) continue;
+    }
+    for (const animation of item.getAnimations({ subtree: true })) {
+      if ((animation instanceof CSSAnimation && animation.animationName.startsWith("local-look-"))
+        || (animation instanceof CSSTransition && animation.pending)) {
+        held.push(animation);
+      }
+    }
+  }
+  return held;
 }

@@ -392,50 +392,48 @@ test("the sidebar legend kinds stay steady through a Mirror 3D turn and never fl
   await expect(row.locator(".legend-word")).toHaveText(expected);
 });
 
-test("at reading scale a mirrored directory's hidden-file cells stay anchored under its handle, arrow visually, and click to pin", async ({ page }) => {
+test("at reading scale a mirrored directory's bundled hidden-file cluster stays anchored under its handle, opens its picker cleanly, and pins on click", async ({ page }) => {
   await page.goto(pathAddress("/samples/estate/", "Portal/Pages/Default.aspx", { kind: "file", nodeId: "Database/SqlServer/dbo.Payment.sql" }));
   await page.waitForSelector("#view-map.has-path");
   await localMapStill(page);
   await expect(layer(page)).toHaveAttribute("data-reads", "usesFirst");
 
   // Both the narrow leaf directory (Portal/Pages) and the wide multi-column parent (Portal) anchor their
-  // hidden-file cells at the right edge directly under their mirrored handle rather than stranded at label.left.
+  // bundled hidden-file cluster trigger at the right edge directly under their mirrored handle rather than stranded at label.left.
   for (const directory of ["Portal/Pages", "Portal"]) {
     const alignment = await page.evaluate(dir => {
       const label = document.querySelector<HTMLElement>(`#map-container .local-directory-label[data-directory="${dir}"]`)!;
       const handle = label.querySelector<HTMLElement>(".local-directory-handle")!.getBoundingClientRect();
       const labelBox = label.getBoundingClientRect();
-      const cells = [...label.querySelectorAll<HTMLButtonElement>(".local-directory-field .local-directory-cell:not([hidden])")]
-        .map(btn => ({ path: btn.dataset.path!, box: btn.getBoundingClientRect() }));
+      const trigger = label.querySelector<HTMLButtonElement>(".local-directory-field .local-directory-cells-trigger:not([hidden])");
+      const box = trigger?.getBoundingClientRect();
       return {
         label: { left: labelBox.left, right: labelBox.right, width: labelBox.width },
         handle: { left: handle.left, right: handle.right },
-        cells: cells.map(c => ({ path: c.path, left: c.box.left, right: c.box.right, width: c.box.width, height: c.box.height }))
+        trigger: box ? { left: box.left, right: box.right, width: box.width, height: box.height } : null
       };
     }, directory);
-    expect(alignment.cells.length, `${directory} has visible hidden-file cells`).toBeGreaterThan(0);
-    for (const cell of alignment.cells) {
-      expect(cell.right, `${directory} cell ${cell.path} sits inside label right edge`).toBeLessThanOrEqual(alignment.label.right + 4);
-      expect(cell.left, `${directory} cell ${cell.path} stands under its mirrored handle, not stranded at label left`)
-        .toBeGreaterThanOrEqual(alignment.handle.left - 8);
-    }
+    expect(alignment.trigger, `${directory} has a visible bundled hidden-file cluster trigger`).not.toBeNull();
+    expect(alignment.trigger!.width, `${directory} trigger width meets >= 24 px target`).toBeGreaterThanOrEqual(24);
+    expect(alignment.trigger!.height, `${directory} trigger height meets >= 24 px target`).toBeGreaterThanOrEqual(24);
+    expect(alignment.trigger!.right, `${directory} trigger sits inside label right edge`).toBeLessThanOrEqual(alignment.label.right + 4);
+    expect(alignment.trigger!.left, `${directory} trigger stands under its mirrored handle, not stranded at label left`)
+      .toBeGreaterThanOrEqual(alignment.handle.left - 8);
   }
 
-  // Visual arrow navigation inside the reflected .local-directory-field: ArrowLeft moves visually leftward, ArrowRight back rightward.
-  const field = page.locator('#map-container .local-directory-label[data-directory="Portal/Pages"] .local-directory-field');
-  const first = field.locator(".local-directory-cell:not([hidden])").nth(0);
-  const second = field.locator(".local-directory-cell:not([hidden])").nth(1);
-  const firstBox = (await first.boundingBox())!;
-  const secondBox = (await second.boundingBox())!;
-  expect(secondBox.x, "reflected field lays cells right-to-left visually").toBeLessThan(firstBox.x);
-  await first.focus();
+  // Clicking the mirrored bundled cluster trigger fans out the anchored picker cleanly with arrow navigation and pins the chosen file.
+  const trigger = page.locator('#map-container .local-directory-label[data-directory="Portal/Pages"] .local-directory-field .local-directory-cells-trigger:not([hidden])');
+  await trigger.click();
+  const picker = page.locator('.local-cells-picker[data-directory="Portal/Pages"]');
+  await expect(picker).toBeVisible();
+  const first = picker.locator(".local-cells-picker__item").nth(0);
+  const second = picker.locator(".local-cells-picker__item").nth(1);
   await expect(first).toBeFocused();
-  await page.keyboard.press("ArrowLeft");
-  await expect(second, "ArrowLeft moves visually leftward in a mirrored field").toBeFocused();
-  await page.keyboard.press("ArrowRight");
-  await expect(first, "ArrowRight moves visually rightward in a mirrored field").toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(second, "ArrowDown moves to the next item in the fanned-out picker").toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(first, "ArrowUp moves back to the first item in the picker").toBeFocused();
 
-  // Clicking a mirrored hidden-file cell hits its aligned box and pins that file onto the map.
   const filePath = (await first.getAttribute("data-path"))!;
   await first.click();
   await localMapStill(page);

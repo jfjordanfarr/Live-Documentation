@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/closed-looks.test.ts`
-- Generated At: 2026-11-22T07:12:55.659Z
+- Generated At: 2026-12-01T16:33:58.656Z
 
 ## Authored
 ### Purpose
@@ -33,6 +33,7 @@ _No public symbols detected_
 - [`closed-looks.SKIN_HEIGHT`](./closed-looks.ts.mdmd.md#symbol-skin_height)
 - [`closed-looks.Skin`](./closed-looks.ts.mdmd.md#symbol-skin) (type-only)
 - [`closed-looks.cellField`](./closed-looks.ts.mdmd.md#symbol-cellfield-function)
+- [`closed-looks.clusterBounds`](./closed-looks.ts.mdmd.md#symbol-clusterbounds)
 - [`closed-looks.fieldBands`](./closed-looks.ts.mdmd.md#symbol-fieldbands)
 - [`closed-looks.lineMarks`](./closed-looks.ts.mdmd.md#symbol-linemarks)
 - [`closed-looks.stackEdges`](./closed-looks.ts.mdmd.md#symbol-stackedges)

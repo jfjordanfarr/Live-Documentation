@@ -869,12 +869,10 @@ function fillLabel(controller: LocalViewController, label: HTMLElement, director
   label.style.removeProperty("--dir-name");
   label.style.removeProperty("--cells-words");
   if (!focused) return;
-  // A mark pressed and gone, its file now a card, passes the focus to the mark that stands in its place, else the last.
-  const marks = [...(toolbar?.querySelectorAll<HTMLButtonElement>(".local-directory-cell") ?? [])];
-  const mark = focused.dataset.path === undefined ? null
-    : marks.find(each => each.dataset.path === focused.dataset.path) ?? marks[Math.min(Number(focused.dataset.mark ?? 0), marks.length - 1)] ?? null;
-  if (mark) { for (const other of marks) other.tabIndex = other === mark ? 0 : -1; }
-  (mark ?? (focused.classList.contains("local-directory-actions") ? more : handle)).focus({ preventScroll: true });
+  const trigger = focused.classList.contains("local-directory-cells-trigger")
+    ? toolbar?.querySelector<HTMLButtonElement>(".local-directory-cells-trigger:not([hidden])") ?? null
+    : null;
+  (trigger ?? (focused.classList.contains("local-directory-actions") ? more : handle)).focus({ preventScroll: true });
 }
 
 /**
@@ -1207,9 +1205,11 @@ function showScene(controller: LocalViewController, stage: BranchStage, scene: S
  * Sets every element of the stage where the pose stands it, relative to the
  * element that holds it: a membrane's section with its outline and its label
  * at its leftmost segment's top, a lane's spacer, each card's wrapper, and
- * the picture's own size.
+ * the picture's own size. During intermediate move frames (`animating === true`),
+ * handle-need and parent-path measurements are deferred to `t === 0` and `t === 1`
+ * so the tween never forces an extra layout pass before wire measurement (2026-12-01).
  */
-function applyPose(stage: BranchStage, pose: Pose, bandPadding: number): void {
+function applyPose(stage: BranchStage, pose: Pose, bandPadding: number, animating = false): void {
   const origin = (host: string | null): { left: number; top: number } => {
     const box = host ? pose.boxes.get(host) : undefined;
     return box ? { left: box.left, top: box.top } : { left: 0, top: 0 };
@@ -1256,9 +1256,11 @@ function applyPose(stage: BranchStage, pose: Pose, bandPadding: number): void {
     Object.assign(wrapper.style, { left: `${item.left - at.left}px`, width: `${item.width}px`, top: `${item.top - at.top}px` });
   }
   Object.assign(stage.root.style, { width: `${pose.pictureWidth}px`, height: `${pose.pictureHeight}px` });
-  // The labels' needs and paths are read once every place is written, so that the page is laid out for them once.
-  writeHandleNeeds(labels);
-  syncHandleParents(stage);
+  if (!animating) {
+    // The labels' needs and paths are read once every place is written, so that the page is laid out for them once.
+    writeHandleNeeds(labels);
+    syncHandleParents(stage);
+  }
 }
 
 /**
@@ -1279,7 +1281,8 @@ function applyPose(stage: BranchStage, pose: Pose, bandPadding: number): void {
 function startMove(controller: LocalViewController, stage: BranchStage, from: Pose, to: Pose, duration: number, move: Move): void {
   const { root } = stage;
   root.dataset.moving = "true";
-  applyPose(stage, tweenPose(from, to, 0), move.bandPadding);
+  const initialPose = tweenPose(from, to, 0);
+  applyPose(stage, initialPose, move.bandPadding, false);
   for (const element of move.entering) element.style.opacity = "0";
   for (const motion of move.rows) shiftRow(motion, motion.delta);
   let heldId = controller.lastInteracted;
@@ -1295,21 +1298,40 @@ function startMove(controller: LocalViewController, stage: BranchStage, from: Po
     element.style.overflow = across ? "visible clip" : "clip";
   }
   move.lines?.setAttribute(OVERVIEW_LINES_ATTRIBUTE, "");
-  /** Keep camera gestures and header compensation; the latter also changes the frame's screen origin. */
-  const hold = (): void => {
-    if (!heldElement || !heldRect) return;
+  /** Measures the screen-pixel shift needed to keep `heldElement` anchored without mutating styles yet. */
+  const measureHoldDelta = (): { dx: number; dy: number } | null => {
+    if (!heldElement || !heldRect) return null;
     const camera = controller.mapTransform;
     const rect = heldElement.getBoundingClientRect();
     const dx = heldRect.left + (camera.x - cameraAtStart.x) - rect.left;
     const layerShift = layerTop() - layerTopAtStart;
     const dy = heldRect.top + (camera.y - cameraAtStart.y) + layerShift - rect.top;
-    if (dx || dy) {
-      controller.mapTransform = { ...camera, x: camera.x + dx, y: camera.y + dy };
-      cameraAtStart.x += dx;
-      cameraAtStart.y += dy;
-      controller.updateMapTransform();
-    }
+    return dx || dy ? { dx, dy } : null;
   };
+  /** Applies a previously measured hold shift to the camera (and any concurrent camera animation target). */
+  const applyHoldDelta = (delta: { dx: number; dy: number } | null): void => {
+    if (!delta) return;
+    const camera = controller.mapTransform;
+    controller.mapTransform = { ...camera, x: camera.x + delta.dx, y: camera.y + delta.dy };
+    if (controller.runtime.mapAnimationTarget) {
+      controller.runtime.mapAnimationTarget = {
+        ...controller.runtime.mapAnimationTarget,
+        x: controller.runtime.mapAnimationTarget.x + delta.dx,
+        y: controller.runtime.mapAnimationTarget.y + delta.dy
+      };
+    }
+    cameraAtStart.x += delta.dx;
+    cameraAtStart.y += delta.dy;
+    controller.updateMapTransform();
+  };
+  /** Keep camera gestures and header compensation; the latter also changes the frame's screen origin. */
+  const hold = (): void => applyHoldDelta(measureHoldDelta());
+  stage.pose = initialPose;
+  stage.move = move;
+  // Redraw wires immediately on frame 0 so transitions like overview-files never leave stale symbol wires hanging in empty air.
+  const initialDelta = measureHoldDelta();
+  controller.drawConnections();
+  applyHoldDelta(initialDelta);
   const start = performance.now();
   // Move Clock (a trial of 2026-11-30): on time, the move's time is the time since the press; every frame, it is the
   // frames' own clock (frame-clock.ts), started at the press, which moves the move on by the time since the frame before
@@ -1331,21 +1353,22 @@ function startMove(controller: LocalViewController, stage: BranchStage, from: Po
       layerTopAtStart = layerTop();
     }
     const t = Math.min(1, (frames ? frames(now) : now - start) / duration);
-    const eased = easeInOutCubic(t);
-    const frame = tweenPose(from, to, eased);
-    applyPose(stage, frame, move.bandPadding);
-    for (const { element, from, to } of move.heights ?? []) element.style.height = `${from + (to - from) * eased}px`;
-    for (const element of move.entering) element.style.opacity = String(eased);
-    for (const element of move.leaving) element.style.opacity = String(1 - eased);
-    for (const motion of move.rows) shiftRow(motion, motion.delta * (1 - eased));
-    hold();
-    stage.pose = frame;
     if (t < 1) {
+      const eased = easeInOutCubic(t);
+      const frame = tweenPose(from, to, eased);
+      // Batch all HTML layout writes first, then read hold delta + draw wires from ONE clean layout pass, then apply camera transform.
+      applyPose(stage, frame, move.bandPadding, true);
+      for (const { element, from, to } of move.heights ?? []) element.style.height = `${from + (to - from) * eased}px`;
+      for (const element of move.entering) element.style.opacity = String(eased);
+      for (const element of move.leaving) element.style.opacity = String(1 - eased);
+      for (const motion of move.rows) shiftRow(motion, motion.delta * (1 - eased));
+      stage.pose = frame;
+      const delta = measureHoldDelta();
       controller.drawConnections();
+      applyHoldDelta(delta);
       move.frame = requestAnimationFrame(step);
     } else {
-      // The last frame's wires are drawn once, on the settled picture below: drawn here too, every wire was laid twice in
-      // the frame that ends the move (2026-11-30).
+      // The last frame installs the settled pose once (with full handle measurements) and draws the settled wires once.
       endMove(stage, true);
       // The end of a move settles what the frames tweened; the hold is made exact once more on the settled picture
       // (a residual of two pixels over a long move, measured 2026-10-15).
@@ -1359,7 +1382,6 @@ function startMove(controller: LocalViewController, stage: BranchStage, from: Po
     }
   };
   move.frame = requestAnimationFrame(step);
-  stage.move = move;
 }
 
 /**
@@ -1380,7 +1402,7 @@ function endMove(stage: BranchStage, finished: boolean): void {
   for (const { element } of move.heights ?? []) { element.style.height = ""; element.style.overflow = ""; }
   move.lines?.removeAttribute(OVERVIEW_LINES_ATTRIBUTE);
   if (finished) {
-    applyPose(stage, move.to, move.bandPadding);
+    applyPose(stage, move.to, move.bandPadding, false);
     stage.pose = move.to;
   }
   delete stage.root.dataset.moving;
@@ -1400,6 +1422,14 @@ function elementHeld(controller: LocalViewController, stage: BranchStage, from: 
     if (!id) continue;
     const membrane = `directory\0${id}`;
     if (!(from.items.has(id) || from.boxes.has(membrane)) || !(to.items.has(id) || to.boxes.has(membrane))) continue;
+    // When opening a closed directory replaces the entire previous scene (e.g. opening from the root landing so only
+    // this opened directory remains), holding its label at its old column edge would pan the camera into empty dark void
+    // while the directory moves to x = 0; let the camera glide smoothly to frame the opened directory instead.
+    if (from.items.has(id) && !from.boxes.has(membrane) && to.boxes.has(membrane) && !to.items.has(id)) {
+      const keptAnyOther = [...to.items.keys()].some(itemId => from.items.has(itemId))
+        || [...to.boxes.keys()].some(boxKey => boxKey !== "root" && boxKey !== membrane && from.boxes.has(boxKey));
+      if (!keptAnyOther) return null;
+    }
     if (id === controller.lastInteracted && controller.lastInteractedSymbol && to.items.has(id)) {
       const row = stage.wrappers.get(id)?.querySelector<HTMLElement>(
         `.symbol-row[data-symbol="${CSS.escape(controller.lastInteractedSymbol)}"] .symbol-label-wrapper`

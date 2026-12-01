@@ -189,6 +189,27 @@ describe("snapshotOf", () => {
     expect(read.layout).toEqual(made.layout);
     expect(read.perspective).toBe("3d");
   });
+
+  it("pops 3D directory bubbles with repeatable --pop, validates against the Live Doc graph, and refuses invalid combinations (2026-12-01)", () => {
+    expect(parseLinkArgs(["--3d", "--pin", "src/a.ts", "--pop", "lib", "--pop", "src"]).popped).toEqual(["lib", "src"]);
+    expect(() => parseLinkArgs(["--3d", "--pin", "src/a.ts", "--pop"])).toThrow("--pop takes a value.");
+
+    // Popping a neighbour directory, a pinned directory, and the scan root all validate and round-trip through the URL.
+    const made = snapshot("--3d", "--open", "src", "--pop", "src", "--pop", "lib");
+    expect([...(made.poppedDirectories ?? [])].sort()).toEqual(["lib", "src"]);
+    expect(state("--3d", "--open", "src", "--pop", "src", "--pop", "lib").popped).toEqual(["lib", "src"]);
+    const read = decompressSnapshot(new URLSearchParams(addressOf(made).slice(1)).get("s")!);
+    expect([...(read.poppedDirectories ?? [])].sort()).toEqual(["lib", "src"]);
+    expect(state("--3d", "--pin", "src/a.ts", "--pop", ".").popped).toEqual([""]);
+
+    // Refusals: without --3d, in Structure layout, unknown directory, file instead of directory, duplicate --pop.
+    expect(refusal("--pin", "src/a.ts", "--pop", "lib")).toBe("--pop opens bubbles in the 3D map only; add --3d, or leave it out for the 2D map.");
+    expect(refusal("--pin", "src/a.ts", "--3d", "--layout", "structure", "--pop", "lib"))
+      .toBe("--pop opens shells in the Connections layout only; open folders with --open in the Structure layout, or leave --layout out.");
+    expect(refusal("--pin", "src/a.ts", "--3d", "--pop", "nowhere")).toContain("hold no file or directory at nowhere");
+    expect(refusal("--pin", "src/a.ts", "--3d", "--pop", "src/b.ts")).toBe("src/b.ts is a file: pin it with --pin src/b.ts.");
+    expect(refusal("--pin", "src/a.ts", "--3d", "--pop", "lib", "--pop", "lib/")).toBe("--pop lib/ is named twice; name it once.");
+  });
 });
 
 describe("addressOf", () => {

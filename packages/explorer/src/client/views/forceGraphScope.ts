@@ -188,6 +188,31 @@ export function wiresFromAsked<L extends { source: string | { id: string }; targ
   return links.filter(link => hops.get(id(link.source)) === 0 || hops.get(id(link.target)) === 0);
 }
 
+/**
+ * Whether a file-to-file reference wire in 3D Connections stays visible at rest (2026-11-25, unified with hop 0 on
+ * 2026-12-01): unpinned peer-to-peer chords are hidden at rest to eliminate background cobwebs, while any wire touching
+ * an asked subject/pin, a hop-0 standing member of an opened directory, a shell, or the hovered sphere stays visible.
+ */
+export function isConnectionsReferenceVisibleAtRest(
+  sourceId: string,
+  targetId: string,
+  options: {
+    askedAbout: ReadonlySet<string>;
+    scopeHops: ReadonlyMap<string, number>;
+    shells: ReadonlySet<string> | ReadonlyMap<string, unknown>;
+    hovered: string | null;
+    hasPath: boolean;
+  }
+): boolean {
+  const { askedAbout, scopeHops, shells, hovered, hasPath } = options;
+  if (askedAbout.size === 0 || hasPath) return true;
+  const touchesAsked = askedAbout.has(sourceId) || askedAbout.has(targetId)
+    || scopeHops.get(sourceId) === 0 || scopeHops.get(targetId) === 0;
+  const touchesHovered = Boolean(hovered && (sourceId === hovered || targetId === hovered));
+  const touchesShell = shells.has(sourceId) || shells.has(targetId);
+  return touchesAsked || touchesHovered || touchesShell;
+}
+
 /** Most connected first, then by id, so that a choice is the same on every machine. */
 export function mostConnectedFirst(beside: ReadonlyMap<string, ReadonlySet<string>>): (a: string, b: string) => number {
   return (a, b) => (beside.get(b)?.size ?? 0) - (beside.get(a)?.size ?? 0) || (a < b ? -1 : a > b ? 1 : 0);

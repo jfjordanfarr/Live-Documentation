@@ -207,6 +207,13 @@ export interface ShellSource<N extends ShellCandidate, T extends string = string
    */
   reach?: BeyondHops;
   /**
+   * Whether files released by popping a neighbour shell stand for the horizon reckoning and pull in another step beyond
+   * them: true by default (at one hop or more, the 2026-11-18 horizon trial), false at zero hops (2026-12-01, form d2),
+   * where popping a neighbour shell releases only what that shell held (and its inner sub-shells) without drawing unwired
+   * spheres two or more hops past what was asked about.
+   */
+  expandPops?: boolean;
+  /**
    * The directories asked about whole at zero hops (a trial, 2026-11-27), each drawn as one bubble of its files: they are
    * held as a shell's are, cut at the directory itself, so that it is one bubble with its subdirectories as bubbles
    * inside it and no wire among its own cells, and a pop of it opens it one level as a shell's pop does. Its files are
@@ -219,9 +226,12 @@ export interface ShellSource<N extends ShellCandidate, T extends string = string
 
 /**
  * The files of `hidden` one step past what stands in the picture, the horizon (a trial, 2026-11-18): those with a
- * connected neighbour among the files shown or released. A pop releases a shell's files, which then stand, and the files
- * one step past them join the edge, and so on over every directory popped, until nothing more is brought to it; nothing
- * two steps past what stands is held. Documents are never held, as a shell never holds one. In the order of `hidden`.
+ * connected neighbour among the files shown or released. When `expandPops` is true (one hop or more), a pop releases a
+ * shell's files, which then stand, and the files one step past them join the edge, and so on over every directory popped,
+ * until nothing more is brought to it; nothing two steps past what stands is held. When `expandPops` is false (zero
+ * hops, 2026-12-01), only files one step past `shown` are held so a neighbour shell's pop releases only what that shell
+ * held and pulls nothing past the zero-hop wire horizon. Documents are never held, as a shell never holds one. In the
+ * order of `hidden`.
  *
  * Once a step has brought a file to the edge it stays there for that picture, even if a later step folds the released
  * file that reached it back into a shell (a directory's lone file, released by its parent's pop, becomes a shell when a
@@ -229,7 +239,7 @@ export interface ShellSource<N extends ShellCandidate, T extends string = string
  * shell that holds its neighbour.
  */
 export function nextStepFiles(hidden: readonly string[], shown: ReadonlySet<string>, beside: ReadonlyMap<string, ReadonlySet<string>>,
-  pathOf: (id: string) => string | undefined, depth: number, popped: ReadonlySet<string>): string[] {
+  pathOf: (id: string) => string | undefined, depth: number, popped: ReadonlySet<string>, expandPops = true): string[] {
   const pool = new Set(hidden.filter(id => pathOf(id) !== undefined)), held = new Set<string>();
   let standing: Iterable<string> = shown;
   const reached = new Set<string>();
@@ -240,7 +250,7 @@ export function nextStepFiles(hidden: readonly string[], shown: ReadonlySet<stri
       reached.add(id);
       for (const neighbour of beside.get(id) ?? []) if (pool.has(neighbour) && !held.has(neighbour)) { held.add(neighbour); grew = true; }
     }
-    if (!grew) break;
+    if (!grew || !expandPops) break;
     // What the pops release of what is held now stands, and reaches a step further.
     standing = partitionBy([...held], pathOf, depth, popped).released;
   }
@@ -259,7 +269,9 @@ export function shellPicture<N extends ShellCandidate, T extends string>(source:
     const node = byId.get(id);
     return node && node.archetype !== "related-doc" ? node.codeRelativePath : undefined;
   };
-  const held = source.reach === "next-step" ? nextStepFiles(source.hidden, source.shown, source.beside, pathOf, source.depth, source.popped) : source.hidden;
+  const held = source.reach === "next-step"
+    ? nextStepFiles(source.hidden, source.shown, source.beside, pathOf, source.depth, source.popped, source.expandPops ?? true)
+    : source.hidden;
   const partition = partitionBy(held, pathOf, source.depth, source.popped);
   // A directory asked about whole, cut at itself: one shell until popped, then its own files and its subdirectories' shells.
   const pinned: ShellPicture["pinned"] = { shells: [], standing: [] };

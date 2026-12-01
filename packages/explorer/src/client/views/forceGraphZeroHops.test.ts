@@ -6,7 +6,7 @@ import { getDefaultTuning } from "../persistence/local-storage";
 import { GROUP_WRAPPERS, type GroupWrappers, type SpatialLayout } from "../types";
 import type { FileConnection } from "./fileConnections";
 import { easeSpatialLayout, linkPulls } from "./forceGraphLayout";
-import { connectedNeighbours, hopsDrawn, leastHopsDrawn, pinnedDirectories, spatialScope, startHops, startOf, wiresFromAsked, withoutUnreachedSeeds, type StartableNode } from "./forceGraphScope";
+import { connectedNeighbours, hopsDrawn, isConnectionsReferenceVisibleAtRest, leastHopsDrawn, pinnedDirectories, spatialScope, startHops, startOf, wiresFromAsked, withoutUnreachedSeeds, type StartableNode } from "./forceGraphScope";
 import { shellPicture, type PinnedDirectory } from "./forceGraphShells";
 
 /**
@@ -37,12 +37,12 @@ const pulls = (link: { kind?: string }): boolean => linkPulls(link, "connections
 const DEPTH = 1;
 
 /** The picture at zero hops, as the view draws it: free spheres and bubbles each with its hop, and the wires drawn. */
-function zeroHops(asked: readonly string[], pinned: readonly string[] = [], pinnedPopped: readonly string[] = []) {
+function zeroHops(asked: readonly string[], pinned: readonly string[] = [], pinnedPopped: readonly string[] = [], popped: readonly string[] = []) {
   const members = nodes.filter(node => pinned.some(directory => node.id.startsWith(`${directory}/`))).map(node => node.id);
   const scope = withoutUnreachedSeeds(spatialScope(nodes, links, new Set([...asked, ...members]), 0, pulls, { question: true }), 0);
   const directories: PinnedDirectory[] = pinnedDirectories(pinned).map(directory => ({ directory, files: members.filter(id => !asked.includes(id) && id.startsWith(`${directory}/`)).sort() }));
-  const held = shellPicture({ nodes, links, shown: new Set(scope.hops.keys()), hidden: scope.hidden, depth: DEPTH, popped: new Set(), beside: scope.beside,
-    reach: "next-step", bundles: link => pulls(link), pinned: directories, pinnedPopped: new Set(pinnedPopped) });
+  const held = shellPicture({ nodes, links, shown: new Set(scope.hops.keys()), hidden: scope.hidden, depth: DEPTH, popped: new Set(popped), beside: scope.beside,
+    reach: "next-step", expandPops: false, bundles: link => pulls(link), pinned: directories, pinnedPopped: new Set(pinnedPopped) });
   const hops = new Map(scope.hops);
   for (const id of [...held.released, ...held.lone]) hops.set(id, 1);
   for (const shell of held.shells) hops.set(shell.id, 1);
@@ -51,7 +51,7 @@ function zeroHops(asked: readonly string[], pinned: readonly string[] = [], pinn
   const bubbles = new Map([...held.shells, ...held.pinned.shells].map(shell => [shell.id, shell.files]));
   const free = new Map([...hops].filter(([id]) => !bubbles.has(id)));
   const wire = (link: { source: string; target: string; count: number }): string => `${[link.source, link.target].sort().join(" — ")} ×${link.count}`;
-  return { scope, held, free, bubbles, hops, before: shown.map(wire).sort(), wires: wiresFromAsked(shown, hops).map(wire).sort() };
+  return { scope, held, free, bubbles, hops, before: shown.map(wire).sort(), wires: wiresFromAsked(shown, hops).map(wire).sort(), rawWires: wiresFromAsked(shown, hops) };
 }
 
 describe("zero hops: a file", () => {
@@ -128,6 +128,52 @@ describe("zero hops: a directory", () => {
     // The scan root opened (Whole) asks for every file: no directory inside it is a bubble of its own.
     expect(pinnedDirectories([""])).toEqual([]);
     expect(pinnedDirectories(["", "app/core", "lib"])).toEqual([]);
+  });
+
+  it("releases only what a popped neighbour shell held at zero hops, leaving zero line-less spheres and zero unwired shells (2026-12-01)", () => {
+    const degreeOf = (picture: ReturnType<typeof zeroHops>): Map<string, number> => {
+      const counts = new Map<string, number>();
+      for (const id of picture.hops.keys()) counts.set(id, 0);
+      for (const link of picture.rawWires) {
+        counts.set(link.source, (counts.get(link.source) ?? 0) + 1);
+        counts.set(link.target, (counts.get(link.target) ?? 0) + 1);
+      }
+      return counts;
+    };
+    // Popping lib around hub releases a.ts and b.ts, NOT 2-hop neighbour c.ts.
+    const poppedLib = zeroHops([HUB], [], [], ["lib"]);
+    expect(poppedLib.held.released).toEqual([A, B]);
+    expect(poppedLib.hops.has(C)).toBe(false);
+    expect([...poppedLib.bubbles.keys()]).toEqual(["shell:app"]);
+    expect([...degreeOf(poppedLib).values()].every(degree => degree > 0)).toBe(true);
+
+    // Popping app around hub releases util.ts and inner sub-shell app/ui (panel, view), NOT 2-hop deep.ts or deeper.ts.
+    const poppedApp = zeroHops([HUB], [], [], ["app"]);
+    expect(poppedApp.held.released).toEqual([UTIL]);
+    expect(poppedApp.hops.has(DEEP)).toBe(false);
+    expect(poppedApp.hops.has(DEEPER)).toBe(false);
+    expect([...poppedApp.bubbles.keys()].sort()).toEqual(["shell:app/ui", "shell:lib"]);
+    expect([...degreeOf(poppedApp).values()].every(degree => degree > 0)).toBe(true);
+
+    // Popping the inner sub-shell app/ui too leaves every sphere wired directly to hub, with zero orphans.
+    const poppedUi = zeroHops([HUB], [], [], ["app", "app/ui"]);
+    expect(poppedUi.held.released).toEqual([UTIL, PANEL, VIEW].sort());
+    expect(poppedUi.hops.has(DEEP)).toBe(false);
+    expect([...degreeOf(poppedUi).values()].every(degree => degree > 0)).toBe(true);
+
+    // Opening a pinned directory AND popping a neighbour shell keeps every released sphere wired and shows
+    // internal hop-0 chords at rest via isConnectionsReferenceVisibleAtRest even when askedAbout names only the directory.
+    const both = zeroHops([], ["app/core"], ["app/core"], ["lib"]);
+    expect(both.held.released).toEqual([A, B]);
+    expect(both.hops.has(C)).toBe(false);
+    expect([...degreeOf(both).values()].every(degree => degree > 0)).toBe(true);
+    const context = { askedAbout: new Set(["shell:app/core"]), scopeHops: both.hops, shells: new Set(both.bubbles.keys()), hovered: null, hasPath: false };
+    expect(isConnectionsReferenceVisibleAtRest(HUB, UTIL, context)).toBe(true);
+    expect(isConnectionsReferenceVisibleAtRest(UTIL, "shell:app/core/sub", context)).toBe(true);
+    expect(isConnectionsReferenceVisibleAtRest(HUB, A, context)).toBe(true);
+    // Peer-to-peer file chords among hop-1 neighbours remain hidden at rest.
+    expect(isConnectionsReferenceVisibleAtRest(A, B, context)).toBe(false);
+    expect(isConnectionsReferenceVisibleAtRest(ONE, A, context)).toBe(false);
   });
 });
 

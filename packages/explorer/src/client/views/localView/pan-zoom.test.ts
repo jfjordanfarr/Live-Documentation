@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { clamp, easeOutCubic, zoomAtPoint } from "./pan-zoom";
+import { clamp, easeOutCubic, interpolateMapTransform, WHEEL_ZOOM_DURATION_MS, zoomAtPoint } from "./pan-zoom";
 import type { LocalViewRuntime } from "./runtime";
 import type { MapTransform } from "./types";
 import { UNMEASURED_FLOOR } from "./zoom-limits";
@@ -215,6 +215,81 @@ describe("pan-zoom", () => {
       const localYAfter = (150 - t.y) / t.k;
       expect(localXAfter).toBeCloseTo(localXBefore, 5);
       expect(localYAfter).toBeCloseTo(localYBefore, 5);
+    });
+  });
+
+  describe("interpolateMapTransform", () => {
+    it("interpolates scale logarithmically (geometric midpoint at eased = 0.5)", () => {
+      const from: MapTransform = { x: 0, y: 0, k: 1 };
+      const to: MapTransform = { x: 0, y: 0, k: 0.25 };
+
+      expect(interpolateMapTransform(from, to, 0).k).toBeCloseTo(1, 10);
+      expect(interpolateMapTransform(from, to, 0.5).k).toBeCloseTo(0.5, 10);
+      expect(interpolateMapTransform(from, to, 1).k).toBeCloseTo(0.25, 10);
+
+      // Zooming in follows the exact symmetric geometric progression
+      const zoomedIn = interpolateMapTransform({ x: 0, y: 0, k: 0.5 }, { x: 0, y: 0, k: 2 }, 0.5);
+      expect(zoomedIn.k).toBeCloseTo(1, 10);
+    });
+
+    it("keeps the pixel under the zoom cursor locked with 0.00 px drift at t = 0.25, 0.5, 0.75", () => {
+      const cursor = { x: 420, y: 310 };
+      const from: MapTransform = { x: 110, y: -45, k: 1.0 };
+      const worldX = (cursor.x - from.x) / from.k;
+      const worldY = (cursor.y - from.y) / from.k;
+
+      for (const targetK of [0.25, 0.4, 2.5]) {
+        const to: MapTransform = {
+          x: cursor.x - worldX * targetK,
+          y: cursor.y - worldY * targetK,
+          k: targetK
+        };
+
+        for (const t of [0.25, 0.5, 0.75]) {
+          const mid = interpolateMapTransform(from, to, t);
+          const screenX = mid.x + worldX * mid.k;
+          const screenY = mid.y + worldY * mid.k;
+          expect(Math.abs(screenX - cursor.x)).toBeLessThan(1e-9);
+          expect(Math.abs(screenY - cursor.y)).toBeLessThan(1e-9);
+        }
+      }
+    });
+
+    it("moves every world point along a straight screen-space line during simultaneous pan and zoom", () => {
+      const from: MapTransform = { x: 50, y: 20, k: 1.0 };
+      const to: MapTransform = { x: -320, y: 180, k: 0.25 };
+      const world = { x: 300, y: 220 };
+      const startScreen = { x: from.x + world.x * from.k, y: from.y + world.y * from.k };
+      const endScreen = { x: to.x + world.x * to.k, y: to.y + world.y * to.k };
+      const dx = endScreen.x - startScreen.x;
+      const dy = endScreen.y - startScreen.y;
+
+      for (const t of [0.25, 0.5, 0.75]) {
+        const mid = interpolateMapTransform(from, to, t);
+        const mx = mid.x + world.x * mid.k;
+        const my = mid.y + world.y * mid.k;
+        // Cross product with (start -> end) must be 0: exact collinearity, zero curved drift.
+        const cross = (mx - startScreen.x) * dy - (my - startScreen.y) * dx;
+        expect(Math.abs(cross)).toBeLessThan(1e-9);
+      }
+    });
+
+    it("falls back linearly for pure pan and is continuous across equal scales", () => {
+      const from: MapTransform = { x: 100, y: 200, k: 1.2 };
+      const to: MapTransform = { x: 300, y: -100, k: 1.2 };
+      const mid = interpolateMapTransform(from, to, 0.25);
+      expect(mid.x).toBeCloseTo(150, 10);
+      expect(mid.y).toBeCloseTo(125, 10);
+      expect(mid.k).toBeCloseTo(1.2, 10);
+
+      // Tiny scale difference must match pure-pan limit smoothly
+      const near = interpolateMapTransform(from, { ...to, k: 1.2 + 1e-5 }, 0.25);
+      expect(near.x).toBeCloseTo(150, 3);
+      expect(near.y).toBeCloseTo(125, 3);
+    });
+
+    it("uses a crisp 180 ms wheel zoom duration", () => {
+      expect(WHEEL_ZOOM_DURATION_MS).toBe(180);
     });
   });
 });

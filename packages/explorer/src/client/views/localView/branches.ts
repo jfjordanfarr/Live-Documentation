@@ -338,8 +338,9 @@ export function exploreBranches(
     }
   }
   // The opened directories' contents: each file directly in one, compact and unwired unless it is retained; each
-  // immediate subdirectory neither opened nor encasing, a closed box.
-  const index = directoryIndex(graph.nodes);
+  // immediate subdirectory neither opened nor encasing, a closed box. Respect active Display filters (`include`) so
+  // closed directory cells, counts and legend kinds never leak filtered-out assets or tests (2026-12-01).
+  const index = directoryIndex(graph.nodes.filter(include));
   const kinds = new Map(graph.nodes.map(node => [node.id, (node.archetype ?? "").toLowerCase()]));
   const counts = marbleCounts(graph);
   // A file as its cell stands for it: its own name, which the cell says on hover, its kind, and its marble's shares.

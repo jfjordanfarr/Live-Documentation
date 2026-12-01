@@ -14,10 +14,9 @@ import { MASK_FADE, MASK_KEEP } from "../../palette";
 import type { ClosedCellColour, ClosedDirectoryLook, ClosedDirectoryShape, DocBackingEntry, SymbolOrder } from "../../types";
 import { spatialKindOf } from "../forceGraphAppearance";
 import { compareSymbolNames, type ClosedDirectory, type HiddenContents } from "./branches";
-import { cellField, CELLS, fieldBands, lineMarks, SHAPE_CORNER, stackEdges, tabOutline, type Cell, type CellField, type ClosedContents, type Rect, type Skin } from "./closed-looks";
+import { cellField, clusterBounds, fieldBands, lineMarks, SHAPE_CORNER, stackEdges, tabOutline, type Cell, type CellField, type ClosedContents, type Rect, type Skin } from "./closed-looks";
 import { parentDirectory } from "./directory-bands";
 import { chevronMarkup, HANDLE_LINE } from "./directory-handle";
-import { READS_ATTRIBUTE } from "./reading-direction";
 import type { ColumnRole } from "./types";
 import { NODE_HUB } from "./wire-gathering";
 import { countOf } from "./word-seams";
@@ -448,10 +447,12 @@ function placeTab(box: HTMLElement): void {
   if (!name || !text || !more) return;
   const style = getComputedStyle(box), border = parseFloat(style.borderLeftWidth) || 0;
   const right = box.clientWidth - parseFloat(style.paddingRight) + 3;
-  const moreLeft = Math.min(right - more.offsetWidth, name.offsetLeft + text.offsetLeft + text.offsetWidth + 4);
+  const textTop = text.offsetParent === name ? name.offsetTop + text.offsetTop : text.offsetTop;
+  const textRight = (text.offsetParent === name ? name.offsetLeft : 0) + text.offsetLeft + text.offsetWidth;
+  const moreLeft = Math.min(right - more.offsetWidth, textRight + 4);
   box.style.setProperty("--tab-more-shift", `${(moreLeft - more.offsetLeft).toFixed(2)}px`);
   box.dataset.tabReading = (border + moreLeft + more.offsetWidth + 6).toFixed(2);
-  box.dataset.tabRise = (border + name.offsetTop - TAB_LIFT + name.offsetHeight + 4).toFixed(2);
+  box.dataset.tabRise = (border + textTop - TAB_LIFT + text.offsetHeight + 4).toFixed(2);
 }
 
 /**
@@ -592,143 +593,315 @@ const MAX_INLINE_CELLS_WIDTH = 88;
 export function createHiddenCells(directory: string, hidden: HiddenContents, style: ClosedStyle, actions: HiddenCellActions): HTMLElement {
   const { contents } = hidden;
   const line = markToolbar("span", "local-directory-cells", directory, hidden, style, actions, CELLS_LEAD, (width, height) => {
-    const drawn = lineMarks(contents, { width: Math.max(0, width - CELLS_LEAD), height: height || HANDLE_LINE });
-    const places = new Array<MarkPlace | null>(drawn.held).fill(null);
-    for (const [order, mark] of drawn.marks.entries()) {
-      if (!mark.veiled) places[order] = { left: CELLS_LEAD + mark.left, top: 0, width: mark.right - mark.left, height: height || HANDLE_LINE, x: mark.x - mark.left, w: mark.width, h: mark.height, drawn: order };
+    const innerWidth = Math.max(0, width - CELLS_LEAD);
+    const innerHeight = height || HANDLE_LINE;
+    const drawn = lineMarks(contents, { width: innerWidth, height: innerHeight });
+    if (!drawn.marks.length) {
+      return { field: drawn.field, trigger: null, markByPath: new Map(), width: innerWidth, height: innerHeight };
     }
-    return { field: drawn.field, places, width: Math.max(0, width - CELLS_LEAD), height: height || HANDLE_LINE };
+    const markByPath = new Map<string, number>();
+    for (const [order, mark] of drawn.marks.entries()) {
+      const path = mark.of === "directory" ? hidden.directories[mark.index] : hidden.files[mark.index];
+      if (path !== undefined) markByPath.set(path, order);
+    }
+    const span = drawn.marks[drawn.marks.length - 1].right;
+    const triggerW = Math.min(Math.max(24, width), Math.max(24, span + 6));
+    const triggerX = Math.max(0, Math.min(width - triggerW, CELLS_LEAD - 3));
+    return {
+      field: drawn.field,
+      trigger: { x: triggerX, y: 0, w: triggerW, h: innerHeight },
+      markByPath,
+      width: innerWidth,
+      height: innerHeight
+    };
   });
   const natural = lineMarks(contents, { width: Infinity, height: HANDLE_LINE }).natural;
-  line.style.maxWidth = `${(CELLS_LEAD + Math.min(MAX_INLINE_CELLS_WIDTH, natural)).toFixed(2)}px`;
+  line.style.maxWidth = `${Math.max(28, CELLS_LEAD + Math.min(MAX_INLINE_CELLS_WIDTH, natural)).toFixed(2)}px`;
   return line;
 }
 
 /**
- * The same marks under the handle's line (Hidden Files' "Cells under name", 2026-11-17, on the root's review: with the
- * path kept, the line at reading size held three marks of history's twenty-three), at the reading look, in the height
- * the handle's strip already keeps free under the line, as a closed directory's own field: `fieldBands` and `cellField`
- * on that room, skins first, the field's own veils. A cell that names its file and a small skin that is not faded at the
- * field's end are the marks pressed; a cell standing for what the room leaves out, or fading under a veil, is drawn and
- * names nothing. Its press reaches over the cell and half the air on each side, as wide as a pitch and as tall as a row
- * of the staggered pair, so that the presses of neighbouring cells do not cross. The stylesheet shows the field at the
- * reading look and the line's marks from the connections look out.
+ * The same marks under the handle's line (Hidden Files' "Cells under name", 2026-11-17), at the reading look, in the
+ * height the handle's strip already keeps free under the line, as a closed directory's own field: `fieldBands` and
+ * `cellField` on that room, skins first, the field's own veils. Instead of exposing tiny per-dot buttons, the drawn
+ * cluster acts as one generous (>= 28×24) hit target (`clusterBounds`) that opens a spacious fan-out picker popover
+ * while keeping open air outside the cluster free for the directory handle beneath it.
  */
 export function createHiddenField(directory: string, hidden: HiddenContents, style: ClosedStyle, actions: HiddenCellActions): HTMLElement {
   const { contents } = hidden;
-  const { cell, gap, itemGap } = CELLS;
-  const pitch = cell + gap, row = pitch * Math.sqrt(3) / 2, directories = contents.subdirectories.length;
   return markToolbar("div", "local-directory-field", directory, hidden, style, actions, 0, (width, height) => {
     const field = cellField(contents, fieldBands({ width, height }));
-    const ends = field.veils.filter(veil => veil.of === "field");
-    const faded = (x: number, y: number): boolean => ends.some(veil => x >= veil.x - 1e-6 && x <= veil.x + veil.w + 1e-6 && y >= veil.y && y <= veil.y + veil.h);
-    const places = new Array<MarkPlace | null>(directories + contents.files.length).fill(null);
+    const trigger = clusterBounds(field, { width, height }, 28, 24);
+    const markByPath = new Map<string, number>();
     for (const [drawn, skin] of field.skins.entries()) {
       const index = contents.subdirectories.findIndex(sub => sub.name === skin.name);
-      if (index >= 0 && !faded(skin.x + skin.w / 2, skin.y + skin.h / 2)) places[index] = { left: skin.x - itemGap / 2, top: skin.y, width: skin.w + itemGap, height: skin.h, x: itemGap / 2, w: skin.w, h: skin.h, drawn };
+      if (index >= 0 && hidden.directories[index] !== undefined) markByPath.set(hidden.directories[index], drawn);
     }
     for (const [at, c] of field.cells.entries()) {
       const index = c.name === undefined ? -1 : contents.files.findIndex(file => file.name === c.name);
-      if (index >= 0) places[directories + index] = { left: c.x - pitch / 2, top: c.y - row / 2, width: pitch, height: row, x: pitch / 2 - c.r, w: 2 * c.r, h: 2 * c.r, drawn: field.skins.length + at };
+      if (index >= 0 && hidden.files[index] !== undefined) markByPath.set(hidden.files[index], field.skins.length + at);
     }
-    return { field, places, width, height };
+    return { field, trigger, markByPath, width, height };
   });
 }
 
-/** Where a mark is pressed and drawn: its button's box, and the mark's own box within it for its ring, in the drawing's units; and its place in the drawing. */
-interface MarkPlace { left: number; top: number; width: number; height: number; x: number; w: number; h: number; drawn: number }
+/** A drawing of a directory's marks in a room: what to draw, the cluster trigger box (or null if empty), and a map from item path to drawn mark index. */
+type MarkDrawing = (width: number, height: number) => {
+  field: CellField;
+  trigger: Rect | null;
+  markByPath: Map<string, number>;
+  width: number;
+  height: number;
+};
 
-/** A drawing of a directory's marks in a room: what to draw, and where each mark stands, in the toolbar's order, or null where it is not pressed. */
-type MarkDrawing = (width: number, height: number) => { field: CellField; places: ReadonlyArray<MarkPlace | null>; width: number; height: number };
+/** Singleton active fan-out picker for hidden-file cell clusters so opening one closes any other cleanly. */
+let activeCellsPicker: { trigger: HTMLButtonElement; close: (restoreFocus?: boolean) => void } | null = null;
+
+function openCellsPicker(
+  trigger: HTMLButtonElement,
+  directory: string,
+  hidden: HiddenContents,
+  style: ClosedStyle,
+  actions: HiddenCellActions,
+  highlightPath: (path: string | null) => void
+): void {
+  if (activeCellsPicker?.trigger === trigger) {
+    activeCellsPicker.close(true);
+    return;
+  }
+  activeCellsPicker?.close(false);
+
+  const summary = countsOf(hidden.files.length, hidden.directories.length);
+  const leaf = directory.split("/").pop() || directory;
+  const picker = document.createElement("div");
+  picker.className = `local-cells-picker local-closed-cells--${style.cells}`;
+  picker.dataset.directory = directory;
+  picker.setAttribute("role", "dialog");
+  picker.setAttribute("aria-label", `${summary} in ${directory}`);
+
+  const head = document.createElement("div");
+  head.className = "local-cells-picker__head";
+  const title = document.createElement("span");
+  title.className = "local-cells-picker__title";
+  title.textContent = leaf;
+  const count = document.createElement("span");
+  count.className = "local-cells-picker__count";
+  count.textContent = summary;
+  head.append(title, count);
+  picker.append(head);
+
+  const list = document.createElement("div");
+  list.className = "local-cells-picker__list";
+  const items: HTMLButtonElement[] = [];
+
+  const cleanup = (restoreFocus = false): void => {
+    if (activeCellsPicker?.trigger === trigger) activeCellsPicker = null;
+    trigger.setAttribute("aria-expanded", "false");
+    highlightPath(null);
+    picker.remove();
+    document.removeEventListener("pointerdown", onOutsidePointer, true);
+    window.removeEventListener("resize", onViewportChange);
+    window.removeEventListener("wheel", onViewportChange, true);
+    if (restoreFocus && trigger.isConnected) trigger.focus({ preventScroll: true });
+  };
+
+  const onOutsidePointer = (event: Event): void => {
+    const target = event.target as Node | null;
+    if (target && (picker.contains(target) || trigger.contains(target))) return;
+    cleanup(false);
+  };
+
+  const onViewportChange = (event: Event): void => {
+    if (event.type === "wheel" && event.target instanceof Node && picker.contains(event.target)) return;
+    cleanup(false);
+  };
+
+  hidden.directories.forEach((path, index) => {
+    const sub = hidden.contents.subdirectories[index];
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "local-cells-picker__item local-cells-picker__item--directory";
+    button.dataset.kind = "directory";
+    button.dataset.path = path;
+    button.setAttribute("aria-label", `Open ${path}`);
+    const swatch = document.createElement("span");
+    swatch.className = "local-cells-picker__swatch";
+    swatch.dataset.kind = "directory";
+    swatch.setAttribute("aria-hidden", "true");
+    const name = document.createElement("span");
+    name.className = "local-cells-picker__name";
+    name.textContent = sub?.name ?? path.split("/").pop() ?? path;
+    const meta = document.createElement("span");
+    meta.className = "local-cells-picker__meta";
+    meta.textContent = sub ? countsOf(sub.total, sub.subdirectories.length) : "";
+    button.append(swatch, name, meta);
+    button.addEventListener("pointerenter", () => highlightPath(path));
+    button.addEventListener("pointerleave", () => highlightPath(null));
+    button.addEventListener("focus", () => highlightPath(path));
+    button.addEventListener("click", event => {
+      event.stopPropagation();
+      cleanup(false);
+      actions.open(path);
+    });
+    items.push(button);
+    list.append(button);
+  });
+
+  hidden.files.forEach((path, index) => {
+    const file = hidden.contents.files[index];
+    const kind = spatialKindOf(file?.kind);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "local-cells-picker__item local-cells-picker__item--file";
+    button.dataset.kind = "file";
+    button.dataset.path = path;
+    button.setAttribute("aria-label", `Pin ${path}`);
+    const swatch = document.createElement("span");
+    swatch.className = "local-cells-picker__swatch";
+    swatch.dataset.kind = kind;
+    swatch.setAttribute("aria-hidden", "true");
+    const name = document.createElement("span");
+    name.className = "local-cells-picker__name";
+    name.textContent = file?.name ?? path.split("/").pop() ?? path;
+    button.append(swatch, name);
+    button.addEventListener("pointerenter", () => highlightPath(path));
+    button.addEventListener("pointerleave", () => highlightPath(null));
+    button.addEventListener("focus", () => highlightPath(path));
+    button.addEventListener("click", event => {
+      event.stopPropagation();
+      cleanup(false);
+      actions.pin(path);
+    });
+    items.push(button);
+    list.append(button);
+  });
+
+  picker.append(list);
+  picker.addEventListener("click", event => event.stopPropagation());
+  picker.addEventListener("pointerdown", event => event.stopPropagation());
+  picker.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      cleanup(true);
+      return;
+    }
+    const at = items.indexOf(document.activeElement as HTMLButtonElement);
+    if (!items.length) return;
+    let next = -1;
+    if (event.key === "ArrowDown") next = at < 0 ? 0 : (at + 1) % items.length;
+    else if (event.key === "ArrowUp") next = at < 0 ? items.length - 1 : (at - 1 + items.length) % items.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = items.length - 1;
+    if (next >= 0) {
+      event.preventDefault();
+      event.stopPropagation();
+      items[next].focus({ preventScroll: true });
+    }
+  });
+
+  document.body.append(picker);
+  const anchor = trigger.getBoundingClientRect();
+  const rect = picker.getBoundingClientRect();
+  const margin = 12;
+  const below = anchor.bottom + 6;
+  const above = anchor.top - rect.height - 6;
+  const preferredTop = below + rect.height <= window.innerHeight - margin
+    ? below
+    : above >= margin
+      ? above
+      : window.innerHeight - rect.height - margin;
+  const top = Math.max(margin, Math.min(preferredTop, window.innerHeight - rect.height - margin));
+  const left = Math.max(margin, Math.min(anchor.left, window.innerWidth - rect.width - margin));
+  picker.style.left = `${left.toFixed(1)}px`;
+  picker.style.top = `${top.toFixed(1)}px`;
+
+  trigger.setAttribute("aria-expanded", "true");
+  activeCellsPicker = { trigger, close: cleanup };
+  document.addEventListener("pointerdown", onOutsidePointer, true);
+  window.addEventListener("resize", onViewportChange);
+  window.addEventListener("wheel", onViewportChange, true);
+  items[0]?.focus({ preventScroll: true });
+}
 
 /**
- * A directory's marks as the reader meets them, in the line or under it: a button for each directory and each file it
- * does not draw, in that order, with no words of its own on the map. A cell's hover says its file's name alone and its
- * press pins the file, the existing pin act, so that it becomes a card with its wires; a skin's says its directory's name
- * and what it holds, and its press opens the directory. For assistive technology a cell is "Pin <path>" and a skin "Open
- * <path>". The marks of one directory are one stop in the tab order, a toolbar whose arrow keys move among the marks
- * pressed, in reading order. They are drawn quieter than the cards, the ground under the wires, and lit under the
- * pointer or the focus (local.css). The drawing is made again whenever the room changes, down to none, so that a room
- * left no width keeps no mark of before; a mark the room does not show is not pressed.
+ * A directory's hidden-file marks as the reader meets them, in the line or under it: the cell SVG keeps its exact visual
+ * form, while a single generous cluster trigger (>= 24 px) spans the drawn marks and opens an anchored fan-out picker
+ * with spacious >= 34 px items so no one ever has to aim at a 7 px dot.
  */
 function markToolbar(tag: "span" | "div", className: string, directory: string, hidden: HiddenContents, style: ClosedStyle, actions: HiddenCellActions, svgLeft: number, draw: MarkDrawing): HTMLElement {
-  const { contents } = hidden;
   const element: HTMLElement = document.createElement(tag);
   element.className = `${className} local-closed-cells--${style.cells}`;
   element.dataset.directory = directory;
-  element.setAttribute("role", "toolbar");
-  element.setAttribute("aria-label", `${directory}: +${countsOf(hidden.files.length, hidden.directories.length)}`);
   const svg = document.createElementNS(SVG, "svg");
   svg.classList.add("local-handle-cells");
   svg.setAttribute("aria-hidden", "true");
   svg.style.left = `${svgLeft}px`;
   element.append(svg);
-  const directories = hidden.directories.length;
-  const buttons = [...hidden.directories, ...hidden.files].map((path, order) => {
-    const of = order < directories ? "directory" : "file";
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = `local-directory-cell local-directory-cell--${of}`;
-    button.tabIndex = order === 0 ? 0 : -1;
-    button.dataset.mark = String(order);
-    button.dataset.path = path;
-    if (of === "file") {
-      button.setAttribute("aria-label", `Pin ${path}`);
-      button.title = contents.files[order - directories].name;
-      button.addEventListener("click", event => { event.stopPropagation(); actions.pin(path); });
-    } else {
-      const sub = contents.subdirectories[order];
-      button.setAttribute("aria-label", `Open ${path}`);
-      button.title = `${sub.name}: ${countsOf(sub.total, sub.subdirectories.length)}`;
-      button.addEventListener("click", event => { event.stopPropagation(); actions.open(path); });
+
+  const summary = countsOf(hidden.files.length, hidden.directories.length);
+  const leaf = directory.split("/").pop() || directory;
+  const trigger = document.createElement("button");
+  trigger.type = "button";
+  trigger.className = "local-directory-cells-trigger";
+  trigger.dataset.directory = directory;
+  trigger.dataset.hiddenCount = String(hidden.directories.length + hidden.files.length);
+  trigger.hidden = true;
+  trigger.setAttribute("aria-haspopup", "dialog");
+  trigger.setAttribute("aria-expanded", "false");
+  trigger.setAttribute("aria-label", `${summary} hidden in ${directory}`);
+  trigger.title = `${summary} in ${leaf}`;
+  element.append(trigger);
+
+  let markByPath = new Map<string, number>();
+  const lightAll = (on: boolean): void => {
+    for (const mark of svg.querySelectorAll<SVGElement>("[data-mark]")) mark.classList.toggle("is-lit", on);
+  };
+  const lightOne = (path: string | null): void => {
+    const target = path !== null ? markByPath.get(path) : undefined;
+    for (const mark of svg.querySelectorAll<SVGElement>("[data-mark]")) {
+      mark.classList.toggle("is-lit", target !== undefined && mark.dataset.mark === String(target));
     }
-    const light = (on: boolean): void => { if (button.dataset.drawn) svg.querySelector(`[data-mark="${button.dataset.drawn}"]`)?.classList.toggle("is-lit", on); };
-    button.addEventListener("pointerenter", () => light(true));
-    button.addEventListener("pointerleave", () => light(button === document.activeElement));
-    button.addEventListener("focus", () => light(true));
-    button.addEventListener("blur", () => light(button.matches(":hover")));
-    return button;
+  };
+  trigger.addEventListener("pointerenter", () => lightAll(true));
+  trigger.addEventListener("pointerleave", () => {
+    if (activeCellsPicker?.trigger !== trigger && trigger !== document.activeElement) lightAll(false);
   });
-  element.append(...buttons);
-  const shown = (): HTMLButtonElement[] => buttons.filter(button => !button.hidden);
-  // One stop in the tab order: the arrow keys move the stop among the marks shown, Home and End to their ends.
-  // When `.local-directory-field` is reflected under a mirrored map, horizontal arrows follow visual screen order.
-  element.addEventListener("keydown", event => {
-    const list = shown(), at = list.indexOf(event.target as HTMLButtonElement);
-    if (at < 0) return;
-    const reflected = className === "local-directory-field" && !!element.closest(`[${READS_ATTRIBUTE}="usesFirst"]`);
-    const forward = reflected ? "ArrowLeft" : "ArrowRight";
-    const backward = reflected ? "ArrowRight" : "ArrowLeft";
-    const to = event.key === forward || event.key === "ArrowDown" ? Math.min(list.length - 1, at + 1)
-      : event.key === backward || event.key === "ArrowUp" ? Math.max(0, at - 1)
-        : event.key === "Home" ? 0 : event.key === "End" ? list.length - 1 : -1;
-    if (to < 0) return;
-    event.preventDefault();
+  trigger.addEventListener("focus", () => lightAll(true));
+  trigger.addEventListener("blur", () => {
+    if (activeCellsPicker?.trigger !== trigger && !trigger.matches(":hover")) lightAll(false);
+  });
+  trigger.addEventListener("click", event => {
     event.stopPropagation();
-    for (const button of buttons) button.tabIndex = -1;
-    list[to].tabIndex = 0;
-    list[to].focus({ preventScroll: true });
+    openCellsPicker(trigger, directory, hidden, style, actions, lightOne);
   });
+
   const redraw = (room: Room): void => {
-    const { field, places, width, height } = draw(room.width, room.height);
+    const { field, trigger: bounds, markByPath: nextMarks, width, height } = draw(room.width, room.height);
+    markByPath = nextMarks;
     svg.setAttribute("width", width.toFixed(2));
     svg.setAttribute("height", height.toFixed(2));
     svg.setAttribute("viewBox", `0 0 ${width.toFixed(2)} ${height.toFixed(2)}`);
     svg.innerHTML = field.cells.length || field.skins.length ? fieldMarkup(field, width, height, style.shape, true) : "";
-    for (const [order, button] of buttons.entries()) {
-      const place = places[order];
-      button.hidden = !place;
-      if (!place) { delete button.dataset.drawn; continue; }
-      button.dataset.drawn = String(place.drawn);
-      Object.assign(button.style, { left: `${place.left}px`, top: `${place.top}px`, width: `${place.width}px`, height: `${place.height}px` });
-      button.style.setProperty("--mark-x", place.x.toFixed(2));
-      button.style.setProperty("--mark-w", place.w.toFixed(2));
-      button.style.setProperty("--mark-h", place.h.toFixed(2));
-      if (button === document.activeElement || button.matches(":hover")) svg.querySelector(`[data-mark="${place.drawn}"]`)?.classList.add("is-lit");
+    trigger.hidden = !bounds;
+    if (!bounds) {
+      if (activeCellsPicker?.trigger === trigger) activeCellsPicker.close(false);
+      return;
     }
-    // The stop stays on a mark that is shown.
-    const list = shown();
-    if (list.length && !list.some(button => button.tabIndex === 0)) { for (const button of buttons) button.tabIndex = -1; list[0].tabIndex = 0; }
+    if (className === "local-directory-field") {
+      Object.assign(trigger.style, {
+        left: `${bounds.x.toFixed(2)}px`,
+        top: `${bounds.y.toFixed(2)}px`,
+        width: `${bounds.w.toFixed(2)}px`,
+        height: `${bounds.h.toFixed(2)}px`
+      });
+    } else {
+      Object.assign(trigger.style, {
+        left: `${bounds.x.toFixed(2)}px`,
+        width: `${bounds.w.toFixed(2)}px`
+      });
+    }
+    if (trigger === document.activeElement || trigger.matches(":hover")) lightAll(true);
   };
   observeRoom(element, redraw);
   return element;
@@ -976,7 +1149,7 @@ function appendSymbolActions(context: CardContext, presentation: CardPresentatio
   const action = pinned ? "Unpin" : presentation.filePinned ? "Pin only" : "Pin";
   pin.setAttribute("aria-label", `${action} ${symbol === "__internals__" ? "Internals" : symbol} in ${node.name}`);
   pin.title = pinned ? "Release this symbol pin" : presentation.filePinned ? "Narrow the whole-file pin to this symbol" : "Pin this symbol's connections";
-  pin.innerHTML = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${PIN_GLYPH}"/></svg>`;
+  pin.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${PIN_GLYPH}"/></svg>`;
   pin.addEventListener("click", event => { event.stopPropagation(); context.togglePinnedSymbol(node.id, symbol); });
   wrapper.append(pin);
 
@@ -986,7 +1159,7 @@ function appendSymbolActions(context: CardContext, presentation: CardPresentatio
   more.setAttribute("aria-label", `More actions for ${symbol === "__internals__" ? "Internals" : symbol} in ${node.name}`);
   more.setAttribute("aria-haspopup", "menu");
   more.title = more.getAttribute("aria-label") ?? "More actions";
-  more.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>';
+  more.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>';
   more.addEventListener("click", event => { event.stopPropagation(); void context.showNodeActions(node, symbol, actionAnchor(more)); });
   wrapper.append(more);
 }

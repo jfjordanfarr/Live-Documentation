@@ -90,6 +90,8 @@ export interface CompressedPayload {
   b?: boolean;
   /** Deliberate reading choices, independent of pins: file, optional exact symbol, open/folded. Hover is never stored. */
   u?: ReadingChoice[];
+  /** Directories whose 3D bubbles are popped open (2026-12-01); omitted when none. */
+  k?: string[];
 }
 
 // ─── Snapshot (typed application-level state) ──────────────────────
@@ -125,6 +127,8 @@ export interface UrlStateSnapshot {
   authors: boolean;
   /** Explicit on-map reading choices; absent on older addresses. */
   reading?: readonly ReadingChoice[];
+  /** Directories whose 3D bubbles are popped open; absent when none. */
+  poppedDirectories?: ReadonlySet<string>;
 }
 
 const COLD_FILTERS = getDefaultFilters();
@@ -206,6 +210,9 @@ export function snapshotToPayload(snapshot: UrlStateSnapshot): CompressedPayload
   if (snapshot.commit) payload.h = snapshot.commit;
   if (snapshot.authors) payload.b = true;
   if (snapshot.reading?.length) payload.u = readReadingChoices(snapshot.reading);
+  if (snapshot.poppedDirectories && snapshot.poppedDirectories.size > 0) {
+    payload.k = [...snapshot.poppedDirectories].sort();
+  }
 
   return payload;
 }
@@ -247,12 +254,16 @@ export function payloadToSnapshot(payload: CompressedPayload): UrlStateSnapshot 
   const discovered = readInspection(payload.g);
   const discovery: DiscoveryTarget | null = discovered?.kind === "file" ? { kind: "file", nodeId: discovered.nodeId }
     : discovered?.kind === "directory" ? discovered : null;
+  const poppedList = Array.isArray(payload.k)
+    ? payload.k.filter((entry): entry is string => typeof entry === "string") : [];
+  const poppedDirectories = poppedList.length > 0 ? new Set(poppedList) : undefined;
   return {
     view, perspective, spatialLayout, selectedNodeId, inspection: readInspection(payload.i), pinSet, openDirectories, filters,
     ...(retentionOrder ? { retentionOrder } : {}),
     ...(layout ? { layout } : {}),
     ...(discovery ? { discovery } : {}),
     ...(payload.u !== undefined ? { reading: readReadingChoices(payload.u) } : {}),
+    ...(poppedDirectories ? { poppedDirectories } : {}),
     destination: readDestination(payload.x),
     reachFrom: readDestination(payload.a),
     commit: typeof payload.h === "string" && payload.h.trim() ? payload.h.trim() : null,
@@ -339,6 +350,16 @@ export function scrubSnapshot(
     if (nodeIds.some(id => id.startsWith(prefix)) || historicalDirectory?.(dir)) openDirectories.add(dir);
   }
 
+  // Popped 3D bubbles: keep only directories with a live node under them
+  let poppedDirectories: Set<string> | undefined;
+  if (snapshot.poppedDirectories !== undefined) {
+    poppedDirectories = new Set<string>();
+    for (const dir of snapshot.poppedDirectories) {
+      const prefix = dir === "" ? "" : dir.endsWith("/") ? dir : dir + "/";
+      if (nodeIds.some(id => id.startsWith(prefix)) || historicalDirectory?.(dir)) poppedDirectories.add(dir);
+    }
+  }
+
   // Pins: keep only entries whose node still exists
   const validEntries = snapshot.pinSet.entries.filter(e => nodesById.has(e.nodeId));
   const pinSet: PinSet = validEntries.length === snapshot.pinSet.entries.length
@@ -368,14 +389,17 @@ export function scrubSnapshot(
   const reachFrom = snapshot.reachFrom && lives(snapshot.reachFrom) ? snapshot.reachFrom : null;
   const discovery = snapshot.discovery && lives(snapshot.discovery) ? snapshot.discovery : null;
 
+  const { poppedDirectories: _droppedPopped, ...restSnapshot } = snapshot;
+  void _droppedPopped;
   return {
-    ...snapshot,
+    ...restSnapshot,
     openDirectories,
     pinSet,
     selectedNodeId,
     inspection,
     ...(snapshot.discovery !== undefined ? { discovery } : {}),
     ...(snapshot.reading !== undefined ? { reading: scrubReadingChoices(snapshot.reading, nodesById) } : {}),
+    ...(poppedDirectories?.size ? { poppedDirectories } : {}),
     destination,
     reachFrom,
     ...(snapshot.retentionOrder ? {

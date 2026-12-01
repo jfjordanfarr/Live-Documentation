@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphZeroHops.test.ts`
-- Generated At: 2026-11-27T19:07:17.665Z
+- Generated At: 2026-12-01T16:33:58.342Z
 
 ## Authored
 ### Purpose
@@ -38,6 +38,7 @@ _No public symbols detected_
 - [`forceGraphScope.StartableNode`](./forceGraphScope.ts.mdmd.md#symbol-startablenode) (type-only)
 - [`forceGraphScope.connectedNeighbours`](./forceGraphScope.ts.mdmd.md#symbol-connectedneighbours)
 - [`forceGraphScope.hopsDrawn`](./forceGraphScope.ts.mdmd.md#symbol-hopsdrawn)
+- [`forceGraphScope.isConnectionsReferenceVisibleAtRest`](./forceGraphScope.ts.mdmd.md#symbol-isconnectionsreferencevisibleatrest)
 - [`forceGraphScope.leastHopsDrawn`](./forceGraphScope.ts.mdmd.md#symbol-leasthopsdrawn)
 - [`forceGraphScope.pinnedDirectories`](./forceGraphScope.ts.mdmd.md#symbol-pinneddirectories)
 - [`forceGraphScope.spatialScope`](./forceGraphScope.ts.mdmd.md#symbol-spatialscope-function)

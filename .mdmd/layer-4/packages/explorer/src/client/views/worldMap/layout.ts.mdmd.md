@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/worldMap/layout.ts`
-- Generated At: 2026-11-24T18:30:18.290Z
+- Generated At: 2026-12-01T16:33:59.246Z
 
 ## Authored
 ### Purpose
@@ -315,9 +315,22 @@ bottom or right edge, each held inside the room it has, and takes the first
 that covers the subject least, then what it is asked to avoid least. Before
 2026-11-12 the pinned panel stood at the pointer, on the piece it explained.
 
+#### `panelDocked` {#symbol-paneldocked}
+- Type: function
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/layout.ts#L410)
+- Parameters: `subject`: [`ScreenBox`](#symbol-screenbox); `room`: [`ScreenBox`](#symbol-screenbox); `avoid`: [`Avoid`](#symbol-avoid)[]
+
+##### `panelDocked` — Summary
+Quiet corner-first placement for hover peek panels (2026-12-01): prefers the
+bottom-left corner of `room` when it clears both `subject` and every box in
+`avoid` (wired neighbours, pieces, and visible labels), so hovering a piece
+or wire never drops a card onto the graph beneath the pointer and stays
+spatially consistent with the bottom-left pinned inspector. Falls back to
+other clear corners and then `panelBeside` when the graph occupies the dock.
+
 #### `clamp` {#symbol-clamp}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/layout.ts#L434)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/worldMap/layout.ts#L462)
 
 ##### `clamp` — Summary
 The value held within the bounds.

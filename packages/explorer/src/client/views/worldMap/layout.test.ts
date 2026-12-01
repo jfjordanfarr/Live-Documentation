@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { autoPlace, corners, coveredArea, drawOrder, inRect, labelAnchor, labelMoves, panelBeside, pixelsToUnits, placePiece, rectAround, roadCurve, silhouette, solidFor, spanWithin, spreadTokens, unitsToPixels, wallOf, wallPoint } from "./layout";
+import { autoPlace, corners, coveredArea, drawOrder, inRect, labelAnchor, labelMoves, panelBeside, panelDocked, pixelsToUnits, placePiece, rectAround, roadCurve, silhouette, solidFor, spanWithin, spreadTokens, unitsToPixels, wallOf, wallPoint } from "./layout";
 import { REST_ELEVATION, TOP_DOWN, pointInPolygon, project, ring, type Point2 } from "./projection";
 
 describe("solids and placement", () => {
@@ -248,6 +248,46 @@ describe("a panel beside its subject", () => {
     const at = panelBeside(subject, size, room, obstacles.map((box) => ({ box, weight: 1 })));
     expect(covers(at, subject)).toBe(false);
     for (const box of obstacles) {
+      expect(covers(at, box)).toBe(false);
+    }
+  });
+});
+
+describe("a docked hover peek panel", () => {
+  const room = { left: 16, top: 60, right: 1004, bottom: 784 };
+  const size = { width: 320, height: 180 };
+  const covers = (at: { left: number; top: number }, box: { left: number; top: number; right: number; bottom: number }): boolean =>
+    at.left < box.right && at.left + size.width > box.left && at.top < box.bottom && at.top + size.height > box.top;
+
+  it("docks in the bottom-left corner when clear of the subject and all obstacles", () => {
+    const subject = { left: 350, top: 230, right: 420, bottom: 310 };
+    const neighbour = { left: 500, top: 300, right: 575, bottom: 385 };
+    const at = panelDocked(subject, size, room, [{ box: neighbour, weight: 1 }]);
+    expect(at).toEqual({ left: room.left, top: room.bottom - size.height });
+    expect(covers(at, subject)).toBe(false);
+    expect(covers(at, neighbour)).toBe(false);
+  });
+
+  it("moves to another quiet corner when an obstacle occupies the bottom-left dock", () => {
+    const subject = { left: 450, top: 300, right: 530, bottom: 380 };
+    const blocker = { left: 80, top: 620, right: 240, bottom: 720 };
+    const at = panelDocked(subject, size, room, [{ box: blocker, weight: 1 }]);
+    expect(at).toEqual({ left: room.left, top: room.top });
+    expect(covers(at, subject)).toBe(false);
+    expect(covers(at, blocker)).toBe(false);
+  });
+
+  it("falls back to panelBeside when every corner is occupied", () => {
+    const subject = { left: 450, top: 300, right: 530, bottom: 380 };
+    const cornersBlocked = [
+      { left: 20, top: 650, right: 120, bottom: 750 },
+      { left: 20, top: 70, right: 120, bottom: 160 },
+      { left: 880, top: 70, right: 980, bottom: 160 },
+      { left: 880, top: 650, right: 980, bottom: 750 }
+    ];
+    const at = panelDocked(subject, size, room, cornersBlocked.map((box) => ({ box, weight: 1 })));
+    expect(covers(at, subject)).toBe(false);
+    for (const box of cornersBlocked) {
       expect(covers(at, box)).toBe(false);
     }
   });

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/card-factory.ts`
-- Generated At: 2026-11-27T18:59:54.026Z
+- Generated At: 2026-12-01T18:04:43.501Z
 
 ## Authored
 ### Purpose
@@ -53,42 +53,42 @@ Since 2026-11-19 ([Turn 23 of the November 18 record](../../../../../../../../AI
 ### Public Symbols
 #### `CardPresentation` {#symbol-cardpresentation}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L26)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L25)
 
 ##### `CardPresentation` — Summary
 The values a fresh card reads while it is built. The wrapper may survive a render, but its card is rebuilt.
 
 #### `hasCloseAction` {#symbol-hascloseaction}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L41)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L40)
 
 ##### `hasCloseAction` — Summary
 A card can close its own retention, subject or locally expanded symbol list.
 
 #### `CardContext` {#symbol-cardcontext}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L46)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L45)
 
 ##### `CardContext` — Summary
 Only the facts and actions a card needs; navigation targets are looked up when their event occurs.
 
 #### `ClosedStyle` {#symbol-closedstyle}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L70)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L69)
 
 ##### `ClosedStyle` — Summary
 How a closed directory's box is drawn: Tuning's three choices for it.
 
 #### `PIN_GLYPH` {#symbol-pin_glyph}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L77)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L76)
 
 ##### `PIN_GLYPH` — Summary
 The Pin glyph, a pushpin, in a 24-unit box: the card's Pin, a row's Pin and the card's reveal of its connections outside the view.
 
 #### `createNodeCard` {#symbol-createnodecard}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L92)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L91)
 - Parameters: `context`: [`CardContext`](#symbol-cardcontext); `node`: [`ExplorerNodePayload`](../../../shared/types.ts.mdmd.md#symbol-explorernodepayload); `columnRole`: [`ColumnRole`](./types.ts.mdmd.md#symbol-columnrole)
 
 ##### `createNodeCard` — Summary
@@ -104,7 +104,7 @@ The created card element
 
 #### `createClosedDirectory` {#symbol-createcloseddirectory}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L317)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L316)
 - Parameters: `context`: [`CardContext`](#symbol-cardcontext); `closed`: [`ClosedDirectory`](./branches.ts.mdmd.md#symbol-closeddirectory)
 
 ##### `createClosedDirectory` — Summary
@@ -121,7 +121,7 @@ file under it is at least encasing, so no wire ever reaches a closed box.
 
 #### `drawClosedSkin` {#symbol-drawclosedskin}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L382)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L381)
 
 ##### `drawClosedSkin` — Summary
 Draw a closed directory's tab outline, More shift, and reading-size cells once laid out, skipping work when the box's
@@ -130,14 +130,14 @@ initial ResizeObserver delivery, 2026-11-24) and on subsequent resizes.
 
 #### `TAB_LIFT` {#symbol-tab_lift}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L394)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L393)
 
 ##### `TAB_LIFT` — Summary
 How far the folder's tab lifts its handle above the box's own padding, so that the name stands in the tab's middle and the body's top edge clear of the cells.
 
 #### `drawTabs` {#symbol-drawtabs}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L463)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L464)
 
 ##### `drawTabs` — Summary
 The folder's outlines (2026-11-15). The tab is the reading look's: it rises around the handle as laid out. From the
@@ -147,7 +147,7 @@ rounded outline without a step (the root's decision). The same outlines clip the
 
 #### `drawHeldLooks` {#symbol-drawheldlooks}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L498)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L499)
 
 ##### `drawHeldLooks` — Summary
 The far looks' drawing of a skin with cells (2026-11-13): the cells are the look's other content beside the name, so
@@ -157,14 +157,14 @@ data-cells-<look>, "left top width height scale", the width and height in held u
 
 #### `HiddenCellActions` {#symbol-hiddencellactions}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L575)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L576)
 
 ##### `HiddenCellActions` — Summary
 What a handle's marks do when pressed: a file's cell pins the file, a directory's skin opens the directory.
 
 #### `createHiddenCells` {#symbol-createhiddencells}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L592)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L593)
 - Parameters: `hidden`: [`HiddenContents`](./branches.ts.mdmd.md#symbol-hiddencontents); `style`: [`ClosedStyle`](#symbol-closedstyle); `actions`: [`HiddenCellActions`](#symbol-hiddencellactions)
 
 ##### `createHiddenCells` — Summary
@@ -178,22 +178,19 @@ whole line is held at the file names' size. What the marks are and do is {@link 
 
 #### `createHiddenField` {#symbol-createhiddenfield}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L617)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L630)
 - Parameters: `hidden`: [`HiddenContents`](./branches.ts.mdmd.md#symbol-hiddencontents); `style`: [`ClosedStyle`](#symbol-closedstyle); `actions`: [`HiddenCellActions`](#symbol-hiddencellactions)
 
 ##### `createHiddenField` — Summary
-The same marks under the handle's line (Hidden Files' "Cells under name", 2026-11-17, on the root's review: with the
-path kept, the line at reading size held three marks of history's twenty-three), at the reading look, in the height
-the handle's strip already keeps free under the line, as a closed directory's own field: `fieldBands` and `cellField`
-on that room, skins first, the field's own veils. A cell that names its file and a small skin that is not faded at the
-field's end are the marks pressed; a cell standing for what the room leaves out, or fading under a veil, is drawn and
-names nothing. Its press reaches over the cell and half the air on each side, as wide as a pitch and as tall as a row
-of the staggered pair, so that the presses of neighbouring cells do not cross. The stylesheet shows the field at the
-reading look and the line's marks from the connections look out.
+The same marks under the handle's line (Hidden Files' "Cells under name", 2026-11-17), at the reading look, in the
+height the handle's strip already keeps free under the line, as a closed directory's own field: `fieldBands` and
+`cellField` on that room, skins first, the field's own veils. Instead of exposing tiny per-dot buttons, the drawn
+cluster acts as one generous (>= 28×24) hit target (`clusterBounds`) that opens a spacious fan-out picker popover
+while keeping open air outside the cluster free for the directory handle beneath it.
 
 #### `countsOf` {#symbol-countsof}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L771)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L944)
 
 ##### `countsOf` — Summary
 "3 files, 2 directories", either part left out at zero; "empty" when both are.
@@ -213,7 +210,6 @@ reading look and the line's marks from the connections look out.
 - [`branches.ClosedDirectory`](./branches.ts.mdmd.md#symbol-closeddirectory) (type-only)
 - [`branches.HiddenContents`](./branches.ts.mdmd.md#symbol-hiddencontents) (type-only)
 - [`branches.compareSymbolNames`](./branches.ts.mdmd.md#symbol-comparesymbolnames)
-- [`closed-looks.CELLS`](./closed-looks.ts.mdmd.md#symbol-cells)
 - [`closed-looks.Cell`](./closed-looks.ts.mdmd.md#symbol-cell) (type-only)
 - [`closed-looks.CellField`](./closed-looks.ts.mdmd.md#symbol-cellfield-interface) (type-only)
 - [`closed-looks.ClosedContents`](./closed-looks.ts.mdmd.md#symbol-closedcontents) (type-only)
@@ -221,6 +217,7 @@ reading look and the line's marks from the connections look out.
 - [`closed-looks.SHAPE_CORNER`](./closed-looks.ts.mdmd.md#symbol-shape_corner)
 - [`closed-looks.Skin`](./closed-looks.ts.mdmd.md#symbol-skin) (type-only)
 - [`closed-looks.cellField`](./closed-looks.ts.mdmd.md#symbol-cellfield-function)
+- [`closed-looks.clusterBounds`](./closed-looks.ts.mdmd.md#symbol-clusterbounds)
 - [`closed-looks.fieldBands`](./closed-looks.ts.mdmd.md#symbol-fieldbands)
 - [`closed-looks.lineMarks`](./closed-looks.ts.mdmd.md#symbol-linemarks)
 - [`closed-looks.stackEdges`](./closed-looks.ts.mdmd.md#symbol-stackedges)
@@ -228,7 +225,6 @@ reading look and the line's marks from the connections look out.
 - [`directory-bands.parentDirectory`](./directory-bands.ts.mdmd.md#symbol-parentdirectory)
 - [`directory-handle.HANDLE_LINE`](./directory-handle.ts.mdmd.md#symbol-handle_line)
 - [`directory-handle.chevronMarkup`](./directory-handle.ts.mdmd.md#symbol-chevronmarkup)
-- [`reading-direction.READS_ATTRIBUTE`](./reading-direction.ts.mdmd.md#symbol-reads_attribute)
 - [`types.ColumnRole`](./types.ts.mdmd.md#symbol-columnrole) (type-only)
 - [`wire-gathering.NODE_HUB`](./wire-gathering.ts.mdmd.md#symbol-node_hub)
 - [`word-seams.countOf`](./word-seams.ts.mdmd.md#symbol-countof)

@@ -12,10 +12,11 @@ import {
   conduitRoute,
   conduitStrokeWidth,
   visibleDirectoryConduits,
-  type ConduitEndpointKind
+  type ConduitEndpointKind,
+  type DirectoryConduit
 } from "./directory-conduits";
 import { isPairLine, linksOf } from "./directory-flow";
-import { withTransformReset } from "./layout-measure";
+import { measureElementBounds, measureElementsBounds, withTransformReset } from "./layout-measure";
 import { OVERVIEW_FILES_ATTRIBUTE, OVERVIEW_LINES_ATTRIBUTE } from "./overview-files";
 import { effectiveReads, isMirrored, shownSpan, spanInLayout, type LayoutSpan } from "./reading-direction";
 import { returningConnections, returnRoute, type LaidBox, type ReturningConnections } from "./returning-connections";
@@ -39,12 +40,16 @@ export interface ConnectionsContext {
   svgNamespace: string;
   getAnchor: (nodeId: string, columnRole: ColumnRole, direction: "inbound" | "outbound", symbol?: string) => HTMLElement | null;
   measureLayoutExtents: () => LayoutExtents | null;
+  /** Receives layout extents measured inside the shared transform reset so callers avoid a second reset pass. */
+  onLayoutExtents?: (extents: LayoutExtents | null) => void;
   /** Active FROM/TO path, used to focus directional flow pulses on consecutive path steps. */
   activePath?: PathResult | null;
   /** Full graph payload for aggregating closed-directory macro conduits. */
   graph?: ExplorerGraphPayload;
   /** Active display-filter predicate so macro conduits respect hidden tests/assets. */
   includeNode?: (node: ExplorerNodePayload) => boolean;
+  /** Stable cache key describing active filter/pin/subject inclusion so conduit aggregation skips rescanning links on move frames. */
+  includeSignature?: string;
   /** Currently hovered or keyboard-focused closed directory box path, or null. */
   hoveredClosedDirectory?: string | null;
 }
@@ -89,6 +94,18 @@ function cardEdgesOf(provider: AnchorMeasurement, consumer: AnchorMeasurement, b
   return { provider: provider.cardRight - bounds.left, consumer: consumer.cardLeft - bounds.left };
 }
 
+/** Measures layout extents using an already-reset container rect (mirrors `computeLayoutExtents`). */
+function measureExtentsInReset(contentRoot: HTMLElement | null, containerRect: DOMRect): LayoutExtents | null {
+  if (!contentRoot) return null;
+  const trackedElements = contentRoot.querySelectorAll<HTMLElement>(
+    ".layout-node, .layout-box, .node-card, .local-pass-through, .local-directory-closed, .local-directory-band, .local-directory-label"
+  );
+  const content = measureElementsBounds(trackedElements, containerRect);
+  if (!content) return null;
+  const focus = measureElementBounds(contentRoot.querySelector<HTMLElement>(".node-card.local-focus"), containerRect);
+  return { content, focus };
+}
+
 /**
  * Draw every Local Map scope with the shared directory-aware router. The
  * wires' elements are kept by key across drawings and their geometry written
@@ -98,34 +115,139 @@ function cardEdgesOf(provider: AnchorMeasurement, consumer: AnchorMeasurement, b
  * 2026-10-07 built the SVG anew each frame and reconciled it by key, which
  * cost more than the measuring and the routing together).
  *
+ * All DOM reads (extents, reading axis, column bounds, lanes, anchors, and
+ * closed-directory conduit boxes/labels) run inside ONE single
+ * `withTransformReset` before any DOM/SVG writes (2026-12-01), eliminating
+ * repeated transform-reset and write-before-read reflows on every move frame.
+ *
  * Returns, and writes on the overlay as `data-backward-connections`, how many connections the picture draws against
  * its left-to-right order: the returning references, as the cards' feet count them, each once, and the forward wires
  * whose route doubles back. The 3D button lights for that number (2026-11-15; until then only the doubling wires
  * counted, and the cycles' returns, the ordinary case, never lit it).
  */
 export function drawConnections(context: ConnectionsContext): number {
-  const layer = layerOf(context.runtime, context.svgNamespace);
-  const seen = new Set<string>();
+  const { runtime, state, branches } = context;
   const pathPairs = activePathPairs(context.activePath);
-  const { drawn, doubling } = context.branches ? drawBranchConnections(context, layer, seen, pathPairs) : { drawn: 0, doubling: 0 };
+  const conduitPlan = prepareDirectoryConduits(context);
+  const isOverview = runtime.container.dataset.lod === "overview" || runtime.container.hasAttribute(OVERVIEW_LINES_ATTRIBUTE);
+
+  // SINGLE DOM-READ PASS: all geometry reads execute inside one transform reset before any DOM/SVG writes.
+  const measured = withTransformReset(runtime.container, containerRect => {
+    const extents = measureExtentsInReset(runtime.contentRoot, containerRect);
+    if (!extents) {
+      return {
+        extents: null as LayoutExtents | null,
+        reading: null as PictureReading | null,
+        lookup: null as ((anchor: HTMLElement | null) => AnchorMeasurement | null) | null,
+        columnBounds: null as ColumnBoundsEntry[] | null,
+        lanes: null as Map<string, { top: number; slots: number[] }> | null,
+        conduitBoxes: null as Array<[string, AnchorMeasurement]> | null,
+        conduitLabels: null as AnchorMeasurement[] | null
+      };
+    }
+
+    const reading = pictureReading(runtime, effectiveReads(state), containerRect);
+    const { measure, lookup } = createAnchorMeasurer(runtime.container, reading, containerRect);
+
+    let columnBounds: ColumnBoundsEntry[] | null = null;
+    let lanes: Map<string, { top: number; slots: number[] }> | null = null;
+    if (branches) {
+      // Each column's horizontal extent, from the wrappers of its items as the renderer placed them: a card's and a
+      // closed directory's box alike, which has no pin to measure (2026-10-08).
+      columnBounds = branches.columns.map((_, column) => {
+        const wrappers = [...runtime.container.querySelectorAll<HTMLElement>(`.local-column[data-column="${column}"]`)]
+          .flatMap(element => { const m = measure(element); return m ? [m] : []; });
+        return { left: Math.min(...wrappers.map(wrapper => wrapper.leftX)), right: Math.max(...wrappers.map(wrapper => wrapper.rightX)), wrappers };
+      });
+      // Each lane as the renderer placed it: its top, and where each slot rests below that top.
+      lanes = new Map<string, { top: number; slots: number[] }>();
+      runtime.container.querySelectorAll<HTMLElement>(".local-pass-through[data-lane]").forEach(element => {
+        const m = measure(element);
+        if (m) lanes!.set(element.dataset.lane!, { top: m.topY, slots: (element.dataset.slots ?? "").split(",").filter(Boolean).map(Number) });
+      });
+      // Pre-measure every link endpoint (and every node hub in overview) inside the single reset pass.
+      for (const edge of branches.subgraph.links) {
+        measure(context.getAnchor(edge.targetId, "center", "outbound", edge.targetSymbol));
+        measure(context.getAnchor(edge.sourceId, "center", "inbound", edge.sourceSymbol));
+      }
+      if (isOverview) {
+        for (const node of branches.subgraph.nodes) {
+          measure(context.getAnchor(node.id, "center", "outbound", NODE_HUB));
+          measure(context.getAnchor(node.id, "center", "inbound", NODE_HUB));
+        }
+      }
+    }
+
+    let conduitBoxes: Array<[string, AnchorMeasurement]> | null = null;
+    let conduitLabels: AnchorMeasurement[] | null = null;
+    if (conduitPlan) {
+      conduitBoxes = [];
+      conduitPlan.closedBoxes.forEach((el, dir) => {
+        const m = measure(el);
+        if (m) conduitBoxes!.push([`dir:${dir}`, m]);
+      });
+      conduitPlan.openCards.forEach((el, id) => {
+        const m = measure(el);
+        if (m) conduitBoxes!.push([`file:${id}`, m]);
+      });
+      conduitLabels = [...runtime.container.querySelectorAll<HTMLElement>(".local-directory-label")]
+        .flatMap(el => { const m = measure(el); return m ? [m] : []; });
+    }
+
+    return { extents, reading, lookup, columnBounds, lanes, conduitBoxes, conduitLabels };
+  });
+
+  if (context.onLayoutExtents) {
+    context.onLayoutExtents(measured.extents);
+  } else {
+    context.measureLayoutExtents();
+  }
+
+  // DOM/SVG WRITE PHASE: zero layout reads from here on.
+  const layer = layerOf(runtime, context.svgNamespace);
+  const seen = new Set<string>();
+  let drawn = 0, doubling = 0, conduitsDrawn = 0;
+
+  if (measured.extents && measured.reading && measured.lookup) {
+    const { extents, reading, lookup, columnBounds, lanes, conduitBoxes, conduitLabels } = measured;
+    const shown = shownSpan({ start: extents.content.left, end: extents.content.right }, reading.axisInLayer, reading.mirrored);
+    const bounds = { ...extents.content, left: shown.left, right: shown.right };
+    if (branches || conduitPlan) {
+      runtime.overlay.style.transformOrigin = reading.mirrored ? `${reading.axisInLayer}px 0` : "";
+      placeOverlay(layer, bounds);
+    }
+    if (branches && columnBounds && lanes) {
+      const result = drawBranchWires(context, layer, seen, pathPairs, branches, bounds, columnBounds, lanes, lookup, isOverview);
+      drawn = result.drawn;
+      doubling = result.doubling;
+    }
+    if (conduitPlan && conduitBoxes && conduitLabels) {
+      conduitsDrawn = writeDirectoryConduits(context, layer, conduitPlan, bounds, conduitBoxes, conduitLabels);
+    } else {
+      clearDirectoryConduits(layer);
+    }
+  } else {
+    clearDirectoryConduits(layer);
+  }
+
   for (const [key, element] of layer.elements) {
     if (seen.has(key)) continue;
     // A returning lace that leaves under the pointer or the focus puts out the connection it lit.
-    if (element.classList.contains("returning")) releaseConnections(context.runtime.container, context.runtime.overlay, element);
+    if (element.classList.contains("returning")) releaseConnections(runtime.container, runtime.overlay, element);
     element.remove();
     layer.elements.delete(key);
     layer.gradients.get(key)?.remove();
     layer.gradients.delete(key);
   }
   layer.fileWiresDrawn = drawn;
-  const conduitsDrawn = drawDirectoryConduitsInLayer(context, layer);
-  const backward = (context.branches ? settledReturning(context, context.branches).total : 0) + doubling;
-  context.runtime.overlay.classList.toggle("path-active", pathPairs !== null);
-  context.runtime.overlay.dataset.active = String(drawn > 0 || conduitsDrawn > 0);
+
+  const backward = (branches ? settledReturning(context, branches).total : 0) + doubling;
+  runtime.overlay.classList.toggle("path-active", pathPairs !== null);
+  runtime.overlay.dataset.active = String(drawn > 0 || conduitsDrawn > 0);
   syncLocalGatheredLegend();
-  context.runtime.overlay.dataset.backwardConnections = String(backward);
-  context.runtime.overlay.dataset.unshownConnections = String(context.branches?.unshownConnections ?? 0);
-  syncWireFlowPulses(context.runtime.overlay);
+  runtime.overlay.dataset.backwardConnections = String(backward);
+  runtime.overlay.dataset.unshownConnections = String(branches?.unshownConnections ?? 0);
+  syncWireFlowPulses(runtime.overlay);
   return backward;
 }
 
@@ -139,9 +261,50 @@ export function refreshDirectoryConduits(context: ConnectionsContext): void {
     drawConnections(context);
     return;
   }
-  const conduitsDrawn = drawDirectoryConduitsInLayer(context, existing);
-  context.runtime.overlay.dataset.active = String(existing.fileWiresDrawn > 0 || conduitsDrawn > 0);
-  syncWireFlowPulses(context.runtime.overlay);
+  const conduitPlan = prepareDirectoryConduits(context);
+  if (!conduitPlan) {
+    clearDirectoryConduits(existing);
+    context.runtime.overlay.dataset.active = String(existing.fileWiresDrawn > 0);
+    syncWireFlowPulses(context.runtime.overlay);
+    return;
+  }
+  const { runtime, state } = context;
+  const measured = withTransformReset(runtime.container, containerRect => {
+    const extents = measureExtentsInReset(runtime.contentRoot, containerRect);
+    if (!extents) return { extents: null as LayoutExtents | null, reading: null as PictureReading | null, boxes: [] as Array<[string, AnchorMeasurement]>, labels: [] as AnchorMeasurement[] };
+    const reading = pictureReading(runtime, effectiveReads(state), containerRect);
+    const { measure } = createAnchorMeasurer(runtime.container, reading, containerRect);
+    const boxes: Array<[string, AnchorMeasurement]> = [];
+    conduitPlan.closedBoxes.forEach((el, dir) => {
+      const m = measure(el);
+      if (m) boxes.push([`dir:${dir}`, m]);
+    });
+    conduitPlan.openCards.forEach((el, id) => {
+      const m = measure(el);
+      if (m) boxes.push([`file:${id}`, m]);
+    });
+    const labels = [...runtime.container.querySelectorAll<HTMLElement>(".local-directory-label")]
+      .flatMap(el => { const m = measure(el); return m ? [m] : []; });
+    return { extents, reading, boxes, labels };
+  });
+  if (context.onLayoutExtents) {
+    context.onLayoutExtents(measured.extents);
+  } else {
+    context.measureLayoutExtents();
+  }
+  if (!measured.extents || !measured.reading) {
+    clearDirectoryConduits(existing);
+    runtime.overlay.dataset.active = String(existing.fileWiresDrawn > 0);
+    syncWireFlowPulses(runtime.overlay);
+    return;
+  }
+  const shownExtents = shownSpan({ start: measured.extents.content.left, end: measured.extents.content.right }, measured.reading.axisInLayer, measured.reading.mirrored);
+  const bounds = { ...measured.extents.content, left: shownExtents.left, right: shownExtents.right };
+  runtime.overlay.style.transformOrigin = measured.reading.mirrored ? `${measured.reading.axisInLayer}px 0` : "";
+  placeOverlay(existing, bounds);
+  const conduitsDrawn = writeDirectoryConduits(context, existing, conduitPlan, bounds, measured.boxes, measured.labels);
+  runtime.overlay.dataset.active = String(existing.fileWiresDrawn > 0 || conduitsDrawn > 0);
+  syncWireFlowPulses(runtime.overlay);
 }
 
 /** Directed pairs of consecutive hops in an active FROM/TO path, or null outside path mode. */
@@ -247,23 +410,30 @@ function elementFor<T extends SVGElement>(layer: WireLayer, seen: Set<string>, k
   return element;
 }
 
+interface ColumnBoundsEntry {
+  left: number;
+  right: number;
+  wrappers: AnchorMeasurement[];
+}
+
 /**
- * Returns a function that measures an anchor's position in container
- * coordinates, unscaled, caching each anchor. Hidden elements (display: none
- * or collapsed) return zero-sized rects and are treated as unmeasurable so
- * edges skip them instead of drawing garbage paths.
- *
- * It reads with the camera at identity, inside `withTransformReset`, so that the wires are a function of the layout alone
- * (2026-11-30). Read through the camera, a box came back in single precision at the camera's scale and was divided by
- * it, and the wires drawn at a load differed from the next load's by thousandths of a pixel, which tipped their paths'
- * hundredths, while every card's box agreed; the noise grew with the camera's distance, up to half a layout unit at the
- * overview. At identity the reading is the layout's own, with each box's local transform (a held dot's shift and scale).
+ * Returns `measure` (reads & caches element positions inside `withTransformReset`) and
+ * `lookup` (pure O(1) cache lookup safe to call after the transform reset has ended,
+ * guaranteeing zero DOM layout reads during the SVG write phase). Hidden elements
+ * (`display: none` or collapsed) return zero-sized rects and are treated as unmeasurable.
  */
-function createAnchorMeasurer(container: HTMLElement, reading: PictureReading): (anchor: HTMLElement | null) => AnchorMeasurement | null {
-  const rootRect = container.getBoundingClientRect();
+function createAnchorMeasurer(
+  container: HTMLElement,
+  reading: PictureReading,
+  rootRect: DOMRect
+): {
+  measure: (anchor: HTMLElement | null) => AnchorMeasurement | null;
+  lookup: (anchor: HTMLElement | null) => AnchorMeasurement | null;
+} {
   const across = (rect: DOMRect): LayoutSpan => spanInLayout(rect, rootRect.left, reading.axis, 1, reading.mirrored);
   const positionCache = new Map<HTMLElement, AnchorMeasurement | null>();
-  return (anchor: HTMLElement | null): AnchorMeasurement | null => {
+  const cardRectCache = new Map<HTMLElement, DOMRect>();
+  const measure = (anchor: HTMLElement | null): AnchorMeasurement | null => {
     if (!anchor) {
       return null;
     }
@@ -276,7 +446,14 @@ function createAnchorMeasurer(container: HTMLElement, reading: PictureReading): 
       return null;
     }
     const cardElem = anchor.closest(".node-card");
-    const cardRect = cardElem instanceof HTMLElement ? cardElem.getBoundingClientRect() : null;
+    let cardRect: DOMRect | null = null;
+    if (cardElem instanceof HTMLElement) {
+      cardRect = cardRectCache.get(cardElem) ?? null;
+      if (!cardRect) {
+        cardRect = cardElem.getBoundingClientRect();
+        cardRectCache.set(cardElem, cardRect);
+      }
+    }
     const columnElem = anchor.closest(".local-column");
     let columnPosition: "left" | "center" | "right" = "center";
     const position = columnElem instanceof HTMLElement ? columnElem.dataset.position : undefined;
@@ -303,6 +480,8 @@ function createAnchorMeasurer(container: HTMLElement, reading: PictureReading): 
     positionCache.set(anchor, measurement);
     return measurement;
   };
+  const lookup = (anchor: HTMLElement | null): AnchorMeasurement | null => (anchor ? positionCache.get(anchor) ?? null : null);
+  return { measure, lookup };
 }
 
 /**
@@ -325,11 +504,11 @@ interface PictureReading { mirrored: boolean; axis: number; axisInLayer: number 
  * root's box lies to the right of that edge unmirrored and to its left mirrored. Read, as the anchors are, with the camera
  * at identity (createAnchorMeasurer).
  */
-function pictureReading(runtime: LocalViewRuntime, reads: MapReads): PictureReading {
+function pictureReading(runtime: LocalViewRuntime, reads: MapReads, containerRect: DOMRect): PictureReading {
   const mirrored = isMirrored(reads), root = runtime.contentRoot;
   if (!mirrored || !root) return { mirrored: false, axis: 0, axisInLayer: 0 };
   const axis = root.getBoundingClientRect().right;
-  return { mirrored, axis, axisInLayer: axis - runtime.container.getBoundingClientRect().left };
+  return { mirrored, axis, axisInLayer: axis - containerRect.left };
 }
 
 /** Sizes and places the layer's SVG over the content bounds. */
@@ -550,74 +729,30 @@ function attendReturning(lace: SVGElement, runtime: LocalViewRuntime, svgNamespa
 }
 
 /**
- * Draw every retained relationship. A reference between adjacent columns is
- * the native curve; one that skips columns is threaded through the lanes the
- * order reserved for it, so it never reaches backward and never enters a card;
- * a reference that reads against the columns, a cycle's feedback, is a pair of
- * French Corset stubs at its pins with its full route drawn only on hover.
- * The wires of one pin that pass a column together share one slot there, and
- * their shared run is drawn once more beneath them, as wide as their number,
- * so a bundle says how many it carries before they part. A pair line of an opened directory (the directory flow trial,
- * 2026-11-12) is drawn in every band as the overview band draws a gathered wire, hub to hub and as wide as its count,
- * under the same key, so that one element is the pair's line at every zoom; it joins no bundle's shared run. Returns how
- * many wires it drew and, as `doubling`, the references of the forward wires whose drawn route still reads backward,
- * the rare stray the 3D button counts beside the returning references (2026-11-02).
+ * Writes every retained relationship from pre-measured layout geometry (zero DOM reads).
+ * A reference between adjacent columns is the native curve; one that skips columns is
+ * threaded through the lanes the order reserved for it, so it never reaches backward and
+ * never enters a card; a reference that reads against the columns, a cycle's feedback, is
+ * a pair of French Corset stubs at its pins with its full route drawn only on hover.
  */
-function drawBranchConnections(
-  context: ConnectionsContext,
-  layer: WireLayer,
-  seen: Set<string>,
-  pathPairs: ReadonlySet<string> | null
-): { drawn: number; doubling: number } {
-  const { runtime, branches } = context;
-  if (!branches) return { drawn: 0, doubling: 0 };
-  // Measured first: it may bring a camera beyond the farthest zoom back to it, which writes the camera.
-  const extents = context.measureLayoutExtents();
-  if (!extents) return { drawn: 0, doubling: 0 };
-  return withTransformReset(runtime.container, () => drawBranchWires(context, layer, seen, pathPairs, branches, extents));
-}
-
-/** drawBranchConnections's drawing, with the camera at identity (createAnchorMeasurer). */
 function drawBranchWires(
   context: ConnectionsContext,
   layer: WireLayer,
   seen: Set<string>,
   pathPairs: ReadonlySet<string> | null,
   branches: BranchGraph,
-  extents: LayoutExtents
+  bounds: { left: number; top: number; right: number; bottom: number; width: number; height: number },
+  columnBounds: readonly ColumnBoundsEntry[],
+  lanes: ReadonlyMap<string, { top: number; slots: number[] }>,
+  measure: (anchor: HTMLElement | null) => AnchorMeasurement | null,
+  isOverview: boolean
 ): { drawn: number; doubling: number } {
   const { runtime, state } = context;
   const columnOf = new Map(branches.columns.flatMap((nodes, column) => nodes.map(node => [node.id, column] as const)));
-  const reading = pictureReading(runtime, effectiveReads(state));
-  const measure = createAnchorMeasurer(runtime.container, reading);
-  // The extents are the page's; the overlay is drawn in the layout's own across and reflected with the cards.
-  const shown = shownSpan({ start: extents.content.left, end: extents.content.right }, reading.axisInLayer, reading.mirrored);
-  const bounds = { ...extents.content, left: shown.left, right: shown.right };
-  runtime.overlay.style.transformOrigin = reading.mirrored ? `${reading.axisInLayer}px 0` : "";
-  placeOverlay(layer, bounds);
-  // Each column's horizontal extent, from the wrappers of its items as the renderer placed them: a card's and a
-  // closed directory's box alike, which has no pin to measure (2026-10-08).
-  const columnBounds = branches.columns.map((_, column) => {
-    const wrappers = [...runtime.container.querySelectorAll<HTMLElement>(`.local-column[data-column="${column}"]`)]
-      .flatMap(element => { const measured = measure(element); return measured ? [measured] : []; });
-    return { left: Math.min(...wrappers.map(wrapper => wrapper.leftX)), right: Math.max(...wrappers.map(wrapper => wrapper.rightX)), wrappers };
-  });
   // Every box in the overlay's frame, which a returning connection's route passes over.
   const boxes: LaidBox[] = columnBounds.flatMap(column => column.wrappers.map(wrapper => ({
     left: wrapper.leftX - bounds.left, right: wrapper.rightX - bounds.left, top: wrapper.topY - bounds.top, bottom: wrapper.bottomY - bounds.top
   })));
-  // Each lane as the renderer placed it: its top, and where each slot rests below that top.
-  const lanes = new Map<string, { top: number; slots: number[] }>();
-  runtime.container.querySelectorAll<HTMLElement>(".local-pass-through[data-lane]").forEach(element => {
-    const measured = measure(element);
-    if (measured) lanes.set(element.dataset.lane!, { top: measured.topY, slots: (element.dataset.slots ?? "").split(",").filter(Boolean).map(Number) });
-  });
-  // Every pin measured before any wire is written, so that the page lays itself out once for the drawing rather than
-  // once per wire: a move redraws the wires every frame (2026-10-07).
-  for (const edge of branches.subgraph.links) {
-    measure(context.getAnchor(edge.targetId, "center", "outbound", edge.targetSymbol));
-    measure(context.getAnchor(edge.sourceId, "center", "inbound", edge.sourceSymbol));
-  }
   let drawn = 0, doubling = 0;
   const laceRanks = new Map<string, number>();
   const shape = laceShape(state.tuning.localMap);
@@ -666,7 +801,7 @@ function drawBranchWires(
   const nameOf = (nodeId: string): string => names.get(nodeId) ?? nodeId;
   const answering = state.tuning.localMap.wireAnswers === "on", marks = state.tuning.localMap.directionMarks ?? "none";
   // The pairs' lines stand for the length of the move back in from files only (2026-11-13), as at the overview.
-  if (runtime.container.dataset.lod === "overview" || runtime.container.hasAttribute(OVERVIEW_LINES_ATTRIBUTE)) {
+  if (isOverview) {
     const overview = drawOverviewWires(context, layer, seen, measure, bounds, columnOf, wireEnds, threadFor, routeFor, laceRanks, shape, nameOf, boxes, answering, marks, pathPairs);
     markHubs(runtime.container, hubsEnding);
     return overview;
@@ -789,10 +924,7 @@ function drawOverviewWires(
     return { from: { x: p.x - bounds.left, y: p.y - bounds.top }, to: { x: q.x - bounds.left, y: q.y - bounds.top } };
   };
   let drawn = 0, doubling = 0;
-  // Every card's two hubs measured before any wire is written, so that the page lays itself out once for the drawing
-  // rather than once a wire (a look change on the crowded client picture spent 2.3 s in 184 style recalculations, each
-  // a hub first measured after a wire was written; profiled 2026-11-14).
-  for (const node of branches.subgraph.nodes) for (const direction of ["inbound", "outbound"] as const) measure(context.getAnchor(node.id, "center", direction, NODE_HUB));
+  // Every card's hubs and link endpoints were pre-measured inside drawConnections's single transform-reset pass.
   for (const wire of gatherWires(links, isBack)) {
     const measured = wireEnds(wire.providerId, NODE_HUB, wire.consumerId, NODE_HUB);
     if (!measured) continue;
@@ -879,35 +1011,67 @@ function clearDirectoryConduits(layer: WireLayer): void {
   }
 }
 
-/**
- * Renders aggregated closed-directory conduits into `<g class="directory-conduits-layer">` beneath
- * file wires using class `.directory-conduit` (never `.connection-path`), honoring Flow vs Folder
- * Grid visibility rules and mirrored layouts automatically.
- */
-function drawDirectoryConduitsInLayer(context: ConnectionsContext, layer: WireLayer): number {
-  const { runtime, state, graph, svgNamespace, activePath } = context;
-  const hoveredDir = context.hoveredClosedDirectory ?? null;
-  if (!graph || activePath) {
-    clearDirectoryConduits(layer);
-    return 0;
+/** Cached conduit aggregations per graph, keyed by closed dirs, open cards, and filter signature (2026-12-01). */
+const conduitCache = new WeakMap<ExplorerGraphPayload, Map<string, DirectoryConduit[]>>();
+const MAX_CONDUIT_CACHE_ENTRIES = 32;
+
+function cachedDirectoryConduits(
+  graph: ExplorerGraphPayload,
+  closedDirs: readonly string[],
+  openCards: ReadonlySet<string>,
+  includeNode: ((id: string) => boolean) | undefined,
+  includeSignature: string | undefined
+): DirectoryConduit[] {
+  const canCache = !includeNode || includeSignature !== undefined;
+  if (!canCache) {
+    return computeDirectoryConduits(graph.links, closedDirs, openCards, { includeNode });
   }
+  const closedKey = [...closedDirs].sort().join("\0");
+  const openKey = [...openCards].sort().join("\0");
+  const cacheKey = `${closedKey}\x01${openKey}\x01${includeSignature ?? ""}`;
+  let byScope = conduitCache.get(graph);
+  if (!byScope) {
+    byScope = new Map();
+    conduitCache.set(graph, byScope);
+  }
+  const hit = byScope.get(cacheKey);
+  if (hit) return hit;
+  const computed = computeDirectoryConduits(graph.links, closedDirs, openCards, { includeNode });
+  if (byScope.size >= MAX_CONDUIT_CACHE_ENTRIES) {
+    const oldest = byScope.keys().next().value;
+    if (oldest !== undefined) byScope.delete(oldest);
+  }
+  byScope.set(cacheKey, computed);
+  return computed;
+}
+
+interface PreparedDirectoryConduits {
+  closedBoxes: Map<string, HTMLElement>;
+  openCards: Map<string, HTMLElement>;
+  nodesById: Map<string, ExplorerNodePayload>;
+  shown: DirectoryConduit[];
+  litKeys: Set<string>;
+}
+
+/**
+ * Resolves which closed-directory conduits should be drawn (using the per-graph aggregation cache
+ * so move frames never rescan all graph links). Returns null when zero conduits need drawing.
+ */
+function prepareDirectoryConduits(context: ConnectionsContext): PreparedDirectoryConduits | null {
+  const { runtime, state, graph, activePath } = context;
+  const hoveredDir = context.hoveredClosedDirectory ?? null;
+  if (!graph || activePath) return null;
 
   const mode = state.tuning.localMap.directoryLayout === "grid" ? "grid" : "flow";
   // Folder Grid stays 100% calm at rest (0 conduits drawn) until a closed directory box is hovered/focused.
-  if (mode === "grid" && !hoveredDir) {
-    clearDirectoryConduits(layer);
-    return 0;
-  }
+  if (mode === "grid" && !hoveredDir) return null;
 
   const closedBoxes = new Map<string, HTMLElement>();
   runtime.container.querySelectorAll<HTMLElement>(".local-directory-closed[data-directory]").forEach(el => {
     const dir = el.dataset.directory;
     if (dir) closedBoxes.set(dir, el);
   });
-  if (!closedBoxes.size) {
-    clearDirectoryConduits(layer);
-    return 0;
-  }
+  if (!closedBoxes.size) return null;
 
   const openCards = new Map<string, HTMLElement>();
   runtime.container.querySelectorAll<HTMLElement>(".node-card[data-id]").forEach(el => {
@@ -923,41 +1087,33 @@ function drawDirectoryConduitsInLayer(context: ConnectionsContext, layer: WireLa
     }
     : undefined;
 
-  const allConduits = computeDirectoryConduits(
-    graph.links,
+  const allConduits = cachedDirectoryConduits(
+    graph,
     [...closedBoxes.keys()],
     new Set(openCards.keys()),
-    { includeNode }
+    includeNode,
+    context.includeSignature
   );
   const { shown, litKeys } = visibleDirectoryConduits(allConduits, mode, hoveredDir);
-  if (!shown.length) {
-    clearDirectoryConduits(layer);
-    return 0;
-  }
+  if (!shown.length) return null;
 
-  const extents = context.measureLayoutExtents();
-  if (!extents) {
-    clearDirectoryConduits(layer);
-    return 0;
-  }
-  // Every box read with the camera at identity (createAnchorMeasurer), before the overlay is placed.
-  const { reading, measured, labels } = withTransformReset(runtime.container, () => {
-    const reading = pictureReading(runtime, effectiveReads(state));
-    const measure = createAnchorMeasurer(runtime.container, reading);
-    const measured: Array<[string, AnchorMeasurement]> = [];
-    const measureEntity = (kind: ConduitEndpointKind, id: string, el: HTMLElement): void => {
-      const m = measure(el);
-      if (m) measured.push([`${kind}:${id}`, m]);
-    };
-    closedBoxes.forEach((el, dir) => measureEntity("dir", dir, el));
-    openCards.forEach((el, id) => measureEntity("file", id, el));
-    const labels = [...runtime.container.querySelectorAll<HTMLElement>(".local-directory-label")].flatMap(el => { const m = measure(el); return m ? [m] : []; });
-    return { reading, measured, labels };
-  });
-  const shownExtents = shownSpan({ start: extents.content.left, end: extents.content.right }, reading.axisInLayer, reading.mirrored);
-  const bounds = { ...extents.content, left: shownExtents.left, right: shownExtents.right };
-  runtime.overlay.style.transformOrigin = reading.mirrored ? `${reading.axisInLayer}px 0` : "";
-  placeOverlay(layer, bounds);
+  return { closedBoxes, openCards, nodesById, shown, litKeys };
+}
+
+/**
+ * Renders aggregated closed-directory conduits into `<g class="directory-conduits-layer">` beneath
+ * file wires using class `.directory-conduit` (never `.connection-path`), from pre-measured boxes.
+ */
+function writeDirectoryConduits(
+  context: ConnectionsContext,
+  layer: WireLayer,
+  plan: PreparedDirectoryConduits,
+  bounds: { left: number; top: number; width: number; height: number },
+  measured: ReadonlyArray<[string, AnchorMeasurement]>,
+  labels: readonly AnchorMeasurement[]
+): number {
+  const { state, svgNamespace } = context;
+  const { nodesById, shown, litKeys } = plan;
 
   const shownPairKeys = new Set(shown.map(c => `${c.fromKind}:${c.fromId}->${c.toKind}:${c.toId}`));
   const labelOf = (kind: ConduitEndpointKind, id: string): string => {

@@ -33,42 +33,55 @@
 
 .sidebar-toggle-btn {
     appearance: none;
-    border: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    min-height: 28px;
+    border: 1px solid transparent;
     background: transparent;
-    color: var(--text-muted);
+    color: var(--text-normal);
     cursor: pointer;
-    font-size: 12px;
-    padding: 4px 8px;
+    font-size: 14px;
+    line-height: 1;
+    padding: 4px;
     border-radius: 4px;
-    transition: background 0.2s, color 0.2s;
+    transition: background 0.2s, border-color 0.2s, color 0.2s;
     flex-shrink: 0;
 }
 
 .sidebar-toggle-btn:hover {
     background: var(--selected-subtle);
+    border-color: var(--line-interactive);
     color: var(--text-strong);
 }
 
-/* Back and Forward between places; a button with nowhere to go uses the disabled token rather than near-invisible opacity, so the pair stays legible without competing with enabled controls. */
+.sidebar-toggle-btn:focus-visible {
+    outline: 2px solid var(--state-selected);
+    outline-offset: 1px;
+}
+
+/* Back and Forward between places; enabled buttons carry normal contrast, and a button with nowhere to go dims quietly without vanishing on the dark header. */
 .history-btn {
-    font-size: 15px;
-    padding: 2px 6px;
-    color: var(--text-secondary);
+    font-size: 16px;
+    padding: 4px;
+    color: var(--text-normal);
 }
 
 .history-btn:disabled {
-    color: var(--text-disabled);
-    opacity: 1;
+    color: var(--text-panel-muted);
+    opacity: 0.55;
     cursor: default;
 }
 
 .history-btn:disabled:hover {
     background: transparent;
-    color: var(--text-disabled);
+    border-color: transparent;
+    color: var(--text-panel-muted);
 }
 
 .sidebar-header {
-    padding: 20px;
+    padding: 16px 14px 16px 20px;
     font-weight: bold;
     font-size: 18px;
     color: var(--text-strong);
@@ -77,7 +90,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 4px;
 }
 
 /* The name wraps whole rather than ellipsizing beside the three buttons (2026-10-30). */
@@ -365,13 +378,18 @@
 
 .detail-close {
     appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    min-height: 28px;
     border: none;
     background: transparent;
     color: var(--text-secondary);
     font-size: 22px;
     line-height: 1;
     cursor: pointer;
-    padding: 4px 8px;
+    padding: 4px;
     border-radius: 6px;
     flex-shrink: 0;
     transition: background 0.2s ease, color 0.2s ease;
@@ -996,12 +1014,13 @@
 .tuning-slider select {
     flex: 1;
     min-width: 0;
+    min-height: 28px;
     font: inherit;
     color: var(--text-normal);
     background: var(--ground-deep);
     border: 1px solid var(--line-border);
     border-radius: 4px;
-    padding: 2px 4px;
+    padding: 4px 6px;
 }
 
 .tuning-slider input[type="range"] {
@@ -1059,6 +1078,10 @@
 }
 
 .section-label.clickable {
+    display: flex;
+    align-items: center;
+    min-height: 28px;
+    box-sizing: border-box;
     cursor: pointer;
     padding: 4px 0;
     margin-bottom: 0;
@@ -1078,6 +1101,8 @@
 .sidebar-checkbox {
     display: flex;
     align-items: center;
+    min-height: 28px;
+    box-sizing: border-box;
     gap: 10px;
     padding: 6px 0;
     font-size: 13px;
@@ -1128,6 +1153,14 @@
     cursor: pointer;
 }
 
+.sidebar-details > summary.section-label.clickable {
+    display: flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 8px 16px;
+    box-sizing: border-box;
+}
+
 .sidebar-details > summary::-webkit-details-marker {
     display: none;
 }
@@ -1160,7 +1193,7 @@
     margin-bottom: 0;
 }
 
-details.tuning-subsection > summary { cursor: pointer; }
+details.tuning-subsection > summary { display: flex; align-items: center; min-height: 28px; cursor: pointer; }
 /* The 3D layout's group where the browser cannot draw 3D (2026-11-21): its heading faded as the toolbar's 3D control is,
    by its colour so that a focus ring is not faded with it, and it opens nothing. */
 details.tuning-subsection > summary[aria-disabled="true"] { cursor: default; color: color-mix(in srgb, var(--state-selected) 55%, transparent); }
@@ -1377,7 +1410,7 @@ body.force-graph-active .sidebar-checkbox.force-graph-only {
 }
 .frame-crumbs button:hover:not(:disabled) { background: var(--selected-subtle); color: var(--text-strong); }
 .frame-crumbs button:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 1px; }
-.frame-crumbs .frame-views-button, .frame-crumbs .frame-out { flex: none; padding: 4px 2px; }
+.frame-crumbs .frame-views-button, .frame-crumbs .frame-out { flex: none; min-width: 28px; padding: 4px 2px; }
 .frame-crumb-list { display: flex; align-items: center; min-width: 0; margin: 0; padding: 0; list-style: none; }
 /* Each crumb keeps its name whole while there is room; the outer directories give way first, each to an ellipsis. */
 .frame-crumb-item { display: flex; align-items: center; min-width: 0; flex: 0 1 auto; }

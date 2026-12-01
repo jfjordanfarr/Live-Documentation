@@ -767,3 +767,48 @@ describe("documented symbol identities through projection and disclosure", () =>
     expect(walk.subgraph.links).toContainEqual(expect.objectContaining({sourceSymbol:"walk (function)",targetSymbol:"Walk (interface)"}));
   });
 });
+
+describe("filter honesty on closed directories (2026-12-01)", () => {
+  it("excludes filtered-out asset and test files from closed directory contents, counts, nested boxes and encasing handles", () => {
+    const graph: ExplorerGraphPayload = {
+      nodes: [
+        { ...node("src/app.ts"), archetype: "implementation" },
+        { ...node("pkg/core/engine.ts"), archetype: "implementation" },
+        { ...node("pkg/core/engine.test.ts"), archetype: "test" },
+        { ...node("pkg/core/logo.svg"), archetype: "asset" },
+        { ...node("pkg/media/banner.png"), archetype: "asset" },
+        { ...node("pkg/specs/smoke.spec.ts"), archetype: "test" },
+        { ...node("src/sub/extra.ts"), archetype: "implementation" },
+        { ...node("src/sub/icon.png"), archetype: "asset" }
+      ],
+      links: [],
+      stats: { nodes: 8, links: 0, references: 0, dependenciesOutsideScan: 0 }
+    };
+    const hideAssetsAndTests = (item: ExplorerNodePayload): boolean => {
+      const kind = (item.archetype ?? "").toLowerCase();
+      return kind !== "asset" && kind !== "test";
+    };
+
+    // Root landing with assets & tests unchecked: `pkg` is a closed directory box.
+    const rootView = exploreBranches(null, graph, EMPTY_PIN_SET, hideAssetsAndTests, { openDirectories: new Set([""]) });
+    const pkgClosed = rootView.closed.get("pkg");
+    expect(pkgClosed, "pkg stays visible because it holds engine.ts").toBeDefined();
+    expect(pkgClosed!.files, "only non-filtered implementation files are counted").toBe(1);
+    expect(pkgClosed!.directories, "asset-only and test-only subdirectories are excluded").toBe(1);
+    expect(pkgClosed!.contents!.subdirectories.map(sub => sub.name)).toEqual(["core"]);
+    expect(pkgClosed!.contents!.subdirectories[0]!.files.map(file => [file.name, file.kind])).toEqual([["engine.ts", "implementation"]]);
+
+    // When `pkg` itself is opened, only `pkg/core` appears as a closed box; `pkg/media` (assets only) and `pkg/specs` (tests only) do not.
+    const pkgOpen = exploreBranches(null, graph, EMPTY_PIN_SET, hideAssetsAndTests, { openDirectories: new Set(["pkg"]) });
+    expect([...pkgOpen.closed.keys()]).toEqual(["pkg/core"]);
+    expect(pkgOpen.closed.get("pkg/core")!.files).toBe(1);
+    expect(pkgOpen.closed.get("pkg/core")!.contents!.files.map(file => file.kind)).toEqual(["implementation"]);
+
+    // With `src/app.ts` as subject (encasing `src`), `src`'s hidden summary excludes filtered-out `src/sub/icon.png`.
+    const subjectView = exploreBranches(graph.nodes[0], graph, EMPTY_PIN_SET, hideAssetsAndTests);
+    const srcDir = subjectView.directories.get("src");
+    expect(srcDir?.hiddenDirectories).toBe(1);
+    expect(srcDir?.hidden.directories).toEqual(["src/sub"]);
+    expect(srcDir?.hidden.contents.subdirectories.flatMap(sub => sub.files.map(file => [file.name, file.kind]))).toEqual([["extra.ts", "implementation"]]);
+  });
+});

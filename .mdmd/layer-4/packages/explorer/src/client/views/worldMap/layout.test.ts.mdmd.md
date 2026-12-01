@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/worldMap/layout.test.ts`
-- Generated At: 2026-11-22T07:12:56.801Z
+- Generated At: 2026-12-01T16:33:59.235Z
 
 ## Authored
 ### Purpose
@@ -29,6 +29,7 @@ _No public symbols detected_
 - [`layout.labelAnchor`](./layout.ts.mdmd.md#symbol-labelanchor)
 - [`layout.labelMoves`](./layout.ts.mdmd.md#symbol-labelmoves)
 - [`layout.panelBeside`](./layout.ts.mdmd.md#symbol-panelbeside)
+- [`layout.panelDocked`](./layout.ts.mdmd.md#symbol-paneldocked)
 - [`layout.pixelsToUnits`](./layout.ts.mdmd.md#symbol-pixelstounits)
 - [`layout.placePiece`](./layout.ts.mdmd.md#symbol-placepiece)
 - [`layout.rectAround`](./layout.ts.mdmd.md#symbol-rectaround)

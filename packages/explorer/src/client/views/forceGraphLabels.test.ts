@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { placeSpatialLabels, spatialLabelAttention, type SpatialLabel, type SpatialLabelBody } from "./forceGraphLabels";
+import {
+  fallbackSpatialLabelBox,
+  MIN_SPATIAL_HIT_RADIUS,
+  pickNearestProjectedNode,
+  placeSpatialLabels,
+  spatialLabelAttention,
+  type ProjectedHitCandidate,
+  type SpatialLabel,
+  type SpatialLabelBody
+} from "./forceGraphLabels";
 
 const label = (id: string, priority = 3): SpatialLabel => ({ id, priority, x: 120, y: 90, radius: 10, width: 110, height: 28 });
 
@@ -67,14 +76,44 @@ describe("spatial names", () => {
     expect(placed.has(ring.id)).toBe(false);
   });
 
-  it("rechecks a remembered side against new visible geometry while preserving its priority rules", () => {
+  it("rechecks a remembered side against new visible geometry, moving to open space even for lower-priority bodies before falling back", () => {
     const context = label("context"), viewport = { width: 340, height: 220 };
     const ring: SpatialLabelBody = { id: "new", priority: 3, x: 195, y: 120, radius: 25 };
     const before = placeSpatialLabels([context], viewport, [], new Map());
     const remembered = new Map([[context.id, before.get(context.id)!.side]]);
     expect(remembered.get(context.id)).toBe(0);
+    // Pass 1 avoids both equal-priority and lower-priority visible bodies whenever another side is open.
     expect(placeSpatialLabels([context], viewport, [], remembered, [ring]).get(context.id)?.side).toBe(1);
-    expect(placeSpatialLabels([context], viewport, [], remembered, [{ ...ring, priority: 5 }]).get(context.id)?.side).toBe(0);
+    expect(placeSpatialLabels([context], viewport, [], remembered, [{ ...ring, priority: 5 }]).get(context.id)?.side).toBe(1);
+  });
+
+  it("never buries a clickable directory shell under a pinned label when open space exists, and falls back only when all 8 sides are blocked (2026-12-01)", () => {
+    const viewport = { width: 420, height: 320 };
+    const pinned: SpatialLabel = { id: "pinned", priority: 1, x: 210, y: 160, radius: 10, width: 120, height: 26 };
+    // A lower-priority directory shell sits right below the pinned sphere (blocking preferred side 0).
+    const shellBelow: SpatialLabelBody = { id: "shell:packages", priority: 5, x: 210, y: 192, radius: 22 };
+    const open = placeSpatialLabels([pinned], viewport, [], new Map(), [pinned, shellBelow]);
+    const box = open.get("pinned")!;
+    expect(box.side).toBe(1);
+    const dx = Math.max(box.x, Math.min(shellBelow.x, box.x + box.width)) - shellBelow.x;
+    const dy = Math.max(box.y, Math.min(shellBelow.y, box.y + box.height)) - shellBelow.y;
+    expect(Math.hypot(dx, dy)).toBeGreaterThanOrEqual(shellBelow.radius + 2);
+
+    // When lower-priority bodies surround every one of the 8 sides, Pass 2 falls back to side 0 over them.
+    const surrounded: SpatialLabelBody[] = [
+      { id: "b-below", priority: 5, x: 210, y: 195, radius: 20 },
+      { id: "b-above", priority: 5, x: 210, y: 125, radius: 20 },
+      { id: "b-right", priority: 5, x: 265, y: 160, radius: 20 },
+      { id: "b-left", priority: 5, x: 155, y: 160, radius: 20 },
+      { id: "b-br", priority: 5, x: 260, y: 195, radius: 20 },
+      { id: "b-bl", priority: 5, x: 160, y: 195, radius: 20 },
+      { id: "b-tr", priority: 5, x: 260, y: 125, radius: 20 },
+      { id: "b-tl", priority: 5, x: 160, y: 125, radius: 20 }
+    ];
+    expect(placeSpatialLabels([pinned], viewport, [], new Map(), [pinned, ...surrounded]).get("pinned")?.side).toBe(0);
+    // Even in Pass 2, an equal- or higher-priority body on side 0 still forces the label onto another side.
+    const higherBelow = surrounded.map(body => body.id === "b-below" ? { ...body, priority: 1 } : body);
+    expect(placeSpatialLabels([pinned], viewport, [], new Map(), [pinned, ...higherBelow]).get("pinned")?.side).toBe(1);
   });
 
   it("avoids the visible edge of an unnamed ring whose centre is outside the viewport", () => {
@@ -212,5 +251,66 @@ describe("spatial names", () => {
     expect(isolated.has("partner-a")).toBe(true);
     expect(isolated.has("focused-unrelated")).toBe(false);
     expect(isolated.has("pinned-unrelated")).toBe(false);
+  });
+
+  it("keeps the active action-bar target un-faded and gives it a clamped fallback box so an action strip is never anonymous (2026-12-01)", () => {
+    const attentionNodes = new Set(["other-hover"]);
+    const target = spatialLabelAttention({
+      id: "action-node",
+      basePriority: 5,
+      focusedId: null,
+      hoveredId: "other-hover",
+      inspectedActionId: null,
+      actionTargetId: "action-node",
+      attentionNodes
+    });
+    expect(target).toEqual({ isHovered: true, isPartner: false, isFadedByHover: false, priority: 1 });
+
+    // Near the top edge with an action strip sitting just below: normal placement fails when crowded,
+    // while fallbackSpatialLabelBox clamps cleanly inside the viewport without overlapping the action strip.
+    const viewport = { width: 200, height: 120 };
+    const actionBar = { x: 40, y: 68, width: 120, height: 34 };
+    const cramped: SpatialLabel = { id: "action-node", priority: 1, x: 100, y: 50, radius: 14, width: 110, height: 24 };
+    const fallback = fallbackSpatialLabelBox(cramped, viewport, [actionBar]);
+    expect(fallback).not.toBeNull();
+    expect(fallback!.x).toBeGreaterThanOrEqual(8);
+    expect(fallback!.y).toBeGreaterThanOrEqual(8);
+    expect(fallback!.x + fallback!.width).toBeLessThanOrEqual(viewport.width - 8);
+    expect(fallback!.y + fallback!.height).toBeLessThanOrEqual(viewport.height - 8);
+    // Above the sphere avoids the action bar below it (zero overlap area).
+    expect(fallback!.y + fallback!.height).toBeLessThanOrEqual(actionBar.y);
+  });
+});
+
+describe("screen-space hit fallback for small 3D spheres and shells (2026-12-01)", () => {
+  it("catches tiny distant spheres and shell edges within the 14 px minimum hit radius without hitting empty canvas", () => {
+    expect(MIN_SPATIAL_HIT_RADIUS).toBe(14);
+    const tiny: ProjectedHitCandidate = { id: "lone.ts", x: 100, y: 100, radius: 2.5, depth: 0.4 };
+    expect(pickNearestProjectedNode([tiny], 112, 105)).toBe("lone.ts");
+    expect(pickNearestProjectedNode([tiny], 115, 100)).toBeUndefined();
+
+    // A 10 px radius shell still gets the 14 px forgiveness zone just outside its rim, and a 22 px shell keeps its full 22 px radius.
+    const smallShell: ProjectedHitCandidate = { id: "shell:small", x: 200, y: 100, radius: 10, depth: 0.3, isShell: true };
+    const bigShell: ProjectedHitCandidate = { id: "shell:big", x: 300, y: 100, radius: 22, depth: 0.3, isShell: true };
+    expect(pickNearestProjectedNode([smallShell, bigShell], 213, 100)).toBe("shell:small");
+    expect(pickNearestProjectedNode([smallShell, bigShell], 320, 100)).toBe("shell:big");
+    expect(pickNearestProjectedNode([smallShell, bigShell], 325, 100)).toBeUndefined();
+  });
+
+  it("prefers non-shell spheres over translucent shells, then closest visual edge, then frontmost depth, ignoring behind-camera nodes", () => {
+    const shell: ProjectedHitCandidate = { id: "shell:pkg", x: 100, y: 100, radius: 20, depth: 0.1, isShell: true };
+    const fileBehind: ProjectedHitCandidate = { id: "pkg/a.ts", x: 108, y: 100, radius: 3, depth: 0.5 };
+    // Even though the shell is closer in depth and covers the cursor directly, the free sphere within 14 px wins.
+    expect(pickNearestProjectedNode([shell, fileBehind], 104, 100)).toBe("pkg/a.ts");
+
+    // Two overlapping free spheres: the frontmost (smaller NDC depth) wins when the cursor is inside both or equidistant.
+    const front: ProjectedHitCandidate = { id: "front.ts", x: 100, y: 100, radius: 5, depth: 0.2 };
+    const back: ProjectedHitCandidate = { id: "back.ts", x: 100, y: 100, radius: 5, depth: 0.7 };
+    expect(pickNearestProjectedNode([back, front], 103, 100)).toBe("front.ts");
+
+    // Nodes behind the near plane or past the far plane are never picked.
+    const behindCamera: ProjectedHitCandidate = { id: "behind.ts", x: 100, y: 100, radius: 10, depth: -1.2 };
+    const pastFar: ProjectedHitCandidate = { id: "far.ts", x: 100, y: 100, radius: 10, depth: 1.05 };
+    expect(pickNearestProjectedNode([behindCamera, pastFar], 100, 100)).toBeUndefined();
   });
 });

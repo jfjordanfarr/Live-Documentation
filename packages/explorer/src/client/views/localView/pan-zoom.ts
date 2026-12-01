@@ -76,6 +76,36 @@ export function zoomAtPoint(
   onTransformChange();
 }
 
+/** Default duration for programmatic camera animations (fit, focus, settle). */
+export const DEFAULT_ANIMATION_DURATION_MS = 350;
+
+/** Crisp duration for wheel zoom notches so single ticks feel snappy and rapid scrolling tracks cleanly. */
+export const WHEEL_ZOOM_DURATION_MS = 180;
+
+/**
+ * Interpolates between two map transforms at normalized easing fraction `eased` in [0, 1].
+ * Scale progresses logarithmically (`from.k * (to.k / from.k)^eased`) so zoom velocity feels
+ * uniform across scale changes, while translation advances by `tScale = (k - from.k) / (to.k - from.k)`
+ * so the zoom focal point stays locked with 0.00 px drift and every world point travels in a
+ * straight screen-space line without curved swooping.
+ */
+export function interpolateMapTransform(from: MapTransform, to: MapTransform, eased: number): MapTransform {
+  if (from.k > 0 && to.k > 0 && Math.abs(to.k - from.k) > 1e-6) {
+    const k = from.k * Math.pow(to.k / from.k, eased);
+    const tScale = (k - from.k) / (to.k - from.k);
+    return {
+      x: from.x + (to.x - from.x) * tScale,
+      y: from.y + (to.y - from.y) * tScale,
+      k
+    };
+  }
+  return {
+    x: from.x + (to.x - from.x) * eased,
+    y: from.y + (to.y - from.y) * eased,
+    k: from.k + (to.k - from.k) * eased
+  };
+}
+
 /**
  * Animates the map transform to a target value.
  */
@@ -83,29 +113,39 @@ export function animateMapTransform(
   runtime: LocalViewRuntime,
   target: MapTransform,
   onTransformChange: () => void,
-  suppressUserState = false
+  suppressUserState = false,
+  durationMs = DEFAULT_ANIMATION_DURATION_MS
 ): void {
   cancelAnimationFrame(runtime.mapAnimationFrame);
   // The target lives on the runtime so that whoever shifts the camera while the
-  // animation runs (the layer moving under a grown toolbar) can shift it too.
+  // animation runs (the layer moving under a grown toolbar, or an overview-files hold) can shift it too.
   runtime.mapAnimationTarget = {
     x: target.x,
     y: target.y,
     k: clamp(target.k, floorOf(runtime), MAX_SCALE)
   };
   const from = { ...runtime.mapTransform };
-  const duration = 350;
+  let lastApplied = { ...from };
+  const duration = Math.max(0, durationMs);
   const start = performance.now();
 
   const step = (now: number) => {
     const to = runtime.mapAnimationTarget ?? runtime.mapTransform;
-    const progress = clamp((now - start) / duration, 0, 1);
+    // Propagate any external translation applied between frames (e.g., toolbar resize or layout move hold)
+    // to `from` as well so the animation glides smoothly without snapping back.
+    if (runtime.mapTransform.k === lastApplied.k) {
+      const extDx = runtime.mapTransform.x - lastApplied.x;
+      const extDy = runtime.mapTransform.y - lastApplied.y;
+      if (extDx || extDy) {
+        from.x += extDx;
+        from.y += extDy;
+      }
+    }
+    const progress = duration > 0 ? clamp((now - start) / duration, 0, 1) : 1;
     const eased = easeOutCubic(progress);
-    runtime.mapTransform = {
-      x: from.x + (to.x - from.x) * eased,
-      y: from.y + (to.y - from.y) * eased,
-      k: from.k + (to.k - from.k) * eased
-    };
+    const next = progress >= 1 ? { ...to } : interpolateMapTransform(from, to, eased);
+    runtime.mapTransform = next;
+    lastApplied = { ...next };
     if (progress >= 1) {
       runtime.mapAnimationTarget = null;
       if (!suppressUserState) {
@@ -249,7 +289,7 @@ export function handleWheel(
       runtime.mapAnimationTarget = null;
       runtime.mapTransform = target;
       onTransformChange();
-    } else animateMapTransform(runtime, target, onTransformChange);
+    } else animateMapTransform(runtime, target, onTransformChange, false, WHEEL_ZOOM_DURATION_MS);
     return;
   }
 

@@ -69,6 +69,8 @@ function usage(): string {
     `  --layout <layout>        With --3d: connections (default) or structure.\n` +
     `  --hops <n>               With --3d: the Hops shown, 0 to 4 (default: the fewest the layout draws, 0 for\n` +
     `                           connections and 1 for structure, which draws no fewer).\n` +
+    `  --pop <directory>        With --3d (connections layout): pop a directory bubble open (. for the scan root).\n` +
+    `                           Repeat for more.\n` +
     `  --tests <shown|hidden>   Show Tests (default: shown).\n` +
     `  --assets <shown|hidden>  Show Assets (default: hidden).\n` +
     `  --related-docs <shown|hidden>  With --3d: Show Related Docs (default: hidden).\n` +
@@ -80,7 +82,7 @@ function usage(): string {
     `                           (default: none, so the path and query alone, /?s=...).\n` +
     `  --json                   Print { kind: "link", address, state }, the state as the page reads it back from the\n` +
     `                           address: perspective, layout, hops, subject, pins (oldest first, as { file, symbol? }\n` +
-    `                           or { directory }), destination and display.\n` +
+    `                           or { directory }), destination, popped (when any 3D bubble is popped) and display.\n` +
     `  --workspace <path>       Workspace root (default: the nearest folder, from the current directory up,\n` +
     `                           that holds a .live-docs.config.json; else the current directory).\n` +
     `  --config <file>          The configuration (default: the workspace's .live-docs.config.json when it\n` +

@@ -375,7 +375,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   // How many files the 3D picture shows of those the filters allow (discovery, 2026-10-31), and the repository's groups
   // over its references with the files standing alone (2026-11-02), beside the counts. The door to the whole picture
   // was a text link here until 2026-11-02, which the owner never found; it is the Whole toggle of the toolbar now.
-  let shownFiles: { shown: number; total: number; groups: number; alone: number } | null = null;
+  let shownFiles: { shown: number; total: number; groups?: number; alone?: number } | null = null;
   let backwardConnections = 0;
   // The strength the 3D button shows, so that its pulse plays only as the cue lights or rises.
   let shownStrength: BackwardStrength = "none";
@@ -387,8 +387,10 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   const syncStatsLine = (): void => {
     const counts = statsLineOf((shownMoment?.graph ?? scanGraph ?? graphData).stats);
     const n = (count: number): string => count.toLocaleString("en-US");
+    const groupSummary = shownFiles?.groups !== undefined && shownFiles.alone !== undefined
+      ? ` · ${n(shownFiles.groups)} ${shownFiles.groups === 1 ? "group" : "groups"}, ${n(shownFiles.alone)} alone` : "";
     const shown = state.view === "map" && state.perspective === "3d" && shownFiles
-      ? ` · ${n(shownFiles.shown)} of ${n(shownFiles.total)} files shown · ${n(shownFiles.groups)} ${shownFiles.groups === 1 ? "group" : "groups"}, ${n(shownFiles.alone)} alone` : "";
+      ? ` · ${n(shownFiles.shown)} of ${n(shownFiles.total)} files shown${groupSummary}` : "";
     statsText.data = counts + shown;
     frame?.sync();
   };
@@ -482,6 +484,8 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       shownFiles = { shown, total, groups, alone };
       syncStatsLine();
     },
+    initialPopped: initialExploration.poppedDirectories,
+    onPoppedChange: () => persistExploration(),
     onUnshownConnections: count => {
       if (count === spatialUnshownConnections) return;
       spatialUnshownConnections = count;
@@ -2033,6 +2037,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     state.pins = exploration.pinSet;
     state.openDirectories = exploration.openDirectories;
     state.retentionOrder = exploration.retentionOrder;
+    forceGraphView.setPoppedGroups(exploration.poppedDirectories ?? new Set());
     setActiveView(view, state.perspective);
     const node = place.nodeId ? nodesById.get(place.nodeId) ?? null : null;
     state.selectedNode = node;
@@ -2355,6 +2360,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
 
   /** All portable exploration state is projected from its application owner in one place. */
   function explorationSnapshot(): UrlStateSnapshot {
+    const poppedDirectories = state.perspective === "3d" ? forceGraphView.poppedGroups() : undefined;
     return {
       view: state.view,
       perspective: state.perspective,
@@ -2362,6 +2368,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       selectedNodeId: state.selectedNode?.id ?? null,
       pinSet: state.pins ?? EMPTY_PIN_SET,
       openDirectories: state.openDirectories ?? new Set(),
+      ...(poppedDirectories && poppedDirectories.size > 0 ? { poppedDirectories } : {}),
       retentionOrder: state.retentionOrder,
       filters: state.filters,
       layout: layoutSettingsOf(state.tuning),
