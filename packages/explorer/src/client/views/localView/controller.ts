@@ -489,6 +489,8 @@ export class LocalViewController implements LocalViewApi {
   private readonly pointers = new Map<number, { x: number; y: number }>();
   private pinch: { distance: number; x: number; y: number } | null = null;
   private pendingCardTouch: { pointerId: number; x: number; y: number } | null = null;
+  /** The card a held press selects text in, the page's only selectable text until the button is let go. */
+  private selectionHome: HTMLElement | null = null;
   private disposeItemEvents = (): void => {};
 
   private readonly handleWindowPointerMove = (event: PointerEvent): void => {
@@ -545,6 +547,7 @@ export class LocalViewController implements LocalViewApi {
   };
 
   private readonly handleWindowPointerUp = (event: PointerEvent): void => {
+    if (this.selectionHome) this.holdSelectionIn(null);
     if (this.pendingCardTouch?.pointerId === event.pointerId) this.pendingCardTouch = null;
     if (!this.pointers.delete(event.pointerId)) {
       return;
@@ -3199,7 +3202,8 @@ export class LocalViewController implements LocalViewApi {
         // Any press or tap outside the exit-portal pills clears sticky portals at once so a subsequent tap never hits a ghost pill.
         this.exitPortals.clear();
       }
-      // Mouse presses on cards preserve text selection. Touch can pan from prose after movement, while commands
+      if (event.pointerType !== "touch" && event.button === 0) this.holdSelectionIn(this.selectionCardFor(target, event.shiftKey));
+      // Mouse presses on cards select text, as on a page. Touch can pan from prose after movement, while commands
       // keep their native activation; neither a command nor a mouse's other button starts a drag.
       // A drag marks the camera as the person's own, after which no render re-fits
       // it; toolbar clicks used to do that too, which left Clear unable to bring
@@ -3223,6 +3227,11 @@ export class LocalViewController implements LocalViewApi {
         this.pendingCardTouch = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
         return;
       }
+      // A press on the ground ends a selection, as a press on a page's blank part does, whether or not it becomes a
+      // pan. The browser would end it itself, but the pan's `dragging` (theme.css), which keeps the drag from selecting,
+      // makes the press land on text that cannot be selected, where the browser leaves a selection standing: the owner,
+      // 2026-11-30, found every card's text selected and no press on the map that would end it.
+      getSelection()?.removeAllRanges();
       this.beginCameraGesture();
       startDrag(this.runtime, event.clientX, event.clientY, this.viewport);
     });
@@ -3230,6 +3239,39 @@ export class LocalViewController implements LocalViewApi {
     window.addEventListener("pointermove", this.handleWindowPointerMove);
     window.addEventListener("pointerup", this.handleWindowPointerUp);
     window.addEventListener("pointercancel", this.handleWindowPointerUp);
+  }
+
+  /**
+   * The card whose text a press selects in: the card pressed, or, for a Shift-press, which extends a selection (or a
+   * caret) from where it stands, the card it stands in. Null for a press on no card.
+   */
+  private selectionCardFor(target: HTMLElement | null, extending: boolean): HTMLElement | null {
+    // A press on a card's control (its Pin, More, a disclosure) selects nothing, and leaves a standing selection as a
+    // page's button does; a file's and a symbol's names are buttons that are also text.
+    if (target?.closest?.("button:not(.local-file-name):not(.symbol-label), [role=button], a, input, select, textarea")) return null;
+    const selection = extending ? getSelection() : null;
+    const anchor = selection?.rangeCount ? selection.anchorNode : null;
+    const anchorElement = anchor instanceof Element ? anchor : anchor?.parentElement;
+    const standing = anchorElement && this.container.contains(anchorElement) ? anchorElement.closest<HTMLElement>(".node-card") : null;
+    return standing ?? target?.closest?.<HTMLElement>(".node-card") ?? null;
+  }
+
+  /**
+   * A selection begun on a card stays in that card, as one begun in a table's cell or a text box stays there: while
+   * the button is held, the card's text is the page's only selectable text (`body.selection-held`, theme.css), so a
+   * drag that leaves the card, or a picture that zooms or moves under the held button, carries the selection to the
+   * card's edge and no farther. The map's order in the page is not the order a reader sees, and a drag across cards
+   * selected text the reader never pointed at, as far as all of it (the owner's report of 2026-11-30). The whole page is
+   * held, not the cards' container alone: a drag that reached an exit portal's name, after the cards in the page, or
+   * the sidebar's words, before them, selected every card between (measured that day). Let go, the rest is selectable
+   * again, and the selection made stays.
+   */
+  private holdSelectionIn(card: HTMLElement | null): void {
+    if (this.selectionHome === card) return;
+    this.selectionHome?.classList.remove("selection-home");
+    this.selectionHome = card;
+    card?.classList.add("selection-home");
+    document.body.classList.toggle("selection-held", card !== null);
   }
 
   /** A movement, rather than a tap on readable prose, takes ownership of the camera. */
