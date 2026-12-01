@@ -33,6 +33,6 @@ What the fade held is finished whenever the fade ends: at its clock's end, where
 - **The new case:** green (in the `local-map-motion` run below; it had failed with 138 paused on the build before).
 - **`card-slots.spec.ts` at two workers, three runs:** 11 passed, 11 passed, 11 passed (1.2 minutes each).
 - **`look-change-cost` (2), `local-map-motion` (7, the new case among them), `camera-intent` (30):** 39 passed in 5.7 minutes.
-- **`search-adoption-pricing`:** see the handback.
+- **`search-adoption-pricing`:** 3 passed in 4.8 minutes.
 
 **Its history at two workers.** The last whole green gate before the fade was drawn over the frames, on `ac89f3866`, ran the browser suite at two workers with `card-slots` in it, green. The red came with the third of the fade's step, which put the last step below the descriptions' switch on slow frames; a machine slow enough at two workers gave it.
