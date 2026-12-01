@@ -67,11 +67,13 @@ Different from a browser that refuses WebGL at the start: here the 3D map is dra
 Public .NET solutions of the sizes the owner describes: load, first picture, search, pin, the change of view, the tab's memory, in software drawing on two cores with the processor slowed. What the probe ranks first: the 2D map's continuing search, which holds the page to a few frames a second while it runs, and the 3D picture's cost a frame. The owner's leave for "precomputation time with reasonable progress indicators" is a design none of the trials took: work done once and kept, in place of work done at every opening. The 3D map draws at most 1,024 files inside closed groups, a limit that cost nothing on the card and gave three frames a second without one when lifted.
 
 ### The first 2D picture measures before it writes
-- state: open
-- holds: not begun
-- evidence:
+- state: open; the measuring mended on 2026-11-30, the frames of a move left
+- holds: on `main` since 2026-12-01; the next round not begun
+- evidence: [the old build above the mended one](../AgentSessionHistory/2026/11/2026-11-30/Screenshots/main-over-mend/README.md); [the first draw's pricing](../AgentSessionHistory/2026/11/2026-11-30/Probes/first-draw-pricing/README.md); `npm run motion:sheet`
 
 About a third of the first picture's 1.8 s on this repository is the browser laying the page out again because a card is measured, written, and the next measured ([where the suite's time goes](../AgentSessionHistory/2026/11/2026-11-19/Probes/suite-time/README.md)). Pictures identical to the byte.
+
+**Dated follow-up, 2026-11-30.** The page is now measured once a render and the other starts are priced from that measurement, the picture the same to the digit, held by `first-draw-pricing.spec.ts`, which was written before the mend. A press on this repository's map went from 3.9, 4.2 and 3.1 s (Open, Pin, Close) to 1.9, 2.1 and 1.7 s in the suite's browser, and the continuing search adopts a picture without measuring the page again. The owner's defaults of that evening, eight starts before the picture, put 0.2 to 0.6 s back so that nothing moves after it. Left: the frames of a move, about 80 ms of script each, and what stands beside them in [direction](../Memory/direction.md#the-2d-maps-cost).
 
 ### A click that cannot cost the picture
 - state: open

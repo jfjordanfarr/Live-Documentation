@@ -57,6 +57,20 @@ Source inventory, maintained by the root agent. The October 31 session that ende
 - [Linked summary](Summarized/2026-11-16.1.SUMMARIZED.md): written by the session's root from a full read of the record. One table of what each colour means, a second and a third palette, files as marbles, and a trial of cells for what a drawn directory hides; five full gates, none green, the last 478 of 488 browser cases with every red case a 3D case that was red or on its time limit before.
 - [The owner's screenshots](2026-11-16/2026-11-16.1.images/), kept as received and named by root for what each shows; the record lists them under the turns they came with.
 
+## November 30, session 1 — Claude Code, Fable 5.2
+
+- [Maintained root record](2026-11-30/2026-11-30.1.record.md): opened by the owner at 15:03 UTC on November 30 to make the 2D map quick, with a way of checking its motion; nine owner turns, the last at 01:50 UTC on December 1. Agent-maintained by root; the owner's turns verbatim, root's replies copied from the session's log and checked by length.
+- [Linked summary](Summarized/2026-11-30.1.SUMMARIZED.md): written at the close by the session's root. A press of the 2D map about halved behind a test that holds the picture to the digit, and a command that draws a move as sheets of frames; the search told by the owner when to stop moving the picture; a change of look drawn in frames, with two faults of that fade found and mended; a selection of text kept in its card; Moonlit Ink as the default built and held for a revision of the palette; and the 3D map's lone files explained, nothing built.
+- Evidence filed by the session is listed under [Pictures of the Explorer](#2026-11-30).
+- [What a press shows before any mend](2026-11-30/Probes/move-seen/README.md): root's own measurement of a press's one task and the pictures its move is given.
+- [The first draw's pricing](2026-11-30/Probes/first-draw-pricing/README.md): the cost mend's probes, with the record of each picture written before and after, the comparison, a press timed and profiled.
+- [The landing's jump](2026-11-30/Probes/landing-jump/README.md): a landing ends with the look changing at once and no card moving; how often, by which call, and what each mend would show.
+- [What the search costs](2026-11-30/Probes/search-steps/README.md): every adoption after a landing and an Open counted with its gain and how far it moved the cards; the sheets at more starts, a least gain and a quiet search.
+- [The look's change and the wires](2026-11-30/Probes/look-change-and-wires/README.md): the fade drawn in frames, the frame clock, Move Clock, the wires read with the camera at rest, and the search's reading of the rows mid-fade.
+- [The search's defaults measured](2026-11-30/Probes/search-defaults/README.md): eight starts and a least gain of 0.1 per cent against two and none, interleaved, with the sheets of a landing and an Open.
+- [A fade left standing](2026-11-30/Probes/standing-fade/README.md): on slow frames a change of look ended with its transitions paused and the old look's descriptions drawn; the probe and its record.
+- [The 3D map's lone files](2026-11-30/Probes/3d-orphans/README.md): why spheres stand with no line at zero hops, proven with the map's own pure modules against the page, with the owner's picture and link, the six marked, and the forms a mend could take.
+
 ## November 29, session 1 — Claude Code, Fable 5.2
 
 - [Maintained root record](2026-11-29/2026-11-29.1.record.md): opened by the owner at 21:41 UTC on November 29, after their push of `main` at `30b424faa`, to cut the new day's branch, to see again the links the November 27 session had given them, to catch up, and to learn what a push of 107.90 MiB was made of; ten owner turns, the last at 14:12 UTC on November 30, agreeing to the close. Agent-maintained by root; the owner's turns verbatim and root's replies as the session's log shows them delivered, each stretch saying which mid-turn lines the harness did not show. Its closing reply was sent after the record's last line and is for the next chat to copy from the session's log. No session ran on November 28.
@@ -255,6 +269,20 @@ The evidence collections are [tap reading](2026-11-05/Screenshots/tap-reading/RE
 ## Pictures of the Explorer
 
 Each day's pictures of the built Explorer, as the index `Screenshots/README.md` listed them until 2026-11-18, when it was carried into the month inventories. The convention, and the owner's standing request behind it, are in [the archive's README](../../README.md#where-things-are). Newest first.
+
+### 2026-11-30
+
+The owner's pictures, kept as sent: [every card's text selected](2026-11-30/Screenshots/stuck-selection/owner-2236.png), of Turn 5; [the lone files in 3D](2026-11-30/Probes/3d-orphans/owner-0140.png), of Turn 7.
+
+[The first motion sheets](2026-11-30/Screenshots/motion-sheets/README.md): each scenario of `npm run motion:sheet` on the stepped clock and on the real one, with how a sheet is read.
+
+[The old build above the mended one](2026-11-30/Screenshots/main-over-mend/README.md): root's own sheets of Open, Pin, Close and a landing before and after the cost mend's two rounds, the numbers, and what the eye could and could not tell.
+
+[A landing before and after the third round](2026-11-30/Screenshots/before-over-third-round/README.md): the search adopting as it priced, and the look's change drawn, on the real clock.
+
+[The selection of text](2026-11-30/Screenshots/stuck-selection/README.md): how a selection begins and ends on the 2D map before and after the mend, at the three looks, what a press costs under each form, the probes, and four pictures.
+
+[Moonlit Ink as the default, beside Graphite Vivid](2026-11-30/Screenshots/moonlit-ink-default/README.md): every view a first visitor sees, drawn in both palettes on this repository, the estate sample, the history sample and the scanning page, with the pairs measured. The change they show is built and not merged.
 
 ### 2026-11-29
 
