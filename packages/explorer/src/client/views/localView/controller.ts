@@ -177,6 +177,8 @@ export class LocalViewController implements LocalViewApi {
   private lookFadeFrame = 0;
   /** Cancels the hold of a change of look's fade at its start, owed after the frame that first draws the new look. */
   private lookFadeHold: () => void = () => undefined;
+  /** The animations and transitions a change of look's fade holds and moves on by the frames, finished at its end. */
+  private lookFadeHeld: Animation[] = [];
   /** The zoom ratio at which the look shown was last drawn, from which a change of look starts its held things' sizes. */
   private lookRatio = 1;
   /** What the stylesheet was last given by the ladder, so that a frame with the same band and held scales writes nothing. */
@@ -721,6 +723,8 @@ export class LocalViewController implements LocalViewApi {
     this.owed = null;
     this.lookFadeHold();
     cancelAnimationFrame(this.lookFadeFrame);
+    finishHeld(this.lookFadeHeld);
+    this.lookFadeHeld = [];
     this.reading?.dispose();
     cancelAnimationFrame(this.pendingRender);
     this.viewport.removeEventListener("pointerleave", this.handlePointerLeave);
@@ -2498,6 +2502,8 @@ export class LocalViewController implements LocalViewApi {
     this.lookFadeHold = () => undefined;
     cancelAnimationFrame(this.lookFadeFrame);
     this.lookFadeFrame = 0;
+    finishHeld(this.lookFadeHeld);
+    this.lookFadeHeld = [];
     container.classList.remove("local-look-fading");
     container.dataset.lookFrom = from;
     const moved = Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
@@ -2515,6 +2521,7 @@ export class LocalViewController implements LocalViewApi {
       this.lookFadeHold = () => undefined;
       const held = heldLookFade(container);
       for (const animation of held) animation.pause();
+      this.lookFadeHeld = held;
       const fadeClock = createFrameClock(fadeMs);
       const step = (now: number): void => {
         const clock = fadeClock(now);
@@ -2538,6 +2545,8 @@ export class LocalViewController implements LocalViewApi {
     this.lookFadeHold = () => undefined;
     cancelAnimationFrame(this.lookFadeFrame);
     this.lookFadeFrame = 0;
+    finishHeld(this.lookFadeHeld);
+    this.lookFadeHeld = [];
     this.container.classList.remove("local-look-fading");
     if (!this.stage) return;
     this.afterChange("wires");
@@ -3409,9 +3418,25 @@ export class LocalViewController implements LocalViewApi {
 }
 
 /**
+ * Ends what a change of look's fade held, at its end or where it ends early (2026-12-01). The fade's clock stops at the
+ * frame it passes the fade's time without moving its animations there, and a transition the change set going is not
+ * ended by the class's going: the reading look's descriptions leave by a 160 ms opacity transition and a visibility
+ * switched after 160 ms, and one held at the fade's 133 ms step, on frames slower than a third of the fade, stayed
+ * paused with the description still drawn for good (`card-slots.spec.ts` at two workers; the day's
+ * `Probes/standing-fade/`). Each is finished, its end state drawn; one already finished, or gone, is left as it is.
+ */
+function finishHeld(held: readonly Animation[]): void {
+  for (const animation of held) {
+    if (animation.playState === "idle" || animation.playState === "finished") continue;
+    try { animation.finish(); } catch { animation.cancel(); }
+  }
+}
+
+/**
  * What a change of look set animating in the map, as the frame that first draws it has just styled it: the stylesheet's
- * `local-look-*` animations under `local-look-fading`, and the transitions the class starts (the rows' fade between the
- * connections and overview looks), which are pending, not yet begun, in that frame (morphLook).
+ * `local-look-*` animations under `local-look-fading`, and the transitions the change starts (the rows' fade between the
+ * connections and overview looks, the reading look's descriptions leaving), which are pending, not yet begun, in that
+ * frame (morphLook).
  */
 function heldLookFade(container: HTMLElement): Animation[] {
   return container.getAnimations({ subtree: true }).filter(animation =>
