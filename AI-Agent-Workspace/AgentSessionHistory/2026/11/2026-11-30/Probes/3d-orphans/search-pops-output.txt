@@ -1,0 +1,3 @@
+[["packages/generator/src","scripts/live-docs"],["packages/engine/src/live-docs/history"]]: 43 files; shells engine/src · 33, explorer/src · 25, history · 5, inspect · 2, oracle · 2
+[["scripts/live-docs","scripts/live-docs/inspect"],["packages/engine/src/live-docs/history"]]: 43 files; shells engine/src · 18, explorer/src · 24, generator/src · 6
+79 sets of pops composed.

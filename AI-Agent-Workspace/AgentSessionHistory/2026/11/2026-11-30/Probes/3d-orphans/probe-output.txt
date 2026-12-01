@@ -1,0 +1,306 @@
+Graph: 1444 files, 9296 links.
+Decoded link: {"pins":["scripts/live-docs/generate.ts","scripts/live-docs/inspect/resolve.ts","scripts/live-docs/link/address.ts"],"directories":["packages/engine/src/live-docs/history"],"retentionOrder":["[\"directory\",\"packages/engine/src/live-docs/history\"]","[\"pin\",\"scripts/live-docs/generate.ts\",\"*\"]","[\"pin\",\"scripts/live-docs/inspect/resolve.ts\",\"*\"]","[\"pin\",\"scripts/live-docs/link/address.ts\",\"*\"]"],"filters":{"showTests":false,"showAssets":false,"showRelatedDocs":false,"showCitingDocs":false},"hops":0,"groupWrappers":"skin"}
+
+## the link alone, opened fresh (no pops)
+  file spheres 3; shells engine/src · 9, explorer/src · 22, generator/src · 6, live-docs · 6; opened directory's bubbles history · 18; lone 0, released 0; wires drawn at rest 13 (13 before the rule of rest, 17 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 0 (lone 0, released 0; 0 by the zero-hop cut, 0 by the rule of rest, 0 with no connection at all); shells no drawn wire reaches: 0
+
+## the owner's page: the link and its three pops
+  file spheres 43; shells engine/src · 18, explorer/src · 24, generator/src · 6; opened directory's bubbles none; lone 4, released 18; wires drawn at rest 40 (84 before the rule of rest, 129 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 19 (lone 4, released 14; 16 by the zero-hop cut, 3 by the rule of rest, 0 with no connection at all); shells no drawn wire reaches: 0
+  - packages/engine/src/live-docs/history/derive.ts: hop 0, unnamed at rest; hidden by the rule of rest (its wire is in the picture; a hover shows it); brought by packages/engine/src/live-docs/history/derive.ts; wires before the zero-hop cut: packages/engine/src/live-docs/history/directories.ts, packages/engine/src/live-docs/history/sequence.ts, packages/engine/src/live-docs/history/shape.ts, packages/engine/src/live-docs/history/versionControl.ts
+      is used by it                packages/engine/src/live-docs/history/derive.test.ts: of a kind switched off (test)
+      uses it                      packages/engine/src/live-docs/history/directories.ts: asked about (a file of the opened directory, standing after its pop), a sphere at hop 0
+      is used by it                packages/engine/src/live-docs/history/sequence.ts: asked about (a file of the opened directory, standing after its pop), a sphere at hop 0
+      uses it                      packages/engine/src/live-docs/history/shape.ts: asked about (a file of the opened directory, standing after its pop), a sphere at hop 0
+      uses it                      packages/engine/src/live-docs/history/versionControl.ts: asked about (a file of the opened directory, standing after its pop), a sphere at hop 0
+  - scripts/contact-sheet/contact-sheet.ts: lone, named at rest, title says 1 more connected; hidden by the zero-hop cut (no wire in the picture; a hover shows none); brought by scripts/live-docs/generate.ts → scripts/live-docs/cli.ts → scripts/contact-sheet/contact-sheet.ts; wires before the zero-hop cut: scripts/live-docs/cli.ts, shell:packages/explorer/src
+      uses it                      packages/explorer/src/client/palette.ts: not drawn
+      uses it                      packages/explorer/src/client/persistence/compressed-url-state.ts: a cell of shell:packages/explorer/src, a shell one step away
+      uses it                      packages/explorer/src/client/persistence/local-storage.ts: a cell of shell:packages/explorer/src, a shell one step away
+      uses it                      scripts/live-docs/cli.ts: released by a pop, a sphere at hop 1
+      uses it                      tests/e2e/browser-launch.ts: of a kind switched off (test)
+      uses it                      tests/e2e/still-picture.ts: of a kind switched off (test)
+  - scripts/live-docs/absoluteLinks.ts: released, unnamed at rest; hidden by the zero-hop cut (no wire in the picture; a hover shows none); brought by scripts/live-docs/generate.ts → scripts/live-docs/cli.ts → scripts/live-docs/lint.ts → scripts/live-docs/absoluteLinks.ts; wires before the zero-hop cut: scripts/live-docs/lint.ts, shell:packages/engine/src
+      uses it                      packages/engine/src/tooling/markdownLinks.ts: a cell of shell:packages/engine/src, a shell one step away
+      is used by it                scripts/live-docs/absoluteLinks.test.ts: of a kind switched off (test)
+      is used by it                scripts/live-docs/lint.ts: released by a pop, a sphere at hop 1
+  - scripts/live-docs/board.ts: released, unnamed at rest; hidden by the zero-hop cut (no wire in the picture; a hover shows none); brought by scripts/live-docs/generate.ts → scripts/live-docs/cli.ts → scripts/live-docs/board.ts; wires before the zero-hop cut: scripts/live-docs/cli.ts, shell:packages/engine/src
+      uses it                      packages/engine/src/config/liveDocumentationConfig.ts: a cell of shell:packages/engine/src, a shell one step away
+      uses it                      packages/engine/src/live-docs/board.ts: a cell of shell:packages/engine/src, a shell one step away
+      uses it                      packages/engine/src/live-docs/boardGraph.ts: a cell of shell:packages/engine/src, a shell one step away
+      uses it                      packages/engine/src/live-docs/document.ts: a cell of shell:packages/engine/src, a shell one step away
+      uses it                      packages/engine/src/live-docs/graphFiles.ts: a cell of shell:packages/engine/src, a shell one step away
+      is used by it                scripts/live-docs/board.test.ts: of a kind switched off (test)
+      uses it                      scripts/live-docs/cli.ts: released by a pop, a sphere at hop 1
+  - scripts/live-docs/build-scanner.ts: released, unnamed at rest; hidden by the zero-hop cut (no wire in the picture; a hover shows none); brought by scripts/live-docs/generate.ts → scripts/live-docs/cli.ts → scripts/live-docs/build-scanner.ts; wires before the zero-hop cut: scripts/live-docs/cli.ts, shell:packages/explorer/src
+      uses it                      packages/explorer/src/shared/scannerBuilder.ts: a cell of shell:packages/explorer/src, a shell one step away
+      uses it                      scripts/live-docs/cli.ts: released by a pop, a sphere at hop 1
+  - scripts/live-docs/find-orphans.ts: released, unnamed at rest; hidden by the zero-hop cut (no wire in the picture; a hover shows none); brought by scripts/live-docs/generate.ts → scripts/live-docs/cli.ts → scripts/live-docs/find-orphans.ts; wires before the zero-hop cut: scripts/live-docs/cli.ts, shell:packages/engine/src
+      uses it                      packages/engine/src/config/liveDocumentationConfig.ts: a cell of shell:packages/engine/src, a shell one step away
+      uses it                      packages/engine/src/live-docs/document.ts: a cell of shell:packages/engine/src, a shell one step away
+      uses it                      scripts/live-docs/cli.ts: released by a pop, a sphere at hop 1
+  - scripts/live-docs/history.ts: released, unnamed at rest; hidden by the rule of rest (its wire is in the picture; a hover shows it); brought by packages/engine/src/live-docs/history/format.ts → scripts/live-docs/history.ts; wires before the zero-hop cut: packages/engine/src/live-docs/history/format.ts, packages/engine/src/live-docs/history/sequence.ts, scripts/live-docs/cli.ts, shell:packages/generator/src
+      uses it                      packages/engine/src/live-docs/history/format.ts: asked about (a file of the opened directory, standing after its pop), a sphere at hop 0
+      uses it                      packages/engine/src/live-docs/history/sequence.ts: asked about (a file of the opened directory, standing after its pop), a sphere at hop 0
+      uses it                      packages/generator/src/history/computeHistory.ts: a cell of shell:packages/generator/src, a shell one step away
+      uses it                      scripts/live-docs/cli.ts: released by a pop, a sphere at hop 1
+  - scripts/live-docs/inspect/history.ts: released, unnamed at rest; hidden by the rule of rest (its wire is in the picture; a hover shows it); brought by packages/engine/src/live-docs/history/format.ts → scripts/live-docs/inspect/history.ts; wires before the zero-hop cut: packages/engine/src/live-docs/history/format.ts, packages/engine/src/live-docs/history/queries.ts, packages/engine/src/live-docs/history/rows.ts, packages/engine/src/live-docs/history/sequence.ts, packages/engine/src/live-docs/history/summary.ts, packages/engine/src/live-docs/history/words.ts, scripts/live-docs/inspect.ts, shell:packages/engine/src
+      uses it                      packages/engine/src/config/liveDocumentationConfig.ts: a cell of shell:packages/engine/src, a shell one step away
+      uses it                      packages/engine/src/live-docs/history/format.ts: asked about (a file of the opened directory, standing after its pop), a sphere at hop 0
+      uses it                      packages/engine/src/live-docs/history/queries.ts: asked about (a file of the opened directory, standing after its pop), a sphere at hop 0
+      uses it                      packages/engine/src/live-docs/history/rows.ts: asked about (a file of the opened directory, standing after its pop), a sphere at hop 0
+      uses it                      packages/engine/src/live-docs/history/sequence.ts: asked about (a file of the opened directory, standing after its pop), a sphere at hop 0
+      uses it                      packages/engine/src/live-docs/history/summary.ts: asked about (a file of the opened directory, standing after its pop), a sphere at hop 0
+      uses it                      packages/engine/src/live-docs/history/words.ts: asked about (a file of the opened directory, standing after its pop), a sphere at hop 0
+      uses it                      packages/engine/src/live-docs/pathfind.ts: a cell of shell:packages/engine/src, a shell one step away
+      is used by it                scripts/live-docs/inspect.ts: released by a pop, a sphere at hop 1
+      is used by it                scripts/live-docs/inspect/history.test.ts: of a kind switched off (test)
+  - scripts/live-docs/leave-out.ts: released, unnamed at rest; hidden by the zero-hop cut (no wire in the picture; a hover shows none); brought by scripts/live-docs/generate.ts → scripts/live-docs/cli.ts → scripts/live-docs/leave-out.ts; wires before the zero-hop cut: scripts/live-docs/cli.ts, shell:packages/engine/src
+      uses it                      packages/engine/src/config/liveDocumentationConfig.ts: a cell of shell:packages/engine/src, a shell one step away
+      uses it                      packages/engine/src/live-docs/discoveryCore.ts: a cell of shell:packages/engine/src, a shell one step away
+      uses it                      packages/engine/src/tooling/leaveOutModel.ts: a cell of shell:packages/engine/src, a shell one step away
+      uses it                      packages/engine/src/tooling/nodeHost.ts: a cell of shell:packages/engine/src, a shell one step away
+      uses it                      scripts/live-docs/cli.ts: released by a pop, a sphere at hop 1
+  - scripts/live-docs/lint.ts: released, unnamed at rest; hidden by the zero-hop cut (no wire in the picture; a hover shows none); brought by scripts/live-docs/generate.ts → scripts/live-docs/cli.ts → scripts/live-docs/lint.ts; wires before the zero-hop cut: scripts/live-docs/absoluteLinks.ts, scripts/live-docs/cli.ts, shell:packages/engine/src
+      uses it                      packages/engine/src/config/liveDocumentationConfig.ts: a cell of shell:packages/engine/src, a shell one step away
+      uses it                      packages/engine/src/live-docs/core.ts: a cell of shell:packages/engine/src, a shell one step away
+      uses it                      packages/engine/src/live-docs/document.ts: a cell of shell:packages/engine/src, a shell one step away
+      uses it                      packages/engine/src/live-docs/graph.ts: a cell of shell:packages/engine/src, a shell one step away
+      uses it                      packages/engine/src/live-docs/pathfind.ts: a cell of shell:packages/engine/src, a shell one step away
+      uses it                      scripts/live-docs/absoluteLinks.ts: released by a pop, a sphere at hop 1
+      uses it                      scripts/live-docs/cli.ts: released by a pop, a sphere at hop 1
+  - scripts/live-docs/run-all.ts: released, unnamed at rest; hidden by the zero-hop cut (no wire in the picture; a hover shows none); brought by scripts/live-docs/generate.ts → scripts/live-docs/cli.ts → scripts/live-docs/run-all.ts; wires before the zero-hop cut: scripts/live-docs/cli.ts
+      uses it                      scripts/live-docs/cli.ts: released by a pop, a sphere at hop 1
+  - scripts/live-docs/sample-build.ts: released, unnamed at rest; hidden by the zero-hop cut (no wire in the picture; a hover shows none); brought by scripts/live-docs/generate.ts → scripts/live-docs/cli.ts → scripts/live-docs/visualize-rosetta.ts → scripts/live-docs/sample-build.ts; wires before the zero-hop cut: scripts/live-docs/visualize-rosetta.ts, scripts/live-docs/visualize-sample.ts, scripts/oracle/fixture.ts, shell:packages/engine/src, shell:packages/explorer/src, shell:packages/generator/src
+      uses it                      packages/engine/src/config/liveDocumentationConfig.ts: a cell of shell:packages/engine/src, a shell one step away
+      uses it                      packages/explorer/src/shared/staticBuilder.ts: a cell of shell:packages/explorer/src, a shell one step away
+      uses it                      packages/generator/src/generator.ts: a cell of shell:packages/generator/src, a shell one step away
+      is used by it                scripts/live-docs/visualize-rosetta.ts: released by a pop, a sphere at hop 1
+      is used by it                scripts/live-docs/visualize-sample.ts: released by a pop, a sphere at hop 1
+      uses it                      scripts/oracle/fixture.ts: a lone file, a sphere at hop 1
+  - scripts/live-docs/visualize-history-sample.ts: released, unnamed at rest; hidden by the zero-hop cut (no wire in the picture; a hover shows none); brought by scripts/live-docs/generate.ts → scripts/live-docs/cli.ts → scripts/live-docs/visualize-history-sample.ts; wires before the zero-hop cut: scripts/live-docs/cli.ts, shell:packages/engine/src, shell:packages/explorer/src, shell:packages/generator/src
+      uses it                      packages/engine/src/config/liveDocumentationConfig.ts: a cell of shell:packages/engine/src, a shell one step away
+      uses it                      packages/explorer/src/client/views/forceGraphShells.ts: a cell of shell:packages/explorer/src, a shell one step away
+      uses it                      packages/explorer/src/shared/staticBuilder.ts: a cell of shell:packages/explorer/src, a shell one step away
+      uses it                      packages/generator/src/generator.ts: a cell of shell:packages/generator/src, a shell one step away
+      uses it                      packages/generator/src/history/computeHistory.ts: a cell of shell:packages/generator/src, a shell one step away
+      uses it                      scripts/live-docs/cli.ts: released by a pop, a sphere at hop 1
+      uses it                      tests/integration/live-docs/scripted-repository.ts: of a kind switched off (test)
+  - scripts/live-docs/visualize-rosetta.ts: released, unnamed at rest; hidden by the zero-hop cut (no wire in the picture; a hover shows none); brought by scripts/live-docs/generate.ts → scripts/live-docs/cli.ts → scripts/live-docs/visualize-rosetta.ts; wires before the zero-hop cut: scripts/live-docs/cli.ts, scripts/live-docs/sample-build.ts
+      uses it                      scripts/live-docs/cli.ts: released by a pop, a sphere at hop 1
+      uses it                      scripts/live-docs/sample-build.ts: released by a pop, a sphere at hop 1
+  - scripts/live-docs/visualize-sample.ts: released, unnamed at rest; hidden by the zero-hop cut (no wire in the picture; a hover shows none); brought by scripts/live-docs/generate.ts → scripts/live-docs/cli.ts → scripts/live-docs/visualize-sample.ts; wires before the zero-hop cut: scripts/live-docs/cli.ts, scripts/live-docs/sample-build.ts
+      uses it                      scripts/live-docs/cli.ts: released by a pop, a sphere at hop 1
+      uses it                      scripts/live-docs/sample-build.ts: released by a pop, a sphere at hop 1
+  - scripts/live-docs/visualize-static.ts: released, unnamed at rest; hidden by the zero-hop cut (no wire in the picture; a hover shows none); brought by scripts/live-docs/generate.ts → scripts/live-docs/cli.ts → scripts/live-docs/visualize-static.ts; wires before the zero-hop cut: scripts/live-docs/cli.ts, shell:packages/engine/src, shell:packages/explorer/src
+      uses it                      packages/engine/src/config/liveDocumentationConfig.ts: a cell of shell:packages/engine/src, a shell one step away
+      uses it                      packages/engine/src/live-docs/graph.ts: a cell of shell:packages/engine/src, a shell one step away
+      uses it                      packages/explorer/src/shared/scannerBuilder.ts: a cell of shell:packages/explorer/src, a shell one step away
+      uses it                      packages/explorer/src/shared/staticBuilder.ts: a cell of shell:packages/explorer/src, a shell one step away
+      uses it                      scripts/live-docs/cli.ts: released by a pop, a sphere at hop 1
+  - scripts/motion-sheet/motion-sheet.ts: lone, named at rest, title says 8 more connected; hidden by the zero-hop cut (no wire in the picture; a hover shows none); brought by scripts/live-docs/generate.ts → scripts/live-docs/cli.ts → scripts/motion-sheet/motion-sheet.ts; wires before the zero-hop cut: scripts/live-docs/cli.ts
+      uses it                      scripts/layout-lab/dev-day.ts: not drawn
+      uses it                      scripts/live-docs/cli.ts: released by a pop, a sphere at hop 1
+      uses it                      scripts/motion-sheet/browser.ts: not drawn
+      uses it                      scripts/motion-sheet/compare.ts: not drawn
+      uses it                      scripts/motion-sheet/draw.ts: not drawn
+      uses it                      scripts/motion-sheet/real-clock.ts: not drawn
+      uses it                      scripts/motion-sheet/scenarios.ts: not drawn
+      uses it                      scripts/motion-sheet/stepped-clock.ts: not drawn
+      uses it                      scripts/motion-sheet/timeline.ts: not drawn
+      uses it                      tests/e2e/browser-launch.ts: of a kind switched off (test)
+  - scripts/oracle/fixture.ts: lone, named at rest, title says 4 more connected; hidden by the zero-hop cut (no wire in the picture; a hover shows none); brought by scripts/live-docs/generate.ts → scripts/live-docs/cli.ts → scripts/live-docs/visualize-rosetta.ts → scripts/live-docs/sample-build.ts → scripts/oracle/fixture.ts; wires before the zero-hop cut: scripts/live-docs/sample-build.ts
+      is used by it                scripts/live-docs/inspect.reverse-path-wording.test.ts: of a kind switched off (test)
+      is used by it                scripts/live-docs/sample-build.ts: released by a pop, a sphere at hop 1
+      is used by it                scripts/oracle/compare.ts: not drawn
+      is used by it                scripts/oracle/index-fixture.ts: not drawn
+      is used by it                scripts/oracle/sql-compare.ts: not drawn
+      is used by it                scripts/oracle/sql-sqlite.ts: not drawn
+      is used by it                tests/e2e/page-scan.spec.ts: of a kind switched off (test)
+      is used by it                tests/e2e/scanner-page.spec.ts: of a kind switched off (test)
+      is used by it                tests/integration/live-docs/board.test.ts: of a kind switched off (test)
+      is used by it                tests/integration/live-docs/cli-answers.test.ts: of a kind switched off (test)
+      is used by it                tests/integration/live-docs/cli-twin.test.ts: of a kind switched off (test)
+      is used by it                tests/integration/live-docs/estate.test.ts: of a kind switched off (test)
+      is used by it                tests/integration/live-docs/link-cli.test.ts: of a kind switched off (test)
+      is used by it                tests/integration/live-docs/parity.test.ts: of a kind switched off (test)
+      is used by it                tests/integration/live-docs/powershell-oracle.test.ts: of a kind switched off (test)
+      is used by it                tests/integration/live-docs/tidepool.test.ts: of a kind switched off (test)
+      is used by it                tests/page-scan/fixtures.test.ts: of a kind switched off (test)
+  - scripts/real-repositories/real-repositories.ts: lone, named at rest, title says 6 more connected; hidden by the zero-hop cut (no wire in the picture; a hover shows none); brought by scripts/live-docs/generate.ts → scripts/live-docs/cli.ts → scripts/real-repositories/real-repositories.ts; wires before the zero-hop cut: scripts/live-docs/cli.ts
+      uses it                      scripts/live-docs/cli.ts: released by a pop, a sphere at hop 1
+      uses it                      scripts/real-repositories/child.ts: not drawn
+      uses it                      scripts/real-repositories/corpora.json: not drawn
+      uses it                      scripts/real-repositories/corpora.ts: not drawn
+      uses it                      scripts/real-repositories/fetch.ts: not drawn
+      uses it                      scripts/real-repositories/scan.ts: not drawn
+      uses it                      scripts/real-repositories/table.ts: not drawn
+
+# Forms that change a rule, in the owner's page
+
+## form: the zero-hop cut as it is, the rule of rest lifted
+  file spheres 43; shells engine/src · 18, explorer/src · 24, generator/src · 6; opened directory's bubbles none; lone 4, released 18; wires drawn at rest 84 (84 before the rule of rest, 129 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 16 (lone 4, released 12; 16 by the zero-hop cut, 0 by the rule of rest, 0 with no connection at all); shells no drawn wire reaches: 0
+  scripts/contact-sheet/contact-sheet.ts, scripts/live-docs/absoluteLinks.ts, scripts/live-docs/board.ts, scripts/live-docs/build-scanner.ts, scripts/live-docs/find-orphans.ts, scripts/live-docs/leave-out.ts, scripts/live-docs/lint.ts, scripts/live-docs/run-all.ts, scripts/live-docs/sample-build.ts, scripts/live-docs/visualize-history-sample.ts, scripts/live-docs/visualize-rosetta.ts, scripts/live-docs/visualize-sample.ts, scripts/live-docs/visualize-static.ts, scripts/motion-sheet/motion-sheet.ts, scripts/oracle/fixture.ts, scripts/real-repositories/real-repositories.ts
+
+## form: the opened directory's standing files count as asked about at rest
+  file spheres 43; shells engine/src · 18, explorer/src · 24, generator/src · 6; opened directory's bubbles none; lone 4, released 18; wires drawn at rest 84 (84 before the rule of rest, 129 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 16 (lone 4, released 12; 16 by the zero-hop cut, 0 by the rule of rest, 0 with no connection at all); shells no drawn wire reaches: 0
+  scripts/contact-sheet/contact-sheet.ts, scripts/live-docs/absoluteLinks.ts, scripts/live-docs/board.ts, scripts/live-docs/build-scanner.ts, scripts/live-docs/find-orphans.ts, scripts/live-docs/leave-out.ts, scripts/live-docs/lint.ts, scripts/live-docs/run-all.ts, scripts/live-docs/sample-build.ts, scripts/live-docs/visualize-history-sample.ts, scripts/live-docs/visualize-rosetta.ts, scripts/live-docs/visualize-sample.ts, scripts/live-docs/visualize-static.ts, scripts/motion-sheet/motion-sheet.ts, scripts/oracle/fixture.ts, scripts/real-repositories/real-repositories.ts
+
+## form: released-asked
+  file spheres 43; shells engine/src · 18, explorer/src · 24, generator/src · 6; opened directory's bubbles none; lone 4, released 18; wires drawn at rest 60 (126 before the rule of rest, 129 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 8 (lone 4, released 3; 0 by the zero-hop cut, 8 by the rule of rest, 0 with no connection at all); shells no drawn wire reaches: 0
+  packages/engine/src/live-docs/history/derive.ts, scripts/contact-sheet/contact-sheet.ts, scripts/live-docs/run-all.ts, scripts/live-docs/visualize-rosetta.ts, scripts/live-docs/visualize-sample.ts, scripts/motion-sheet/motion-sheet.ts, scripts/oracle/fixture.ts, scripts/real-repositories/real-repositories.ts
+
+## form: released-asked, and the opened directory's standing files count as asked about at rest
+  file spheres 43; shells engine/src · 18, explorer/src · 24, generator/src · 6; opened directory's bubbles none; lone 4, released 18; wires drawn at rest 104 (126 before the rule of rest, 129 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 7 (lone 4, released 3; 0 by the zero-hop cut, 7 by the rule of rest, 0 with no connection at all); shells no drawn wire reaches: 0
+  scripts/contact-sheet/contact-sheet.ts, scripts/live-docs/run-all.ts, scripts/live-docs/visualize-rosetta.ts, scripts/live-docs/visualize-sample.ts, scripts/motion-sheet/motion-sheet.ts, scripts/oracle/fixture.ts, scripts/real-repositories/real-repositories.ts
+
+## form: released-asked, the rule of rest lifted
+  file spheres 43; shells engine/src · 18, explorer/src · 24, generator/src · 6; opened directory's bubbles none; lone 4, released 18; wires drawn at rest 126 (126 before the rule of rest, 129 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 0 (lone 0, released 0; 0 by the zero-hop cut, 0 by the rule of rest, 0 with no connection at all); shells no drawn wire reaches: 0
+
+## form: edge-from-asked
+  file spheres 27; shells engine/src · 9, explorer/src · 22, generator/src · 6; opened directory's bubbles none; lone 0, released 6; wires drawn at rest 40 (84 before the rule of rest, 97 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 3 (lone 0, released 2; 0 by the zero-hop cut, 3 by the rule of rest, 0 with no connection at all); shells no drawn wire reaches: 0
+  packages/engine/src/live-docs/history/derive.ts, scripts/live-docs/history.ts, scripts/live-docs/inspect/history.ts
+
+## form: edge-from-asked, and the opened directory's standing files count as asked about at rest
+  file spheres 27; shells engine/src · 9, explorer/src · 22, generator/src · 6; opened directory's bubbles none; lone 0, released 6; wires drawn at rest 84 (84 before the rule of rest, 97 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 0 (lone 0, released 0; 0 by the zero-hop cut, 0 by the rule of rest, 0 with no connection at all); shells no drawn wire reaches: 0
+
+## form: edge-from-asked, the rule of rest lifted
+  file spheres 27; shells engine/src · 9, explorer/src · 22, generator/src · 6; opened directory's bubbles none; lone 0, released 6; wires drawn at rest 84 (84 before the rule of rest, 97 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 0 (lone 0, released 0; 0 by the zero-hop cut, 0 by the rule of rest, 0 with no connection at all); shells no drawn wire reaches: 0
+
+# Arrival: the archipelago, the retention order's steps, then the pops
+
+## arrival: the archipelago, nothing asked
+  file spheres 120; shells none; opened directory's bubbles none; lone 0, released 0; wires drawn at rest 0 (0 before the rule of rest, 0 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 74 (lone 0, released 0; 0 by the zero-hop cut, 0 by the rule of rest, 74 with no connection at all); shells no drawn wire reaches: 0
+  .devcontainer/devcontainer.json, .devcontainer/post-create.sh, .devcontainer/wsl2-graphics-card/devcontainer.json, .gitattributes, .github/dependabot.yml, .github/workflows/ci.yml, .github/workflows/codeql.yml, .github/workflows/npm-audit.yml, .github/workflows/pages.yml, .gitignore, .nvmrc, .vscode/settings.json, eslint.config.js, package.json, packages/engine/grammars/powershell/build.sh, packages/engine/grammars/powershell/grammar.patch, packages/engine/grammars/powershell/upstream.env, packages/engine/src/live-docs/adapters/knownDifferences.ts, packages/engine/src/tooling/__fixtures__/commonmark-link-examples.json, packages/engine/src/tooling/__fixtures__/tfignore-oracle.json, packages/explorer/src/client/views/localView/__fixtures__/network-simplex.systems.json, packages/stored-form/src/storedForm.ts, scripts/browser-lane.mjs, scripts/doc-tools/__fixtures__/documentation-links/sample-tool.ts, scripts/doc-tools/merged-live-docs.ts, scripts/doc-tools/parity-table.ts, scripts/e2e-passes.mjs, scripts/oracle/PlSqlEmitter.java, scripts/oracle/csharp-compiler.cs, scripts/oracle/powershell-ast.ps1, scripts/oracle/powershell-shipped.ps1, scripts/oracle/sql-scriptdom.cs, slopcop.config.json, tests/integration/fixtures/entry-points/workspace/package.json, tests/integration/fixtures/entry-points/workspace/src/helper.ts, tests/integration/fixtures/entry-points/workspace/styles.css, tests/integration/fixtures/entry-points/workspace/tsconfig.json, tests/integration/fixtures/include-dirs/extra/core/engine.hpp, tests/integration/fixtures/include-dirs/vendor/other/util.hpp, tests/integration/fixtures/link-targets/src/plan.ts, tests/integration/fixtures/manifests/workspace/go/app/main.go, tests/integration/fixtures/manifests/workspace/go/ledger/ledger.go, tests/integration/fixtures/manifests/workspace/python/pyproject.toml, tests/integration/fixtures/manifests/workspace/python/src/tally/__init__.py, tests/integration/fixtures/manifests/workspace/python/src/tally/cli.py, tests/integration/fixtures/manifests/workspace/rust/Cargo.toml, tests/integration/fixtures/powershell-wires/expected/windows-runs.json, tests/integration/fixtures/slopcop-assets/workspace/slopcop.config.json, tests/integration/fixtures/slopcop-symbols/workspace/slopcop.config.json, tests/integration/fixtures/slopcop-symbols/workspace/src/component.ts, tests/integration/fixtures/spa-runtime-config/workspace/tsconfig.json, tests/integration/fixtures/sql-schemas/expected/sql-scriptdom.json, tests/integration/fixtures/sql-schemas/notes.sql, tests/integration/fixtures/sql-server/expected/sql-scriptdom.json, tests/integration/fixtures/sql-sqlite/dialect.sql, tests/integration/fixtures/sql-sqlite/expected/sqlite-schema.json, tests/integration/fixtures/sql-sqlite/migrations/001_init.sql, tests/integration/programs/c/basics/src/helpers.h, tests/integration/programs/compiler-differences.json, tests/integration/programs/csharp/basic/expected/csharp-compiler.json, tests/integration/programs/csharp/estate/expected/csharp-compiler.json, tests/integration/programs/csharp/estate/expected/sql-scriptdom.json, tests/integration/programs/csharp/names/App/Documented.cs, tests/integration/programs/csharp/names/App/Inheritance.cs, tests/integration/programs/csharp/names/App/Runner.Text.cs, tests/integration/programs/csharp/names/App/Runner.cs, tests/integration/programs/csharp/names/expected/csharp-compiler.json, tests/integration/programs/csharp/rosetta/expected/csharp-compiler.json, tests/integration/programs/csharp/webforms/expected/csharp-compiler.json, tests/integration/programs/csharp/webforms/src/Web.config, tests/integration/programs/python/ledger/pyproject.toml, tests/integration/programs/typescript/tidepool/package.json, tests/integration/programs/typescript/tidepool/tsconfig.json, vitest.config.ts
+
+## arrival: + directory packages/engine/src/live-docs/history
+  file spheres 0; shells engine/src · 6, explorer/src · 15, generator/src/history · 5, live-docs · 2; opened directory's bubbles history · 18; lone 0, released 0; wires drawn at rest 4 (4 before the rule of rest, 8 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 0 (lone 0, released 0; 0 by the zero-hop cut, 0 by the rule of rest, 0 with no connection at all); shells no drawn wire reaches: 0
+
+## arrival: + pin scripts/live-docs/generate.ts
+  file spheres 1; shells engine/src · 8, explorer/src · 15, generator/src · 6, live-docs · 3; opened directory's bubbles history · 18; lone 0, released 0; wires drawn at rest 7 (7 before the rule of rest, 11 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 0 (lone 0, released 0; 0 by the zero-hop cut, 0 by the rule of rest, 0 with no connection at all); shells no drawn wire reaches: 0
+
+## arrival: + pin scripts/live-docs/inspect/resolve.ts
+  file spheres 2; shells engine/src · 9, explorer/src · 15, generator/src · 6, live-docs · 6; opened directory's bubbles history · 18; lone 0, released 0; wires drawn at rest 9 (9 before the rule of rest, 13 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 0 (lone 0, released 0; 0 by the zero-hop cut, 0 by the rule of rest, 0 with no connection at all); shells no drawn wire reaches: 0
+
+## arrival: + pin scripts/live-docs/link/address.ts
+  file spheres 3; shells engine/src · 9, explorer/src · 22, generator/src · 6, live-docs · 6; opened directory's bubbles history · 18; lone 0, released 0; wires drawn at rest 13 (13 before the rule of rest, 17 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 0 (lone 0, released 0; 0 by the zero-hop cut, 0 by the rule of rest, 0 with no connection at all); shells no drawn wire reaches: 0
+
+## arrival: the link's state, as the page opens it
+  file spheres 3; shells engine/src · 9, explorer/src · 22, generator/src · 6, live-docs · 6; opened directory's bubbles history · 18; lone 0, released 0; wires drawn at rest 13 (13 before the rule of rest, 17 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 0 (lone 0, released 0; 0 by the zero-hop cut, 0 by the rule of rest, 0 with no connection at all); shells no drawn wire reaches: 0
+
+## arrival: + pop of the opened directory history
+  file spheres 21; shells engine/src · 9, explorer/src · 22, generator/src · 6, live-docs · 6; opened directory's bubbles none; lone 0, released 0; wires drawn at rest 43 (79 before the rule of rest, 83 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 1 (lone 0, released 0; 0 by the zero-hop cut, 1 by the rule of rest, 0 with no connection at all); shells no drawn wire reaches: 0
+  packages/engine/src/live-docs/history/derive.ts
+
+## arrival: + pop of the shell scripts/live-docs
+  file spheres 41; shells engine/src · 18, explorer/src · 24, generator/src · 6, inspect · 2; opened directory's bubbles none; lone 4, released 16; wires drawn at rest 46 (84 before the rule of rest, 127 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 18 (lone 4, released 13; 16 by the zero-hop cut, 2 by the rule of rest, 0 with no connection at all); shells no drawn wire reaches: 0
+  packages/engine/src/live-docs/history/derive.ts, scripts/contact-sheet/contact-sheet.ts, scripts/live-docs/absoluteLinks.ts, scripts/live-docs/board.ts, scripts/live-docs/build-scanner.ts, scripts/live-docs/find-orphans.ts, scripts/live-docs/history.ts, scripts/live-docs/leave-out.ts, scripts/live-docs/lint.ts, scripts/live-docs/run-all.ts, scripts/live-docs/sample-build.ts, scripts/live-docs/visualize-history-sample.ts, scripts/live-docs/visualize-rosetta.ts, scripts/live-docs/visualize-sample.ts, scripts/live-docs/visualize-static.ts, scripts/motion-sheet/motion-sheet.ts, scripts/oracle/fixture.ts, scripts/real-repositories/real-repositories.ts
+
+## arrival: + pop of the shell scripts/live-docs/inspect
+  file spheres 43; shells engine/src · 18, explorer/src · 24, generator/src · 6; opened directory's bubbles none; lone 4, released 18; wires drawn at rest 40 (84 before the rule of rest, 129 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 19 (lone 4, released 14; 16 by the zero-hop cut, 3 by the rule of rest, 0 with no connection at all); shells no drawn wire reaches: 0
+  packages/engine/src/live-docs/history/derive.ts, scripts/contact-sheet/contact-sheet.ts, scripts/live-docs/absoluteLinks.ts, scripts/live-docs/board.ts, scripts/live-docs/build-scanner.ts, scripts/live-docs/find-orphans.ts, scripts/live-docs/history.ts, scripts/live-docs/inspect/history.ts, scripts/live-docs/leave-out.ts, scripts/live-docs/lint.ts, scripts/live-docs/run-all.ts, scripts/live-docs/sample-build.ts, scripts/live-docs/visualize-history-sample.ts, scripts/live-docs/visualize-rosetta.ts, scripts/live-docs/visualize-sample.ts, scripts/live-docs/visualize-static.ts, scripts/motion-sheet/motion-sheet.ts, scripts/oracle/fixture.ts, scripts/real-repositories/real-repositories.ts
+
+# Against the page's buffers
+  the link opened fresh: page 3 file spheres, probe 3; the same line-less spheres: true
+  + press on the opened directory's bubble, history: page 21 file spheres, probe 21; the same line-less spheres: true
+  + press on the shell live-docs: page 41 file spheres, probe 41; the same line-less spheres: true
+  + press on the shell inspect: page 43 file spheres, probe 43; the same line-less spheres: true
+
+The arrival's last picture has the same line-less spheres as the owner's page computed fresh: true
+
+# Pops kept, pins released one at a time
+
+## pops kept, without scripts/live-docs/generate.ts
+  file spheres 43; shells engine/src · 18, explorer/src · 24, generator/src · 6; opened directory's bubbles none; lone 4, released 19; wires drawn at rest 37 (81 before the rule of rest, 129 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 20 (lone 4, released 15; 17 by the zero-hop cut, 3 by the rule of rest, 0 with no connection at all); shells no drawn wire reaches: 0
+  packages/engine/src/live-docs/history/derive.ts, scripts/contact-sheet/contact-sheet.ts, scripts/live-docs/absoluteLinks.ts, scripts/live-docs/board.ts, scripts/live-docs/build-scanner.ts, scripts/live-docs/find-orphans.ts, scripts/live-docs/generate.ts, scripts/live-docs/history.ts, scripts/live-docs/inspect/history.ts, scripts/live-docs/leave-out.ts, scripts/live-docs/lint.ts, scripts/live-docs/run-all.ts, scripts/live-docs/sample-build.ts, scripts/live-docs/visualize-history-sample.ts, scripts/live-docs/visualize-rosetta.ts, scripts/live-docs/visualize-sample.ts, scripts/live-docs/visualize-static.ts, scripts/motion-sheet/motion-sheet.ts, scripts/oracle/fixture.ts, scripts/real-repositories/real-repositories.ts
+
+## pops kept, without scripts/live-docs/inspect/resolve.ts
+  file spheres 43; shells engine/src · 18, explorer/src · 24, generator/src · 6; opened directory's bubbles none; lone 4, released 19; wires drawn at rest 36 (80 before the rule of rest, 129 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 21 (lone 4, released 16; 18 by the zero-hop cut, 3 by the rule of rest, 0 with no connection at all); shells no drawn wire reaches: 0
+  packages/engine/src/live-docs/history/derive.ts, scripts/contact-sheet/contact-sheet.ts, scripts/live-docs/absoluteLinks.ts, scripts/live-docs/board.ts, scripts/live-docs/build-scanner.ts, scripts/live-docs/find-orphans.ts, scripts/live-docs/history.ts, scripts/live-docs/inspect.ts, scripts/live-docs/inspect/emit.ts, scripts/live-docs/inspect/history.ts, scripts/live-docs/leave-out.ts, scripts/live-docs/lint.ts, scripts/live-docs/run-all.ts, scripts/live-docs/sample-build.ts, scripts/live-docs/visualize-history-sample.ts, scripts/live-docs/visualize-rosetta.ts, scripts/live-docs/visualize-sample.ts, scripts/live-docs/visualize-static.ts, scripts/motion-sheet/motion-sheet.ts, scripts/oracle/fixture.ts, scripts/real-repositories/real-repositories.ts
+
+## pops kept, without scripts/live-docs/link/address.ts
+  file spheres 43; shells engine/src · 18, explorer/src · 24, generator/src · 6; opened directory's bubbles none; lone 4, released 19; wires drawn at rest 36 (80 before the rule of rest, 129 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 20 (lone 4, released 15; 17 by the zero-hop cut, 3 by the rule of rest, 0 with no connection at all); shells no drawn wire reaches: 0
+  packages/engine/src/live-docs/history/derive.ts, scripts/contact-sheet/contact-sheet.ts, scripts/live-docs/absoluteLinks.ts, scripts/live-docs/board.ts, scripts/live-docs/build-scanner.ts, scripts/live-docs/find-orphans.ts, scripts/live-docs/history.ts, scripts/live-docs/inspect/history.ts, scripts/live-docs/leave-out.ts, scripts/live-docs/link.ts, scripts/live-docs/lint.ts, scripts/live-docs/run-all.ts, scripts/live-docs/sample-build.ts, scripts/live-docs/visualize-history-sample.ts, scripts/live-docs/visualize-rosetta.ts, scripts/live-docs/visualize-sample.ts, scripts/live-docs/visualize-static.ts, scripts/motion-sheet/motion-sheet.ts, scripts/oracle/fixture.ts, scripts/real-repositories/real-repositories.ts
+
+## pops kept, no pins (the directory alone)
+  file spheres 43; shells engine/src · 18, explorer/src · 24, generator/src · 6; opened directory's bubbles none; lone 4, released 21; wires drawn at rest 72 (72 before the rule of rest, 129 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 23 (lone 4, released 19; 23 by the zero-hop cut, 0 by the rule of rest, 0 with no connection at all); shells no drawn wire reaches: 0
+  scripts/contact-sheet/contact-sheet.ts, scripts/live-docs/absoluteLinks.ts, scripts/live-docs/board.ts, scripts/live-docs/build-scanner.ts, scripts/live-docs/cli.ts, scripts/live-docs/find-orphans.ts, scripts/live-docs/generate.ts, scripts/live-docs/inspect.ts, scripts/live-docs/inspect/emit.ts, scripts/live-docs/inspect/resolve.ts, scripts/live-docs/leave-out.ts, scripts/live-docs/link.ts, scripts/live-docs/link/address.ts, scripts/live-docs/lint.ts, scripts/live-docs/run-all.ts, scripts/live-docs/sample-build.ts, scripts/live-docs/visualize-history-sample.ts, scripts/live-docs/visualize-rosetta.ts, scripts/live-docs/visualize-sample.ts, scripts/live-docs/visualize-static.ts, scripts/motion-sheet/motion-sheet.ts, scripts/oracle/fixture.ts, scripts/real-repositories/real-repositories.ts
+
+## pins kept, the pop of scripts/live-docs wrapped again
+  file spheres 21; shells engine/src · 9, explorer/src · 22, generator/src · 6, live-docs · 6; opened directory's bubbles none; lone 0, released 0; wires drawn at rest 43 (79 before the rule of rest, 83 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 1 (lone 0, released 0; 0 by the zero-hop cut, 1 by the rule of rest, 0 with no connection at all); shells no drawn wire reaches: 0
+  packages/engine/src/live-docs/history/derive.ts
+
+# Other states: no pop, then each shell of the picture popped alone
+
+## one file pinned: packages/explorer/src/shared/staticBuilder.ts
+  file spheres 1; shells engine/src · 10, explorer/src/shared · 3, live-docs · 3; opened directory's bubbles none; lone 0, released 0; wires drawn at rest 3 (3 before the rule of rest, 5 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 0 (lone 0, released 0; 0 by the zero-hop cut, 0 by the rule of rest, 0 with no connection at all); shells no drawn wire reaches: 0
+  each shell popped alone: packages/engine/src (10) → 0 line-less, 3 shells unwired; packages/explorer/src/shared (3) → 0 line-less, 2 shells unwired; scripts/live-docs (3) → 19 line-less, 2 shells unwired
+
+## one directory retained: packages/engine/src/live-docs
+  file spheres 1; shells engine/src · 25, explorer/src · 29, generator/src · 8, live-docs · 13, oracle · 7; opened directory's bubbles live-docs · 78; lone 1, released 0; wires drawn at rest 6 (6 before the rule of rest, 13 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 0 (lone 0, released 0; 0 by the zero-hop cut, 0 by the rule of rest, 0 with no connection at all); shells no drawn wire reaches: 0
+  each shell popped alone: packages/engine/src (25) → 0 line-less; packages/explorer/src (29) → 0 line-less; packages/generator/src (8) → 0 line-less; scripts/live-docs (13) → 11 line-less; scripts/oracle (7) → 10 line-less
+
+## five files pinned: packages/engine/src/live-docs/archetype.ts, packages/explorer/src/client/views/forceGraphView.ts, packages/stored-form/src/storedForm.ts, scripts/live-docs/inspect.ts, packages/generator/src/generator.ts
+  file spheres 5; shells engine/src · 29, explorer/src · 33, generator/src · 2, live-docs · 7, oracle · 2; opened directory's bubbles none; lone 0, released 0; wires drawn at rest 10 (10 before the rule of rest, 15 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 1 (lone 0, released 0; 0 by the zero-hop cut, 0 by the rule of rest, 1 with no connection at all); shells no drawn wire reaches: 0
+  packages/stored-form/src/storedForm.ts
+  each shell popped alone: packages/engine/src (29) → 1 line-less; packages/explorer/src (33) → 1 line-less; packages/generator/src (2) → 2 line-less; scripts/live-docs (7) → 17 line-less; scripts/oracle (2) → 15 line-less
+
+## the link with Show Tests on
+  file spheres 4; shells engine/src · 9, explorer/src · 29, generator/src · 10, live-docs · 9, integration/live-docs · 10; opened directory's bubbles history · 32; lone 1, released 0; wires drawn at rest 15 (15 before the rule of rest, 23 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 0 (lone 0, released 0; 0 by the zero-hop cut, 0 by the rule of rest, 0 with no connection at all); shells no drawn wire reaches: 0
+  each shell popped alone: packages/engine/src (9) → 1 line-less, 1 shells unwired; packages/explorer/src (29) → 0 line-less; packages/generator/src (10) → 8 line-less, 1 shells unwired; scripts/live-docs (9) → 19 line-less; tests/integration/live-docs (10) → 6 line-less
+
+## the link at Hops 1
+  file spheres 68; shells engine/src · 49, explorer/src · 79, generator/src · 2, doc-tools · 2, layout-lab · 11, live-docs · 11, motion-sheet · 2, oracle · 2; opened directory's bubbles none; lone 4, released 0; wires drawn at rest 103 (311 before the rule of rest, 311 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 26 (lone 1, released 0; 0 by the zero-hop cut, 26 by the rule of rest, 0 with no connection at all); shells no drawn wire reaches: 0
+  packages/engine/src/live-docs/history/bundled.ts, packages/engine/src/live-docs/history/codec.ts, packages/engine/src/live-docs/history/derive.ts, packages/engine/src/live-docs/history/directories.ts, packages/engine/src/live-docs/history/format.ts, packages/engine/src/live-docs/history/git.ts, packages/engine/src/live-docs/history/lens.ts, packages/engine/src/live-docs/history/queries.ts, packages/engine/src/live-docs/history/rows.ts, packages/engine/src/live-docs/history/sampling.ts, packages/engine/src/live-docs/history/sequence.ts, packages/engine/src/live-docs/history/shape.ts, packages/engine/src/live-docs/history/summary.ts, packages/engine/src/live-docs/history/textStore.ts, packages/engine/src/live-docs/history/ticks.ts, packages/engine/src/live-docs/history/versionControl.ts, packages/engine/src/live-docs/history/window.ts, packages/engine/src/live-docs/history/words.ts, packages/explorer/src/client/history/step-summary.ts, packages/explorer/src/client/history/tick-model.ts, packages/generator/src/history/generatorIdentity.ts, packages/generator/src/history/headCheck.ts, packages/generator/src/history/regenerate.ts, scripts/live-docs/history.ts, scripts/live-docs/inspect/history.ts, scripts/real-repositories/real-repositories.ts
+  each shell popped alone: packages/engine/src (49) → 26 line-less; packages/explorer/src (79) → 26 line-less; packages/generator/src (2) → 27 line-less; scripts/doc-tools (2) → 27 line-less; scripts/layout-lab (11) → 31 line-less; scripts/live-docs (11) → 30 line-less; scripts/motion-sheet (2) → 33 line-less; scripts/oracle (2) → 35 line-less
+
+## one directory retained at Hops 1: packages/engine/src/live-docs
+  file spheres 162; shells engine/src · 6, explorer/src · 74, doc-tools · 2, layout-lab · 4, live-docs · 4, oracle · 9, slopcop · 5; opened directory's bubbles none; lone 1, released 0; wires drawn at rest 776 (776 before the rule of rest, 776 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 1 (lone 0, released 0; 0 by the zero-hop cut, 0 by the rule of rest, 1 with no connection at all); shells no drawn wire reaches: 0
+  packages/engine/src/live-docs/adapters/knownDifferences.ts
+  each shell popped alone: packages/engine/src (6) → 1 line-less; packages/explorer/src (74) → 1 line-less; scripts/doc-tools (2) → 1 line-less; scripts/layout-lab (4) → 1 line-less; scripts/live-docs (4) → 1 line-less; scripts/oracle (9) → 1 line-less; scripts/slopcop (5) → 1 line-less
+
+## one file pinned at Hops 1: packages/explorer/src/shared/staticBuilder.ts
+  file spheres 17; shells engine/src · 27, explorer/src · 30, generator/src · 8, layout-lab · 4, live-docs · 15, oracle · 3; opened directory's bubbles none; lone 0, released 0; wires drawn at rest 69 (87 before the rule of rest, 87 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 0 (lone 0, released 0; 0 by the zero-hop cut, 0 by the rule of rest, 0 with no connection at all); shells no drawn wire reaches: 0
+  each shell popped alone: packages/engine/src (27) → 0 line-less; packages/explorer/src (30) → 0 line-less; packages/generator/src (8) → 1 line-less; scripts/layout-lab (4) → 4 line-less; scripts/live-docs (15) → 7 line-less; scripts/oracle (3) → 10 line-less
+
+## the owner's page with Show Tests on
+  file spheres 64; shells engine/src · 18, explorer/src · 31, generator/src · 10, integration/live-docs · 11; opened directory's bubbles none; lone 5, released 24; wires drawn at rest 61 (151 before the rule of rest, 212 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 30 (lone 5, released 18; 19 by the zero-hop cut, 11 by the rule of rest, 0 with no connection at all); shells no drawn wire reaches: 0
+  packages/engine/src/live-docs/history/bundled.test.ts, packages/engine/src/live-docs/history/derive.test.ts, packages/engine/src/live-docs/history/derive.ts, packages/engine/src/live-docs/history/directories.test.ts, packages/engine/src/live-docs/history/rows.test.ts, packages/engine/src/live-docs/history/sampling.test.ts, packages/engine/src/live-docs/history/textStore.test.ts, scripts/contact-sheet/contact-sheet.ts, scripts/live-docs/absoluteLinks.test.ts, scripts/live-docs/absoluteLinks.ts, scripts/live-docs/board.test.ts, scripts/live-docs/board.ts, scripts/live-docs/build-scanner.ts, scripts/live-docs/cli.test.ts, scripts/live-docs/find-orphans.ts, scripts/live-docs/history.ts, scripts/live-docs/inspect/history.test.ts, scripts/live-docs/inspect/history.ts, scripts/live-docs/leave-out.ts, scripts/live-docs/lint.ts, scripts/live-docs/run-all.ts, scripts/live-docs/sample-build.ts, scripts/live-docs/visualize-history-sample.ts, scripts/live-docs/visualize-rosetta.ts, scripts/live-docs/visualize-sample.ts, scripts/live-docs/visualize-static.ts, scripts/motion-sheet/motion-sheet.ts, scripts/oracle/fixture.ts, scripts/real-repositories/real-repositories.ts, tests/e2e/inventory-counts.spec.ts
+  each shell popped alone: packages/engine/src (18) → 29 line-less, 1 shells unwired; packages/explorer/src (31) → 30 line-less; packages/generator/src (10) → 40 line-less, 2 shells unwired; tests/integration/live-docs (11) → 44 line-less
+
+## the owner's page at Hops 1
+  file spheres 80; shells engine/src · 49, explorer/src · 80, generator/src · 2, doc-tools · 2, layout-lab · 11, motion-sheet · 2, oracle · 3; opened directory's bubbles none; lone 4, released 12; wires drawn at rest 101 (341 before the rule of rest, 341 before the zero-hop cut)
+  spheres with no drawn wire and no wrapper: 30 (lone 1, released 4; 0 by the zero-hop cut, 30 by the rule of rest, 0 with no connection at all); shells no drawn wire reaches: 0
+  packages/engine/src/live-docs/history/bundled.ts, packages/engine/src/live-docs/history/codec.ts, packages/engine/src/live-docs/history/derive.ts, packages/engine/src/live-docs/history/directories.ts, packages/engine/src/live-docs/history/format.ts, packages/engine/src/live-docs/history/git.ts, packages/engine/src/live-docs/history/lens.ts, packages/engine/src/live-docs/history/queries.ts, packages/engine/src/live-docs/history/rows.ts, packages/engine/src/live-docs/history/sampling.ts, packages/engine/src/live-docs/history/sequence.ts, packages/engine/src/live-docs/history/shape.ts, packages/engine/src/live-docs/history/summary.ts, packages/engine/src/live-docs/history/textStore.ts, packages/engine/src/live-docs/history/ticks.ts, packages/engine/src/live-docs/history/versionControl.ts, packages/engine/src/live-docs/history/window.ts, packages/engine/src/live-docs/history/words.ts, packages/explorer/src/client/history/step-summary.ts, packages/explorer/src/client/history/tick-model.ts, packages/generator/src/history/generatorIdentity.ts, packages/generator/src/history/headCheck.ts, packages/generator/src/history/regenerate.ts, scripts/live-docs/find-orphans.ts, scripts/live-docs/history.ts, scripts/live-docs/inspect/history.ts, scripts/live-docs/run-all.ts, scripts/live-docs/visualize-rosetta.ts, scripts/live-docs/visualize-sample.ts, scripts/real-repositories/real-repositories.ts
+  each shell popped alone: packages/engine/src (49) → 30 line-less; packages/explorer/src (80) → 30 line-less; packages/generator/src (2) → 31 line-less; scripts/doc-tools (2) → 31 line-less; scripts/layout-lab (11) → 35 line-less; scripts/motion-sheet (2) → 37 line-less; scripts/oracle (3) → 41 line-less
