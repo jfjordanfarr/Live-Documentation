@@ -15,8 +15,12 @@ import type { Capture } from "./capture";
 import { evaluate, evaluateAlignment, type Evaluation, type LabConfig } from "./evaluate";
 import type { ScopeRun } from "./scopes";
 
-/** The continuing search's settings, with the same names and meanings as the page's tuning. */
-export type RefinementSettings = Pick<LocalMapTuning, "searchStarts" | "searchPatience" | "churnCost">;
+/**
+ * The continuing search's settings, with the same names and meanings as the page's tuning. Least Gain, in per cent of
+ * the shown picture's price, is judged as the page judges it; absent, it is none, the search as it was until the
+ * page's default became 0.1 (2026-11-30), so that the command and the page agree whenever both are given the same.
+ */
+export type RefinementSettings = Pick<LocalMapTuning, "searchStarts" | "searchPatience" | "churnCost"> & Partial<Pick<LocalMapTuning, "searchLeastGain">>;
 
 /** One priced trial, including unsuccessful trials so the complete search can be inspected. */
 export interface RefinementTrial {
@@ -55,7 +59,7 @@ export function refine(capture: Capture, graph: ExplorerGraphPayload, run: Scope
   let shown = initial;
   // Every picture is priced as the page prices it, by `pictureScore`: its ranking's two terms belong to the price the
   // command reports (`state.shown`) whether or not a cycle offers another order.
-  let state = beginSearch({ from, to, patience: Math.floor(settings.searchPatience) }, pictureScore(signalsOf(initial.branches, initial.scene, null), { ...costs, churn: 0 }, config.returnCost, initial.scene, initial.branches));
+  let state = beginSearch({ from, to, patience: Math.floor(settings.searchPatience), leastGain: Math.max(0, settings.searchLeastGain ?? 0) / 100 }, pictureScore(signalsOf(initial.branches, initial.scene, null), { ...costs, churn: 0 }, config.returnCost, initial.scene, initial.branches));
   let alignments = alignmentEnabled ? alignmentCandidates(shown.scene) : [];
   let alignmentIndex = 0, alignmentTried = 0, alignmentAdopted = 0;
   let preferAlignment = true;

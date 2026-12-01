@@ -17,9 +17,10 @@ export interface LayoutSettings {
  * The continuing search's two levers at their defaults: eight starts before the picture (Starts Before The Picture) and
  * a least gain of 0.1 per cent of the shown picture's price (Least Gain), the owner's decision of 2026-11-30 ("Yes, make
  * 8 and 0.1 the defaults", AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/2026-11-30.1.record.md#turn-4). They
- * were two and none until then, and trials for the owner to try that evening. Measured on this repository's map, the
- * picture no longer moves after it is first shown, for about 0.3 s more before it and a settled price 0.11 to 0.13 %
- * dearer (AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Probes/search-steps/README.md).
+ * were two and none until then, and trials for the owner to try that evening. Measured on this repository's map against
+ * the build before, at like loads: after a landing, an Open and a Pin the picture no longer moves after it is first
+ * shown, the first picture comes 0.2 to 0.6 s later, and the picture settles 0.05 to 0.13 % dearer
+ * (AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Probes/search-defaults/README.md).
  */
 export const SEARCH_DEFAULTS = { orderStarts: 8, searchLeastGain: 0.1 } as const;
 
