@@ -107,6 +107,11 @@ test("a reader link's explicit anchor wins over a different declaration with tha
 });
 
 test("one search finds directories, files and symbols, grouped; a chosen one is pinned and becomes the newest pin", async ({ page }) => {
+  // The continuing search stays on, as a person's page has it, and each of the four pictures waits for it to settle on
+  // this repository's map (measured 2026-12-01, `Probes/standing-fade/` of 2026-11-30): the case takes 33 to 35 s alone
+  // at the search's defaults of 2026-11-30, 44 to 46 s at the search as it was before them, and its four settles took
+  // 37 to 38 s on `ac89f3866`'s own build; the harness's default 30 s was no bound anyone chose.
+  test.setTimeout(90_000);
   await page.goto(`/?view=local&node=${encodeURIComponent(INDEX)}`);
   await localMapSettled(page);
   await expect(page.locator("#omnisearch, #omnisearch-trigger, #pathfind-from, #pathfind-to, #pathfind-go, #pathfind-clear")).toHaveCount(0);

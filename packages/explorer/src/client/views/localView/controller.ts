@@ -2494,7 +2494,7 @@ export class LocalViewController implements LocalViewApi {
    * long frame, and a weak machine pays for it in no more than three slow frames (33 ms a step, tried first, took seven
    * frames of 150 to 370 ms on this repository's landing: about a second); the class
    * goes when that clock has passed the fade's time (200 ms, 360 from the overview to the connections look, whose rows
-   * fade out and then in). Where the person prefers reduced motion no animation runs, and the clock still ends the class.
+   * fade out and then in). Where the person prefers reduced motion no fade is begun: no class, nothing held.
    */
   private morphLook(from: ZoomLook, zoom: number): void {
     const container = this.container, style = container.style;
@@ -2516,6 +2516,10 @@ export class LocalViewController implements LocalViewApi {
     // it, and the read would only restyle the whole map once more at the old look, a quarter of the look change's cost
     // on this repository's picture (measured 2026-11-19).
     if (fading) void container.offsetWidth;
+    // Where the person prefers reduced motion the stylesheet draws nothing under the class (reading.css, inside its
+    // `no-preference` block), so no fade is begun: the class stood for the fade's frames with nothing to draw and held
+    // the search and the wires meanwhile (measured 2026-12-01, `zoom-looks.spec.ts`).
+    if (prefersReducedMotion()) return;
     container.classList.add("local-look-fading");
     const fadeMs = from === "overview" && this.look === "connections" ? 360 : 200;
     this.lookFadeHold = afterLayout(container, () => {
