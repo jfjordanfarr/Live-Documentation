@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/returning-connections.spec.ts`
-- Generated At: 2026-11-25T02:53:42.138Z
+- Generated At: 2026-12-01T03:33:44.412Z
 
 ## Authored
 ### Purpose
@@ -21,7 +21,7 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- `@playwright/test` - `Page`, `expect`, `test`
+- `@playwright/test` - `Locator`, `Page`, `expect`, `test`
 - `node:fs` - `readFileSync`
 - [`palette.DEFAULT_PALETTE`](../../packages/explorer/src/client/palette.ts.mdmd.md#symbol-default_palette)
 - [`palette.PALETTES`](../../packages/explorer/src/client/palette.ts.mdmd.md#symbol-palettes)
