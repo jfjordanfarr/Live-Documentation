@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 
 import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
@@ -744,10 +744,38 @@ test("the three looks are the default, the ladder is chosen in Tuning, kept for 
   await expect(page.locator("#map-container")).toHaveAttribute("data-looks", "three");
 });
 
-/** The animations and transitions running in the Local Map, read the moment after a press, with the style flushed. */
-const running = (page: Page) => page.evaluate(() => document.getAnimations().filter(animation => animation.playState === "running"
-  && animation.effect instanceof KeyframeEffect && animation.effect.target instanceof Element && animation.effect.target.closest("#map-container"))
-  .map(animation => `${(animation as CSSAnimation).animationName ?? (animation as CSSTransition).transitionProperty} on ${(animation.effect as KeyframeEffect).target!.className}`));
+/**
+ * What a change of look draws as motion, read over the frames after a press: in each of the next twenty frames, the
+ * animations and transitions in the Local Map, running or held by the fade, with their times, and whether the fade's
+ * class is on. Since 2026-11-30 the fade's animations are held paused and moved on by the frames (controller.ts,
+ * morphLook), so "running" in the animation's own sense no longer says that a person sees something move; an animation
+ * whose time advances from one frame to the next does. Returns the animations seen to advance, everything seen at all,
+ * and whether the class was ever on.
+ */
+const motionAfterPress = (control: Locator) => control.evaluate((button: HTMLElement) => new Promise<{ advancing: string[]; seen: string[]; fading: boolean }>(resolve => {
+  // Pressed inside the page, and the frames read from that task on, so that no frame of the fade is missed.
+  button.click();
+  const map = document.querySelector<HTMLElement>("#map-container")!;
+  const last = new Map<Animation, number>(), advancing = new Set<string>(), seen = new Set<string>();
+  let fading = false, frames = 0;
+  const name = (animation: Animation): string =>
+    `${animation instanceof CSSAnimation ? animation.animationName : animation instanceof CSSTransition ? animation.transitionProperty : "?"} on ${((animation.effect as KeyframeEffect).target as Element).className}`;
+  const look = (): void => {
+    fading ||= map.classList.contains("local-look-fading");
+    for (const animation of document.getAnimations()) {
+      const target = animation.effect instanceof KeyframeEffect ? animation.effect.target : null;
+      if (!(target instanceof Element) || !target.closest("#map-container")) continue;
+      if (animation.playState !== "running" && animation.playState !== "paused") continue;
+      seen.add(name(animation));
+      const time = Number(animation.currentTime ?? 0);
+      if (animation.playState === "running" || (last.has(animation) && time > last.get(animation)!)) advancing.add(name(animation));
+      last.set(animation, time);
+    }
+    if (++frames < 20) requestAnimationFrame(look);
+    else resolve({ advancing: [...advancing], seen: [...seen], fading });
+  };
+  look();
+}));
 
 test("a change of look moves the held parts where motion is welcome, and nothing at all where the person prefers reduced motion", async ({ browser }) => {
   test.setTimeout(90_000);
@@ -762,13 +790,13 @@ test("a change of look moves the held parts where motion is welcome, and nothing
     await page.locator(`.node-card[data-id="${payment}"]`).waitFor();
     await still(page);
     counts[reducedMotion] = [];
-    // Out across both edges and back across both: each press that changes the look is read at once.
+    // Out across both edges and back across both: each press that changes the look is read over the frames after it.
     for (const [button, presses] of [["Zoom Out", 7], ["Zoom In", 7]] as const) {
       for (let press = 1; press <= presses; press += 1) {
         const before = await page.locator("#map-container").getAttribute("data-look");
-        await page.getByRole("button", { name: button, exact: true }).click();
+        const motion = await motionAfterPress(page.getByRole("button", { name: button, exact: true }));
         const after = await page.locator("#map-container").getAttribute("data-look");
-        if (after !== before) counts[reducedMotion].push(await running(page));
+        if (after !== before) counts[reducedMotion].push(motion);
         await still(page);
       }
     }
@@ -776,8 +804,11 @@ test("a change of look moves the held parts where motion is welcome, and nothing
   }
   // Two changes each way; the check sees motion where it is welcome, so it can see it where it is not.
   expect(counts["no-preference"].length).toBe(4);
-  for (const moving of counts["no-preference"]) expect(moving.length).toBeGreaterThan(0);
-  expect(counts.reduce).toEqual([[], [], [], []]);
+  for (const motion of counts["no-preference"]) expect(motion.advancing.length, JSON.stringify(motion)).toBeGreaterThan(0);
+  // Where the person prefers reduced motion a change of look draws nothing in motion: no animation held or running in
+  // the map, and no fade's class.
+  expect(counts.reduce.length).toBe(4);
+  expect(counts.reduce, JSON.stringify(counts.reduce)).toEqual([0, 1, 2, 3].map(() => ({ advancing: [], seen: [], fading: false })));
 });
 
 /**
