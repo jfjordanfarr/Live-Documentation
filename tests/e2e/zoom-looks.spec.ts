@@ -749,8 +749,8 @@ test("the three looks are the default, the ladder is chosen in Tuning, kept for 
  * animations and transitions in the Local Map, running or held by the fade, with their times, and whether the fade's
  * class is on. Since 2026-11-30 the fade's animations are held paused and moved on by the frames (controller.ts,
  * morphLook), so "running" in the animation's own sense no longer says that a person sees something move; an animation
- * whose time advances from one frame to the next does. Returns the animations seen to advance, everything seen at all,
- * and whether the class was ever on.
+ * whose time advances from one frame to the next does. Returns the held parts' `local-look-*` animations seen to advance,
+ * every animation and transition seen at all, and whether the class was ever on.
  */
 const motionAfterPress = (control: Locator) => control.evaluate((button: HTMLElement) => new Promise<{ advancing: string[]; seen: string[]; fading: boolean }>(resolve => {
   // Pressed inside the page, and the frames read from that task on, so that no frame of the fade is missed.
@@ -768,7 +768,10 @@ const motionAfterPress = (control: Locator) => control.evaluate((button: HTMLEle
       if (animation.playState !== "running" && animation.playState !== "paused") continue;
       seen.add(name(animation));
       const time = Number(animation.currentTime ?? 0);
-      if (animation.playState === "running" || (last.has(animation) && time > last.get(animation)!)) advancing.add(name(animation));
+      // The held parts' travel is the stylesheet's `local-look-*` animations; the descriptions' own fade is a transition
+      // that runs with or without it, so it does not count as the held parts moving.
+      const travels = animation instanceof CSSAnimation && animation.animationName.startsWith("local-look-");
+      if (travels && (animation.playState === "running" || (last.has(animation) && time > last.get(animation)!))) advancing.add(name(animation));
       last.set(animation, time);
     }
     if (++frames < 20) requestAnimationFrame(look);
