@@ -489,11 +489,12 @@ export class LocalViewController implements LocalViewApi {
   private readonly pointers = new Map<number, { x: number; y: number }>();
   private pinch: { distance: number; x: number; y: number } | null = null;
   private pendingCardTouch: { pointerId: number; x: number; y: number } | null = null;
-  /** The card a held press selects text in, the page's only selectable text until the button is let go. */
-  private selectionHome: HTMLElement | null = null;
+  /** A mouse or pen press on a card's text, held: the card its selection stays in, and where the press began. */
+  private selectionPress: { card: HTMLElement; pointerId: number; x: number; y: number } | null = null;
   private disposeItemEvents = (): void => {};
 
   private readonly handleWindowPointerMove = (event: PointerEvent): void => {
+    this.holdSelectionDrag(event);
     const { state } = this.options;
     if (state.view !== "map" || state.perspective !== "2d" || !this.pointers.has(event.pointerId)) {
       return;
@@ -547,7 +548,7 @@ export class LocalViewController implements LocalViewApi {
   };
 
   private readonly handleWindowPointerUp = (event: PointerEvent): void => {
-    if (this.selectionHome) this.holdSelectionIn(null);
+    if (this.selectionPress?.pointerId === event.pointerId) this.endSelectionPress();
     if (this.pendingCardTouch?.pointerId === event.pointerId) this.pendingCardTouch = null;
     if (!this.pointers.delete(event.pointerId)) {
       return;
@@ -3202,7 +3203,7 @@ export class LocalViewController implements LocalViewApi {
         // Any press or tap outside the exit-portal pills clears sticky portals at once so a subsequent tap never hits a ghost pill.
         this.exitPortals.clear();
       }
-      if (event.pointerType !== "touch" && event.button === 0) this.holdSelectionIn(this.selectionCardFor(target, event.shiftKey));
+      if (event.pointerType !== "touch" && event.button === 0) this.beginSelectionPress(event, target);
       // Mouse presses on cards select text, as on a page. Touch can pan from prose after movement, while commands
       // keep their native activation; neither a command nor a mouse's other button starts a drag.
       // A drag marks the camera as the person's own, after which no render re-fits
@@ -3239,39 +3240,58 @@ export class LocalViewController implements LocalViewApi {
     window.addEventListener("pointermove", this.handleWindowPointerMove);
     window.addEventListener("pointerup", this.handleWindowPointerUp);
     window.addEventListener("pointercancel", this.handleWindowPointerUp);
+    // A press whose release never came (the button let go outside the window, a lost event) is ended at the next press
+    // anywhere, before the map's own handler takes the new one, and when the window loses focus or the page is hidden,
+    // so that its card never keeps the pointer past the hand that held it.
+    const endStalePress = (): void => { if (this.selectionPress) this.endSelectionPress(); };
+    window.addEventListener("pointerdown", endStalePress, true);
+    window.addEventListener("blur", endStalePress);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") endStalePress(); });
   }
 
   /**
-   * The card whose text a press selects in: the card pressed, or, for a Shift-press, which extends a selection (or a
-   * caret) from where it stands, the card it stands in. Null for a press on no card.
+   * A mouse or pen press on a card's text: the card its selection stays in. A press on a card's control (its Pin,
+   * More, a disclosure) selects nothing and leaves a standing selection as a page's button does; a file's and a
+   * symbol's names are buttons that are also text. A Shift-press extends a selection from where it stands, so on a card
+   * other than the one it stands in it is refused (its default prevented), and the selection stays as it stood: the
+   * page's order would have carried it across every card between.
    */
-  private selectionCardFor(target: HTMLElement | null, extending: boolean): HTMLElement | null {
-    // A press on a card's control (its Pin, More, a disclosure) selects nothing, and leaves a standing selection as a
-    // page's button does; a file's and a symbol's names are buttons that are also text.
-    if (target?.closest?.("button:not(.local-file-name):not(.symbol-label), [role=button], a, input, select, textarea")) return null;
-    const selection = extending ? getSelection() : null;
-    const anchor = selection?.rangeCount ? selection.anchorNode : null;
-    const anchorElement = anchor instanceof Element ? anchor : anchor?.parentElement;
-    const standing = anchorElement && this.container.contains(anchorElement) ? anchorElement.closest<HTMLElement>(".node-card") : null;
-    return standing ?? target?.closest?.<HTMLElement>(".node-card") ?? null;
+  private beginSelectionPress(event: PointerEvent, target: HTMLElement | null): void {
+    this.endSelectionPress();
+    if (target?.closest?.("button:not(.local-file-name):not(.symbol-label), [role=button], a, input, select, textarea")) return;
+    const card = target?.closest?.<HTMLElement>(".node-card");
+    if (!card || !this.container.contains(card)) return;
+    if (event.shiftKey) {
+      const selection = getSelection();
+      const anchor = selection?.rangeCount ? selection.anchorNode : null;
+      if (anchor && !card.contains(anchor)) { event.preventDefault(); return; }
+    }
+    this.selectionPress = { card, pointerId: event.pointerId, x: event.clientX, y: event.clientY };
   }
 
   /**
-   * A selection begun on a card stays in that card, as one begun in a table's cell or a text box stays there: while
-   * the button is held, the card's text is the page's only selectable text (`body.selection-held`, theme.css), so a
-   * drag that leaves the card, or a picture that zooms or moves under the held button, carries the selection to the
-   * card's edge and no farther. The map's order in the page is not the order a reader sees, and a drag across cards
-   * selected text the reader never pointed at, as far as all of it (the owner's report of 2026-11-30). The whole page is
-   * held, not the cards' container alone: a drag that reached an exit portal's name, after the cards in the page, or
-   * the sidebar's words, before them, selected every card between (measured that day). Let go, the rest is selectable
-   * again, and the selection made stays.
+   * A selection begun on a card stays in that card, as one begun in a table's cell or a text box stays there: once the
+   * press becomes a drag (past the 6 px a click may wander, `bindItemEvents`), the card takes the pointer
+   * (`setPointerCapture`), and the browser, finding every point of the drag in the card, carries the selection to the
+   * card's edge and no farther, however far the hand goes or the picture moves or zooms under it. The map's order in the
+   * page is not the order a reader sees, and a drag across cards selected text the reader never pointed at, as far as
+   * all of it (the owner's report of 2026-11-30). Measured that day, this costs a press what a press cost before; the
+   * first form, which made every other text of the page unselectable for the hold, restyled the whole page at each
+   * press and release, some 100 to 250 ms on this repository's map. A click is not captured, so that it stays the
+   * click of the name or row it was pressed on.
    */
-  private holdSelectionIn(card: HTMLElement | null): void {
-    if (this.selectionHome === card) return;
-    this.selectionHome?.classList.remove("selection-home");
-    this.selectionHome = card;
-    card?.classList.add("selection-home");
-    document.body.classList.toggle("selection-held", card !== null);
+  private holdSelectionDrag(event: PointerEvent): void {
+    const press = this.selectionPress;
+    if (press?.pointerId !== event.pointerId || !press.card.isConnected || press.card.hasPointerCapture(event.pointerId)) return;
+    if (Math.hypot(event.clientX - press.x, event.clientY - press.y) <= 6) return;
+    try { press.card.setPointerCapture(event.pointerId); } catch { this.selectionPress = null; }
+  }
+
+  /** Lets go of the press's card: at the release, at a press that follows a release never delivered, at a blur. */
+  private endSelectionPress(): void {
+    const press = this.selectionPress;
+    this.selectionPress = null;
+    if (press?.card.hasPointerCapture(press.pointerId)) press.card.releasePointerCapture(press.pointerId);
   }
 
   /** A movement, rather than a tap on readable prose, takes ownership of the camera. */

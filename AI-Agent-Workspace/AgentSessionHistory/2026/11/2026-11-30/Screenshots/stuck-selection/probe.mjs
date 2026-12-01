@@ -6,7 +6,8 @@
 //   npm run live-docs:visualize        (or `npm run e2e:bundles`), outside the browser lane
 //   node scripts/browser-lane.mjs --label selection -- node <this file> <part> [look] > <out>.json
 //
-// <part> is one of: begin, end, copy, slow, owner, picture, plain, or several joined with `+`, each on a fresh page.
+// <part> is one of: begin, end, copy, slow, owner, picture, farther, plain, or several joined with `+`, each on a fresh
+// page. `farther` drags inside each kind of a card's text and then out of the card, at the look asked for.
 // <look> is reading, connections or overview (default reading). `owner` tries the owner's gesture (zooming out and
 // panning at once on a slow page) and saves pictures beside this file, named by the second argument instead of a look;
 // `picture` saves the cross-card drag and the click on the ground after it, named by a third argument (`before`,
@@ -492,6 +493,96 @@ async function ownerRows(page, cdp, folder, label) {
 }
 
 /**
+ * The farther looks: for each kind of text a card draws (a symbol's name, a description's line, a pill's words), a drag
+ * inside it from its first letter to its last; then the same drag carried on out of the card, onto the ground and on
+ * over another card; each read held and once let go, with where the selection's two ends stand.
+ */
+async function fartherRows(page) {
+  const kinds = [["a symbol's name", ".symbol-row:not(.internals-row):not(.local-name-cut) .symbol-label-text"], ["a description's line", ".local-reading-prose"],
+    ["a pill's words", ".local-disclosure"], ["Internals", ".internals-text .symbol-label-text"]];
+  // How many of each the look draws as visible text, and how many it hides (`visibility: hidden`, drawn otherwise or not).
+  const counts = await page.evaluate(kinds => Object.fromEntries(kinds.map(([kind, selector]) => {
+    const all = [...document.querySelectorAll(`#map-container .node-card ${selector}`)];
+    return [kind, { visible: all.filter(e => getComputedStyle(e).visibility === "visible").length, hidden: all.filter(e => getComputedStyle(e).visibility !== "visible").length }];
+  })), kinds);
+  say("what the look draws as text, by kind", counts);
+  const ends = () => page.evaluate(() => {
+    const s = getSelection(); if (!s.rangeCount) return "none";
+    const at = (n, o) => { const e = n.nodeType === 1 ? n : n.parentElement; return `${e.tagName.toLowerCase()}.${[...e.classList].slice(0, 2).join(".")}@${o}${e.closest(".selection-home, .node-card") ? "" : " (outside the card)"}`; };
+    return `${at(s.anchorNode, s.anchorOffset)} → ${at(s.focusNode, s.focusOffset)}`;
+  });
+  for (const [kind, selector] of kinds) {
+    const target = await page.evaluate(selector => {
+      const frame = document.querySelector("#main").getBoundingClientRect();
+      for (const element of document.querySelectorAll(`#map-container .node-card ${selector}`)) {
+        const style = getComputedStyle(element);
+        if (style.visibility !== "visible") continue;
+        const range = document.createRange(); range.selectNodeContents(element);
+        const rects = [...range.getClientRects()].filter(r => r.width > 6 && r.height > 3);
+        const r = rects[0];
+        if (!r || r.left < frame.left + 20 || r.right > frame.right - 20 || r.top < frame.top + 80 || r.bottom > frame.bottom - 100) continue;
+        const x = r.left + 1, y = r.top + r.height / 2;
+        const hit = document.elementFromPoint(x, y);
+        if (hit?.closest(".node-card") !== element.closest(".node-card")) continue;
+        const card = element.closest(".node-card").getBoundingClientRect();
+        // A name's seams make a rectangle a segment: the first line ends at the right of the last on its line.
+        const endX = Math.max(...rects.filter(each => Math.abs(each.top - r.top) < 2).map(each => each.right)) - 1;
+        return { x, y, endX, card: { left: card.left, right: card.right, top: card.top, bottom: card.bottom },
+          text: element.textContent.trim().slice(0, 40), hit: `${hit.tagName.toLowerCase()}.${[...hit.classList].slice(0, 2).join(".")}`,
+          visibility: style.visibility, userSelect: style.userSelect, pointerEvents: style.pointerEvents, id: element.closest(".node-card").dataset.id };
+      }
+      return null;
+    }, selector);
+    if (!target) { say(`${kind}: none in the frame`, {}); continue; }
+    const note = `"${target.text}"; pressed on ${target.hit}; visibility ${target.visibility}, pointer-events ${target.pointerEvents}`;
+    await clear(page);
+    await dragPath(page, target, [{ x: target.endX, y: target.y }], { steps: 8 });
+    await page.mouse.up();
+    say(`${kind}: dragged inside, first letter to last`, { ...(await readSelection(page)), ends: await ends() }, note);
+    // The same drag carried out of the card: onto the ground below the card, then over another card.
+    await clear(page);
+    const ground = await groundSpot(page, [{ x: target.x, y: target.y }]);
+    const other = (await cardsInFrame(page)).find(c => c.id !== target.id);
+    await dragPath(page, target, [{ x: target.endX, y: target.y }], { steps: 8 });
+    const inside = await readSelection(page);
+    if (ground) await page.mouse.move(ground.x, ground.y, { steps: 8 });
+    const onGround = { ...(await readSelection(page)), ends: await ends() };
+    if (other) await page.mouse.move(mid(other.card).x, mid(other.card).y, { steps: 8 });
+    const overOther = { ...(await readSelection(page)), ends: await ends() };
+    await page.mouse.up();
+    const released = { ...(await readSelection(page)), ends: await ends() };
+    say(`${kind}: carried out, inside`, inside);
+    say(`${kind}: carried out, on the ground (held)`, onGround);
+    say(`${kind}: carried out, over another card (held)`, overOther);
+    say(`${kind}: carried out, let go`, released);
+  }
+  // Where the look hides a description (`visibility: hidden`), a press there is on the card's box, not on text.
+  const hidden = await page.evaluate(() => {
+    const frame = document.querySelector("#main").getBoundingClientRect();
+    for (const element of document.querySelectorAll("#map-container .node-card .local-reading-prose")) {
+      if (getComputedStyle(element).visibility === "visible") continue;
+      const range = document.createRange(); range.selectNodeContents(element);
+      const r = [...range.getClientRects()].find(r => r.width > 40);
+      if (!r || r.left < frame.left + 20 || r.right > frame.right - 20 || r.top < frame.top + 80 || r.bottom > frame.bottom - 100) continue;
+      const x = r.left + 2, y = r.top + r.height / 2, hit = document.elementFromPoint(x, y);
+      if (hit?.closest(".node-card") !== element.closest(".node-card")) continue;
+      return { x, y, endX: Math.min(r.right, frame.right - 30), hit: `${hit.tagName.toLowerCase()}.${[...hit.classList].slice(0, 2).join(".")}` };
+    }
+    return null;
+  });
+  if (hidden) {
+    await clear(page);
+    const ground = await groundSpot(page, [hidden]);
+    await dragPath(page, hidden, [{ x: hidden.endX, y: hidden.y }], { steps: 8 });
+    const inside = await readSelection(page);
+    if (ground) await page.mouse.move(ground.x, ground.y, { steps: 8 });
+    await page.mouse.up();
+    say("a hidden description: dragged along it, held", inside, `pressed on ${hidden.hit}`);
+    say("a hidden description: carried onto the ground, let go", { ...(await readSelection(page)), ends: await ends() });
+  } else say("a hidden description: none in the frame", {});
+}
+
+/**
  * The pictures: the begin table's cross-card drag, from a card's text over four others and onto the ground, released;
  * then a click on the ground. `<label>-drag-across.png` and `<label>-ground-click.png`, made the same way on either build.
  */
@@ -577,6 +668,7 @@ async function runPart(part, look) {
       else if (part === "end") await endRows(page);
       else if (part === "copy") await copyRows(page, context);
       else if (part === "slow") await slowRows(page, cdp);
+      else if (part === "farther") await fartherRows(page);
       else if (part === "picture") await pictureRows(page, here, process.argv[4] ?? "probe");
     }
   } catch (error) {

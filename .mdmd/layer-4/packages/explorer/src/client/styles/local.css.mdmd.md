@@ -49,6 +49,8 @@ Since 2026-11-15's second milestone ([November 15, Turn 1](../../../../../../../
 
 Since 2026-11-16 ([Turn 10 of the November 15 record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/2026-11-15.1.record.md#turn-10)) `#local-legend-kinds`, the 2D legend's kinds row, is not drawn while it is empty, which it is whenever no closed directory's coloured cell is on screen, and its samples are drawn as the cells are, at a cell's fill and stroke strengths.
 
+Since 2026-11-30 ([Turn 5 of that day's record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/2026-11-30.1.record.md#turn-5)) a card's file and symbol names, which are buttons, say `user-select: text`: a drag from a name's first letter began no selection before, a button by itself never does, and the owner copies names to spare typos. Measured in [the stuck-selection folder](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Screenshots/stuck-selection/README.md).
+
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols

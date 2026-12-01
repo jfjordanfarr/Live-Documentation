@@ -283,6 +283,9 @@
 .local-file-name-room { display: inline-block; vertical-align: bottom; width: calc((var(--actions-count) * (var(--action-size) + 2px) - 2px) * var(--actions-hold, 1) + 4px); height: calc(var(--action-size) * var(--actions-hold, 1)); }
 .local-file-name { display: block; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: inherit; overflow-wrap: inherit; cursor: pointer; }
 .local-file-name:hover { color: var(--state-selected); }
+/* A file's and a symbol's names are buttons that are also text, selected by a drag from their first letter as a page's
+   words are, which a button by itself never begins (measured 2026-11-30; the owner copies names to spare typos). */
+.node-card :is(.local-file-name, .symbol-label) { user-select: text; }
 .local-disclosure { display: block; margin-top: 8px; padding: 0; border: 0; background: none; color: var(--text-panel-subtle); cursor: pointer; text-align: left; font: inherit; font-size: 11px; }
 .local-symbol-disclosures { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 8px; }
 .local-symbol-disclosures > .local-disclosure { margin-top: 0; }
