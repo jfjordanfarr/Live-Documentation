@@ -51,7 +51,12 @@ test("every tuning control explains what changing it does, as its tooltip and it
   // Flow Ancestors (2D layout) and Structure Lines (3D appearance) joined on 2026-11-24 for the Flow & Directory trial.
   // Wire Routing left on 2026-11-25 when curved 3D bundling was removed in favour of straight wires and occlusion.
   // Backing Marks joined the 2D layout group on 2026-11-27 (the owner's chosen marks of a card's backing, and Rings, a trial).
-  await expect(controls).toHaveCount(86);
+  // Move Clock joined the 2D layout group under Move on 2026-11-30 (whether a move keeps its time or its pictures, a
+  // trial put to the owner and not yet answered), and Least Gain the same evening (the least share of the picture's price
+  // the continuing search must gain to move it), beside Order Starts renamed Starts Before The Picture, which the count
+  // already held since 2026-10-07; eight starts and a least gain of 0.1 became the owner's defaults that night. Neither
+  // builder ran this case, and the gate's whole run found the count at 88.
+  await expect(controls).toHaveCount(88);
   const facts = await controls.evaluateAll(elements => elements.map(element => {
     const describedBy = element.getAttribute("aria-describedby") ?? "";
     const description = document.getElementById(describedBy);

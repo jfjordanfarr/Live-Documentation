@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
 import { channels, DEFAULT_PALETTE, PALETTES } from "../../packages/explorer/src/client/palette";
@@ -55,6 +55,40 @@ async function ownerPicture(page: Page, rows = true): Promise<void> {
   await page.mouse.move(1430, 890);
 }
 
+/**
+ * Brings a thing into the map's frame as a person does, by dragging the map's ground, when it stands outside it or at
+ * its edge. Since eight starts before the picture became the default (2026-11-30) the owner's picture is another,
+ * cheaper arrangement (17,012 against 19,445 at two starts): App.config stands below the Data directory's two cards,
+ * and its last row, Estate.Payments.PaymentService, stands under the frame's bottom edge, where a pointer meets the
+ * page's own layer and not the row.
+ */
+async function intoFrame(page: Page, thing: Locator): Promise<void> {
+  const MARGIN = 60;
+  const { frame, box } = await thing.evaluate(element => {
+    const frame = document.querySelector("#view-map")!.getBoundingClientRect(), box = element.getBoundingClientRect();
+    return { frame: { left: frame.left, top: frame.top, right: frame.right, bottom: frame.bottom }, box: { left: box.left, top: box.top, right: box.right, bottom: box.bottom } };
+  });
+  const shift = (low: number, high: number, from: number, to: number): number =>
+    low < from + MARGIN ? from + MARGIN - low : high > to - MARGIN ? to - MARGIN - high : 0;
+  const dx = shift(box.left, box.right, frame.left, frame.right), dy = shift(box.top, box.bottom, frame.top, frame.bottom);
+  if (!dx && !dy) return;
+  // The drag starts on the map's ground, where a press takes the camera rather than a card or its controls.
+  const ground = await page.evaluate(() => {
+    const box = document.querySelector("#view-map")!.getBoundingClientRect();
+    for (let y = box.top + 30; y < box.bottom - 30; y += 20) for (let x = box.left + 30; x < box.right - 30; x += 20) {
+      const hit = document.elementFromPoint(x, y);
+      if (hit?.closest("#view-map") && !hit.closest(".node-card, button, .local-directory-label, .local-directory-closed, .connection-path")) return { x, y };
+    }
+    return null;
+  });
+  expect(ground, "the map has ground to drag").not.toBeNull();
+  await page.mouse.move(ground!.x, ground!.y);
+  await page.mouse.down();
+  await page.mouse.move(ground!.x + dx, ground!.y + dy, { steps: 8 });
+  await page.mouse.up();
+  await localMapStill(page);
+}
+
 /** Every drawn wire, line and lace: its two files, whether it is a return's lace or route, and its opacity once a fade has ended. */
 async function drawn(page: Page) {
   await page.waitForTimeout(250);
@@ -84,7 +118,9 @@ test("in the owner's picture a hovered row keeps every drawn thing that carries 
   for (const [file, symbol] of [[SERVICE, "PaymentService"], [CONFIG, "__internals__"], [CONFIG, "PaymentsDb"], [CONFIG, "Estate.Payments.PaymentService"]]) {
     const own = new Set(links.filter(link => (link.source === file && link.sourceSymbol === symbol) || (link.target === file && link.targetSymbol === symbol))
       .map(link => `${link.source} uses ${link.target}`));
-    await page.locator(`.node-card[data-id="${file}"] .symbol-row[data-symbol="${symbol}"] .symbol-label`).hover();
+    const label = page.locator(`.node-card[data-id="${file}"] .symbol-row[data-symbol="${symbol}"] .symbol-label`);
+    await intoFrame(page, label);
+    await label.hover();
     const hovered = await drawn(page);
     for (const each of hovered) {
       if (own.has(each.pair)) expect(each.opacity, `${file} ${symbol}: ${each.what} ${each.pair} is kept`).toBe(REST);
