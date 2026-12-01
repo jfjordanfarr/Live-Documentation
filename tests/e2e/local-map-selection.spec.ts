@@ -20,7 +20,7 @@ const ROOT = "tests/integration/programs/typescript/rosetta/src/";
 test.use({ viewport: { width: 1920, height: 1080 } });
 
 interface Box { x: number; y: number; w: number; h: number }
-interface CardText { id: string; card: Box; name: Box | null; written: string; prose: Box | null }
+interface CardText { id: string; card: Box; name: Box | null; written: string; path: Box | null }
 
 /** What the page's selection holds: its text and how many cards its range touches. */
 const selectionNow = (page: Page) => page.evaluate(() => {
@@ -56,7 +56,7 @@ const cardsInFrame = (page: Page): Promise<CardText[]> => page.evaluate(() => {
     const text = card.querySelector(".local-file-name-text");
     return [{
       id: card.dataset.id!, card: { x: left, y: top, w: right - left, h: bottom - top },
-      name: textBox(text), written: text?.textContent ?? "", prose: textBox(card.querySelector(".local-reading-prose"))
+      name: textBox(text), written: text?.textContent ?? "", path: textBox(card.querySelector(".node-path"))
     }];
   });
 });
@@ -105,15 +105,16 @@ test("a file's name dragged across inside its card is selected and copied as wri
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(card.written);
 });
 
-test("a drag begun in a card's description and carried over other cards and the ground selects in that card alone", async ({ page }) => {
+test("a drag begun in a card's path and carried over other cards and the ground selects in that card alone", async ({ page }) => {
   const cards = await open(page);
-  // Its description, plain text: a name is a button too, which before 2026-11-30 began no selection at all.
-  const first = cards.find(card => card.prose)!;
-  expect(first, "a card with its description as text in the frame").toBeTruthy();
+  // Its path line, plain text. (Not a name, which before 2026-11-30 began no selection at all, being a button; nor the
+  // subject's description, where on this sample a drag moved a caret and selected nothing, on the build before too.)
+  const first = cards.find(card => card.path)!;
+  expect(first, "a card with its path as text in the frame").toBeTruthy();
   const others = cards.filter(card => card !== first);
   const ground = await groundSpot(page);
-  const prose = first.prose!;
-  await page.mouse.move(prose.x + 2, prose.y + prose.h / 2);
+  const path = first.path!;
+  await page.mouse.move(path.x + 2, path.y + path.h / 2);
   await page.mouse.down();
   for (const other of others.slice(0, 3)) await page.mouse.move(middle(other.card).x, middle(other.card).y, { steps: 8 });
   await page.mouse.move(ground.x, ground.y, { steps: 8 });
@@ -173,4 +174,103 @@ test("a press on the ground ends a standing selection, the owner's every card's 
   await page.mouse.move(ground.x - 80, ground.y - 30, { steps: 6 });
   await page.mouse.up();
   expect(await selectionNow(page), "a pan from the ground").toMatchObject({ collapsed: true, text: "" });
+});
+
+test("a press held on a card is let go when the window loses focus, its release never come: the card holds nothing and the sidebar's words stay selectable", async ({ page }) => {
+  const cards = await open(page);
+  const path = cards.find(card => card.path)!.path!;
+  const line = page.locator("#context-bar > div:nth-child(2)");
+  // Whatever holds a drag to its card: the pointer's capture by a card (since the second round of 2026-11-30), or a
+  // class on the body that made the rest of the page unselectable (the first form, which this case was written against).
+  const hold = () => page.evaluate(() => ({
+    captured: [...document.querySelectorAll(".node-card")].some(card => card.hasPointerCapture(1)),
+    sidebarSelectable: getComputedStyle(document.querySelector("#context-bar > div:nth-child(2)")!).userSelect !== "none"
+  }));
+  // A drag on a card's path: the card holds it.
+  await page.mouse.move(path.x + 2, path.y + path.h / 2);
+  await page.mouse.down();
+  await page.mouse.move(path.x + 40, path.y + path.h / 2, { steps: 4 });
+  const held = await hold();
+  expect(held.captured || !held.sidebarSelectable, "the drag is held to its card").toBe(true);
+  // The window loses focus before any release arrives: no release is sent, only the focus goes.
+  await page.evaluate(() => window.dispatchEvent(new FocusEvent("blur")));
+  expect(await hold(), "the hold is let go").toEqual({ captured: false, sidebarSelectable: true });
+  await page.mouse.up();
+  // And the sidebar's context line is selected by a drag along its first line, as a page's words are.
+  const first = await line.evaluate(element => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const rect = range.getClientRects()[0];
+    return { x: rect.left, y: rect.top + rect.height / 2, right: rect.right };
+  });
+  await page.mouse.move(first.x + 1, first.y);
+  await page.mouse.down();
+  await page.mouse.move(first.right - 1, first.y, { steps: 8 });
+  await page.mouse.up();
+  expect(await page.evaluate(() => getSelection()!.toString())).toContain("Context");
+});
+
+/** The picture wheeled out to the connections look, still, with the cards and their texts read afresh. */
+async function atConnections(page: Page): Promise<void> {
+  await open(page);
+  const frame = (await page.locator("#main").boundingBox())!;
+  for (let turn = 0; turn < 30 && await page.locator("#map-container").getAttribute("data-look") !== "connections"; turn++) {
+    await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2);
+    await page.mouse.wheel(0, 120);
+    await page.waitForTimeout(200);
+  }
+  await expect(page.locator("#map-container")).toHaveAttribute("data-look", "connections");
+  await localMapStill(page);
+}
+
+/** A symbol's name drawn whole as text at the look, the first line's box from its first letter to its last. */
+const symbolName = (page: Page) => page.evaluate(() => {
+  const main = document.querySelector("#main")!.getBoundingClientRect();
+  for (const label of document.querySelectorAll<HTMLElement>("#map-container .node-card .symbol-row:not(.internals-row):not(.local-name-cut) .symbol-label-text")) {
+    if (getComputedStyle(label).visibility !== "visible") continue;
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    const rects = [...range.getClientRects()].filter(rect => rect.width > 2);
+    if (rects.length === 0 || new Set(rects.map(rect => Math.round(rect.top))).size !== 1) continue;
+    const left = rects[0].left, right = Math.max(...rects.map(rect => rect.right)), y = rects[0].top + rects[0].height / 2;
+    if (left < main.left + 20 || right > main.right - 20 || y < main.top + 80 || y > main.bottom - 100) continue;
+    const card = label.closest<HTMLElement>(".node-card")!;
+    if (document.elementFromPoint(left + 1, y)?.closest(".node-card") !== card) continue;
+    return { left, right, y, written: label.textContent ?? "", card: card.dataset.id! };
+  }
+  return null;
+});
+
+test("at the connections look a symbol's name dragged across inside its card reads back as written", async ({ page }) => {
+  await atConnections(page);
+  const name = await symbolName(page);
+  expect(name, "a symbol's name drawn whole in the frame").not.toBeNull();
+  // From its first letter: a row's name begins beside the row's dot, which is not text.
+  await page.mouse.move(name!.left + 1, name!.y);
+  await page.mouse.down();
+  await page.mouse.move(name!.right + 1, name!.y, { steps: 10 });
+  await page.mouse.up();
+  const selected = await selectionNow(page);
+  expect(selected.text).toBe(name!.written);
+  expect(selected.cards).toEqual([name!.card]);
+});
+
+test("at the connections look a drag that leaves the card keeps what it selected there, onto the ground and over another card", async ({ page }) => {
+  await atConnections(page);
+  const name = await symbolName(page);
+  expect(name, "a symbol's name drawn whole in the frame").not.toBeNull();
+  const ground = await groundSpot(page);
+  const other = (await cardsInFrame(page)).find(card => card.id !== name!.card);
+  expect(other, "another card in the frame").toBeTruthy();
+  for (const away of [ground, middle(other!.card)]) {
+    await page.evaluate(() => getSelection()!.removeAllRanges());
+    await page.mouse.move(name!.left + 1, name!.y);
+    await page.mouse.down();
+    await page.mouse.move(name!.right + 1, name!.y, { steps: 8 });
+    await page.mouse.move(away.x, away.y, { steps: 10 });
+    await page.mouse.up();
+    const selected = await selectionNow(page);
+    expect(selected.text, "what the drag selected in its card").toContain(name!.written);
+    expect(selected.cards, "and nothing outside it").toEqual([name!.card]);
+  }
 });
