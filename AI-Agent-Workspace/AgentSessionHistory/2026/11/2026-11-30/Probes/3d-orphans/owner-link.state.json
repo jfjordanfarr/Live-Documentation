@@ -1,0 +1,79 @@
+{
+ "view": "map",
+ "perspective": "3d",
+ "spatialLayout": "connections",
+ "selectedNodeId": null,
+ "inspection": null,
+ "pinSet": {
+  "entries": [
+   {
+    "nodeId": "scripts/live-docs/generate.ts",
+    "symbol": "*"
+   },
+   {
+    "nodeId": "scripts/live-docs/inspect/resolve.ts",
+    "symbol": "*"
+   },
+   {
+    "nodeId": "scripts/live-docs/link/address.ts",
+    "symbol": "*"
+   }
+  ]
+ },
+ "openDirectories": {},
+ "filters": {
+  "showTests": false,
+  "showAssets": false,
+  "showRelatedDocs": false,
+  "showCitingDocs": false
+ },
+ "retentionOrder": [
+  "[\"directory\",\"packages/engine/src/live-docs/history\"]",
+  "[\"pin\",\"scripts/live-docs/generate.ts\",\"*\"]",
+  "[\"pin\",\"scripts/live-docs/inspect/resolve.ts\",\"*\"]",
+  "[\"pin\",\"scripts/live-docs/link/address.ts\",\"*\"]"
+ ],
+ "layout": {
+  "localMap": {
+   "columnGap": 100,
+   "itemGap": 24,
+   "bandGap": 28,
+   "heightCost": 5,
+   "widthCost": 5,
+   "membraneEvenness": 2,
+   "membraneSimplicity": 200,
+   "rowLevelness": 2,
+   "returnCost": 1500,
+   "directoryLayout": "flow"
+  },
+  "forceGraph": {
+   "linkGap": 110,
+   "charge": 160,
+   "collisionGap": 8,
+   "coupling": 1.6,
+   "nodeSize": 4,
+   "symbolScale": 1,
+   "gravity": 0.015,
+   "componentSeparation": 0.2,
+   "chargeRange": 0,
+   "approximation": 0.3,
+   "linkStrength": 0.3,
+   "updateEnergy": 1,
+   "tether": 0.02,
+   "settleHold": 0.02,
+   "citedByPull": 1,
+   "linkWidth": 1.5,
+   "nodeZoomResistance": 0.3,
+   "wireZoomResistance": 0.9,
+   "nameAt": 12,
+   "hops": 0,
+   "revealFrames": 60,
+   "shellDepth": 2,
+   "groupWrappers": "skin"
+  }
+ },
+ "destination": null,
+ "reachFrom": null,
+ "commit": null,
+ "authors": false
+}
