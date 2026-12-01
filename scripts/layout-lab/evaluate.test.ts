@@ -94,6 +94,14 @@ describe("the lab's alignment evaluation", () => {
       expect(refine(capture, graph, run, config, stopped).trials).toEqual([]);
     }
     expect(refine(capture, graph, run, { ...config, orderSeed: 2 }, settings).trials).toEqual([]);
+    // Least Gain judged as the page judges it (2026-11-30): none is the search as above, and a share refuses a better
+    // picture that gains less than it, and adopts only what gains at least as much.
+    expect(refine(capture, graph, run, config, { ...settings, searchLeastGain: 0 }).trials).toEqual(result.trials);
+    // Just above the smallest share any adoption above gained, so that at least that adoption is refused.
+    const least = 100 * Math.min(...result.trials.filter(trial => trial.adopted).map(trial => trial.gain / (trial.score + trial.gain))) * 1.001;
+    const strict = refine(capture, graph, run, config, { ...settings, searchLeastGain: least });
+    expect(strict.trials.some(trial => trial.gain > 0 && !trial.adopted), "a better picture gaining less than the least is refused").toBe(true);
+    expect(strict.trials.filter(trial => trial.adopted).every(trial => trial.gain >= (least / 100) * (trial.score + trial.gain))).toBe(true);
     const free = refine(capture, graph, run, { ...config, membraneSimplicity: 0 }, settings);
     expect(free.trials.every(trial => trial.kind === "seed")).toBe(true);
     expect(free.alignmentTried).toBe(0);

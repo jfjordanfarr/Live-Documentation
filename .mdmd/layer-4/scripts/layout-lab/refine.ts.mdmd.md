@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/refine.ts`
-- Generated At: 2026-11-22T07:12:57.569Z
+- Generated At: 2026-12-01T00:52:34.939Z
 
 ## Authored
 ### Purpose
@@ -26,28 +26,30 @@ The refinement walks the seeds and joins of one ranking; the page's cycle trials
 ### Public Symbols
 #### `RefinementSettings` {#symbol-refinementsettings}
 - Type: type
-- Source: [source](../../../../scripts/layout-lab/refine.ts#L19)
+- Source: [source](../../../../scripts/layout-lab/refine.ts#L23)
 
 ##### `RefinementSettings` — Summary
-The continuing search's settings, with the same names and meanings as the page's tuning.
+The continuing search's settings, with the same names and meanings as the page's tuning. Least Gain, in per cent of
+the shown picture's price, is judged as the page judges it; absent, it is none, the search as it was until the
+page's default became 0.1 (2026-11-30), so that the command and the page agree whenever both are given the same.
 
 #### `RefinementTrial` {#symbol-refinementtrial}
 - Type: interface
-- Source: [source](../../../../scripts/layout-lab/refine.ts#L22)
+- Source: [source](../../../../scripts/layout-lab/refine.ts#L26)
 
 ##### `RefinementTrial` — Summary
 One priced trial, including unsuccessful trials so the complete search can be inspected.
 
 #### `Refinement` {#symbol-refinement}
 - Type: interface
-- Source: [source](../../../../scripts/layout-lab/refine.ts#L36)
+- Source: [source](../../../../scripts/layout-lab/refine.ts#L40)
 
 ##### `Refinement` — Summary
 The initial and final pictures and the complete competition between them.
 
 #### `refine` {#symbol-refine}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/refine.ts#L48)
+- Source: [source](../../../../scripts/layout-lab/refine.ts#L52)
 - Returns: [`Refinement`](#symbol-refinement)
 - Parameters: `capture`: [`Capture`](./capture.ts.mdmd.md#symbol-capture); `graph`: [`ExplorerGraphPayload`](../../packages/explorer/src/shared/types.ts.mdmd.md#symbol-explorergraphpayload); `run`: [`ScopeRun`](./scopes.ts.mdmd.md#symbol-scoperun); `config`: [`LabConfig`](./evaluate.ts.mdmd.md#symbol-labconfig); `settings`: [`RefinementSettings`](#symbol-refinementsettings)
 
@@ -56,7 +58,7 @@ Runs the same finite seed budget and alignment neighborhoods as the page, using 
 
 #### `refinementJson` {#symbol-refinementjson}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/refine.ts#L100)
+- Source: [source](../../../../scripts/layout-lab/refine.ts#L104)
 - Parameters: `result`: [`Refinement`](#symbol-refinement); `run`: [`ScopeRun`](./scopes.ts.mdmd.md#symbol-scoperun); `capture`: [`Capture`](./capture.ts.mdmd.md#symbol-capture)
 
 ##### `refinementJson` — Summary
@@ -64,7 +66,7 @@ A complete command result without the internal maps and cyclic scene ownership l
 
 #### `renderRefinement` {#symbol-renderrefinement}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/refine.ts#L109)
+- Source: [source](../../../../scripts/layout-lab/refine.ts#L113)
 - Parameters: `result`: [`Refinement`](#symbol-refinement); `run`: [`ScopeRun`](./scopes.ts.mdmd.md#symbol-scoperun); `capture`: [`Capture`](./capture.ts.mdmd.md#symbol-capture)
 
 ##### `renderRefinement` — Summary

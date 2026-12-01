@@ -10,7 +10,7 @@
  *   npm run layout:lab -- sweep <bundle/scope> [--capture <file>] [--grid <spec>] [--sample <n>] [--seed <n>] [--weights k=v,...] [--label <name>] [--out <dir>]
  *   npm run layout:lab -- restarts <bundle/scope> [--capture <file>] [--starts <n>] [--costs <spec>] [--churn a,b,c] [--first <n>] [--patience <n>] [--weights k=v,...] [--config <json>] [--label <name>] [--out <dir>]
  *   npm run layout:lab -- widen <bundle/scope> [--capture <file>] [--grid <spec>] [--starts <n>] [--churn <n>] [--first <n>] [--patience <n>] [--weights k=v,...] [--config <json>] [--label <name>] [--out <dir>]
- *   npm run layout:lab -- refine <bundle/scope> [--capture <file>] [--starts <n>] [--churn <n>] [--patience <n>] [--config <json or @file>] [--label <name>] [--out <dir>]
+ *   npm run layout:lab -- refine <bundle/scope> [--capture <file>] [--starts <n>] [--churn <n>] [--patience <n>] [--least-gain <per cent>] [--config <json or @file>] [--label <name>] [--out <dir>]
  *   npm run layout:lab -- verify <bundle/scope> --config <json or @file> [--capture <file>] [--shot <png>]
  *   npm run layout:lab -- spatial <bundle/scope> [--preset compact|relaxed] [--config @export.json] [--ticks <most>] [--tests true|false] [--assets true|false] [--related-docs true|false] [--layout connections|structure] [--out <dir>]
  *   npm run layout:lab -- drift <bundle/scope> [--preset compact|relaxed] [--layout connections|structure|both] [--gravity a,b,c] [--range a,b,c] [--approximation a,b,c] [--spring a,b,c] [--energy a,b,c] [--tether a,b,c] [--cycles <n>] [--ticks <most>] [--toggle tests|assets|none] [--label <name>] [--out <dir>]
@@ -338,7 +338,8 @@ async function main(): Promise<void> {
     const config: LabConfig = { ...presetConfig(), ...await readConfig() };
     const defaults = getDefaultTuning().localMap;
     const result = refine(capture, graph, run, config, {
-      searchStarts: Number(options.starts ?? defaults.searchStarts), searchPatience: Number(options.patience ?? defaults.searchPatience), churnCost: Number(options.churn ?? defaults.churnCost)
+      searchStarts: Number(options.starts ?? defaults.searchStarts), searchPatience: Number(options.patience ?? defaults.searchPatience), churnCost: Number(options.churn ?? defaults.churnCost),
+      searchLeastGain: Number(options["least-gain"] ?? defaults.searchLeastGain)
     });
     const label = options.label ?? "refine";
     await fs.mkdir(out, { recursive: true });
