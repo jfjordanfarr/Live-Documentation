@@ -782,7 +782,7 @@ const motionAfterPress = (control: Locator) => control.evaluate((button: HTMLEle
 
 test("a change of look moves the held parts where motion is welcome, and nothing at all where the person prefers reduced motion", async ({ browser }) => {
   test.setTimeout(90_000);
-  const counts: Record<string, string[][]> = {};
+  const counts: Record<string, Array<{ advancing: string[]; seen: string[]; fading: boolean }>> = {};
   for (const reducedMotion of ["no-preference", "reduce"] as const) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 960 }, deviceScaleFactor: 1, reducedMotion });
     await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
