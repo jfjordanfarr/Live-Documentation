@@ -741,10 +741,8 @@ describe("a hand and a plate of a hub's members", () => {
   })();
 
   it("opens a hand no farther than 75 degrees from the axis, so that its rim stands in front of the hub", () => {
-    for (const unit of filesOfCount(128)) {
-      const at = packHand(filesOfCount(128), HUB, GAP).places.get(unit.id)!;
-      expect(at.z / distance(at), unit.id).toBeGreaterThanOrEqual(Math.cos(HAND_OPENING) - 1e-9);
-    }
+    const { places } = packHand(filesOfCount(128), HUB, GAP);
+    for (const [id, at] of places) expect(at.z / distance(at), id).toBeGreaterThanOrEqual(Math.cos(HAND_OPENING) - 1e-9);
   });
 
   it("faces each member of a hand or a plate away from its hub's parent, and leaves the root's own children in the ball", () => {
