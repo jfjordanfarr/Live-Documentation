@@ -1,6 +1,6 @@
 # A Display switch pressed off in 3D: the motion measured, its cause, and the mend
 
-This is a historical record of 2026-12-02. It describes the code as it stood at `29e19edb3` and the mend that followed that day; for how the Explorer behaves now, read the code and its Live Docs.
+This is a historical record of 2026-12-02. It describes the code as it stood at `29e19edb3` and the mend that followed that day, in three rounds: the first, from "The mend" to "The tests", ran the motion ahead of the drawing until still and was refused for the wait it left; the second and third, at the end, damp the kept spheres and cut the run ahead short. For how the Explorer behaves now, read the code and its Live Docs.
 
 ## What was asked
 
@@ -23,7 +23,7 @@ The day before (commit `e6c9c5a8e`), a press of a Display switch had been made t
 
 A press to an arrangement not yet seen ran the motion on screen. Each sphere that stayed was held to where it stood by a tether of 1.5 times its mass (the tuning's own tether is 0.02), against the motion's unchanged drag of 0.2 a step. A spring that stiff under that little drag is a bell: a damping ratio of about 0.08, a swing of about ten ticks, about 40% beyond its rest at the first swing, and about forty frames before it stops. When the hidden spheres' forces vanished, every staying sphere was released into that bell; the sixteen-tick ramp of strength in front of it was not slow against a ten-tick swing. A press to an arrangement already seen does no physics at all: it interpolates over sixteen frames along a smoothstep, which cannot overshoot. So whichever direction a person pressed first rang, and every press after it glided; the owner's first press was OFF.
 
-## The mend
+## The mend, first round
 
 The same motion still finds the new arrangement, with the same forces and the same tether; it now runs **ahead of the drawing**, within the frame's physics budget of 10 ms, writing nothing to the spheres, until it is still (or 600 ticks have passed, when what is left plays on screen). Then the spheres glide there by the glide a seen arrangement uses. A first press and the press back are now one path walked both ways. The arrangement reached is the one the motion rests at, so what the forces make of the picture is kept; only the way there is drawn differently. A hand on a sphere during either stage stops it where it is drawn.
 
@@ -139,3 +139,104 @@ Each is 24 frames 100 ms apart from the press of Show Tests off, `types.ts` at t
 - `packages/explorer/src/client/views/forceGraphLayout.test.ts`: "presses Show Tests OFF as calmly as ON" holds the uncached press to the cached press's own largest step and length, with no overshoot and the round trip at zero; red at `29e19edb3` (the largest step 2.31 against 0.86). "finds a Display switch's arrangement ahead of the drawing" holds that nothing is drawn moving until the motion is still, that the glide is sixteen frames, and that a hand stops it.
 - `packages/explorer/src/client/views/forceGraphZeroHops.test.ts`: a lone file's wires are drawn at rest; red on the old scope.
 - `tests/e2e/force-graph-update.spec.ts`: the owner's picture opened with tests shown and with them hidden; the first press is held to the press back's largest step (a quarter over at most), its frames moving (two over at most), no overshoot and the round trip under half a pixel. Red at `29e19edb3`: 2.38 px against 0.77 opened shown, 6.07 px against 1.11 opened hidden. A third case holds that every sphere of the owner's picture hangs on a wire drawn at rest; red at `29e19edb3` with `parity-ledger.json` alone.
+
+## Second round: damping, and a cap on the run ahead
+
+The coordinator refused the first round's wait: a press followed by seconds in which nothing the person sees moves is a worse fault than the ringing, since cause and effect come apart. Two changes were tried together:
+
+- **Damping at the cause.** Under the motion's own drag of 0.2 a staying sphere's tether is a bell (damping ratio 0.082). Each staying sphere was given the drag that damps it critically: twice the square root of the strength times its stiffness per unit of mass. Damped for its tether alone (drag 2.45), a hub held by many springs as well still passed its balance, by 1.04 units of a picture 1,205 across, in the unit scene modelled on `types.ts`; damped for its tether and its springs summed, by 0.04, still after 11 ticks against 99, and at a rest within 1e-9 units of the lightly damped one. Drag changes the path, not where the forces balance.
+- **A cap on the run ahead.** 150 ms from its first call, taking up to three times the frame's 10 ms while it runs; then the spheres glide to where it got and the rest plays on screen.
+
+The newcomers were damped too in this round, each for its own tether and springs. That was dropped: in the whole repository's picture with Show Tests turned on, the newcomers crowded the staying spheres for longer, which went 16.9 px beyond where they came to rest against 7.9 px with the newcomers at their own drag ([`round2-capped.json`](round2-capped.json)); and run ahead uncapped, the same press stood still for 19 s ([`round2-uncapped.json`](round2-uncapped.json)), against 0.47 s for Show Tests off. The uncapped run was dropped with it: one rule in both directions, cut at 150 ms.
+
+The first press's held frame was profiled in this round ([`round2-first-press-profile.txt`](round2-first-press-profile.txt), `measure.ts profile`): the click's own task took 48.6 ms on a first press and 13.2 ms on a second (Show Citing Docs at zero hops around `types.ts`). It is `packages/explorer/src/client/index.ts`'s change handler for the switch (lines 641 and 642 for Show Tests, 665 to 668 and 680 to 682 for the documents' switches), which calls `persistExploration` (about 5 ms) and then the view's `render` (`spatialGraphOf`, `spatialScope`, `fileConnections`, about 37 ms) in the click's task. Beyond it, the main thread's largest cost in the frames after the press was the compositor's commit, 122 to 144 ms of 600, waiting on the graphics process, which the script profile calls "(program)". `positionNames` (`forceGraphView.ts`), which reads the page's layout every frame, took about 0.7 ms a frame all told and its layout reads under 0.1 ms; caching them could not buy the millisecond the coordinator asked for, so they were left as they were.
+
+## Third round: the ruling, built and measured
+
+The coordinator ruled: damp the staying spheres only, critically for their tether and springs together and never under 0.2, the newcomers keeping the motion's own drag, so that where they come to rest stays the forces' own; one cap both ways; newcomers in pieces, as the reveal's rule asks (December 1 had admitted a switch's newcomers in one frame; withdrawn, and `tests/e2e/force-graph-reveal.spec.ts`'s membership case is green again). And an amended acceptance: where a press brings no newcomer, the first round's (no overshoot over 0.5 px, the largest step no more than a quarter over the press back's); where newcomers enter, a staying sphere may be pushed out by them and come back once, as a pin's newcomers push it, but must not ring. The probe counts, for each staying sphere, the times its frame-to-frame step turns back along its own line of travel (from where it stood to the farthest it went; steps of 0.1 px or more): a glide or a push that comes back turns at most once, a ring again and again. At `29e19edb3` the owner's picture rang 23 and 18 times (the browser case's red run).
+
+[`round3.json`](round3.json) holds every press of the matrix on the third round's build. The worst of each measure, before (`29e19edb3`) and after:
+
+Before, at `29e19edb3` (no reversals were counted then; a first press that draws more spheres than it found is taken to bring newcomers):
+
+| measure | worst first press bringing no newcomer (scene) | worst first press bringing newcomers (scene) | worst press after it (scene) |
+| --- | --- | --- | --- |
+| first drawn response ms | 431.1 (types-h0/citing-docs opened on, first OFF) | 716.2 (graph-h0/citing-docs opened off, first ON) | 328.6 (types-h0/citing-docs opened on, later OFF) |
+| reversals along the line of travel, most | none | none | none |
+| largest step px | 18.9 (palette-h2/tests opened on, first OFF) | 53.65 (palette-h2/tests opened off, first ON) | 20.47 (types-h2/tests opened off, OFF after ON) |
+| last step >= 1 px ms | 2172 (types-h2/tests opened on, first OFF) | 5985 (types-h2/tests opened off, first ON) | 570.3 (types-h2/tests opened off, OFF after ON) |
+| first move ms | 482.1 (whole/related-docs opened on, first OFF) | 1149.5 (graph-h0/citing-docs opened off, first ON) | 295.8 (types-h0/citing-docs opened off, OFF after ON) |
+| frames moving | 101 (palette-h2/tests opened on, first OFF) | 188 (whole/tests opened off, first ON) | 16 (types-h1/tests opened on, ON after OFF) |
+| overshoot px | 28.24 (palette-h2/tests opened on, first OFF) | 63.55 (types-h2/tests opened off, first ON) | 0 (types-h1/tests opened on, ON after OFF) |
+| total move max px | 72.69 (palette-h2/tests opened on, first OFF) | 217.49 (types-h2/tests opened off, first ON) | 217.49 (types-h2/tests opened off, OFF after ON) |
+| frame gap max ms | 399.9 (types-h0/citing-docs opened on, first OFF) | 716.7 (graph-h0/citing-docs opened off, first ON) | 316.6 (types-h0/citing-docs opened on, later OFF) |
+| bubble centre max px | 26.81 (palette-h2/tests opened on, first OFF) | 83.83 (palette-h2/tests opened off, first ON) | 83.83 (palette-h2/tests opened off, OFF after ON) |
+| bubble radius max px | 34.93 (palette-h2/related-docs opened on, first OFF) | 39.21 (palette-h2/related-docs opened off, first ON) | 39.21 (palette-h2/related-docs opened off, OFF after ON) |
+| round trip max px | 0 (types-h1/tests opened on) | | |
+
+After, the third round's build:
+
+| measure | worst first press bringing no newcomer (scene) | worst first press bringing newcomers (scene) | worst press after it (scene) |
+| --- | --- | --- | --- |
+| first drawn response ms | 222.7 (whole/related-docs opened on, first OFF) | 821 (palette-h2/related-docs opened on, first OFF) | 721.5 (types-h2/citing-docs opened on, later OFF) |
+| reversals along the line of travel, most | 0 (whole/tests opened on, first OFF) | 6 (types-h2/tests opened off, first ON) | 0 (whole/tests opened on, ON after OFF) |
+| largest step px | 6.81 (palette-h2/tests opened on, first OFF) | 14.78 (palette-h2/tests opened off, first ON) | 18.98 (types-h2/tests opened off, OFF after ON) |
+| last step >= 1 px ms | 489.1 (types-h2/citing-docs opened on, first OFF) | 2257.7 (whole/tests opened off, first ON) | 2058.1 (types-h2/citing-docs opened on, ON after OFF) |
+| first move ms | 322.6 (whole/related-docs opened on, first OFF) | 1008.3 (types-h2/citing-docs opened off, first ON) | 721.5 (types-h2/citing-docs opened on, later OFF) |
+| frames moving | 24 (whole/related-docs opened on, first OFF) | 106 (palette-h2/tests opened off, first ON) | 16 (whole/tests opened on, ON after OFF) |
+| overshoot px | 0.28 (whole/related-docs opened on, first OFF) | 23.11 (types-h2/tests opened off, first ON) | 0 (whole/tests opened on, ON after OFF) |
+| total move max px | 72.73 (palette-h2/tests opened on, first OFF) | 201.12 (types-h2/tests opened off, first ON) | 201.12 (types-h2/tests opened off, OFF after ON) |
+| frame gap max ms | 216.7 (whole/related-docs opened on, first OFF) | 333.3 (palette-h2/related-docs opened on, first OFF) | 716.6 (types-h2/citing-docs opened on, later OFF) |
+| bubble centre max px | 26.92 (palette-h2/tests opened on, first OFF) | 80.9 (palette-h2/tests opened off, first ON) | 80.9 (palette-h2/tests opened off, OFF after ON) |
+| bubble radius max px | 25.55 (graph-h0/tests opened on, first OFF) | 39.25 (palette-h2/related-docs opened off, first ON) | 39.25 (palette-h2/related-docs opened off, OFF after ON) |
+| round trip max px | 0 (whole/tests opened on) | | |
+
+Scene by scene after, the first press beside the press back (first / back), where the press back moved a sphere half a pixel or more in a frame:
+
+| scene / switch | opened | first press brings newcomers | first drawn response ms, first / back | largest step px | frames moving | first move ms | last step >= 1 px ms | overshoot px | reversals, most |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| whole/tests | on | no | 155.8 / 109.7 | 1.13 / 1.25 | 20 / 16 | 255.8 / 109.7 | 422.5 / 309.7 | 0.25 / 0 | 0 / 0 |
+| whole/tests | off | yes | 124.5 / 76.8 | 4.15 / 6.66 | 102 / 16 | 907.8 / 76.8 | 2257.7 / 326.7 | 7.86 / 0 | 5 / 0 |
+| types-h1/tests | on | no | 122.5 / 44.3 | 1.04 / 1.04 | 16 / 16 | 122.5 / 44.3 | 255.9 / 194.4 | 0 / 0 | 0 / 0 |
+| types-h1/tests | off | yes | 126.1 / 43.2 | 1.49 / 1.49 | 16 / 16 | 476.1 / 43.2 | 692.8 / 243.2 | 0 / 0 | 0 / 0 |
+| whole/citing-docs | off | yes | 159.5 / 124.7 | 1.02 / 1.66 | 37 / 16 | 359.5 / 124.7 | 776.2 / 358 | 0.4 / 0 | 0 / 0 |
+| types-h2/tests | on | yes | 121.1 / 74.6 | 5.06 / 5.06 | 16 / 16 | 171 / 74.6 | 404.4 / 324.6 | 0 / 0 | 0 / 0 |
+| types-h2/tests | off | yes | 174.2 / 412.4 | 14.56 / 18.98 | 95 / 16 | 907.5 / 412.4 | 1940.8 / 1695.7 | 23.11 / 0 | 6 / 0 |
+| types-h2/related-docs | on | yes | 494.6 / 183.8 | 1.4 / 1.89 | 44 / 16 | 628 / 183.8 | 1344.6 / 600.5 | 1 / 0 | 1 / 0 |
+| types-h2/related-docs | off | yes | 383.5 / 122.5 | 1.46 / 1.53 | 68 / 16 | 916.7 / 122.5 | 1883.4 / 389.2 | 2.34 / 0 | 5 / 0 |
+| types-h2/citing-docs | on | no | 189 / 691.6 | 1.2 / 1.2 | 16 / 16 | 289.1 / 691.6 | 489.1 / 2058.1 | 0 / 0 | 0 / 0 |
+| types-h2/citing-docs | off | yes | 658.3 / 151.4 | 0.92 / 1.5 | 90 / 16 | 1008.3 / 151.4 | none / 618.1 | 3.83 / 0 | 4 / 0 |
+| palette-h2/tests | on | no | 122.2 / 58.1 | 6.81 / 6.81 | 16 / 16 | 122.2 / 58.1 | 355.5 / 341.5 | 0 / 0 | 0 / 0 |
+| palette-h2/tests | off | yes | 157 / 42.4 | 14.78 / 16.08 | 106 / 16 | 806.9 / 42.4 | 1756.9 / 292.4 | 9.55 / 0 | 3 / 0 |
+| palette-h2/related-docs | on | yes | 821 / 300.1 | 3.64 / 2.42 | 38 / 16 | 937.6 / 300.1 | 2221 / 983.3 | 1.01 / 0 | 1 / 0 |
+| palette-h2/related-docs | off | yes | 224.2 / 58 | 2.29 / 2.42 | 52 / 16 | 624.1 / 58 | 840.8 / 291.4 | 2.77 / 0 | 3 / 0 |
+| palette-h2/citing-docs | on | no | 188.6 / 58.9 | 1.18 / 1.18 | 16 / 16 | 255.3 / 58.9 | 421.9 / 242.3 | 0 / 0 | 0 / 0 |
+| palette-h2/citing-docs | off | yes | 191.3 / 58.6 | 2.48 / 2.47 | 17 / 16 | 374.7 / 58.6 | 591.3 / 275.3 | 0.34 / 0 | 0 / 0 |
+| graph-h1/tests | on | no | 72.2 / 44.3 | 0.85 / 0.85 | 16 / 16 | 72.2 / 44.3 | none / none | 0 / 0 | 0 / 0 |
+| graph-h1/tests | off | yes | 77.2 / 27.4 | 1.21 / 1.21 | 16 / 16 | 360.6 / 27.4 | 527.2 / 194.1 | 0 / 0 | 0 / 0 |
+| graph-h2/tests | on | yes | 187.7 / 59.3 | 2.36 / 2.36 | 16 / 16 | 254.5 / 59.3 | 471.1 / 292.6 | 0 / 0 | 0 / 0 |
+| graph-h2/tests | off | yes | 192.7 / 44.4 | 6.85 / 6.65 | 52 / 16 | 792.7 / 44.4 | 1059.3 / 311.1 | 2.87 / 0 | 4 / 0 |
+| graph-h2/related-docs | on | yes | 205.9 / 75.3 | 1.01 / 1.01 | 16 / 16 | 322.5 / 75.3 | 455.9 / 208.7 | 0.43 / 0 | 0 / 0 |
+| graph-h2/related-docs | off | yes | 208.9 / 60.4 | 1.15 / 1.14 | 33 / 16 | 558.9 / 60.4 | 742.1 / 227 | 1.12 / 0 | 1 / 0 |
+| graph-h2/citing-docs | on | no | 199.8 / 61.5 | 1.11 / 1.11 | 16 / 16 | 299.8 / 61.5 | 466.4 / 244.8 | 0 / 0 | 0 / 0 |
+| graph-h2/citing-docs | off | yes | 241.5 / 60.4 | 2.25 / 2.17 | 41 / 16 | 624.9 / 60.4 | 841.5 / 277.1 | 0.79 / 0 | 3 / 0 |
+| whole/related-docs | on | no | 222.7 / 144.3 | 0.6 / 0.66 | 24 / 14 | 322.6 / 160.9 | none / none | 0.28 / 0 | 0 / 0 |
+| whole/related-docs | off | yes | 206.8 / 206.8 | 5.2 / 5.47 | 83 / 16 | 690.1 / 206.8 | 1673.4 / 590.1 | 2.37 / 0 | 6 / 0 |
+
+What holds, and what does not, against the amended acceptance:
+
+- **Where a press brings no newcomer, it holds everywhere.** Overshoot 0.28 px at most (Show Related Docs off in the whole picture), and every first press's largest step at or under its press back's (whole picture, Show Tests off: 1.13 against 1.25 px; 20 frames moving against 16).
+- **The owner's scene holds both ways.** `types.ts` at one hop, Show Tests: off, 1.04 px and 16 frames as the press back, no overshoot, no reversal; on (opened with tests hidden), 1.49 px and 16 frames as the press back, no overshoot, no reversal, the newcomers in pieces first, so its first move is at 476 ms against the press back's 43.
+- **Where newcomers enter at two hops and in the whole picture, the reversals do not hold.** A staying sphere turns back up to 6 times (Show Tests on around `types.ts` at two hops, 23.1 px beyond its rest; Show Related Docs on in the whole picture, 2.4 px); 5 in the whole picture's Show Tests on, 7.9 px. At `29e19edb3` the same presses went 63.6 and 42.6 px beyond their rest. The staying spheres no longer ring on their own tethers; what turns them is the newcomers, which keep the motion's own drag and ring on their springs while the rest plays on screen, and pull the staying spheres they are wired to back and forth.
+- **The arrangement at rest moved where newcomers entered in pieces at two hops.** Against `29e19edb3`: Show Tests on around `types.ts` at two hops, the largest total move 201.1 px against 217.5; around `palette.ts`, 171.2 against 169.5 px and a bubble 2.9 px; Show Related Docs around `types.ts`, 20.3 against 20.4. Everywhere else, total moves and bubbles agree within half a pixel. Entering in pieces and settling partly on screen, the newcomers reach a neighbouring balance of the same forces.
+- **Round trip 0 everywhere.**
+- **The longest frame gap was longer than before in 62 of 145 presses**, most by one or two frames, a few by much more (Show Citing Docs around `types.ts` at two hops, a press back of 683 ms against 67). The third round's matrix ran beside the gate's unit and integration tests and other agents' work on the same machine, so this column cannot tell the change from the load; it is not claimed either way.
+- **The first drawn response is over 200 ms in some scenes**: Show Related Docs around `palette.ts` at two hops, 821 ms on its first press and up to 300 after; Show Citing Docs around `types.ts` at two hops, a later press at 722 ms; elsewhere at two hops and in the whole picture, 150 to 250 ms. The floor is the press's own task in `index.ts` (above) and the frame it holds; the long ones coincide with frame gaps of the same length.
+
+What a person sees on the first Show Tests on in the whole picture: the tests stream in nearest first over about three-quarters of a second while everything already there stands still; then everything starts to move together within the next frames, the files near the newcomers drifting outward, a handful wobbling as the newcomers settle, and the picture quiet by 2.3 s. Before the mend it lurched at once and rang until 3.7 s; in the first round it stood still for 6.8 s and then glided.
+
+The tests of the second and third rounds:
+
+- `forceGraphLayout.test.ts`: "moves the spheres within FILTER_AHEAD_MS of a Display switch's press however long the motion takes, plays the rest on screen without overshoot, and rests where the motion rests", red at the first round's code (the first move at 5,602 ms of frames 50 ms apart, against at most 250); and "damps a staying sphere critically on its tether, which changes the path and not where the forces balance", red there too (7.17 units beyond rest against at most 0.12).
+- `tests/e2e/force-graph-update.spec.ts`: the owner's picture opened with tests hidden now holds its first press, which brings the tests in, to no staying sphere turning back more than once and to an excursion of at most 1 px (0 measured in the third round; 1 px is twice the half-pixel bound of a press with no newcomer, for the newcomers' push across a frame's rounding). Red at `29e19edb3`: 18 reversals. The case opened with tests shown is unchanged (red there at 2.38 px against 0.77).
+- `tests/e2e/force-graph-reveal.spec.ts`, the membership case, green again as written.

@@ -7,6 +7,8 @@
  *   node scripts/browser-lane.mjs --label quake -- npx tsx measure.ts sheet <links.json> <scene> <switch> <out.jpg>
  *   npx tsx measure.ts summary <out.json>
  *   npx tsx measure.ts worst <out.json>
+ *   npx tsx measure.ts compare <first.json> <second.json>
+ *   node scripts/browser-lane.mjs --label quake -- npx tsx measure.ts profile <links.json> <scene> <switch> <on|off> [presses] [ms]
  *
  * `run` serves `dist/explorer` (or the build the DIST variable names) itself on port 8782, opens each scene in a fresh 1440 x 900 context with the switch on
  * and presses it OFF, ON and OFF again; then opens it with the switch off and presses it ON and OFF. At every animation
@@ -177,10 +179,31 @@ async function press(page: Page, id: SwitchId, label: string) {
     if (stepMax >= 1) lastOne = ms;
     if (stepMax >= 0.1 && firstMove < 0) firstMove = ms;
   }
+  // Reversals (2026-12-02, third round): along each staying sphere's own line of travel, from where it stood to the
+  // farthest it went, how often its frame-to-frame step turns back, counting only steps of 0.1 px or more. A glide or a
+  // push that comes back once turns at most once; a ring turns again and again.
+  const reversals = files.map(key => {
+    const path = [before[key], ...frames.filter(frame => frame.t - clickAt > 0).map(frame => frame.nodes?.[key]).filter((at): at is [number, number, number] => Boolean(at))];
+    let far = path[0];
+    for (const at of path) if (gap(at, before[key]) > gap(far, before[key])) far = at;
+    const length = gap(far, before[key]);
+    if (length < 0.1) return 0;
+    const ux = (far[0] - before[key][0]) / length, uy = (far[1] - before[key][1]) / length;
+    let turns = 0, sign = 0;
+    for (let i = 1; i < path.length; i++) {
+      const along = (path[i][0] - path[i - 1][0]) * ux + (path[i][1] - path[i - 1][1]) * uy;
+      if (Math.abs(along) < 0.1) continue;
+      if (sign && Math.sign(along) !== sign) turns++;
+      sign = Math.sign(along);
+    }
+    return turns;
+  });
   const cameraAfter = frames.length ? frames[frames.length - 1].camera : null;
   return {
     label, switch: id, checkedBefore, checkedAfter,
     spheresBefore: Object.keys(before).length, spheresAfter: Object.keys(after).length, staying: files.length,
+    newcomers: Object.keys(after).filter(key => !(key in before)).length,
+    reversals: { max: reversals.length ? Math.max(...reversals) : 0, spheresTurningMoreThanOnce: reversals.filter(turns => turns > 1).length },
     totalDisplacementPx: { median: r2(median(total)), p90: r2(quantile(total, 0.9)), max: r2(total.length ? Math.max(...total) : 0) },
     largestSingleFrameStepPx: { px: r2(largest.px), atMs: r2(largest.atMs) },
     lastFrameWithStepAtLeastOnePxMs: lastOne < 0 ? null : r2(lastOne),
@@ -296,11 +319,89 @@ async function sheet(linksFile: string, scene: string, id: SwitchId, outFile: st
   }
 }
 
+/**
+ * Where the page spends the first frames after a switch's press: Chromium's sampling profiler from just before the
+ * press to `ms` after it, each sample mapped through the bundle's source map to its function in the source; the
+ * functions with the most time under them, and with the most time of their own. Presses the switch `presses` times,
+ * waiting for rest between, and profiles each.
+ */
+async function profile(linksFile: string, scene: string, id: SwitchId, start: "on" | "off", presses: number, ms: number): Promise<void> {
+  const { TraceMap, originalPositionFor } = await import("@jridgewell/trace-mapping");
+  const addresses = JSON.parse(fs.readFileSync(linksFile, "utf8")) as Record<string, Record<SwitchId, { on: string; off: string }>>;
+  const map = new TraceMap(fs.readFileSync(path.resolve(ROOT, process.env.DIST ?? "dist/explorer", "static/index.js.map"), "utf8"));
+  const server = serve();
+  try {
+    await waitForServer();
+    const browser = await chromium.launch(browserLaunchOptions());
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await context.newPage();
+    await instrumentPage(page);
+    await page.goto(addresses[scene][id][start]);
+    await page.waitForFunction(() => Boolean((window as unknown as { renderedGraph?: unknown }).renderedGraph), undefined, { timeout: 60_000 });
+    await atRest(page, 90_000);
+    await page.mouse.move(1435, 895);
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Profiler.enable");
+    await cdp.send("Profiler.setSamplingInterval", { interval: 100 });
+    for (let at = 0; at < presses; at++) {
+      // The browser's own work beside the script's, which the sampling profiler calls "(program)": the timeline's
+      // events on the page's main thread, the time of each kind summed (an event inside another counts in both).
+      await browser.startTracing(page, { categories: ["devtools.timeline", "disabled-by-default-devtools.timeline", "v8"] });
+      await cdp.send("Profiler.start");
+      await page.locator(`#filter-toggle-${id}`).click();
+      await page.waitForTimeout(ms);
+      const { profile: taken } = await cdp.send("Profiler.stop");
+      const trace = JSON.parse((await browser.stopTracing()).toString("utf8")) as { traceEvents: Array<{ name: string; ph: string; dur?: number; ts: number; tid: number; pid: number; args?: { data?: { type?: string } } }> };
+      const mainThread = trace.traceEvents.find(event => event.name === "thread_name" && (event.args as { name?: string } | undefined)?.name === "CrRendererMain");
+      const kinds = new Map<string, number>();
+      const clicked = trace.traceEvents.find(event => event.name === "EventDispatch" && event.args?.data?.type === "click");
+      for (const event of trace.traceEvents) {
+        if (event.ph !== "X" || !event.dur || (mainThread && (event.tid !== mainThread.tid || event.pid !== mainThread.pid))) continue;
+        if (clicked && event.ts < clicked.ts) continue;
+        kinds.set(event.name, (kinds.get(event.name) ?? 0) + event.dur / 1000);
+      }
+      const longest = trace.traceEvents.filter(event => event.ph === "X" && event.name === "RunTask" && (!mainThread || event.tid === mainThread.tid) && (!clicked || event.ts >= clicked.ts))
+        .sort((a, b) => (b.dur ?? 0) - (a.dur ?? 0)).slice(0, 5).map(event => `${((event.dur ?? 0) / 1000).toFixed(1)} ms at ${clicked ? ((event.ts - clicked.ts) / 1000).toFixed(0) : "?"} ms`);
+      console.log(`timeline after the click, main thread: longest tasks ${longest.join(", ")}\n${[...kinds].sort((a, b) => b[1] - a[1]).slice(0, 18).map(([name, value]) => `  ${value.toFixed(1).padStart(7)} ms  ${name}`).join("\n")}`);
+      type Node = { id: number; parent?: number; callFrame: { functionName: string; url: string; lineNumber: number; columnNumber: number } };
+      const nodes = new Map<number, Node>((taken.nodes as Node[]).map(node => [node.id, node]));
+      for (const node of taken.nodes as Array<Node & { children?: number[] }>) for (const child of node.children ?? []) nodes.get(child)!.parent = node.id;
+      const name = (node: Node): string => {
+        const { functionName, url, lineNumber, columnNumber } = node.callFrame;
+        if (!url.endsWith("index.js")) return `${functionName || "(anonymous)"} ${url ? path.basename(url) : ""}`.trim();
+        const at = originalPositionFor(map, { line: lineNumber + 1, column: columnNumber });
+        return `${at.name ?? functionName ?? "(anonymous)"} ${at.source ? at.source.replace(/^.*?(packages|node_modules)\//, "$1/") : "?"}:${at.line}`;
+      };
+      const self = new Map<string, number>(), under = new Map<string, number>();
+      const samples = taken.samples ?? [], deltas = taken.timeDeltas ?? [];
+      for (let i = 0; i < samples.length; i++) {
+        const dt = (deltas[i + 1] ?? 0) / 1000;
+        let node = nodes.get(samples[i]);
+        if (!node) continue;
+        self.set(name(node), (self.get(name(node)) ?? 0) + dt);
+        const seen = new Set<string>();
+        for (; node; node = node.parent === undefined ? undefined : nodes.get(node.parent)) {
+          const key = name(node);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          under.set(key, (under.get(key) ?? 0) + dt);
+        }
+      }
+      const top = (table: Map<string, number>, count: number) => [...table].sort((a, b) => b[1] - a[1]).slice(0, count).map(([key, value]) => `  ${value.toFixed(1).padStart(7)} ms  ${key}`).join("\n");
+      console.log(`press ${at + 1} of ${scene} ${id}, opened ${start}: ${ms} ms profiled\nmost time under:\n${top(under, 40)}\nmost time of their own:\n${top(self, 15)}`);
+      await atRest(page, 90_000);
+    }
+    await browser.close();
+  } finally {
+    server.kill();
+  }
+}
+
 /** One row a press, for every scene and switch whose press changed what is drawn. */
 function summary(file: string): void {
   type Press = { label: string; spheresBefore: number; spheresAfter: number; staying: number; totalDisplacementPx: { median: number; p90: number; max: number };
     largestSingleFrameStepPx: { px: number; atMs: number }; lastFrameWithStepAtLeastOnePxMs: number | null; firstMoveMs: number | null; overshootPx: number;
-    animationFrameGapMaxMs: number; bubbles: Array<{ centrePx: number; radiusPx: number }>; series: Array<{ ms: number; stepMaxPx: number }> };
+    animationFrameGapMaxMs: number; bubbles: Array<{ centrePx: number; radiusPx: number }> } & Series;
   const results = JSON.parse(fs.readFileSync(file, "utf8")) as Record<string, Record<"on" | "off", { presses: Press[]; roundTripResidualPx: { max: number } }>>;
   console.log("| scene / switch | opened | press | spheres | staying | largest step px (ms) | last step >= 1 px ms | first move ms | frames moving | overshoot px | total median / max px | frame gap max ms | bubble centre / radius max px | round trip max px |");
   console.log("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
@@ -310,10 +411,31 @@ function summary(file: string): void {
     for (const press of run.presses) {
       if (press.spheresBefore === press.spheresAfter && press.totalDisplacementPx.max === 0) continue;
       const bubble = press.bubbles.length ? `${Math.max(...press.bubbles.map(b => b.centrePx))} / ${Math.max(...press.bubbles.map(b => Math.abs(b.radiusPx)))}` : "none";
-      console.log(`| ${key} | ${start} | ${press.label} | ${press.spheresBefore} → ${press.spheresAfter} | ${press.staying} | ${press.largestSingleFrameStepPx.px} (${Math.round(press.largestSingleFrameStepPx.atMs)}) | ${press.lastFrameWithStepAtLeastOnePxMs === null ? "none" : Math.round(press.lastFrameWithStepAtLeastOnePxMs)} | ${press.firstMoveMs === null ? "none" : Math.round(press.firstMoveMs)} | ${press.series.filter(frame => frame.ms > 0 && frame.stepMaxPx >= 0.1).length} | ${press.overshootPx} | ${press.totalDisplacementPx.median} / ${press.totalDisplacementPx.max} | ${Math.round(press.animationFrameGapMaxMs)} | ${bubble} | ${run.roundTripResidualPx.max} |`);
+      console.log(`| ${key} | ${start} | ${press.label} | ${press.spheresBefore} → ${press.spheresAfter} | ${press.staying} | ${press.largestSingleFrameStepPx.px} (${Math.round(press.largestSingleFrameStepPx.atMs)}) | ${press.lastFrameWithStepAtLeastOnePxMs === null ? "none" : Math.round(press.lastFrameWithStepAtLeastOnePxMs)} | ${press.firstMoveMs === null ? "none" : Math.round(press.firstMoveMs)} | ${framesMoving(press)} | ${press.overshootPx} | ${press.totalDisplacementPx.median} / ${press.totalDisplacementPx.max} | ${Math.round(press.animationFrameGapMaxMs)} | ${bubble} | ${run.roundTripResidualPx.max} |`);
     }
   }
 }
+
+/**
+ * The first frame after the press that drew anything of it: a sphere come or gone, or a kept sphere moved 0.1 px or more.
+ * Null when the press changed nothing drawn.
+ */
+function firstResponse(press: Series): number | null {
+  if (!press.series) return press.firstDrawnResponseMs ?? null;
+  const before = press.series.filter(frame => frame.ms <= 0).at(-1)?.shown ?? press.series[0]?.shown;
+  return press.series.find(frame => frame.ms > 0 && (frame.shown !== before || frame.stepMaxPx >= 0.1))?.ms ?? null;
+}
+
+/**
+ * A press's frames in which a staying sphere moved 0.1 px or more. The committed results keep the per-frame series only
+ * for the scenes a claim rests on (the owner's, `types-h1/tests`, and the whole picture's Show Tests); the rest carry
+ * this count and the first drawn response, taken from the series before it was dropped.
+ */
+function framesMoving(press: Series): number {
+  return press.series ? press.series.filter(frame => frame.ms > 0 && frame.stepMaxPx >= 0.1).length : press.framesMoving ?? 0;
+}
+
+type Series = { series?: Array<{ ms: number; shown: number; stepMaxPx: number }>; firstDrawnResponseMs?: number | null; framesMoving?: number };
 
 /**
  * The worst of every measure over all scenes, apart for the first press of a switch (its arrangement not yet seen) and
@@ -323,22 +445,30 @@ function summary(file: string): void {
 function worst(file: string): void {
   type Press = { label: string; spheresBefore: number; spheresAfter: number; totalDisplacementPx: { max: number };
     largestSingleFrameStepPx: { px: number }; lastFrameWithStepAtLeastOnePxMs: number | null; firstMoveMs: number | null; overshootPx: number;
-    animationFrameGapMaxMs: number; bubbles: Array<{ centrePx: number; radiusPx: number }>; series: Array<{ ms: number; stepMaxPx: number }> };
+    animationFrameGapMaxMs: number; bubbles: Array<{ centrePx: number; radiusPx: number }>; series?: Array<{ ms: number; shown: number; stepMaxPx: number }>; firstDrawnResponseMs?: number | null; framesMoving?: number;
+    newcomers?: number; reversals?: { max: number; spheresTurningMoreThanOnce: number } };
   const results = JSON.parse(fs.readFileSync(file, "utf8")) as Record<string, Record<"on" | "off", { presses: Press[]; roundTripResidualPx: { max: number } }>>;
+  // A press brings newcomers when spheres it draws were not drawn before it; a run before the third round did not say,
+  // and a first ON is then taken to bring them.
+  const brings = (press: Press): boolean => press.newcomers !== undefined ? press.newcomers > 0 : press.spheresAfter > press.spheresBefore;
   const measures: Array<[string, (press: Press) => number | null]> = [
+    ["first drawn response ms", firstResponse],
+    ["reversals along the line of travel, most", press => press.reversals?.max ?? null],
     ["largest step px", press => press.largestSingleFrameStepPx.px],
     ["last step >= 1 px ms", press => press.lastFrameWithStepAtLeastOnePxMs],
     ["first move ms", press => press.firstMoveMs],
-    ["frames moving", press => press.series.filter(frame => frame.ms > 0 && frame.stepMaxPx >= 0.1).length],
+    ["frames moving", framesMoving],
     ["overshoot px", press => press.overshootPx],
     ["total move max px", press => press.totalDisplacementPx.max],
     ["frame gap max ms", press => press.animationFrameGapMaxMs],
     ["bubble centre max px", press => press.bubbles.length ? Math.max(...press.bubbles.map(b => b.centrePx)) : null],
     ["bubble radius max px", press => press.bubbles.length ? Math.max(...press.bubbles.map(b => Math.abs(b.radiusPx))) : null]
   ];
-  const worstOf = new Map<string, { first: [number, string]; seen: [number, string] }>(measures.map(([name]) => [name, { first: [-Infinity, ""], seen: [-Infinity, ""] }]));
-  let roundTrip: [number, string] = [-Infinity, ""];
+  type Slot = [number, string];
+  const worstOf = new Map<string, { first: Slot; arriving: Slot; seen: Slot }>(measures.map(([name]) => [name, { first: [-Infinity, ""], arriving: [-Infinity, ""], seen: [-Infinity, ""] }]));
+  let roundTrip: Slot = [-Infinity, ""];
   const pairs: string[] = [];
+  const shown = (slot: Slot): string => slot[0] === -Infinity ? "none" : `${slot[0]} (${slot[1]})`;
   for (const [key, entry] of Object.entries(results)) for (const start of ["on", "off"] as const) {
     const run = entry[start];
     if (!run) continue;
@@ -346,27 +476,64 @@ function worst(file: string): void {
     run.presses.forEach((press, index) => {
       if (press.spheresBefore === press.spheresAfter && press.totalDisplacementPx.max === 0) return;
       for (const [name, read] of measures) {
-        const value = read(press), slot = worstOf.get(name)![index === 0 ? "first" : "seen"];
+        const value = read(press), slot = worstOf.get(name)![index > 0 ? "seen" : brings(press) ? "arriving" : "first"];
         if (value !== null && value > slot[0]) { slot[0] = value; slot[1] = `${key} opened ${start}, ${press.label}`; }
       }
     });
     const [first, back] = run.presses;
     if (!back || back.largestSingleFrameStepPx.px < 0.5) continue;
-    pairs.push(`| ${key} | ${start} | ${first.largestSingleFrameStepPx.px} / ${back.largestSingleFrameStepPx.px} | ${measures[3][1](first)} / ${measures[3][1](back)} | ${first.firstMoveMs ?? "none"} / ${back.firstMoveMs ?? "none"} | ${first.lastFrameWithStepAtLeastOnePxMs ?? "none"} / ${back.lastFrameWithStepAtLeastOnePxMs ?? "none"} | ${first.overshootPx} / ${back.overshootPx} |`);
+    const moving = framesMoving;
+    pairs.push(`| ${key} | ${start} | ${brings(first) ? "yes" : "no"} | ${firstResponse(first) ?? "none"} / ${firstResponse(back) ?? "none"} | ${first.largestSingleFrameStepPx.px} / ${back.largestSingleFrameStepPx.px} | ${moving(first)} / ${moving(back)} | ${first.firstMoveMs ?? "none"} / ${back.firstMoveMs ?? "none"} | ${first.lastFrameWithStepAtLeastOnePxMs ?? "none"} / ${back.lastFrameWithStepAtLeastOnePxMs ?? "none"} | ${first.overshootPx} / ${back.overshootPx} | ${first.reversals?.max ?? "unmeasured"} / ${back.reversals?.max ?? "unmeasured"} |`);
   }
-  console.log("| measure | worst first press (scene) | worst press after it (scene) |");
-  console.log("| --- | --- | --- |");
-  for (const [name, slot] of worstOf) console.log(`| ${name} | ${slot.first[0]} (${slot.first[1]}) | ${slot.seen[0]} (${slot.seen[1]}) |`);
-  console.log(`| round trip max px | ${roundTrip[0]} (${roundTrip[1]}) | |`);
+  console.log("| measure | worst first press bringing no newcomer (scene) | worst first press bringing newcomers (scene) | worst press after it (scene) |");
+  console.log("| --- | --- | --- | --- |");
+  for (const [name, slot] of worstOf) console.log(`| ${name} | ${shown(slot.first)} | ${shown(slot.arriving)} | ${shown(slot.seen)} |`);
+  console.log(`| round trip max px | ${shown(roundTrip)} | | |`);
   console.log("");
-  console.log("| scene / switch | opened | largest step px, first / back | frames moving | first move ms | last step >= 1 px ms | overshoot px |");
-  console.log("| --- | --- | --- | --- | --- | --- | --- |");
+  console.log("| scene / switch | opened | first press brings newcomers | first drawn response ms, first / back | largest step px | frames moving | first move ms | last step >= 1 px ms | overshoot px | reversals, most |");
+  console.log("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
   for (const line of pairs) console.log(line);
+}
+
+/**
+ * Two runs of the matrix press by press, the second against the first: where the second's longest frame gap is longer,
+ * and how far its total move and its bubbles' changes differ, which a change of the path alone leaves as they were.
+ */
+function compare(fileA: string, fileB: string): void {
+  type Press = { label: string; totalDisplacementPx: { median: number; max: number }; animationFrameGapMaxMs: number; bubbles: Array<{ id: string; centrePx: number; radiusPx: number }> };
+  type Results = Record<string, Record<"on" | "off", { presses: Press[] }>>;
+  const a = JSON.parse(fs.readFileSync(fileA, "utf8")) as Results, b = JSON.parse(fs.readFileSync(fileB, "utf8")) as Results;
+  let total = 0, bubble = 0, gaps = 0, presses = 0;
+  const longer: string[] = [];
+  for (const [key, entry] of Object.entries(b)) for (const start of ["on", "off"] as const) {
+    const was = a[key]?.[start], now = entry[start];
+    if (!was || !now) continue;
+    now.presses.forEach((press, index) => {
+      const before = was.presses[index];
+      if (!before) return;
+      presses++;
+      total = Math.max(total, Math.abs(press.totalDisplacementPx.max - before.totalDisplacementPx.max), Math.abs(press.totalDisplacementPx.median - before.totalDisplacementPx.median));
+      for (const shell of press.bubbles) {
+        const other = before.bubbles.find(candidate => candidate.id === shell.id);
+        if (other) bubble = Math.max(bubble, Math.abs(shell.centrePx - other.centrePx), Math.abs(shell.radiusPx - other.radiusPx));
+      }
+      if (press.animationFrameGapMaxMs > before.animationFrameGapMaxMs) {
+        gaps++;
+        longer.push(`| ${key} | ${start} | ${press.label} | ${before.animationFrameGapMaxMs} | ${press.animationFrameGapMaxMs} |`);
+      }
+    });
+  }
+  console.log(`${presses} presses compared; total move differs by at most ${total.toFixed(2)} px, a bubble's centre or radius change by ${bubble.toFixed(2)} px; ${gaps} presses with a longer frame gap:`);
+  console.log("| scene / switch | opened | press | frame gap max ms, first run | second run |");
+  console.log("| --- | --- | --- | --- | --- |");
+  for (const line of longer) console.log(line);
 }
 
 const [mode, ...rest] = process.argv.slice(2);
 if (mode === "summary") summary(rest[0]);
 else if (mode === "worst") worst(rest[0]);
+else if (mode === "compare") compare(rest[0], rest[1]);
+else if (mode === "profile") void profile(rest[0], rest[1], rest[2] as SwitchId, rest[3] as "on" | "off", Number(rest[4] ?? 2), Number(rest[5] ?? 400)).catch(error => { console.error(error); process.exit(1); });
 else if (mode === "links") links(rest[0] ?? BASE);
 else if (mode === "run") void run(rest[0], rest[1], rest.slice(2)).catch(error => { console.error(error); process.exit(1); });
 else if (mode === "sheet") void sheet(rest[0], rest[1], rest[2] as SwitchId, rest[3]).catch(error => { console.error(error); process.exit(1); });
