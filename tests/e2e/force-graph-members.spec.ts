@@ -19,7 +19,7 @@ test.use({ viewport: { width: 1280, height: 800 } });
 const ESTATE = "/samples/estate/";
 const PORTAL = directoryNodeId("Portal"), ROOT = directoryNodeId("");
 const entry = (members: StructureMembers): string => `${ESTATE}?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "structure",
-  filters: { showTests: true, showAssets: false }, openDirectories: ["Portal"], layout: { forceGraph: { structureMembers: members } } })}`;
+  filters: { showTests: true, showAssets: false }, openDirectories: new Set(["Portal"]), layout: { forceGraph: { structureMembers: members } } })}`;
 
 /** The suite's still Local Map search and its arrival at reading size, the wrappers' skin and one hop, as saved Tuning choices. */
 async function choose(page: Page): Promise<void> {
