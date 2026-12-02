@@ -617,7 +617,7 @@ export class WorldMapController {
     return mix(colours.faceDark, colours.faceLight, value);
   }
 
-  /** Doors: a blue one where a piece offers each opening a road lands on, a green one where it uses another piece's. */
+  /** Doors: one in the offering colour where a piece offers each opening a road lands on, one in the using colour where it uses another piece's. */
   private computeDoors(): void {
     const byKey = new Map<string, Door>();
     this.doors = [];
@@ -722,7 +722,7 @@ export class WorldMapController {
       if (!consumerDoor || !providerDoor) {
         continue;
       }
-      // A wire runs from the door that offers to the door that uses, blue to green, as inside a system.
+      // A wire runs from the door that offers to the door that uses, in the two role colours, as inside a system.
       const curve = roadCurve(providerDoor.anchor, consumerDoor.anchor);
       this.roadCurves.set(road.id, curve);
       const a = project(this.camera, this.pivot, curve[0][0], curve[0][1], curve[0][2]);

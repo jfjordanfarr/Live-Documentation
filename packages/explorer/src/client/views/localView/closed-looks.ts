@@ -23,7 +23,7 @@ import type { ClosedDirectoryShape } from "../../types";
  */
 export interface ClosedFile { name: string; kind: string; marble?: CellMarble }
 
-/** A marble's two shares as a cell carries them: the offering blue's and the using green's. */
+/** A marble's two shares as a cell carries them: the offering colour's and the using colour's. */
 export interface CellMarble { offers: number; uses: number }
 
 /** What a directory holds, as the skin with cells draws it: each file directly in it, and each directory inside. */

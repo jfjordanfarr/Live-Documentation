@@ -609,7 +609,7 @@ function markWire(path: SVGPathElement, marks: Exclude<DirectionMarks, "none">):
 }
 
 /**
- * A wire's gradient, from the offering side's blue at `source` to the using side's green at `target`, in the overlay's
+ * A wire's gradient, from the offering side's colour at `source` to the using side's colour at `target`, in the overlay's
  * own coordinates: the first and last tenth pure, the transition between. The colours are the palette's two roles, which
  * the legend's sample reads too. Kept with the wire by its key; each drawing moves it to the wire's ends.
  */

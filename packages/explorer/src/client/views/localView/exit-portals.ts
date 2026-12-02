@@ -44,8 +44,8 @@ export interface PortalFrame {
 
 /**
  * The semantic role of the off-screen partner relative to the on-screen card:
- * - `"offers"`: the off-screen partner offers/provides symbols used by the on-screen card (`--role-offers` blue).
- * - `"uses"`: the off-screen partner uses/consumes symbols offered by the on-screen card (`--role-uses` green).
+ * - `"offers"`: the off-screen partner offers/provides symbols used by the on-screen card (`--role-offers`).
+ * - `"uses"`: the off-screen partner uses/consumes symbols offered by the on-screen card (`--role-uses`).
  */
 export type PortalRole = "offers" | "uses";
 

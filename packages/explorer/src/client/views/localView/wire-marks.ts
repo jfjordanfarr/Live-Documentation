@@ -1,7 +1,7 @@
 /**
  * Direction Marks, a trial behind Tuning's 2D Wires (2026-11-21, default none), on strangers' top-ranked stumble, which
  * way a line runs: small open chevrons on each 2D wire, a stroke and not a filled arrowhead, drawn as part of the wire's
- * own path so that they take its colour at their point (its gradient runs from the offering blue to the using green), its
+ * own path so that they take its colour at their point (its gradient runs from the offering colour to the using colour), its
  * opacity and its fading. *Along* points them from what is offered to what uses it, the owner's rule ("we should always
  * always always draw from blue ... to green", 2025-12-04); *Against* points them from the user to what it uses, the
  * dependency arrow's convention, which runs against the owner's rule and is in the trial only to learn which convention a

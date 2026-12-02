@@ -377,7 +377,7 @@ export const FRAME_CHOICES: readonly FrameChoice[] = ["sidebar", "bare"];
 
 /**
  * Whether a file is drawn as a marble (a trial, 2026-11-17, the owner's "Do it do it do it do it!!!!" of the November 16
- * record, Turn 9): its kind's colour as glass with veins of the offering blue and the using green, as many as the files
+ * record, Turn 9): its kind's colour as glass with veins of the offering colour and the using colour, as many as the files
  * that use it and that it uses, in the 3D map's spheres and the 2D map's closed directories' cells; or not. On was the
  * default on 2026-11-18 and 19 (the owner's "I think they are a worthy new default", the November 17 record, Turn 13);
  * Off is again since 2026-11-19, the owner's "for immediate understandability of the system, Marbes Off is superior":
