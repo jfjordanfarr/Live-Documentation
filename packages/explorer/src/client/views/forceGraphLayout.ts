@@ -150,6 +150,19 @@ export function spatialLinkDistance(link: SpatialLink, tuning: ForceGraphTuning)
 }
 
 /**
+ * A member of a hand or a plate of the structure layout held in front of its hub (2026-12-02, `structureSpokes`): the
+ * member, its hub, the hub's parent the formation faces away from, and the member's place in the hub's frame, z away
+ * from the parent. The motion holds its height in front of the hub, z, by a lift (`FieldLift`) as hard as the member's
+ * spoke holds its length.
+ */
+export interface MemberLift {
+  member: string;
+  hub: string;
+  away: string;
+  at: Placed;
+}
+
+/**
  * Which links pull in a layout: documented references place files by their analyzed connections, containment places
  * them by their declared directories. The other kind stays in the data to be drawn on demand and moves nothing. A
  * document's citation of a file pulls by the tuning's lever (`citedByPull`), which at zero leaves it drawn alone, so
@@ -159,6 +172,25 @@ export function linkPulls(link: Pick<SpatialLink, "kind">, layout: SpatialLayout
   if (layout === "structure") return link.kind === "containment";
   if (link.kind === "cited-by") return tuning === undefined || tuning.citedByPull > 0;
   return link.kind !== "containment";
+}
+
+/**
+ * A place given in a hub's frame, its z leading away from the hub's parent, turned into the picture's (2026-12-02): the
+ * offset from the hub along the line from `parent` through `hub`, and across it by two directions square to it, chosen
+ * from the picture's axes the same way every time. A hub standing where its parent stands leaves the place unturned.
+ */
+export function framedOffset(at: Placed, hub: Placed, parent: Placed): Placed {
+  const ax = hub.x - parent.x, ay = hub.y - parent.y, az = hub.z - parent.z, length = Math.hypot(ax, ay, az);
+  if (!(length > 1e-9)) return { ...at };
+  const zx = ax / length, zy = ay / length, zz = az / length;
+  // The picture's axis least along the frame's, crossed with it, is the frame's x; the frame's y completes it.
+  const least = Math.abs(zx) <= Math.abs(zy) && Math.abs(zx) <= Math.abs(zz) ? 0 : Math.abs(zy) <= Math.abs(zz) ? 1 : 2;
+  const wx = least === 0 ? 1 : 0, wy = least === 1 ? 1 : 0, wz = least === 2 ? 1 : 0;
+  let xx = zy * wz - zz * wy, xy = zz * wx - zx * wz, xz = zx * wy - zy * wx;
+  const across = Math.hypot(xx, xy, xz);
+  xx /= across; xy /= across; xz /= across;
+  const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+  return { x: at.x * xx + at.y * yx + at.z * zx, y: at.x * xy + at.y * yy + at.z * zy, z: at.x * xz + at.y * yz + at.z * zz };
 }
 
 /** How hard a pulling link's spring pulls, as a share of a reference's: the tuning's lever for a document's citation, one for the rest. */
@@ -226,7 +258,7 @@ function massRadiusOf<N extends PlaceableNode>(nodes: readonly N[], positionOf: 
  * result is the start of each sphere placed here.
  */
 export function placeNewSpheres<N extends PlaceableNode>(nodes: readonly N[], links: readonly SpatialLink<N>[], tuning: ForceGraphTuning, layout: SpatialLayout,
-  spokeOf?: (id: string) => { hub: string; at: Placed } | undefined): Map<string, Placed> {
+  spokeOf?: (id: string) => { hub: string; at: Placed; away?: string } | undefined): Map<string, Placed> {
   const starts = new Map<string, Placed>();
   const byId = new Map(nodes.map(node => [node.id, node]));
   const positionOf = (node: N): Placed | undefined => starts.get(node.id) ?? (isPlaced(node) ? { x: node.x, y: node.y, z: node.z } : undefined);
@@ -247,7 +279,12 @@ export function placeNewSpheres<N extends PlaceableNode>(nodes: readonly N[], li
   });
   const startOf = (node: N): Placed | undefined => {
     const spoke = spokeOf?.(node.id), hub = spoke ? byId.get(spoke.hub) : undefined, from = hub && positionOf(hub);
-    if (spoke && from) return { x: from.x + spoke.at.x, y: from.y + spoke.at.y, z: from.z + spoke.at.z };
+    if (spoke && from) {
+      // A member of a hand or a plate is born in its hub's frame, facing away from the hub's parent (2026-12-02).
+      const parent = spoke.away !== undefined ? byId.get(spoke.away) : undefined, behind = parent && positionOf(parent);
+      const at = behind ? framedOffset(spoke.at, from, behind) : spoke.at;
+      return { x: from.x + at.x, y: from.y + at.y, z: from.z + at.z };
+    }
     if (node.directoryPath !== undefined) {
       const members = nodes.filter(other => other !== node && positionOf(other) && under(other.directoryPath ?? other.codeRelativePath ?? other.id, node.directoryPath!)).map(other => positionOf(other)!);
       if (members.length) return centroid(members);
@@ -401,7 +438,7 @@ export const UNFOLDED_FRACTION = 1e-3;
  * A directory shell's contacts are soft (`SHELL_SOFTNESS`, 2026-11-06); a picture without shells is the field it was.
  */
 export function spatialFieldOf<N extends SpatialNode>(nodes: readonly N[], links: readonly SpatialLink<N>[], tuning: ForceGraphTuning, layout: SpatialLayout,
-  clearance?: (node: N) => number | undefined): SpatialField {
+  clearance?: (node: N) => number | undefined, lifts: readonly MemberLift[] = []): SpatialField {
   const index = new Map(nodes.map((node, i) => [node.id, i]));
   const endpoint = (end: string | N): N | undefined => {
     const at = index.get(typeof end === "string" ? end : end.id);
@@ -418,12 +455,20 @@ export function spatialFieldOf<N extends SpatialNode>(nodes: readonly N[], links
     a: index.get((link.source as N).id)!, b: index.get((link.target as N).id)!,
     rest: spatialLinkDistance(link, tuning), strength: strengthOf(link, i, pulling) * springShare(link, tuning)
   }));
+  // A lift holds a member's height in front of its hub with its spoke's strength (2026-12-02).
+  const spokes = new Map<number, { hub: number; strength: number }>();
+  springs.forEach((spring, i) => { if (pulling[i].kind === "containment") spokes.set(spring.b, { hub: spring.a, strength: spring.strength }); });
+  const held = layout === "structure" ? lifts.flatMap(lift => {
+    const m = index.get(lift.member), h = index.get(lift.hub), p = index.get(lift.away), spoke = m === undefined ? undefined : spokes.get(m);
+    if (m === undefined || h === undefined || p === undefined || !spoke || spoke.hub !== h) return [];
+    return [{ m, h, p, height: lift.at.z, strength: spoke.strength }];
+  }) : [];
   const soft = nodes.some(node => node.shellFiles !== undefined);
   return new SpatialField(Float64Array.from(nodes.map(node => Math.max(spatialNodeRadius(node, tuning), clearance?.(node) ?? 0))), springs,
     { charge: tuning.charge, chargeRange: tuning.chargeRange, approximation: tuning.approximation, gravity: tuning.gravity, componentSeparation: tuning.componentSeparation, collisionGap: tuning.collisionGap, collisionStiffness: COLLISION_STIFFNESS, tether: tuning.tether },
     (low, high) => seededDirection(`${nodes[low].id}\0${nodes[high].id}`),
     soft ? Float64Array.from(nodes.map(node => node.shellFiles !== undefined ? SHELL_SOFTNESS : 1)) : undefined,
-    soft ? Float64Array.from(nodes.map(node => shellMass(node.shellFiles))) : undefined);
+    soft ? Float64Array.from(nodes.map(node => shellMass(node.shellFiles))) : undefined, held);
 }
 
 /**
@@ -606,6 +651,8 @@ export interface MotionSource<N extends SpatialNode> {
   readyToAnchor?(): boolean;
   /** The room a sphere keeps beyond its own radius, when it keeps more: a wrapped group's seed keeps its wrapper's (2026-11-05). */
   clearance?(node: N): number | undefined;
+  /** The members of the structure layout's hands and plates held round their hubs (2026-12-02); none in a ball. */
+  lifts?(): readonly MemberLift[];
 }
 
 /** The fewest spheres one part of a tick evaluates, whatever the budget, so that a tick always goes forward. */
@@ -706,7 +753,7 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
   };
   const build = (): SpatialMotion => {
     keep();
-    const field = spatialFieldOf(nodes, source.links(), source.tuning(), source.layout(), source.clearance ? node => source.clearance!(node) : undefined);
+    const field = spatialFieldOf(nodes, source.links(), source.tuning(), source.layout(), source.clearance ? node => source.clearance!(node) : undefined, source.lifts?.() ?? []);
     const places = nodes.map(node => [node.x ?? 0, node.y ?? 0, node.z ?? 0]);
     const positions = Float64Array.from(places.flat());
     const velocity = Float64Array.from(nodes.flatMap(node => kept.get(node.id)?.velocity ?? [0, 0, 0]));
