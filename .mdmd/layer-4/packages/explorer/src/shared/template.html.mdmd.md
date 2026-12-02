@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/template.html`
-- Generated At: 2026-11-30T21:35:09.779Z
+- Generated At: 2026-12-02T21:13:41.076Z
 
 ## Authored
 ### Purpose
@@ -397,6 +397,9 @@ Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../AI-Agent
 - Type: variable
 
 #### `tuning-force-structure-lines` {#symbol-tuning-force-structure-lines}
+- Type: variable
+
+#### `tuning-force-structure-members` {#symbol-tuning-force-structure-members}
 - Type: variable
 
 #### `tuning-force-symbol-scale` {#symbol-tuning-force-symbol-scale}

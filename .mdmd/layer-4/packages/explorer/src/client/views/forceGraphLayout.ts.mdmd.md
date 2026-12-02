@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphLayout.ts`
-- Generated At: 2026-12-02T19:43:57.885Z
+- Generated At: 2026-12-02T21:13:39.414Z
 
 ## Authored
 ### Purpose
@@ -170,9 +170,19 @@ told only how many files it holds, that of so many files with no symbols.
 More coupling reduces the desired surface gap with diminishing returns, without changing the node-size meaning; a link
 that carries its own rest length, a structure spoke from its hub's packing (2026-11-08), keeps that.
 
+#### `MemberLift` {#symbol-memberlift}
+- Type: interface
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L158)
+
+##### `MemberLift` — Summary
+A member of a hand or a plate of the structure layout held in front of its hub (2026-12-02, `structureSpokes`): the
+member, its hub, the hub's parent the formation faces away from, and the member's place in the hub's frame, z away
+from the parent. The motion holds its height in front of the hub, z, by a lift (`FieldLift`) as hard as the member's
+spoke holds its length.
+
 #### `linkPulls` {#symbol-linkpulls}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L158)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L171)
 - Parameters: `layout`: [`SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout)
 
 ##### `linkPulls` — Summary
@@ -181,23 +191,34 @@ them by their declared directories. The other kind stays in the data to be drawn
 document's citation of a file pulls by the tuning's lever (`citedByPull`), which at zero leaves it drawn alone, so
 that whether such a link should shape the picture can be seen before it is decided (the owner, 2026-10-22).
 
+#### `framedOffset` {#symbol-framedoffset}
+- Type: function
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L182)
+- Returns: [`Placed`](#symbol-placed)
+- Parameters: `at`: [`Placed`](#symbol-placed); `hub`: [`Placed`](#symbol-placed); `parent`: [`Placed`](#symbol-placed)
+
+##### `framedOffset` — Summary
+A place given in a hub's frame, its z leading away from the hub's parent, turned into the picture's (2026-12-02): the
+offset from the hub along the line from `parent` through `hub`, and across it by two directions square to it, chosen
+from the picture's axes the same way every time. A hub standing where its parent stands leaves the place unturned.
+
 #### `springShare` {#symbol-springshare}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L165)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L197)
 
 ##### `springShare` — Summary
 How hard a pulling link's spring pulls, as a share of a reference's: the tuning's lever for a document's citation, one for the rest.
 
 #### `Placed` {#symbol-placed}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L170)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L202)
 
 ##### `Placed` — Summary
 A point the simulation placed, or the carry did.
 
 #### `PlaceableNode` {#symbol-placeablenode}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L173)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L205)
 - Extends: [`SpatialNode`](#symbol-spatialnode)
 
 ##### `PlaceableNode` — Summary
@@ -205,7 +226,7 @@ What the placement of a new sphere reads of a node beside its position: for a hu
 
 #### `seededDirection` {#symbol-seededdirection}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L180)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L212)
 - Returns: [`Placed`](#symbol-placed)
 
 ##### `seededDirection` — Summary
@@ -213,7 +234,7 @@ A unit vector seeded by the id, the same on every machine, so that a born sphere
 
 #### `placeNewSpheres` {#symbol-placenewspheres}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L228)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L260)
 - Parameters: `tuning`: [`ForceGraphTuning`](../types.ts.mdmd.md#symbol-forcegraphtuning); `layout`: [`SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout)
 - Constraints: [`PlaceableNode`](#symbol-placeablenode)
 
@@ -236,7 +257,7 @@ result is the start of each sphere placed here.
 
 #### `springStrength` {#symbol-springstrength}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L341)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L378)
 - Parameters: `edge`: `L`; `links`: `L`[]
 - Constraints: [`SpatialNode`](#symbol-spatialnode), [`SpatialLink`](#symbol-spatiallink)
 
@@ -248,7 +269,7 @@ letting single-reference leaves float outward cleanly. Counts come from pulling 
 
 #### `MOTION` {#symbol-motion}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L362)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L399)
 - Returns: [`MotionSettings`](./forceGraphPhysics.ts.mdmd.md#symbol-motionsettings)
 
 ##### `MOTION` — Summary
@@ -256,14 +277,14 @@ The motion's step and drag: the probe's smooth control, which the owner found "q
 
 #### `COLLISION_STIFFNESS` {#symbol-collision_stiffness}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L365)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L402)
 
 ##### `COLLISION_STIFFNESS` — Summary
 How hard two spheres closer than their clearance push apart, per unit of overlap.
 
 #### `STILL_FRACTION` {#symbol-still_fraction}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L381)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L418)
 
 ##### `STILL_FRACTION` — Summary
 The largest move of a tick, as a share of the picture's diagonal, at or under which the spheres count as still: a
@@ -281,14 +302,14 @@ rest on the seed click at 10⁻⁴ (`AI-Agent-Workspace/AgentSessionHistory/2026
 
 #### `QUIET_TICKS` {#symbol-quiet_ticks}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L384)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L421)
 
 ##### `QUIET_TICKS` — Summary
 How many ticks in a row the largest move must stay at or under `STILL_FRACTION` before the easing ends.
 
 #### `UNFOLDED_FRACTION` {#symbol-unfolded_fraction}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L394)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L431)
 
 ##### `UNFOLDED_FRACTION` — Summary
 The largest move of a tick, as a share of the picture's diagonal, under which a picture unfolding from nothing has
@@ -300,7 +321,7 @@ Hold takes hold (2026-11-19).
 
 #### `spatialFieldOf` {#symbol-spatialfieldof}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L403)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L440)
 - Returns: [`SpatialField`](./forceGraphPhysics.ts.mdmd.md#symbol-spatialfield)
 - Parameters: `tuning`: [`ForceGraphTuning`](../types.ts.mdmd.md#symbol-forcegraphtuning); `layout`: [`SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout); `node`: `N`
 - Constraints: [`SpatialNode`](#symbol-spatialnode)
@@ -314,7 +335,7 @@ A directory shell's contacts are soft (`SHELL_SOFTNESS`, 2026-11-06); a picture 
 
 #### `shellMass` {#symbol-shellmass}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L436)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L481)
 
 ##### `shellMass` — Summary
 A sphere's mass in the field (2026-11-07, third round): a file's is one, a directory shell's the cube root of the files
@@ -325,7 +346,7 @@ back by a drag that takes the same share of every sphere's speed: 650 evaluation
 
 #### `MotionStart` {#symbol-motionstart}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L445)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L490)
 
 ##### `MotionStart` — Summary
 How a motion begins: held from where the spheres stand, for a change of what is shown or a hand, so that the picture
@@ -334,14 +355,14 @@ forces, which rearrange the whole and leave the old places no reference.
 
 #### `FILTER_STAYING_TETHER` {#symbol-filter_staying_tether}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L448)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L493)
 
 ##### `FILTER_STAYING_TETHER` — Summary
 Staying-sphere tether strength (scaled by mass) during an uncached pure Display filter toggle (2026-12-01).
 
 #### `FILTER_STAYING_DAMPING` {#symbol-filter_staying_damping}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L456)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L501)
 
 ##### `FILTER_STAYING_DAMPING` — Summary
 The damping ratio of a staying sphere during a Display switch (2026-12-02): one, critical, so that it comes to its
@@ -352,7 +373,7 @@ across, in the unit scene modelled on `types.ts`); damped for its tether and its
 
 #### `dampingDrag` {#symbol-dampingdrag}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L464)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L509)
 
 ##### `dampingDrag` — Summary
 The drag that gives a sphere held by a pull of `stiffnessPerMass` (the pull's strength per unit of distance over the
@@ -362,7 +383,7 @@ time, and the drag that damps it critically is twice that.
 
 #### `FILTER_RETURN_STEPS` {#symbol-filter_return_steps}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L471)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L516)
 
 ##### `FILTER_RETURN_STEPS` — Summary
 Ticks a Display switch's glide takes, one a frame, to the arrangement for the new set of switches: back to a cached
@@ -370,7 +391,7 @@ one (`wakeFilterReturn`), or to the one the motion has just found ahead of the d
 
 #### `FILTER_AHEAD_MS` {#symbol-filter_ahead_ms}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L479)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L524)
 
 ##### `FILTER_AHEAD_MS` — Summary
 The most milliseconds the motion runs ahead of the drawing, from its first call, to find the arrangement for a new
@@ -381,7 +402,7 @@ ways: the first OFF in the whole repository's picture, cut so, moved at 240 ms a
 
 #### `FILTER_AHEAD_TICKS` {#symbol-filter_ahead_ticks}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L484)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L529)
 
 ##### `FILTER_AHEAD_TICKS` — Summary
 The most ticks the motion runs ahead in one call with no budget, as headlessly, where no clock cuts it: a single call
@@ -389,7 +410,7 @@ takes the whole run ahead, and a picture that never fell still would hold it for
 
 #### `FILTER_AHEAD_BUDGET_SHARE` {#symbol-filter_ahead_budget_share}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L490)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L535)
 
 ##### `FILTER_AHEAD_BUDGET_SHARE` — Summary
 The share of a frame's budget the motion running ahead may take at a call (2026-12-02). Nothing on screen moves
@@ -398,21 +419,21 @@ that much later for at most `FILTER_AHEAD_MS`.
 
 #### `FILTER_POSE_CACHE_LIMIT` {#symbol-filter_pose_cache_limit}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L492)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L537)
 
 ##### `FILTER_POSE_CACHE_LIMIT` — Summary
 Maximum `(scopeKey, filterKey)` settled poses retained in `FilterPoseCache` before LRU eviction.
 
 #### `smoothstep` {#symbol-smoothstep}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L495)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L540)
 
 ##### `smoothstep` — Summary
 Cubic Hermite smoothstep on [0, 1]: zero slope at both ends, monotone with no overshoot.
 
 #### `FilterPoseCache` {#symbol-filterposecache}
 - Type: class
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L505)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L550)
 
 ##### `FilterPoseCache` — Summary
 Bounded LRU cache of settled 3D positions keyed by `(scopeKey, filterKey)` (2026-12-01): remembers the equilibrium
@@ -421,7 +442,7 @@ prior arrangement (0.0 px round-trip drift). Cleared on drag or layout/force tun
 
 #### `MotionForce (interface)` {#symbol-motionforce-interface}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L555)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L600)
 - Extends: `Force`
 - Constraints: [`SpatialNode`](#symbol-spatialnode)
 
@@ -430,7 +451,7 @@ The one force that moves the 3D picture, with what the page asks of it.
 
 #### `MotionSource` {#symbol-motionsource}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L588)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L633)
 - Constraints: [`SpatialNode`](#symbol-spatialnode)
 
 ##### `MotionSource` — Summary
@@ -438,7 +459,7 @@ What the motion force reads at every tick.
 
 #### `HAND_TICKS` {#symbol-hand_ticks}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L621)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L668)
 
 ##### `HAND_TICKS` — Summary
 The most whole ticks one paced call takes while a hand holds a sphere (2026-11-22), within the call's budget: the
@@ -449,7 +470,7 @@ after the hand that many times slower than it settles. Eight is a starting value
 
 #### `motionForce (function)` {#symbol-motionforce-function}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L644)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L691)
 - Returns: [`MotionForce`](#symbol-motionforce-interface)
 - Parameters: `source`: [`MotionSource`](#symbol-motionsource)
 - Constraints: [`SpatialNode`](#symbol-spatialnode)
@@ -477,14 +498,14 @@ rang for some forty frames, so each is given the drag that damps critically its 
 
 #### `EaseOptions` {#symbol-easeoptions}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L998)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L1045)
 
 ##### `EaseOptions` — Summary
 How a headless easing runs: its constant strength, how it begins, and the most ticks it may take.
 
 #### `easeSpatialLayout` {#symbol-easespatiallayout}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L1023)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L1070)
 - Parameters: `tuning`: [`ForceGraphTuning`](../types.ts.mdmd.md#symbol-forcegraphtuning); `layout`: [`SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout); `_unnamed_`: [`EaseOptions`](#symbol-easeoptions)
 
 ##### `easeSpatialLayout` — Summary

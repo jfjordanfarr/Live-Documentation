@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphView.ts`
-- Generated At: 2026-12-01T16:33:58.308Z
+- Generated At: 2026-12-02T21:13:39.710Z
 
 ## Authored
 ### Purpose
@@ -222,6 +222,7 @@ Creates the Force Graph (3D) view for the Live Docs Explorer.
 - [`forceGraphLabels.spatialLabelAttention`](./forceGraphLabels.ts.mdmd.md#symbol-spatiallabelattention)
 - [`forceGraphLayout.FILTER_RETURN_STEPS`](./forceGraphLayout.ts.mdmd.md#symbol-filter_return_steps)
 - [`forceGraphLayout.FilterPoseCache`](./forceGraphLayout.ts.mdmd.md#symbol-filterposecache)
+- [`forceGraphLayout.MemberLift`](./forceGraphLayout.ts.mdmd.md#symbol-memberlift) (type-only)
 - [`forceGraphLayout.MotionForce`](./forceGraphLayout.ts.mdmd.md#symbol-motionforce-interface) (type-only)
 - [`forceGraphLayout.MotionStart`](./forceGraphLayout.ts.mdmd.md#symbol-motionstart) (type-only)
 - [`forceGraphLayout.Placed`](./forceGraphLayout.ts.mdmd.md#symbol-placed) (type-only)
