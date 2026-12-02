@@ -596,6 +596,8 @@ export class SpatialMotion {
   private tether: number;
   /** Optional per-sphere tether strengths set by `anchorWithTethers` (e.g. calm staying spheres on a filter toggle). */
   private perSphereTether: Float64Array | null = null;
+  /** Optional per-sphere drag set by `anchorWithTethers`, in place of the settings' drag (2026-12-02). */
+  private perSphereDrag: Float64Array | null = null;
   private readonly force: Float64Array;
   private readonly next: Float64Array;
   private readonly nextPositions: Float64Array;
@@ -612,7 +614,7 @@ export class SpatialMotion {
    */
   evaluated = 0;
 
-  constructor(readonly field: SpatialField, readonly positions: Float64Array, readonly settings: MotionSettings, velocity?: Float64Array, anchor?: Float64Array, tether = field.settings.tether, perSphereTether?: Float64Array) {
+  constructor(readonly field: SpatialField, readonly positions: Float64Array, readonly settings: MotionSettings, velocity?: Float64Array, anchor?: Float64Array, tether = field.settings.tether, perSphereTether?: Float64Array, perSphereDrag?: Float64Array) {
     if (!(settings.step > 0 && Number.isFinite(settings.step) && settings.drag >= 0 && Number.isFinite(settings.drag))) throw new Error("The motion needs a positive step and a nonnegative drag.");
     if (positions.length !== 3 * field.count) throw new Error("Positions must hold three numbers per sphere.");
     this.velocity = velocity ?? new Float64Array(positions.length);
@@ -623,6 +625,12 @@ export class SpatialMotion {
         throw new Error("Per-sphere tether strengths must be finite and nonnegative, one per sphere.");
       }
       this.perSphereTether = Float64Array.from(perSphereTether);
+    }
+    if (perSphereDrag !== undefined) {
+      if (perSphereDrag.length !== field.count || !perSphereDrag.every(value => Number.isFinite(value) && value >= 0)) {
+        throw new Error("Per-sphere drags must be finite and nonnegative, one per sphere.");
+      }
+      this.perSphereDrag = Float64Array.from(perSphereDrag);
     }
     if (this.velocity.length !== positions.length || this.anchor.length !== positions.length) throw new Error("Velocities and anchors must hold three numbers per sphere.");
     if (!this.velocity.every(Number.isFinite)) throw new Error("The spatial motion needs finite velocities.");
@@ -663,21 +671,28 @@ export class SpatialMotion {
     this.anchor.set(this.positions);
     this.tether = this.field.settings.tether;
     this.perSphereTether = null;
+    this.perSphereDrag = null;
     this.held = true;
     this.refresh();
   }
 
   /**
    * Hold each sphere where it stands with its own tether strength (2026-12-01): lets staying spheres hold firmly during
-   * a Display filter toggle while newly revealed spheres settle freely at the field's default tether.
+   * a Display filter toggle while newly revealed spheres settle freely at the field's default tether. Each sphere may
+   * have its own drag too (2026-12-02), so that a sphere held hard is not a bell: drag changes the path the spheres take
+   * and not where the forces balance.
    */
-  anchorWithTethers(tethers: Float64Array): void {
+  anchorWithTethers(tethers: Float64Array, drags?: Float64Array): void {
     if (tethers.length !== this.field.count || !tethers.every(value => Number.isFinite(value) && value >= 0)) {
       throw new Error("Per-sphere tether strengths must be finite and nonnegative, one per sphere.");
+    }
+    if (drags && (drags.length !== this.field.count || !drags.every(value => Number.isFinite(value) && value >= 0))) {
+      throw new Error("Per-sphere drags must be finite and nonnegative, one per sphere.");
     }
     this.anchor.set(this.positions);
     this.tether = this.field.settings.tether;
     this.perSphereTether = Float64Array.from(tethers);
+    this.perSphereDrag = drags ? Float64Array.from(drags) : null;
     this.held = true;
     this.refresh();
   }
@@ -715,6 +730,7 @@ export class SpatialMotion {
   release(): void {
     this.held = false;
     this.perSphereTether = null;
+    this.perSphereDrag = null;
     this.refresh();
   }
 
@@ -772,12 +788,13 @@ export class SpatialMotion {
         // A whole remaining step that fits is unchanged; a new contact still has to pass the endpoint bound below.
         const h: number = pending.retry ?? (pending.remaining <= maximum ? pending.remaining : .95 * maximum);
         if (!(h > 0) || pending.remaining - h === pending.remaining) throw new Error("The spatial motion cannot advance a finite step at this stiffness.");
-        const decay = Math.exp(-this.settings.drag * h / 2);
+        const decay = Math.exp(-this.settings.drag * h / 2), drags = this.perSphereDrag;
         for (let i = 0; i < n; i++) {
           const a = 3 * i;
           const held = pending.fixed.has(i), mass = this.field.mass?.[i] ?? 1;
+          const own = drags ? Math.exp(-drags[i] * h / 2) : decay;
           for (let k = a; k < a + 3; k++) {
-            this.nextVelocity[k] = held ? 0 : decay * v[k] + h * strength * this.force[k] / 2 / mass;
+            this.nextVelocity[k] = held ? 0 : own * v[k] + h * strength * this.force[k] / 2 / mass;
             this.nextPositions[k] = held ? x[k] : x[k] + h * this.nextVelocity[k];
           }
           this.moves[i] = held ? 0 : h * Math.hypot(this.nextVelocity[a], this.nextVelocity[a + 1], this.nextVelocity[a + 2]);
@@ -792,10 +809,12 @@ export class SpatialMotion {
       const allowed = stepFor(endpoint.stiffness);
       if (h > allowed * (1 + 1e-12)) { pending.retry = .95 * allowed; continue; }
       pending.retry = null;
+      const drags = this.perSphereDrag;
       for (let i = 0; i < n; i++) {
         const a = 3 * i;
         const mass = this.field.mass?.[i] ?? 1;
-        if (!pending.fixed.has(i)) for (let k = a; k < a + 3; k++) this.nextVelocity[k] = decay * (this.nextVelocity[k] + h * strength * this.next[k] / 2 / mass);
+        const own = drags ? Math.exp(-drags[i] * h / 2) : decay;
+        if (!pending.fixed.has(i)) for (let k = a; k < a + 3; k++) this.nextVelocity[k] = own * (this.nextVelocity[k] + h * strength * this.next[k] / 2 / mass);
         this.travelled[i] += this.moves[i];
         pending.moveMax = Math.max(pending.moveMax, this.travelled[i]);
       }

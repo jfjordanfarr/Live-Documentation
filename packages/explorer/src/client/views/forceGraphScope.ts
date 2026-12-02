@@ -191,7 +191,8 @@ export function wiresFromAsked<L extends { source: string | { id: string }; targ
 /**
  * Whether a file-to-file reference wire in 3D Connections stays visible at rest (2026-11-25, unified with hop 0 on
  * 2026-12-01): unpinned peer-to-peer chords are hidden at rest to eliminate background cobwebs, while any wire touching
- * an asked subject/pin, a hop-0 standing member of an opened directory, a shell, or the hovered sphere stays visible.
+ * an asked subject/pin, a hop-0 standing member of an opened directory, a shell or a lone file standing in a shell's
+ * place (2026-12-02), or the hovered sphere stays visible.
  */
 export function isConnectionsReferenceVisibleAtRest(
   sourceId: string,
@@ -200,16 +201,22 @@ export function isConnectionsReferenceVisibleAtRest(
     askedAbout: ReadonlySet<string>;
     scopeHops: ReadonlyMap<string, number>;
     shells: ReadonlySet<string> | ReadonlyMap<string, unknown>;
+    /**
+     * The lone files: each the only hidden file of its directory, standing where its shell would stand (2026-11-18), and
+     * keeping the wires a shell there would keep. Without this, a lone file whose wires all ran to files beyond what was
+     * asked about stood with none drawn (2026-12-02: `parity-ledger.json`, pinned `types.ts` at one hop).
+     */
+    lone?: ReadonlySet<string>;
     hovered: string | null;
     hasPath: boolean;
   }
 ): boolean {
-  const { askedAbout, scopeHops, shells, hovered, hasPath } = options;
+  const { askedAbout, scopeHops, shells, lone, hovered, hasPath } = options;
   if (askedAbout.size === 0 || hasPath) return true;
   const touchesAsked = askedAbout.has(sourceId) || askedAbout.has(targetId)
     || scopeHops.get(sourceId) === 0 || scopeHops.get(targetId) === 0;
   const touchesHovered = Boolean(hovered && (sourceId === hovered || targetId === hovered));
-  const touchesShell = shells.has(sourceId) || shells.has(targetId);
+  const touchesShell = shells.has(sourceId) || shells.has(targetId) || Boolean(lone?.has(sourceId) || lone?.has(targetId));
   return touchesAsked || touchesHovered || touchesShell;
 }
 
