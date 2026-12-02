@@ -13,7 +13,7 @@ Seven folders, each one palette drawn on one sample by `npm run contact:sheet --
 | `repository/auroraNight` | Aurora night, a trial | this repository | `3eab6f137` |
 | `repository/rosewoodJade` | Rosewood jade, a trial | this repository | `c6c4404b8` |
 | `tidepool/moonlitInk` | Moonlit ink | the tidepool sample | `c6c4404b8` |
-| `tidepool/auroraNight` | Aurora night | the tidepool sample | the commit after `6db3e0772` |
+| `tidepool/auroraNight` | Aurora night | the tidepool sample | `13eb8f7ef` |
 | `tidepool/rosewoodJade` | Rosewood jade | the tidepool sample | `c6c4404b8` |
 
 Each repository folder holds `sheet.png`, `2d-pinned.jpg` (the 2D Local Map with `packages/engine/src/live-docs/archetype.ts` pinned), `2d-directory-reading.jpg` (`scripts` opened, reading look), `3d-structure-docs.jpg` (3D Structure with assets and both kinds of documents shown), `3d-pinned.jpg`, `world-dark.jpg` and `world-light.jpg`. The tidepool sample has no board, so its folders hold no World Map pictures.
