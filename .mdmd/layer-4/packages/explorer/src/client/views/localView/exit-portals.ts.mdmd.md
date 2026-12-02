@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/exit-portals.ts`
-- Generated At: 2026-11-25T05:01:02.758Z
+- Generated At: 2026-12-02T19:46:13.449Z
 
 ## Authored
 ### Purpose
@@ -43,8 +43,8 @@ The usable viewport frame inside `#view-map`.
 
 ##### `PortalRole` — Summary
 The semantic role of the off-screen partner relative to the on-screen card:
-- `"offers"`: the off-screen partner offers/provides symbols used by the on-screen card (`--role-offers` blue).
-- `"uses"`: the off-screen partner uses/consumes symbols offered by the on-screen card (`--role-uses` green).
+- `"offers"`: the off-screen partner offers/provides symbols used by the on-screen card (`--role-offers`).
+- `"uses"`: the off-screen partner uses/consumes symbols offered by the on-screen card (`--role-uses`).
 
 #### `FocusedWireEndpoint` {#symbol-focusedwireendpoint}
 - Type: interface

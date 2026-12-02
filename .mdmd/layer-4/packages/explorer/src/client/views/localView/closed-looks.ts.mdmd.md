@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/closed-looks.ts`
-- Generated At: 2026-12-01T16:33:58.666Z
+- Generated At: 2026-12-02T19:46:13.227Z
 
 ## Authored
 ### Purpose
@@ -31,7 +31,7 @@ colours a file), and its marble's two shares (2026-11-17), which tint the cell w
 - Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/closed-looks.ts#L27)
 
 ##### `CellMarble` — Summary
-A marble's two shares as a cell carries them: the offering blue's and the using green's.
+A marble's two shares as a cell carries them: the offering colour's and the using colour's.
 
 #### `ClosedContents` {#symbol-closedcontents}
 - Type: interface
