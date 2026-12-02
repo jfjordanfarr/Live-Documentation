@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphPhysics.ts`
-- Generated At: 2026-12-02T21:13:39.491Z
+- Generated At: 2026-12-02T21:48:25.790Z
 
 ## Authored
 ### Purpose
@@ -49,7 +49,7 @@ One pulling link: the two spheres' indices, the rest length and the strength, as
 
 #### `FieldLift` {#symbol-fieldlift}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L56)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L64)
 
 ##### `FieldLift` — Summary
 A lift (2026-12-02): it holds a member `m` of a hub `h` at a `height` in front of the hub, measured along the line from
@@ -61,30 +61,38 @@ axis, and the members nearest the axis of a plate of 128, pressed by the repulsi
 and rested behind it; a height's slope is the same everywhere, and the repulsion that stretches a hand spreads it
 across rather than folding it back.
 
+The height is read along the line from the parent to the hub over that line's length at rest, `line`, not its length
+now: a·(h − p) / line. Read over its length now, a long arm on a short line turned the line as a long lever turns a
+short one, its stiffness the square of their ratio, and while a chain of hands unfolded from its birth (a headless twin
+of `packages/explorer/src/client` opened at one hop) a tick took 96 substeps where the ball's took 2, and the page's
+picture did not rest in four minutes. Over the length at rest the stiffness is bounded by the arms' lengths over a
+constant; a line stretched past its rest lowers the members a little, one pressed shorter raises them, and a height
+meant in front of the hub stays in front of it.
+
 #### `FieldSettings` {#symbol-fieldsettings}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L65)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L74)
 
 ##### `FieldSettings` — Summary
 The field's constants, read from the tuning.
 
 #### `FieldReading` {#symbol-fieldreading}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L89)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L98)
 
 ##### `FieldReading` — Summary
 What one evaluation of the field found beside the forces.
 
 #### `PairDirection` {#symbol-pairdirection}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L100)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L109)
 
 ##### `PairDirection` — Summary
 A direction for two spheres that stand exactly together, the same on every machine (set by `forceGraphLayout.ts`).
 
 #### `FieldEvaluation` {#symbol-fieldevaluation}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L106)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L115)
 
 ##### `FieldEvaluation` — Summary
 One evaluation of the field in steps, so that its work can be spread across animation frames and the page never holds
@@ -92,7 +100,7 @@ the browser long enough to be offered its end (the owner, 2026-10-28). `forces` 
 
 #### `SpatialField` {#symbol-spatialfield}
 - Type: class
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L166)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L175)
 
 ##### `SpatialField` — Summary
 The field over spheres at fixed indices. Positions and forces are flat arrays, x, y, z per sphere. At `approximation`
@@ -105,14 +113,14 @@ spheres.
 
 #### `MotionSettings` {#symbol-motionsettings}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L596)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L602)
 
 ##### `MotionSettings` — Summary
 The motion's constants: the step of time per tick and the drag per unit of time.
 
 #### `MotionTick` {#symbol-motiontick}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L603)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L609)
 - Extends: [`FieldReading`](#symbol-fieldreading)
 
 ##### `MotionTick` — Summary
@@ -120,7 +128,7 @@ How far one tick moved the spheres, beside the field's reading at the new positi
 
 #### `SpatialMotion` {#symbol-spatialmotion}
 - Type: class
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L635)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L641)
 
 ##### `SpatialMotion` — Summary
 Damped velocity Verlet through a field at a constant strength: half a kick, a drift, the forces at the new place, half a
@@ -140,7 +148,7 @@ are the same either way.
 
 #### `diagonalOf` {#symbol-diagonalof}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L882)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphPhysics.ts#L888)
 
 ##### `diagonalOf` — Summary
 The diagonal of the box around the spheres, the measure of the picture's size that stillness is judged against.
