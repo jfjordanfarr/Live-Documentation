@@ -2,12 +2,12 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { activePalette, channels, chooseMarbles, choosePalette, customProperties, DEFAULT_PALETTE, GRAPHITE_VIVID, isPaletteName, marblesDrawn, mix, MOONLIT_INK, PALETTES, paletteStylesheet, rgba, SLATE_STRUCTURE, TODAY, unitChannels, whenPaletteChanges, type Palette } from "./palette";
+import { activePalette, AURORA_NIGHT, channels, chooseMarbles, choosePalette, customProperties, DEFAULT_PALETTE, GRAPHITE_VIVID, isPaletteName, marblesDrawn, mix, MOONLIT_INK, PALETTES, paletteStylesheet, rgba, ROSEWOOD_JADE, SLATE_STRUCTURE, TODAY, unitChannels, whenPaletteChanges, type Palette } from "./palette";
 import { fileShares, MARBLE_COLOUR, MARBLE_FRAGMENT_PARS, MARBLE_SHINE, MARBLE_VEINS, MARBLE_VERTEX, MARBLE_VERTEX_PARS, marbleAmount, marbleCounts, marbleOf, marbleSeed, marbleShares, marbleTint, type SpatialKind } from "./views/forceGraphAppearance";
 
 describe("the palette", () => {
   it("holds every meaning as one opaque #rrggbb colour, each named once as a custom property with its channels beside it", () => {
-    expect(Object.keys(PALETTES).sort()).toEqual(["graphiteVivid", "moonlitInk", "slateStructure", "today"]);
+    expect(Object.keys(PALETTES).sort()).toEqual(["auroraNight", "graphiteVivid", "moonlitInk", "rosewoodJade", "slateStructure", "today"]);
     expect(DEFAULT_PALETTE).toBe("graphiteVivid");
     for (const palette of Object.values(PALETTES)) {
       const properties = customProperties(palette);
@@ -43,6 +43,8 @@ describe("the palette", () => {
     expect(isPaletteName("today")).toBe(true);
     expect(isPaletteName("slateStructure")).toBe(true);
     expect(isPaletteName("moonlitInk")).toBe(true);
+    expect(isPaletteName("auroraNight")).toBe(true);
+    expect(isPaletteName("rosewoodJade")).toBe(true);
     expect(isPaletteName("proposed")).toBe(false);
     expect(isPaletteName("vividKinds")).toBe(false);
     expect(isPaletteName("toString")).toBe(false);
@@ -216,11 +218,13 @@ describe("a valid palette", () => {
     expect(contrast("#ffffff", "#000000")).toBeCloseTo(21, 5);
   });
 
-  it("holds for all four palettes: Graphite vivid, Moonlit ink, Slate structure, and Today", () => {
+  it("holds for all six palettes: Graphite vivid, Moonlit ink, Slate structure, Today, and the trials Aurora night and Rosewood jade", () => {
     expect(shortfalls(GRAPHITE_VIVID)).toEqual([]);
     expect(shortfalls(MOONLIT_INK)).toEqual([]);
     expect(shortfalls(SLATE_STRUCTURE)).toEqual([]);
     expect(shortfalls(TODAY)).toEqual([]);
+    expect(shortfalls(AURORA_NIGHT)).toEqual([]);
+    expect(shortfalls(ROSEWOOD_JADE)).toEqual([]);
     for (const [name, palette] of Object.entries(PALETTES)) {
       expect(shortfalls(palette), name).toEqual([]);
     }

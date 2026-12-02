@@ -110,12 +110,14 @@ Six principles stand over every foundation. Each foundation's rules apply one or
 
 There is no primitive tier (no `blue-500`). That is deliberate: a primitive tier invites reuse of a hue for a second meaning. That reuse is the fault this system exists to prevent.
 
-**Palettes and their status.** Four palettes exist, chosen in Tuning → Colour. The viewer's choice is their own setting and is not carried by a link ([the owner, 2026-11-16](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-16/2026-11-16.1.record.md#turn-3)). On 2026-11-25 the owner retired `Proposed` and `Vivid kinds`, promoted the refined `Graphite Vivid` to the default, and kept four distinct choices:
+**Palettes and their status.** Six palettes exist, four long-standing and two trials, chosen in Tuning → Colour. The viewer's choice is their own setting and is not carried by a link ([the owner, 2026-11-16](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-16/2026-11-16.1.record.md#turn-3)). On 2026-11-25 the owner retired `Proposed` and `Vivid kinds`, promoted the refined `Graphite Vivid` to the default, and kept four distinct choices:
 
 - **Graphite Vivid** is the default (`DEFAULT_PALETTE`, `palette.ts`): dark graphite interior with crisp saturated kind accents, meadow-green tests (`#80b83a`) and the green ring round a test-backed 2D card (`hasTests`), amethyst-purple documentation (`#a95ec9`) and the purple edge of a documented 2D card (`hasDocs`; a card with both wears both marks, see the rule for a card's backing in [the data encodings](#data-encodings-in-the-maps)), coral-amber backward cues (`#f5a06f`) distinct from lemon-solar-gold history (`#ffe638`), and zero token shortfalls.
 - **Moonlit Ink** is a deep blue-black obsidian palette with ice-periwinkle implementation and luminous amethyst tests.
 - **Slate Structure** is a cool blue-slate twilight palette with distinct structural grounds across both 2D and 3D.
 - **Today** preserves the pre-pass palette, upgraded on 2026-11-25 to pass every contrast and perceptual separation floor (`shortfalls(TODAY) === []`).
+
+Moonlit Ink's holistic revision of 2026-12-01 was withdrawn on 2026-12-02 at the owner's word ("I prefer yours", of the version before it), and its values are again those of 2026-11-25 above. Two trials stand beside the four since 2026-12-02, for the owner's eye and not as a decision ([Turn 1 of the December 2 record](../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-02/2026-12-02.1.record.md#turn-1)). Each is chosen as a whole, as an IDE theme is, and in each the connection's two roles leave blue and green: **Aurora Night** (a plum-indigo ground, violet offering and mint using, ice implementation, aqua tests, orchid documents) and **Rosewood Jade** (a warm rosewood ground, fuchsia offering and pale-aqua using, jade implementation, lavender tests, azure documents). Their type badges and the light World's doors follow their own roles. Words, tooltips and help that name the roles "blue" and "green" are not yet changed for them.
 
 Every palette passes all contrast, perceptual separation, and non-text floors measured by `palette.test.ts`.
 
@@ -277,7 +279,7 @@ Today also draws a second value for some meanings in `secondValues`: the 2D pins
   - Measured: the floors are the colour pass's proposal ([how distances were measured](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-16/Probes/colour-pass/README.md#how-distances-were-measured)).
 - **Where.** `shortfalls()` in `palette.test.ts`.
 - **Checked by.** `palette.test.ts`, "a valid palette".
-- **Status.** Holds for all four palettes (`shortfalls(p) === []` for `GRAPHITE_VIVID`, `MOONLIT_INK`, `SLATE_STRUCTURE`, and `TODAY` since 2026-11-25), including `signal.cue` vs `history.changed` (`>= 18` full, `>= 10` CVD), `signal.cue` vs `kind.directory` (`>= 15` full), `hasTests.mark` and `hasDocs.mark` vs roles and vs each other (`>= 15` full, `>= 8` CVD), `text.onSelected` on `state.selected` (`>= 4.5:1`), `text.cardUnconnected` on both `card` and `cardHover` (`>= 4.5:1`), and zero `secondValues` drift.
+- **Status.** Holds for all six palettes (`shortfalls(p) === []` for `GRAPHITE_VIVID`, `MOONLIT_INK`, `SLATE_STRUCTURE`, and `TODAY` since 2026-11-25, and for the trials `AURORA_NIGHT` and `ROSEWOOD_JADE` since 2026-12-02), including `signal.cue` vs `history.changed` (`>= 18` full, `>= 10` CVD), `signal.cue` vs `kind.directory` (`>= 15` full), `hasTests.mark` and `hasDocs.mark` vs roles and vs each other (`>= 15` full, `>= 8` CVD), `text.onSelected` on `state.selected` (`>= 4.5:1`), `text.cardUnconnected` on both `card` and `cardHover` (`>= 4.5:1`), and zero `secondValues` drift.
 
 **Rule: the interface wears no data colour (neutral chrome).**
 
@@ -292,7 +294,7 @@ Today also draws a second value for some meanings in `secondValues`: the 2D pins
 
 - **The rule.** The changed file of the history step shown wears lemon-solar gold (`history.changed`: `#ffe638`/`#ffe438`/`#ffe848`, `>= 18` OKLab from coral-amber `signal.cue`) as a crisp Fresnel rim in 3D and outer ring/glow in 2D (preserving underlying kind colours and marble veins since 2026-11-24).
 - **Why.** Owner, 2026-10-31 and 2026-11-24: changed files must stand out immediately during history playback without erasing kind or marble identity, and must stay unambiguously distinct from amber backward-wire cues.
-- **Status.** Holds across all four palettes (`palette.test.ts` verifies `>= 18` full / `>= 10` CVD separation from `signal.cue`).
+- **Status.** Holds across all six palettes (`palette.test.ts` verifies `>= 18` full / `>= 10` CVD separation from `signal.cue`).
 - **At the innermost thing drawn, in both maps.** A change is shown on the smallest thing the picture draws for the changed file: its sphere, dot or card where one is drawn, else the bubble, skin or closed box that holds it. In 2D a changed card wears the history's white edge under Glow, and a closed directory holding a file the step changed or deleted wears it on its border or drawn outline (`styles/local.css`, the history block). The cells inside a closed box are not lit one by one; the box stands for them.
   - Why: owner, 2026-11-11, of the 3D bubbles: "I don't see any of the nodes deep inside the bubbles lighting up when they were affected by a commit" ([Turn 6 of the November 10 record](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-10/2026-11-10.1.record.md#turn-6)); carried into 2D when the history came to it ([Turn 34 of the November 18 record](../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-34)).
   - Checked by: `tests/e2e/history-emphasis.spec.ts` (3D) and `tests/e2e/history-2d.spec.ts` (2D boxes).

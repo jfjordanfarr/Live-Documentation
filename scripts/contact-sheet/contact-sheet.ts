@@ -15,8 +15,9 @@
  * npm run contact:sheet -- --bundle dist/explorer/samples/tidepool --preset tidepool --palette slateStructure --out <dir>
  * ```
  *
- * `--palette <name>` draws every view in one of the Explorer's four palettes (`graphiteVivid`, `moonlitInk`,
- * `slateStructure`, `today`), the viewer's saved setting written before each page loads, and names the sheet for it;
+ * `--palette <name>` draws every view in one of the Explorer's palettes (`graphiteVivid`, `moonlitInk`,
+ * `slateStructure`, `today`, and the trials `auroraNight` and `rosewoodJade`), the viewer's saved setting written
+ * before each page loads, and names the sheet for it;
  * `--marbles on|off` draws every file as a marble (the trial of 2026-11-17) or as a plain sphere, the same way; without
  * it the sheet draws the default, no marbles since 2026-11-19 (marbles on 2026-11-18 and 19).
  *
