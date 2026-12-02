@@ -8,7 +8,7 @@
 }
 
 /* The World Map in its two forms, the white board and the dark one, each the palette's (client/palette.ts). A pressed
-   tool wears the light form's own wash, and the dark form's offering blue thinly; a board's words stand on a halo of the
+   tool wears the light form's own wash, and the dark form's offering colour thinly; a board's words stand on a halo of the
    light board, or of the dark page. */
 .world {
   position: absolute;
@@ -233,7 +233,7 @@
   pointer-events: none;
 }
 
-/* A declared door nothing uses: its stub is blue, the side that offers. */
+/* A declared door nothing uses: its stub is in the offering colour, the side that offers. */
 .world .w-stub.offers {
   stroke: var(--w-offers);
 }

@@ -941,9 +941,9 @@
     color: var(--link-code);
 }
 
-/* Two-line dependency format: blue path on top, pink symbol below */
+/* Two-line dependency format: the path in the file link's colour on top, the symbol in the symbol link's below */
 .dep-path {
-    color: var(--link-file); /* Cyan/blue for paths */
+    color: var(--link-file); /* the file link's colour, for paths */
     font-size: 12px;
     display: block;
 }
@@ -1234,7 +1234,7 @@ details.tuning-subsection > summary[aria-disabled="true"] { cursor: default; col
 .tuning-export:hover, .tuning-export:focus-visible { border-color: var(--state-selected); outline: 1px solid var(--state-selected); }
 
 /* Whether Tuning differs from the defaults, seen with the section folded: how many settings differ, a numeral in a quiet
-   ring beside the heading, in the text's own tone (neither blue, what an interface offers, nor green, what uses it). */
+   ring beside the heading, in the text's own tone (neither of the two role colours, what an interface offers and what uses it). */
 .tuning-changed { display: inline-block; margin-left: 8px; padding: 0 5px; min-width: 8px; border: 1px solid var(--line-border); border-radius: 8px; color: var(--text-normal); font-weight: 600; letter-spacing: 0; line-height: 14px; text-align: center; vertical-align: 1px; }
 .tuning-changed[hidden] { display: none; }
 /* Reset to defaults, the section's first control: the World Map's reset glyph, 28 px to press; pressed while a second
@@ -1337,7 +1337,7 @@ body.force-graph-active #spatial-legend { display: block; }
     top: 3px;
     clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
-/* A path's wire, wide and bright (2026-10-30). The blue-to-green stroke that sampled the wires' colour went with that
+/* A path's wire, wide and bright (2026-10-30). The stroke in the two role colours that sampled the wires' colour went with that
    colour (2026-10-31), and the faded sphere with its row (2026-11-16): a faded thing says by itself that it is out of
    attention. */
 .spatial-legend-sample--path::before { width: 20px; height: 4px; top: 5px; box-shadow: 0 0 5px var(--legend-color); }

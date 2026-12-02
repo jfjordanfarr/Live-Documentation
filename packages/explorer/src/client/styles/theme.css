@@ -10,7 +10,7 @@
     --offers-pin-glow: rgba(var(--second-values-offers-pin-rgb), 0.4);
     --uses-pin-glow: rgba(var(--second-values-uses-pin-rgb), 0.4);
 
-    /* The 2D map's wires (2026-11-15) run from the offering end's blue to the using end's green at one opacity, for the
+    /* The 2D map's wires (2026-11-15) run from the offering end's colour to the using end's at one opacity, for the
        wires and for the legend, which draws what the picture draws. No wire glows, and none is drawn above this: a
        hover fades the others. */
     --wire-opacity: 0.7;

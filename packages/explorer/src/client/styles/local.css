@@ -360,7 +360,7 @@ span.local-disclosure { cursor: default; }
 .perspective-group:not(:has(button:not([hidden]))) { display: none; }
 .perspective-controls :is(button, select):focus-visible { outline: 2px solid var(--state-selected); }
 /* The 3D button's cue, while the 2D picture draws connections against its left-to-right order (2026-11-15): amber,
-   never the pressed blue or the focus ring; the label takes the amber, a soft glow stands around it, and many such
+   never the selection's colour or the focus ring; the label takes the amber, a soft glow stands around it, and many such
    connections deepen the glow and tint the face. One slow pulse as it lights or rises a strength, none under reduced motion. */
 .perspective-controls button.has-backward-wires { --backward-glow: 0 0 7px 1px rgba(var(--signal-cue-rgb), 0.360784); border-color: var(--signal-cue); color: var(--signal-cue-text); box-shadow: var(--backward-glow); }
 .perspective-controls button.has-backward-wires[data-backward="many"] { --backward-glow: 0 0 12px 3px rgba(var(--signal-cue-rgb), 0.560784); background: rgba(var(--signal-cue-rgb), 0.141176); }
@@ -667,7 +667,7 @@ span.local-disclosure { cursor: default; }
 .local-cell[data-kind="directory"] { --cell-glass: var(--kind-directory); fill: var(--cell-glass); stroke: var(--cell-glass); }
 .local-cell[data-kind="other"] { --cell-glass: var(--kind-other); fill: var(--cell-glass); stroke: var(--cell-glass); }
 /* With the marbles on (2026-11-17), a cell whose file has veins wears its marble's far tint, as its ball does in 3D: its
-   kind's glass and the two roles mixed in linear light by the shares it carries, the green over the mix of the other two
+   kind's glass and the two roles mixed in linear light by the shares it carries, the using colour over the mix of the other two
    (`marbleTint` in views/forceGraphAppearance.ts mixes the same three at once). */
 :root[data-marbles="on"] .local-closed-cells--kind :is(.local-closed-cells, .local-closed-cells-held, .local-handle-cells) .local-cell[style] {
   --cell-tint: color-mix(in srgb-linear, var(--role-uses) calc(var(--uses-share) * 100%),
@@ -1021,7 +1021,7 @@ html[data-ground="light"] .map-edge-right { width: 32px; background: linear-grad
 #map-viewport[data-reads="usesFirst"] .symbol-anchor.hub.outbound { right: auto; left: -6px; }
 #map-viewport[data-reads="usesFirst"] .local-slot-card .symbol-anchor.dot.inbound { transform-origin: left center; }
 #map-viewport[data-reads="usesFirst"] .local-slot-card .symbol-anchor.dot.outbound { transform-origin: right center; }
-/* A row's two type badges are arrows that borrow the map's rule, blue toward what uses and green toward what is used:
+/* A row's two type badges are arrows that borrow the map's rule, in the offering colour toward what uses and in the using colour toward what is used:
    each points the other way in a mirrored picture, and the pair changes order with them, as its reflection would. */
 #map-viewport[data-reads="usesFirst"] .type-refs-indicator { flex-direction: row-reverse; }
 #map-viewport[data-reads="usesFirst"] :is(.type-badge-return, .type-badge-param) { scale: -1 1; }
