@@ -768,10 +768,32 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // (`.mdmd`, the workspace's notes) is no directory of the Live Docs, has nothing to open, and showed it, pressed to no end.
     const pressable = String(!!id && isPressable(id));
     if (container.dataset.pressableNode !== pressable) container.dataset.pressableNode = pressable;
+    markCanvas(onCanvas ? id : null);
     if (pointerHoverId === id) return;
     const rim = (pointerHoverId !== null && isWrapped(pointerHoverId)) || (id !== null && isWrapped(id));
     pointerHoverId = id;
     if (rim) { styleWrappers(); pictureChanged(); }
+  }
+
+  /**
+   * What the canvas stands for under the pointer, for the keyboard's copy (2026-12-02): a sphere or a bubble has no
+   * element of its own, so while the pointer rests on one the canvas carries the marks its name would (`copy/subject.ts`),
+   * from the pick already made: a file its id, a directory's hub, bubble or shell its directory, a document its path.
+   */
+  function markCanvas(id: string | null): void {
+    const canvas = forceGraphInstance?.renderer().domElement;
+    if (!canvas) return;
+    const node = id ? nodeCache.get(id) : undefined, shell = id ? shells.get(id) : undefined;
+    const directory = shell ? shell.directory : node?.directoryPath !== undefined ? (moment ? moment.directoryToday(node.directoryPath) : node.directoryPath) : null;
+    const marks: Record<string, string | null> = {
+      "data-directory": directory,
+      "data-doc-path": directory === null && id?.startsWith("related:") ? id.slice(8) : null,
+      "data-node-id": directory === null && id && !id.startsWith("related:") ? id : null
+    };
+    for (const [name, value] of Object.entries(marks)) {
+      if (value === null) canvas.removeAttribute(name);
+      else if (canvas.getAttribute(name) !== value) canvas.setAttribute(name, value);
+    }
   }
 
   /** Whether a point is on the way into the actions shown, or on them: the grace that lets a pointer reach them. */
@@ -815,6 +837,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     hoveredId = menuTargetId ?? keyboardActionTarget();
     requireElement("graph-svg").dataset.hoveredNode = "false";
     requireElement("graph-svg").dataset.pressableNode = "false";
+    markCanvas(null);
     updateAttention();
     refreshActionStrip();
   }
@@ -2244,7 +2267,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     };
     const present = new Set(graphNodes.map(node => node.id));
     if (hoveredId && !present.has(hoveredId)) hoveredId = null;
-    if (pointerHoverId && !present.has(pointerHoverId)) pointerHoverId = null;
+    if (pointerHoverId && !present.has(pointerHoverId)) { pointerHoverId = null; markCanvas(null); }
     if (restedId && !present.has(restedId)) restedId = null;
     if (actionTargetId && !present.has(actionTargetId)) actionTargetId = null;
     if (menuTargetId && !present.has(menuTargetId)) menuTargetId = null;
