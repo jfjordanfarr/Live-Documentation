@@ -238,7 +238,10 @@
     background: var(--selected-muted);
 }
 .local-column .symbol-label { position: relative; display: block; flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; font: inherit; font-size: 11px; color: var(--text-card-symbol-name); text-align: left; cursor: pointer; }
-.local-column .symbol-label::after { content: ""; position: absolute; inset: -5px 0; }
+/* The name's larger hit area lies under its text, in the name's own stacking context: laid over the text (as it was
+   from 2026-12-01 to 2026-12-02) a drag begun on a letter began on this empty box, and selected nothing. */
+.local-column .symbol-label { isolation: isolate; }
+.local-column .symbol-label::after { content: ""; position: absolute; inset: -5px 0; z-index: -1; }
 .local-column .symbol-label:hover { color: var(--state-selected); }
 /* Keep zoomed-out symbol buttons comfortably clickable/tappable across the full held row height without changing
    label.offsetHeight, card boxes, or restyling the whole map during `.local-look-fading`: expand the ::after hit box
@@ -822,6 +825,12 @@ body.zoom-controls-active #view-map { height: calc(100% - 70px - var(--history-r
 .map-edge-right { top: 0; bottom: 0; right: 0; width: 48px; background: linear-gradient(to left, rgba(var(--ground-shade-rgb), 0.627451), transparent); }
 .map-edges[data-above="true"] .map-edge-above, .map-edges[data-below="true"] .map-edge-below,
 .map-edges[data-left="true"] .map-edge-left, .map-edges[data-right="true"] .map-edge-right { opacity: 1; }
+/* On a light ground (Paper, 2026-12-02) the shadow at night's strength is a dirty band across the cards it lies on: the
+   same sign, a shadow deepening into the edge, is drawn shorter and at about a third of the strength. */
+html[data-ground="light"] .map-edge-above { height: 36px; background: linear-gradient(to bottom, rgba(var(--ground-shade-rgb), 0.22), transparent); }
+html[data-ground="light"] .map-edge-below { height: 36px; background: linear-gradient(to top, rgba(var(--ground-shade-rgb), 0.22), transparent); }
+html[data-ground="light"] .map-edge-left { width: 32px; background: linear-gradient(to right, rgba(var(--ground-shade-rgb), 0.22), transparent); }
+html[data-ground="light"] .map-edge-right { width: 32px; background: linear-gradient(to left, rgba(var(--ground-shade-rgb), 0.22), transparent); }
 /* The cut said at the edges (Tuning's Cut Counted, a trial of 2026-11-21, cut-signs.ts): at each edge past which what the
    last step opened goes on, an arrow and the count of its cards there, pressed to pan to them. Over the fades, in the
    toolbar's own look, at the middle of its edge; the layer itself takes no pointer, only the controls do. */
