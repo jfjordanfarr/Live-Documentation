@@ -2290,10 +2290,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       // the 2D picture's neighbourhood crosses into 3D together; the rest, an open directory's files among them, at the pace.
       const entering = [...enteringFirst].filter(id => liveNodes.has(id) && !keptIds.has(id)).length;
       const first = (layers[0]?.length ?? 0) + (enteringFirst.size ? layers[1]?.length ?? 0 : 0);
-      // On a pure Display filter toggle, admit all newly revealed spheres of that kind in one immediate step instead of
-      // dripping them 2/frame (which froze staying spheres for 15 frames and then jolted on frame 16; 2026-12-01).
-      const shown = pureFilterToggle ? order.length
-        : Math.min(order.length, Math.max(kept.length ? nextRevealCount(kept.length, order.length, state.tuning.forceGraph.revealFrames) : first, kept.length + born.length + entering));
+      // A Display switch's newcomers enter in pieces too, nearest first, the visible answer to the press; the kept
+      // spheres stand until the whole is in, then glide (2026-12-02). December 1 had admitted them all in one frame,
+      // since the motion then ran on screen as they dripped in, froze the kept spheres and jolted them after.
+      const shown = Math.min(order.length, Math.max(kept.length ? nextRevealCount(kept.length, order.length, state.tuning.forceGraph.revealFrames) : first, kept.length + born.length + entering));
       reveal = { order, nodes: liveNodes, links: graphLinks, shown };
     }
     labelNames = labelNamesOf(graphNodes);

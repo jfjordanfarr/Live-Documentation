@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphLayout.ts`
-- Generated At: 2026-12-02T17:22:26.140Z
+- Generated At: 2026-12-02T19:43:57.885Z
 
 ## Authored
 ### Purpose
@@ -46,7 +46,7 @@ A hand and the pacing (2026-11-22). The owner: "I notice that the 3D graph stops
 
 A drag swings what it holds (decided 2026-11-23; tried from 2026-11-22 as Tuning's Drag beside holding every sphere toward where it stood, and chosen by the owner: "I like \"Swings\" a little bettter", after which the lever went). While a hand holds a sphere, `motionForce` brings the anchors of every sphere tied to it, by a pulling link or a chain of them (`tiedTo`, found once for a hold), to where those spheres stand at each call, so that the tether pulls them nowhere and they follow by their ties; nothing else is touched, and on release the picture is held from where it lies, as after any drag. Both unit assertions of the pacing were seen failing behind a temporary switch that restored the old pacing, then the first mend alone, before it was removed; and the browser case failed on the old pacing at its first assertion, the dragged sphere itself having come 23 units when the forty moves were done ([the two values side by side](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Screenshots/drag-swings/README.md)).
 
-A Display switch glides both ways (2026-12-02). On December 1 a switch's press came to keep an arrangement for each set of switches (`FilterPoseCache`): a press to a set already seen glides back to its arrangement over `FILTER_RETURN_STEPS` ticks, and a press to a set not yet seen ran the motion on screen, the staying spheres held by `FILTER_STAYING_TETHER`, 1.5, under a strength ramp. The owner, the next day: "no earthquake when _enabling_ a checkbox file tests, but the earthquake remains when unchecking that same checkbox". A tether of 1.5 against the drag of 0.2 is a spring with a damping ratio near 0.08: released when the hidden spheres' pull let go, each staying sphere overshot its new balance by some forty percent and rang for some forty frames, and the ramp, sixteen ticks against a ten-tick swing, did not prevent it. Now `wakeFilterToggle` runs the same motion ahead of the drawing, whole ticks within the frame's budget and nothing written back, until it is still (at most `FILTER_AHEAD_TICKS`), and the spheres then glide there as they glide back, so that a press and its press back are one path walked either way; the ramp went. The cost is a still wait before the glide while the motion is found: about a tenth of a second at one hop, up to three seconds at two, and up to seven in the whole repository's picture, where it outlasts the ringing it replaced; whether to keep that wait was put to the owner that day. The numbers before and after, over three subjects, three hops, the whole repository and three switches, are in [the probe](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-02/Probes/kind-switch-off/README.md); both unit cases of that day were seen failing on the code before the mend.
+A Display switch glides both ways (2026-12-02). On December 1 a switch's press came to keep an arrangement for each set of switches (`FilterPoseCache`): a press to a set already seen glides back to its arrangement over `FILTER_RETURN_STEPS` ticks, and a press to a set not yet seen ran the motion on screen, the staying spheres held by `FILTER_STAYING_TETHER`, 1.5, under a strength ramp. The owner, the next day: "no earthquake when _enabling_ a checkbox file tests, but the earthquake remains when unchecking that same checkbox". A tether of 1.5 against the drag of 0.2 is a spring with a damping ratio near 0.08: released when the hidden spheres' pull let go, each staying sphere overshot its new balance by some forty percent and rang for some forty frames, and the ramp, sixteen ticks against a ten-tick swing, did not prevent it. Now `wakeFilterToggle` runs the same motion ahead of the drawing, whole ticks within the frame's budget and nothing written back, until it is still (at most `FILTER_AHEAD_TICKS`), and the spheres then glide there as they glide back, so that a press and its press back are one path walked either way; the ramp went. Run until still, that left the picture still for up to seven seconds in the whole repository's picture, which the coordinator ruled worse than the ringing, since cause and effect come apart. So, the same day: the run ahead is cut at `FILTER_AHEAD_MS`, 150 ms, the spheres glide to where it got and the rest plays on screen; each staying sphere is given the drag that damps critically its tether and its springs together (`dampingDrag`, `FILTER_STAYING_DAMPING`), so that it cannot ring on screen either; the newcomers keep the motion's own drag (damped too, they crowded the staying spheres for longer, 16.9 px beyond rest against 7.9, and took 19 s to be still ahead); and a switch's newcomers enter in pieces again, as the reveal's rule asks. The numbers before and after, over three subjects, three hops, the whole repository and three switches, are in [the probe](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-02/Probes/kind-switch-off/README.md); both unit cases of that day were seen failing on the code before the mend.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
@@ -339,40 +339,80 @@ forces, which rearrange the whole and leave the old places no reference.
 ##### `FILTER_STAYING_TETHER` — Summary
 Staying-sphere tether strength (scaled by mass) during an uncached pure Display filter toggle (2026-12-01).
 
+#### `FILTER_STAYING_DAMPING` {#symbol-filter_staying_damping}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L456)
+
+##### `FILTER_STAYING_DAMPING` — Summary
+The damping ratio of a staying sphere during a Display switch (2026-12-02): one, critical, so that it comes to its
+new balance in the fewest swings' worth of ticks without passing it. Under the motion's own drag its tether was a
+bell, a ratio near 0.08 (`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-02/Probes/kind-switch-off/README.md`).
+Damped for its tether alone, a hub held by many springs as well still passed its balance (by 1.0 of a picture 1,200
+across, in the unit scene modelled on `types.ts`); damped for its tether and its springs together, by 0.04.
+
+#### `dampingDrag` {#symbol-dampingdrag}
+- Type: function
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L464)
+
+##### `dampingDrag` — Summary
+The drag that gives a sphere held by a pull of `stiffnessPerMass` (the pull's strength per unit of distance over the
+sphere's mass) the damping ratio `ratio` at the motion's `strength`. The motion's acceleration is the strength times
+the force over the mass, so the pull alone swings at the square root of `strength * stiffnessPerMass` per unit of
+time, and the drag that damps it critically is twice that.
+
 #### `FILTER_RETURN_STEPS` {#symbol-filter_return_steps}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L453)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L471)
 
 ##### `FILTER_RETURN_STEPS` — Summary
 Ticks a Display switch's glide takes, one a frame, to the arrangement for the new set of switches: back to a cached
 one (`wakeFilterReturn`), or to the one the motion has just found ahead of the drawing (`wakeFilterToggle`).
 
+#### `FILTER_AHEAD_MS` {#symbol-filter_ahead_ms}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L479)
+
+##### `FILTER_AHEAD_MS` — Summary
+The most milliseconds the motion runs ahead of the drawing, from its first call, to find the arrangement for a new
+set of Display switches (2026-12-02): about the limit under which a response reads as immediate. A picture not still
+by then glides to where it got, and its motion goes on from there on screen, its staying spheres critically damped, so
+that they cannot ring. Headlessly, with no budget, it runs ahead until still, or `FILTER_AHEAD_TICKS`. One rule both
+ways: the first OFF in the whole repository's picture, cut so, moved at 240 ms against 470 ms run to stillness.
+
 #### `FILTER_AHEAD_TICKS` {#symbol-filter_ahead_ticks}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L459)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L484)
 
 ##### `FILTER_AHEAD_TICKS` — Summary
-The most ticks the motion runs ahead of the drawing to find the arrangement for a new set of Display switches
-(2026-12-02): ten seconds of motion at a tick a frame. A picture not still by then glides to where it got, and its
-motion goes on from there on screen.
+The most ticks the motion runs ahead in one call with no budget, as headlessly, where no clock cuts it: a single call
+takes the whole run ahead, and a picture that never fell still would hold it for ever. Past it, it is cut as above.
+
+#### `FILTER_AHEAD_BUDGET_SHARE` {#symbol-filter_ahead_budget_share}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L490)
+
+##### `FILTER_AHEAD_BUDGET_SHARE` — Summary
+The share of a frame's budget the motion running ahead may take at a call (2026-12-02). Nothing on screen moves
+while it runs, so it may take more than the motion on screen; what it costs is a hover's or a click's answer coming
+that much later for at most `FILTER_AHEAD_MS`.
 
 #### `FILTER_POSE_CACHE_LIMIT` {#symbol-filter_pose_cache_limit}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L461)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L492)
 
 ##### `FILTER_POSE_CACHE_LIMIT` — Summary
 Maximum `(scopeKey, filterKey)` settled poses retained in `FilterPoseCache` before LRU eviction.
 
 #### `smoothstep` {#symbol-smoothstep}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L464)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L495)
 
 ##### `smoothstep` — Summary
 Cubic Hermite smoothstep on [0, 1]: zero slope at both ends, monotone with no overshoot.
 
 #### `FilterPoseCache` {#symbol-filterposecache}
 - Type: class
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L474)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L505)
 
 ##### `FilterPoseCache` — Summary
 Bounded LRU cache of settled 3D positions keyed by `(scopeKey, filterKey)` (2026-12-01): remembers the equilibrium
@@ -381,7 +421,7 @@ prior arrangement (0.0 px round-trip drift). Cleared on drag or layout/force tun
 
 #### `MotionForce (interface)` {#symbol-motionforce-interface}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L524)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L555)
 - Extends: `Force`
 - Constraints: [`SpatialNode`](#symbol-spatialnode)
 
@@ -390,7 +430,7 @@ The one force that moves the 3D picture, with what the page asks of it.
 
 #### `MotionSource` {#symbol-motionsource}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L556)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L588)
 - Constraints: [`SpatialNode`](#symbol-spatialnode)
 
 ##### `MotionSource` — Summary
@@ -398,7 +438,7 @@ What the motion force reads at every tick.
 
 #### `HAND_TICKS` {#symbol-hand_ticks}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L589)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L621)
 
 ##### `HAND_TICKS` — Summary
 The most whole ticks one paced call takes while a hand holds a sphere (2026-11-22), within the call's budget: the
@@ -409,7 +449,7 @@ after the hand that many times slower than it settles. Eight is a starting value
 
 #### `motionForce (function)` {#symbol-motionforce-function}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L610)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L644)
 - Returns: [`MotionForce`](#symbol-motionforce-interface)
 - Parameters: `source`: [`MotionSource`](#symbol-motionsource)
 - Constraints: [`SpatialNode`](#symbol-spatialnode)
@@ -425,24 +465,26 @@ the tether holds and the largest move of a tick has stayed under `STILL_FRACTION
 many spheres of evaluation as the last part's time suggests the budget allows, and the bookkeeping of a tick waits for
 its last part (2026-10-28); the spheres are written back after every part, so the picture moves as the substeps land.
 
-A Display switch is the exception (2026-12-01, 2026-12-02): its spheres glide, one step a tick, to the arrangement for
-the new set of switches, which is either one cached when that set was last at rest or one the motion finds by running
-ahead of the drawing, whole ticks within the budget, without writing a sphere back, until it is still. Run on screen,
-that motion held each staying sphere by a tether of `FILTER_STAYING_TETHER`, seventy-five times the tuning's, against
-the same drag: a spring that stiff and that lightly damped (a damping ratio near 0.08) overshot its new balance by some
-forty percent when the hidden spheres' pull let go, and rang for some forty frames, three times the largest step of
-the glide back (`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-02/Probes/kind-switch-off/README.md`).
+A Display switch is the exception (2026-12-01, 2026-12-02): once its newcomers are all in, its spheres glide, one step
+a tick, to the arrangement for the new set of switches, which is either one cached when that set was last at rest or
+one the motion finds by running ahead of the drawing, whole ticks within the budget, without writing a sphere back,
+until it is still or `FILTER_AHEAD_MS` have passed; then the spheres glide to where it got and the rest plays on
+screen. Each staying sphere is held by a tether of `FILTER_STAYING_TETHER`, seventy-five times the tuning's; under the
+motion's own drag that was a bell (a damping ratio near 0.08) that overshot its new balance by some forty percent and
+rang for some forty frames, so each is given the drag that damps critically its tether and its springs together
+(`dampingDrag`), and comes to its balance in about a tenth of the ticks without passing it
+(`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-02/Probes/kind-switch-off/README.md`).
 
 #### `EaseOptions` {#symbol-easeoptions}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L938)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L998)
 
 ##### `EaseOptions` — Summary
 How a headless easing runs: its constant strength, how it begins, and the most ticks it may take.
 
 #### `easeSpatialLayout` {#symbol-easespatiallayout}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L963)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphLayout.ts#L1023)
 - Parameters: `tuning`: [`ForceGraphTuning`](../types.ts.mdmd.md#symbol-forcegraphtuning); `layout`: [`SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout); `_unnamed_`: [`EaseOptions`](#symbol-easeoptions)
 
 ##### `easeSpatialLayout` — Summary

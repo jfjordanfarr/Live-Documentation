@@ -244,9 +244,11 @@ async function recordFrames(page: Page): Promise<void> {
 /**
  * How a press moved the spheres it kept, frame by frame from the rest before it to the rest after: the largest step of a
  * staying sphere between two frames, the frames in which any moved 0.1 px or more, how far any stood beyond where it
- * came to rest as seen from where it started (a ring overshoots), and the spheres at each rest.
+ * came to rest as seen from where it started (a ring overshoots), the most times any turned back along its own line of
+ * travel (from where it stood to the farthest it went, steps of 0.1 px or more: a glide or a push that comes back turns
+ * at most once, a ring again and again), and the spheres at each rest.
  */
-async function framesSince(page: Page): Promise<{ largest: number; moving: number; overshoot: number; before: Screen; after: Screen }> {
+async function framesSince(page: Page): Promise<{ largest: number; moving: number; overshoot: number; reversals: number; before: Screen; after: Screen }> {
   const frames = await page.evaluate(() => {
     const observed = window as unknown as { frames: Array<Record<string, [number, number]>>; recording: boolean };
     observed.recording = false;
@@ -266,7 +268,22 @@ async function framesSince(page: Page): Promise<{ largest: number; moving: numbe
     largest = Math.max(largest, step);
     if (step >= 0.1) moving++;
   }
-  return { largest, moving, overshoot, before, after };
+  let reversals = 0;
+  for (const id of staying) {
+    const path = frames.map(frame => frame[id]).filter(Boolean);
+    const far = path.reduce((best, at) => apart(at, before[id]) > apart(best, before[id]) ? at : best, before[id]);
+    const length = apart(far, before[id]);
+    if (length < 0.1) continue;
+    let turns = 0, sign = 0;
+    for (let i = 1; i < path.length; i++) {
+      const along = ((path[i][0] - path[i - 1][0]) * (far[0] - before[id][0]) + (path[i][1] - path[i - 1][1]) * (far[1] - before[id][1])) / length;
+      if (Math.abs(along) < 0.1) continue;
+      if (sign && Math.sign(along) !== sign) turns++;
+      sign = Math.sign(along);
+    }
+    reversals = Math.max(reversals, turns);
+  }
+  return { largest, moving, overshoot, reversals, before, after };
 }
 
 /**
@@ -280,7 +297,14 @@ async function framesSince(page: Page): Promise<{ largest: number; moving: numbe
  * same paths reversed, so the first press is held to the second's own numbers: its largest step no more than a quarter
  * over (the projection of one straight path, walked either way, gives the same steps; the quarter is for a frame the
  * recorder reads twice or not at all), no more frames moving than two over, no overshoot, and back where it began.
+ *
+ * Opened hidden, the first press brings the tests in (the coordinator's ruling, 2026-12-02, third round): they enter in
+ * pieces, the kept spheres then go where the forces now balance, and a kept sphere may be pushed out by the newcomers
+ * and come back once, as any membership change pushes it; what is refused there is a ring. So that press is held to no
+ * kept sphere turning back along its line of travel more than once, and to an excursion beyond its rest of at most
+ * `NEWCOMER_EXCURSION_PX`; its steps are its own, since the newcomers' motion is not the glide's.
  */
+const NEWCOMER_EXCURSION_PX = 1;
 for (const shown of [true, false]) {
   test(`opened with the tests ${shown ? "shown" : "hidden"}, the first press of Show Tests is as calm as the press back (2026-12-02)`, async ({ page }) => {
     test.setTimeout(240_000);
@@ -299,14 +323,22 @@ for (const shown of [true, false]) {
     };
     const first = await press(`Show Tests ${shown ? "off" : "on"}, its arrangement not yet seen`);
     const back = await press(`Show Tests ${shown ? "on" : "off"} again, back to the arrangement it opened with`);
-    console.log(`first press: largest step ${first.largest.toFixed(2)} px, ${first.moving} frames moving, overshoot ${first.overshoot.toFixed(2)} px; `
-      + `the press back: ${back.largest.toFixed(2)} px, ${back.moving} frames, ${back.overshoot.toFixed(2)} px`);
+    console.log(`first press: largest step ${first.largest.toFixed(2)} px, ${first.moving} frames moving, overshoot ${first.overshoot.toFixed(2)} px, `
+      + `${first.reversals} reversals; the press back: ${back.largest.toFixed(2)} px, ${back.moving} frames, ${back.overshoot.toFixed(2)} px, ${back.reversals} reversals`);
     expect(Object.keys(first.before).length, "the press changes what is drawn").not.toBe(Object.keys(first.after).length);
     expect(back.largest, "the press back moves the spheres it kept").toBeGreaterThan(0.5);
-    expect(first.largest, "the first press's largest step is the press back's").toBeLessThanOrEqual(back.largest * 1.25);
-    expect(first.moving, "the first press moves for no more frames than the press back").toBeLessThanOrEqual(back.moving + 2);
-    expect(first.overshoot, "no staying sphere goes beyond where it comes to rest").toBeLessThan(0.5);
+    if (shown) {
+      // No newcomer: the first press is the press back walked the other way.
+      expect(first.largest, "the first press's largest step is the press back's").toBeLessThanOrEqual(back.largest * 1.25);
+      expect(first.moving, "the first press moves for no more frames than the press back").toBeLessThanOrEqual(back.moving + 2);
+      expect(first.overshoot, "no staying sphere goes beyond where it comes to rest").toBeLessThan(0.5);
+    } else {
+      // Newcomers: pushed out and back once at most, and not far.
+      expect(first.reversals, "no kept sphere turns back along its line of travel more than once").toBeLessThanOrEqual(1);
+      expect(first.overshoot, "no kept sphere goes far beyond where it comes to rest").toBeLessThanOrEqual(NEWCOMER_EXCURSION_PX);
+    }
     expect(back.overshoot).toBeLessThan(0.5);
+    expect(back.reversals, "the glide back turns no kept sphere more than once").toBeLessThanOrEqual(1);
     for (const [id, at] of Object.entries(first.before)) {
       expect(Math.hypot(at[0] - back.after[id][0], at[1] - back.after[id][1]), `${id} is back where it stood`).toBeLessThan(0.5);
     }

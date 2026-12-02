@@ -447,16 +447,47 @@ export type MotionStart = "hold" | "unfold";
 /** Staying-sphere tether strength (scaled by mass) during an uncached pure Display filter toggle (2026-12-01). */
 export const FILTER_STAYING_TETHER = 1.5;
 /**
+ * The damping ratio of a staying sphere during a Display switch (2026-12-02): one, critical, so that it comes to its
+ * new balance in the fewest swings' worth of ticks without passing it. Under the motion's own drag its tether was a
+ * bell, a ratio near 0.08 (`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-02/Probes/kind-switch-off/README.md`).
+ * Damped for its tether alone, a hub held by many springs as well still passed its balance (by 1.0 of a picture 1,200
+ * across, in the unit scene modelled on `types.ts`); damped for its tether and its springs together, by 0.04.
+ */
+export const FILTER_STAYING_DAMPING = 1;
+
+/**
+ * The drag that gives a sphere held by a pull of `stiffnessPerMass` (the pull's strength per unit of distance over the
+ * sphere's mass) the damping ratio `ratio` at the motion's `strength`. The motion's acceleration is the strength times
+ * the force over the mass, so the pull alone swings at the square root of `strength * stiffnessPerMass` per unit of
+ * time, and the drag that damps it critically is twice that.
+ */
+export function dampingDrag(stiffnessPerMass: number, strength: number, ratio = FILTER_STAYING_DAMPING): number {
+  return 2 * ratio * Math.sqrt(Math.max(0, strength * stiffnessPerMass));
+}
+/**
  * Ticks a Display switch's glide takes, one a frame, to the arrangement for the new set of switches: back to a cached
  * one (`wakeFilterReturn`), or to the one the motion has just found ahead of the drawing (`wakeFilterToggle`).
  */
 export const FILTER_RETURN_STEPS = 16;
 /**
- * The most ticks the motion runs ahead of the drawing to find the arrangement for a new set of Display switches
- * (2026-12-02): ten seconds of motion at a tick a frame. A picture not still by then glides to where it got, and its
- * motion goes on from there on screen.
+ * The most milliseconds the motion runs ahead of the drawing, from its first call, to find the arrangement for a new
+ * set of Display switches (2026-12-02): about the limit under which a response reads as immediate. A picture not still
+ * by then glides to where it got, and its motion goes on from there on screen, its staying spheres critically damped, so
+ * that they cannot ring. Headlessly, with no budget, it runs ahead until still, or `FILTER_AHEAD_TICKS`. One rule both
+ * ways: the first OFF in the whole repository's picture, cut so, moved at 240 ms against 470 ms run to stillness.
+ */
+export const FILTER_AHEAD_MS = 150;
+/**
+ * The most ticks the motion runs ahead in one call with no budget, as headlessly, where no clock cuts it: a single call
+ * takes the whole run ahead, and a picture that never fell still would hold it for ever. Past it, it is cut as above.
  */
 export const FILTER_AHEAD_TICKS = 600;
+/**
+ * The share of a frame's budget the motion running ahead may take at a call (2026-12-02). Nothing on screen moves
+ * while it runs, so it may take more than the motion on screen; what it costs is a hover's or a click's answer coming
+ * that much later for at most `FILTER_AHEAD_MS`.
+ */
+export const FILTER_AHEAD_BUDGET_SHARE = 3;
 /** Maximum `(scopeKey, filterKey)` settled poses retained in `FilterPoseCache` before LRU eviction. */
 export const FILTER_POSE_CACHE_LIMIT = 16;
 
@@ -526,8 +557,9 @@ export interface MotionForce<N extends SpatialNode> extends Force<N> {
   wake(start?: MotionStart): void;
   /**
    * Ease a pure Display filter toggle to an uncached filter state: the motion holds `stayingIds` with a firmer
-   * mass-scaled tether while newly revealed spheres settle freely, and runs ahead of the drawing until it is still;
-   * the spheres then glide there over `steps` ticks, as `wakeFilterReturn` glides to a cached arrangement (2026-12-02).
+   * mass-scaled tether, critically damped, while newly revealed spheres settle freely, and once the whole has entered
+   * runs ahead of the drawing until it is still or `FILTER_AHEAD_MS` have passed; the spheres then glide there over
+   * `steps` ticks, as `wakeFilterReturn` glides to a cached arrangement, and what is left plays on screen (2026-12-02).
    */
   wakeFilterToggle(stayingIds: ReadonlySet<string>, options?: { stayingTether?: number; steps?: number }): void;
   /**
@@ -599,13 +631,15 @@ export const HAND_TICKS = 8;
  * many spheres of evaluation as the last part's time suggests the budget allows, and the bookkeeping of a tick waits for
  * its last part (2026-10-28); the spheres are written back after every part, so the picture moves as the substeps land.
  *
- * A Display switch is the exception (2026-12-01, 2026-12-02): its spheres glide, one step a tick, to the arrangement for
- * the new set of switches, which is either one cached when that set was last at rest or one the motion finds by running
- * ahead of the drawing, whole ticks within the budget, without writing a sphere back, until it is still. Run on screen,
- * that motion held each staying sphere by a tether of `FILTER_STAYING_TETHER`, seventy-five times the tuning's, against
- * the same drag: a spring that stiff and that lightly damped (a damping ratio near 0.08) overshot its new balance by some
- * forty percent when the hidden spheres' pull let go, and rang for some forty frames, three times the largest step of
- * the glide back (`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-02/Probes/kind-switch-off/README.md`).
+ * A Display switch is the exception (2026-12-01, 2026-12-02): once its newcomers are all in, its spheres glide, one step
+ * a tick, to the arrangement for the new set of switches, which is either one cached when that set was last at rest or
+ * one the motion finds by running ahead of the drawing, whole ticks within the budget, without writing a sphere back,
+ * until it is still or `FILTER_AHEAD_MS` have passed; then the spheres glide to where it got and the rest plays on
+ * screen. Each staying sphere is held by a tether of `FILTER_STAYING_TETHER`, seventy-five times the tuning's; under the
+ * motion's own drag that was a bell (a damping ratio near 0.08) that overshot its new balance by some forty percent and
+ * rang for some forty frames, so each is given the drag that damps critically its tether and its springs together
+ * (`dampingDrag`), and comes to its balance in about a tenth of the ticks without passing it
+ * (`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-02/Probes/kind-switch-off/README.md`).
  */
 export function motionForce<N extends SpatialNode>(source: MotionSource<N>): MotionForce<N> {
   let nodes: N[] = [];
@@ -623,9 +657,10 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
   let filterTether: { stayingIds: ReadonlySet<string>; stayingTether: number } | null = null;
   /**
    * The motion running ahead of the drawing for a Display switch: where the spheres were drawn when it began (none
-   * until its first call), the glide's length, its ticks, and whether it has been still for `QUIET_TICKS`.
+   * until its first call), the glide's length, its ticks, whether it has been still for `QUIET_TICKS`, and when its
+   * first call ran, which `FILTER_AHEAD_MS` counts from.
    */
-  let ahead: { from: Float64Array | null; steps: number; ticks: number; rested: boolean } | null = null;
+  let ahead: { from: Float64Array | null; steps: number; ticks: number; rested: boolean; startedAt?: number } | null = null;
   /** Active smooth glide back to a cached `(scopeKey, filterKey)` equilibrium pose. */
   let pendingReturn: { targets: ReadonlyMap<string, Placed>; steps: number } | null = null;
   /**
@@ -636,8 +671,29 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
   /** Run the motion ahead again from where the spheres are drawn, when its field was rebuilt under it. */
   const restartAhead = (): void => {
     if (!ahead) return;
-    ahead = { from: null, steps: ahead.steps, ticks: 0, rested: false };
+    ahead = { from: null, steps: ahead.steps, ticks: 0, rested: false, startedAt: ahead.startedAt };
     quiet = 0; begin = "hold"; settled = false; settledHold = 0;
+  };
+  /**
+   * How a Display switch holds the spheres: each staying sphere by a tether of `stayingTether` times its mass, with the
+   * drag that damps critically, at the source's strength, the pulls that hold it, its tether and its springs together
+   * (`dampingDrag`), never less than the motion's own; every other sphere by the field's own tether and the motion's own
+   * drag. Damped the same way, the newcomers crowded the staying spheres for longer: in the whole repository's picture,
+   * Show Tests on, a staying sphere went 16.9 px beyond where it came to rest against 7.9 px, and the motion took 19 s to
+   * be still ahead of the drawing; and their own drag is what leaves their arrangement at rest the forces' own.
+   */
+  const filterHold = (field: SpatialField, hold: { stayingIds: ReadonlySet<string>; stayingTether: number }): { tethers: Float64Array; drags: Float64Array } => {
+    const baseTether = field.settings.tether, perMass = Math.max(baseTether, hold.stayingTether), strength = source.strength();
+    const springs = new Float64Array(nodes.length);
+    for (const spring of field.springs) { springs[spring.a] += spring.strength; springs[spring.b] += spring.strength; }
+    const tethers = new Float64Array(nodes.length), drags = new Float64Array(nodes.length);
+    for (let i = 0; i < nodes.length; i++) {
+      const mass = field.mass?.[i] ?? 1;
+      const staying = hold.stayingIds.has(nodes[i].id);
+      tethers[i] = staying ? perMass * mass : baseTether;
+      drags[i] = staying ? Math.max(MOTION.drag, dampingDrag(perMass + springs[i] / mass, strength)) : MOTION.drag;
+    }
+    return { tethers, drags };
   };
   const kept = new Map<string, { velocity: number[]; anchor: number[] }>();
   const keep = (): void => {
@@ -658,16 +714,12 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
     const anchor = Float64Array.from(nodes.flatMap((node, i) => kept.get(node.id)?.anchor ?? places[i]));
     kept.clear();
     builtFor = nodes.map(node => node.id);
-    let perSphere: Float64Array | undefined;
+    let perSphere: Float64Array | undefined, drags: Float64Array | undefined;
     if (holding && filterTether) {
-      const baseTether = field.settings.tether;
-      perSphere = new Float64Array(nodes.length);
-      for (let i = 0; i < nodes.length; i++) {
-        const mass = field.mass?.[i] ?? 1;
-        perSphere[i] = (filterTether.stayingIds.has(nodes[i].id) ? Math.max(baseTether, filterTether.stayingTether) * mass : baseTether) + settledHold;
-      }
+      ({ tethers: perSphere, drags } = filterHold(field, filterTether));
+      for (let i = 0; i < nodes.length; i++) perSphere[i] += settledHold;
     }
-    const next = new SpatialMotion(field, positions, MOTION, velocity, anchor, field.settings.tether + settledHold, perSphere);
+    const next = new SpatialMotion(field, positions, MOTION, velocity, anchor, field.settings.tether + settledHold, perSphere, drags);
     if (!holding) next.release();
     return next;
   };
@@ -704,6 +756,9 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
       ahead = null;
       begin = "hold";
     }
+    // A Display switch's newcomers enter in pieces, as any membership change's do (2026-10-28): until the whole is in,
+    // every sphere stands where it is drawn, and the glide or the motion ahead begins from the whole.
+    if ((pendingReturn || ahead) && !(source.readyToAnchor?.() ?? true)) return;
     if (pendingReturn) {
       if (!(source.strength() > 0)) return;
       const { targets, steps } = pendingReturn;
@@ -748,14 +803,8 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
     if (begin) {
       holding = begin === "hold";
       if (holding && filterTether) {
-        const baseTether = motion.field.settings.tether;
-        const perSphere = new Float64Array(nodes.length);
-        const { stayingIds, stayingTether } = filterTether;
-        for (let i = 0; i < nodes.length; i++) {
-          const mass = motion.field.mass?.[i] ?? 1;
-          perSphere[i] = stayingIds.has(nodes[i].id) ? Math.max(baseTether, stayingTether) * mass : baseTether;
-        }
-        motion.anchorWithTethers(perSphere);
+        const { tethers, drags } = filterHold(motion.field, filterTether);
+        motion.anchorWithTethers(tethers, drags);
         motion.velocity.fill(0);
       } else if (holding) motion.anchorHere();
       else motion.release();
@@ -779,16 +828,20 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
     if (ahead) {
       // A Display switch: the motion runs ahead of the drawing, whole ticks for as long as the budget holds, and the
       // spheres stay where they are drawn until it is still; then they glide there, a step at each call from this one.
+      // Past `FILTER_AHEAD_MS` from its first call, the spheres glide to where it has got, and the rest plays on screen.
       const running = ahead;
       running.from ??= Float64Array.from(x);
       const started = performance.now();
-      do {
+      running.startedAt ??= started;
+      const timeUp = (): boolean => budget !== undefined && performance.now() - running.startedAt! >= FILTER_AHEAD_MS;
+      const share = budget === undefined ? Infinity : FILTER_AHEAD_BUDGET_SHARE * budget;
+      for (let first = true; !running.rested && running.ticks < FILTER_AHEAD_TICKS && !timeUp() && (first || performance.now() - started < share); first = false) {
         const tick = motion.tick(stepStrength, fixed);
         evaluations += motion.evaluated / motion.field.count;
         running.ticks++;
         settle(tick, fixed);
-      } while (!running.rested && running.ticks < FILTER_AHEAD_TICKS && (budget === undefined || performance.now() - started < budget));
-      if (!running.rested && running.ticks < FILTER_AHEAD_TICKS) return;
+      }
+      if (!running.rested && running.ticks < FILTER_AHEAD_TICKS && !timeUp()) return;
       ahead = null;
       returnGlide = { from: running.from, to: Float64Array.from(x), step: 0, steps: running.steps, end: running.rested ? "rested" : "cut" };
       glide();
@@ -898,7 +951,14 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
     if (changed) revision++;
     if (running.step < running.steps) return;
     returnGlide = null;
-    if (running.end === "cut") return;
+    if (running.end === "cut") {
+      // The rest goes on from where the glide set the spheres down, at rest as the glide ends, so that it eases in
+      // again instead of carrying a speed the drawing never showed.
+      motion?.velocity.fill(0);
+      motion?.refresh();
+      quiet = 0;
+      return;
+    }
     if (running.end === "cached") {
       if (motion) {
         motion.positions.set(to);

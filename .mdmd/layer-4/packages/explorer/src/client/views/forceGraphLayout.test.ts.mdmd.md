@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphLayout.test.ts`
-- Generated At: 2026-12-01T16:33:58.080Z
+- Generated At: 2026-12-02T19:43:57.855Z
 
 ## Authored
 ### Purpose
@@ -36,14 +36,19 @@ _No public symbols detected_
 - [`local-storage.getDefaultTuning`](../persistence/local-storage.ts.mdmd.md#symbol-getdefaulttuning)
 - [`types.ForceGraphTuning`](../types.ts.mdmd.md#symbol-forcegraphtuning) (type-only)
 - [`forceGraphLayout.COLLISION_STIFFNESS`](./forceGraphLayout.ts.mdmd.md#symbol-collision_stiffness)
+- [`forceGraphLayout.FILTER_AHEAD_MS`](./forceGraphLayout.ts.mdmd.md#symbol-filter_ahead_ms)
 - [`forceGraphLayout.FILTER_RETURN_STEPS`](./forceGraphLayout.ts.mdmd.md#symbol-filter_return_steps)
+- [`forceGraphLayout.FILTER_STAYING_DAMPING`](./forceGraphLayout.ts.mdmd.md#symbol-filter_staying_damping)
+- [`forceGraphLayout.FILTER_STAYING_TETHER`](./forceGraphLayout.ts.mdmd.md#symbol-filter_staying_tether)
 - [`forceGraphLayout.FilterPoseCache`](./forceGraphLayout.ts.mdmd.md#symbol-filterposecache)
 - [`forceGraphLayout.HAND_TICKS`](./forceGraphLayout.ts.mdmd.md#symbol-hand_ticks)
+- [`forceGraphLayout.MOTION`](./forceGraphLayout.ts.mdmd.md#symbol-motion)
 - [`forceGraphLayout.PlaceableNode`](./forceGraphLayout.ts.mdmd.md#symbol-placeablenode) (type-only)
 - [`forceGraphLayout.QUIET_TICKS`](./forceGraphLayout.ts.mdmd.md#symbol-quiet_ticks)
 - [`forceGraphLayout.SHELL_SOFTNESS`](./forceGraphLayout.ts.mdmd.md#symbol-shell_softness)
 - [`forceGraphLayout.SpatialLink`](./forceGraphLayout.ts.mdmd.md#symbol-spatiallink) (type-only)
 - [`forceGraphLayout.SpatialNode`](./forceGraphLayout.ts.mdmd.md#symbol-spatialnode) (type-only)
+- [`forceGraphLayout.dampingDrag`](./forceGraphLayout.ts.mdmd.md#symbol-dampingdrag)
 - [`forceGraphLayout.easeSpatialLayout`](./forceGraphLayout.ts.mdmd.md#symbol-easespatiallayout)
 - [`forceGraphLayout.linkPulls`](./forceGraphLayout.ts.mdmd.md#symbol-linkpulls)
 - [`forceGraphLayout.motionForce`](./forceGraphLayout.ts.mdmd.md#symbol-motionforce-function)
