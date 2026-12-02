@@ -1,4 +1,4 @@
-import { chooseBackingMarks, chooseMarbles, choosePalette, customProperties, paletteNamed } from "./palette";
+import { chooseBackingMarks, chooseMarbles, choosePalette, customProperties, groundKey, paletteNamed } from "./palette";
 import type { BackingMarks, LocalMapPerspective, MarbleChoice, ViewName } from "./types";
 import { seamsOf } from "./views/localView/word-seams";
 
@@ -33,8 +33,10 @@ export function syncDetailDrawerState(): void {
  * views draw again in it at once where they drew a colour themselves (`whenPaletteChanges`), with nothing moving.
  */
 export function applyPalette(name: unknown): void {
-  const root = document.documentElement.style;
-  for (const [property, value] of customProperties(paletteNamed(name))) root.setProperty(property, value);
+  const palette = paletteNamed(name), root = document.documentElement;
+  for (const [property, value] of customProperties(palette)) root.style.setProperty(property, value);
+  // Light or dark, for the stylesheets that draw a mark as ink on paper rather than as light on night (Paper, 2026-12-02).
+  root.dataset.ground = groundKey(palette);
   choosePalette(name);
 }
 

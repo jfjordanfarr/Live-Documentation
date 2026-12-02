@@ -70,7 +70,7 @@ export interface WorldForm {
 
 /** One palette: every meaning the Explorer draws in colour. */
 export interface Palette {
-  /** The ground everything stands on, deepest first, and the black and white that shadows and washes are made of. */
+  /** The ground everything stands on, deepest first, and the two tones that shadows and washes are made of. */
   ground: {
     page: Colour;
     deep: Colour;
@@ -80,7 +80,13 @@ export interface Palette {
     cardHover: Colour;
     control: Colour;
     glass: Colour;
+    /** What a shadow, a dialog's backdrop and the map's edge fades are laid in: black on a dark ground, warm ink on paper. */
     shade: Colour;
+    /**
+     * What a hover, a quiet separator, a nesting depth or a closed directory's glass is washed in, at a low opacity: the
+     * tone that stands away from the ground toward the words, white on a dark ground and ink on paper (Paper,
+     * 2026-12-02), where a white wash would vanish.
+     */
     sheen: Colour;
   };
   /** Lines: borders and outlines. */
@@ -90,6 +96,12 @@ export interface Palette {
     hover: Colour;
     /** An opened directory's outline on the 2D map, a step under a card's border. */
     membrane: Colour;
+    /**
+     * The dashes running along a focused 2D wire from what offers to what uses, as the World's `flow` runs on its wires:
+     * white, the wire's line broken by moving light or paper, in every palette so far. Apart from `ground.sheen` since
+     * 2026-12-02, when Paper's sheen became ink.
+     */
+    flow: Colour;
   };
   /** The tones of text, strongest first, the panels' two quiet tones, a 2D card's four, and words on a selected fill. */
   text: {
@@ -268,7 +280,7 @@ export const TODAY: Palette = {
     page: "#18181a", deep: "#111111", surface: "#1e1e1e", raised: "#1f1f22", card: "#232326", cardHover: "#2f2f33",
     control: "#333333", glass: "#222225", shade: "#000000", sheen: "#ffffff"
   },
-  line: { border: "#2f2f34", interactive: "#3f3f46", hover: "#777777", membrane: "#3d3d45" },
+  line: { border: "#2f2f34", interactive: "#3f3f46", hover: "#777777", membrane: "#3d3d45", flow: "#ffffff" },
   text: {
     strong: "#ffffff", normal: "#e4e4e4", secondary: "#cccccc", muted: "#939393", subtle: "#8a8a8a", disabled: "#666666",
     panelMuted: "#9ca3bc", panelSubtle: "#828a9a", cardFileName: "#f2f2f2", cardSymbolName: "#ededed", cardProse: "#b0b0b0",
@@ -365,7 +377,7 @@ export const MOONLIT_INK: Palette = {
     page: "#13151b", deep: "#0c0e13", surface: "#171a21", raised: "#1a1d24", card: "#1d2028", cardHover: "#282c36",
     control: "#2c303a", glass: "#1c1f27", shade: "#000000", sheen: "#ffffff"
   },
-  line: { border: "#2a2e38", interactive: "#3a3f4c", hover: "#737b8a", membrane: "#383d4a" },
+  line: { border: "#2a2e38", interactive: "#3a3f4c", hover: "#737b8a", membrane: "#383d4a", flow: "#ffffff" },
   text: { ...TODAY.text, cardUnconnected: "#8e94a3", onSelected: "#10131a" },
   state: { selected: "#dfe5ef", selectedHover: "#bcc5d3" },
   role: { offers: "#01aafd", uses: "#64e9a4" },
@@ -404,7 +416,7 @@ export const SLATE_STRUCTURE: Palette = {
     page: "#151e2c", deep: "#0e1520", surface: "#1b2638", raised: "#1e2a3d", card: "#24334a", cardHover: "#2e405c",
     control: "#344866", glass: "#1d293c", shade: "#000000", sheen: "#ffffff"
   },
-  line: { border: "#344663", interactive: "#455c80", hover: "#829ac0", membrane: "#405575" },
+  line: { border: "#344663", interactive: "#455c80", hover: "#829ac0", membrane: "#405575", flow: "#ffffff" },
   text: {
     strong: "#ffffff", normal: "#e6ecf5", secondary: "#cfd9e8", muted: "#a4b3c8", subtle: "#9cb0c9", disabled: "#667891",
     panelMuted: "#a8b8d0", panelSubtle: "#9cb0ca", cardFileName: "#f2f6fc", cardSymbolName: "#e9eff8", cardProse: "#bdcadc",
@@ -451,7 +463,7 @@ export const AURORA_NIGHT: Palette = {
     page: "#16141f", deep: "#0f0d17", surface: "#1a1826", raised: "#1d1b28", card: "#221f30", cardHover: "#2e2b3c",
     control: "#322f40", glass: "#211f2c", shade: "#000000", sheen: "#ffffff"
   },
-  line: { border: "#2f2c3f", interactive: "#403d51", hover: "#7a778c", membrane: "#3e3b4f" },
+  line: { border: "#2f2c3f", interactive: "#403d51", hover: "#7a778c", membrane: "#3e3b4f", flow: "#ffffff" },
   text: {
     strong: "#ffffff", normal: "#e6e5ee", secondary: "#ceccd9", muted: "#9896a7", subtle: "#8f8c9f", disabled: "#666375",
     panelMuted: "#a6a3bb", panelSubtle: "#8f8ca2", cardFileName: "#f4f1fc", cardSymbolName: "#e8e4f6", cardProse: "#b6b0cc",
@@ -508,7 +520,7 @@ export const ROSEWOOD_JADE: Palette = {
     page: "#1b1715", deep: "#120f0d", surface: "#211c19", raised: "#251e1b", card: "#28221f", cardHover: "#342c28",
     control: "#38302c", glass: "#261f1c", shade: "#000000", sheen: "#ffffff"
   },
-  line: { border: "#362d29", interactive: "#483d39", hover: "#837873", membrane: "#463b37" },
+  line: { border: "#362d29", interactive: "#483d39", hover: "#837873", membrane: "#463b37", flow: "#ffffff" },
   text: {
     strong: "#ffffff", normal: "#eae5e3", secondary: "#d3ccca", muted: "#9f9693", subtle: "#968d89", disabled: "#6d6460",
     panelMuted: "#b0a39e", panelSubtle: "#988c88", cardFileName: "#fbf3ea", cardSymbolName: "#f0e6da", cardProse: "#c1b0a7",
@@ -552,6 +564,66 @@ export const ROSEWOOD_JADE: Palette = {
   }
 };
 
+/**
+ * Paper (a trial of 2026-12-02 for the owner's eye, not the default): the first palette in another key, ink on paper
+ * rather than light on night, after the owner found all six before it "cool/cyber/synthwave". A warm paper page, white
+ * cards lying on it, every word and line in ink; colour as flat marks, as on a printed atlas plate, never as light. The
+ * two roles keep their meanings in print: an azure blue for what offers, a deeper forest green for what uses. Kinds by
+ * what a colour already means: the bulk, implementation, in blue-black ink; tests violet; documents rose-magenta;
+ * assets a photograph's sepia; directories a pencil slate, told by their line rather than a hue; changes a dark gold,
+ * a rust cue, a red-pen error. The shadow is warm ink, and the wash a hover or a nesting depth lays down is ink too.
+ * Its light World is its own paper board; its dark World is Today's with its roles lightened to stand there.
+ */
+export const PAPER: Palette = {
+  ground: {
+    page: "#f4f1ea", deep: "#e3ded3", surface: "#ece8df", raised: "#efebe3", card: "#fffefb", cardHover: "#f6f3ec",
+    control: "#e4dfd4", glass: "#f7f5ef", shade: "#5c5446", sheen: "#1d1b18"
+  },
+  line: { border: "#cfc8ba", interactive: "#b5ad9d", hover: "#7d766a", membrane: "#bdb5a6", flow: "#ffffff" },
+  text: {
+    strong: "#12110f", normal: "#2a2824", secondary: "#4e4a43", muted: "#625d54", subtle: "#68625a", disabled: "#a39d92",
+    panelMuted: "#5e5950", panelSubtle: "#68635a", cardFileName: "#151412", cardSymbolName: "#23211d", cardProse: "#5a554c",
+    cardUnconnected: "#6a645b", onSelected: "#f7f4ee"
+  },
+  state: { selected: "#1d1b18", selectedHover: "#3a3731" },
+  role: { offers: "#0066af", uses: "#026325" },
+  kind: {
+    implementation: "#0b2b59", test: "#672f82", asset: "#5b2800", document: "#b32a6c", directory: "#798694", other: "#8a857c",
+    oneGrey: "#8c877d", oneGreyRim: "#5e594f"
+  },
+  hasTests: { mark: "#672f82", text: "#4a2160", textMuted: "#5a3470", label: "#653e7c" },
+  hasDocs: { mark: "#b32a6c", text: "#7a1544", textMuted: "#882a55", label: "#8f3560" },
+  history: { changed: "#b97600" },
+  signal: { cue: "#893402", cueText: "#6e2a02", error: "#c21f1f", pathFound: "#2c7a3e" },
+  link: { file: "#3c349a", fileHover: "#2a2475", prose: "#4a40a8", symbol: "#8a1f7a", code: "#6e2a86" },
+  typeRef: {
+    returnsText: "#00528f", takesText: "#014f1d", extends: "#b5ad9d", extendsText: "#3e3a34", implements: "#b5ad9d",
+    implementsText: "#3e3a34", plain: "#b5ad9d", plainText: "#3e3a34"
+  },
+  internals: { ground: "#efebe3", line: "#9a9385", text: "#2a2824", pin: "#b5ad9d", pinLine: "#8a8376" },
+  scene: {
+    ground: "#f1eee7", ambientLight: "#cccccc", directionalLight: "#ffffff", wire: "#2a2824", citedBy: "#9c4a76",
+    unmatchedWire: "#8a857c", skin: "#c9c3b6", skinShine: "#8a8478", cloud: "#b9b3a6", hoverRim: "#1d1b18",
+    keySample: "#8a857c", labelGround: "#fffefb", labelLine: "#b5ad9d", labelText: "#1d1b18", chipText: "#2a2824",
+    chipLine: "#b5ad9d", directoryLabel: "#4e5866", directoryLabelLine: "#9aa3ad", travellingName: "#fffefb"
+  },
+  world: {
+    light: {
+      page: "#ece8df", board: "#fbf9f4", panel: "#fffefb", line: "#cfc8ba", text: "#1d1b18", muted: "#4e4a43", faint: "#7d766a",
+      offers: "#0066af", uses: "#026325", warm: "#c26a00", flow: "#ffffff", shade: "#1d1b18",
+      faceLight: "#fffefb", faceDark: "#b8b0a1", faceEdge: "#5e584e", drumEdge: "#5e584e",
+      tints: { blue: "#e1e8ef", orange: "#f3e6d6", green: "#e0ece2", grey: "#e8e5df", violet: "#ebe4ef", rose: "#f3e3e7" }
+    },
+    dark: { ...TODAY.world.dark, offers: "#4fb0ec", uses: "#3aa860", warm: "#f7c27a" }
+  },
+  secondValues: {
+    offersPin: "#0066af", usesPin: "#026325", selectedRing: "#1d1b18", sourcesHover: "#3a3731",
+    testLabel: "#672f82", implementationLabelTint: "#0b2b59", testLabelTint: "#672f82", assetLabelTint: "#5b2800",
+    errorWash: "#c21f1f", pathFoundWash: "#2c7a3e", worldLightPressed: "#d3e1e9",
+    worldLightWireOffers: "#0066af", worldLightWireUses: "#026325", worldDarkWireOffers: "#4fb0ec", worldDarkWireUses: "#3aa860"
+  }
+};
+
 /** The palettes a viewer may choose, by name. */
 export const PALETTES = {
   graphiteVivid: GRAPHITE_VIVID,
@@ -559,7 +631,8 @@ export const PALETTES = {
   slateStructure: SLATE_STRUCTURE,
   today: TODAY,
   auroraNight: AURORA_NIGHT,
-  rosewoodJade: ROSEWOOD_JADE
+  rosewoodJade: ROSEWOOD_JADE,
+  paper: PAPER
 } as const satisfies Record<string, Palette>;
 
 /** A palette's name. */
@@ -646,6 +719,16 @@ export function channels(colour: string): [number, number, number] {
 export function rgba(colour: string, alpha: number | string): string {
   const [r, g, b] = channels(colour);
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+/**
+ * Whether a palette's page is light or dark (Paper, 2026-12-02): read from its colours, never declared and never named,
+ * so that the few things drawn as light on a dark ground (a pin's translucent fill and its glow) are drawn as flat ink
+ * on a light one. Light where the page's relative luminance is over a half, as paper's is and no night's comes near.
+ */
+export function groundKey(palette: Palette): "light" | "dark" {
+  const [r, g, b] = channels(palette.ground.page).map(value => value / 255).map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.5 ? "light" : "dark";
 }
 
 /** A colour's channels, 0 to 1, for a shader. */
