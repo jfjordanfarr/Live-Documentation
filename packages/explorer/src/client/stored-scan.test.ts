@@ -185,7 +185,11 @@ describe("stored-scan base64 codec", () => {
       const encoded = bytesToBase64(input);
       expect(encoded).toBe(Buffer.from(input).toString("base64"));
       const decoded = base64ToBytes(encoded);
-      expect(decoded).toEqual(input);
+      // Byte for byte, by the runtime's own comparison: the matcher's walk of a quarter of a million elements took over
+      // two of this case's five seconds, and timed it out whenever the machine was shared (2026-12-02).
+      expect(decoded).toBeInstanceOf(Uint8Array);
+      expect(decoded.length, `the length of a ${length}-byte buffer after a round trip`).toBe(length);
+      expect(Buffer.compare(decoded, input), `the bytes of a ${length}-byte buffer after a round trip`).toBe(0);
     }
   });
 
