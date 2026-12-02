@@ -192,6 +192,8 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
         element.className = "pathfind-path-hop";
         element.setAttribute("aria-label", `Inspect path file ${index + 1} of ${hops.length}: ${hop.node.id}`);
         element.title = hop.node.id;
+        // What Ctrl+C copies on the hop (copy/keyboard.ts): the path file's own path.
+        element.dataset.copyFile = hop.node.codeRelativePath;
         if (index === 0 || index === hops.length - 1) element.classList.add("endpoint");
         const name = document.createElement("span");
         name.className = "pathfind-path-hop-name";

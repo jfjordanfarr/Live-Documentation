@@ -209,9 +209,20 @@ export function createDetailPanel(
     list.hidden = false;
   }
 
+  /** What Ctrl+C copies on the title (copy/keyboard.ts): the subject read, as the map copies it. */
+  function markTitle(marks: { file?: string; symbol?: string; directory?: string }): void {
+    delete title.dataset.copyFile;
+    delete title.dataset.copySymbol;
+    delete title.dataset.copyDirectory;
+    if (marks.file !== undefined) title.dataset.copyFile = marks.file;
+    if (marks.symbol !== undefined) title.dataset.copySymbol = marks.symbol;
+    if (marks.directory !== undefined) title.dataset.copyDirectory = marks.directory;
+  }
+
   function setLoading(node: ExplorerNodePayload): void {
     reveal();
     title.textContent = node.name;
+    markTitle({ file: node.codeRelativePath });
     body.innerHTML = '<p class="loading-indicator">Loading documentation...</p>';
     currentNode = node;
     currentBundledDoc = null; // Clear bundled doc state when showing a graph node
@@ -228,6 +239,7 @@ export function createDetailPanel(
     setLoading(node);
     evidenceMoment = evidence;
     currentTarget = { kind: "file", nodeId: node.id, ...(symbol ? { symbol } : {}) };
+    markTitle({ file: node.codeRelativePath, ...(symbol ? { symbol } : {}) });
     downloadButton.hidden = !file;
 
     try {
@@ -263,6 +275,7 @@ export function createDetailPanel(
     currentTarget = { kind: "directory", directory };
     const shownDirectory = moment?.directoryAt(directory) ?? directory;
     title.textContent = shownDirectory || "Scan root";
+    markTitle({ directory: shownDirectory });
     downloadButton.hidden = true;
     const prefix = shownDirectory ? `${shownDirectory}/` : "";
     const inventory = moment?.graph.nodes ?? [...nodesById.values()].filter(node => Object.hasOwn(files, node.id));
@@ -342,6 +355,7 @@ export function createDetailPanel(
     // Extract filename from path for title
     const fileName = docPath.split("/").pop() ?? docPath;
     title.textContent = fileName;
+    markTitle({ file: docPath });
     
     // Create link handler for bundled doc content
     const linkHandler = createReaderLinkHandler(docPath, linkContext);

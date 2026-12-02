@@ -101,6 +101,12 @@ export function createPinTray(options: PinTrayOptions): {
     row.dataset.retainedKey = retainedKey(item);
     const directory = item.kind === "directory";
     const { name, context, description, symbol, path } = describeRetained(item, id => options.nodes.get(id)?.name, id => options.nodes.get(id)?.codeRelativePath ?? id);
+    // What Ctrl+C copies on the row (copy/keyboard.ts): the thing kept, as the map copies it.
+    if (directory) row.dataset.copyDirectory = path;
+    else {
+      row.dataset.copyFile = path;
+      if (item.pin.symbol !== "*") row.dataset.copySymbol = item.pin.symbol;
+    }
 
     const focus = iconButton(`Show ${description}`, directory ? DIRECTORY_ICON : FILE_ICON);
     focus.className = "pin-tray-subject";

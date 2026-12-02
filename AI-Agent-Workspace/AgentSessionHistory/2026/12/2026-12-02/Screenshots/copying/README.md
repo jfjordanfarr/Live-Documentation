@@ -1,0 +1,14 @@
+# Copying: the "Copied" sign and the menu, 2026-12-02
+
+_Historical record of 2026-12-02: pictures of copy by Ctrl+C and the menus' Copy entries, taken by the builder of that work on its build. The rule is in [Interaction and Accessibility](../../../../../../../.mdmd/layer-2/design-system/interaction-and-accessibility.mdmd.md); the audit of every place a name is drawn is in [Probes/copying](../../Probes/copying/README.md)._
+
+Each was taken by a Playwright case run once through the browser lane and then deleted, in Chromium at 1440 × 960 and a device scale of 1, as JPEG at quality 90, clipped around the subject. The Local Map was the Rosetta sample's `processor.ts` pinned on this repository's Explorer, at reading size (the seed `AT_READING_SIZE`, as `tests/e2e/still-picture.ts` gives it).
+
+| File | How | What I see |
+| --- | --- | --- |
+| `1-reading-look-copied.jpg` | The pointer on the card's name, then Ctrl+C. | "Copied" in bold and the path below in monospace, in a dark box with the selection colour down its left edge, standing just above the card at its left. The path wraps after a slash, "…/rosetta/src/" then "processor.ts". On the first build it broke inside the name ("processor.t" and "s"); the break now falls only after a slash or before a `#`. The box covers the wires that run above the card for its 1.5 s; nothing of the card itself. |
+| `2-overview-look-copied.jpg` | Eight presses of Zoom Out to the overview look, the pointer on the card, then Ctrl+C. | The sign is the same size as at reading size (it is drawn in the window, not on the map), above the small card at its left. It is much wider than the card and covers the right end of the `…/rosetta/src` handle's row and the tops of the wires to `main.ts` while it stands. It names the file the card is, which the card's own name, broken at this size into "processor" and ".ts", says less plainly. |
+| `3-card-menu.jpg` | The card's More, with the pointer on Copy path. | Copy path and Copy name stand last, after Inspect, Unpin file and Centre, in the menu's own look. Nothing on the card changed. |
+| `4-world-map-copied.jpg` | The estate's World Map, the pointer on the `hub` block, then Ctrl+C. | "Copied Hub" on one line above the block: the thing's folder, not its board name. On the light board the dark box is the strongest mark in view for its moment. |
+
+Judged uncharitably: the sign is quiet in colour but not small, and at the overview look it covers more of the picture than the card it speaks of; a narrower sign would wrap the path onto more lines, and text is not shrunk. Its 1.5 s are short, it takes no pointer, so the map under it can still be pressed, and it never takes the focus. The design audit's cut-text check (`truncations` in `tests/e2e/design-audit.ts`) over the sign's word and text found nothing at the reading look, the overview look and on the World Map.

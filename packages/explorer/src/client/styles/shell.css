@@ -557,6 +557,36 @@
     outline-offset: -1px;
 }
 
+/* "Copied" and what was copied, standing above the thing for a second and a half (copy/clipboard.ts, 2026-12-02). It
+   takes no pointer and no focus; the page's status region says it to a screen reader. The text wraps and never shrinks. */
+.copied-sign {
+    position: fixed;
+    z-index: 1300;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    max-width: min(480px, calc(100vw - 16px));
+    padding: 6px 10px;
+    border: 1px solid var(--line-border);
+    border-left: 3px solid var(--state-selected);
+    border-radius: 6px;
+    background: var(--ground-deep);
+    box-shadow: 0 6px 20px rgba(var(--ground-shade-rgb), 0.35);
+    color: var(--text-normal);
+    font-size: 13px;
+    line-height: 1.4;
+    pointer-events: none;
+    opacity: 1;
+    transition: opacity 0.2s ease;
+}
+.copied-sign.is-going { opacity: 0; }
+.copied-sign-word { color: var(--text-strong); font-weight: 600; }
+.copied-sign-text { font-family: 'SF Mono', Consolas, 'Liberation Mono', Menlo, monospace; overflow-wrap: break-word; }
+@media (prefers-reduced-motion: reduce) {
+    .copied-sign { transition: none; }
+}
+
 @media (max-width: 760px) {
     #sidebar { position: fixed; inset: 0 auto 0 0; }
     #main { margin-left: 48px; }
