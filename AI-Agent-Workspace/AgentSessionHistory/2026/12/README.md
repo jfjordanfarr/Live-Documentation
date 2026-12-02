@@ -7,3 +7,8 @@ Source inventory, maintained by the root agent. A session spanning midnight keep
 - [Maintained root record](2026-12-01/2026-12-01.1.record.md): opened by the owner at 15:04 UTC on December 1 and closed at 15:44 UTC on December 2 on `day/2026-12-01` (cut from `day/2026-11-30` at `fc5974dea`). Agent-maintained by root; two owner turns verbatim, work notes and delivered Turn 1 reply separated.
 - [Session summary](Summarized/2026-12-01.1.SUMMARIZED.md): closed by root on 2026-12-02.
 - Pictures: [Moonlit Ink holistic revision candidates](2026-12-01/Screenshots/moonlit-ink-candidates/README.md) (4 compact JPEG 2×2 sheets, 964 KB total).
+
+## December 2, session 1 — Claude Code, Fable 5.2
+
+- [Maintained root record](2026-12-02/2026-12-02.1.record.md): opened by the owner at 16:25 UTC on December 2 on `day/2026-12-02` (cut from `day/2026-12-01` at `29e19edb3`). Agent-maintained by root; owner turns verbatim, work notes and delivered replies separated.
+- Pictures: [the December 1 pass, taken for root's review](2026-12-02/Screenshots/december-1-pass/README.md) (thirty pictures and three logs, 3.8 MiB).

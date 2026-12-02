@@ -1,0 +1,4154 @@
+{
+ "measured": "2026-12-02T16:53:56.469Z",
+ "address": "http://127.0.0.1:8766/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI+gMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfIrcu5sAAxJx2QPjeA6ZTygAiIPV3JeqBWyua+HZgYuHTWIAqVRyUGq2B0XHgACsS2WKyBUFAANogRsAHRA+DW7dg7dB6A6mGGOgA9FwseE6uzhzp6tP4VxJMOONEszpNhwdN32wAqdsAXRAe-gAEcoCBoMLdme+wOh6Px2hcg5p7PY4MF0uV951754PxG6AUKQB2mD9oO3j3hOT4vugc7vouy6rj+IAxme24FnuFRAA",
+ "method": "Real clock. At every animation frame a requestAnimationFrame callback in the page read each enabled sphere's centre from the uploaded instance buffers (the same reading as tests/e2e/force-graph-observation.ts renderedNodes) and projected it with the camera as last rendered, in CSS px. Time zero is the click event's timeStamp on the Show Tests checkbox (a real pointer click). 'Staying' are the spheres drawn both at rest before the press and at rest after it. Steps are measured against the frame before; 'since press' against the rest before the press.",
+ "returnAfterOffThenOn": {
+  "spheres": 77,
+  "residualMedianPx": 0,
+  "residualP90Px": 0,
+  "residualMaxPx": 0
+ },
+ "off": {
+  "label": "Show Tests off",
+  "checkedBefore": true,
+  "checkedAfter": false,
+  "spheresBefore": 77,
+  "spheresAfter": 48,
+  "staying": 48,
+  "pressAtPageMs": 10435.8,
+  "restWaitAfter2600Ms": 1009,
+  "totalDisplacementPx": {
+   "median": 3.21,
+   "p90": 6.43,
+   "max": 11.1
+  },
+  "bubblesStaying": [
+   {
+    "id": "shell:packages/engine/src",
+    "totalPx": 0.99
+   },
+   {
+    "id": "shell:packages/explorer/src",
+    "totalPx": 0.35
+   },
+   {
+    "id": "shell:scripts/layout-lab",
+    "totalPx": 2.57
+   }
+  ],
+  "farthest": [
+   {
+    "id": "packages/explorer/src/client/views/pin-state.ts",
+    "px": 11.1
+   },
+   {
+    "id": "packages/explorer/src/client/pathfind.ts",
+    "px": 10.4
+   },
+   {
+    "id": "packages/explorer/src/shared/types.ts",
+    "px": 9.93
+   },
+   {
+    "id": "packages/explorer/src/client/views/forceGraphData.ts",
+    "px": 9.44
+   },
+   {
+    "id": "scripts/layout-lab/refine.ts",
+    "px": 6.43
+   },
+   {
+    "id": "packages/explorer/src/client/views/localView/directory-conduits.ts",
+    "px": 6.35
+   }
+  ],
+  "largestSingleFrameStepPx": {
+   "px": 3.2,
+   "atMs": 189.9
+  },
+  "animationFrames": {
+   "count": 219,
+   "gapMsP50": 16.7,
+   "gapMsMax": 66.6
+  },
+  "lastFrameWithStepAtLeast": {
+   "onePx": 623.2,
+   "fivePx": null
+  },
+  "series": [
+   {
+    "ms": 6.6,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 0,
+    "sincePressMaxPx": 0
+   },
+   {
+    "ms": 73.2,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 0,
+    "sincePressMaxPx": 0
+   },
+   {
+    "ms": 106.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 0,
+    "sincePressMaxPx": 0
+   },
+   {
+    "ms": 123.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.06,
+    "stepMaxPx": 0.42,
+    "sincePressMedianPx": 0.06,
+    "sincePressMaxPx": 0.42
+   },
+   {
+    "ms": 139.9,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.16,
+    "stepMaxPx": 1.19,
+    "sincePressMedianPx": 0.22,
+    "sincePressMaxPx": 1.6
+   },
+   {
+    "ms": 156.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.29,
+    "stepMaxPx": 1.97,
+    "sincePressMedianPx": 0.5,
+    "sincePressMaxPx": 3.57
+   },
+   {
+    "ms": 173.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.44,
+    "stepMaxPx": 2.71,
+    "sincePressMedianPx": 0.94,
+    "sincePressMaxPx": 6.28
+   },
+   {
+    "ms": 189.9,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.62,
+    "stepMaxPx": 3.2,
+    "sincePressMedianPx": 1.59,
+    "sincePressMaxPx": 9.48
+   },
+   {
+    "ms": 206.6,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.7,
+    "stepMaxPx": 3,
+    "sincePressMedianPx": 2.38,
+    "sincePressMaxPx": 12.48
+   },
+   {
+    "ms": 223.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.8,
+    "stepMaxPx": 2.87,
+    "sincePressMedianPx": 3.08,
+    "sincePressMaxPx": 14.29
+   },
+   {
+    "ms": 239.9,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.71,
+    "stepMaxPx": 2.55,
+    "sincePressMedianPx": 3.67,
+    "sincePressMaxPx": 14.05
+   },
+   {
+    "ms": 256.6,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.5,
+    "stepMaxPx": 2.37,
+    "sincePressMedianPx": 4.33,
+    "sincePressMaxPx": 15.52
+   },
+   {
+    "ms": 273.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.18,
+    "stepMaxPx": 3.17,
+    "sincePressMedianPx": 4.53,
+    "sincePressMaxPx": 15.68
+   },
+   {
+    "ms": 289.9,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.27,
+    "stepMaxPx": 1.85,
+    "sincePressMedianPx": 4.26,
+    "sincePressMaxPx": 14.29
+   },
+   {
+    "ms": 306.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.55,
+    "stepMaxPx": 2.45,
+    "sincePressMedianPx": 3.56,
+    "sincePressMaxPx": 11.84
+   },
+   {
+    "ms": 323.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.66,
+    "stepMaxPx": 2.73,
+    "sincePressMedianPx": 2.93,
+    "sincePressMaxPx": 10.3
+   },
+   {
+    "ms": 339.9,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.51,
+    "stepMaxPx": 2.03,
+    "sincePressMedianPx": 2.51,
+    "sincePressMaxPx": 12.33
+   },
+   {
+    "ms": 356.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.24,
+    "stepMaxPx": 0.77,
+    "sincePressMedianPx": 2.33,
+    "sincePressMaxPx": 11.89
+   },
+   {
+    "ms": 373.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.29,
+    "stepMaxPx": 2.27,
+    "sincePressMedianPx": 2.57,
+    "sincePressMaxPx": 9.63
+   },
+   {
+    "ms": 389.9,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.47,
+    "stepMaxPx": 2.06,
+    "sincePressMedianPx": 2.8,
+    "sincePressMaxPx": 11.66
+   },
+   {
+    "ms": 406.6,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.48,
+    "stepMaxPx": 1.6,
+    "sincePressMedianPx": 3.35,
+    "sincePressMaxPx": 13.24
+   },
+   {
+    "ms": 423.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.35,
+    "stepMaxPx": 1.99,
+    "sincePressMedianPx": 3.85,
+    "sincePressMaxPx": 13.69
+   },
+   {
+    "ms": 439.9,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.18,
+    "stepMaxPx": 1.46,
+    "sincePressMedianPx": 3.94,
+    "sincePressMaxPx": 12.94
+   },
+   {
+    "ms": 456.6,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.32,
+    "stepMaxPx": 1.49,
+    "sincePressMedianPx": 3.57,
+    "sincePressMaxPx": 11.46
+   },
+   {
+    "ms": 473.3,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.42,
+    "stepMaxPx": 1.8,
+    "sincePressMedianPx": 3.17,
+    "sincePressMaxPx": 9.98
+   },
+   {
+    "ms": 489.9,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.38,
+    "stepMaxPx": 1.31,
+    "sincePressMedianPx": 2.92,
+    "sincePressMaxPx": 9.17
+   },
+   {
+    "ms": 506.6,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.22,
+    "stepMaxPx": 0.5,
+    "sincePressMedianPx": 2.66,
+    "sincePressMaxPx": 9.32
+   },
+   {
+    "ms": 523.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.17,
+    "stepMaxPx": 1.59,
+    "sincePressMedianPx": 2.51,
+    "sincePressMaxPx": 10.28
+   },
+   {
+    "ms": 539.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.29,
+    "stepMaxPx": 1.24,
+    "sincePressMedianPx": 2.73,
+    "sincePressMaxPx": 11.52
+   },
+   {
+    "ms": 556.6,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.32,
+    "stepMaxPx": 0.96,
+    "sincePressMedianPx": 3.1,
+    "sincePressMaxPx": 12.45
+   },
+   {
+    "ms": 573.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.26,
+    "stepMaxPx": 1.34,
+    "sincePressMedianPx": 3.49,
+    "sincePressMaxPx": 12.68
+   },
+   {
+    "ms": 589.9,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.15,
+    "stepMaxPx": 1.01,
+    "sincePressMedianPx": 3.62,
+    "sincePressMaxPx": 12.18
+   },
+   {
+    "ms": 606.6,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.19,
+    "stepMaxPx": 0.96,
+    "sincePressMedianPx": 3.45,
+    "sincePressMaxPx": 11.22
+   },
+   {
+    "ms": 623.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.25,
+    "stepMaxPx": 1.12,
+    "sincePressMedianPx": 3.22,
+    "sincePressMaxPx": 10.29
+   },
+   {
+    "ms": 639.9,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.25,
+    "stepMaxPx": 0.8,
+    "sincePressMedianPx": 3.02,
+    "sincePressMaxPx": 10.9
+   },
+   {
+    "ms": 656.6,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.19,
+    "stepMaxPx": 0.39,
+    "sincePressMedianPx": 2.89,
+    "sincePressMaxPx": 10.66
+   },
+   {
+    "ms": 673.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.15,
+    "stepMaxPx": 0.96,
+    "sincePressMedianPx": 2.74,
+    "sincePressMaxPx": 10.69
+   },
+   {
+    "ms": 689.9,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.18,
+    "stepMaxPx": 0.8,
+    "sincePressMedianPx": 2.82,
+    "sincePressMaxPx": 11.49
+   },
+   {
+    "ms": 706.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.2,
+    "stepMaxPx": 0.55,
+    "sincePressMedianPx": 3.04,
+    "sincePressMaxPx": 12.03
+   },
+   {
+    "ms": 723.3,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.18,
+    "stepMaxPx": 0.87,
+    "sincePressMedianPx": 3.3,
+    "sincePressMaxPx": 12.08
+   },
+   {
+    "ms": 739.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.12,
+    "stepMaxPx": 0.56,
+    "sincePressMedianPx": 3.43,
+    "sincePressMaxPx": 11.69
+   },
+   {
+    "ms": 756.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.14,
+    "stepMaxPx": 0.63,
+    "sincePressMedianPx": 3.38,
+    "sincePressMaxPx": 11.06
+   },
+   {
+    "ms": 773.3,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.16,
+    "stepMaxPx": 0.8,
+    "sincePressMedianPx": 3.22,
+    "sincePressMaxPx": 10.52
+   },
+   {
+    "ms": 789.9,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.14,
+    "stepMaxPx": 0.52,
+    "sincePressMedianPx": 3.11,
+    "sincePressMaxPx": 10.29
+   },
+   {
+    "ms": 806.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.12,
+    "stepMaxPx": 0.3,
+    "sincePressMedianPx": 3.05,
+    "sincePressMaxPx": 10.46
+   },
+   {
+    "ms": 823.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.1,
+    "stepMaxPx": 0.69,
+    "sincePressMedianPx": 2.93,
+    "sincePressMaxPx": 10.92
+   },
+   {
+    "ms": 839.9,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.11,
+    "stepMaxPx": 0.51,
+    "sincePressMedianPx": 2.97,
+    "sincePressMaxPx": 11.42
+   },
+   {
+    "ms": 856.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.12,
+    "stepMaxPx": 0.33,
+    "sincePressMedianPx": 3.06,
+    "sincePressMaxPx": 11.74
+   },
+   {
+    "ms": 873.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.11,
+    "stepMaxPx": 0.58,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.73
+   },
+   {
+    "ms": 889.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.08,
+    "stepMaxPx": 0.39,
+    "sincePressMedianPx": 3.34,
+    "sincePressMaxPx": 11.43
+   },
+   {
+    "ms": 906.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.09,
+    "stepMaxPx": 0.43,
+    "sincePressMedianPx": 3.31,
+    "sincePressMaxPx": 11
+   },
+   {
+    "ms": 923.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.09,
+    "stepMaxPx": 0.47,
+    "sincePressMedianPx": 3.23,
+    "sincePressMaxPx": 10.67
+   },
+   {
+    "ms": 939.9,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.08,
+    "stepMaxPx": 0.31,
+    "sincePressMedianPx": 3.18,
+    "sincePressMaxPx": 10.57
+   },
+   {
+    "ms": 956.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.07,
+    "stepMaxPx": 0.19,
+    "sincePressMedianPx": 3.15,
+    "sincePressMaxPx": 10.73
+   },
+   {
+    "ms": 973.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.06,
+    "stepMaxPx": 0.41,
+    "sincePressMedianPx": 3.04,
+    "sincePressMaxPx": 11.06
+   },
+   {
+    "ms": 989.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.07,
+    "stepMaxPx": 0.31,
+    "sincePressMedianPx": 3.03,
+    "sincePressMaxPx": 11.37
+   },
+   {
+    "ms": 1006.6,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.07,
+    "stepMaxPx": 0.17,
+    "sincePressMedianPx": 3.08,
+    "sincePressMaxPx": 11.53
+   },
+   {
+    "ms": 1023.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.07,
+    "stepMaxPx": 0.38,
+    "sincePressMedianPx": 3.17,
+    "sincePressMaxPx": 11.48
+   },
+   {
+    "ms": 1039.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.06,
+    "stepMaxPx": 0.24,
+    "sincePressMedianPx": 3.29,
+    "sincePressMaxPx": 11.25
+   },
+   {
+    "ms": 1056.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.06,
+    "stepMaxPx": 0.27,
+    "sincePressMedianPx": 3.26,
+    "sincePressMaxPx": 10.98
+   },
+   {
+    "ms": 1073.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.06,
+    "stepMaxPx": 0.35,
+    "sincePressMedianPx": 3.23,
+    "sincePressMaxPx": 10.8
+   },
+   {
+    "ms": 1089.9,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.05,
+    "stepMaxPx": 0.2,
+    "sincePressMedianPx": 3.19,
+    "sincePressMaxPx": 10.77
+   },
+   {
+    "ms": 1106.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.04,
+    "stepMaxPx": 0.15,
+    "sincePressMedianPx": 3.18,
+    "sincePressMaxPx": 10.9
+   },
+   {
+    "ms": 1123.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.04,
+    "stepMaxPx": 0.28,
+    "sincePressMedianPx": 3.1,
+    "sincePressMaxPx": 11.11
+   },
+   {
+    "ms": 1139.9,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.04,
+    "stepMaxPx": 0.2,
+    "sincePressMedianPx": 3.1,
+    "sincePressMaxPx": 11.31
+   },
+   {
+    "ms": 1156.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.05,
+    "stepMaxPx": 0.11,
+    "sincePressMedianPx": 3.13,
+    "sincePressMaxPx": 11.39
+   },
+   {
+    "ms": 1173.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.04,
+    "stepMaxPx": 0.24,
+    "sincePressMedianPx": 3.16,
+    "sincePressMaxPx": 11.33
+   },
+   {
+    "ms": 1189.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.03,
+    "stepMaxPx": 0.16,
+    "sincePressMedianPx": 3.25,
+    "sincePressMaxPx": 11.18
+   },
+   {
+    "ms": 1206.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.03,
+    "stepMaxPx": 0.18,
+    "sincePressMedianPx": 3.25,
+    "sincePressMaxPx": 11
+   },
+   {
+    "ms": 1223.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.04,
+    "stepMaxPx": 0.2,
+    "sincePressMedianPx": 3.24,
+    "sincePressMaxPx": 10.89
+   },
+   {
+    "ms": 1239.9,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.04,
+    "stepMaxPx": 0.11,
+    "sincePressMedianPx": 3.23,
+    "sincePressMaxPx": 10.89
+   },
+   {
+    "ms": 1256.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.03,
+    "stepMaxPx": 0.12,
+    "sincePressMedianPx": 3.22,
+    "sincePressMaxPx": 10.99
+   },
+   {
+    "ms": 1273.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.02,
+    "stepMaxPx": 0.18,
+    "sincePressMedianPx": 3.16,
+    "sincePressMaxPx": 11.14
+   },
+   {
+    "ms": 1289.9,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.03,
+    "stepMaxPx": 0.11,
+    "sincePressMedianPx": 3.14,
+    "sincePressMaxPx": 11.25
+   },
+   {
+    "ms": 1306.6,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.02,
+    "stepMaxPx": 0.08,
+    "sincePressMedianPx": 3.15,
+    "sincePressMaxPx": 11.29
+   },
+   {
+    "ms": 1323.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.02,
+    "stepMaxPx": 0.17,
+    "sincePressMedianPx": 3.17,
+    "sincePressMaxPx": 11.24
+   },
+   {
+    "ms": 1339.9,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.02,
+    "stepMaxPx": 0.12,
+    "sincePressMedianPx": 3.23,
+    "sincePressMaxPx": 11.13
+   },
+   {
+    "ms": 1356.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.02,
+    "stepMaxPx": 0.1,
+    "sincePressMedianPx": 3.25,
+    "sincePressMaxPx": 11.02
+   },
+   {
+    "ms": 1373.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.02,
+    "stepMaxPx": 0.15,
+    "sincePressMedianPx": 3.24,
+    "sincePressMaxPx": 10.97
+   },
+   {
+    "ms": 1389.9,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.02,
+    "stepMaxPx": 0.07,
+    "sincePressMedianPx": 3.24,
+    "sincePressMaxPx": 10.97
+   },
+   {
+    "ms": 1406.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.02,
+    "stepMaxPx": 0.08,
+    "sincePressMedianPx": 3.23,
+    "sincePressMaxPx": 11.05
+   },
+   {
+    "ms": 1423.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.02,
+    "stepMaxPx": 0.12,
+    "sincePressMedianPx": 3.19,
+    "sincePressMaxPx": 11.14
+   },
+   {
+    "ms": 1439.9,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.02,
+    "stepMaxPx": 0.07,
+    "sincePressMedianPx": 3.16,
+    "sincePressMaxPx": 11.21
+   },
+   {
+    "ms": 1456.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.01,
+    "stepMaxPx": 0.06,
+    "sincePressMedianPx": 3.16,
+    "sincePressMaxPx": 11.23
+   },
+   {
+    "ms": 1473.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.02,
+    "stepMaxPx": 0.11,
+    "sincePressMedianPx": 3.18,
+    "sincePressMaxPx": 11.19
+   },
+   {
+    "ms": 1489.9,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.01,
+    "stepMaxPx": 0.08,
+    "sincePressMedianPx": 3.22,
+    "sincePressMaxPx": 11.11
+   },
+   {
+    "ms": 1506.6,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.01,
+    "stepMaxPx": 0.07,
+    "sincePressMedianPx": 3.25,
+    "sincePressMaxPx": 11.05
+   },
+   {
+    "ms": 1523.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.01,
+    "stepMaxPx": 0.08,
+    "sincePressMedianPx": 3.25,
+    "sincePressMaxPx": 11.01
+   },
+   {
+    "ms": 1539.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.01,
+    "stepMaxPx": 0.04,
+    "sincePressMedianPx": 3.24,
+    "sincePressMaxPx": 11.02
+   },
+   {
+    "ms": 1556.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.01,
+    "stepMaxPx": 0.06,
+    "sincePressMedianPx": 3.22,
+    "sincePressMaxPx": 11.07
+   },
+   {
+    "ms": 1573.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.01,
+    "stepMaxPx": 0.08,
+    "sincePressMedianPx": 3.2,
+    "sincePressMaxPx": 11.13
+   },
+   {
+    "ms": 1589.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.01,
+    "stepMaxPx": 0.04,
+    "sincePressMedianPx": 3.18,
+    "sincePressMaxPx": 11.17
+   },
+   {
+    "ms": 1606.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.01,
+    "stepMaxPx": 0.05,
+    "sincePressMedianPx": 3.17,
+    "sincePressMaxPx": 11.18
+   },
+   {
+    "ms": 1623.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.01,
+    "stepMaxPx": 0.06,
+    "sincePressMedianPx": 3.19,
+    "sincePressMaxPx": 11.15
+   },
+   {
+    "ms": 1639.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.01,
+    "stepMaxPx": 0.05,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1656.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.01,
+    "stepMaxPx": 0.04,
+    "sincePressMedianPx": 3.24,
+    "sincePressMaxPx": 11.06
+   },
+   {
+    "ms": 1673.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.01,
+    "stepMaxPx": 0.05,
+    "sincePressMedianPx": 3.24,
+    "sincePressMaxPx": 11.04
+   },
+   {
+    "ms": 1689.9,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.01,
+    "stepMaxPx": 0.03,
+    "sincePressMedianPx": 3.23,
+    "sincePressMaxPx": 11.05
+   },
+   {
+    "ms": 1706.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.01,
+    "stepMaxPx": 0.04,
+    "sincePressMedianPx": 3.22,
+    "sincePressMaxPx": 11.09
+   },
+   {
+    "ms": 1723.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.01,
+    "stepMaxPx": 0.04,
+    "sincePressMedianPx": 3.2,
+    "sincePressMaxPx": 11.13
+   },
+   {
+    "ms": 1739.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.01,
+    "stepMaxPx": 0.03,
+    "sincePressMedianPx": 3.19,
+    "sincePressMaxPx": 11.15
+   },
+   {
+    "ms": 1756.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.01,
+    "stepMaxPx": 0.03,
+    "sincePressMedianPx": 3.19,
+    "sincePressMaxPx": 11.15
+   },
+   {
+    "ms": 1773.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.01,
+    "stepMaxPx": 0.04,
+    "sincePressMedianPx": 3.2,
+    "sincePressMaxPx": 11.13
+   },
+   {
+    "ms": 1789.9,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.01,
+    "stepMaxPx": 0.03,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1806.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.01,
+    "stepMaxPx": 0.02,
+    "sincePressMedianPx": 3.22,
+    "sincePressMaxPx": 11.08
+   },
+   {
+    "ms": 1823.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.01,
+    "stepMaxPx": 0.04,
+    "sincePressMedianPx": 3.23,
+    "sincePressMaxPx": 11.07
+   },
+   {
+    "ms": 1839.9,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.01,
+    "stepMaxPx": 0.02,
+    "sincePressMedianPx": 3.23,
+    "sincePressMaxPx": 11.07
+   },
+   {
+    "ms": 1856.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.01,
+    "stepMaxPx": 0.03,
+    "sincePressMedianPx": 3.22,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1873.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.01,
+    "stepMaxPx": 0.03,
+    "sincePressMedianPx": 3.2,
+    "sincePressMaxPx": 11.12
+   },
+   {
+    "ms": 1889.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0.01,
+    "sincePressMedianPx": 3.2,
+    "sincePressMaxPx": 11.14
+   },
+   {
+    "ms": 1906.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0.03,
+    "sincePressMedianPx": 3.2,
+    "sincePressMaxPx": 11.13
+   },
+   {
+    "ms": 1923.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.01,
+    "stepMaxPx": 0.02,
+    "sincePressMedianPx": 3.2,
+    "sincePressMaxPx": 11.11
+   },
+   {
+    "ms": 1939.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.01,
+    "stepMaxPx": 0.02,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1956.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0.02,
+    "sincePressMedianPx": 3.22,
+    "sincePressMaxPx": 11.08
+   },
+   {
+    "ms": 1973.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0.02,
+    "sincePressMedianPx": 3.23,
+    "sincePressMaxPx": 11.08
+   },
+   {
+    "ms": 1989.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0.01,
+    "sincePressMedianPx": 3.22,
+    "sincePressMaxPx": 11.09
+   },
+   {
+    "ms": 2023.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0.02,
+    "sincePressMedianPx": 3.22,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2039.9,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0.01,
+    "sincePressMedianPx": 3.2,
+    "sincePressMaxPx": 11.12
+   },
+   {
+    "ms": 2056.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0.01,
+    "sincePressMedianPx": 3.2,
+    "sincePressMaxPx": 11.12
+   },
+   {
+    "ms": 2073.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0.01,
+    "sincePressMedianPx": 3.2,
+    "sincePressMaxPx": 11.12
+   },
+   {
+    "ms": 2089.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0.01,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.11
+   },
+   {
+    "ms": 2106.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0.01,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2123.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2139.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2156.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2173.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2189.9,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2206.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2223.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2239.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2256.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2273.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2289.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2306.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2323.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2339.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2356.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2373.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2389.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2406.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2423.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2439.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2456.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2473.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2489.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2506.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2523.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2539.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2556.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2573.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2589.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2606.4,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2623.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2639.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2656.4,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2673.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2689.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2706.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2723.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2739.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2756.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2773.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2789.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2806.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2823.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2839.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2856.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2873.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2889.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2906.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2923.2,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2939.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2956.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2973.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2989.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3006.4,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3023.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3039.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3056.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3073.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3089.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3106.4,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3123.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3139.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3156.4,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3173.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3189.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3206.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3223.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3239.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3256.4,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3273.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3289.7,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3306.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3323.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3339.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3356.4,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3373.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3389.7,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3406.4,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3423.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3439.7,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3456.4,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3473.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3489.7,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3506.4,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3523.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3539.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3556.4,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3573.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3589.7,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3606.4,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3623.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3639.8,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3656.4,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3673.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3689.7,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3706.5,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3723.1,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   }
+  ],
+  "sheet": {
+   "times": [
+    0,
+    45,
+    91,
+    136,
+    182,
+    227,
+    273,
+    318,
+    364,
+    409,
+    455,
+    500,
+    667,
+    833,
+    1000,
+    1167,
+    1333,
+    1500,
+    1667,
+    1833,
+    2000,
+    2167,
+    2333,
+    2500
+   ],
+   "picturesPresentedInFirst2500Ms": 121,
+   "crop": "the canvas part of the window, x 260 to 1440"
+  }
+ },
+ "on": {
+  "label": "Show Tests on",
+  "checkedBefore": false,
+  "checkedAfter": true,
+  "spheresBefore": 48,
+  "spheresAfter": 77,
+  "staying": 48,
+  "pressAtPageMs": 17017,
+  "restWaitAfter2600Ms": 1010,
+  "totalDisplacementPx": {
+   "median": 3.21,
+   "p90": 6.43,
+   "max": 11.1
+  },
+  "bubblesStaying": [
+   {
+    "id": "shell:packages/engine/src",
+    "totalPx": 0.99
+   },
+   {
+    "id": "shell:packages/explorer/src",
+    "totalPx": 0.35
+   },
+   {
+    "id": "shell:scripts/layout-lab",
+    "totalPx": 2.57
+   }
+  ],
+  "farthest": [
+   {
+    "id": "packages/explorer/src/client/views/pin-state.ts",
+    "px": 11.1
+   },
+   {
+    "id": "packages/explorer/src/client/pathfind.ts",
+    "px": 10.4
+   },
+   {
+    "id": "packages/explorer/src/shared/types.ts",
+    "px": 9.93
+   },
+   {
+    "id": "packages/explorer/src/client/views/forceGraphData.ts",
+    "px": 9.44
+   },
+   {
+    "id": "scripts/layout-lab/refine.ts",
+    "px": 6.43
+   },
+   {
+    "id": "packages/explorer/src/client/views/localView/directory-conduits.ts",
+    "px": 6.35
+   }
+  ],
+  "largestSingleFrameStepPx": {
+   "px": 1.04,
+   "atMs": 175.1
+  },
+  "animationFrames": {
+   "count": 219,
+   "gapMsP50": 16.7,
+   "gapMsMax": 33.5
+  },
+  "lastFrameWithStepAtLeast": {
+   "onePx": 208.5,
+   "fivePx": null
+  },
+  "series": [
+   {
+    "ms": 8.4,
+    "shown": 48,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 0,
+    "sincePressMaxPx": 0
+   },
+   {
+    "ms": 41.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.03,
+    "stepMaxPx": 0.13,
+    "sincePressMedianPx": 0.03,
+    "sincePressMaxPx": 0.13
+   },
+   {
+    "ms": 75.2,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.1,
+    "stepMaxPx": 0.36,
+    "sincePressMedianPx": 0.14,
+    "sincePressMaxPx": 0.48
+   },
+   {
+    "ms": 91.8,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.16,
+    "stepMaxPx": 0.54,
+    "sincePressMedianPx": 0.29,
+    "sincePressMaxPx": 1.02
+   },
+   {
+    "ms": 108.5,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.21,
+    "stepMaxPx": 0.71,
+    "sincePressMedianPx": 0.5,
+    "sincePressMaxPx": 1.73
+   },
+   {
+    "ms": 125.1,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.24,
+    "stepMaxPx": 0.84,
+    "sincePressMedianPx": 0.74,
+    "sincePressMaxPx": 2.56
+   },
+   {
+    "ms": 141.8,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.27,
+    "stepMaxPx": 0.94,
+    "sincePressMedianPx": 1.02,
+    "sincePressMaxPx": 3.5
+   },
+   {
+    "ms": 158.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.29,
+    "stepMaxPx": 1,
+    "sincePressMedianPx": 1.3,
+    "sincePressMaxPx": 4.5
+   },
+   {
+    "ms": 175.1,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.3,
+    "stepMaxPx": 1.04,
+    "sincePressMedianPx": 1.61,
+    "sincePressMaxPx": 5.54
+   },
+   {
+    "ms": 191.8,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.29,
+    "stepMaxPx": 1.03,
+    "sincePressMedianPx": 1.9,
+    "sincePressMaxPx": 6.57
+   },
+   {
+    "ms": 208.5,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.29,
+    "stepMaxPx": 1.01,
+    "sincePressMedianPx": 2.19,
+    "sincePressMaxPx": 7.57
+   },
+   {
+    "ms": 225.1,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.27,
+    "stepMaxPx": 0.95,
+    "sincePressMedianPx": 2.47,
+    "sincePressMaxPx": 8.52
+   },
+   {
+    "ms": 241.8,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.24,
+    "stepMaxPx": 0.84,
+    "sincePressMedianPx": 2.71,
+    "sincePressMaxPx": 9.36
+   },
+   {
+    "ms": 258.5,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.2,
+    "stepMaxPx": 0.72,
+    "sincePressMedianPx": 2.91,
+    "sincePressMaxPx": 10.08
+   },
+   {
+    "ms": 275.1,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.16,
+    "stepMaxPx": 0.55,
+    "sincePressMedianPx": 3.07,
+    "sincePressMaxPx": 10.63
+   },
+   {
+    "ms": 291.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.1,
+    "stepMaxPx": 0.36,
+    "sincePressMedianPx": 3.18,
+    "sincePressMaxPx": 10.98
+   },
+   {
+    "ms": 308.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0.04,
+    "stepMaxPx": 0.12,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 325.1,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 341.8,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 358.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 375.1,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 391.8,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 408.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 425.1,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 441.8,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 458.5,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 475.1,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 491.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 508.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 525.1,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 541.8,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 558.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 575.1,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 591.8,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 608.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 625.1,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 641.8,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 658.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 675,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 691.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 708.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 725.1,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 741.8,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 758.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 775.1,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 791.8,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 808.5,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 825.1,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 841.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 858.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 875.1,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 891.8,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 908.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 925.1,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 941.8,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 958.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 975.1,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 991.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1008.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1025,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1041.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1058.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1075,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1091.8,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1108.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1125,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1141.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1158.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1175.1,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1191.8,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1208.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1225.1,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1241.8,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1258.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1275.1,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1291.8,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1308.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1325.1,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1341.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1358.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1375,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1391.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1408.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1425,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1441.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1458.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1475.1,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1491.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1508.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1525,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1541.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1558.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1575,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1591.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1608.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1625,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1641.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1658.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1675,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1691.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1708.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1725.1,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1741.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1758.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1775.1,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1791.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1808.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1825,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1841.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1858.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1875,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1891.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1908.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1925.1,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1941.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1958.3,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1975,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 1991.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2008.3,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2025,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2041.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2058.3,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2075.1,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2091.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2108.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2125.1,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2141.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2158.3,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2175,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2191.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2208.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2225,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2241.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2258.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2275,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2291.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2308.3,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2325,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2341.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2358.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2375,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2391.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2408.3,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2425,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2441.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2458.3,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2475,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2491.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2508.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2525,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2541.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2558.3,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2575,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2591.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2608.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2625,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2641.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2658.3,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2675.1,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2691.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2708.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2725,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2741.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2758.3,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2775,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2791.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2808.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2825,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2841.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2858.3,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2875,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2891.6,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2908.3,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2925,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2941.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2958.3,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2975,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 2991.6,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3008.3,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3025,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3041.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3058.3,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3075,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3091.6,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3108.3,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3125,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3141.6,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3158.3,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3175,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3191.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3208.3,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3225,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3241.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3258.3,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3275,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3291.6,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3308.3,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3324.9,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3341.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3358.3,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3375,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3391.6,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3408.3,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3425,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3441.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3458.3,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3474.9,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3491.6,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3508.3,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3525,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3541.7,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3558.4,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3575,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3591.6,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3608.3,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3625,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3641.6,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3658.3,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   },
+   {
+    "ms": 3675,
+    "shown": 77,
+    "stayingSeen": 48,
+    "stepMedianPx": 0,
+    "stepMaxPx": 0,
+    "sincePressMedianPx": 3.21,
+    "sincePressMaxPx": 11.1
+   }
+  ],
+  "sheet": {
+   "times": [
+    0,
+    45,
+    91,
+    136,
+    182,
+    227,
+    273,
+    318,
+    364,
+    409,
+    455,
+    500,
+    667,
+    833,
+    1000,
+    1167,
+    1333,
+    1500,
+    1667,
+    1833,
+    2000,
+    2167,
+    2333,
+    2500
+   ],
+   "picturesPresentedInFirst2500Ms": 16,
+   "crop": "the canvas part of the window, x 260 to 1440"
+  }
+ },
+ "errors": []
+}
