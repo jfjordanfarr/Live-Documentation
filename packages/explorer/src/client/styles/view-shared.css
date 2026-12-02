@@ -270,6 +270,22 @@ html[data-backing-marks="rings"] #map-container:is([data-lod="middle"], [data-lo
     box-shadow: 0 0 6px var(--offers-pin-glow);
 }
 
+/* On a light ground (Paper, 2026-12-02; the page's root says which, dom.ts) a dot is printed, not lit: its own colour,
+   whole, with no glow. On a dark ground the translucent fill and its glow read as a small light, brighter than the card
+   it stands on; on paper the same fill read as a pale pastel, weaker than the wire that ends at it, and the glow as a
+   smudge. */
+html[data-ground="light"] .symbol-anchor { box-shadow: none; }
+html[data-ground="light"] :is(.symbol-anchor.inbound, .legend-symbol--inbound) {
+    background: rgb(var(--second-values-uses-pin-rgb));
+    border-color: rgb(var(--second-values-uses-pin-rgb));
+    box-shadow: none;
+}
+html[data-ground="light"] :is(.symbol-anchor.outbound, .legend-symbol--outbound) {
+    background: rgb(var(--second-values-offers-pin-rgb));
+    border-color: rgb(var(--second-values-offers-pin-rgb));
+    box-shadow: none;
+}
+
 .node-meta {
     margin-top: 8px;
     font-size: 10px;

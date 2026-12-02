@@ -2,12 +2,12 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { activePalette, AURORA_NIGHT, channels, chooseMarbles, choosePalette, customProperties, DEFAULT_PALETTE, GRAPHITE_VIVID, isPaletteName, marblesDrawn, mix, MOONLIT_INK, PALETTES, paletteStylesheet, rgba, ROSEWOOD_JADE, SLATE_STRUCTURE, TODAY, unitChannels, whenPaletteChanges, type Palette } from "./palette";
+import { activePalette, AURORA_NIGHT, channels, chooseMarbles, choosePalette, customProperties, DEFAULT_PALETTE, GRAPHITE_VIVID, groundKey, isPaletteName, marblesDrawn, mix, MOONLIT_INK, PALETTES, PAPER, paletteStylesheet, rgba, ROSEWOOD_JADE, SLATE_STRUCTURE, TODAY, unitChannels, whenPaletteChanges, type Palette } from "./palette";
 import { fileShares, MARBLE_COLOUR, MARBLE_FRAGMENT_PARS, MARBLE_SHINE, MARBLE_VEINS, MARBLE_VERTEX, MARBLE_VERTEX_PARS, marbleAmount, marbleCounts, marbleOf, marbleSeed, marbleShares, marbleTint, type SpatialKind } from "./views/forceGraphAppearance";
 
 describe("the palette", () => {
   it("holds every meaning as one opaque #rrggbb colour, each named once as a custom property with its channels beside it", () => {
-    expect(Object.keys(PALETTES).sort()).toEqual(["auroraNight", "graphiteVivid", "moonlitInk", "rosewoodJade", "slateStructure", "today"]);
+    expect(Object.keys(PALETTES).sort()).toEqual(["auroraNight", "graphiteVivid", "moonlitInk", "paper", "rosewoodJade", "slateStructure", "today"]);
     expect(DEFAULT_PALETTE).toBe("graphiteVivid");
     for (const palette of Object.values(PALETTES)) {
       const properties = customProperties(palette);
@@ -45,10 +45,20 @@ describe("the palette", () => {
     expect(isPaletteName("moonlitInk")).toBe(true);
     expect(isPaletteName("auroraNight")).toBe(true);
     expect(isPaletteName("rosewoodJade")).toBe(true);
+    expect(isPaletteName("paper")).toBe(true);
     expect(isPaletteName("proposed")).toBe(false);
     expect(isPaletteName("vividKinds")).toBe(false);
     expect(isPaletteName("toString")).toBe(false);
     expect(isPaletteName(undefined)).toBe(false);
+  });
+
+  it("finds a palette's ground light or dark by its page, never by its name", () => {
+    expect(Object.fromEntries(Object.entries(PALETTES).map(([name, palette]) => [name, groundKey(palette)]))).toEqual({
+      graphiteVivid: "dark", moonlitInk: "dark", slateStructure: "dark", today: "dark", auroraNight: "dark", rosewoodJade: "dark", paper: "light"
+    });
+    // The page alone decides: Paper's colours on Today's page are a dark ground's.
+    expect(groundKey({ ...PAPER, ground: { ...PAPER.ground, page: TODAY.ground.page } })).toBe("dark");
+    expect(groundKey({ ...TODAY, ground: { ...TODAY.ground, page: "#ffffff" } })).toBe("light");
   });
 
   it("derives a colour at an opacity, between two colours and as a shader reads it", () => {
@@ -218,13 +228,14 @@ describe("a valid palette", () => {
     expect(contrast("#ffffff", "#000000")).toBeCloseTo(21, 5);
   });
 
-  it("holds for all six palettes: Graphite vivid, Moonlit ink, Slate structure, Today, and the trials Aurora night and Rosewood jade", () => {
+  it("holds for all seven palettes: Graphite vivid, Moonlit ink, Slate structure, Today, and the trials Aurora night, Rosewood jade and Paper", () => {
     expect(shortfalls(GRAPHITE_VIVID)).toEqual([]);
     expect(shortfalls(MOONLIT_INK)).toEqual([]);
     expect(shortfalls(SLATE_STRUCTURE)).toEqual([]);
     expect(shortfalls(TODAY)).toEqual([]);
     expect(shortfalls(AURORA_NIGHT)).toEqual([]);
     expect(shortfalls(ROSEWOOD_JADE)).toEqual([]);
+    expect(shortfalls(PAPER)).toEqual([]);
     for (const [name, palette] of Object.entries(PALETTES)) {
       expect(shortfalls(palette), name).toEqual([]);
     }

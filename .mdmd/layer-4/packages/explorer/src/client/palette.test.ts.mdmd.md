@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/palette.test.ts`
-- Generated At: 2026-12-02T17:13:40.733Z
+- Generated At: 2026-12-02T19:46:31.143Z
 
 ## Authored
 ### Purpose
@@ -32,6 +32,7 @@ _No public symbols detected_
 - [`palette.GRAPHITE_VIVID`](./palette.ts.mdmd.md#symbol-graphite_vivid)
 - [`palette.MOONLIT_INK`](./palette.ts.mdmd.md#symbol-moonlit_ink)
 - [`palette.PALETTES`](./palette.ts.mdmd.md#symbol-palettes)
+- [`palette.PAPER`](./palette.ts.mdmd.md#symbol-paper)
 - [`Palette`](./palette.ts.mdmd.md#symbol-palette) (type-only)
 - [`palette.ROSEWOOD_JADE`](./palette.ts.mdmd.md#symbol-rosewood_jade)
 - [`palette.SLATE_STRUCTURE`](./palette.ts.mdmd.md#symbol-slate_structure)
@@ -41,6 +42,7 @@ _No public symbols detected_
 - [`palette.chooseMarbles`](./palette.ts.mdmd.md#symbol-choosemarbles)
 - [`palette.choosePalette`](./palette.ts.mdmd.md#symbol-choosepalette)
 - [`palette.customProperties`](./palette.ts.mdmd.md#symbol-customproperties)
+- [`palette.groundKey`](./palette.ts.mdmd.md#symbol-groundkey)
 - [`palette.isPaletteName`](./palette.ts.mdmd.md#symbol-ispalettename)
 - [`palette.marblesDrawn`](./palette.ts.mdmd.md#symbol-marblesdrawn)
 - [`palette.mix`](./palette.ts.mdmd.md#symbol-mix)

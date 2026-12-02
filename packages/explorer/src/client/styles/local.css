@@ -840,7 +840,7 @@ body.zoom-controls-active #view-map { height: calc(100% - 70px - var(--history-r
    conduit) as lightweight sibling overlays so .connection-path keeps its resting opacity (0.7) and filter: none. */
 .wire-flow-pulse {
     fill: none;
-    stroke: rgba(var(--ground-sheen-rgb), 0.72);
+    stroke: rgba(var(--line-flow-rgb), 0.72);
     stroke-width: 1.6px;
     stroke-dasharray: 7 29;
     stroke-linecap: round;
@@ -856,7 +856,7 @@ body.zoom-controls-active #view-map { height: calc(100% - 70px - var(--history-r
     stroke-width: 1.9px;
 }
 .wire-flow-pulse--conduit {
-    stroke: rgba(var(--ground-sheen-rgb), 0.65);
+    stroke: rgba(var(--line-flow-rgb), 0.65);
     stroke-width: 1.8px;
 }
 @keyframes local-wire-flow {
