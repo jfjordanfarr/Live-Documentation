@@ -112,7 +112,10 @@ export interface Palette {
     selected: Colour;
     selectedHover: Colour;
   };
-  /** A connection's two ends: blue what an interface offers, green what uses it, at every scale. */
+  /**
+   * A connection's two ends, what an interface offers and what uses it, at every scale: blue and green in the four
+   * long-standing palettes, violet and mint in Aurora night, fuchsia and pale aqua in Rosewood jade (the trials of 2026-12-02).
+   */
   role: {
     offers: Colour;
     uses: Colour;
@@ -245,8 +248,9 @@ export interface Palette {
 }
 
 /**
- * Plain type-reference badges shared across all palettes: return/parameter hints stay blue/green while extends and
- * implements use the neutral plain badge so rose and amber remain free for assets, directories and cues.
+ * Plain type-reference badges shared by the palettes whose roles are blue and green: return/parameter hints stay
+ * blue/green while extends and implements use the neutral plain badge so rose and amber remain free for assets,
+ * directories and cues. A palette whose roles leave blue and green tints these hints from its own roles instead.
  */
 const PLAIN_TYPE_REF: Palette["typeRef"] = {
   returnsText: "#64c8ff", takesText: "#64ffc8", extends: "#646478", extendsText: "#b4b4c8", implements: "#646478",
@@ -347,11 +351,13 @@ export const GRAPHITE_VIVID: Palette = {
 };
 
 /**
- * Moonlit ink (holistically revised 2026-12-01, OKLab/CVD, marble & overview backing-mark verified): preserves the
- * signature cool nocturnal ink ground (`#13151b` / `#1d2028` / `#070a12`) and crisp silver selection, paired with
- * luminous sky/mint wires (`#52d4fb` / `#48f2a8`), twilight sapphire implementation (`#0486fc`), fresh meadow-emerald
- * test and test-backed ring (`#84be36`), moonlit amethyst document and documented edge (`#ad58c2`, balanced at overview
- * so the test ring matches or exceeds edge contrast), coral-rose assets, warm amber directories, and solar gold changes.
+ * Moonlit ink (refined 2026-11-25, OKLab/CVD verified): a deep cool-ink ground in 2D and 3D, crisp silver selection,
+ * azure and soft-mint wires, luminous ice-periwinkle implementation (apart from grey shells and white wires), moonlit
+ * lavender test and test-backed ring, warm ivory document and documented edge, rose assets, amber directories, solar
+ * gold history changes, and a coral cue. A holistic revision of 2026-12-01 (sapphire implementation, meadow-green tests,
+ * amethyst documents) was withdrawn on 2026-12-02 at the owner's word, who preferred this one; these are its values as
+ * they stood before. Known and kept: at the farthest zoom look its lavender ring is much fainter than its ivory edge,
+ * and its ivory edge sits close to its silver selection.
  */
 export const MOONLIT_INK: Palette = {
   ...TODAY,
@@ -362,28 +368,28 @@ export const MOONLIT_INK: Palette = {
   line: { border: "#2a2e38", interactive: "#3a3f4c", hover: "#737b8a", membrane: "#383d4a" },
   text: { ...TODAY.text, cardUnconnected: "#8e94a3", onSelected: "#10131a" },
   state: { selected: "#dfe5ef", selectedHover: "#bcc5d3" },
-  role: { offers: "#52d4fb", uses: "#48f2a8" },
-  kind: { ...TODAY.kind, implementation: "#0486fc", test: "#84be36", asset: "#fc4686", document: "#ad58c2", directory: "#c46806" },
-  hasTests: { mark: "#84be36", text: "#eef8e0", textMuted: "#d5e9ba", label: "#b4d984" },
-  hasDocs: { mark: "#ad58c2", text: "#f4eafb", textMuted: "#dfc8f0", label: "#cc9fe6" },
-  history: { changed: "#ffe638" },
-  signal: { ...TODAY.signal, cue: "#f59f64", cueText: "#fad0b6", error: "#ff6674" },
+  role: { offers: "#01aafd", uses: "#64e9a4" },
+  kind: { ...TODAY.kind, implementation: "#a8d2ff", test: "#b686c9", asset: "#de4282", document: "#fef4e1", directory: "#c66905" },
+  hasTests: { mark: "#b686c9", text: "#f3ebfc", textMuted: "#dfd0f2", label: "#cab0e8" },
+  hasDocs: { mark: "#fef4e1", text: "#fef9ef", textMuted: "#ede2cc", label: "#d9c8a8" },
+  history: { changed: "#ffe438" },
+  signal: { ...TODAY.signal, cue: "#f78b7e", cueText: "#fad0be" },
   typeRef: PLAIN_TYPE_REF,
   scene: {
     ...TODAY.scene,
-    ground: "#070a12", citedBy: "#dfbef2", skin: "#929eb0", skinShine: "#4d596b", cloud: "#8896ab",
+    ground: "#070a12", citedBy: "#fbf6e8", skin: "#929eb0", skinShine: "#4d596b", cloud: "#8896ab",
     hoverRim: "#dde8ff", keySample: "#aab4c4", labelGround: "#070a12", labelLine: "#3f4a60",
     directoryLabel: "#f0b47a", directoryLabelLine: "#6b4a28", travellingName: "#12151c"
   },
   world: {
     light: TODAY.world.light,
-    dark: { ...TODAY.world.dark, offers: "#52d4fb", uses: "#48f2a8", warm: "#f59f64" }
+    dark: { ...TODAY.world.dark, offers: "#01aafd", uses: "#64e9a4", warm: "#f78b7e" }
   },
   secondValues: {
-    offersPin: "#52d4fb", usesPin: "#48f2a8", selectedRing: "#dfe5ef", sourcesHover: "#bcc5d3",
-    testLabel: "#84be36", implementationLabelTint: "#0486fc", testLabelTint: "#84be36", assetLabelTint: "#fc4686",
-    errorWash: "#ff6674", pathFoundWash: "#8bd49a", worldLightPressed: "#d7e7f2",
-    worldLightWireOffers: "#046aac", worldLightWireUses: "#008e60", worldDarkWireOffers: "#52d4fb", worldDarkWireUses: "#48f2a8"
+    offersPin: "#01aafd", usesPin: "#64e9a4", selectedRing: "#dfe5ef", sourcesHover: "#bcc5d3",
+    testLabel: "#b686c9", implementationLabelTint: "#a8d2ff", testLabelTint: "#b686c9", assetLabelTint: "#de4282",
+    errorWash: "#ff8888", pathFoundWash: "#8bd49a", worldLightPressed: "#d7e7f2",
+    worldLightWireOffers: "#046aac", worldLightWireUses: "#008e60", worldDarkWireOffers: "#01aafd", worldDarkWireUses: "#64e9a4"
   }
 };
 
@@ -431,12 +437,128 @@ export const SLATE_STRUCTURE: Palette = {
   }
 };
 
+/**
+ * Aurora night (a trial of 2026-12-02 for the owner's eye, not the default): the whole palette chosen together, as an
+ * IDE theme is, with the connection's two roles let go of blue and green. A plum-indigo night ground with every
+ * neutral tinted toward it; violet offering and mint using wires; luminous ice implementation spheres; aqua tests and
+ * test-backed ring; orchid-pink documents and documented edge; deep-blue assets; copper directories; solar gold
+ * changes; a coral cue; lavender-white words and a lavender-silver selection. Type badges and the light World's doors
+ * follow its own roles.
+ */
+export const AURORA_NIGHT: Palette = {
+  ground: {
+    page: "#16141f", deep: "#0f0d17", surface: "#1a1826", raised: "#1d1b28", card: "#221f30", cardHover: "#2e2b3c",
+    control: "#322f40", glass: "#211f2c", shade: "#000000", sheen: "#ffffff"
+  },
+  line: { border: "#2f2c3f", interactive: "#403d51", hover: "#7a778c", membrane: "#3e3b4f" },
+  text: {
+    strong: "#ffffff", normal: "#e6e5ee", secondary: "#ceccd9", muted: "#9896a7", subtle: "#8f8c9f", disabled: "#666375",
+    panelMuted: "#a6a3bb", panelSubtle: "#8f8ca2", cardFileName: "#f4f1fc", cardSymbolName: "#e8e4f6", cardProse: "#b6b0cc",
+    cardUnconnected: "#9896a8", onSelected: "#12101a"
+  },
+  state: { selected: "#e3e0f0", selectedHover: "#c7c4d8" },
+  role: { offers: "#a37ef9", uses: "#78f7ab" },
+  kind: {
+    implementation: "#b7d1ff", test: "#03c8c8", asset: "#3164f6", document: "#dc5fa5", directory: "#cc6400", other: "#7a7888",
+    oneGrey: "#bebbce", oneGreyRim: "#e8e6f1"
+  },
+  hasTests: { mark: "#03c8c8", text: "#d8f5f5", textMuted: "#a9e4e4", label: "#6cd1d1" },
+  hasDocs: { mark: "#dc5fa5", text: "#ffe7f2", textMuted: "#f3c5db", label: "#eea3c9" },
+  history: { changed: "#ffe638" },
+  signal: { cue: "#fe966b", cueText: "#fecfbc", error: "#ff6b6b", pathFound: "#8bd49a" },
+  link: { file: "#7ad1f7", fileHover: "#b9eafe", prose: "#92daf3", symbol: "#feb0ce", code: "#e2baeb" },
+  typeRef: {
+    returnsText: "#c3afff", takesText: "#90f4b5", extends: "#666378", extendsText: "#b6b3c6", implements: "#666378",
+    implementsText: "#b6b3c6", plain: "#666378", plainText: "#b6b3c6"
+  },
+  internals: { ground: "#2b283a", line: "#69657f", text: "#e8e6f3", pin: "#55516a", pinLine: "#7d7994" },
+  scene: {
+    ground: "#0a0813", ambientLight: "#cccccc", directionalLight: "#ffffff", wire: "#ffffff", citedBy: "#fcc5e0",
+    unmatchedWire: "#a8a4bb", skin: "#aba8bd", skinShine: "#5e5b6e", cloud: "#9e9bb0", hoverRim: "#e9e7f6",
+    keySample: "#b4b2c3", labelGround: "#080711", labelLine: "#4d4a5f", labelText: "#ffffff", chipText: "#eeeeee",
+    chipLine: "#585664", directoryLabel: "#f4b98d", directoryLabelLine: "#6f4c34", travellingName: "#16151d"
+  },
+  world: {
+    light: { ...TODAY.world.light, offers: "#6a3db5", uses: "#118659" },
+    dark: {
+      ...TODAY.world.dark, page: "#0c0b14", board: "#16141f", panel: "#1a1826", line: "#302d40", text: "#e9e8f1",
+      muted: "#a09db3", faint: "#6c687f", offers: "#a37ef9", uses: "#78f7ab", warm: "#fe966b",
+      faceLight: "#545166", faceDark: "#252231", faceEdge: "#0c0b14", drumEdge: "#79758e"
+    }
+  },
+  secondValues: {
+    offersPin: "#a37ef9", usesPin: "#78f7ab", selectedRing: "#e3e0f0", sourcesHover: "#c7c4d8",
+    testLabel: "#03c8c8", implementationLabelTint: "#b7d1ff", testLabelTint: "#03c8c8", assetLabelTint: "#3164f6",
+    errorWash: "#ff6b6b", pathFoundWash: "#8bd49a", worldLightPressed: "#e7e0f3",
+    worldLightWireOffers: "#6a3db5", worldLightWireUses: "#118659", worldDarkWireOffers: "#a37ef9", worldDarkWireUses: "#78f7ab"
+  }
+};
+
+/**
+ * Rosewood jade (a trial of 2026-12-02 for the owner's eye, not the default): the whole palette chosen together, as an
+ * IDE theme is, with the connection's two roles let go of blue and green. A warm rosewood-brown ground with every
+ * neutral warm and slightly rosy, never yellow; fuchsia offering and pale-aqua using wires; jade implementation
+ * spheres; lavender tests and test-backed ring; azure documents and documented edge; cream assets; copper directories;
+ * solar gold changes; a coral cue; warm-white words and a warm-ivory selection. Type badges and the light World's doors
+ * follow its own roles.
+ */
+export const ROSEWOOD_JADE: Palette = {
+  ground: {
+    page: "#1b1715", deep: "#120f0d", surface: "#211c19", raised: "#251e1b", card: "#28221f", cardHover: "#342c28",
+    control: "#38302c", glass: "#261f1c", shade: "#000000", sheen: "#ffffff"
+  },
+  line: { border: "#362d29", interactive: "#483d39", hover: "#837873", membrane: "#463b37" },
+  text: {
+    strong: "#ffffff", normal: "#eae5e3", secondary: "#d3ccca", muted: "#9f9693", subtle: "#968d89", disabled: "#6d6460",
+    panelMuted: "#b0a39e", panelSubtle: "#988c88", cardFileName: "#fbf3ea", cardSymbolName: "#f0e6da", cardProse: "#c1b0a7",
+    cardUnconnected: "#a09692", onSelected: "#15100e"
+  },
+  state: { selected: "#f2e6d6", selectedHover: "#d3c5b8" },
+  role: { offers: "#d364b9", uses: "#79e6f5" },
+  kind: {
+    implementation: "#46b98d", test: "#bcadfd", asset: "#fff3e1", document: "#0a98e2", directory: "#c0733d", other: "#817875",
+    oneGrey: "#c9bab5", oneGreyRim: "#eee6e3"
+  },
+  hasTests: { mark: "#bcadfd", text: "#eeecfe", textMuted: "#d4cef9", label: "#bbb0f0" },
+  hasDocs: { mark: "#0a98e2", text: "#e0f1fe", textMuted: "#b5daf6", label: "#85c2ef" },
+  history: { changed: "#ffe638" },
+  signal: { cue: "#fea385", cueText: "#fccfc0", error: "#ff5f56", pathFound: "#8bd49a" },
+  link: { file: "#7dbdfa", fileHover: "#b9d7fd", prose: "#96c5fa", symbol: "#fbb8cb", code: "#e6b2cf" },
+  typeRef: {
+    returnsText: "#ec96d6", takesText: "#8ce9f6", extends: "#6e635f", extendsText: "#bdb3b0", implements: "#6e635f",
+    implementsText: "#bdb3b0", plain: "#6e635f", plainText: "#bdb3b0"
+  },
+  internals: { ground: "#322926", line: "#736661", text: "#ede6e4", pin: "#5f524d", pinLine: "#877a75" },
+  scene: {
+    ground: "#0d0908", ambientLight: "#cccccc", directionalLight: "#ffffff", wire: "#ffffff", citedBy: "#b5ddfc",
+    unmatchedWire: "#b2a4a0", skin: "#b5a7a3", skinShine: "#675b57", cloud: "#a89b97", hoverRim: "#efe8e5",
+    keySample: "#bbb2af", labelGround: "#0c0706", labelLine: "#554a46", labelText: "#ffffff", chipText: "#eeeeee",
+    chipLine: "#5d5654", directoryLabel: "#f1ba96", directoryLabelLine: "#6f4c34", travellingName: "#191513"
+  },
+  world: {
+    light: { ...TODAY.world.light, offers: "#881b72", uses: "#218695" },
+    dark: {
+      ...TODAY.world.dark, page: "#100b09", board: "#1a1412", panel: "#1f1816", line: "#372e2a", text: "#ede8e6",
+      muted: "#a99d99", faint: "#746965", offers: "#d364b9", uses: "#79e6f5", warm: "#fea385",
+      faceLight: "#5c514d", faceDark: "#2a2320", faceEdge: "#100b09", drumEdge: "#827671"
+    }
+  },
+  secondValues: {
+    offersPin: "#d364b9", usesPin: "#79e6f5", selectedRing: "#f2e6d6", sourcesHover: "#d3c5b8",
+    testLabel: "#bcadfd", implementationLabelTint: "#46b98d", testLabelTint: "#bcadfd", assetLabelTint: "#fff3e1",
+    errorWash: "#ff5f56", pathFoundWash: "#8bd49a", worldLightPressed: "#ecdbe8",
+    worldLightWireOffers: "#881b72", worldLightWireUses: "#218695", worldDarkWireOffers: "#d364b9", worldDarkWireUses: "#79e6f5"
+  }
+};
+
 /** The palettes a viewer may choose, by name. */
 export const PALETTES = {
   graphiteVivid: GRAPHITE_VIVID,
   moonlitInk: MOONLIT_INK,
   slateStructure: SLATE_STRUCTURE,
-  today: TODAY
+  today: TODAY,
+  auroraNight: AURORA_NIGHT,
+  rosewoodJade: ROSEWOOD_JADE
 } as const satisfies Record<string, Palette>;
 
 /** A palette's name. */

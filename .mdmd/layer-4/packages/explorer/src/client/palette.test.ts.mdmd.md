@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/palette.test.ts`
-- Generated At: 2026-11-25T02:53:39.540Z
+- Generated At: 2026-12-02T17:13:40.733Z
 
 ## Authored
 ### Purpose
@@ -27,11 +27,13 @@ _No public symbols detected_
 ### Dependencies
 - `node:fs`
 - `node:path`
+- [`palette.AURORA_NIGHT`](./palette.ts.mdmd.md#symbol-aurora_night)
 - [`palette.DEFAULT_PALETTE`](./palette.ts.mdmd.md#symbol-default_palette)
 - [`palette.GRAPHITE_VIVID`](./palette.ts.mdmd.md#symbol-graphite_vivid)
 - [`palette.MOONLIT_INK`](./palette.ts.mdmd.md#symbol-moonlit_ink)
 - [`palette.PALETTES`](./palette.ts.mdmd.md#symbol-palettes)
 - [`Palette`](./palette.ts.mdmd.md#symbol-palette) (type-only)
+- [`palette.ROSEWOOD_JADE`](./palette.ts.mdmd.md#symbol-rosewood_jade)
 - [`palette.SLATE_STRUCTURE`](./palette.ts.mdmd.md#symbol-slate_structure)
 - [`palette.TODAY`](./palette.ts.mdmd.md#symbol-today)
 - [`palette.activePalette`](./palette.ts.mdmd.md#symbol-activepalette)

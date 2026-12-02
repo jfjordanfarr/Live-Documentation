@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/contact-sheet/contact-sheet.ts`
 - Entry: command `contact:sheet` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-11-22T07:12:57.336Z
+- Generated At: 2026-12-02T17:13:42.766Z
 
 ## Authored
 ### Purpose
@@ -26,7 +26,7 @@ Draws one built Explorer in a fixed list of views and writes each picture and on
 ### Public Symbols
 #### `ContactSheetHook` {#symbol-contactsheethook}
 - Type: type
-- Source: [source](../../../../scripts/contact-sheet/contact-sheet.ts#L56)
+- Source: [source](../../../../scripts/contact-sheet/contact-sheet.ts#L57)
 - Parameters: `context`: `BrowserContext`
 
 ##### `ContactSheetHook` — Summary
