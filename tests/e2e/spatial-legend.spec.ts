@@ -230,6 +230,12 @@ test("each row of the 2D key is a sample and two words at most at every look, it
   const roles = page.locator("#local-legend .legend-row--roles");
   await expect(roles).toHaveAccessibleDescription(/^A wire runs from what one file offers, in blue, to the file that uses it, in green\./u);
   expect(await roles.evaluate(row => [...row.children].map(child => child.className))).toEqual(["legend-word", "legend-roles", "legend-word"]);
+  // A backing mark is named by its sample beside the words and never by a hue: a palette chooses the hue (Moonlit ink's
+  // ring is lavender and its edge ivory), so a sentence that said "green ring" was true of some palettes only.
+  for (const row of await page.locator("#local-legend .legend-row:not(.legend-row--roles)").all()) {
+    const sentence = await row.getAttribute("aria-description");
+    if (sentence !== null) expect(sentence, "a backing mark's sentence names no hue").not.toMatch(/\b(?:green|purple|blue|lavender|ivory|amber|pink|aqua)\b/iu);
+  }
 });
 
 test("the 2D key has no kinds row where the cells are one grey or a closed directory has no cells", async ({ browser }) => {

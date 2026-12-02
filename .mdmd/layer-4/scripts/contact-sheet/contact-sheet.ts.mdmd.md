@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/contact-sheet/contact-sheet.ts`
 - Entry: command `contact:sheet` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-12-02T17:13:42.766Z
+- Generated At: 2026-12-02T18:08:57.837Z
 
 ## Authored
 ### Purpose
@@ -26,7 +26,7 @@ Draws one built Explorer in a fixed list of views and writes each picture and on
 ### Public Symbols
 #### `ContactSheetHook` {#symbol-contactsheethook}
 - Type: type
-- Source: [source](../../../../scripts/contact-sheet/contact-sheet.ts#L57)
+- Source: [source](../../../../scripts/contact-sheet/contact-sheet.ts#L78)
 - Parameters: `context`: `BrowserContext`
 
 ##### `ContactSheetHook` — Summary
@@ -40,6 +40,8 @@ The hook a caller passes, run on every fresh context before the view's page load
 - `node:path` - `path`
 - `node:url` - `pathToFileURL`
 - [`palette.PALETTES`](../../packages/explorer/src/client/palette.ts.mdmd.md#symbol-palettes)
+- [`palette.PaletteName`](../../packages/explorer/src/client/palette.ts.mdmd.md#symbol-palettename) (type-only)
+- [`palette.customProperties`](../../packages/explorer/src/client/palette.ts.mdmd.md#symbol-customproperties)
 - [`palette.isPaletteName`](../../packages/explorer/src/client/palette.ts.mdmd.md#symbol-ispalettename)
 - [`compressed-url-state.DEFAULT_SNAPSHOT`](../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-default_snapshot)
 - [`compressed-url-state.UrlStateSnapshot`](../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-urlstatesnapshot) (type-only)

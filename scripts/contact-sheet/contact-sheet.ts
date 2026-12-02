@@ -30,7 +30,7 @@ import * as fs from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { isPaletteName, PALETTES } from "../../packages/explorer/src/client/palette";
+import { customProperties, isPaletteName, PALETTES, type PaletteName } from "../../packages/explorer/src/client/palette";
 import { compressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { browserLaunchOptions } from "../../tests/e2e/browser-launch";
@@ -39,6 +39,27 @@ import { optionValue, runCommand, UsageError } from "../live-docs/cli";
 
 const ORIGIN = "http://sheet.local";
 const VIEWPORT = { width: 1440, height: 900 };
+
+/** The page drew other colours than the palette asked for: the whole run stops, since every picture would be mislabelled. */
+class PaletteNotDrawn extends UsageError {}
+
+/**
+ * Refuses a page that does not hold the asked palette's colours. A bundle built before a palette was added falls back
+ * to the default without a word, and one built before a palette changed draws its old colours; either way the sheet
+ * would say one palette's name over another's picture (as happened on 2026-12-02, a Graphite vivid sheet titled Aurora
+ * night). The palette as this tool's own source gives it is compared with every colour the page's root holds.
+ */
+async function refusePaletteNotDrawn(page: Page, name: PaletteName, bundle: string): Promise<void> {
+  const asked = customProperties(PALETTES[name]);
+  const held = await page.evaluate(names => {
+    const style = getComputedStyle(document.documentElement);
+    return names.map(each => style.getPropertyValue(each).trim().toLowerCase());
+  }, asked.map(([property]) => property));
+  const differing = asked.filter(([, value], at) => held[at] !== value.toLowerCase()).map(([property]) => property);
+  if (differing.length > 0) {
+    throw new PaletteNotDrawn(`The bundle at ${bundle} does not draw the ${name} palette as the source has it: ${differing.length} of ${asked.length} colours differ (the first, ${differing[0]}). The bundle is older than the palette; build it again.`);
+  }
+}
 
 /** What a subject opens and pins: a directory whose closed children show their make-up, and a file that has tests. */
 interface Subject {
@@ -284,6 +305,7 @@ async function main(): Promise<void> {
         const page = await context.newPage();
         await page.goto(`${ORIGIN}/${view.address}`);
         await rest(page, view.rest);
+        if (options.palette && isPaletteName(options.palette)) await refusePaletteNotDrawn(page, options.palette, options.bundle);
         if (view.act) {
           await view.act(page);
           await rest(page, view.rest);
@@ -296,6 +318,7 @@ async function main(): Promise<void> {
         }
         console.log(`${view.name}: drawn`);
       } catch (error) {
+        if (error instanceof PaletteNotDrawn) throw error;
         const message = error instanceof Error ? error.message.split("\n")[0] : String(error);
         pictures.push({ name: view.name, title: view.title, file: "", error: `Not drawn: ${message}` });
         console.error(`${view.name}: ${message}`);
