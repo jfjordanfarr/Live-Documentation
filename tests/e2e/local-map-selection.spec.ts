@@ -75,10 +75,10 @@ const groundSpot = (page: Page) => page.evaluate(() => {
   throw new Error("no bare ground in the frame");
 });
 
-async function open(page: Page): Promise<CardText[]> {
+async function open(page: Page, subject = "main.ts"): Promise<CardText[]> {
   // The names and descriptions are text only at reading size: farther out the card draws its name as a held copy.
   await arriveAtReadingSize(page);
-  await page.goto(localRetainUrl("/", [`${ROOT}main.ts`]));
+  await page.goto(localRetainUrl("/", [`${ROOT}${subject}`]));
   await page.locator(".node-card").first().waitFor();
   await localMapStill(page);
   const cards = await cardsInFrame(page);
@@ -211,8 +211,8 @@ test("a press held on a card is let go when the window loses focus, its release 
 });
 
 /** The picture wheeled out to the connections look, still, with the cards and their texts read afresh. */
-async function atConnections(page: Page): Promise<void> {
-  await open(page);
+async function atConnections(page: Page, subject = "main.ts"): Promise<void> {
+  await open(page, subject);
   const frame = (await page.locator("#main").boundingBox())!;
   for (let turn = 0; turn < 30 && await page.locator("#map-container").getAttribute("data-look") !== "connections"; turn++) {
     await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2);
@@ -255,22 +255,135 @@ test("at the connections look a symbol's name dragged across inside its card rea
   expect(selected.cards).toEqual([name!.card]);
 });
 
-test("at the connections look a drag that leaves the card keeps what it selected there, onto the ground and over another card", async ({ page }) => {
+/**
+ * A drag begun on a name's first letter, carried across it and then away. Where it is let go decides, as on any page,
+ * which way the selection runs from where it began: let go after the name (below the card, or on a card to its right)
+ * it holds the name; let go before it (on a card to its left, level with the row) it runs backward from the name's first
+ * letter and so holds what lies before the name in its card, not the name. Restated on 2026-12-02 from a case that let go
+ * on the first other card in the page's order and asked for the name every time: since December 1's layout that card
+ * stands to the left, and the case asked for what no page gives (the plain page below shows it). What the owner asked
+ * for on 2026-11-30 holds in every direction: the selection stays in the card it began in.
+ */
+test("at the connections look a drag that leaves the card stays in it, and keeps the name when let go after it, onto the ground or over another card", async ({ page }) => {
   await atConnections(page);
   const name = await symbolName(page);
   expect(name, "a symbol's name drawn whole in the frame").not.toBeNull();
   const ground = await groundSpot(page);
-  const other = (await cardsInFrame(page)).find(card => card.id !== name!.card);
-  expect(other, "another card in the frame").toBeTruthy();
-  for (const away of [ground, middle(other!.card)]) {
+  // The spot is found from the frame's foot up, so it lies below the name: after it in the card's lines.
+  expect(ground.y, "bare ground below the name").toBeGreaterThan(name!.y + 40);
+  const cards = (await cardsInFrame(page)).filter(card => card.id !== name!.card);
+  const after = cards.find(card => card.card.x > name!.right);
+  const before = cards.find(card => card.card.x + card.card.w < name!.left);
+  expect(after, "another card in the frame after the name").toBeTruthy();
+  expect(before, "another card in the frame before the name").toBeTruthy();
+  const legs = [
+    { where: "the ground below the name", at: ground, keepsName: true },
+    { where: "a card after the name", at: middle(after!.card), keepsName: true },
+    { where: "a card before the name", at: { x: middle(before!.card).x, y: name!.y }, keepsName: false }
+  ];
+  for (const leg of legs) {
     await page.evaluate(() => getSelection()!.removeAllRanges());
     await page.mouse.move(name!.left + 1, name!.y);
     await page.mouse.down();
     await page.mouse.move(name!.right + 1, name!.y, { steps: 8 });
-    await page.mouse.move(away.x, away.y, { steps: 10 });
+    await page.mouse.move(leg.at.x, leg.at.y, { steps: 10 });
     await page.mouse.up();
     const selected = await selectionNow(page);
-    expect(selected.text, "what the drag selected in its card").toContain(name!.written);
-    expect(selected.cards, "and nothing outside it").toEqual([name!.card]);
+    if (leg.keepsName) expect(selected.text, `let go on ${leg.where}: what the drag selected in its card`).toContain(name!.written);
+    else expect(selected.text, `let go on ${leg.where}: the selection runs backward from the name, as a page's does`).not.toContain(name!.written);
+    expect(selected.cards, `let go on ${leg.where}: nothing outside the card`).toEqual([name!.card]);
   }
 });
+
+test("a plain page does the same: a drag across a word and then back past its start drops the word", async ({ page }) => {
+  // The oracle for the case above, with no map, no capture and no stylesheet of ours.
+  await page.setContent(`<p style="font: 20px sans-serif; margin: 100px 400px">before <span id="word">run</span> after</p>`);
+  const box = (await page.locator("#word").boundingBox())!;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + 1, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width + 1, y, { steps: 8 });
+  expect(await page.evaluate(() => getSelection()!.toString())).toBe("run");
+  await page.mouse.move(box.x - 300, y, { steps: 10 });
+  await page.mouse.up();
+  expect(await page.evaluate(() => getSelection()!.toString())).toBe("before ");
+});
+
+/**
+ * Every kind of text a card draws as text at a look, dragged across from its first letter to the end of its first word,
+ * reads back as written: the file's name and path and a description at reading size, a symbol's name at the reading and
+ * connections looks, and whatever the overview draws as text. A box laid over text to enlarge a control's hit area takes
+ * the press from the letters (December 1, a symbol's name: a drag began on the empty box and selected nothing); this case
+ * finds any such box, at every look.
+ */
+for (const look of ["reading", "connections", "overview"] as const) {
+  test(`at the ${look} look a drag across each kind of a card's text reads back as written`, async ({ page }) => {
+    // The sample's processor.ts, whose card has a description and named symbols.
+    if (look === "reading") await open(page, "processor.ts");
+    else await atConnections(page, "processor.ts");
+    if (look === "overview") {
+      const frame = (await page.locator("#main").boundingBox())!;
+      for (let turn = 0; turn < 30 && await page.locator("#map-container").getAttribute("data-look") !== "overview"; turn++) {
+        await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2);
+        await page.mouse.wheel(0, 120);
+        await page.waitForTimeout(200);
+      }
+      await expect(page.locator("#map-container")).toHaveAttribute("data-look", "overview");
+      await localMapStill(page);
+    }
+    const kinds = {
+      "file name": ".local-file-name-text",
+      path: ".node-path",
+      "symbol name": ".symbol-row:not(.internals-row) .symbol-label-text",
+      description: ":is(.local-reading-prose p, .local-file-kept)"
+    };
+    // The first word of each kind's first element drawn whole in the frame, as text, and inside its own card; read again
+    // before each drag, since a press may change the picture.
+    const wordsNow = () => page.evaluate(kinds => {
+      const main = document.querySelector("#main")!.getBoundingClientRect();
+      const found: Record<string, { left: number; right: number; y: number; word: string; card: string; top: string }> = {};
+      for (const [kind, selector] of Object.entries(kinds)) {
+        for (const element of document.querySelectorAll<HTMLElement>(`#map-container .node-card ${selector}`)) {
+          if (getComputedStyle(element).visibility !== "visible") continue;
+          const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+          const text = walker.nextNode() as Text | null;
+          const word = text?.data.match(/^[A-Za-z0-9_]+/u)?.[0];
+          if (!text || !word || word.length < 2) continue;
+          const range = document.createRange();
+          range.setStart(text, 0);
+          range.setEnd(text, word.length);
+          const rect = range.getBoundingClientRect();
+          if (rect.width < 4 || rect.left < main.left + 20 || rect.right > main.right - 20 || rect.top < main.top + 80 || rect.bottom > main.bottom - 100) continue;
+          const card = element.closest<HTMLElement>(".node-card")!;
+          const y = rect.top + rect.height / 2;
+          const top = document.elementFromPoint(rect.left + 1, y);
+          if (top?.closest(".node-card") !== card) continue;
+          // What the press lands on, said when the drag fails: the text's own element, or a box laid over it.
+          found[kind] = { left: rect.left, right: rect.right, y, word, card: card.dataset.id!, top: `${top.tagName.toLowerCase()}.${[...top.classList].join(".")}` };
+          break;
+        }
+      }
+      return found;
+    }, kinds);
+    // At the overview a file's name is a held copy and the rows and descriptions are not drawn: nothing there is text
+    // today, and what becomes text there is held to the same rule.
+    const expected = { reading: ["file name", "path", "symbol name", "description"], connections: ["symbol name", "description"], overview: [] as string[] }[look];
+    const first = await wordsNow();
+    for (const kind of expected) expect(first[kind], `a ${kind} drawn as text in the frame at the ${look} look`).toBeTruthy();
+    for (const kind of Object.keys(first)) {
+      await page.evaluate(() => getSelection()!.removeAllRanges());
+      await localMapStill(page);
+      const now = await wordsNow();
+      if (!(kind in now)) { expect.soft(Object.keys(now), `a ${kind} still drawn as text after the drags before it`).toContain(kind); continue; }
+      const at = now[kind];
+      await page.mouse.move(at.left + 1, at.y);
+      await page.mouse.down();
+      await page.mouse.move(at.right + 0.5, at.y, { steps: 8 });
+      await page.mouse.up();
+      const selected = await selectionNow(page);
+      const where = `at the ${look} look, a ${kind} (${at.word} in ${at.card.split("/").pop()}; the press landed on ${at.top})`;
+      expect.soft(selected.text, `${where}: what a drag across its first word selected`).toBe(at.word);
+      expect.soft(selected.cards, `${where}: the selection in its card`).toEqual([at.card]);
+    }
+  });
+}
