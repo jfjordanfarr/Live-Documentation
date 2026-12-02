@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/palette.ts`
-- Generated At: 2026-12-02T17:13:40.744Z
+- Generated At: 2026-12-02T17:46:50.541Z
 
 ## Authored
 ### Purpose
@@ -108,20 +108,21 @@ wires, brightened emerald-lime tests, warm apricot documents, solar gold history
 
 #### `AURORA_NIGHT` {#symbol-aurora_night}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L448)
+- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L449)
 - Returns: [`Palette`](#symbol-palette)
 
 ##### `AURORA_NIGHT` — Summary
 Aurora night (a trial of 2026-12-02 for the owner's eye, not the default): the whole palette chosen together, as an
 IDE theme is, with the connection's two roles let go of blue and green. A plum-indigo night ground with every
-neutral tinted toward it; violet offering and mint using wires; luminous ice implementation spheres; aqua tests and
+neutral tinted toward it; violet offering and mint using wires; aqua implementation spheres; pale-ice tests and
 test-backed ring; orchid-pink documents and documented edge; deep-blue assets; copper directories; solar gold
 changes; a coral cue; lavender-white words and a lavender-silver selection. Type badges and the light World's doors
-follow its own roles.
+follow its own roles. Its first drawing had ice implementation and aqua tests; the two were exchanged the same day,
+because ice spheres made its 3D picture Moonlit ink's again and an aqua ring beside a pink edge shouted over the wires.
 
 #### `ROSEWOOD_JADE` {#symbol-rosewood_jade}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L505)
+- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L506)
 - Returns: [`Palette`](#symbol-palette)
 
 ##### `ROSEWOOD_JADE` — Summary
@@ -134,21 +135,21 @@ follow its own roles.
 
 #### `PALETTES` {#symbol-palettes}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L555)
+- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L556)
 
 ##### `PALETTES` — Summary
 The palettes a viewer may choose, by name.
 
 #### `PaletteName` {#symbol-palettename}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L565)
+- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L566)
 
 ##### `PaletteName` — Summary
 A palette's name.
 
 #### `DEFAULT_PALETTE` {#symbol-default_palette}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L568)
+- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L569)
 - Returns: [`PaletteName`](#symbol-palettename)
 
 ##### `DEFAULT_PALETTE` — Summary
@@ -156,14 +157,14 @@ The palette drawn when none is chosen.
 
 #### `isPaletteName` {#symbol-ispalettename}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L571)
+- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L572)
 
 ##### `isPaletteName` — Summary
 Whether a saved name is a palette's.
 
 #### `MASK_KEEP` {#symbol-mask_keep}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L574)
+- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L575)
 - Returns: [`Colour`](#symbol-colour)
 
 ##### `MASK_KEEP` — Summary
@@ -171,7 +172,7 @@ A cell mask's luminance where the cells stay drawn: not a colour a person sees, 
 
 #### `MASK_FADE` {#symbol-mask_fade}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L576)
+- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L577)
 - Returns: [`Colour`](#symbol-colour)
 
 ##### `MASK_FADE` — Summary
@@ -179,14 +180,14 @@ A cell mask's luminance where the cells fade, at a field's end.
 
 #### `activePalette` {#symbol-activepalette}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L582)
+- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L583)
 
 ##### `activePalette` — Summary
 The palette in force.
 
 #### `marblesDrawn` {#symbol-marblesdrawn}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L590)
+- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L591)
 
 ##### `marblesDrawn` — Summary
 Whether files are drawn as marbles (the marble trial, 2026-11-17): each file's colour its kind's glass with veins of
@@ -196,14 +197,14 @@ default on 2026-11-18 and 19).
 
 #### `paletteNamed` {#symbol-palettenamed}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L593)
+- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L594)
 
 ##### `paletteNamed` — Summary
 A palette by name, the default for a name no palette has.
 
 #### `whenPaletteChanges` {#symbol-whenpalettechanges}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L601)
+- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L602)
 - Parameters: `palette`: [`Palette`](#symbol-palette)
 
 ##### `whenPaletteChanges` — Summary
@@ -212,7 +213,7 @@ a file's backing is chosen, so that what a script drew is drawn again as it now 
 
 #### `choosePalette` {#symbol-choosepalette}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L607)
+- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L608)
 - Returns: [`Palette`](#symbol-palette)
 
 ##### `choosePalette` — Summary
@@ -220,14 +221,14 @@ Puts a palette in force by name, the default for a name no palette has, tells wh
 
 #### `chooseMarbles` {#symbol-choosemarbles}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L616)
+- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L617)
 
 ##### `chooseMarbles` — Summary
 Turns the marbles on or off, and tells whoever listens to the palette if that changed: the same redraw, nothing moving.
 
 #### `backingMarksDrawn` {#symbol-backingmarksdrawn}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L628)
+- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L629)
 
 ##### `backingMarksDrawn` — Summary
 How a file's backing is marked, Tuning's Backing Marks (2026-11-27): the one lever for the 2D cards, whose stylesheet
@@ -235,7 +236,7 @@ reads it from the page's root, and for the 3D spheres (`forceGraphBackingMarks.t
 
 #### `chooseBackingMarks` {#symbol-choosebackingmarks}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L631)
+- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L632)
 - Parameters: `choice`: [`BackingMarks`](#symbol-backingmarks)
 
 ##### `chooseBackingMarks` — Summary
@@ -243,35 +244,35 @@ Chooses how a file's backing is marked, and tells whoever listens to the palette
 
 #### `channels` {#symbol-channels}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L638)
+- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L639)
 
 ##### `channels` — Summary
 A colour's channels, 0 to 255.
 
 #### `rgba` {#symbol-rgba}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L645)
+- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L646)
 
 ##### `rgba` — Summary
 A colour at an opacity, as `rgba(r, g, b, alpha)`, the alpha written as given.
 
 #### `unitChannels` {#symbol-unitchannels}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L651)
+- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L652)
 
 ##### `unitChannels` — Summary
 A colour's channels, 0 to 1, for a shader.
 
 #### `mix` {#symbol-mix}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L654)
+- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L655)
 
 ##### `mix` — Summary
 A colour between two, `t` of the way from `a` to `b`, each channel rounded, as `rgb(r,g,b)`.
 
 #### `customProperties` {#symbol-customproperties}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L667)
+- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L668)
 - Parameters: `palette`: [`Palette`](#symbol-palette)
 
 ##### `customProperties` — Summary
@@ -282,7 +283,7 @@ its channels (`--ground-card-hover-rgb: 47, 47, 51`), from which a stylesheet dr
 
 #### `paletteStylesheet` {#symbol-palettestylesheet}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L681)
+- Source: [source](../../../../../../packages/explorer/src/client/palette.ts#L682)
 - Parameters: `palette`: [`Palette`](#symbol-palette)
 
 ##### `paletteStylesheet` — Summary

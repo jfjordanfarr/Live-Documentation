@@ -440,10 +440,11 @@ export const SLATE_STRUCTURE: Palette = {
 /**
  * Aurora night (a trial of 2026-12-02 for the owner's eye, not the default): the whole palette chosen together, as an
  * IDE theme is, with the connection's two roles let go of blue and green. A plum-indigo night ground with every
- * neutral tinted toward it; violet offering and mint using wires; luminous ice implementation spheres; aqua tests and
+ * neutral tinted toward it; violet offering and mint using wires; aqua implementation spheres; pale-ice tests and
  * test-backed ring; orchid-pink documents and documented edge; deep-blue assets; copper directories; solar gold
  * changes; a coral cue; lavender-white words and a lavender-silver selection. Type badges and the light World's doors
- * follow its own roles.
+ * follow its own roles. Its first drawing had ice implementation and aqua tests; the two were exchanged the same day,
+ * because ice spheres made its 3D picture Moonlit ink's again and an aqua ring beside a pink edge shouted over the wires.
  */
 export const AURORA_NIGHT: Palette = {
   ground: {
@@ -459,10 +460,10 @@ export const AURORA_NIGHT: Palette = {
   state: { selected: "#e3e0f0", selectedHover: "#c7c4d8" },
   role: { offers: "#a37ef9", uses: "#78f7ab" },
   kind: {
-    implementation: "#b7d1ff", test: "#03c8c8", asset: "#3164f6", document: "#dc5fa5", directory: "#cc6400", other: "#7a7888",
+    implementation: "#03c8c8", test: "#b7d1ff", asset: "#3164f6", document: "#dc5fa5", directory: "#cc6400", other: "#7a7888",
     oneGrey: "#bebbce", oneGreyRim: "#e8e6f1"
   },
-  hasTests: { mark: "#03c8c8", text: "#d8f5f5", textMuted: "#a9e4e4", label: "#6cd1d1" },
+  hasTests: { mark: "#b7d1ff", text: "#eef3ff", textMuted: "#d0dcf8", label: "#b4c8f0" },
   hasDocs: { mark: "#dc5fa5", text: "#ffe7f2", textMuted: "#f3c5db", label: "#eea3c9" },
   history: { changed: "#ffe638" },
   signal: { cue: "#fe966b", cueText: "#fecfbc", error: "#ff6b6b", pathFound: "#8bd49a" },
@@ -488,7 +489,7 @@ export const AURORA_NIGHT: Palette = {
   },
   secondValues: {
     offersPin: "#a37ef9", usesPin: "#78f7ab", selectedRing: "#e3e0f0", sourcesHover: "#c7c4d8",
-    testLabel: "#03c8c8", implementationLabelTint: "#b7d1ff", testLabelTint: "#03c8c8", assetLabelTint: "#3164f6",
+    testLabel: "#b7d1ff", implementationLabelTint: "#03c8c8", testLabelTint: "#b7d1ff", assetLabelTint: "#3164f6",
     errorWash: "#ff6b6b", pathFoundWash: "#8bd49a", worldLightPressed: "#e7e0f3",
     worldLightWireOffers: "#6a3db5", worldLightWireUses: "#118659", worldDarkWireOffers: "#a37ef9", worldDarkWireUses: "#78f7ab"
   }
