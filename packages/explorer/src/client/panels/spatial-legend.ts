@@ -59,7 +59,7 @@ export function spatialLegendRows(graph: SpatialGraphData, symbolScale: number, 
   // With the marbles on (2026-11-17), what a ball's veins mean, in the two words the 2D key gives the roles.
   if (marblesDrawn() && [...styles].some(style => style !== spatialNodeStyles().directory)) {
     rows.push({ shape: "veins", marks: [{ label: "Offers", color: role.offers }, { label: "Uses", color: role.uses }],
-      description: "A file's veins: blue as many as the files that use it, green as many as the files it uses; its glass is its kind." });
+      description: "A file's veins: in the offering colour as many as the files that use it, in the using colour as many as the files it uses; its glass is its kind." });
   }
   const row = (shape: SpatialLegendRow["shape"], label: string, color: string, description: string): void => { rows.push({ shape, marks: [{ label, color }], description }); };
   // A sphere's backing (the trial of 2026-11-27), in the two words and the shapes the 2D key gives a card's.

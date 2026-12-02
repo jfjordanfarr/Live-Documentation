@@ -50,7 +50,7 @@ export const TUNING_HELP: Readonly<Record<string, string>> = {
   "tuning-closed-directory":          "How a closed directory is drawn: a skin of cells, a plain box, or a stack of cards; its size stays.",
   "tuning-closed-shape":              "The shape of a closed directory's skin: a folder with its name on its tab, a capsule, or a card's corners.",
   "tuning-palette":                   "The colours the page is drawn in: semantic palettes where each colour means one thing in every view.",
-  "tuning-marbles":                   "Draws each file as glass of its kind, veined blue by the files that use it and green by the files it uses.",
+  "tuning-marbles":                   "Draws each file as glass of its kind, veined by the files that use it and by the files it uses, each in its role colour.",
   "tuning-frame":                     "What frames the map: the sidebar, or a breadcrumb above it with the key and this Tuning opened from below.",
   "tuning-closed-cells":              "What colours a closed directory's cells: each file's kind, as the 3D map colours it, or one grey.",
   "tuning-hidden-files":              "What a directory drawn around pins shows of the files it leaves out: a count, or cells that a press pins.",

@@ -834,7 +834,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   const syncLegendSides = (mirrored: boolean): void => {
     if (!rolesRow) return;
     const [enters, leaves] = mirrored ? ["right", "left"] : ["left", "right"];
-    const words = `A wire runs from what one file offers, in blue, to the file that uses it, in green. On a card, what the file uses enters on the ${enters} and what it offers leaves on the ${leaves}.`;
+    const words = `A wire runs from what one file offers to the file that uses it, in the two colours shown here. On a card, what the file uses enters on the ${enters} and what it offers leaves on the ${leaves}.`;
     if (rolesRow.title === words) return;
     rolesRow.title = words;
     rolesRow.setAttribute("aria-description", words);

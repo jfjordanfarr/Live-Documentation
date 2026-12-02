@@ -4,6 +4,8 @@ _Current as of 2026-11-24. The remediation checklist below records the completed
 
 The design rules that hold across views, colour, type, shape, motion, interaction and accessibility, each with its reason, are in [the design system](../layer-2/design-system/design-system.mdmd.md); this document describes each view.
 
+_Reading note, 2026-12-02: where this document says blue and green of what offers and what uses, read the palette's two role colours. They are blue and green in the default palette, and since that day each palette chooses its own two ([the rule](../layer-2/design-system/visual-foundations.mdmd.md#colour))._
+
 ## Metadata
 
 - Layer: 3

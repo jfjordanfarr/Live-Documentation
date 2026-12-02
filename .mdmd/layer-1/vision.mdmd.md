@@ -65,6 +65,8 @@ The board that settled this, the owner's words on it and the forks still open ar
 
 _Current reading, 2026-10-23: the dated picture above is not a reason to hide necessary names, path results, absence explanations or the active legend in help. Optional instruction stays in disclosure. Provider-left/consumer-right describes the 2D file drawing; 3D must make direction and identity legible through its own picture while preserving blue for offers and green for uses. The [accepted remediation work](../layer-3/live-documentation-explorer.mdmd.md#remediation-work) makes these obligations concrete._
 
+_Current reading, 2026-12-02: blue and green are the default palette's two role colours, not the rule. What holds across scales and views is that what offers wears one colour and what uses it another; each palette chooses its two, by the owner's word of that day ("No code should assume a hue", [Turn 3 of the December 2 record](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-02/2026-12-02.1.record.md#turn-3))._
+
 ## Where edges come from
 
 Within a folder, edges are observed from source: imports, references, type usage. Between systems there are three tiers, and the picture draws them differently rather than pretending they are equal:

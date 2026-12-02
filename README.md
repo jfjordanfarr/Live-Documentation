@@ -6,7 +6,7 @@ It reads every file as text and records what that file offers to the rest of the
 
 ![One file of a sample program drawn as a card in the Local Map: its public symbols listed with their descriptions and its tests named beneath them, wires arriving at green pins on its left from the files it uses and leaving from blue pins on its right to the files that use it](AI-Agent-Workspace/Gallery/readme/card-at-reading-size.png)
 
-A file of the TypeScript sample as the Local Map draws it: what it uses arrives on the left in green, and what it offers leaves on the right in blue.
+A file of the TypeScript sample as the Local Map draws it: what it uses arrives on the left and what it offers leaves on the right, each in its own colour (green and blue in the default palette).
 
 **[Open the live demo](https://jfjordanfarr.github.io/Live-Documentation/)**, which is this repository mapped by itself.
 
@@ -50,7 +50,7 @@ To try it without a repository of your own, leave out `--workspace`: the same th
 
 In the Explorer:
 
-- **What does this file offer, and who uses it?** The Local Map draws a file as a card: what it offers on its right edge in blue, what it uses on its left in green, and wires to the files on either side. Pin the files you care about and the picture keeps them.
+- **What does this file offer, and who uses it?** The Local Map draws a file as a card: what it offers on its right edge in one colour, what it uses on its left in another, and wires to the files on either side. Pin the files you care about and the picture keeps them.
 - **What is in this directory?** Open a directory on the Local Map to see its files side by side, or switch to 3D to see the same files as a graph you can turn.
 - **How does this reach that?** Search for a file, then choose **Path to** another, and the map shows the shortest route between them.
 - **Which files matter most?** Knowledge Sources lists the most used files, the files that use the most, where the program starts and what nothing reaches.
@@ -156,7 +156,7 @@ A map of code is an old idea, and many tools draw one. Google CodeWiki, Windsurf
 
 - **Its reading is measured against the compiler's, and its misses are listed.** Twenty-seven sample programs in nine languages carry the answer of a tool built on each language's own compiler, analyser or parser, and [a test](tests/integration/live-docs/oracle.test.ts) fails on any difference that is not [registered with its cause](tests/integration/programs/compiler-differences.json), and on a registered one that has stopped happening. On real code the agreement is not complete, and the numbers are kept: on DNN Platform's C#, the reader draws 20,971 uses between files where the compiler binds 24,837, with 20,392 in common ([the record](AI-Agent-Workspace/Work/readers-on-main.md)).
 - **Where it cannot know, it says so and draws nothing.** A file no reader handles is listed as not read, never as unused. A type name that several projects declare is left unlinked and counted, 874 of them on mojoPortal, where a guess would have drawn a line. A connection between systems says whether it was read from a contract, read from configuration or declared by a person. No model writes any of it.
-- **It is made for someone who does not read code.** The picture is the interface: blue is what a file offers, green is what uses it, and almost no words of ours stand on the screen. It is tested the way a stranger would meet it: in over two hundred runs a model shown only the screen, with a keyboard and a mouse and nothing of the code, was given a visitor's task, and [what it stumbled on](AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/blind-playtests/README.md) is written down.
+- **It is made for someone who does not read code.** The picture is the interface: one colour is what a file offers, another is what uses it, and almost no words of ours stand on the screen. It is tested the way a stranger would meet it: in over two hundred runs a model shown only the screen, with a keyboard and a mouse and nothing of the code, was given a visitor's task, and [what it stumbled on](AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/blind-playtests/README.md) is written down.
 - **It reads the code most tools pass over, and the connections between systems.** ASP.NET markup and its code-behind, WCF endpoints and connection strings in `web.config`, SQL scripts, PowerShell, .NET Framework projects and solutions; and from those, which system calls which, on one board. [A sample estate](tests/integration/programs/csharp/estate/README.md), one payment chain from a web portal to two databases, is mapped in every test run.
 - **It is yours.** Your code is read as text and never built or run. Nothing is sent anywhere, the page refuses every site but its own, and [SECURITY.md](SECURITY.md) says how to check each of these yourself.
 

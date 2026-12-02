@@ -228,7 +228,9 @@ test("each row of the 2D key is a sample and two words at most at every look, it
   expect(shown.overview).toEqual(["Offers", "Uses", "Test-backed", "Documented", "References"]);
   // The roles' row is a drawing between its two words: what offers, a wire, what uses.
   const roles = page.locator("#local-legend .legend-row--roles");
-  await expect(roles).toHaveAccessibleDescription(/^A wire runs from what one file offers, in blue, to the file that uses it, in green\./u);
+  // The two roles are named by the samples in this row and never by a hue: a palette chooses its own two colours (the owner, 2026-12-02).
+  await expect(roles).toHaveAccessibleDescription(/^A wire runs from what one file offers to the file that uses it, in the two colours shown here\./u);
+  expect(await roles.getAttribute("aria-description"), "the roles' sentence names no hue").not.toMatch(/\b(?:blue|green)\b/iu);
   expect(await roles.evaluate(row => [...row.children].map(child => child.className))).toEqual(["legend-word", "legend-roles", "legend-word"]);
   // A backing mark is named by its sample beside the words and never by a hue: a palette chooses the hue (Moonlit ink's
   // ring is lavender and its edge ivory), so a sentence that said "green ring" was true of some palettes only.
