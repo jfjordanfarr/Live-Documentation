@@ -1,0 +1,117 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { compressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
+import { observeGraph, rayAt, renderedNodes } from "./force-graph-observation";
+
+/**
+ * The hand is a press's promise (2026-12-02). The owner, pointing at a bubble of documents in the Structure layout and
+ * pressing it to no end: "An un-poppable steel bubble!" The bubble was `.mdmd · 18`, eighteen documents and no file:
+ * the Live Docs hold no directory there (`npm run live-docs:link -- --open .mdmd` says so), so the bubble has nothing to
+ * open, and the hand the canvas showed over every sphere promised what a press could not do. Every bubble a picture
+ * draws is walked here, in both layouts, on the owner's picture and on `types.ts` at one hop: where the canvas shows the
+ * hand, a press changes the address or what is drawn; where a press can do nothing, the canvas keeps the arrow and the
+ * bubble's name says why.
+ */
+test.use({ viewport: { width: 1440, height: 900 } });
+
+type Layout = "structure" | "connections";
+
+/** The owner's picture: `tests` opened, one hop, every Display switch on. */
+const ownersPicture = (layout: Layout): string => `/?s=${compressSnapshot({
+  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: layout, openDirectories: new Set(["tests"]),
+  filters: { showTests: true, showAssets: true, showRelatedDocs: true, showCitingDocs: true },
+  layout: { forceGraph: { hops: 1 } }
+} as UrlStateSnapshot)}`;
+
+/** `types.ts` pinned at one hop, every Display switch on. */
+const typesPicture = (layout: Layout): string => `/?s=${compressSnapshot({
+  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: layout, selectedNodeId: "packages/explorer/src/shared/types.ts",
+  pinSet: { entries: [{ nodeId: "packages/explorer/src/shared/types.ts", symbol: "*" }] },
+  filters: { showTests: true, showAssets: true, showRelatedDocs: true, showCitingDocs: true },
+  layout: { forceGraph: { hops: 1 } }
+} as UrlStateSnapshot)}`;
+
+/** At rest: not busy, not building, for half a second. */
+async function atRest(page: Page): Promise<void> {
+  await expect.poll(async () => {
+    const calm = (): Promise<boolean> => page.evaluate(() => {
+      const map = document.getElementById("graph-svg");
+      return map?.getAttribute("aria-busy") === "false" && !map.dataset.building;
+    });
+    if (!await calm()) return false;
+    await page.waitForTimeout(500);
+    return calm();
+  }, { timeout: 120_000, intervals: [200] }).toBe(true);
+}
+
+async function open(page: Page, address: string): Promise<void> {
+  await page.goto(address);
+  await page.waitForFunction(() => Boolean((window as unknown as { renderedGraph?: unknown }).renderedGraph), undefined, { timeout: 60_000 });
+  await atRest(page);
+  // A pointer that has not moved since the picture began building starts nothing; move it off the picture first.
+  await page.mouse.move(2, 2);
+  await page.mouse.move(4, 4);
+}
+
+/** The bubbles drawn on screen, each with a point where the page's own picker gives it. */
+async function bubbles(page: Page): Promise<Array<{ id: string; x: number; y: number }>> {
+  const box = (await page.locator("#graph-svg canvas").boundingBox())!;
+  const drawn = (await renderedNodes(page)).filter(node => (node.id.startsWith("directory:") || node.id.startsWith("shell:"))
+    && node.opacity > 0 && node.x > box.x + 8 && node.x < box.x + box.width - 8 && node.y > box.y + 8 && node.y < box.y + box.height - 8);
+  const found: Array<{ id: string; x: number; y: number }> = [];
+  for (const node of drawn) {
+    const r = Math.max(1, node.screenRadius);
+    const tries = [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5], [0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]].map(([dx, dy]) => ({ x: node.x + dx * r, y: node.y + dy * r }));
+    const rays = await rayAt(page, tries);
+    const at = rays.findIndex(ray => ray.canvas && ray.pick === node.id);
+    if (at >= 0) found.push({ id: node.id, ...tries[at] });
+  }
+  return found;
+}
+
+/** Whether the canvas shows the hand with the pointer at this point. */
+async function handAt(page: Page, point: { x: number; y: number }): Promise<boolean> {
+  await page.mouse.move(point.x + 3, point.y + 3);
+  await page.mouse.move(point.x, point.y);
+  await page.waitForTimeout(250);
+  return page.evaluate(() => getComputedStyle(document.querySelector("#graph-svg canvas")!).cursor === "pointer");
+}
+
+for (const [name, picture] of [["the owner's picture, tests opened", ownersPicture], ["types.ts at one hop", typesPicture]] as const) {
+  for (const layout of ["structure", "connections"] as const) {
+    test(`on ${name} in ${layout}, every bubble that shows the hand does something when pressed, and one that cannot shows none (2026-12-02)`, async ({ page }) => {
+      test.setTimeout(900_000);
+      await observeGraph(page);
+      const address = picture(layout);
+      await open(page, address);
+      const walked = await bubbles(page);
+      expect(walked.length, "the picture draws bubbles to walk").toBeGreaterThan(0);
+      const report: string[] = [];
+      for (const bubble of walked) {
+        await open(page, address);
+        const before = { url: page.url(), drawn: (await renderedNodes(page)).map(node => node.id).sort().join("\n") };
+        const hand = await handAt(page, bubble);
+        if (!hand) {
+          // No hand: a press can do nothing, and the bubble's name, where drawn, says why.
+          const title = await page.locator(`.force-graph-label[data-node-id="${bubble.id}"]`).getAttribute("title").catch(() => null);
+          report.push(`${bubble.id}: no hand${title ? ` (${title})` : ""}`);
+          if (title !== null) expect.soft(title, `${bubble.id}'s name says why a press does nothing`).toContain("nothing to open");
+          continue;
+        }
+        await page.mouse.down();
+        await page.mouse.up();
+        await page.waitForTimeout(400);
+        await atRest(page);
+        const after = { url: page.url(), drawn: (await renderedNodes(page)).map(node => node.id).sort().join("\n") };
+        report.push(`${bubble.id}: hand; pressed, ${after.url !== before.url ? "the address changed" : "the address kept"}, ${after.drawn !== before.drawn ? "what is drawn changed" : "what is drawn kept"}`);
+        expect.soft(after.url !== before.url || after.drawn !== before.drawn, `${bubble.id} shows the hand, so a press on it changes the picture`).toBe(true);
+      }
+      console.log(`${name}, ${layout}:\n  ${report.join("\n  ")}`);
+      if (picture === ownersPicture && layout === "structure") {
+        // The owner's bubble: documents alone, no hand, and its name says why.
+        expect(report.find(line => line.startsWith("directory:.mdmd:")), "the .mdmd bubble is walked").toBeDefined();
+        expect(report.find(line => line.startsWith("directory:.mdmd:")), "the .mdmd bubble offers no press").toContain("no hand");
+      }
+    });
+  }
+}
