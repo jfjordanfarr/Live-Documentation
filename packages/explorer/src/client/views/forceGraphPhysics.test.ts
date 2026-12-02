@@ -181,7 +181,7 @@ describe("a lift of the field", () => {
   const lifted = (settings: FieldSettings = { ...SETTINGS, charge: 0, gravity: 0 }) => {
     const radii = Float64Array.from([4, 4, 3, 3]);
     const springs: FieldSpring[] = [{ a: 0, b: 1, rest: 80, strength: .3 }, { a: 1, b: 2, rest: 40, strength: .3 }, { a: 1, b: 3, rest: 40, strength: .3 }];
-    const lifts = [{ m: 2, h: 1, p: 0, height: 30, strength: .3 }, { m: 3, h: 1, p: 0, height: 5, strength: .3 }];
+    const lifts = [{ m: 2, h: 1, p: 0, height: 30, line: 80, strength: .3 }, { m: 3, h: 1, p: 0, height: 5, line: 80, strength: .3 }];
     return { field: new SpatialField(radii, springs, settings, UP, undefined, undefined, lifts), plain: new SpatialField(radii, springs, settings, UP),
       x: Float64Array.from([0, 0, 0, 70, 20, -10, 60, 55, 12, 95, -14, 31]) };
   };
@@ -213,17 +213,26 @@ describe("a lift of the field", () => {
     for (let tick = 0; tick < 4000; tick++) motion.tick(1);
     const at = (i: number): number[] => Array.from(motion.positions.subarray(3 * i, 3 * i + 3));
     const [p, h, m, n] = [at(0), at(1), at(2), at(3)];
-    const v = h.map((value, k) => value - p[k]), length = Math.hypot(...v);
-    const height = (q: number[]): number => q.reduce((sum, value, k) => sum + (value - h[k]) * v[k], 0) / length;
+    // At rest, the height read over the line's rest length, 80, is the one asked; and it stands in front of the hub.
+    const v = h.map((value, k) => value - p[k]);
+    const height = (q: number[]): number => q.reduce((sum, value, k) => sum + (value - h[k]) * v[k], 0) / 80;
     expect(height(m)).toBeCloseTo(30, 3);
     expect(height(n)).toBeCloseTo(5, 3);
     expect(motion.tick(1).moveMax).toBeLessThan(1e-6);
   });
 
+  it("bounds its stiffness by the arms over the line at rest, not by a line pressed short now", () => {
+    // A hub one unit from its parent, a member 500 out: read over the line's length now, the bound was 2·0.3·500², and a
+    // chain of hands unfolding took 96 substeps a tick where the ball took 2.
+    const radii = Float64Array.from([4, 4, 3]), x = Float64Array.from([0, 0, 0, 1, 0, 0, 1, 500, 0]);
+    const field = new SpatialField(radii, [], { ...SETTINGS, charge: 0, gravity: 0, collisionStiffness: 0 }, UP, undefined, undefined, [{ m: 2, h: 1, p: 0, height: 30, line: 80, strength: .3 }]);
+    expect(field.forces(x, new Float64Array(9)).stiffness).toBeLessThan(.3 * 2 * (500 / 80) ** 2 + 1);
+  });
+
   it("refuses a lift that names a sphere twice or has no finite height", () => {
     const radii = Float64Array.from([4, 4, 3]);
-    expect(() => new SpatialField(radii, [], SETTINGS, UP, undefined, undefined, [{ m: 2, h: 1, p: 1, height: 3, strength: 1 }])).toThrow("three distinct");
-    expect(() => new SpatialField(radii, [], SETTINGS, UP, undefined, undefined, [{ m: 2, h: 1, p: 0, height: NaN, strength: 1 }])).toThrow("finite height");
+    expect(() => new SpatialField(radii, [], SETTINGS, UP, undefined, undefined, [{ m: 2, h: 1, p: 1, height: 3, line: 10, strength: 1 }])).toThrow("three distinct");
+    expect(() => new SpatialField(radii, [], SETTINGS, UP, undefined, undefined, [{ m: 2, h: 1, p: 0, height: NaN, line: 10, strength: 1 }])).toThrow("finite height");
   });
 });
 

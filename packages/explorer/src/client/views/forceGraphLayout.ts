@@ -456,12 +456,14 @@ export function spatialFieldOf<N extends SpatialNode>(nodes: readonly N[], links
     rest: spatialLinkDistance(link, tuning), strength: strengthOf(link, i, pulling) * springShare(link, tuning)
   }));
   // A lift holds a member's height in front of its hub with its spoke's strength (2026-12-02).
-  const spokes = new Map<number, { hub: number; strength: number }>();
-  springs.forEach((spring, i) => { if (pulling[i].kind === "containment") spokes.set(spring.b, { hub: spring.a, strength: spring.strength }); });
+  // The height is read over the hub's own spoke at rest, the line from its parent (`FieldLift`).
+  const spokes = new Map<number, { hub: number; strength: number; rest: number }>();
+  springs.forEach((spring, i) => { if (pulling[i].kind === "containment") spokes.set(spring.b, { hub: spring.a, strength: spring.strength, rest: spring.rest }); });
   const held = layout === "structure" ? lifts.flatMap(lift => {
-    const m = index.get(lift.member), h = index.get(lift.hub), p = index.get(lift.away), spoke = m === undefined ? undefined : spokes.get(m);
-    if (m === undefined || h === undefined || p === undefined || !spoke || spoke.hub !== h) return [];
-    return [{ m, h, p, height: lift.at.z, strength: spoke.strength }];
+    const m = index.get(lift.member), h = index.get(lift.hub), p = index.get(lift.away);
+    const spoke = m === undefined ? undefined : spokes.get(m), line = h === undefined ? undefined : spokes.get(h);
+    if (m === undefined || h === undefined || p === undefined || !spoke || spoke.hub !== h || !line || line.hub !== p) return [];
+    return [{ m, h, p, height: lift.at.z, line: line.rest, strength: spoke.strength }];
   }) : [];
   const soft = nodes.some(node => node.shellFiles !== undefined);
   return new SpatialField(Float64Array.from(nodes.map(node => Math.max(spatialNodeRadius(node, tuning), clearance?.(node) ?? 0))), springs,
