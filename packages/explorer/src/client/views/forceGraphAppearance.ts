@@ -50,15 +50,16 @@ export function spatialNodeStyle(archetype?: string): SpatialNodeStyle {
  * in a galaxy, zoomable-into to see their gorgeous complexity, all computed elegantly and cheaply with simple color
  * lerping functions. Something that sends more is more blue. Something that receives more is more green", and root's
  * answer they took: "The glass is the kind ... The veins are what the file sends and receives ... From far away a marble
- * reads as one blended tint; zoom in and the bands separate"). A file's ball is its kind's colour as glass, carrying a
- * vein of the offering blue for the files that use it and one of the using green for the files it uses, side by side.
- * Everything that draws a marble reads it here: its two shares, its far tint and its seed.
+ * reads as one blended tint; zoom in and the bands separate"). The hues the owner named were that day's palette's; a
+ * palette now chooses its own two role colours, and no code assumes a hue (the owner, 2026-12-02). A file's ball is its
+ * kind's colour as glass, carrying a vein of the offers colour for the files that use it and one of the uses colour for
+ * the files it uses, side by side. Everything that draws a marble reads it here: its two shares, its far tint and its seed.
  */
 
 /** How many other files of the scan use a file, and how many it uses: facts of the whole scan, never of what is shown. */
 export interface MarbleCounts { usedBy: number; uses: number }
 
-/** How much of a ball each vein takes, 0 to 1 each and never more than 1 together: blue for what it offers, green for what it uses. */
+/** How much of a ball each vein takes, 0 to 1 each and never more than 1 together: the offers vein, then the uses vein. */
 export interface MarbleShares { offers: number; uses: number }
 
 /** A file drawn as a marble: its glass, its veins' shares, and the number from its id that turns its pattern. */
@@ -138,8 +139,8 @@ const NO_COUNTS: MarbleCounts = { usedBy: 0, uses: 0 };
 
 /**
  * A file's two shares from its kind and the scan's counts. A document's citations are not counted: they are drawn as
- * citations, in their own colour, and the offering blue and the using green are a file's references alone, so that a
- * document is its yellow glass.
+ * citations, in their own colour, and the offers and uses colours are a file's references alone, so that a document is
+ * its kind's plain glass.
  */
 export function fileShares(id: string, archetype: string | undefined, counts: ReadonlyMap<string, MarbleCounts>): MarbleShares {
   const kind = spatialKindOf(archetype);
@@ -156,7 +157,7 @@ export function marbleOf(id: string, archetype: string | undefined, counts: Read
  * The marble in a sphere's shaders: the vertex's attributes and what it hands on, and the fragment's pattern. A ball's
  * pattern stands in its own unit sphere, `MARBLE_LOCAL`, a direction the including shader defines, so that it turns with
  * nothing and never swims as the camera moves. Three vanes wind round an axis its seed chooses, warped; across a vane
- * the offering blue, then the using green, then clear glass, each as wide as its share, the two colours side by side and
+ * the offers colour, then the uses colour, then clear glass, each as wide as its share, the two colours side by side and
  * never blended at close range. Each edge is filtered over the pixel's own footprint, read from the screen's
  * derivatives, and the whole pattern gives way to the far tint (the instance colour) as a vane's period nears a few
  * pixels, so that a distant ball is one steady colour and never shimmers. A small highlight makes the ball read as
@@ -213,9 +214,9 @@ vec3 marbleColour(vec3 p, vec3 far) {
   float t = ${MARBLE_PATTERN.vanes.toFixed(1)} * turn + along;
   // The angle's seam, where it jumps by a whole turn, is crossed by reading the footprint from the angle turned half round.
   float w = max(min(fwidth(t), fwidth(${MARBLE_PATTERN.vanes.toFixed(1)} * (atan(-y, -x) / 6.2831853) + along)), 0.0001);
-  float blue = marbleCover(t, w, vMarbleVeins.x);
-  float green = marbleCover(t, w, vMarbleVeins.x + vMarbleVeins.y) - blue;
-  vec3 near = vMarbleGlass * (1.0 - blue - green) + uMarbleOffers * blue + uMarbleUses * green;
+  float offers = marbleCover(t, w, vMarbleVeins.x);
+  float uses = marbleCover(t, w, vMarbleVeins.x + vMarbleVeins.y) - offers;
+  vec3 near = vMarbleGlass * (1.0 - offers - uses) + uMarbleOffers * offers + uMarbleUses * uses;
   marbleDetail = smoothstep(3.0, 9.0, 1.0 / w);
   return mix(far, near, marbleDetail);
 }

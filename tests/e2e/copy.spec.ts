@@ -3,7 +3,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { compressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { copyFixture } from "../../scripts/oracle/fixture";
+import { observeGraph, rayAt, renderedNodes } from "./force-graph-observation";
 import { arriveAtReadingSize, localMapStill, localRetainUrl } from "./still-picture";
 
 /**
@@ -239,4 +241,69 @@ test("on a page opened from disk, under its policy, Ctrl+C on a card copies its 
   } finally {
     fs.rmSync(copy, { recursive: true, force: true });
   }
+});
+
+/** `types.ts` pinned at one hop in 3D, in this layout. */
+const spatialPicture = (layout: "structure" | "connections"): string => `/?s=${compressSnapshot({
+  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: layout, selectedNodeId: "packages/explorer/src/shared/types.ts",
+  pinSet: { entries: [{ nodeId: "packages/explorer/src/shared/types.ts", symbol: "*" }] },
+  layout: { forceGraph: { hops: 1 } }
+} as UrlStateSnapshot)}`;
+
+async function openSpatial(page: Page, layout: "structure" | "connections"): Promise<void> {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await observeGraph(page);
+  await page.goto(spatialPicture(layout));
+  await page.waitForFunction(() => Boolean((window as unknown as { renderedGraph?: unknown }).renderedGraph), undefined, { timeout: 60_000 });
+  await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 120_000 });
+  await expect(page.locator("#graph-svg")).not.toHaveAttribute("data-building", /.*/, { timeout: 120_000 });
+  await page.mouse.move(2, 2);
+  await page.mouse.move(4, 4);
+  await page.evaluate(text => navigator.clipboard.writeText(text), SENTINEL);
+}
+
+/** A point on the canvas where the page's own picker gives the first drawn sphere that `wanted` accepts, and its id. */
+async function sphereAt(page: Page, wanted: (id: string) => boolean): Promise<{ id: string; x: number; y: number }> {
+  for (const node of await renderedNodes(page)) {
+    if (!wanted(node.id) || node.opacity <= 0) continue;
+    const r = Math.max(1, node.screenRadius);
+    const tries = [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]].map(([dx, dy]) => ({ x: node.x + dx * r, y: node.y + dy * r }));
+    const rays = await rayAt(page, tries);
+    const at = rays.findIndex(ray => ray.canvas && ray.pick === node.id);
+    if (at >= 0) return { id: node.id, ...tries[at] };
+  }
+  throw new Error("no such sphere stands under the pointer anywhere");
+}
+
+/**
+ * A sphere or a bubble on the 3D canvas has no element of its own (2026-12-02): while the pointer rests on one, the canvas
+ * carries the marks its name would, so Ctrl+C copies a file's path and a bubble's directory as its name does.
+ */
+for (const layout of ["structure", "connections"] as const) {
+  test(`in 3D ${layout}, Ctrl+C with the pointer on a sphere copies its file's path, and on a bubble its directory`, async ({ page }) => {
+    test.setTimeout(240_000);
+    await openSpatial(page, layout);
+    const file = await sphereAt(page, id => !id.startsWith("directory:") && !id.startsWith("shell:") && !id.startsWith("related:"));
+    expect(await copyAt(page, file), `the sphere of ${file.id}`).toBe(file.id);
+    await page.evaluate(text => navigator.clipboard.writeText(text), SENTINEL);
+    const bubble = await sphereAt(page, id => id.startsWith(layout === "structure" ? "directory:" : "shell:"));
+    const directory = bubble.id.slice(bubble.id.indexOf(":") + 1);
+    expect(await copyAt(page, bubble), `the bubble ${bubble.id}`).toBe(directory || ".");
+  });
+}
+
+test("in 3D, Ctrl+C with the pointer on a popped directory's name copies its directory", async ({ page }) => {
+  test.setTimeout(240_000);
+  await openSpatial(page, "connections");
+  const shell = await sphereAt(page, id => id.startsWith("shell:"));
+  await page.mouse.move(shell.x, shell.y);
+  await page.mouse.down();
+  await page.mouse.up();
+  const chip = page.locator("button.force-graph-label[data-directory]");
+  await expect(chip.first()).toBeAttached({ timeout: 60_000 });
+  await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 120_000 });
+  await page.evaluate(text => navigator.clipboard.writeText(text), SENTINEL);
+  const pointed = await pointAt(page, "button.force-graph-label[data-directory]");
+  expect(pointed.directory, "a chip stands in the window").not.toBeNull();
+  expect(await copyAt(page, pointed)).toBe(pointed.directory || ".");
 });

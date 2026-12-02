@@ -764,10 +764,36 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const container = requireElement("graph-svg");
     const hovered = String(!!id);
     if (container.dataset.hoveredNode !== hovered) container.dataset.hoveredNode = hovered;
+    // The hand is a press's promise (2026-12-02): it is shown only on what a press acts on. A bubble of documents alone
+    // (`.mdmd`, the workspace's notes) is no directory of the Live Docs, has nothing to open, and showed it, pressed to no end.
+    const pressable = String(!!id && isPressable(id));
+    if (container.dataset.pressableNode !== pressable) container.dataset.pressableNode = pressable;
+    markCanvas(onCanvas ? id : null);
     if (pointerHoverId === id) return;
     const rim = (pointerHoverId !== null && isWrapped(pointerHoverId)) || (id !== null && isWrapped(id));
     pointerHoverId = id;
     if (rim) { styleWrappers(); pictureChanged(); }
+  }
+
+  /**
+   * What the canvas stands for under the pointer, for the keyboard's copy (2026-12-02): a sphere or a bubble has no
+   * element of its own, so while the pointer rests on one the canvas carries the marks its name would (`copy/subject.ts`),
+   * from the pick already made: a file its id, a directory's hub, bubble or shell its directory, a document its path.
+   */
+  function markCanvas(id: string | null): void {
+    const canvas = forceGraphInstance?.renderer().domElement;
+    if (!canvas) return;
+    const node = id ? nodeCache.get(id) : undefined, shell = id ? shells.get(id) : undefined;
+    const directory = shell ? shell.directory : node?.directoryPath !== undefined ? (moment ? moment.directoryToday(node.directoryPath) : node.directoryPath) : null;
+    const marks: Record<string, string | null> = {
+      "data-directory": directory,
+      "data-doc-path": directory === null && id?.startsWith("related:") ? id.slice(8) : null,
+      "data-node-id": directory === null && id && !id.startsWith("related:") ? id : null
+    };
+    for (const [name, value] of Object.entries(marks)) {
+      if (value === null) canvas.removeAttribute(name);
+      else if (canvas.getAttribute(name) !== value) canvas.setAttribute(name, value);
+    }
   }
 
   /** Whether a point is on the way into the actions shown, or on them: the grace that lets a pointer reach them. */
@@ -810,6 +836,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     pickedFrame = null;
     hoveredId = menuTargetId ?? keyboardActionTarget();
     requireElement("graph-svg").dataset.hoveredNode = "false";
+    requireElement("graph-svg").dataset.pressableNode = "false";
+    markCanvas(null);
     updateAttention();
     refreshActionStrip();
   }
@@ -1092,7 +1120,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       writeName(label, name, retained);
       const discovered = action?.kind === "file" ? state.discovery?.kind === "file" && state.discovery.nodeId === action.node.id
         : action?.kind === "directory" && state.discovery?.kind === "directory" && state.discovery.directory === action.directory;
-      const title = (node.shellFiles !== undefined ? `${node.codeRelativePath || "Scan root"} · ${node.shellFiles.toLocaleString("en-US")} files`
+      // A bubble a press can do nothing to holds documents alone, and is counted in them.
+      const title = (node.shellFiles !== undefined ? `${node.codeRelativePath || "Scan root"} · ${node.shellFiles.toLocaleString("en-US")} ${action ? "files" : "documents"}`
         : node.directoryPath !== undefined ? `${node.directoryPath || "Scan root"} · ${node.directoryFileCount} visible files`
         : node.id.startsWith("related:") ? `${node.codeRelativePath}${hasBundledDoc(node.id.slice(8)) ? "" : " · not in this bundle"}`
         : `${node.codeRelativePath} · ${count} public ${count === 1 ? "symbol" : "symbols"}`)
@@ -1100,12 +1129,16 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         + (more ? ` · ${more} more connected, not shown` : "")
         + (action?.kind === "file" ? ` · ${retained ? "Unpin this file" : discovered ? "Release this discovery" : isWrapped(node.id) ? "Open this group and pin this file" : "Pin this file"}`
           : action?.kind === "directory" ? ` · ${cells.has(node.id) ? "Open this directory" : discovered ? "Release this discovery" : "Explore this directory"}`
-          : action?.kind === "shell" ? " · Open this shell" : "");
+          : action?.kind === "shell" ? " · Open this shell"
+          // A directory of documents alone holds no file to open: say so, as the arrow in place of the hand does.
+          : node.directoryPath !== undefined ? " · Documents only, nothing to open" : "");
       if (label.title !== title) label.title = title;
       label.dataset.nodeId = node.id;
       label.dataset.kind = node.shellFiles !== undefined ? "shell" : node.directoryPath !== undefined ? "directory" : "file";
       if (action) label.setAttribute("aria-pressed", String(retained || discovered));
       else label.removeAttribute("aria-pressed");
+      if (isPressable(node.id)) label.removeAttribute("aria-disabled");
+      else label.setAttribute("aria-disabled", "true");
       label.dataset.priority = String(priority);
       label.dataset.hovered = String(isHovered);
       label.dataset.lit = String(isHovered || isPartner);
@@ -1313,6 +1346,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const todayId = moment ? moment.fileReference(id) : id;
     const node = todayId ? nodesById.get(todayId) : undefined;
     return node ? { kind: "file", node } : null;
+  }
+
+  /** Whether a press on this sphere does anything (`activateNode`): a document its reader opens, or any other action. */
+  function isPressable(id: string): boolean {
+    return id.startsWith("related:") ? hasBundledDoc(id.slice(8)) : currentAction(id) !== null;
   }
 
   function isRetainedFile(id: string): boolean {
@@ -2229,7 +2267,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     };
     const present = new Set(graphNodes.map(node => node.id));
     if (hoveredId && !present.has(hoveredId)) hoveredId = null;
-    if (pointerHoverId && !present.has(pointerHoverId)) pointerHoverId = null;
+    if (pointerHoverId && !present.has(pointerHoverId)) { pointerHoverId = null; markCanvas(null); }
     if (restedId && !present.has(restedId)) restedId = null;
     if (actionTargetId && !present.has(actionTargetId)) actionTargetId = null;
     if (menuTargetId && !present.has(menuTargetId)) menuTargetId = null;
@@ -2688,6 +2726,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       releasePointerHover();
     };
     container.dataset.hoveredNode = "false";
+    container.dataset.pressableNode = "false";
     const firstPiece = shownData();
     forceGraphInstance = new SpatialRenderer<ForceGraphNode, ForceGraphLink>(container, {
       style: {

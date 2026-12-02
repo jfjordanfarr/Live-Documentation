@@ -39,6 +39,8 @@
     user-select: none;
     touch-action: none;
 }
+/* A name whose sphere a press does nothing to offers no press either (2026-12-02); its title says why. */
+.force-graph-label[aria-disabled="true"] { cursor: default; }
 
 .force-graph-focus:focus-visible,
 .force-graph-label:focus-visible {
@@ -87,7 +89,8 @@
     outline-offset: 2px;
 }
 
-#graph-svg[data-hovered-node="true"] canvas { cursor: pointer; }
+/* The hand only where a press acts: a sphere under the pointer that a press does nothing to keeps the arrow (2026-12-02). */
+#graph-svg[data-pressable-node="true"] canvas { cursor: pointer; }
 
 /*
  * While the map builds (2026-11-15), its names and actions take no pointer, so that a press on them turns the camera;
