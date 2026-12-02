@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/persistence/local-storage.ts`
-- Generated At: 2026-11-30T22:28:52.300Z
+- Generated At: 2026-12-02T21:13:38.956Z
 
 ## Authored
 ### Purpose
@@ -246,6 +246,7 @@ Inspecting a different file never replaces the remembered subject.
 - [`types.MOVE_CLOCKS`](../types.ts.mdmd.md#symbol-move_clocks)
 - [`types.STEPS`](../types.ts.mdmd.md#symbol-steps)
 - [`types.STRUCTURE_LINES`](../types.ts.mdmd.md#symbol-structure_lines)
+- [`types.STRUCTURE_MEMBERS`](../types.ts.mdmd.md#symbol-structure_members)
 - [`types.SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout) (type-only)
 - [`types.SymbolOrder`](../types.ts.mdmd.md#symbol-symbolorder) (type-only)
 - [`types.TuningConfig`](../types.ts.mdmd.md#symbol-tuningconfig) (type-only)

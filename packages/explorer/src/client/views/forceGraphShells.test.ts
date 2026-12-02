@@ -4,9 +4,9 @@ import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../shared/typ
 import { getDefaultTuning } from "../persistence/local-storage";
 import type { FileConnection } from "./fileConnections";
 import { directoryNodeId, spatialGraphOf } from "./forceGraphData";
-import { linkPulls, shellRadiusOf, spatialNodeRadius, type SpatialLink } from "./forceGraphLayout";
+import { framedOffset, linkPulls, shellRadiusOf, spatialNodeRadius, type SpatialLink } from "./forceGraphLayout";
 import { connectedNeighbours, spatialScope, type StartableNode } from "./forceGraphScope";
-import { bodyGaps, bodyShape, bodySteps, directoryAt, DRAWN_FILES, innerShape, nextStepFiles, packBall, partitionHidden, pictureVeils, poppedAfter, releaseOf, shellDirectory, shellId, shellPicture,
+import { bodyGaps, bodyShape, bodySteps, directoryAt, DRAWN_FILES, HAND_OPENING, innerShape, nextStepFiles, packBall, packHand, packPlate, partitionHidden, pictureVeils, PLATE_GAP_SHARE, poppedAfter, releaseOf, shellDirectory, shellId, shellPicture,
   structureCells, structureSpokes, type ShellPartition } from "./forceGraphShells";
 import { wrapperHull, type WrapperHull } from "./forceGraphWrappers";
 
@@ -648,5 +648,150 @@ describe("the structure layout's bubbles (2026-11-07, the bag of cells)", () => 
   it("does not depend on the order the links come in", () => {
     const again = structureSpokes([...opened.links].reverse(), opened.shown, opened.radiusOf, tuning.linkGap);
     expect(again).toEqual(opened.spokes);
+  });
+});
+
+// Structure Members (a trial of 2026-12-02): a hub's members as a hand or a plate, in front of it, away from its parent.
+describe("a hand and a plate of a hub's members", () => {
+  const GAP = tuning.linkGap, HUB = 5;
+  /** Files of mixed sizes, as a directory's are: radii from 4 to 9 by a seeded spread. */
+  const filesOfCount = (count: number, prefix = "f"): Array<{ id: string; radius: number }> =>
+    Array.from({ length: count }, (_, i) => ({ id: `${prefix}${String(i).padStart(3, "0")}.ts`, radius: 4 + ((i * 37) % 11) / 2 }));
+  const distance = (p: { x: number; y: number; z: number }, q: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 }): number => Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z);
+  /** Every member in front of the hub's plane, clear of the hub, and every two clear of each other, by their sizes and the gap. */
+  function standsApart(units: ReadonlyArray<{ id: string; radius: number }>, places: ReadonlyMap<string, { x: number; y: number; z: number }>, gap: number): void {
+    expect(places.size).toBe(units.length);
+    for (const [i, a] of units.entries()) {
+      const p = places.get(a.id)!;
+      expect(p.z, `${a.id} behind the hub's plane`).toBeGreaterThanOrEqual(0);
+      expect(distance(p), `${a.id} clear of the hub`).toBeGreaterThanOrEqual(HUB + a.radius + gap - 1e-6);
+      for (const b of units.slice(i + 1)) expect(distance(p, places.get(b.id)!), `${a.id} apart from ${b.id}`).toBeGreaterThanOrEqual(a.radius + b.radius + gap - 1e-6);
+    }
+  }
+
+  it("stands a hand's members in front of the hub, apart, for one, five and 128", () => {
+    for (const count of [1, 5, 128]) {
+      const units = filesOfCount(count), { places, extent } = packHand(units, HUB, GAP);
+      standsApart(units, places, GAP);
+      for (const unit of units) expect(distance(places.get(unit.id)!) + unit.radius).toBeLessThanOrEqual(extent + 1e-9);
+    }
+    // One member stands straight out, on the axis away from the parent.
+    const [only] = filesOfCount(1), one = packHand([only], HUB, GAP).places.get(only.id)!;
+    expect(one).toEqual({ x: 0, y: 0, z: HUB + only.radius + GAP });
+  });
+
+  it("fills a hand's nearest tier first, and stands farther out only as the count grows", () => {
+    const same = (count: number): Array<{ id: string; radius: number }> => Array.from({ length: count }, (_, i) => ({ id: `m${i}`, radius: 5 }));
+    const nearest = HUB + 5 + GAP;
+    // Five fit in the nearest tier: none stands farther.
+    for (const place of packHand(same(5), HUB, GAP).places.values()) expect(distance(place)).toBeCloseTo(nearest, 9);
+    // 128 do not; the nearest tier is full of as many as five did, and the others stand farther, never nearer.
+    const many = [...packHand(same(128), HUB, GAP).places.values()].map(place => distance(place)).sort((a, b) => a - b);
+    const first = many.filter(reach => reach < nearest + 1e-6).length;
+    expect(many[0]).toBeCloseTo(nearest, 9);
+    expect(first).toBeGreaterThanOrEqual(5);
+    expect(many[many.length - 1]).toBeGreaterThan(2 * nearest);
+    // Grown one member at a time, the farthest member never comes nearer.
+    let farthest = 0;
+    for (const count of [1, 2, 4, 8, 16, 32, 64, 128]) {
+      const reach = Math.max(...[...packHand(same(count), HUB, GAP).places.values()].map(place => distance(place)));
+      expect(reach).toBeGreaterThanOrEqual(farthest - 1e-9);
+      farthest = reach;
+    }
+  });
+
+  it("packs a plate close on a dish in front of the hub, apart, its open hubs at its rim", () => {
+    const gap = GAP * PLATE_GAP_SHARE;
+    for (const count of [1, 5, 128]) {
+      const units = filesOfCount(count), { places, extent } = packPlate(units, HUB, gap);
+      standsApart(units, places, gap);
+      for (const unit of units) expect(distance(places.get(unit.id)!) + unit.radius).toBeLessThanOrEqual(extent + 1e-9);
+      // Dished: the farther a member stands from the plate's middle, the higher it stands above the hub's plane.
+      const byOut = [...places.values()].sort((p, q) => Math.hypot(p.x, p.y) - Math.hypot(q.x, q.y));
+      for (let i = 1; i < byOut.length; i++) expect(byOut[i].z).toBeGreaterThanOrEqual(byOut[i - 1].z - 1e-9);
+    }
+    // A plate is close: its 128 members reach less far from the hub than a hand's do.
+    const units = filesOfCount(128);
+    expect(packPlate(units, HUB, gap).extent).toBeLessThan(packHand(units, HUB, GAP).extent);
+    // Edge-on it is an arc: its rim stands a quarter of its radius beyond its middle.
+    const flat = [...packPlate(units, HUB, gap).places.values()], rim = Math.max(...flat.map(p => Math.hypot(p.x, p.y)));
+    expect(Math.max(...flat.map(p => p.z)) - Math.min(...flat.map(p => p.z))).toBeGreaterThan(0.2 * rim);
+    // A subdirectory standing open with its own members stands at the rim, beyond every file.
+    const withOpen = [...filesOfCount(20), { id: "sub", radius: 60, open: true }], placed = packPlate(withOpen, HUB, gap).places;
+    standsApart(withOpen, placed, gap);
+    const out = (id: string): number => Math.hypot(placed.get(id)!.x, placed.get(id)!.y);
+    for (const unit of filesOfCount(20)) expect(out("sub")).toBeGreaterThan(out(unit.id));
+  });
+
+  it("packs a hand and a plate the same for the same members, whatever their order", () => {
+    const units = filesOfCount(40), reversed = [...units].reverse();
+    expect(packHand(reversed, HUB, GAP)).toEqual(packHand(units, HUB, GAP));
+    expect(packPlate(reversed, HUB, GAP / 4)).toEqual(packPlate(units, HUB, GAP / 4));
+  });
+
+  /** A tree: the root, its hub `a` holding 128 files and its open subdirectory `a/b` of five, and the root's own file. */
+  const tree = (() => {
+    const links: Array<{ source: string; target: string; kind: string }> = [{ source: "root", target: "a", kind: "containment" }, { source: "root", target: "r.ts", kind: "containment" },
+      { source: "a", target: "a/b", kind: "containment" }];
+    for (const { id } of filesOfCount(128, "a/")) links.push({ source: "a", target: id, kind: "containment" });
+    for (const { id } of filesOfCount(5, "a/b/")) links.push({ source: "a/b", target: id, kind: "containment" });
+    const radii = new Map([...filesOfCount(128, "a/"), ...filesOfCount(5, "a/b/"), { id: "r.ts", radius: 5 }].map(unit => [unit.id, unit.radius]));
+    const shown = new Set(["root", "a", "a/b", ...radii.keys()]);
+    return { links, shown, radiusOf: (id: string): number => radii.get(id) ?? HUB };
+  })();
+
+  it("opens a hand no farther than 75 degrees from the axis, so that its rim stands in front of the hub", () => {
+    const { places } = packHand(filesOfCount(128), HUB, GAP);
+    for (const [id, at] of places) expect(at.z / distance(at), id).toBeGreaterThanOrEqual(Math.cos(HAND_OPENING) - 1e-9);
+  });
+
+  it("faces each member of a hand or a plate away from its hub's parent, and leaves the root's own children in the ball", () => {
+    for (const members of ["hand", "plate"] as const) {
+      const spokes = structureSpokes(tree.links, tree.shown, tree.radiusOf, GAP, members);
+      // The root has no parent shown: its children keep the ball, facing nothing.
+      expect(spokes.get("a")!.away).toBeUndefined();
+      expect(spokes.get("r.ts")!.away).toBeUndefined();
+      for (const [id, spoke] of spokes) {
+        if (spoke.hub === "root") continue;
+        expect(spoke.away, id).toBe(spoke.hub === "a" ? "root" : "a");
+        expect(spoke.rest).toBeCloseTo(distance(spoke.at), 12);
+        expect(spoke.at.z, `${id} behind its hub's plane`).toBeGreaterThanOrEqual(0);
+      }
+    }
+  });
+
+  it("stands every member of a subdirectory opened inside a hand in front of its own hub, away from the outer hub, in the picture's frame", () => {
+    for (const members of ["hand", "plate"] as const) {
+      const spokes = structureSpokes(tree.links, tree.shown, tree.radiusOf, GAP, members);
+      // Where each stands, the root at the origin, each place turned into the frame of its hub and that hub's parent.
+      const placed = new Map<string, { x: number; y: number; z: number }>([["root", { x: 0, y: 0, z: 0 }]]);
+      const place = (id: string): { x: number; y: number; z: number } => {
+        const known = placed.get(id);
+        if (known) return known;
+        const spoke = spokes.get(id)!, hub = place(spoke.hub);
+        const turned = spoke.away !== undefined ? framedOffset(spoke.at, hub, place(spoke.away)) : spoke.at;
+        const at = { x: hub.x + turned.x, y: hub.y + turned.y, z: hub.z + turned.z };
+        placed.set(id, at);
+        return at;
+      };
+      const a = place("a"), b = place("a/b"), root = place("root");
+      // In front of each hub's plane, facing away from its parent, at the height and distance the packing gave it.
+      const facing = (id: string, hub: { x: number; y: number; z: number }, parent: { x: number; y: number; z: number }): void => {
+        const p = place(id), away = { x: hub.x - parent.x, y: hub.y - parent.y, z: hub.z - parent.z }, length = distance(away);
+        const height = ((p.x - hub.x) * away.x + (p.y - hub.y) * away.y + (p.z - hub.z) * away.z) / length;
+        expect(height, `${id} in front of its hub`).toBeGreaterThanOrEqual(0);
+        expect(height).toBeCloseTo(spokes.get(id)!.at.z, 6);
+        expect(distance(p, hub)).toBeCloseTo(spokes.get(id)!.rest, 6);
+      };
+      for (const { id } of filesOfCount(5, "a/b/")) facing(id, b, a);
+      for (const { id } of filesOfCount(128, "a/")) facing(id, a, root);
+    }
+  });
+
+  it("keeps the ball when the members stand around, as before", () => {
+    const around = structureSpokes(tree.links, tree.shown, tree.radiusOf, GAP, "around");
+    expect(around).toEqual(structureSpokes(tree.links, tree.shown, tree.radiusOf, GAP));
+    expect([...around.values()].some(spoke => spoke.away !== undefined)).toBe(false);
+    expect([...around.values()].some(spoke => spoke.hub === "a" && spoke.at.z < 0)).toBe(true);
   });
 });

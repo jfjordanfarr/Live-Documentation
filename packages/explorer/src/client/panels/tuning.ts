@@ -8,7 +8,7 @@
 import { applyBackingMarks, applyMarbles, applyPalette } from "../dom";
 import { layoutSettingsOf } from "../layout-presets";
 import { DEFAULT_PALETTE, isPaletteName } from "../palette";
-import { ARRIVAL_WAITS, ARRIVALS, BACKING_MARKS, CUT_COUNTED, MOVE_CLOCKS, DIRECTION_MARKS, FLOW_ANCESTORS, MIRROR_TURNS, STRUCTURE_LINES, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, FRAMINGS, STEPS, CHANGE_EMPHASES, CLOSED_CELL_COLOURS, CLOSED_DIRECTORY_LOOKS, CLOSED_DIRECTORY_SHAPES, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, GROUP_WRAPPERS, BEYOND_HOPS, SCAN_GROWTHS, SCAN_PACES, FRAME_CHOICES, HIDDEN_FILES_LOOKS, MARBLE_CHOICES, OVERVIEW_FILES, type ExplorerState, type FrameChoice } from "../types";
+import { ARRIVAL_WAITS, ARRIVALS, BACKING_MARKS, CUT_COUNTED, MOVE_CLOCKS, DIRECTION_MARKS, FLOW_ANCESTORS, MIRROR_TURNS, STRUCTURE_LINES, STRUCTURE_MEMBERS, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, FRAMINGS, STEPS, CHANGE_EMPHASES, CLOSED_CELL_COLOURS, CLOSED_DIRECTORY_LOOKS, CLOSED_DIRECTORY_SHAPES, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, GROUP_WRAPPERS, BEYOND_HOPS, SCAN_GROWTHS, SCAN_PACES, FRAME_CHOICES, HIDDEN_FILES_LOOKS, MARBLE_CHOICES, OVERVIEW_FILES, type ExplorerState, type FrameChoice } from "../types";
 import { hopsDrawn, leastHopsDrawn } from "../views/forceGraphScope";
 import { TUNING_HELP, tuningHelpId, whyFewestHops } from "./tuning-levers";
 import { initTuningReset, type TuningReset } from "./tuning-reset";
@@ -154,6 +154,7 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
   const scanGrowthSelect = document.getElementById("tuning-force-scan-growth") as HTMLSelectElement | null;
   const scanPaceSelect = document.getElementById("tuning-force-scan-pace") as HTMLSelectElement | null;
   const structureLinesSelect = document.getElementById("tuning-force-structure-lines") as HTMLSelectElement | null;
+  const structureMembersSelect = document.getElementById("tuning-force-structure-members") as HTMLSelectElement | null;
 
   const wireSlider = (input: HTMLInputElement | null, outputId: string, setter: (v: number) => void): void => {
     if (!input) return;
@@ -289,6 +290,7 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
     if (scanGrowthSelect) scanGrowthSelect.value = state.tuning.forceGraph.scanGrowth;
     if (scanPaceSelect) scanPaceSelect.value = state.tuning.forceGraph.scanPace;
     if (structureLinesSelect) structureLinesSelect.value = state.tuning.forceGraph.structureLines;
+    if (structureMembersSelect) structureMembersSelect.value = state.tuning.forceGraph.structureMembers;
 
     // Set CSS custom properties on document root so they cascade to both views
     document.documentElement.style.setProperty("--local-column-gap", `${state.tuning.localMap.columnGap}px`);
@@ -639,6 +641,15 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
   if (structureLinesSelect) {
     structureLinesSelect.addEventListener("change", () => {
       state.tuning.forceGraph.structureLines = STRUCTURE_LINES.find(choice => choice === structureLinesSelect.value) ?? STRUCTURE_LINES[0];
+      onTuningChange();
+      if (state.view === "map" && state.perspective === "3d") onRender();
+    });
+  }
+  // Where an open hub's members stand in 3D Structure (a trial of 2026-12-02): a change of where they rest, which the
+  // picture takes from where its spheres stand, as it takes a change of what is shown.
+  if (structureMembersSelect) {
+    structureMembersSelect.addEventListener("change", () => {
+      state.tuning.forceGraph.structureMembers = STRUCTURE_MEMBERS.find(choice => choice === structureMembersSelect.value) ?? STRUCTURE_MEMBERS[0];
       onTuningChange();
       if (state.view === "map" && state.perspective === "3d") onRender();
     });

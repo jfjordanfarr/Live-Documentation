@@ -6,7 +6,8 @@
  *
  * The field is the picture's forces written as one energy: a spring on each pulling link toward its rest length, the
  * repulsion of every sphere on every other, a gravity toward the origin, an overlap penalty for spheres closer than their
- * clearance, and a tether pulling each sphere toward where it stood when the motion began. Its forces are the energy's slope, so every spring's pull is equal and opposite at its two ends
+ * clearance, a tether pulling each sphere toward where it stood when the motion began, and, for the members of a hand or
+ * a plate of the structure layout, a lift holding each at its height in front of its hub (`FieldLift`, 2026-12-02). Its forces are the energy's slope, so every spring's pull is equal and opposite at its two ends
  * and is aimed along the line between them as they stand. D3's own spring, which this replaces, shares a pull unequally
  * by its ends' link counts and aims at where the spheres are about to be; a picture under it at a constant strength
  * never stops moving (the easing probe of 2026-10-19, `AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-19/Probes/easing/README.md`).
@@ -39,6 +40,33 @@ export interface FieldSpring {
   a: number;
   b: number;
   rest: number;
+  strength: number;
+}
+
+/**
+ * A lift (2026-12-02): it holds a member `m` of a hub `h` at a `height` in front of the hub, measured along the line from
+ * the hub's parent `p` through the hub, as a spring of `strength` would: its energy is `strength / 2 · (height now −
+ * height)²`. With the member's spoke, which holds its distance from the hub, it holds the member in a hand or on a plate
+ * facing away from the parent, and the formation turns with the hub's line to its parent. Its forces on the three
+ * spheres sum to nothing. A height rather than an angle (tried first the same day): the angle's slope vanishes on the
+ * axis, and the members nearest the axis of a plate of 128, pressed by the repulsion of the rest, passed through their hub
+ * and rested behind it; a height's slope is the same everywhere, and the repulsion that stretches a hand spreads it
+ * across rather than folding it back.
+ *
+ * The height is read along the line from the parent to the hub over that line's length at rest, `line`, not its length
+ * now: a·(h − p) / line. Read over its length now, a long arm on a short line turned the line as a long lever turns a
+ * short one, its stiffness the square of their ratio, and while a chain of hands unfolded from its birth (a headless twin
+ * of `packages/explorer/src/client` opened at one hop) a tick took 96 substeps where the ball's took 2, and the page's
+ * picture did not rest in four minutes. Over the length at rest the stiffness is bounded by the arms' lengths over a
+ * constant; a line stretched past its rest lowers the members a little, one pressed shorter raises them, and a height
+ * meant in front of the hub stays in front of it.
+ */
+export interface FieldLift {
+  m: number;
+  h: number;
+  p: number;
+  height: number;
+  line: number;
   strength: number;
 }
 
@@ -158,7 +186,7 @@ export class SpatialField {
    * the forces, so the picture still rests where the forces balance.
    */
   constructor(readonly radii: Float64Array, readonly springs: readonly FieldSpring[], readonly settings: FieldSettings, private readonly direction: PairDirection,
-    readonly softness?: Float64Array, readonly mass?: Float64Array) {
+    readonly softness?: Float64Array, readonly mass?: Float64Array, readonly lifts: readonly FieldLift[] = []) {
     if (!radii.every(radius => Number.isFinite(radius) && radius > 0)) throw new Error("Every sphere needs a finite positive radius.");
     if (softness && (softness.length !== radii.length || !softness.every(value => Number.isFinite(value) && value > 0 && value <= 1))) {
       throw new Error("A sphere's softness is a share of the collision's stiffness, above zero and at most one, one per sphere.");
@@ -172,6 +200,11 @@ export class SpatialField {
     for (const spring of springs) {
       if (!(spring.rest > 0 && Number.isFinite(spring.rest) && spring.strength >= 0 && Number.isFinite(spring.strength))) throw new Error("A spring needs a positive rest length and a nonnegative strength.");
       if (![spring.a, spring.b].every(index => Number.isInteger(index) && index >= 0 && index < radii.length)) throw new Error("A spring needs two valid sphere indices.");
+    }
+    for (const lift of lifts) {
+      if (!(Number.isFinite(lift.height) && lift.line > 0 && Number.isFinite(lift.line) && Number.isFinite(lift.strength) && lift.strength >= 0)) throw new Error("A lift needs a finite height, a positive line and a finite nonnegative strength.");
+      const ends = [lift.m, lift.h, lift.p];
+      if (!ends.every(index => Number.isInteger(index) && index >= 0 && index < radii.length) || new Set(ends).size !== 3) throw new Error("A lift needs three distinct valid sphere indices.");
     }
     const separation = settings.componentSeparation ?? 0;
     if (!Number.isFinite(separation) || separation < 0 || separation > 1) throw new Error("Component separation must be between zero and one.");
@@ -263,6 +296,23 @@ export class SpatialField {
       const k = spring.strength * stretch / (2 * (r || 1));
       out[a] += k * dx; out[a + 1] += k * dy; out[a + 2] += k * dz;
       out[b] -= k * dx; out[b + 1] -= k * dy; out[b + 2] -= k * dz;
+    }
+    // The lifts: the slope of strength/2 · q², q = a·b / line − height, a the hub's way to the member and b the parent's
+    // way to the hub. The member is pulled along b, the parent along a, the hub along their difference, each over the
+    // line. The stiffness bound at each is the square of its slope's length and twice |q| over the line for the bend of
+    // the product a·b (2026-12-02).
+    for (const lift of this.lifts) {
+      const m = 3 * lift.m, h = 3 * lift.h, p = 3 * lift.p, line = lift.line;
+      const ax = x[m] - x[h], ay = x[m + 1] - x[h + 1], az = x[m + 2] - x[h + 2], bx = x[h] - x[p], by = x[h + 1] - x[p + 1], bz = x[h + 2] - x[p + 2];
+      const q = (ax * bx + ay * by + az * bz) / line - lift.height;
+      if (measureEnergy) energy += lift.strength * q * q / 2;
+      const k = lift.strength * q / line;
+      out[m] -= k * bx; out[m + 1] -= k * by; out[m + 2] -= k * bz;
+      out[h] += k * (bx - ax); out[h + 1] += k * (by - ay); out[h + 2] += k * (bz - az);
+      out[p] += k * ax; out[p + 1] += k * ay; out[p + 2] += k * az;
+      const a2 = (ax * ax + ay * ay + az * az) / (line * line), b2 = (bx * bx + by * by + bz * bz) / (line * line), bend = 2 * Math.abs(q) / line;
+      const d2 = ((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2) / (line * line);
+      scratch.stiffness[lift.m] += lift.strength * (b2 + bend); scratch.stiffness[lift.h] += lift.strength * (d2 + 2 * bend); scratch.stiffness[lift.p] += lift.strength * (a2 + bend);
     }
     const { charge, collisionStiffness } = this.settings;
     const range = this.settings.chargeRange > 0 ? this.settings.chargeRange : Infinity;

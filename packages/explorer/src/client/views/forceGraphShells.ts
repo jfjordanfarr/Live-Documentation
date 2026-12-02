@@ -25,7 +25,7 @@
  * Pure-function module: no DOM, no GPU. The page draws, picks and pops what these functions describe.
  */
 
-import type { BeyondHops, ForceGraphTuning } from "../types";
+import type { BeyondHops, ForceGraphTuning, StructureMembers } from "../types";
 import type { FileConnection } from "./fileConnections";
 import { seededDirection, spatialNodeRadius, type Placed, type SpatialNode } from "./forceGraphLayout";
 import type { BodyUnit, GroupMember, GroupShape } from "./forceGraphWrappers";
@@ -816,12 +816,135 @@ export function structureCells(nodes: ReadonlyArray<{ id: string; directoryPath?
   return { cells: cells.sort((a, b) => (a.directory < b.directory ? -1 : a.directory > b.directory ? 1 : 0)), lone: lone.sort((a, b) => (a.hub < b.hub ? -1 : a.hub > b.hub ? 1 : 0)) };
 }
 
-/** Where a child of the structure layout stands about its hub: the hub's id, its spoke's rest length, its place about the hub. */
+/**
+ * Where a child of the structure layout stands about its hub: the hub's id, its spoke's rest length, its place about the
+ * hub. In a hand or a plate (2026-12-02) the place is in the hub's own frame, whose z leads away from the hub's parent,
+ * `away`: the spoke holds how far the child stands from its hub, and a lift of the motion (`FieldLift`) how far in front
+ * from the parent's side, so that the formation turns with the hub's line to its parent.
+ */
 export interface Spoke {
   hub: string;
   rest: number;
   at: Placed;
+  away?: string;
 }
+
+/** One member of a hand or a plate: its id, its radius, and whether it is a hub standing open with its own members. */
+interface Member extends Packable {
+  open?: boolean;
+}
+
+/**
+ * How far round from the axis a hand opens (2026-12-02): 75 degrees, 150 across, short of the hub's own plane. Opened to
+ * the plane, the repulsion of a hand of 128 pressed the members at its rim 37 units behind it in the headless twin of
+ * the owner's picture, 29 of them behind the hub; at 75 degrees the rim's height in front of the hub holds them.
+ */
+export const HAND_OPENING = 75 * Math.PI / 180;
+
+/**
+ * The directions a member of a hand may stand in from its hub (2026-12-02): the axis away from the hub's parent first,
+ * then 255 along a Fibonacci cap about it, nearest the axis first, out to `HAND_OPENING`, never behind the hub.
+ */
+const HAND_DIRECTIONS: ReadonlyArray<Placed> = [{ x: 0, y: 0, z: 1 }, ...Array.from({ length: 255 }, (_, i) => {
+  const h = 1 - (i + 1) / 255 * (1 - Math.cos(HAND_OPENING)), ring = Math.sqrt(Math.max(0, 1 - h * h)), turn = (i + 1) * GOLDEN_ANGLE;
+  return { x: ring * Math.cos(turn), y: ring * Math.sin(turn), z: h };
+})];
+
+/** The directions a member of a plate may stand in from the plate's middle, in its plane: 128 about it, evenly. */
+const PLATE_DIRECTIONS: ReadonlyArray<Placed> = Array.from({ length: 128 }, (_, i) => ({ x: Math.cos(i * Math.PI / 64), y: Math.sin(i * Math.PI / 64), z: 0 }));
+
+/**
+ * How far along a unit direction from the origin, at `from` or beyond, a sphere of `radius` first stands clear of every
+ * sphere placed by `gap` between their surfaces; `beyond` or more when it cannot stand nearer than that.
+ */
+function clearAlong(d: Placed, from: number, radius: number, gap: number, placed: ReadonlyArray<Placed & { r: number }>, beyond: number): number {
+  let reach = from;
+  for (let moved = true; moved && reach < beyond;) {
+    moved = false;
+    for (const p of placed) {
+      const clearance = radius + p.r + gap, along = d.x * p.x + d.y * p.y + d.z * p.z;
+      const room = along * along - (p.x * p.x + p.y * p.y + p.z * p.z - clearance * clearance);
+      if (room <= 0) continue;
+      const root = Math.sqrt(room);
+      if (reach > along - root && reach < along + root) { reach = along + root; moved = true; }
+    }
+  }
+  return reach;
+}
+
+/** Largest first, then by a number seeded by the id, then by the id: an order that does not depend on the order given. */
+const largestFirst = (a: Packable, b: Packable): number => b.radius - a.radius || seededFraction(a.id) - seededFraction(b.id) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+/**
+ * A hub's members as a hand (2026-12-02, the owner: "spread them like hands, trying to use only like 180 degrees of the
+ * space and extruding items out farther as needed to space things out"; designers know it as a cone tree, Robertson,
+ * Mackinlay and Card, 1991): about a hub of `hubRadius` at the origin, in the half of space where z is not negative, z
+ * leading away from the hub's parent. Each member, the largest first, stands as near the hub as it can clear the hub
+ * and every member placed by `gap` between their surfaces, in whichever direction allows the nearest, the one nearest
+ * the axis of those as near: so the nearest tier fills first, from the axis out to the hub's own plane, and the next
+ * stands farther out as the count grows. Returns each member's place and the radius about the hub that holds them all.
+ */
+export function packHand(units: readonly Packable[], hubRadius: number, gap: number): { places: Map<string, Placed>; extent: number } {
+  const places = new Map<string, Placed>(), placed: Array<Placed & { r: number }> = [];
+  let extent = hubRadius;
+  for (const unit of [...units].sort(largestFirst)) {
+    const from = hubRadius + unit.radius + gap;
+    let best = Infinity, toward = HAND_DIRECTIONS[0];
+    for (const d of HAND_DIRECTIONS) {
+      const reach = clearAlong(d, from, unit.radius, gap, placed, best);
+      if (reach < best - 1e-9) { best = reach; toward = d; }
+    }
+    const at = { x: toward.x * best, y: toward.y * best, z: toward.z * best };
+    places.set(unit.id, at);
+    placed.push({ ...at, r: unit.radius });
+    extent = Math.max(extent, best + unit.radius);
+  }
+  return { places, extent };
+}
+
+/** How deep a plate is dished, its rim beyond its middle as a share of its radius (2026-12-02): edge-on it reads as an arc. */
+export const PLATE_DISH = 0.25;
+
+/**
+ * A hub's members as a plate (2026-12-02): packed close on a shallow dish just beyond a hub of `hubRadius` at the origin,
+ * its hollow facing away from the hub's parent, z leading away. Each member, the files and closed directories first and
+ * the largest of them first, the hubs standing open with their own members last, stands as near the plate's middle as
+ * it can clear every member placed by `gap` in the plate's plane, so that the plate fills as a sunflower's head does,
+ * from the middle out; open hubs stand at its rim, so that their own members open outward rather than over the plate.
+ * The plate is then dished: a member's height above the hub's plane grows with the square of its distance from the
+ * middle, `PLATE_DISH` of the plate's radius at its rim, so that edge-on the plate is an arc rather than a line; dishing
+ * moves members apart and never together. The middle stands as far beyond the hub as clears the hub and its largest file.
+ */
+export function packPlate(units: readonly Member[], hubRadius: number, gap: number): { places: Map<string, Placed>; extent: number } {
+  const order = [...units.filter(unit => !unit.open).sort(largestFirst), ...units.filter(unit => unit.open).sort(largestFirst)];
+  const flat = new Map<string, Placed>(), placed: Array<Placed & { r: number }> = [];
+  let radius = 0;
+  for (const unit of order) {
+    let best = Infinity, toward = PLATE_DIRECTIONS[0];
+    for (const d of PLATE_DIRECTIONS) {
+      const reach = clearAlong(d, 0, unit.radius, gap, placed, best);
+      if (reach < best - 1e-9) { best = reach; toward = d; }
+    }
+    const at = { x: toward.x * best, y: toward.y * best, z: 0 };
+    flat.set(unit.id, at);
+    placed.push({ ...at, r: unit.radius });
+    radius = Math.max(radius, best + unit.radius);
+  }
+  const leaves = order.filter(unit => !unit.open), middle = hubRadius + gap + (leaves.length ? Math.max(...leaves.map(unit => unit.radius)) : 0);
+  const places = new Map<string, Placed>();
+  let extent = hubRadius;
+  for (const unit of order) {
+    const at = flat.get(unit.id)!, out = Math.hypot(at.x, at.y), least = hubRadius + unit.radius + gap;
+    // Above the dish where the dish alone would leave it too near the hub: an open hub at the rim never is.
+    const z = Math.max(middle + (radius > 0 ? PLATE_DISH * out * out / radius : 0), Math.sqrt(Math.max(0, least * least - out * out)));
+    places.set(unit.id, { x: at.x, y: at.y, z });
+    extent = Math.max(extent, Math.hypot(at.x, at.y, z) + unit.radius);
+  }
+  return { places, extent };
+}
+
+/** A plate's members stand apart by this share of the gap a hand or a ball keeps (2026-12-02): close, so that it reads as one plate. */
+export const PLATE_GAP_SHARE = 0.25;
 
 /**
  * The spokes of the structure layout's bag of cells (2026-11-08): each hub the picture shows with children shown is
@@ -842,15 +965,20 @@ export interface Spoke {
  * not the collision's: packed as tight as a skin packs its files, a hub's many files were pressed together against the
  * repulsion between them, and the headless twin of this repository's start at two hops took 824 ticks to rest against
  * 326 Off; with the link gap 328, and at one hop 147 against Off's 162 (2026-11-08).
+ *
+ * `members` is Tuning's Structure Members (a trial of 2026-12-02): `around` is the ball above; `hand` and `plate` stand
+ * each hub's children in front of it, away from its own parent (`packHand`, `packPlate`, the plate's gap a share of the
+ * ball's), each child's place in the hub's frame, facing away from that parent (`Spoke`). The root, with no parent shown, keeps
+ * the ball. A child's size is its own formation's reach about its hub, as in the ball.
  */
 export function structureSpokes(links: ReadonlyArray<{ source: string | { id: string }; target: string | { id: string }; kind?: string }>, shown: ReadonlySet<string>,
-  radiusOf: (id: string) => number, gap: number): Map<string, Spoke> {
+  radiusOf: (id: string) => number, gap: number, members: StructureMembers = "around"): Map<string, Spoke> {
   const end = (endpoint: string | { id: string }): string => (typeof endpoint === "string" ? endpoint : endpoint.id);
-  const children = new Map<string, string[]>();
+  const children = new Map<string, string[]>(), parents = new Map<string, string>();
   for (const link of links) {
     if (link.kind !== "containment") continue;
     const hub = end(link.source), child = end(link.target);
-    if (shown.has(hub) && shown.has(child)) (children.get(hub) ?? children.set(hub, []).get(hub)!).push(child);
+    if (shown.has(hub) && shown.has(child)) { (children.get(hub) ?? children.set(hub, []).get(hub)!).push(child); parents.set(child, hub); }
   }
   const spokes = new Map<string, Spoke>(), extents = new Map<string, number>();
   const extentOf = (hub: string, path: Set<string>): number => {
@@ -859,12 +987,15 @@ export function structureSpokes(links: ReadonlyArray<{ source: string | { id: st
     const own = radiusOf(hub), below = children.get(hub) ?? [];
     if (!below.length || path.has(hub)) return own;
     path.add(hub);
-    const units = [{ id: hub, radius: own }, ...below.map(child => ({ id: child, radius: children.has(child) ? extentOf(child, path) : radiusOf(child) }))];
+    const units: Member[] = below.map(child => ({ id: child, radius: children.has(child) ? extentOf(child, path) : radiusOf(child), open: children.has(child) }));
     path.delete(hub);
-    const { places, extent } = packBall(units, gap, hub);
+    // A hand or a plate faces away from the hub's parent; a hub with none, the root of what is shown, keeps the ball.
+    const parent = parents.get(hub), framed = members !== "around" && parent !== undefined;
+    const { places, extent } = !framed ? packBall([{ id: hub, radius: own }, ...units], gap, hub)
+      : members === "hand" ? packHand(units, own, gap) : packPlate(units, own, gap * PLATE_GAP_SHARE);
     for (const child of below) {
       const at = places.get(child)!;
-      spokes.set(child, { hub, rest: Math.hypot(at.x, at.y, at.z), at });
+      spokes.set(child, { hub, rest: Math.hypot(at.x, at.y, at.z), at, ...(framed ? { away: parent } : {}) });
     }
     extents.set(hub, extent);
     return extent;

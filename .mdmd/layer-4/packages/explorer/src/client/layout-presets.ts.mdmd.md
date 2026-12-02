@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/layout-presets.ts`
-- Generated At: 2026-11-30T23:30:50.220Z
+- Generated At: 2026-12-02T21:13:38.706Z
 
 ## Authored
 ### Purpose
@@ -137,7 +137,7 @@ absence reads as Edge and Ring.
 
 #### `layoutSettingsOf` {#symbol-layoutsettingsof}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L158)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L160)
 - Returns: [`LayoutSettings`](#symbol-layoutsettings)
 - Parameters: `tuning`: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig)
 
@@ -146,7 +146,7 @@ Snapshot the controls that affect packing and spatial encodings, independent of 
 
 #### `applyLayoutSettings` {#symbol-applylayoutsettings}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L173)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L175)
 - Returns: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig)
 - Parameters: `tuning`: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig); `settings`: [`LayoutSettings`](#symbol-layoutsettings)
 
@@ -188,6 +188,7 @@ picture). So a link made with the defaults shows them in a browser whose own tun
 - [`types.SCAN_PACES`](./types.ts.mdmd.md#symbol-scan_paces)
 - [`types.STEPS`](./types.ts.mdmd.md#symbol-steps)
 - [`types.STRUCTURE_LINES`](./types.ts.mdmd.md#symbol-structure_lines)
+- [`types.STRUCTURE_MEMBERS`](./types.ts.mdmd.md#symbol-structure_members)
 - [`types.TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig) (type-only)
 - [`types.UNCONNECTED_ROWS`](./types.ts.mdmd.md#symbol-unconnected_rows)
 - [`types.WAY_DOWNS`](./types.ts.mdmd.md#symbol-way_downs)

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphShells.test.ts`
-- Generated At: 2026-11-22T07:12:54.925Z
+- Generated At: 2026-12-02T21:13:39.566Z
 
 ## Authored
 ### Purpose
@@ -30,6 +30,7 @@ _No public symbols detected_
 - [`forceGraphData.directoryNodeId`](./forceGraphData.ts.mdmd.md#symbol-directorynodeid)
 - [`forceGraphData.spatialGraphOf`](./forceGraphData.ts.mdmd.md#symbol-spatialgraphof)
 - [`forceGraphLayout.SpatialLink`](./forceGraphLayout.ts.mdmd.md#symbol-spatiallink) (type-only)
+- [`forceGraphLayout.framedOffset`](./forceGraphLayout.ts.mdmd.md#symbol-framedoffset)
 - [`forceGraphLayout.linkPulls`](./forceGraphLayout.ts.mdmd.md#symbol-linkpulls)
 - [`forceGraphLayout.shellRadiusOf`](./forceGraphLayout.ts.mdmd.md#symbol-shellradiusof)
 - [`forceGraphLayout.spatialNodeRadius`](./forceGraphLayout.ts.mdmd.md#symbol-spatialnoderadius)
@@ -37,6 +38,8 @@ _No public symbols detected_
 - [`forceGraphScope.connectedNeighbours`](./forceGraphScope.ts.mdmd.md#symbol-connectedneighbours)
 - [`forceGraphScope.spatialScope`](./forceGraphScope.ts.mdmd.md#symbol-spatialscope-function)
 - [`forceGraphShells.DRAWN_FILES`](./forceGraphShells.ts.mdmd.md#symbol-drawn_files)
+- [`forceGraphShells.HAND_OPENING`](./forceGraphShells.ts.mdmd.md#symbol-hand_opening)
+- [`forceGraphShells.PLATE_GAP_SHARE`](./forceGraphShells.ts.mdmd.md#symbol-plate_gap_share)
 - [`forceGraphShells.ShellPartition`](./forceGraphShells.ts.mdmd.md#symbol-shellpartition) (type-only)
 - [`forceGraphShells.bodyGaps`](./forceGraphShells.ts.mdmd.md#symbol-bodygaps-function)
 - [`forceGraphShells.bodyShape`](./forceGraphShells.ts.mdmd.md#symbol-bodyshape)
@@ -45,6 +48,8 @@ _No public symbols detected_
 - [`forceGraphShells.innerShape`](./forceGraphShells.ts.mdmd.md#symbol-innershape)
 - [`forceGraphShells.nextStepFiles`](./forceGraphShells.ts.mdmd.md#symbol-nextstepfiles)
 - [`forceGraphShells.packBall`](./forceGraphShells.ts.mdmd.md#symbol-packball)
+- [`forceGraphShells.packHand`](./forceGraphShells.ts.mdmd.md#symbol-packhand)
+- [`forceGraphShells.packPlate`](./forceGraphShells.ts.mdmd.md#symbol-packplate)
 - [`forceGraphShells.partitionHidden`](./forceGraphShells.ts.mdmd.md#symbol-partitionhidden)
 - [`forceGraphShells.pictureVeils`](./forceGraphShells.ts.mdmd.md#symbol-pictureveils)
 - [`forceGraphShells.poppedAfter`](./forceGraphShells.ts.mdmd.md#symbol-poppedafter)

@@ -491,6 +491,17 @@ export type StructureLines = "on-demand" | "hover-file" | "none";
 /** Every Structure Lines choice, in the order the control offers them; the first, hover-file (Hover + Path), is the default since 2026-11-25. */
 export const STRUCTURE_LINES: readonly StructureLines[] = ["hover-file", "on-demand", "none"];
 
+/**
+ * Where an open hub's members stand about it in 3D Structure (a trial of 2026-12-02): all around it in a ball, as
+ * before; in a hand, the half of space facing away from the hub's own parent, nearest first and farther as the count
+ * grows (a cone tree); or packed close on a shallow dish facing away from the parent, its members' spokes drawn only
+ * on hover. The owner: "spread them like hands, trying to use only like 180 degrees of the space".
+ */
+export type StructureMembers = "around" | "hand" | "plate";
+
+/** Every Structure Members choice, in the order the control offers them; the first, around, is the default. */
+export const STRUCTURE_MEMBERS: readonly StructureMembers[] = ["around", "hand", "plate"];
+
 /** How a closed directory's box is drawn in the 2D map: a skin with cells, the plain box, or a stack. */
 export type ClosedDirectoryLook = "cells" | "box" | "stack";
 
@@ -788,6 +799,8 @@ export interface ForceGraphTuning {
   scanPace: ScanPace;
   /** When 3D Structure draws file-to-file reference lines across the directory tree (`StructureLines`, 2026-11-24). */
   structureLines: StructureLines;
+  /** Where an open hub's members stand about it in 3D Structure (`StructureMembers`, a trial of 2026-12-02). */
+  structureMembers: StructureMembers;
 }
 
 /** The end of a path a person asked for: a file, perhaps one symbol of it, or a directory. The path starts at the newest pin (2026-10-14). */

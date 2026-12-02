@@ -8,7 +8,7 @@
 import { LAYOUT_PRESETS, readLayoutSettings, SEARCH_DEFAULTS } from "../layout-presets";
 import { DEFAULT_PALETTE, isPaletteName } from "../palette";
 import { readReadingChoices, type ReadingChoice } from "../reading-state";
-import { ARRIVAL_WAITS, ARRIVALS, BACKING_MARKS, BEYOND_HOPS, CUT_COUNTED, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, DIRECTION_MARKS, FLOW_ANCESTORS, MAP_READS, MIRROR_TURNS, STRUCTURE_LINES, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, FRAMINGS, STEPS, CHANGE_EMPHASES, HIDDEN_FILES_LOOKS, FRAME_CHOICES, HISTORY_GRANULARITIES, MARBLE_CHOICES, MOVE_CLOCKS, type ChangeEmphasis, type DiscoveryTarget, type HistoryAxis, type HistoryGranularity, type InspectionTarget, type LocalMapPerspective, type ExplorerFilters, type SpatialLayout, type SymbolOrder, type TuningConfig, type ViewName } from "../types";
+import { ARRIVAL_WAITS, ARRIVALS, BACKING_MARKS, BEYOND_HOPS, CUT_COUNTED, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, DIRECTION_MARKS, FLOW_ANCESTORS, MAP_READS, MIRROR_TURNS, STRUCTURE_LINES, STRUCTURE_MEMBERS, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, FRAMINGS, STEPS, CHANGE_EMPHASES, HIDDEN_FILES_LOOKS, FRAME_CHOICES, HISTORY_GRANULARITIES, MARBLE_CHOICES, MOVE_CLOCKS, type ChangeEmphasis, type DiscoveryTarget, type HistoryAxis, type HistoryGranularity, type InspectionTarget, type LocalMapPerspective, type ExplorerFilters, type SpatialLayout, type SymbolOrder, type TuningConfig, type ViewName } from "../types";
 import { ARRIVAL_REST_S } from "../views/localView/camera-intent";
 import { DEFAULT_RETURN_COST } from "../views/localView/cycle-order";
 import { readPerspective, readSpatialLayout, readView } from "./navigation";
@@ -119,7 +119,7 @@ export const getDefaultTuning = (): TuningConfig => ({
   // Hops Shown: zero since the owner's word of 2026-11-27 ("0 hops is SO MUCH BETTER! ... this should be the new
   // default"); one since 2026-11-07, two before that. Saved Tuning holds only what differs from these defaults, so a
   // viewer who never moved the lever lands at zero, and a saved or linked count other than zero is kept.
-  forceGraph: { ...LAYOUT_PRESETS.relaxed.forceGraph, coupling: 1.6, nodeSize: 4, symbolScale: 1, linkWidth: 1.5, nodeZoomResistance: 0.3, wireZoomResistance: 0.9, gravity: 0.015, componentSeparation: 0.2, chargeRange: 0, approximation: 0.3, linkStrength: 0.3, updateEnergy: 1, tether: 0.02, settleHold: 0.02, citedByPull: 1, hops: 0, revealFrames: 60, nameAt: 12, groupWrappers: "skin", shellDepth: 2, beyondHops: BEYOND_HOPS[0], scanGrowth: "off", scanPace: "measured", structureLines: STRUCTURE_LINES[0] },
+  forceGraph: { ...LAYOUT_PRESETS.relaxed.forceGraph, coupling: 1.6, nodeSize: 4, symbolScale: 1, linkWidth: 1.5, nodeZoomResistance: 0.3, wireZoomResistance: 0.9, gravity: 0.015, componentSeparation: 0.2, chargeRange: 0, approximation: 0.3, linkStrength: 0.3, updateEnergy: 1, tether: 0.02, settleHold: 0.02, citedByPull: 1, hops: 0, revealFrames: 60, nameAt: 12, groupWrappers: "skin", shellDepth: 2, beyondHops: BEYOND_HOPS[0], scanGrowth: "off", scanPace: "measured", structureLines: STRUCTURE_LINES[0], structureMembers: STRUCTURE_MEMBERS[0] },
   // The history's scrubber: steps laid out by date, linear time in which no month counts for more than another (the
   // owner, 2026-10-22), the ticks chosen by the number of steps, two steps a second when played, and, while the history
   // is shown, the files a step did not change dimmed so that the changed keep their own colour (Dim since 2026-11-15,

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/tuning.ts`
-- Generated At: 2026-11-30T21:35:08.057Z
+- Generated At: 2026-12-02T21:13:38.882Z
 
 ## Authored
 ### Purpose
@@ -91,7 +91,7 @@ Initialize the tuning panel with all slider and checkbox controls.
 
 #### `withholdThreeDLayout` {#symbol-withholdthreedlayout}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L716)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L727)
 
 ##### `withholdThreeDLayout` — Summary
 Where the browser cannot draw 3D (2026-11-21), the 3D layout's group is not offered, as the 3D control is not: its
@@ -103,7 +103,7 @@ once, when the browser is known to refuse WebGL, which may be after the page's f
 
 #### `withholdFirstCommitOrder` {#symbol-withholdfirstcommitorder}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L732)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L743)
 
 ##### `withholdFirstCommitOrder` — Summary
 Where the bundle carries no history (2026-11-22), the scan trial's first-commit order is not offered, since only a
@@ -151,6 +151,7 @@ description say why, as the 3D control does where the browser refuses WebGL. A s
 - [`types.SCAN_PACES`](../types.ts.mdmd.md#symbol-scan_paces)
 - [`types.STEPS`](../types.ts.mdmd.md#symbol-steps)
 - [`types.STRUCTURE_LINES`](../types.ts.mdmd.md#symbol-structure_lines)
+- [`types.STRUCTURE_MEMBERS`](../types.ts.mdmd.md#symbol-structure_members)
 - [`types.UNCONNECTED_ROWS`](../types.ts.mdmd.md#symbol-unconnected_rows)
 - [`types.WAY_DOWNS`](../types.ts.mdmd.md#symbol-way_downs)
 - [`types.WIRE_ANSWERS`](../types.ts.mdmd.md#symbol-wire_answers)
@@ -180,6 +181,7 @@ description say why, as the 3D control does where the browser refuses WebGL. A s
 - [`template.tuning-force-scan-growth`](../../shared/template.html.mdmd.md#symbol-tuning-force-scan-growth)
 - [`template.tuning-force-scan-pace`](../../shared/template.html.mdmd.md#symbol-tuning-force-scan-pace)
 - [`template.tuning-force-structure-lines`](../../shared/template.html.mdmd.md#symbol-tuning-force-structure-lines)
+- [`template.tuning-force-structure-members`](../../shared/template.html.mdmd.md#symbol-tuning-force-structure-members)
 - [`template.tuning-frame`](../../shared/template.html.mdmd.md#symbol-tuning-frame)
 - [`template.tuning-framing`](../../shared/template.html.mdmd.md#symbol-tuning-framing)
 - [`template.tuning-hidden-files`](../../shared/template.html.mdmd.md#symbol-tuning-hidden-files)

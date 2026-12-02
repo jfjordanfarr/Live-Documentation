@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphShells.ts`
-- Generated At: 2026-12-01T16:33:58.229Z
+- Generated At: 2026-12-02T21:13:39.597Z
 
 ## Authored
 ### Purpose
@@ -321,15 +321,68 @@ frontier with one file under it is no bubble; that file stands in the hub's plac
 
 #### `Spoke` {#symbol-spoke}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L820)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L825)
 
 ##### `Spoke` — Summary
-Where a child of the structure layout stands about its hub: the hub's id, its spoke's rest length, its place about the hub.
+Where a child of the structure layout stands about its hub: the hub's id, its spoke's rest length, its place about the
+hub. In a hand or a plate (2026-12-02) the place is in the hub's own frame, whose z leads away from the hub's parent,
+`away`: the spoke holds how far the child stands from its hub, and a lift of the motion (`FieldLift`) how far in front
+from the parent's side, so that the formation turns with the hub's line to its parent.
+
+#### `HAND_OPENING` {#symbol-hand_opening}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L842)
+
+##### `HAND_OPENING` — Summary
+How far round from the axis a hand opens (2026-12-02): 75 degrees, 150 across, short of the hub's own plane. Opened to
+the plane, the repulsion of a hand of 128 pressed the members at its rim 37 units behind it in the headless twin of
+the owner's picture, 29 of them behind the hub; at 75 degrees the rim's height in front of the hub holds them.
+
+#### `packHand` {#symbol-packhand}
+- Type: function
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L887)
+
+##### `packHand` — Summary
+A hub's members as a hand (2026-12-02, the owner: "spread them like hands, trying to use only like 180 degrees of the
+space and extruding items out farther as needed to space things out"; designers know it as a cone tree, Robertson,
+Mackinlay and Card, 1991): about a hub of `hubRadius` at the origin, in the half of space where z is not negative, z
+leading away from the hub's parent. Each member, the largest first, stands as near the hub as it can clear the hub
+and every member placed by `gap` between their surfaces, in whichever direction allows the nearest, the one nearest
+the axis of those as near: so the nearest tier fills first, from the axis out to the hub's own plane, and the next
+stands farther out as the count grows. Returns each member's place and the radius about the hub that holds them all.
+
+#### `PLATE_DISH` {#symbol-plate_dish}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L906)
+
+##### `PLATE_DISH` — Summary
+How deep a plate is dished, its rim beyond its middle as a share of its radius (2026-12-02): edge-on it reads as an arc.
+
+#### `packPlate` {#symbol-packplate}
+- Type: function
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L918)
+
+##### `packPlate` — Summary
+A hub's members as a plate (2026-12-02): packed close on a shallow dish just beyond a hub of `hubRadius` at the origin,
+its hollow facing away from the hub's parent, z leading away. Each member, the files and closed directories first and
+the largest of them first, the hubs standing open with their own members last, stands as near the plate's middle as
+it can clear every member placed by `gap` in the plate's plane, so that the plate fills as a sunflower's head does,
+from the middle out; open hubs stand at its rim, so that their own members open outward rather than over the plate.
+The plate is then dished: a member's height above the hub's plane grows with the square of its distance from the
+middle, `PLATE_DISH` of the plate's radius at its rim, so that edge-on the plate is an arc rather than a line; dishing
+moves members apart and never together. The middle stands as far beyond the hub as clears the hub and its largest file.
+
+#### `PLATE_GAP_SHARE` {#symbol-plate_gap_share}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L947)
+
+##### `PLATE_GAP_SHARE` — Summary
+A plate's members stand apart by this share of the gap a hand or a ball keeps (2026-12-02): close, so that it reads as one plate.
 
 #### `structureSpokes` {#symbol-structurespokes}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L846)
-- Parameters: `links`: `ReadonlyArray`; `shown`: `ReadonlySet`
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphShells.ts#L974)
+- Parameters: `links`: `ReadonlyArray`; `shown`: `ReadonlySet`; `members`: [`StructureMembers`](../types.ts.mdmd.md#symbol-structuremembers)
 
 ##### `structureSpokes` — Summary
 The spokes of the structure layout's bag of cells (2026-11-08): each hub the picture shows with children shown is
@@ -350,12 +403,18 @@ The page packs the spokes with the tuning's link gap, the gap a spoke keeps betw
 not the collision's: packed as tight as a skin packs its files, a hub's many files were pressed together against the
 repulsion between them, and the headless twin of this repository's start at two hops took 824 ticks to rest against
 326 Off; with the link gap 328, and at one hop 147 against Off's 162 (2026-11-08).
+
+`members` is Tuning's Structure Members (a trial of 2026-12-02): `around` is the ball above; `hand` and `plate` stand
+each hub's children in front of it, away from its own parent (`packHand`, `packPlate`, the plate's gap a share of the
+ball's), each child's place in the hub's frame, facing away from that parent (`Spoke`). The root, with no parent shown, keeps
+the ball. A child's size is its own formation's reach about its hub, as in the ball.
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - [`types.BeyondHops`](../types.ts.mdmd.md#symbol-beyondhops) (type-only)
 - [`types.ForceGraphTuning`](../types.ts.mdmd.md#symbol-forcegraphtuning) (type-only)
+- [`types.StructureMembers`](../types.ts.mdmd.md#symbol-structuremembers) (type-only)
 - [`fileConnections.FileConnection`](./fileConnections.ts.mdmd.md#symbol-fileconnection) (type-only)
 - [`forceGraphLayout.Placed`](./forceGraphLayout.ts.mdmd.md#symbol-placed) (type-only)
 - [`forceGraphLayout.SpatialNode`](./forceGraphLayout.ts.mdmd.md#symbol-spatialnode) (type-only)

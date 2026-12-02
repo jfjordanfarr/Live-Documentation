@@ -76,7 +76,7 @@ import { directoryNodeId, labelNamesOf, spatialGraphOf, type SpatialGraphData, t
 import { documentsBesideAsked } from "./forceGraphDocuments";
 import { bodyChanges, deletionHomes, emphasizedSkin, emphasizedSphere, emphasizedUnits, emphasizedWireAlpha, glows, pairKey, rimmed } from "./forceGraphEmphasis";
 import { fallbackSpatialLabelBox, pickNearestProjectedNode, placeSpatialLabels, spatialLabelAttention, type ProjectedHitCandidate, type SpatialLabel, type SpatialLabelBody, type LabelBox } from "./forceGraphLabels";
-import { FILTER_RETURN_STEPS, FilterPoseCache, linkPulls, motionForce, placeNewSpheres, spatialNodeRadius, symbolCountOf, type MotionForce, type MotionStart, type Placed } from "./forceGraphLayout";
+import { FILTER_RETURN_STEPS, FilterPoseCache, linkPulls, motionForce, placeNewSpheres, spatialNodeRadius, symbolCountOf, type MemberLift, type MotionForce, type MotionStart, type Placed } from "./forceGraphLayout";
 import { SPATIAL_DRAG_SLOP, SpatialRenderer } from "./forceGraphRenderer";
 import { nextRevealCount, REVEAL, revealCorresponding, revealLayers } from "./forceGraphReveal";
 import { componentLandmarks, connectedNeighbours, directoryHubOf, directoryMembersWithinHops, hopsDrawn, isConnectionsReferenceVisibleAtRest, pinnedDirectories, spatialScope, startHops, startOf, structureSeeds, wiresFromAsked, withoutUnreachedSeeds } from "./forceGraphScope";
@@ -292,6 +292,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   // those, ticket C2), and the layout last fed, since a new layout unfolds the picture afresh (2026-10-21).
   let motion: MotionForce<ForceGraphNode> | null = null;
   let heldLinks: readonly ForceGraphLink[] = [];
+  /** The hands' and plates' members the motion holds round their hubs (Structure Members, 2026-12-02). */
+  let heldLifts: readonly MemberLift[] = [];
   let strength = 1;
   let shownLayout: string | null = null;
   let shownWholeRoot = false;
@@ -1970,7 +1972,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         }
         scopeBeyond = new Map([...scope.beyond].filter(([id]) => !cells.has(id) && !loneNames.has(id) && scopeHops.has(id)));
         // Each open hub packed with its children about it, a bubble at its body's size, apart by the link gap: the spokes (2026-11-08).
-        spokesOf = structureSpokes([...data.links, ...shellWires], new Set(scopeHops.keys()), id => spatialNodeRadius(byId.get(id)!, tuning), tuning.linkGap);
+        // Around it, as a hand or as a plate, by Tuning's Structure Members (a trial of 2026-12-02).
+        spokesOf = structureSpokes([...data.links, ...shellWires], new Set(scopeHops.keys()), id => spatialNodeRadius(byId.get(id)!, tuning), tuning.linkGap, tuning.structureMembers);
       }
     } else {
       cancelPacking();
@@ -2136,7 +2139,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       moment?.step ?? null,
       arriving ? arriving.nodes.length : null,
       tf.nodeSize, tf.symbolScale, tf.linkGap, tf.charge, tf.collisionGap, tf.coupling,
-      tf.gravity, tf.componentSeparation, tf.chargeRange, tf.approximation, tf.linkStrength, tf.tether, tf.citedByPull
+      tf.gravity, tf.componentSeparation, tf.chargeRange, tf.approximation, tf.linkStrength, tf.tether, tf.citedByPull, tf.structureMembers
     ]);
     const pureFilterToggle = Boolean(
       forceGraphInstance
@@ -2170,13 +2173,15 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     /** Build the field again when the forces' settings changed; unfold at full strength for a change of the forces alone, since a membership change is fed at the update energy instead. */
     const updateForces = (reheat: boolean): void => {
       const instance = forceGraphInstance!;
-      const { updateEnergy, settleHold, linkWidth, nodeZoomResistance, wireZoomResistance, groupWrappers, shellDepth, scanGrowth, scanPace, structureLines, ...forces } = state.tuning.forceGraph;
+      const { updateEnergy, settleHold, linkWidth, nodeZoomResistance, wireZoomResistance, groupWrappers, shellDepth, scanGrowth, scanPace, structureLines, structureMembers, ...forces } = state.tuning.forceGraph;
       // The energy feeds the next membership change and the Settle Hold the next settle; neither changes a force.
       void updateEnergy; void settleHold;
       // The scan trial feeds the picture what it shows; it changes no force.
       void scanGrowth; void scanPace;
       // Structure Lines controls wire visibility in 3D Structure without altering physics.
       void structureLines;
+      // Structure Members changes where the spokes rest and the braces, which the membership carries, held from where the spheres stand.
+      void structureMembers;
       // What is wrapped changes what is shown, which the membership carries; a wrapper's room is its seed's clearance.
       void groupWrappers; void shellDepth;
       void nodeZoomResistance; void wireZoomResistance; // Appearance does not change the layout's physical sizes.
@@ -2210,6 +2215,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           tuning: () => state.tuning.forceGraph,
           layout: () => state.spatialLayout,
           links: () => heldLinks,
+          lifts: () => heldLifts,
           strength: () => strength,
           readyToAnchor: () => reveal.shown >= reveal.order.length,
           // A wrapped group's seed keeps the room its wrapper takes, so that no wrapper covers another or what is shown.
@@ -2415,6 +2421,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     for (const [id, label] of nameLabels) if (!present.has(id)) { label.remove(); nameLabels.delete(id); labelSizes.delete(label); }
     const rootOverview = directories.includes("");
     const pathPairs = new Set(path?.slice(1).map((id, index) => JSON.stringify([id, path[index]].sort())));
+    const openHubs = new Set(spokesOf ? [...spokesOf.values()].map(spoke => spoke.hub) : []);
     const isReferenceVisible = (link: ForceGraphLink, hovered: string | null, hoveredDirectory: string | undefined): boolean => {
       if (state.spatialLayout !== "structure") {
         // In 3D Connections with an asked subject/pin, hide unpinned peer-to-peer file chords at rest to eliminate
@@ -2425,7 +2432,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         }
         return true;
       }
-      if (link.kind === "containment") return true;
+      if (link.kind === "containment") {
+        // A plate's member stands on the plate, which says it belongs (2026-12-02): its own spoke is drawn while it or its
+        // hub is hovered, or the path takes it; an open hub's spoke is its plate's stem and is always drawn.
+        const a = resolveLinkEndpoint(link.source), b = resolveLinkEndpoint(link.target);
+        if (spokesOf?.get(b)?.away === undefined || state.tuning.forceGraph.structureMembers !== "plate" || openHubs.has(b)) return true;
+        return hovered === a || hovered === b || pathPairs.has(JSON.stringify([a, b].sort()));
+      }
       // Hovering a directory hub highlights its subtree's containment without enabling zero-alpha ghost reference wires (2026-11-24).
       if (hoveredDirectory !== undefined) return false;
       const a = resolveLinkEndpoint(link.source), b = resolveLinkEndpoint(link.target);
@@ -3333,6 +3346,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
 
   /** Apply one revealed piece to the force and the instance buffers without creating scene objects. */
   function setPiece(shown: ForceGraphData): void {
+    // The motion holds a hand's or a plate's members in front of their hubs by lifts, as far as the piece shows them (2026-12-02).
+    const spokes = spokesOf;
+    heldLifts = spokes ? shown.nodes.flatMap(node => {
+      const spoke = spokes.get(node.id);
+      return spoke?.away !== undefined ? [{ member: node.id, hub: spoke.hub, away: spoke.away, at: spoke.at }] : [];
+    }) : [];
     heldLinks = shown.links;
     simulation.nodes(shown.nodes);
     forceGraphInstance!.setData(shown);

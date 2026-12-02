@@ -418,6 +418,23 @@ describe("shared packing preferences", () => {
     }
   });
 
+  it("carries Structure Members in a link only away from Around, and reads its absence as Around (2026-12-02)", () => {
+    const plain = getDefaultTuning();
+    expect(plain.forceGraph.structureMembers).toBe("around");
+    expect(layoutSettingsOf(plain).forceGraph).not.toHaveProperty("structureMembers");
+    expect(readLayoutSettings({ forceGraph: { structureMembers: "around" } })).toBeUndefined();
+    expect(readLayoutSettings({ forceGraph: { structureMembers: "fan" } })).toBeUndefined();
+    for (const members of ["hand", "plate"] as const) {
+      const chosen = getDefaultTuning();
+      chosen.forceGraph.structureMembers = members;
+      const carried = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", layout: layoutSettingsOf(chosen) }));
+      expect(carried.layout?.forceGraph?.structureMembers).toBe(members);
+      expect(applyLayoutSettings(getDefaultTuning(), carried.layout).forceGraph.structureMembers).toBe(members);
+      expect(applyLayoutSettings(chosen, layoutSettingsOf(plain)).forceGraph.structureMembers).toBe("around");
+      expect(applyLayoutSettings(chosen, undefined).forceGraph.structureMembers).toBe(members);
+    }
+  });
+
   it("harmlessly ignores legacy Wire Routing values in links and settings now that 3D wires are always straight (2026-11-25)", () => {
     const base = snapshotToPayload({ ...DEFAULT_SNAPSHOT, perspective: "3d" });
     for (const wireRouting of ["bundled", "straight", "curved"]) {

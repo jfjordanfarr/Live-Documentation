@@ -1,0 +1,698 @@
+{
+ "owner/around": {
+  "restMs": 10465,
+  "spheres": 135,
+  "containsDrawn": 134,
+  "inkPx": 12531,
+  "linesWithin12pxOfAnother": 128,
+  "linePassesWithin12px": 551,
+  "stem": {
+   "lengthPx": 245.4,
+   "membersWithin12px": 9,
+   "linesCrossing": 0
+  },
+  "star": {
+   "members": 120,
+   "drawnRadiusPx": {
+    "median": 1.8,
+    "min": 1.6
+   },
+   "threePxOrLess": 0,
+   "pickRadiusPx": {
+    "median": 13,
+    "p10": 8,
+    "min": 0,
+    "zero": 2
+   },
+   "nearestCentrePx": {
+    "median": 12.9,
+    "p10": 5.2,
+    "min": 1.1
+   },
+   "area": {
+    "samples": 3626,
+    "boxPx": "294 x 443.9",
+    "file": 38.3,
+    "directory": 6.6,
+    "line": 7,
+    "nothing": 48
+   },
+   "worldReach": 970
+  },
+  "worldBox": [
+   949,
+   2097,
+   1453
+  ],
+  "worldDiagonal": 2722,
+  "cameraDistance": 2918,
+  "turned": {
+   "inkPx": 12597,
+   "linePassesWithin12px": 506,
+   "stem": {
+    "lengthPx": 215.5,
+    "membersWithin12px": 4,
+    "linesCrossing": 0
+   },
+   "star": {
+    "members": 120,
+    "drawnRadiusPx": {
+     "median": 1.8,
+     "min": 1.6
+    },
+    "threePxOrLess": 0,
+    "pickRadiusPx": {
+     "median": 13,
+     "p10": 8,
+     "min": 2,
+     "zero": 0
+    },
+    "nearestCentrePx": {
+     "median": 13,
+     "p10": 6.5,
+     "min": 2.6
+    },
+    "area": {
+     "samples": 3978,
+     "boxPx": "303.4 x 463.2",
+     "file": 35.3,
+     "directory": 10.6,
+     "line": 5.1,
+     "nothing": 49
+    },
+    "worldReach": 970
+   }
+  }
+ },
+ "owner/hand": {
+  "restMs": 9901,
+  "spheres": 133,
+  "containsDrawn": 132,
+  "inkPx": 17052,
+  "linesWithin12pxOfAnother": 125,
+  "linePassesWithin12px": 841,
+  "stem": {
+   "lengthPx": 454.8,
+   "membersWithin12px": 0,
+   "linesCrossing": 0
+  },
+  "star": {
+   "members": 120,
+   "drawnRadiusPx": {
+    "median": 1.9,
+    "min": 1.5
+   },
+   "threePxOrLess": 0,
+   "pickRadiusPx": {
+    "median": 12,
+    "p10": 7,
+    "min": 0,
+    "zero": 1
+   },
+   "nearestCentrePx": {
+    "median": 12.3,
+    "p10": 5.1,
+    "min": 1.8
+   },
+   "area": {
+    "samples": 4144,
+    "boxPx": "438.7 x 335.6",
+    "file": 32.6,
+    "directory": 0.4,
+    "line": 4.2,
+    "nothing": 62.7
+   },
+   "worldReach": 979
+  },
+  "worldBox": [
+   1255,
+   2322,
+   1217
+  ],
+  "worldDiagonal": 2907,
+  "cameraDistance": 2674,
+  "turned": {
+   "inkPx": 16220,
+   "linePassesWithin12px": 914,
+   "stem": {
+    "lengthPx": 445.7,
+    "membersWithin12px": 2,
+    "linesCrossing": 0
+   },
+   "star": {
+    "members": 120,
+    "drawnRadiusPx": {
+     "median": 1.8,
+     "min": 1.5
+    },
+    "threePxOrLess": 8,
+    "pickRadiusPx": {
+     "median": 13,
+     "p10": 6,
+     "min": 0,
+     "zero": 1
+    },
+    "nearestCentrePx": {
+     "median": 12,
+     "p10": 5.9,
+     "min": 2.1
+    },
+    "area": {
+     "samples": 4047,
+     "boxPx": "424.8 x 336.2",
+     "file": 33.2,
+     "directory": 0.4,
+     "line": 4.8,
+     "nothing": 61.6
+    },
+    "worldReach": 979
+   }
+  }
+ },
+ "owner/plate": {
+  "restMs": 9860,
+  "spheres": 132,
+  "containsDrawn": 2,
+  "inkPx": 1112,
+  "linesWithin12pxOfAnother": 2,
+  "linePassesWithin12px": 14,
+  "stem": {
+   "lengthPx": 636.6,
+   "membersWithin12px": 3,
+   "linesCrossing": 0
+  },
+  "star": {
+   "members": 120,
+   "drawnRadiusPx": {
+    "median": 2.2,
+    "min": 1.8
+   },
+   "threePxOrLess": 0,
+   "pickRadiusPx": {
+    "median": 9,
+    "p10": 4,
+    "min": 0,
+    "zero": 4
+   },
+   "nearestCentrePx": {
+    "median": 9.5,
+    "p10": 3.9,
+    "min": 1.9
+   },
+   "area": {
+    "samples": 2889,
+    "boxPx": "637.9 x 161.3",
+    "file": 35.1,
+    "directory": 0.3,
+    "line": 1.2,
+    "nothing": 63.3
+   },
+   "worldReach": 1066
+  },
+  "worldBox": [
+   1173,
+   1665,
+   1323
+  ],
+  "worldDiagonal": 2429,
+  "cameraDistance": 2107,
+  "turned": {
+   "inkPx": 20233,
+   "linePassesWithin12px": 25,
+   "stem": {
+    "lengthPx": 636.8,
+    "membersWithin12px": 3,
+    "linesCrossing": 0
+   },
+   "star": {
+    "members": 120,
+    "drawnRadiusPx": {
+     "median": 2.2,
+     "min": 1.8
+    },
+    "threePxOrLess": 0,
+    "pickRadiusPx": {
+     "median": 10,
+     "p10": 6,
+     "min": 0,
+     "zero": 5
+    },
+    "nearestCentrePx": {
+     "median": 10.4,
+     "p10": 3.5,
+     "min": 1.1
+    },
+    "area": {
+     "samples": 2415,
+     "boxPx": "628.9 x 137.5",
+     "file": 44.7,
+     "directory": 0.5,
+     "line": 1.2,
+     "nothing": 53.6
+    },
+    "worldReach": 1066
+   }
+  }
+ },
+ "open/hand": {
+  "restMsAfterPress": 4166,
+  "frames": 345,
+  "framesToLastUnitStep": 144,
+  "largestStepUnits": 514.9,
+  "spheresTurningBack": 120,
+  "mostTurns": 65,
+  "spheres": 129,
+  "atRest": {
+   "spheres": 129,
+   "containsDrawn": 121,
+   "inkPx": 29158,
+   "linesWithin12pxOfAnother": 104,
+   "linePassesWithin12px": 240,
+   "stem": {
+    "lengthPx": 1531.5,
+    "membersWithin12px": 0,
+    "linesCrossing": 0
+   },
+   "star": {
+    "members": 120,
+    "drawnRadiusPx": {
+     "median": 3,
+     "min": 2.3
+    },
+    "threePxOrLess": 0,
+    "pickRadiusPx": {
+     "median": 14,
+     "p10": 13,
+     "min": 0,
+     "zero": 2
+    },
+    "nearestCentrePx": {
+     "median": 29.8,
+     "p10": 12,
+     "min": 3
+    },
+    "area": {
+     "samples": 10368,
+     "boxPx": "573.7 x 647.5",
+     "file": 17.7,
+     "directory": 0.6,
+     "line": 14.5,
+     "nothing": 67.3
+    },
+    "worldReach": 593
+   },
+   "worldBox": [
+    1502,
+    1969,
+    1119
+   ],
+   "worldDiagonal": 2717,
+   "cameraDistance": 1391
+  }
+ },
+ "open/plate": {
+  "restMsAfterPress": 12232,
+  "frames": 663,
+  "framesToLastUnitStep": 417,
+  "largestStepUnits": 284.8,
+  "spheresTurningBack": 126,
+  "mostTurns": 59,
+  "spheres": 131,
+  "atRest": {
+   "spheres": 131,
+   "containsDrawn": 1,
+   "inkPx": 578,
+   "linesWithin12pxOfAnother": 0,
+   "linePassesWithin12px": 0,
+   "stem": {
+    "lengthPx": 578.2,
+    "membersWithin12px": 0,
+    "linesCrossing": 0
+   },
+   "star": {
+    "members": 120,
+    "drawnRadiusPx": {
+     "median": 4.1,
+     "min": 2.7
+    },
+    "threePxOrLess": 0,
+    "pickRadiusPx": {
+     "median": 14,
+     "p10": 13,
+     "min": 0,
+     "zero": 4
+    },
+    "nearestCentrePx": {
+     "median": 26.6,
+     "p10": 5.6,
+     "min": 3.1
+    },
+    "area": {
+     "samples": 9396,
+     "boxPx": "482 x 690",
+     "file": 18.9,
+     "directory": 4.1,
+     "line": 0.2,
+     "nothing": 76.8
+    },
+    "worldReach": 438
+   },
+   "worldBox": [
+    1724,
+    2136,
+    1058
+   ],
+   "worldDiagonal": 2942,
+   "cameraDistance": 1478
+  }
+ },
+ "open/around": {
+  "restMsAfterPress": 3435,
+  "frames": 258,
+  "framesToLastUnitStep": 131,
+  "largestStepUnits": 427.4,
+  "spheresTurningBack": 124,
+  "mostTurns": 58,
+  "spheres": 130,
+  "atRest": {
+   "spheres": 130,
+   "containsDrawn": 126,
+   "inkPx": 27896,
+   "linesWithin12pxOfAnother": 105,
+   "linePassesWithin12px": 234,
+   "stem": {
+    "lengthPx": 551.9,
+    "membersWithin12px": 1,
+    "linesCrossing": 0
+   },
+   "star": {
+    "members": 120,
+    "drawnRadiusPx": {
+     "median": 3.5,
+     "min": 2.4
+    },
+    "threePxOrLess": 0,
+    "pickRadiusPx": {
+     "median": 14,
+     "p10": 13,
+     "min": 3,
+     "zero": 0
+    },
+    "nearestCentrePx": {
+     "median": 32,
+     "p10": 10.2,
+     "min": 3.2
+    },
+    "area": {
+     "samples": 12753,
+     "boxPx": "700.6 x 653.2",
+     "file": 13.8,
+     "directory": 7.1,
+     "line": 12.8,
+     "nothing": 66.3
+    },
+    "worldReach": 455
+   },
+   "worldBox": [
+    1459,
+    2260,
+    874
+   ],
+   "worldDiagonal": 2828,
+   "cameraDistance": 1335
+  }
+ },
+ "lever/around-to-hand": {
+  "restMsAfterChange": 3839,
+  "frames": 291,
+  "framesToLastUnitStep": 122,
+  "largestStepUnits": 408.4,
+  "spheresTurningBack": 134,
+  "mostTurns": 53,
+  "spheres": 135
+ },
+ "lever/around-to-plate": {
+  "restMsAfterChange": 2874,
+  "frames": 235,
+  "framesToLastUnitStep": 117,
+  "largestStepUnits": 342.5,
+  "spheresTurningBack": 134,
+  "mostTurns": 62,
+  "spheres": 135
+ },
+ "client/around": {
+  "restMs": 11249,
+  "spheres": 57,
+  "containsDrawn": 55,
+  "inkPx": 2507,
+  "linesWithin12pxOfAnother": 49,
+  "linePassesWithin12px": 99,
+  "stem": {
+   "lengthPx": 63.4,
+   "membersWithin12px": 3,
+   "linesCrossing": 0
+  },
+  "star": {
+   "members": 38,
+   "drawnRadiusPx": {
+    "median": 2.7,
+    "min": 1.4
+   },
+   "threePxOrLess": 6,
+   "pickRadiusPx": {
+    "median": 13,
+    "p10": 5,
+    "min": 1,
+    "zero": 0
+   },
+   "nearestCentrePx": {
+    "median": 12.4,
+    "p10": 7,
+    "min": 3
+   },
+   "area": {
+    "samples": 648,
+    "boxPx": "157.7 x 138.6",
+    "file": 48.6,
+    "directory": 19.1,
+    "line": 4,
+    "nothing": 28.2
+   },
+   "worldReach": 337
+  },
+  "worldBox": [
+   1116,
+   1495,
+   721
+  ],
+  "worldDiagonal": 2000,
+  "cameraDistance": 3777,
+  "turned": {
+   "inkPx": 2777,
+   "linePassesWithin12px": 50,
+   "stem": {
+    "lengthPx": 110.2,
+    "membersWithin12px": 3,
+    "linesCrossing": 0
+   },
+   "star": {
+    "members": 38,
+    "drawnRadiusPx": {
+     "median": 2.7,
+     "min": 1.3
+    },
+    "threePxOrLess": 10,
+    "pickRadiusPx": {
+     "median": 2,
+     "p10": 0,
+     "min": 0,
+     "zero": 6
+    },
+    "nearestCentrePx": {
+     "median": 16.1,
+     "p10": 5.3,
+     "min": 1.5
+    },
+    "area": {
+     "samples": 575,
+     "boxPx": "145.5 x 137.2",
+     "file": 28.5,
+     "directory": 63.5,
+     "line": 0.5,
+     "nothing": 7.5
+    },
+    "worldReach": 337
+   }
+  }
+ },
+ "client/hand": {
+  "restMs": 10120,
+  "spheres": 57,
+  "containsDrawn": 55,
+  "inkPx": 3189,
+  "linesWithin12pxOfAnother": 29,
+  "linePassesWithin12px": 39,
+  "stem": {
+   "lengthPx": 42.8,
+   "membersWithin12px": 2,
+   "linesCrossing": 0
+  },
+  "star": {
+   "members": 38,
+   "drawnRadiusPx": {
+    "median": 2.7,
+    "min": 1.5
+   },
+   "threePxOrLess": 4,
+   "pickRadiusPx": {
+    "median": 14,
+    "p10": 11,
+    "min": 0,
+    "zero": 1
+   },
+   "nearestCentrePx": {
+    "median": 18,
+    "p10": 10.6,
+    "min": 7.5
+   },
+   "area": {
+    "samples": 928,
+    "boxPx": "187.1 x 171.8",
+    "file": 41.8,
+    "directory": 20.2,
+    "line": 10.7,
+    "nothing": 27.4
+   },
+   "worldReach": 444
+  },
+  "worldBox": [
+   1182,
+   1564,
+   892
+  ],
+  "worldDiagonal": 2154,
+  "cameraDistance": 3861,
+  "turned": {
+   "inkPx": 2966,
+   "linePassesWithin12px": 111,
+   "stem": {
+    "lengthPx": 111,
+    "membersWithin12px": 1,
+    "linesCrossing": 0
+   },
+   "star": {
+    "members": 38,
+    "drawnRadiusPx": {
+     "median": 2.7,
+     "min": 1.3
+    },
+    "threePxOrLess": 8,
+    "pickRadiusPx": {
+     "median": 10,
+     "p10": 2,
+     "min": 0,
+     "zero": 1
+    },
+    "nearestCentrePx": {
+     "median": 14.9,
+     "p10": 2.7,
+     "min": 1.6
+    },
+    "area": {
+     "samples": 450,
+     "boxPx": "89.8 x 176.5",
+     "file": 56.2,
+     "directory": 25.3,
+     "line": 3.3,
+     "nothing": 15.1
+    },
+    "worldReach": 444
+   }
+  }
+ },
+ "client/plate": {
+  "restMs": 9951,
+  "spheres": 57,
+  "containsDrawn": 17,
+  "inkPx": 626,
+  "linesWithin12pxOfAnother": 12,
+  "linePassesWithin12px": 18,
+  "stem": {
+   "lengthPx": 80.5,
+   "membersWithin12px": 1,
+   "linesCrossing": 0
+  },
+  "star": {
+   "members": 38,
+   "drawnRadiusPx": {
+    "median": 2.7,
+    "min": 1.4
+   },
+   "threePxOrLess": 7,
+   "pickRadiusPx": {
+    "median": 13,
+    "p10": 10,
+    "min": 5,
+    "zero": 0
+   },
+   "nearestCentrePx": {
+    "median": 18.8,
+    "p10": 14.9,
+    "min": 14.6
+   },
+   "area": {
+    "samples": 609,
+    "boxPx": "169.3 x 124.7",
+    "file": 57.5,
+    "directory": 23.5,
+    "line": 0,
+    "nothing": 19
+   },
+   "worldReach": 393
+  },
+  "worldBox": [
+   1069,
+   1557,
+   797
+  ],
+  "worldDiagonal": 2050,
+  "cameraDistance": 3865,
+  "turned": {
+   "inkPx": 779,
+   "linePassesWithin12px": 10,
+   "stem": {
+    "lengthPx": 127.1,
+    "membersWithin12px": 0,
+    "linesCrossing": 0
+   },
+   "star": {
+    "members": 38,
+    "drawnRadiusPx": {
+     "median": 2.7,
+     "min": 1.3
+    },
+    "threePxOrLess": 7,
+    "pickRadiusPx": {
+     "median": 3,
+     "p10": 0,
+     "min": 0,
+     "zero": 4
+    },
+    "nearestCentrePx": {
+     "median": 4.8,
+     "p10": 1.8,
+     "min": 0.1
+    },
+    "area": {
+     "samples": 360,
+     "boxPx": "86.8 x 138.6",
+     "file": 28.1,
+     "directory": 22.5,
+     "line": 0.3,
+     "nothing": 49.2
+    },
+    "worldReach": 393
+   }
+  }
+ }
+}

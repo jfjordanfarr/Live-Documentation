@@ -1,4 +1,4 @@
-import { ARRIVAL_WAITS, ARRIVALS, BACKING_MARKS, CUT_COUNTED, MOVE_CLOCKS, DIRECTION_MARKS, FLOW_ANCESTORS, MIRROR_TURNS, STRUCTURE_LINES, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, FRAMINGS, STEPS, BEYOND_HOPS, SCAN_GROWTHS, SCAN_PACES, CLOSED_CELL_COLOURS, CLOSED_DIRECTORY_LOOKS, CLOSED_DIRECTORY_SHAPES, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, GROUP_WRAPPERS, HIDDEN_FILES_LOOKS, OVERVIEW_FILES, ZOOM_LOOKS, type ForceGraphTuning, type LocalMapTuning, type TuningConfig } from "./types";
+import { ARRIVAL_WAITS, ARRIVALS, BACKING_MARKS, CUT_COUNTED, MOVE_CLOCKS, DIRECTION_MARKS, FLOW_ANCESTORS, MIRROR_TURNS, STRUCTURE_LINES, STRUCTURE_MEMBERS, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, FRAMINGS, STEPS, BEYOND_HOPS, SCAN_GROWTHS, SCAN_PACES, CLOSED_CELL_COLOURS, CLOSED_DIRECTORY_LOOKS, CLOSED_DIRECTORY_SHAPES, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, GROUP_WRAPPERS, HIDDEN_FILES_LOOKS, OVERVIEW_FILES, ZOOM_LOOKS, type ForceGraphTuning, type LocalMapTuning, type TuningConfig } from "./types";
 import { ARRIVAL_REST_S } from "./views/localView/camera-intent";
 
 /** One packing preference interpreted by both Local Map representations. */
@@ -146,9 +146,11 @@ export function readLayoutSettings(value: unknown): LayoutSettings | undefined {
     const scanGrowth = SCAN_GROWTHS.slice(1).find(choice => choice === (input as Record<string, unknown>).scanGrowth);
     const scanPace = SCAN_PACES.slice(1).find(choice => choice === (input as Record<string, unknown>).scanPace);
     const structureLines = STRUCTURE_LINES.slice(1).find(choice => choice === (input as Record<string, unknown>).structureLines);
-    if (Object.keys(numbers).length || groupWrappers || beyondHops || scanGrowth || scanPace || structureLines) {
+    const structureMembers = STRUCTURE_MEMBERS.slice(1).find(choice => choice === (input as Record<string, unknown>).structureMembers);
+    if (Object.keys(numbers).length || groupWrappers || beyondHops || scanGrowth || scanPace || structureLines || structureMembers) {
       result.forceGraph = { ...numbers, ...(groupWrappers ? { groupWrappers } : null), ...(beyondHops ? { beyondHops } : null),
-        ...(scanGrowth ? { scanGrowth } : null), ...(scanPace ? { scanPace } : null), ...(structureLines ? { structureLines } : null) };
+        ...(scanGrowth ? { scanGrowth } : null), ...(scanPace ? { scanPace } : null), ...(structureLines ? { structureLines } : null),
+        ...(structureMembers ? { structureMembers } : null) };
     }
   }
   return Object.keys(result).length ? result : undefined;
@@ -179,7 +181,8 @@ export function applyLayoutSettings(tuning: TuningConfig, settings: LayoutSettin
   // Beyond the Hops (2026-11-18, default next-step since 2026-11-24): only non-default values are written.
   // The scan trial likewise (2026-11-22): only an order and the slower pace are written, and their absence reads as off, as measured.
   // Structure Lines likewise (2026-11-24, default hover-file / Hover + Path since 2026-11-25): only on-demand or none is written, and its absence reads as hover-file.
-  const beyond = settings?.forceGraph ? { beyondHops: BEYOND_HOPS[0], scanGrowth: SCAN_GROWTHS[0], scanPace: SCAN_PACES[0], structureLines: STRUCTURE_LINES[0] } : null;
+  // Structure Members likewise (a trial of 2026-12-02): only hand or plate is written, and its absence reads as around.
+  const beyond = settings?.forceGraph ? { beyondHops: BEYOND_HOPS[0], scanGrowth: SCAN_GROWTHS[0], scanPace: SCAN_PACES[0], structureLines: STRUCTURE_LINES[0], structureMembers: STRUCTURE_MEMBERS[0] } : null;
   return { ...tuning, localMap: { ...tuning.localMap, ...directory, ...looks, ...closed, ...descriptions, ...settings?.localMap },
     forceGraph: { ...tuning.forceGraph, ...beyond, ...settings?.forceGraph } };
 }
