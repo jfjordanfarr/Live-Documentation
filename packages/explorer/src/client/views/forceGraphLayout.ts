@@ -446,12 +446,17 @@ export type MotionStart = "hold" | "unfold";
 
 /** Staying-sphere tether strength (scaled by mass) during an uncached pure Display filter toggle (2026-12-01). */
 export const FILTER_STAYING_TETHER = 1.5;
-/** Ticks over which force strength ramps smoothly from `FILTER_RAMP_MIN` to 1 on an uncached Display filter toggle. */
-export const FILTER_RAMP_TICKS = 16;
-/** Initial force strength multiplier on tick 1 of an uncached Display filter toggle, avoiding a single-frame jolt. */
-export const FILTER_RAMP_MIN = 0.08;
-/** Ticks used by `wakeFilterReturn` to smoothly glide spheres back to a cached equilibrium pose. */
+/**
+ * Ticks a Display switch's glide takes, one a frame, to the arrangement for the new set of switches: back to a cached
+ * one (`wakeFilterReturn`), or to the one the motion has just found ahead of the drawing (`wakeFilterToggle`).
+ */
 export const FILTER_RETURN_STEPS = 16;
+/**
+ * The most ticks the motion runs ahead of the drawing to find the arrangement for a new set of Display switches
+ * (2026-12-02): ten seconds of motion at a tick a frame. A picture not still by then glides to where it got, and its
+ * motion goes on from there on screen.
+ */
+export const FILTER_AHEAD_TICKS = 600;
 /** Maximum `(scopeKey, filterKey)` settled poses retained in `FilterPoseCache` before LRU eviction. */
 export const FILTER_POSE_CACHE_LIMIT = 16;
 
@@ -459,12 +464,6 @@ export const FILTER_POSE_CACHE_LIMIT = 16;
 export function smoothstep(t: number): number {
   const u = Math.max(0, Math.min(1, t));
   return u * u * (3 - 2 * u);
-}
-
-/** Force strength multiplier at tick `tick` (1-based) during a filter toggle's smooth ramp-in. */
-export function filterRampFactor(tick: number, total = FILTER_RAMP_TICKS, min = FILTER_RAMP_MIN): number {
-  if (!(total > 0) || tick >= total) return 1;
-  return min + (1 - min) * smoothstep(Math.max(0, tick - 1) / Math.max(1, total - 1));
 }
 
 /**
@@ -526,10 +525,11 @@ export interface MotionForce<N extends SpatialNode> extends Force<N> {
   /** Ease again from where the spheres stand, held there or unfolding first; held unless said. */
   wake(start?: MotionStart): void;
   /**
-   * Ease a pure Display filter toggle to an uncached filter state: holds `stayingIds` with a firmer mass-scaled tether
-   * while newly revealed spheres settle freely, and ramps force strength smoothly over `rampTicks` to eliminate jolts.
+   * Ease a pure Display filter toggle to an uncached filter state: the motion holds `stayingIds` with a firmer
+   * mass-scaled tether while newly revealed spheres settle freely, and runs ahead of the drawing until it is still;
+   * the spheres then glide there over `steps` ticks, as `wakeFilterReturn` glides to a cached arrangement (2026-12-02).
    */
-  wakeFilterToggle(stayingIds: ReadonlySet<string>, options?: { stayingTether?: number; rampTicks?: number }): void;
+  wakeFilterToggle(stayingIds: ReadonlySet<string>, options?: { stayingTether?: number; steps?: number }): void;
   /**
    * Smoothly glide spheres back to a cached equilibrium pose for this `(scopeKey, filterKey)` over `steps` ticks,
    * delivering exact round-trip return; cancelled immediately if a hand drags a sphere.
@@ -598,6 +598,14 @@ export const HAND_TICKS = 8;
  * `QUIET_TICKS` ticks with no sphere held by a hand. With a budget from the source, a call takes a part of a tick, as
  * many spheres of evaluation as the last part's time suggests the budget allows, and the bookkeeping of a tick waits for
  * its last part (2026-10-28); the spheres are written back after every part, so the picture moves as the substeps land.
+ *
+ * A Display switch is the exception (2026-12-01, 2026-12-02): its spheres glide, one step a tick, to the arrangement for
+ * the new set of switches, which is either one cached when that set was last at rest or one the motion finds by running
+ * ahead of the drawing, whole ticks within the budget, without writing a sphere back, until it is still. Run on screen,
+ * that motion held each staying sphere by a tether of `FILTER_STAYING_TETHER`, seventy-five times the tuning's, against
+ * the same drag: a spring that stiff and that lightly damped (a damping ratio near 0.08) overshot its new balance by some
+ * forty percent when the hidden spheres' pull let go, and rang for some forty frames, three times the largest step of
+ * the glide back (`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-02/Probes/kind-switch-off/README.md`).
  */
 export function motionForce<N extends SpatialNode>(source: MotionSource<N>): MotionForce<N> {
   let nodes: N[] = [];
@@ -611,12 +619,26 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
   /** Whether a piece has been applied since the last call: its first call is one evaluation at most, as it always was. */
   let arrived = false;
   let begin: MotionStart | null = "unfold";
-  /** Active pure Display filter toggle state: firmer per-sphere tether for staying spheres and smooth strength ramp-in. */
+  /** Active pure Display filter toggle state: firmer per-sphere tether for staying spheres. */
   let filterTether: { stayingIds: ReadonlySet<string>; stayingTether: number } | null = null;
-  let ramp: { tick: number; total: number } | null = null;
+  /**
+   * The motion running ahead of the drawing for a Display switch: where the spheres were drawn when it began (none
+   * until its first call), the glide's length, its ticks, and whether it has been still for `QUIET_TICKS`.
+   */
+  let ahead: { from: Float64Array | null; steps: number; ticks: number; rested: boolean } | null = null;
   /** Active smooth glide back to a cached `(scopeKey, filterKey)` equilibrium pose. */
   let pendingReturn: { targets: ReadonlyMap<string, Placed>; steps: number } | null = null;
-  let returnGlide: { from: Float64Array; to: Float64Array; step: number; steps: number } | null = null;
+  /**
+   * A glide in progress: to a cached arrangement (`cached`), or to the one the motion found ahead, which it reached at
+   * rest (`rested`) or was cut short of at `FILTER_AHEAD_TICKS` (`cut`), when its motion goes on on screen after.
+   */
+  let returnGlide: { from: Float64Array; to: Float64Array; step: number; steps: number; end: "cached" | "rested" | "cut" } | null = null;
+  /** Run the motion ahead again from where the spheres are drawn, when its field was rebuilt under it. */
+  const restartAhead = (): void => {
+    if (!ahead) return;
+    ahead = { from: null, steps: ahead.steps, ticks: 0, rested: false };
+    quiet = 0; begin = "hold"; settled = false; settledHold = 0;
+  };
   const kept = new Map<string, { velocity: number[]; anchor: number[] }>();
   const keep = (): void => {
     const last = motion;
@@ -673,11 +695,13 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
     if (!nodes.length) return;
     const anyFixed = nodes.some(node => node.fx != null || node.fy != null || node.fz != null);
     // A hand grabbing a sphere immediately cancels any filter-toggle glide or calm tether so Swings responds at full strength.
-    if (anyFixed && (pendingReturn || returnGlide || filterTether || ramp)) {
+    if (anyFixed && (pendingReturn || returnGlide || filterTether || ahead)) {
+      // What the motion found ahead, or the glide's end, is not where the spheres are drawn: the hand starts from what is drawn.
+      if (motion && (ahead || returnGlide)) motion.velocity.fill(0);
       pendingReturn = null;
       returnGlide = null;
       filterTether = null;
-      ramp = null;
+      ahead = null;
       begin = "hold";
     }
     if (pendingReturn) {
@@ -695,55 +719,25 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
           from[a + 2] = Number.isFinite(node.z) ? node.z! : target.z;
           to[a] = target.x; to[a + 1] = target.y; to[a + 2] = target.z;
         });
-        returnGlide = { from, to, step: 0, steps };
+        returnGlide = { from, to, step: 0, steps, end: "cached" };
       } else {
         const stayingIds = new Set(nodes.filter(node => Number.isFinite(node.x)).map(node => node.id));
         begin = "hold";
         filterTether = { stayingIds, stayingTether: FILTER_STAYING_TETHER };
-        ramp = { tick: 0, total: FILTER_RAMP_TICKS };
+        ahead = { from: null, steps, ticks: 0, rested: false };
       }
     }
     if (returnGlide) {
-      if (!(source.strength() > 0)) return;
-      returnGlide.step++;
-      const k = smoothstep(returnGlide.step / returnGlide.steps);
-      const { from, to } = returnGlide;
-      let changed = false;
-      nodes.forEach((node, i) => {
-        const a = 3 * i;
-        const nx = k === 1 ? to[a] : from[a] + (to[a] - from[a]) * k;
-        const ny = k === 1 ? to[a + 1] : from[a + 1] + (to[a + 1] - from[a + 1]) * k;
-        const nz = k === 1 ? to[a + 2] : from[a + 2] + (to[a + 2] - from[a + 2]) * k;
-        changed ||= node.x !== nx || node.y !== ny || node.z !== nz;
-        node.x = nx; node.y = ny; node.z = nz;
-        node.vx = 0; node.vy = 0; node.vz = 0;
-      });
-      if (motion) {
-        nodes.forEach((node, i) => {
-          const a = 3 * i;
-          motion!.positions[a] = node.x!; motion!.positions[a + 1] = node.y!; motion!.positions[a + 2] = node.z!;
-        });
-        motion.velocity.fill(0);
-        motion.refresh();
-      }
-      if (changed) revision++;
-      if (returnGlide.step >= returnGlide.steps) {
-        if (motion) motion.anchorHere();
-        else kept.clear();
-        returnGlide = null;
-        holding = true;
-        still = true;
-        quiet = QUIET_TICKS;
-        source.onStill?.();
-      }
+      glide();
       return;
     }
     motion ??= build();
     const x = motion.positions;
     const fixed = new Set<number>();
     // Spheres moved from outside since the last call: by the carry of a change, or by a hand that holds them (`fx`).
+    // While the motion runs ahead of the drawing, the spheres drawn are not its positions and nothing is carried.
     let moved = false, carriedByHand = false;
-    nodes.forEach((node, i) => {
+    if (!ahead?.from) nodes.forEach((node, i) => {
       const a = 3 * i;
       const at = [node.fx ?? node.x ?? 0, node.fy ?? node.y ?? 0, node.fz ?? node.z ?? 0];
       const held = node.fx != null || node.fy != null || node.fz != null;
@@ -780,8 +774,26 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
       for (const i of tiedTo(fixed)) for (let k = 0; k < 3; k++) anchor[3 * i + k] = x[3 * i + k];
       motion.refresh();
     }
-    const stepStrength = source.strength() * (ramp ? filterRampFactor(ramp.tick + 1, ramp.total) : 1);
+    const stepStrength = source.strength();
     const budget = source.budget?.();
+    if (ahead) {
+      // A Display switch: the motion runs ahead of the drawing, whole ticks for as long as the budget holds, and the
+      // spheres stay where they are drawn until it is still; then they glide there, a step at each call from this one.
+      const running = ahead;
+      running.from ??= Float64Array.from(x);
+      const started = performance.now();
+      do {
+        const tick = motion.tick(stepStrength, fixed);
+        evaluations += motion.evaluated / motion.field.count;
+        running.ticks++;
+        settle(tick, fixed);
+      } while (!running.rested && running.ticks < FILTER_AHEAD_TICKS && (budget === undefined || performance.now() - started < budget));
+      if (!running.rested && running.ticks < FILTER_AHEAD_TICKS) return;
+      ahead = null;
+      returnGlide = { from: running.from, to: Float64Array.from(x), step: 0, steps: running.steps, end: running.rested ? "rested" : "cut" };
+      glide();
+      return;
+    }
     let tick: MotionTick | null;
     if (budget === undefined) {
       tick = motion.tick(stepStrength, fixed);
@@ -830,15 +842,18 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
     });
     if (changed) revision++;
     if (!tick) return;
-    if (ramp) {
-      ramp.tick++;
-      if (ramp.tick >= ramp.total) ramp = null;
-    }
-    const rampDone = ramp === null;
-    const diagonal = diagonalOf(x, motion.field.radii);
+    settle(tick, fixed);
+  }) as unknown as MotionForce<N>;
+  /**
+   * A tick's bookkeeping, on screen or ahead of the drawing: the tether taking hold once an unfolding picture calms, the
+   * Settle Hold, and stillness, which on screen ends the easing and ahead of it begins the glide.
+   */
+  function settle(tick: MotionTick, fixed: ReadonlySet<number>): void {
+    const x = motion!.positions;
+    const diagonal = diagonalOf(x, motion!.field.radii);
     const entered = source.readyToAnchor?.() ?? true, calm = tick.moveMax <= UNFOLDED_FRACTION * diagonal;
     if (!holding && entered && calm) {
-      motion.anchorHere();
+      motion!.anchorHere();
       holding = true;
     }
     // The Settle Hold (2026-11-19, a trial for the owner's eye, off by default): once the whole picture has entered and
@@ -846,33 +861,71 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
     // grown discovery group, the picture calms 149 ticks after its last piece and its 204 new spheres then rearrange for
     // 2,450 more, a median of 205 units each, against their tethers to the places they were born.
     const hold = source.tuning().settleHold ?? 0;
-    if (!settled && hold > 0 && holding && entered && calm && rampDone && !fixed.size) {
-      motion.settleHere(hold);
+    if (!settled && hold > 0 && holding && entered && calm && !fixed.size) {
+      motion!.settleHere(hold);
       settled = true;
       settledHold = hold;
     }
     if (still) return;
-    quiet = holding && rampDone && !fixed.size && tick.moveMax <= STILL_FRACTION * diagonal ? quiet + 1 : 0;
-    if (quiet >= QUIET_TICKS) {
-      still = true;
-      source.onStill?.();
+    quiet = holding && !fixed.size && tick.moveMax <= STILL_FRACTION * diagonal ? quiet + 1 : 0;
+    if (quiet < QUIET_TICKS) return;
+    if (ahead) { ahead.rested = true; return; }
+    still = true;
+    source.onStill?.();
+  }
+  /**
+   * One step of a glide: every sphere drawn a smoothstep's share further from where it was drawn toward where it goes,
+   * at the last step exactly there. A glide to a cached arrangement then holds the spheres there, still; a glide to
+   * what the motion found ahead leaves the motion as it was there, still when it was found still, and moving on from
+   * there when it was cut short.
+   */
+  function glide(): void {
+    const running = returnGlide!;
+    if (!(source.strength() > 0)) return;
+    running.step++;
+    const k = smoothstep(running.step / running.steps);
+    const { from, to } = running;
+    let changed = false;
+    nodes.forEach((node, i) => {
+      const a = 3 * i;
+      const nx = k === 1 ? to[a] : from[a] + (to[a] - from[a]) * k;
+      const ny = k === 1 ? to[a + 1] : from[a + 1] + (to[a + 1] - from[a + 1]) * k;
+      const nz = k === 1 ? to[a + 2] : from[a + 2] + (to[a + 2] - from[a + 2]) * k;
+      changed ||= node.x !== nx || node.y !== ny || node.z !== nz;
+      node.x = nx; node.y = ny; node.z = nz;
+      node.vx = 0; node.vy = 0; node.vz = 0;
+    });
+    if (changed) revision++;
+    if (running.step < running.steps) return;
+    returnGlide = null;
+    if (running.end === "cut") return;
+    if (running.end === "cached") {
+      if (motion) {
+        motion.positions.set(to);
+        motion.velocity.fill(0);
+        motion.anchorHere();
+      } else kept.clear();
+      holding = true;
     }
-  }) as unknown as MotionForce<N>;
+    still = true;
+    quiet = QUIET_TICKS;
+    source.onStill?.();
+  }
   Object.assign(force, {
-    initialize: (next: N[]): void => { keep(); motion = null; nodes = next; arrived = true; settled = false; settledHold = 0; returnGlide = null; source.onNodes?.(next); },
-    wake: (start: MotionStart = "hold"): void => { still = false; quiet = 0; begin = start; settled = false; settledHold = 0; filterTether = null; ramp = null; pendingReturn = null; returnGlide = null; },
-    wakeFilterToggle: (stayingIds: ReadonlySet<string>, { stayingTether = FILTER_STAYING_TETHER, rampTicks = FILTER_RAMP_TICKS }: { stayingTether?: number; rampTicks?: number } = {}): void => {
+    initialize: (next: N[]): void => { keep(); motion = null; nodes = next; arrived = true; settled = false; settledHold = 0; returnGlide = null; restartAhead(); source.onNodes?.(next); },
+    wake: (start: MotionStart = "hold"): void => { still = false; quiet = 0; begin = start; settled = false; settledHold = 0; filterTether = null; ahead = null; pendingReturn = null; returnGlide = null; },
+    wakeFilterToggle: (stayingIds: ReadonlySet<string>, { stayingTether = FILTER_STAYING_TETHER, steps = FILTER_RETURN_STEPS }: { stayingTether?: number; steps?: number } = {}): void => {
       still = false; quiet = 0; begin = "hold"; settled = false; settledHold = 0;
       filterTether = { stayingIds: new Set(stayingIds), stayingTether };
-      ramp = rampTicks > 0 ? { tick: 0, total: rampTicks } : null;
+      ahead = { from: null, steps: Math.max(1, Math.round(steps)), ticks: 0, rested: false };
       pendingReturn = null; returnGlide = null;
     },
     wakeFilterReturn: (targets: ReadonlyMap<string, Placed>, steps = FILTER_RETURN_STEPS): void => {
       still = false; quiet = 0; begin = null; settled = false; settledHold = 0;
-      filterTether = null; ramp = null; returnGlide = null;
+      filterTether = null; ahead = null; returnGlide = null;
       pendingReturn = { targets, steps: Math.max(1, Math.round(steps)) };
     },
-    invalidate: (): void => { keep(); motion = null; },
+    invalidate: (): void => { keep(); motion = null; restartAhead(); },
     stir: (): void => { still = false; quiet = 0; }
   });
   Object.defineProperty(force, "still", { get: () => still });

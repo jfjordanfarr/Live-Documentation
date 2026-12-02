@@ -203,3 +203,130 @@ test("a change at full energy and a gentler one each come to rest and stay still
   await stillPicture(page);
   clock();
 });
+
+/** The owner's picture of 2026-12-02: `types.ts` pinned in 3D Connections at one hop, Show Tests as given. */
+const ownersPicture = (showTests: boolean): string => `/?s=${compressSnapshot({
+  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "connections", selectedNodeId: "packages/explorer/src/shared/types.ts",
+  layout: { forceGraph: { hops: 1 } }, filters: { showTests, showAssets: false, showRelatedDocs: false, showCitingDocs: false },
+  pinSet: { entries: [{ nodeId: "packages/explorer/src/shared/types.ts", symbol: "*" }] }
+})}`;
+
+type Screen = Record<string, [number, number]>;
+
+/** From now until `framesSince` is asked, each drawn file sphere's centre on the screen at every animation frame, read from the uploaded instances. */
+async function recordFrames(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    type Observed = { renderedGraph: { scene: { traverse(visit: (object: unknown) => void): void }; camera: unknown };
+      drawnInstance(mesh: unknown, entry: unknown): { center: { clone(): { project(camera: unknown): { x: number; y: number } } } };
+      frames?: Screen[]; recording?: boolean };
+    type Screen = Record<string, [number, number]>;
+    const observed = window as unknown as Observed;
+    const read = (): Screen => {
+      const rect = document.querySelector("#graph-svg canvas")!.getBoundingClientRect(), screen: Screen = {};
+      observed.renderedGraph.scene.traverse(object => {
+        const mesh = object as { count: number; userData: { spatialBatch?: { kind: string; entries: Array<{ slot: number; enabled: boolean; data: { id: string } }> } } };
+        if (mesh.userData.spatialBatch?.kind !== "nodes") return;
+        for (const entry of mesh.userData.spatialBatch.entries) {
+          if (!entry.enabled || entry.slot < 0 || entry.slot >= mesh.count) continue;
+          const at = observed.drawnInstance(mesh, entry).center.clone().project(observed.renderedGraph.camera);
+          screen[entry.data.id] = [rect.left + (at.x + 1) * rect.width / 2, rect.top + (1 - at.y) * rect.height / 2];
+        }
+      });
+      return screen;
+    };
+    observed.frames = [read()];
+    observed.recording = true;
+    const frame = (): void => { if (!observed.recording) return; observed.frames!.push(read()); requestAnimationFrame(frame); };
+    requestAnimationFrame(frame);
+  });
+}
+
+/**
+ * How a press moved the spheres it kept, frame by frame from the rest before it to the rest after: the largest step of a
+ * staying sphere between two frames, the frames in which any moved 0.1 px or more, how far any stood beyond where it
+ * came to rest as seen from where it started (a ring overshoots), and the spheres at each rest.
+ */
+async function framesSince(page: Page): Promise<{ largest: number; moving: number; overshoot: number; before: Screen; after: Screen }> {
+  const frames = await page.evaluate(() => {
+    const observed = window as unknown as { frames: Array<Record<string, [number, number]>>; recording: boolean };
+    observed.recording = false;
+    return observed.frames;
+  });
+  const before = frames[0], after = frames[frames.length - 1];
+  const staying = Object.keys(before).filter(id => id in after);
+  const apart = (a: [number, number], b: [number, number]): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  let largest = 0, moving = 0, overshoot = 0;
+  for (let i = 1; i < frames.length; i++) {
+    let step = 0;
+    for (const id of staying) {
+      if (!(id in frames[i]) || !(id in frames[i - 1])) continue;
+      step = Math.max(step, apart(frames[i][id], frames[i - 1][id]));
+      overshoot = Math.max(overshoot, apart(frames[i][id], before[id]) - apart(after[id], before[id]));
+    }
+    largest = Math.max(largest, step);
+    if (step >= 0.1) moving++;
+  }
+  return { largest, moving, overshoot, before, after };
+}
+
+/**
+ * The owner, 2026-12-02: "in 3D there was no earthquake when _enabling_ a checkbox file tests, but the earthquake remains
+ * when unchecking that same checkbox". A press to a set of switches whose arrangement is cached glides back to it; a press
+ * to one not yet seen ran the motion on screen, each staying sphere held by a tether seventy-five times the tuning's
+ * against the same drag, and it overshot and rang: on this picture at 1,440 by 900, its largest step 3.2 px against the
+ * glide's 1.04, still moving at 670 ms against 190 (`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-02/Probes/kind-switch-off/README.md`).
+ * Opened with the tests shown, the first press is OFF; opened with them hidden, it is ON, and it rang harder, 8.5 px a
+ * frame and 31 px beyond where it came to rest. In each, the second press goes back by the glide over the same spheres'
+ * same paths reversed, so the first press is held to the second's own numbers: its largest step no more than a quarter
+ * over (the projection of one straight path, walked either way, gives the same steps; the quarter is for a frame the
+ * recorder reads twice or not at all), no more frames moving than two over, no overshoot, and back where it began.
+ */
+for (const shown of [true, false]) {
+  test(`opened with the tests ${shown ? "shown" : "hidden"}, the first press of Show Tests is as calm as the press back (2026-12-02)`, async ({ page }) => {
+    test.setTimeout(240_000);
+    await observeGraph(page);
+    await page.goto(ownersPicture(shown));
+    await cameToRest(page, { label: "the owner's picture enters", substeps: REST_SUBSTEPS.enters, seconds: REST_SECONDS });
+    await stillPicture(page);
+    const box = page.locator("#filter-toggle-tests");
+    const press = async (label: string) => {
+      await recordFrames(page);
+      if (await box.isChecked()) await box.uncheck(); else await box.check();
+      await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "true");
+      await cameToRest(page, { label, substeps: REST_SUBSTEPS.hidden, seconds: REST_SECONDS });
+      await stillPicture(page);
+      return framesSince(page);
+    };
+    const first = await press(`Show Tests ${shown ? "off" : "on"}, its arrangement not yet seen`);
+    const back = await press(`Show Tests ${shown ? "on" : "off"} again, back to the arrangement it opened with`);
+    console.log(`first press: largest step ${first.largest.toFixed(2)} px, ${first.moving} frames moving, overshoot ${first.overshoot.toFixed(2)} px; `
+      + `the press back: ${back.largest.toFixed(2)} px, ${back.moving} frames, ${back.overshoot.toFixed(2)} px`);
+    expect(Object.keys(first.before).length, "the press changes what is drawn").not.toBe(Object.keys(first.after).length);
+    expect(back.largest, "the press back moves the spheres it kept").toBeGreaterThan(0.5);
+    expect(first.largest, "the first press's largest step is the press back's").toBeLessThanOrEqual(back.largest * 1.25);
+    expect(first.moving, "the first press moves for no more frames than the press back").toBeLessThanOrEqual(back.moving + 2);
+    expect(first.overshoot, "no staying sphere goes beyond where it comes to rest").toBeLessThan(0.5);
+    expect(back.overshoot).toBeLessThan(0.5);
+    for (const [id, at] of Object.entries(first.before)) {
+      expect(Math.hypot(at[0] - back.after[id][0], at[1] - back.after[id][1]), `${id} is back where it stood`).toBeLessThan(0.5);
+    }
+  });
+}
+
+/**
+ * Every sphere in the picture hangs on a wire drawn at rest (2026-12-02). In the owner's picture with the tests shown,
+ * `parity-ledger.json` is the one file of its directory beyond the hop shown, so it stands alone where its directory's
+ * shell would; its one wire, to `pathfind.ts` one hop out, joins neither the asked file nor a shell, and the rest's
+ * hiding of such wires (2026-11-25) left it hanging on nothing. A lone file's wires are drawn as its shell's would be.
+ */
+test("in the owner's picture every sphere hangs on a wire drawn at rest, a lone file's too (2026-12-02)", async ({ page }) => {
+  test.setTimeout(240_000);
+  await observeGraph(page);
+  await page.goto(ownersPicture(true));
+  await cameToRest(page, { label: "the owner's picture enters", substeps: REST_SUBSTEPS.enters, seconds: REST_SECONDS });
+  await stillPicture(page);
+  const wired = new Set((await renderedLinks(page)).filter(wire => wire.visible && wire.opacity > 0).flatMap(wire => [wire.source, wire.target]));
+  const spheres = await renderedNodes(page);
+  expect(spheres.map(sphere => sphere.id)).toContain("tests/integration/live-docs/parity-ledger.json");
+  expect(spheres.filter(sphere => !wired.has(sphere.id)).map(sphere => sphere.id), "spheres with no wire drawn").toEqual([]);
+});

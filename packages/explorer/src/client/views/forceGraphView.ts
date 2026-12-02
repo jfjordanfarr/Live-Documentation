@@ -415,6 +415,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let shells = new Map<string, DirectoryShell>();
   /** The hidden files the pops show (2026-11-06): with the shells, drawn as bright as a shown file. */
   let released = new Set<string>();
+  /** The lone files (2026-11-18): each the only hidden file of its directory, standing where its shell would stand. */
+  let loneFiles = new Set<string>();
   /**
    * The bubbles of the Structure layout (2026-11-07, the bag of cells), by their hubs' ids: each a hub the picture shows
    * none of whose children it shows, drawn as the body of what stands under its directory. Their pops are the opened
@@ -1880,6 +1882,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       if (held) {
         shellWires = held.wires;
         released = new Set(held.released);
+        loneFiles = new Set(held.lone);
         scopeHops = new Map(scope.hops);
         // What a pop shows, and the lone files (2026-11-18): the only file of a directory beyond the hops, which makes no
         // shell, stands for itself where its shell would stand, one past the hops, dimmed as the frontier is since it is
@@ -1910,7 +1913,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         }
       } else {
         // A bubble is its hub's node, at its body's size and named by what it holds; its skin says there is more.
-        shells = new Map(); released = new Set(); poppingCells = new Set(); pinnedShells = new Set(); namedAtRest = new Set();
+        shells = new Map(); released = new Set(); loneFiles = new Set(); poppingCells = new Set(); pinnedShells = new Set(); namedAtRest = new Set();
         cells = new Map(heldCells.map(cell => [cell.id, cell]));
         scopeHops = new Map(scope.hops);
         for (const cell of heldCells) {
@@ -1935,7 +1938,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       cancelPacking();
       scopeHops = scope.hops;
       scopeBeyond = scope.beyond;
-      shells = new Map(); released = new Set(); cells = new Map(); loneNames = new Map(); directoryRepresentatives = new Map(); spokesOf = null;
+      shells = new Map(); released = new Set(); loneFiles = new Set(); cells = new Map(); loneNames = new Map(); directoryRepresentatives = new Map(); spokesOf = null;
       pinnedShells = new Set(); namedAtRest = new Set();
     }
     // A pinned directory's bubble is what was asked about, as a pinned file is (2026-11-27).
@@ -2213,12 +2216,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       if (pureFilterToggle && motion && at > 0 && shown.nodes.length > 0) {
         strength = at;
         poseSettled = false;
-        if (filterCachedPose) {
-          const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-          motion.wakeFilterReturn(filterCachedPose, reduced ? 1 : FILTER_RETURN_STEPS);
-        } else {
-          motion.wakeFilterToggle(filterStayingIds ?? new Set());
-        }
+        // Both ways glide to the arrangement for the new set of switches, in one step under reduced motion: to the one
+        // cached when it was last at rest, or to the one the motion finds ahead of the drawing (2026-12-02).
+        const steps = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : FILTER_RETURN_STEPS;
+        if (filterCachedPose) motion.wakeFilterReturn(filterCachedPose, steps);
+        else motion.wakeFilterToggle(filterStayingIds ?? new Set(), { steps });
         simulationRunning = true;
         requireElement("graph-svg").setAttribute("aria-busy", "true");
         return;
@@ -2381,7 +2383,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         // background cobwebs while staying unified with hop-0 standing members of opened directories (2026-11-25, 2026-12-01).
         if (isReferenceLink(link)) {
           const a = resolveLinkEndpoint(link.source), b = resolveLinkEndpoint(link.target);
-          return isConnectionsReferenceVisibleAtRest(a, b, { askedAbout, scopeHops, shells, hovered, hasPath: Boolean(path?.length) });
+          return isConnectionsReferenceVisibleAtRest(a, b, { askedAbout, scopeHops, shells, lone: loneFiles, hovered, hasPath: Boolean(path?.length) });
         }
         return true;
       }

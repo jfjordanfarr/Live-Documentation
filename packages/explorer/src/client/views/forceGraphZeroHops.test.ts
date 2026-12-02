@@ -175,6 +175,19 @@ describe("zero hops: a directory", () => {
     expect(isConnectionsReferenceVisibleAtRest(A, B, context)).toBe(false);
     expect(isConnectionsReferenceVisibleAtRest(ONE, A, context)).toBe(false);
   });
+
+  it("draws a lone file's wires at rest as its shell's would be drawn, so that no sphere stands with none (2026-12-02)", () => {
+    // Pinned `types.ts` at one hop, `parity-ledger.json` stood alone with no wire drawn: the only hidden file of its
+    // directory, it stands where a shell would, and its one reference runs to `pathfind.ts`, a file one hop out, so
+    // the wire is a chord between two files beyond what was asked about, hidden at rest; a shell there keeps its wire.
+    const asked = "src/types.ts", partner = "src/pathfind.ts", lone = "tests/ledger.json";
+    const context = { askedAbout: new Set([asked]), scopeHops: new Map([[asked, 0], [partner, 1], [lone, 2]]), shells: new Set<string>(), hovered: null, hasPath: false };
+    expect(isConnectionsReferenceVisibleAtRest(lone, partner, { ...context, lone: new Set([lone]) })).toBe(true);
+    expect(isConnectionsReferenceVisibleAtRest(partner, lone, { ...context, lone: new Set([lone]) })).toBe(true);
+    // A shell in its place keeps the same wire; a chord between two files beyond the subject stays hidden.
+    expect(isConnectionsReferenceVisibleAtRest("shell:tests", partner, { ...context, shells: new Set(["shell:tests"]) })).toBe(true);
+    expect(isConnectionsReferenceVisibleAtRest(lone, partner, context)).toBe(false);
+  });
 });
 
 describe("the control", () => {

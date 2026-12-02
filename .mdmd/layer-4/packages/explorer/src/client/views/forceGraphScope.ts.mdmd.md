@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphScope.ts`
-- Generated At: 2026-12-01T16:33:58.187Z
+- Generated At: 2026-12-02T17:22:26.234Z
 
 ## Authored
 ### Purpose
@@ -20,6 +20,8 @@ Since 2026-11-05 the scope also names each group's files (`groupFiles`), what `g
 Since 2026-11-05 the scope also returns `hidden`, the files of each group shown in part, but not only by its seed, that the picture leaves out, which the directory shells hold, and `beside`, the neighbours it walked, so that the shells need not walk them again.
 
 Since 2026-11-18 `withoutUnreachedSeeds` leaves the seeds of the groups the hops do not reach out of a scope, for the horizon of Beyond the Hops, a trial ([the design](../../../../../../../.mdmd/layer-3/live-documentation-explorer.mdmd.md), [Turn 10 of the November 18 record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-10)); a group shown by its seed alone because it was reached or asked about stays.
+
+Since 2026-12-02 `isConnectionsReferenceVisibleAtRest` keeps a lone file's wires at rest as a shell's are kept. A lone file, the only hidden file of its directory, stands where its shell would stand (2026-11-18), but the rule of 2026-11-25 that hides chords between files beyond what was asked about hid its wires: pinned `packages/explorer/src/shared/types.ts` at one hop, `tests/integration/live-docs/parity-ledger.json`, whose one reference runs to `pathfind.ts` one hop out, stood with no wire drawn ([the probe](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-02/Probes/kind-switch-off/README.md)).
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
@@ -126,16 +128,17 @@ neighbours, which answer no question asked, are left out. In the order given.
 
 #### `isConnectionsReferenceVisibleAtRest` {#symbol-isconnectionsreferencevisibleatrest}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L196)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L197)
 
 ##### `isConnectionsReferenceVisibleAtRest` — Summary
 Whether a file-to-file reference wire in 3D Connections stays visible at rest (2026-11-25, unified with hop 0 on
 2026-12-01): unpinned peer-to-peer chords are hidden at rest to eliminate background cobwebs, while any wire touching
-an asked subject/pin, a hop-0 standing member of an opened directory, a shell, or the hovered sphere stays visible.
+an asked subject/pin, a hop-0 standing member of an opened directory, a shell or a lone file standing in a shell's
+place (2026-12-02), or the hovered sphere stays visible.
 
 #### `mostConnectedFirst` {#symbol-mostconnectedfirst}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L217)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L224)
 - Parameters: `beside`: `ReadonlyMap`
 
 ##### `mostConnectedFirst` — Summary
@@ -143,7 +146,7 @@ Most connected first, then by id, so that a choice is the same on every machine.
 
 #### `componentMembers` {#symbol-componentmembers}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L235)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L242)
 - Parameters: `beside`: `ReadonlyMap`
 
 ##### `componentMembers` — Summary
@@ -153,7 +156,7 @@ connected member. The walk visits every node once, so a picture of thousands of 
 
 #### `componentLandmarks` {#symbol-componentlandmarks}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L254)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L261)
 - Parameters: `beside`: `ReadonlyMap`
 
 ##### `componentLandmarks` — Summary
@@ -161,7 +164,7 @@ One real file and member count for each disconnected component, including isolat
 
 #### `startOf` {#symbol-startof}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L264)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L271)
 - Parameters: `layout`: [`SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout); `link`: [`SpatialLink`](./forceGraphLayout.ts.mdmd.md#symbol-spatiallink)
 - Constraints: [`StartableNode`](#symbol-startablenode)
 
@@ -173,7 +176,7 @@ no start.
 
 #### `startHops` {#symbol-starthops}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L280)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L287)
 - Parameters: `layout`: [`SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout)
 
 ##### `startHops` — Summary
@@ -184,7 +187,7 @@ the start alone; it is now the structure layout's for every picture, said once.
 
 #### `leastHopsDrawn` {#symbol-leasthopsdrawn}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L293)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L300)
 - Parameters: `groupWrappers`: [`GroupWrappers`](../types.ts.mdmd.md#symbol-groupwrappers); `layout`: [`SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout)
 
 ##### `leastHopsDrawn` — Summary
@@ -198,7 +201,7 @@ click on a file. So in both the smallest picture is one hop, whose last hop is d
 
 #### `hopsDrawn` {#symbol-hopsdrawn}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L304)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L311)
 - Parameters: `layout`: [`SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout)
 
 ##### `hopsDrawn` — Summary
@@ -210,7 +213,7 @@ Structure is drawn at one hop and is zero again in Connections with a wrapper on
 
 #### `structureSeeds` {#symbol-structureseeds}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L314)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphScope.ts#L321)
 - Parameters: `asked`: `ReadonlySet`
 - Constraints: [`StartableNode`](#symbol-startablenode)
 

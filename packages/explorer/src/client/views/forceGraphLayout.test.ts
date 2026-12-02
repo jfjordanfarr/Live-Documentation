@@ -823,9 +823,11 @@ describe("pure Display filter toggle motion cure (2026-12-01)", () => {
     expect(cache.size).toBe(0);
   });
 
-  it("eliminates the staying-sphere earthquake on Show Tests OFF, returns with zero drift on OFF -> ON, reveals new kinds without freeze-then-explode, and preserves Swings drag", () => {
-    // Synthetic multi-kind 1-hop hub neighbourhood modeled on `types.ts`:
-    // 1 hub + 55 staying implementation files + 3 directory shells + 25 test files + 6 related docs.
+  /**
+   * A synthetic multi-kind one-hop hub neighbourhood modelled on `types.ts`: 1 hub, 55 staying implementation files, 3
+   * directory shells, 25 test files and 6 related documents, settled with Show Tests on (no documents).
+   */
+  const typesScene = () => {
     const hub = node("src/types.ts", 20);
     const impls = Array.from({ length: 55 }, (_, i) => node(`src/impl-${String(i).padStart(2, "0")}.ts`, 1 + (i % 7)));
     const shells: SpatialNode[] = [
@@ -835,7 +837,6 @@ describe("pure Display filter toggle motion cure (2026-12-01)", () => {
     ];
     const tests = Array.from({ length: 25 }, (_, i) => node(`src/impl-${String(i).padStart(2, "0")}.test.ts`, 0));
     const docs: SpatialNode[] = Array.from({ length: 6 }, (_, i) => ({ ...node(`related:docs/doc-${i}.md`, 0), archetype: "related-doc" }));
-
     const allNodes: SpatialNode[] = [hub, ...impls, ...shells, ...tests, ...docs];
     const allLinks: SpatialLink[] = [
       ...impls.map((f, i) => ({ source: hub.id, target: f.id, count: 1 + (i % 4), kind: "dependency" })),
@@ -853,24 +854,23 @@ describe("pure Display filter toggle motion cure (2026-12-01)", () => {
     ];
     const linksFor = (visible: ReadonlySet<string>): SpatialLink[] =>
       allLinks.filter(l => visible.has(String(l.source)) && visible.has(String(l.target))).map(l => ({ ...l }));
+    const onIds = new Set([hub, ...impls, ...shells, ...tests].map(n => n.id));
+    const offIds = new Set([hub, ...impls, ...shells].map(n => n.id));
+    const settledOn = easeSpatialLayout(allNodes.filter(n => onIds.has(n.id)), linksFor(onIds), tuning, "connections", { reveal: { asked: onIds } });
+    return { hub, impls, tests, docs, linksFor, onIds, offIds, settledOn };
+  };
+  const snapshotPos = (nodes: readonly SpatialNode[]): Map<string, { x: number; y: number; z: number }> =>
+    new Map(nodes.map(n => [n.id, { x: n.x!, y: n.y!, z: n.z! }]));
+
+  it("eliminates the staying-sphere earthquake on Show Tests OFF, returns with zero drift on OFF -> ON, reveals new kinds without freeze-then-explode, and preserves Swings drag", () => {
+    const { hub, impls, tests, docs, linksFor, onIds, offIds, settledOn } = typesScene();
     const median = (values: number[]): number => {
       const sorted = [...values].sort((a, b) => a - b);
       const mid = Math.floor(sorted.length / 2);
       return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
     };
-    const snapshotPos = (nodes: readonly SpatialNode[]): Map<string, { x: number; y: number; z: number }> =>
-      new Map(nodes.map(n => [n.id, { x: n.x!, y: n.y!, z: n.z! }]));
 
     // 1. Settle initial scene with Show Tests ON (no docs).
-    const onIds = new Set([hub, ...impls, ...shells, ...tests].map(n => n.id));
-    const offIds = new Set([hub, ...impls, ...shells].map(n => n.id));
-    const settledOn = easeSpatialLayout(
-      allNodes.filter(n => onIds.has(n.id)),
-      linksFor(onIds),
-      tuning,
-      "connections",
-      { reveal: { asked: onIds } }
-    );
     expect(settledOn.still).toBe(true);
     const baselinePos = snapshotPos(settledOn.nodes);
 
@@ -1032,5 +1032,108 @@ describe("pure Display filter toggle motion cure (2026-12-01)", () => {
     expect(cured.medianDocsStaying).toBeLessThan(legacy.medianDocsStaying * 0.1);
     expect(cured.maxDocsStaying).toBeLessThan(legacy.maxDocsStaying * 0.15);
     expect(cured.maxStepDocs).toBeLessThan(legacy.maxStepDocs * 0.3);
+  });
+
+  /**
+   * The owner, 2026-12-02: "no earthquake when _enabling_ a checkbox file tests, but the earthquake remains when unchecking
+   * that same checkbox". ON glides back to the arrangement cached for its switches; OFF, with nothing cached, ran the
+   * motion on screen, each staying sphere held by a tether of 1.5 against a drag of 0.2, and overshot and rang. Measured
+   * on this scene at the code of 2026-12-01: OFF's largest step 2.31, 2.7 times ON's 0.86, and 99 ticks to still
+   * against ON's 16. Both press the same spheres the same distance, one way and back, so ON is the measure OFF is held to.
+   */
+  it("presses Show Tests OFF as calmly as ON: no larger a step, no longer, no overshoot, to the arrangement the motion rests at (2026-12-02)", () => {
+    const { linksFor, onIds, offIds, settledOn, tests } = typesScene();
+    const baseline = snapshotPos(settledOn.nodes);
+    const press = (nodes: SpatialNode[], wakeUp: (force: ReturnType<typeof motionForce<SpatialNode>>) => void, links: SpatialLink[]) => {
+      const sim = forceSimulation(nodes, 3).stop();
+      const force = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "connections", links: () => links, strength: () => tuning.updateEnergy });
+      sim.force("motion", force);
+      wakeUp(force);
+      const started = snapshotPos(nodes);
+      let largest = 0, overshoot = 0, ticks = 0;
+      const trail: Array<Map<string, { x: number; y: number; z: number }>> = [];
+      for (let previous = started; ticks < 2000 && !force.still; ticks++) {
+        sim.tick();
+        const now = snapshotPos(nodes);
+        for (const id of offIds) largest = Math.max(largest, distance(now.get(id)!, previous.get(id)!));
+        trail.push(now);
+        previous = now;
+      }
+      const end = trail[trail.length - 1];
+      // How far a staying sphere ever stood beyond where it ended, from where it started: a ring overshoots.
+      for (const now of trail) for (const id of offIds) overshoot = Math.max(overshoot, distance(now.get(id)!, started.get(id)!) - distance(end.get(id)!, started.get(id)!));
+      return { force, sim, largest, overshoot, ticks, end };
+    };
+
+    // OFF, with nothing cached: the motion finds the arrangement for the switches, and the spheres go there.
+    const offNodes = settledOn.nodes.filter(n => offIds.has(n.id)).map(n => ({ ...n }));
+    const off = press(offNodes, force => force.wakeFilterToggle(offIds), linksFor(offIds));
+    expect(off.force.still).toBe(true);
+    // ON, the arrangement OFF left behind cached: the tests come back where they stood and the rest glides back.
+    const cachedOn = snapshotPos(settledOn.nodes);
+    const onNodes = [...offNodes.map(n => ({ ...n })), ...tests.map(t => ({ ...t, ...cachedOn.get(t.id)! }))];
+    const on = press(onNodes, force => force.wakeFilterReturn(cachedOn, FILTER_RETURN_STEPS), linksFor(onIds));
+    expect(on.force.still).toBe(true);
+    for (const id of offIds) expect(distance(on.end.get(id)!, baseline.get(id)!), id).toBeLessThan(1e-9);
+
+    // The same spheres went the same way and back: OFF's largest step and its length are ON's, and neither overshoots.
+    // A thousandth over ON's step is the rounding of two glides through the same points in opposite directions.
+    expect(off.largest).toBeLessThanOrEqual(on.largest * 1.001);
+    expect(off.ticks).toBeLessThanOrEqual(on.ticks);
+    expect(off.overshoot).toBeLessThan(1e-9);
+    expect(on.overshoot).toBeLessThan(1e-9);
+
+    // Where OFF arrived is where the motion rests with the tests gone, not where the spheres stood with holes: they
+    // moved, and the same motion, let run on from there, moves them no further than its own stillness allows.
+    const moved = Math.max(...[...offIds].map(id => distance(off.end.get(id)!, baseline.get(id)!)));
+    expect(moved).toBeGreaterThan(1);
+    off.force.stir();
+    const resting = snapshotPos(offNodes);
+    for (let tick = 0; tick < QUIET_TICKS; tick++) off.sim.tick();
+    const diagonal = sizeOf(offNodes);
+    for (const n of offNodes) expect(distance(n, resting.get(n.id)!), n.id).toBeLessThan(QUIET_TICKS * 3e-5 * diagonal);
+  });
+
+  it("finds a Display switch's arrangement ahead of the drawing a part at a frame, draws nothing until then, and gives way to a hand (2026-12-02)", () => {
+    const { linksFor, offIds, settledOn } = typesScene();
+    const offNodes = settledOn.nodes.filter(n => offIds.has(n.id)).map(n => ({ ...n }));
+    const links = linksFor(offIds);
+    const run = (hand: boolean) => {
+      const nodes = offNodes.map(n => ({ ...n }));
+      const sim = forceSimulation(nodes, 3).stop();
+      // A budget too small for a second tick: each call takes one whole tick ahead, as a slow frame would.
+      const force = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "connections", links: () => links, strength: () => 1, budget: () => 1e-9 });
+      sim.force("motion", force);
+      force.wakeFilterToggle(offIds);
+      const drawn = snapshotPos(nodes);
+      let calls = 0;
+      for (; calls < 3; calls++) {
+        sim.tick();
+        for (const n of nodes) expect(snapshotPos([n]).get(n.id), `${n.id} is drawn where it stood while the motion runs ahead`).toEqual(drawn.get(n.id));
+      }
+      if (hand) {
+        // A hand takes a sphere while the motion runs ahead: what is drawn is where the picture moves on from.
+        const held = nodes[0];
+        held.fx = held.x; held.fy = held.y; held.fz = held.z;
+        sim.tick();
+        const largest = Math.max(...nodes.map(n => distance(n, drawn.get(n.id)!)));
+        return { calls, largest, force, nodes };
+      }
+      let moving = 0;
+      for (; calls < 2000 && !force.still; calls++) {
+        const before = snapshotPos(nodes);
+        sim.tick();
+        if (nodes.some(n => distance(n, before.get(n.id)!) > 0)) moving++;
+      }
+      return { calls, largest: 0, force, nodes, moving };
+    };
+    const calm = run(false);
+    expect(calm.force.still).toBe(true);
+    // Every call before the glide was one tick ahead and drew nothing; the glide drew a step at each call.
+    expect(calm.moving).toBe(FILTER_RETURN_STEPS);
+    expect(calm.calls).toBeGreaterThan(FILTER_RETURN_STEPS + QUIET_TICKS);
+    // A hand three calls in: the motion goes on from what is drawn, one tick's move, not a jump to where it had got.
+    const grabbed = run(true);
+    expect(grabbed.largest).toBeLessThan(0.5);
   });
 });
