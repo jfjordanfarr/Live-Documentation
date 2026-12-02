@@ -36,3 +36,7 @@ Graphite vivid on this repository and Today on tidepool were drawn before the st
 - **Strengths set for light on night.** A closed directory's cells at rest are drawn at half strength, and the 3D wires at 0.16 to 0.5; on paper both come out paler than on a dark ground.
 - **Native controls.** No palette sets `color-scheme`, so scrollbars and a select's open list are the browser's light ones under every palette: right for Paper, wrong for the six dark ones, as they were before this trial.
 - **3D, for its own builder.** The 3D files were not touched. What Paper's table gives 3D: the paper ground, blue-black ink wires, cream shells (`scene.skin`, `scene.cloud`), white label chips with ink words, an ink hover rim. What 3D would need to be paper rather than a rendered model on paper: wires whose opacities are chosen for ink on a light ground, and spheres shaded flatter.
+
+## Paper's folders drawn again the same day
+
+The two `paper` folders were drawn again by the root from the day's branch at `a7d45e45a`, after the map's edge shadows were made shorter and lighter on a light ground (at night's strength they lay as a dark band across the cards at the map's edges; the first drawing's pictures are in git at `60ff55535`). The two `graphiteVivid` folders and the `shell` pictures are as first drawn.

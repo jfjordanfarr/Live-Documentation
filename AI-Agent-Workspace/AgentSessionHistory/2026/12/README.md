@@ -11,4 +11,5 @@ Source inventory, maintained by the root agent. A session spanning midnight keep
 ## December 2, session 1 — Claude Code, Fable 5.2
 
 - [Maintained root record](2026-12-02/2026-12-02.1.record.md): opened by the owner at 16:25 UTC on December 2 on `day/2026-12-02` (cut from `day/2026-12-01` at `29e19edb3`). Agent-maintained by root; owner turns verbatim, work notes and delivered replies separated.
-- Pictures: [the December 1 pass, taken for root's review](2026-12-02/Screenshots/december-1-pass/README.md) (thirty pictures and three logs, 3.8 MiB); [the theme trials](2026-12-02/Screenshots/theme-trials/README.md), four palettes on this repository and three on the tidepool sample (6.9 MiB).
+- Pictures: [the December 1 pass, taken for root's review](2026-12-02/Screenshots/december-1-pass/README.md) (thirty pictures and three logs, 3.8 MiB); [the theme trials](2026-12-02/Screenshots/theme-trials/README.md), four palettes on this repository and three on the tidepool sample (6.9 MiB); [the Paper trial](2026-12-02/Screenshots/paper-trial/README.md), a light palette beside the default on both (4.1 MiB); [copying](2026-12-02/Screenshots/copying/README.md), four stills (0.2 MiB).
+- Probes: [what on the page can be copied, an audit](2026-12-02/Probes/copying/README.md).
