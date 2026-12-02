@@ -176,6 +176,9 @@ export function createFrame(config: FrameConfig): Frame {
       if (crumb.kind !== "view") button.title = crumb.path;
     }
     button.className = "frame-crumb";
+    // What Ctrl+C copies on the crumb (copy/keyboard.ts): its directory's or file's path, as the map copies it.
+    if (crumb.kind === "directory") button.dataset.copyDirectory = crumb.path;
+    else if (crumb.kind !== "view") button.dataset.copyFile = crumb.path;
     if (index === 0) button.title = config.counts();
     if (crumb.current) button.setAttribute("aria-current", "location");
     button.addEventListener("click", () => press(crumb));

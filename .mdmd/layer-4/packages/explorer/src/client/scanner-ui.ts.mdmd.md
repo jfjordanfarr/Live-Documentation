@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/scanner-ui.ts`
-- Generated At: 2026-11-25T06:34:13.930Z
+- Generated At: 2026-12-02T19:19:45.192Z
 
 ## Authored
 ### Purpose
@@ -18,42 +18,42 @@ Created on `day/2026-11-25` (Turn 4, Track 4; see `2026-11-25.1.record.md`). Use
 ### Public Symbols
 #### `ScannerUiState` {#symbol-scanneruistate}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L55)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L56)
 
 ##### `ScannerUiState` — Summary
 High-level UI phase of the single-file scanning page.
 
 #### `OpenExplorerPayload` {#symbol-openexplorerpayload}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L58)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L59)
 
 ##### `OpenExplorerPayload` — Summary
 Result passed when the scanning page hands off a verified scan to the Explorer.
 
 #### `LiveDocsScannerHandle` {#symbol-livedocsscannerhandle}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L68)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L69)
 
 ##### `LiveDocsScannerHandle` — Summary
 Diagnostic handle exposed on `window.__liveDocsScanner` for browser verification.
 
 #### `ScannerControllerOptions` {#symbol-scannercontrolleroptions}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L84)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L85)
 
 ##### `ScannerControllerOptions` — Summary
 Configuration for {@link createScannerController}.
 
 #### `ScannerController` {#symbol-scannercontroller}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L96)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L97)
 
 ##### `ScannerController` — Summary
 Controller returned by {@link createScannerController}.
 
 #### `createPageGrammars` {#symbol-createpagegrammars}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L428)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L429)
 - Returns: [`GrammarHost`](../../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-grammarhost)
 
 ##### `createPageGrammars` — Summary
@@ -61,7 +61,7 @@ Lazily inflates gzipped base64 tree-sitter `.wasm` payloads embedded in `<script
 
 #### `formatScanProgress` {#symbol-formatscanprogress}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L834)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L835)
 - Parameters: `event`: [`ScanProgressEvent`](../../../generator/src/generatorCore.ts.mdmd.md#symbol-scanprogressevent)
 
 ##### `formatScanProgress` — Summary
@@ -69,7 +69,7 @@ Formats a {@link ScanProgressEvent} in the owner's plain phrases.
 
 #### `createScannerController` {#symbol-createscannercontroller}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L898)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L899)
 - Returns: [`ScannerController`](#symbol-scannercontroller)
 - Parameters: `options`: [`ScannerControllerOptions`](#symbol-scannercontrolleroptions)
 
@@ -101,6 +101,7 @@ editor, live Scanning Progress, the Explorer sidebar Scan Bar, and the Save Copy
 - [`workspaceFiles.FileHost`](../../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-filehost) (type-only)
 - [`workspaceFiles.FolderEntries`](../../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-folderentries) (type-only)
 - [`workspaceFiles.GrammarHost`](../../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-grammarhost) (type-only)
+- [`clipboard.writeClipboard`](./copy/clipboard.ts.mdmd.md#symbol-writeclipboard)
 - [`stored-scan.EmbeddedScanMeta`](./stored-scan.ts.mdmd.md#symbol-embeddedscanmeta) (type-only)
 - [`stored-scan.base64ToBytes`](./stored-scan.ts.mdmd.md#symbol-base64tobytes)
 - [`stored-scan.hydrateStoredScan`](./stored-scan.ts.mdmd.md#symbol-hydratestoredscan)

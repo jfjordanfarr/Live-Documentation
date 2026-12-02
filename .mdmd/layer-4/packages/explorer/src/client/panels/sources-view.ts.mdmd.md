@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/sources-view.ts`
-- Generated At: 2026-11-22T07:12:54.105Z
+- Generated At: 2026-12-02T19:19:44.969Z
 
 ## Authored
 ### Purpose
@@ -25,35 +25,35 @@ The History row (2026-10-18, ticket C4 and C7 of [the change-over-time plan](../
 ### Public Symbols
 #### `DownloadBundleType` {#symbol-downloadbundletype}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-view.ts#L33)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-view.ts#L34)
 
 ##### `DownloadBundleType` — Summary
 Which documents the export takes: the Live Docs, the related markdown, or both.
 
 #### `DownloadFormat` {#symbol-downloadformat}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-view.ts#L36)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-view.ts#L37)
 
 ##### `DownloadFormat` — Summary
 One flattened markdown file, or a ZIP that keeps the folders.
 
 #### `SourcesViewConfig` {#symbol-sourcesviewconfig}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-view.ts#L39)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-view.ts#L40)
 
 ##### `SourcesViewConfig` — Summary
 What the panel needs from the client.
 
 #### `HISTORY_COMMAND` {#symbol-history_command}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-view.ts#L78)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-view.ts#L79)
 
 ##### `HISTORY_COMMAND` — Summary
 The command a person copies to compute a history the bundle lacks.
 
 #### `renderSourcesView` {#symbol-rendersourcesview}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-view.ts#L391)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-view.ts#L392)
 - Parameters: `config`: [`SourcesViewConfig`](#symbol-sourcesviewconfig)
 
 ##### `renderSourcesView` — Summary
@@ -62,6 +62,7 @@ Render the panel into its container and wire its buttons and its field.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`clipboard.writeClipboard`](../copy/clipboard.ts.mdmd.md#symbol-writeclipboard)
 - [`dom.requireElement`](../dom.ts.mdmd.md#symbol-requireelement)
 - [`graph-helpers.escapeHtml`](../graph-helpers.ts.mdmd.md#symbol-escapehtml)
 - [`sources-facts.FileByArchetype`](./sources-facts.ts.mdmd.md#symbol-filebyarchetype) (type-only)

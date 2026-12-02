@@ -22,6 +22,7 @@
  */
 
 import type { BundledHistory, BundledMarkdownTreeNode } from "../../shared/staticExplorerData";
+import { writeClipboard } from "../copy/clipboard";
 import { requireElement } from "../dom";
 import { escapeHtml } from "../graph-helpers";
 import type { SearchHit, SearchIndex } from "../search/graph-search";
@@ -424,10 +425,9 @@ export function renderSourcesView(config: SourcesViewConfig): void {
   field.show(config.reachFrom ? reachFromWords(config.reachFrom) : "");
   container.querySelector<HTMLButtonElement>("#sources-reach-clear")?.addEventListener("click", () => config.onReachFrom(null));
   const copyLine = (line: string, status: HTMLElement | null): void => {
-    const done = (): void => { if (status) status.textContent = "Copied"; };
-    const failed = (): void => { if (status) status.textContent = "Select the line and copy it"; };
-    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(line).then(done, failed);
-    else failed();
+    void writeClipboard(line).then(written => {
+      if (status) status.textContent = written ? "Copied" : "Select the line and copy it";
+    });
   };
   container.querySelector<HTMLButtonElement>("#sources-declare-copy")?.addEventListener("click", () => {
     copyLine(container.querySelector<HTMLElement>(".sources-declare-line")?.textContent ?? "", container.querySelector<HTMLElement>(".sources-declare-status"));

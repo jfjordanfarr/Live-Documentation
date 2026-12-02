@@ -364,10 +364,8 @@
   padding: 8px 0;
 }
 
-.bundled-tree-folder {
-  user-select: none;
-}
-
+/* A folder's name and the documents in it are selected as a page's words are (2026-12-02): `user-select: none` stood on
+   the whole folder from its first day (2026-01-07) with no reason given, and kept every name in the tree from a copy. */
 .bundled-tree-folder-header {
   display: flex;
   align-items: center;

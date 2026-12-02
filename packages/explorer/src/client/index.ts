@@ -6,6 +6,9 @@ import type { ExplorerGraphPayload, ExplorerNodePayload } from "../shared/types"
 import { announce } from "./announce";
 import { inferDefaultEntryNodeId } from "./bootstrap";
 import { landingOf } from "./bootstrap/landing";
+import { showCopied, writeClipboard } from "./copy/clipboard";
+import { installCopyByKeyboard } from "./copy/keyboard";
+import { copyCommands, type CopySubject } from "./copy/subject";
 import { createDetailPanel, type DetailPanelAction } from "./detailPanel";
 import { applyBackingMarks, applyMarbles, applyPalette, giveFocus, requireElement, setActiveView, settleViews, syncDetailDrawerState } from "./dom";
 import { downloadDocs, downloadFactsJson, type DownloadBundleType, type DownloadFormat } from "./download";
@@ -628,6 +631,12 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   /** The thing a path asked in the bar starts from: the board's pinned thing, while the World Map is shown and the question is carried. */
   const boardQuestion = (): { name: string; folder: string } | null => state.view === "world" && carriesQuestion() ? boardThing : null;
   const thingOfFolder = (folder: string): string | undefined => worldMapView.things.find(thing => thing.folder === folder)?.name;
+  // Ctrl+C with nothing selected copies the thing attended to (2026-12-02, the owner: "The best softwares are the ones
+  // which are just copypaste heaven"): a drawn id copies its file's path in the picture shown, a board thing its folder.
+  installCopyByKeyboard({
+    pathOfNode: id => shownMoment?.graph.nodes.find(node => node.id === id)?.codeRelativePath ?? nodesById.get(id)?.codeRelativePath ?? null,
+    folderOfPiece: name => worldMapView.things.find(thing => thing.name === name)?.folder
+  });
 
   syncFilterControls();
 
@@ -2296,8 +2305,32 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       pin,
       ...othersCommands({ kind: "pin", pin: { nodeId: node.id, symbol: symbol ?? "*" } }),
       ...wrapGroupCommand(node),
-      ...rest
+      ...rest,
+      ...copyMenuCommands(symbol
+        ? { kind: "symbol", path: shownFilePath(node), symbol }
+        : { kind: "file", path: shownFilePath(node) }, anchor)
     ], onClose);
+  }
+
+  /** A file's path in the picture shown: at a moment of the history, the path it had then. */
+  function shownFilePath(node: ExplorerNodePayload): string {
+    return shownMoment?.fileAt(node.id) ?? node.codeRelativePath;
+  }
+
+  /**
+   * A menu's Copy entries (2026-12-02), the discoverable twin of Ctrl+C on the thing: the same text, from the same
+   * module, said by the same sign, which stands at the control the menu was opened from.
+   */
+  function copyMenuCommands(subject: CopySubject, anchor: { x: number; y: number }): ItemCommand[] {
+    return copyCommands(subject).map(({ label, text }) => ({
+      label,
+      run: () => {
+        // The menu has given the focus back to what opened it: a card's More, a name, a sphere's label.
+        const opener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement.getBoundingClientRect() : null;
+        const near = opener && opener.width < 400 && opener.height < 200 ? opener : { left: anchor.x, top: anchor.y - 24, right: anchor.x, bottom: anchor.y };
+        void writeClipboard(text).then(written => showCopied(text, near, written));
+      }
+    }));
   }
 
   /**
@@ -2342,7 +2375,8 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
         label: "Clear pins inside this directory",
         run: () => applyRetentionChange(clearRetainedDirectory(retentionState(), directory, retainedPath),
           !!state.selectedNode && under(shownMoment?.fileAt(state.selectedNode.id) ?? state.selectedNode.codeRelativePath, shownMoment?.directoryAt(directory) ?? directory))
-      }
+      },
+      ...copyMenuCommands({ kind: "directory", path: shownMoment?.directoryAt(directory) ?? directory }, anchor)
     ], onClose);
   }
 

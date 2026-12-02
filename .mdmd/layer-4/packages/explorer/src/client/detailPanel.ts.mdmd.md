@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/detailPanel.ts`
-- Generated At: 2026-11-24T09:10:38.329Z
+- Generated At: 2026-12-02T19:19:44.643Z
 
 ## Authored
 ### Purpose
@@ -65,7 +65,7 @@ and node metadata.
 
 #### `inspectedSymbolHtml` {#symbol-inspectedsymbolhtml}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/detailPanel.ts#L431)
+- Source: [source](../../../../../../packages/explorer/src/client/detailPanel.ts#L445)
 - Parameters: `block`: [`SymbolBlock`](../../../engine/src/live-docs/document.ts.mdmd.md#symbol-symbolblock)
 
 ##### `inspectedSymbolHtml` — Summary

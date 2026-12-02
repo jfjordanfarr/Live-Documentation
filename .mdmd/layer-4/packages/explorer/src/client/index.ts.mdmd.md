@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/index.ts`
 - Entry: declared
-- Generated At: 2026-11-30T03:01:27.874Z
+- Generated At: 2026-12-02T19:19:44.856Z
 
 ## Authored
 ### Purpose
@@ -62,14 +62,14 @@ Since 2026-11-29 ([Turn 5 of that day's record](../../../../../../AI-Agent-Works
 ### Public Symbols
 #### `MountExplorerOptions` {#symbol-mountexploreroptions}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L68)
+- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L71)
 
 ##### `MountExplorerOptions` — Summary
 Options for mounting an already-loaded Explorer bundle (for example from the single-file scanning page).
 
 #### `mountExplorerBundle` {#symbol-mountexplorerbundle}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L84)
+- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L87)
 - Parameters: `bundle`: [`StaticExplorerData`](../shared/staticExplorerData.ts.mdmd.md#symbol-staticexplorerdata); `options`: [`MountExplorerOptions`](#symbol-mountexploreroptions)
 
 ##### `mountExplorerBundle` — Summary
@@ -82,6 +82,11 @@ Mounts the Explorer over an already-loaded bundle without fetching from the netw
 - [`announce`](./announce.ts.mdmd.md#symbol-announce)
 - [`index.inferDefaultEntryNodeId`](./bootstrap/index.ts.mdmd.md#symbol-inferdefaultentrynodeid)
 - [`landing.landingOf`](./bootstrap/landing.ts.mdmd.md#symbol-landingof)
+- [`clipboard.showCopied`](./copy/clipboard.ts.mdmd.md#symbol-showcopied)
+- [`clipboard.writeClipboard`](./copy/clipboard.ts.mdmd.md#symbol-writeclipboard)
+- [`keyboard.installCopyByKeyboard`](./copy/keyboard.ts.mdmd.md#symbol-installcopybykeyboard)
+- [`subject.CopySubject`](./copy/subject.ts.mdmd.md#symbol-copysubject) (type-only)
+- [`subject.copyCommands`](./copy/subject.ts.mdmd.md#symbol-copycommands)
 - [`detailPanel.DetailPanelAction`](./detailPanel.ts.mdmd.md#symbol-detailpanelaction) (type-only)
 - [`detailPanel.createDetailPanel`](./detailPanel.ts.mdmd.md#symbol-createdetailpanel)
 - [`dom.applyBackingMarks`](./dom.ts.mdmd.md#symbol-applybackingmarks)

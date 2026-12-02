@@ -40,6 +40,7 @@ import { runLiveDocs, type ScanProgressEvent } from "@live-documentation/generat
 import type { LeftOut } from "@live-documentation/stored-form";
 
 import type { StaticExplorerData } from "../shared/staticExplorerData";
+import { writeClipboard } from "./copy/clipboard";
 import {
   base64ToBytes,
   hydrateStoredScan,
@@ -2094,15 +2095,13 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     copyBtn.addEventListener("click", () => {
       flushTyping();
       const text = session.getState().list;
-      void (async () => {
-        try {
-          await navigator.clipboard.writeText(text);
-          listStatus.textContent = "Copied";
-        } catch {
+      void writeClipboard(text).then(written => {
+        if (written) listStatus.textContent = "Copied";
+        else {
           textarea.select();
           listStatus.textContent = "Selected \u2014 press Ctrl+C";
         }
-      })();
+      });
     });
 
     saveListBtn.addEventListener("click", () => {
