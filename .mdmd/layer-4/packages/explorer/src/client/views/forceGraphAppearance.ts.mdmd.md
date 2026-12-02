@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphAppearance.ts`
-- Generated At: 2026-11-22T07:12:54.500Z
+- Generated At: 2026-12-02T21:10:59.084Z
 
 ## Authored
 ### Purpose
@@ -61,21 +61,21 @@ Unknown or absent file kinds receive the same neutral colour in the picture and 
 
 #### `MarbleCounts (interface)` {#symbol-marblecounts-interface}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L59)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L60)
 
 ##### `MarbleCounts (interface)` — Summary
 How many other files of the scan use a file, and how many it uses: facts of the whole scan, never of what is shown.
 
 #### `MarbleShares (interface)` {#symbol-marbleshares-interface}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L62)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L63)
 
 ##### `MarbleShares (interface)` — Summary
-How much of a ball each vein takes, 0 to 1 each and never more than 1 together: blue for what it offers, green for what it uses.
+How much of a ball each vein takes, 0 to 1 each and never more than 1 together: the offers vein, then the uses vein.
 
 #### `Marble` {#symbol-marble}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L65)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L66)
 - Extends: [`MarbleShares`](#symbol-marbleshares-interface)
 
 ##### `Marble` — Summary
@@ -83,7 +83,7 @@ A file drawn as a marble: its glass, its veins' shares, and the number from its 
 
 #### `marbleAmount` {#symbol-marbleamount}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L72)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L73)
 
 ##### `marbleAmount` — Summary
 How much of its veins a count of files gives a ball: 1 a third, 3 two thirds, 7 or more all. Half this repository's
@@ -92,7 +92,7 @@ with 15 files for all, the commonest balls read as a pale grey-aqua (2026-11-17)
 
 #### `MARBLE_VEINS` {#symbol-marble_veins}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L79)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L80)
 
 ##### `MARBLE_VEINS` — Summary
 The most of a ball each vein may take: on quiet glass, and on a tinted kind's glass (a test, an asset, a document)
@@ -101,7 +101,7 @@ together, so that some glass always remains, the two keeping their proportion wh
 
 #### `marbleShares (function)` {#symbol-marbleshares-function}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L85)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L86)
 - Returns: [`MarbleShares`](#symbol-marbleshares-interface)
 - Parameters: `kind`: [`SpatialKind`](#symbol-spatialkind); `counts`: [`MarbleCounts`](#symbol-marblecounts-interface)
 
@@ -110,7 +110,7 @@ A ball's two shares, from its kind and its counts.
 
 #### `marbleTint` {#symbol-marbletint}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L98)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L99)
 - Returns: [`Colour`](../palette.ts.mdmd.md#symbol-colour)
 - Parameters: `shares`: [`MarbleShares`](#symbol-marbleshares-interface); `palette`: [`Palette`](../palette.ts.mdmd.md#symbol-palette)
 
@@ -120,14 +120,14 @@ eye averages a ball too small to tell its bands apart. A ball with no veins is i
 
 #### `marbleSeed` {#symbol-marbleseed}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L107)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L108)
 
 ##### `marbleSeed` — Summary
 A number in [0, 1) from a file's id, the same on every page and every load, which turns its marble's pattern.
 
 #### `marbleCounts (function)` {#symbol-marblecounts-function}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L120)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L121)
 - Returns: `ReadonlyMap`
 
 ##### `marbleCounts (function)` — Summary
@@ -137,18 +137,18 @@ the file that offers, so that a moment of the history, whose files carry no depe
 
 #### `fileShares` {#symbol-fileshares}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L144)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L145)
 - Returns: [`MarbleShares`](#symbol-marbleshares-interface)
 - Parameters: `counts`: `ReadonlyMap`
 
 ##### `fileShares` — Summary
 A file's two shares from its kind and the scan's counts. A document's citations are not counted: they are drawn as
-citations, in their own colour, and the offering blue and the using green are a file's references alone, so that a
-document is its yellow glass.
+citations, in their own colour, and the offers and uses colours are a file's references alone, so that a document is
+its kind's plain glass.
 
 #### `marbleOf` {#symbol-marbleof}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L150)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L151)
 - Returns: [`Marble`](#symbol-marble)
 - Parameters: `counts`: `ReadonlyMap`; `palette`: [`Palette`](../palette.ts.mdmd.md#symbol-palette)
 
@@ -157,13 +157,13 @@ A file's marble under the palette in force; null for what is no file, a director
 
 #### `MARBLE_VERTEX_PARS` {#symbol-marble_vertex_pars}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L171)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L172)
 
 ##### `MARBLE_VERTEX_PARS` — Summary
 The marble in a sphere's shaders: the vertex's attributes and what it hands on, and the fragment's pattern. A ball's
 pattern stands in its own unit sphere, `MARBLE_LOCAL`, a direction the including shader defines, so that it turns with
 nothing and never swims as the camera moves. Three vanes wind round an axis its seed chooses, warped; across a vane
-the offering blue, then the using green, then clear glass, each as wide as its share, the two colours side by side and
+the offers colour, then the uses colour, then clear glass, each as wide as its share, the two colours side by side and
 never blended at close range. Each edge is filtered over the pixel's own footprint, read from the screen's
 derivatives, and the whole pattern gives way to the far tint (the instance colour) as a vane's period nears a few
 pixels, so that a distant ball is one steady colour and never shimmers. A small highlight makes the ball read as
@@ -177,28 +177,28 @@ compiled in and no marble drawn, where it draws at 5.3 without (2026-11-17).
 
 #### `MARBLE_VERTEX` {#symbol-marble_vertex}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L180)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L181)
 
 ##### `MARBLE_VERTEX` — Summary
 The vertex's hand-on of a marble's glass and veins.
 
 #### `MARBLE_FRAGMENT_PARS` {#symbol-marble_fragment_pars}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L190)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L191)
 
 ##### `MARBLE_FRAGMENT_PARS` — Summary
 The fragment's declarations and the pattern.
 
 #### `MARBLE_COLOUR` {#symbol-marble_colour}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L225)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L226)
 
 ##### `MARBLE_COLOUR` — Summary
 The fragment's colour, after the instance colour (the far tint) is read into `diffuseColor`.
 
 #### `MARBLE_SHINE` {#symbol-marble_shine}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L231)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphAppearance.ts#L232)
 
 ##### `MARBLE_SHINE` — Summary
 The glass's highlight, added to the light the ball sends out, where the pattern is drawn.
