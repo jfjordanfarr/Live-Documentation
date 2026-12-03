@@ -58,7 +58,8 @@ const NOT_SOURCE = /(?:^|\/)(?:bin|obj|node_modules|expected)\//u;
 /** What the compiler program printed of a folder. */
 export interface CompilerRecord {
   tool:     string;
-  projects: Array<{ project: string; readBy: "msbuild" | "xml"; references: string[]; xmlReferences: string[] }>;
+  /** Each project: how its references were read, its style (an SDK-style project compiles against every project its references reach; a classic one, only those it names), and its references. */
+  projects: Array<{ project: string; readBy: "msbuild" | "xml"; style?: "sdk" | "classic"; references: string[]; xmlReferences: string[] }>;
   files:    number;
   names:    number;
   bound:    number;

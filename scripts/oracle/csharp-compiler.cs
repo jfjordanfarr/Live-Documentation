@@ -70,6 +70,7 @@ List<string> XmlReferences(string projectFile)
 
 var projects = new List<object>();
 var refs = new Dictionary<string, List<string>>();
+var sdkStyle = new HashSet<string>();
 foreach (var p in projectFiles)
 {
     var rel = Rel(p);
@@ -86,13 +87,28 @@ foreach (var p in projectFiles)
         taken = xml;
         readBy = "xml";
     }
-    // With `--signatures`, a reference's folder is found as Windows finds it, whatever its case: DNN's projects name
-    // `DotNetNuke.Log4Net`, a folder spelled `DotNetNuke.Log4net`, and on a filesystem that tells case apart the reference
-    // is otherwise lost. The record read without the flag is left as it was.
-    refs[Path.GetDirectoryName(p)!] = taken.Select(r => Path.GetDirectoryName(Path.Combine(root, r))!)
-        .Select(d => withSignatures && !projectDirs.Contains(d) ? projectDirs.FirstOrDefault(known => string.Equals(known, d, StringComparison.OrdinalIgnoreCase)) ?? d : d)
+    // A reference's folder is found as Windows finds it, whatever its case: DNN's projects name `DotNetNuke.Log4Net`, a
+    // folder spelled `DotNetNuke.Log4net`, and on a filesystem that tells case apart the reference is otherwise lost.
+    var dir = Path.GetDirectoryName(p)!;
+    refs[dir] = taken.Select(r => Path.GetDirectoryName(Path.Combine(root, r))!)
+        .Select(d => projectDirs.Contains(d) ? d : projectDirs.FirstOrDefault(known => string.Equals(known, d, StringComparison.OrdinalIgnoreCase)) ?? d)
         .Where(projectDirs.Contains).Distinct().ToList();
-    projects.Add(new { project = rel, readBy, references = taken, xmlReferences = xml });
+    // An SDK-style project (`<Project Sdk="…">`) compiles against every project its references reach; a classic one only
+    // against those it names. A folder holding one of each compiles as the SDK-style one.
+    var sdk = IsSdkStyle(p);
+    if (sdk) sdkStyle.Add(dir);
+    projects.Add(new { project = rel, readBy, style = sdk ? "sdk" : "classic", references = taken, xmlReferences = xml });
+}
+
+bool IsSdkStyle(string projectFile)
+{
+    try
+    {
+        var project = XDocument.Load(projectFile).Root;
+        return project?.Attribute("Sdk") != null || project?.Elements().Any(e => e.Name.LocalName == "Sdk") == true
+            || project?.Elements().Any(e => e.Name.LocalName == "Import" && e.Attribute("Sdk") != null) == true;
+    }
+    catch (System.Xml.XmlException) { return false; }
 }
 
 // Documentation comments are parsed (not diagnosed), so that each `cref` is a node the semantic model resolves; the
@@ -107,11 +123,10 @@ CSharpCompilation Build(string dir)
     var references = new List<MetadataReference>();
     foreach (var r in refs.GetValueOrDefault(dir) ?? new List<string>())
         if (!visiting.Contains(r) && filesByProject.ContainsKey(r)) references.Add(Build(r).ToMetadataReference());
-    // With `--signatures`, a project also sees the projects its references reach, as an SDK-style project's references
-    // flow and as a classic project's built output carries them: a compilation's metadata reference does not carry its
-    // own references, and without them a type of a project two references away binds to nothing. The record of edges
-    // and crefs is left as it was, read without the flag.
-    if (withSignatures)
+    // An SDK-style project also sees the projects its references reach, as its references flow on to it; a classic one
+    // does not, as csc is given only the assemblies it names. A compilation's metadata reference does not carry its own
+    // references, so the reached ones are added here.
+    if (sdkStyle.Contains(dir))
     {
         var seen = new HashSet<string>(refs.GetValueOrDefault(dir) ?? new List<string>());
         var queue = new Queue<string>(seen);

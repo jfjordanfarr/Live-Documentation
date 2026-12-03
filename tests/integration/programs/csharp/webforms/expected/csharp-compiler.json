@@ -4,6 +4,7 @@
     {
       "project": "WebForms.csproj",
       "readBy": "msbuild",
+      "style": "sdk",
       "references": [],
       "xmlReferences": []
     }
