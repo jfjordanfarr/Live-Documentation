@@ -181,6 +181,66 @@ Each solve was started from the previous solve's optimum where the two systems h
 
 **Reading.** A warm start by node number saves nothing on the pin of 91 cards. Where the optimum ties, it changes the positions: three of five pictures were different. That breaks "the same positions as today". It is not proposed.
 
+## Fourth section, the night of 2026-12-03: a system solved once, and the forced layouts counted
+
+Historical, by the same builder.
+
+### A placement system already solved is solved once
+
+**Why the solve, not the order, is the key.** Root's brief asked that an order already placed be placed once. Keying the order in `layoutStarts` would need everything the placement reads from it: the columns, each card's rows, the lanes, the passages and the bands. On the recorded pins two starts with the same columns and rows were sometimes placed as different systems, so a key on those alone would have been wrong.
+
+**What was built.** The system itself, its node count and every constraint with its weight, is the key: `rankByNetworkSimplex` keeps the last 24 systems solved. This also covers a continuing-search trial whose system equals one already solved; how often that happens is not measured.
+
+**The oracle.** `hub-pins.test.ts` failed before the change at 11 solves for 9 distinct systems (91 cards) and 11 for 8 (223 cards). It passes after it, the price and positions unchanged.
+
+**In Node,** the first arrangement's 11 systems, load average about 7:
+
+| Pin | Every system solved | Each distinct system once |
+| --- | ---: | ---: |
+| 91 cards | 343 ms | 319 ms |
+| 223 cards | 2,450 ms | 1,031 ms |
+| 706 cards | 18,699 ms | 7,942 ms |
+
+### The forced layouts of the first task, counted
+
+**How they were read.** `pin.mts --trace`: the browser's own trace. Each Layout and style recalculation inside the longest task is given to the line of ours that forced it, through the source map. The trace's frames count lines and columns from one.
+
+**The pin of 223 cards, card, load average 5:**
+- The first task took 4,033 ms.
+- In it, 21 layouts took 554 ms and 24 style recalculations 539 ms.
+- No line forced more than one large layout. The largest:
+  - `rowOffsets` (`branch-renderer.ts`, line 1901): one layout, 289 ms.
+  - The pin measurer (line 1027): one recalculation, 191 ms.
+  - `drawClosedSkin` (`card-factory.ts`, line 387): one recalculation, 182 ms.
+  - `naturalWidthOf` (line 979): one recalculation and one layout, 133 and 96 ms.
+  - The rows' offsets after a move (line 1829): 65 ms.
+  - The frame's place (`controller.ts`): 45 ms.
+  - `measureRooms` (`card-reading.ts`): 35 ms.
+
+**Reading.** There is no loop that writes and reads by turns. Each phase of the first arrangement (the widths, the heights and rooms, the pins, the rows, the skins) is one full layout of a 223-card page, about 100 to 290 ms each. What would save that time is fewer phases, which is design, not a mend.
+
+**`card-reading.ts`'s 0.7 s in the profile is its own script, not layouts:** building the reading nodes, then measuring each row's room (`measureRooms`), which already reads every card before it writes any.
+
+### Measured again, beside four builders
+
+| Pin, card | First task | Long tasks after it | Stands still | Load average at the run |
+| --- | ---: | --- | ---: | --- |
+| 223 cards, before (the first section's three runs) | 4.0 to 6.6 s | 8.2 to 13.8 s of long tasks in all | 10.4 to 16.2 s | not read; 24 to 36 that evening |
+| 223 cards, with a system solved once | 4.0 s | 43 long tasks, 8.4 s in all | 10.5 s | 5 to 7 |
+| 706 cards, with a system solved once | 111.9 s | 10 long tasks, 128.4 s in all | 116.2 s | 20 to 37 |
+
+**What the pin of 706 cards shows.** Every stage of it ran about four times slower than this afternoon's run: card-reading took 20.5 s against 2.9, the renderer 25.2 s against 4.4. That is the machine's load, not the change, and its seconds say nothing either way.
+
+`DNN Platform/Library/Common/Globals.cs` was not measured again: root asked for one lane ticket at a time.
+
+### The solve in slices: what stands
+
+`NetworkSimplexSolve` is committed: a solve that can be taken in parts, exact at every stop and valid at each. The wiring into the first arrangement is not built, for these reasons:
+- **All the solves must finish before the choice.** For the end to be today's picture, every start's placement has to be finished before the cheapest is chosen, as it is today.
+- **That needs the first arrangement in two phases.** The first start would be drawn from its placement stopped at the budget. The remaining pivots of every start would go on in idle slices, through the same solves kept unfinished. Then `layoutStarts` chooses, every placement now being whole, and the picture moves once by the existing rearrangement.
+- **The placement is built in `branch-scene.ts`,** the cards builder's file. It calls the solver through `placeBranches`, so the budget has to reach the solver without that file.
+- **The continuing search's trial is one synchronous step.** Bringing its solve under 50 ms needs the trial itself made resumable.
+
 ## The records
 
 - [pin.mts](pin.mts): the driver.
