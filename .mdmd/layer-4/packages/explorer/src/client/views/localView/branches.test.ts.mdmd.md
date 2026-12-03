@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/branches.test.ts`
-- Generated At: 2026-11-24T02:21:12.992Z
+- Generated At: 2026-12-03T17:46:57.854Z
 
 ## Authored
 ### Purpose

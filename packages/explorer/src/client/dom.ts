@@ -1,5 +1,5 @@
 import { chooseBackingMarks, chooseMarbles, choosePalette, customProperties, groundKey, paletteNamed } from "./palette";
-import type { BackingMarks, LocalMapPerspective, MarbleChoice, UnreadFiles, ViewName } from "./types";
+import type { BackingMarks, LocalMapPerspective, MarbleChoice, ViewName } from "./types";
 import { seamsOf } from "./views/localView/word-seams";
 
 /** Looks up an element by `id` and throws if not found. */
@@ -61,14 +61,6 @@ export function applyBackingMarks(choice: BackingMarks): void {
   chooseBackingMarks(choice);
 }
 
-/**
- * How a 2D card of a file no reader read says so (Tuning's Unread Files, a trial of 2026-12-03), written on the page's
- * root for the stylesheet (local.css): looks only, so nothing is laid out; written only when the choice changes.
- */
-export function applyUnreadFiles(choice: UnreadFiles): void {
-  const root = document.documentElement;
-  if (root.dataset.unreadFiles !== choice) root.dataset.unreadFiles = choice;
-}
 
 /** A view that is not the one shown: put away, or on its way there (fading out, or held for a change of perspective). */
 const NOT_SHOWN = ".view-container:not(.active)";
