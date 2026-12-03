@@ -99,6 +99,14 @@ if (record) await page.evaluate(() => {
 // Fit is pressed and the picture kept, then the run ends.
 const budget = arg("budget"), fitStill = arg("fit-still");
 if (budget !== undefined) await page.evaluate(ms => { (globalThis as unknown as { __solveBudgetMs: number }).__solveBudgetMs = ms; }, Number(budget));
+// --trace: the browser's own trace of the pin, for its layouts and style recalculations: how many, how long, and which
+// function of ours forced each (the first frame of its stack, through the source map), inside the first long task.
+const tracing = argv.includes("--trace");
+const traceEvents: { name: string; ph: string; ts: number; dur?: number; tid: number; args?: { beginData?: { stackTrace?: { functionName: string; url: string; lineNumber: number; columnNumber: number }[] } } }[] = [];
+if (tracing) {
+  cdp.on("Tracing.dataCollected", ({ value }) => { traceEvents.push(...(value as unknown as typeof traceEvents)); });
+  await cdp.send("Tracing.start", { traceConfig: { includedCategories: ["devtools.timeline", "disabled-by-default-devtools.timeline", "disabled-by-default-devtools.timeline.stack"] }, transferMode: "ReportEvents" });
+}
 const pressedAt = Date.now();
 const pressedInProfile = pressedAt - profiledAt;
 await page.keyboard.press("Enter");
@@ -190,7 +198,43 @@ for (let index = 0; index < profile.samples!.length; index += 1) {
 }
 const top = (map: Map<string, number>, n: number) => [...map].sort((a, b) => b[1] - a[1]).slice(0, n).map(([key, ms]) => ({ key, ms: Math.round(ms) }));
 
+// The trace's layouts and style recalculations inside the longest task of the main thread, by the function that forced them.
+let layouts: unknown = null;
+if (tracing) {
+  const complete = new Promise<void>(resolve => cdp.once("Tracing.tracingComplete", () => resolve()));
+  await cdp.send("Tracing.end");
+  await complete;
+  const tasks = traceEvents.filter(event => event.name === "RunTask" && event.ph === "X" && event.dur);
+  const longest = tasks.reduce((best, task) => (task.dur! > (best?.dur ?? 0) ? task : best), tasks[0]);
+  const inside = (event: { ts: number; tid: number }) => longest && event.tid === longest.tid && event.ts >= longest.ts && event.ts <= longest.ts + longest.dur!;
+  const forcers = new Map<string, { count: number; ms: number }>();
+  let layoutMs = 0, styleMs = 0, layoutCount = 0, styleCount = 0;
+  for (const event of traceEvents) {
+    if (event.ph !== "X" || !event.dur || !inside(event) || (event.name !== "Layout" && event.name !== "UpdateLayoutTree")) continue;
+    const ms = event.dur / 1000;
+    if (event.name === "Layout") { layoutMs += ms; layoutCount++; } else { styleMs += ms; styleCount++; }
+    const frame = event.args?.beginData?.stackTrace?.[0];
+    let where = "(no script)";
+    if (frame) {
+      // A trace's stack frames count lines and columns from one, as a profile's call frames do not.
+      const position = frame.url.endsWith("/static/index.js") ? originalPositionFor(traced, { line: frame.lineNumber, column: Math.max(0, frame.columnNumber - 1) }) : null;
+      where = position?.source ? `${position.source.replace(/^.*?packages\//, "packages/")}${position.name ? `#${position.name}` : ""}:${position.line}` : `${frame.functionName || "(anonymous)"}`;
+    }
+    const key = `${event.name} ${where}`;
+    const entry = forcers.get(key) ?? { count: 0, ms: 0 };
+    entry.count++;
+    entry.ms += ms;
+    forcers.set(key, entry);
+  }
+  layouts = {
+    longestTaskMs: longest ? Math.round(longest.dur! / 1000) : null, layoutCount, layoutMs: Math.round(layoutMs), styleCount, styleMs: Math.round(styleMs),
+    byForcer: [...forcers].sort((a, b) => b[1].ms - a[1].ms).slice(0, 25).map(([key, value]) => ({ key, count: value.count, ms: Math.round(value.ms) }))
+  };
+  console.log(JSON.stringify(layouts, null, 1));
+}
+
 const result = {
+  layouts,
   name, file, throttle, renderer: process.env.LIVE_DOCS_BROWSER_RENDERER ?? "card", site,
   cardsBefore: timeline[0]?.cards, cardsAfter: finalCards, firstCardsChangeMs: firstCardsAt, standingMs: standingAt,
   slowestAnswerMs: Math.max(...timeline.map(entry => entry.answeredMs)),
