@@ -46,19 +46,59 @@
  * of 2026-11-20 under `AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/walk-prune/` says why.
  */
 import { execFileSync, spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 
 import { normalizeLiveDocumentationConfig } from "../config/liveDocumentationConfig";
 import { fromGitignores, leaveOut } from "../tooling/leaveOut";
 import { discoverDocuments, discoverTargetFiles } from "./discovery";
 
+/**
+ * Each case works in a folder of its own (`caseFolder`), removed after the case whatever became of it, and the
+ * environment a case sets is set through `vi.stubEnv` and restored after it the same way: a case that runs past its
+ * time leaves nothing to the cases after it. Until 2026-12-03 the nested property set the environment that makes git
+ * distrust every folder but those it names, and put it back in a `finally` of its own. Past the five seconds the case
+ * was failed while its discovery was still waiting, the `finally` with it, and every case after it failed at its first
+ * `git config`, git distrusting its new folder: 21, 28 and 30 of the 60 failed so in gate runs beside other work, and
+ * all 60 passed alone each time (the pin-on-a-hub record of 2026-12-03, fifth section).
+ */
 const folders: string[] = [];
 afterEach(() => {
+  vi.unstubAllEnvs();
   for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true });
 });
+
+/** A new folder of the running case's own, in the system's temporary folder, removed after the case. */
+function caseFolder(name: string): string {
+  const folder = mkdtempSync(path.join(os.tmpdir(), `discovery-oracle-${name}-`));
+  folders.push(folder);
+  return folder;
+}
+
+/**
+ * A repository's store as `git init` makes it, made once for the file and copied where a case makes a repository:
+ * `git init` writes the same files every time, none naming its folder, and its eight to ten processes were a fifth of
+ * the forty to fifty processes of git's that took most of a case's 0.7 s alone (measured 2026-12-03).
+ */
+const templateFolder = mkdtempSync(path.join(os.tmpdir(), "discovery-oracle-template-"));
+execFileSync("git", ["init", "-q", templateFolder], { stdio: "ignore" });
+afterAll(() => rmSync(templateFolder, { recursive: true, force: true }));
+
+/** Makes `folder` a repository, as `git init -q` in it does. */
+function init(folder: string): void {
+  cpSync(path.join(templateFolder, ".git"), path.join(folder, ".git"), { recursive: true });
+}
+
+/** The store of the repository at `root`, as `git rev-parse --absolute-git-dir` names it: its `.git` folder, or the folder its `.git` file names. */
+function gitDir(root: string): string {
+  const dotGit = path.join(root, ".git");
+  if (statSync(dotGit).isDirectory()) return dotGit;
+  const named = /^gitdir: (.+)$/mu.exec(readFileSync(dotGit, "utf8"));
+  if (!named) throw new Error(`${dotGit} names no store.`);
+  return path.resolve(root, named[1].trim());
+}
 
 /** A small deterministic generator of numbers in [0, 1) from a seed (mulberry32). */
 function random(seed: number): () => number {
@@ -115,8 +155,8 @@ const ignoredBy = (entries: readonly string[], relative: string): boolean => ent
 function fill(root: string, next: () => number, top: boolean): void {
   const pick = <T>(items: readonly T[]): T => items[Math.floor(next() * items.length)];
   const ignoreCase = next() < 0.5;
-  git(root, "config", "core.ignorecase", String(ignoreCase));
-  git(root, "config", "core.autocrlf", "false");
+  // As `git config` writes them, without a process of git's for each: the store `init` makes holds neither key.
+  appendFileSync(path.join(gitDir(root), "config"), `[core]\n\tignorecase = ${ignoreCase}\n\tautocrlf = false\n`);
 
   const files = new Set<string>();
   const folderSet = new Set<string>([""]);
@@ -161,7 +201,7 @@ function fill(root: string, next: () => number, top: boolean): void {
       gitignores.push(file);
     }
   }
-  if (next() < 0.5) appendFileSync(path.join(git(root, "rev-parse", "--absolute-git-dir").trim(), "info", "exclude"), `${pick(PATTERNS)}\n`);
+  if (next() < 0.5) appendFileSync(path.join(gitDir(root), "info", "exclude"), `${pick(PATTERNS)}\n`);
 
   // Where git matches without regard to case, a case twin of a tracked path is the tracked path to git: none is tracked.
   const lowered = new Map<string, Set<string>>();
@@ -211,9 +251,8 @@ const seeds = process.env.ORACLE_SEED !== undefined ? [Number(process.env.ORACLE
 
 describe("discovery against git status, over random repositories", () => {
   it.each(seeds)("documents exactly the files on the disk that status does not call ignored, less the documents, and finds exactly such documents: seed %i", async (seed) => {
-    const root = mkdtempSync(path.join(os.tmpdir(), "discovery-oracle-"));
-    folders.push(root);
-    git(root, "init", "-q");
+    const root = caseFolder("plain");
+    init(root);
     fill(root, random(seed), true);
     const ignored = ignoredByStatus(root);
     expect(await documented(root), `seed ${seed}`).toEqual(split(onDisk(root).filter((file) => !ignoredBy(ignored, file))));
@@ -221,16 +260,17 @@ describe("discovery against git status, over random repositories", () => {
 
   it.each(seeds.slice(0, 15))("judges each nested repository's files by its own status, and the outer's decides only whether its folder is ignored: seed %i", async (seed) => {
     const next = random(seed * 7919);
-    const root = mkdtempSync(path.join(os.tmpdir(), "discovery-oracle-nested-"));
-    folders.push(root);
-    git(root, "init", "-q");
+    const own = caseFolder("nested");
+    const root = path.join(own, "workspace");
+    mkdirSync(root);
+    init(root);
     fill(root, next, true);
     // A submodule (a nested repository with a commit, added to the outer index as a gitlink) and a plain nested one.
     const nested = ["n1", next() < 0.5 || !statSync(path.join(root, "deep"), { throwIfNoEntry: false })?.isDirectory() ? "n2" : "deep/n2"];
     for (const [index, folder] of nested.entries()) {
       rmSync(path.join(root, folder), { recursive: true, force: true });
       mkdirSync(path.join(root, folder), { recursive: true });
-      git(path.join(root, folder), "init", "-q");
+      init(path.join(root, folder));
       fill(path.join(root, folder), next, false);
       if (index === 0) {
         git(path.join(root, folder), "commit", "-q", "--allow-empty", "-m", "nested");
@@ -238,8 +278,8 @@ describe("discovery against git status, over random repositories", () => {
       }
     }
     // A nested repository whose `.git` is a file naming its store elsewhere, the form a submodule and a linked worktree take.
-    const store = mkdtempSync(path.join(os.tmpdir(), "discovery-oracle-store-"));
-    folders.push(store);
+    const store = path.join(own, "store");
+    mkdirSync(store);
     rmSync(path.join(root, "n3"), { recursive: true, force: true });
     git(root, "init", "-q", "--separate-git-dir", path.join(store, "n3.git"), "n3");
     fill(path.join(root, "n3"), next, false);
@@ -255,7 +295,7 @@ describe("discovery against git status, over random repositories", () => {
       }
     }
     git(root, "add", "-f", ...(next() < 0.5 ? [] : ["-N"]), "--", ...onDisk(root, "o1").slice(0, 1));
-    git(path.join(root, "o1"), "init", "-q");
+    init(path.join(root, "o1"));
     appendFileSync(path.join(root, "o1", ".git", "info", "exclude"), "*.ts\n*.md\n");
     writeFileSync(path.join(root, "b1", ".git"), "gitdir: nowhere\n");
     // A tracked folder renamed in case alone, holding a repository of its own, where `core.ignorecase` is true: git's
@@ -268,7 +308,7 @@ describe("discovery against git status, over random repositories", () => {
       for (const name of ["t.ts", "u.log", "w.md"]) writeFileSync(path.join(root, "O2", name), "x\n");
       git(root, "add", "-f", "--", "O2/t.ts");
       renameSync(path.join(root, "O2"), path.join(root, "o2"));
-      git(path.join(root, "o2"), "init", "-q");
+      init(path.join(root, "o2"));
       appendFileSync(path.join(root, "o2", ".git", "info", "exclude"), "*.ts\n*.md\n");
     }
     // Nested repositories whose git refuses to answer, though git takes each for another repository and does not enter
@@ -279,7 +319,7 @@ describe("discovery against git status, over random repositories", () => {
     for (const folder of refusing) {
       rmSync(path.join(root, folder), { recursive: true, force: true });
       mkdirSync(path.join(root, folder));
-      git(path.join(root, folder), "init", "-q");
+      init(path.join(root, folder));
       fill(path.join(root, folder), next, false);
       // A file the workspace's `.gitignore` names, which the rule for no git leaves out, in each.
       writeFileSync(path.join(root, folder, "x.refused"), "x\n");
@@ -290,35 +330,26 @@ describe("discovery against git status, over random repositories", () => {
     writeFileSync(emptyConfig, "");
     const trusted = [root, ...nested.map((folder) => path.join(root, folder))].map((folder) => realpathSync(folder));
     const environment = { GIT_TEST_ASSUME_DIFFERENT_OWNER: "1", GIT_CONFIG_GLOBAL: emptyConfig, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_COUNT: String(trusted.length), ...Object.fromEntries(trusted.flatMap((folder, index) => [[`GIT_CONFIG_KEY_${index}`, "safe.directory"], [`GIT_CONFIG_VALUE_${index}`, folder]])) };
-    const given = Object.fromEntries(Object.keys(environment).map((name) => [name, process.env[name]]));
-    Object.assign(process.env, environment);
-    try {
-      const outer = ignoredByStatus(root);
-      const inner = new Map(nested.map((folder) => [folder, ignoredByStatus(path.join(root, folder))]));
-      const rootIgnoreCase = git(root, "config", "--get", "core.ignorecase").trim() === "true";
-      const rootRules = existsSync(path.join(root, ".gitignore"))
-        ? leaveOut({ list: fromGitignores([{ path: ".gitignore", text: readFileSync(path.join(root, ".gitignore"), "utf8") }]).lines.join("\n"), ignoreCase: rootIgnoreCase })
-        : null;
-      const kept = onDisk(root).filter((file) => {
-        if (refusing.some((folder) => file.startsWith(`${folder}/`))) return !ignoredBy(outer, `${file.split("/")[0]}/`) && (rootRules === null || rootRules.file(file).kept);
-        const folder = nested.find((candidate) => file.startsWith(`${candidate}/`));
-        if (folder === undefined) return !ignoredBy(outer, file);
-        return !ignoredBy(outer, `${folder}/`) && !ignoredBy(outer, folder) && !ignoredBy(inner.get(folder) ?? [], file.slice(folder.length + 1));
-      });
-      expect(await documented(root), `seed ${seed}`).toEqual(split(kept));
-    } finally {
-      for (const [name, value] of Object.entries(given)) {
-        if (value === undefined) delete process.env[name];
-        else process.env[name] = value;
-      }
-    }
+    for (const [name, value] of Object.entries(environment)) vi.stubEnv(name, value);
+    const outer = ignoredByStatus(root);
+    const inner = new Map(nested.map((folder) => [folder, ignoredByStatus(path.join(root, folder))]));
+    const rootIgnoreCase = git(root, "config", "--get", "core.ignorecase").trim() === "true";
+    const rootRules = existsSync(path.join(root, ".gitignore"))
+      ? leaveOut({ list: fromGitignores([{ path: ".gitignore", text: readFileSync(path.join(root, ".gitignore"), "utf8") }]).lines.join("\n"), ignoreCase: rootIgnoreCase })
+      : null;
+    const kept = onDisk(root).filter((file) => {
+      if (refusing.some((folder) => file.startsWith(`${folder}/`))) return !ignoredBy(outer, `${file.split("/")[0]}/`) && (rootRules === null || rootRules.file(file).kept);
+      const folder = nested.find((candidate) => file.startsWith(`${candidate}/`));
+      if (folder === undefined) return !ignoredBy(outer, file);
+      return !ignoredBy(outer, `${folder}/`) && !ignoredBy(outer, folder) && !ignoredBy(inner.get(folder) ?? [], file.slice(folder.length + 1));
+    });
+    expect(await documented(root), `seed ${seed}`).toEqual(split(kept));
   });
 
   it.each(seeds.slice(0, 15))("judges each repository's files by its own status in a workspace that lies in no repository, and the rest by the workspace's .gitignore alone: seed %i", async (seed) => {
     const next = random(seed * 104729);
     const pick = <T>(items: readonly T[]): T => items[Math.floor(next() * items.length)];
-    const root = mkdtempSync(path.join(os.tmpdir(), "discovery-oracle-clones-"));
-    folders.push(root);
+    const root = caseFolder("clones");
     // Files outside every repository, and the workspace's own `.gitignore`, which no git reads.
     for (let count = 4 + Math.floor(next() * 10); count > 0; count -= 1) {
       const parts = Array.from({ length: Math.floor(next() * 2) }, () => pick(NAMES));
@@ -338,18 +369,18 @@ describe("discovery against git status, over random repositories", () => {
     const repositories = ["p1", "q/p2"];
     for (const folder of repositories) {
       mkdirSync(path.join(root, folder), { recursive: true });
-      git(path.join(root, folder), "init", "-q");
+      init(path.join(root, folder));
       fill(path.join(root, folder), next, false);
       writeFileSync(path.join(root, folder, "x.cfg"), "x\n");
       writeFileSync(path.join(root, folder, "z.only"), "x\n");
       git(path.join(root, folder), "add", "-f", "x.cfg");
-      appendFileSync(path.join(git(path.join(root, folder), "rev-parse", "--absolute-git-dir").trim(), "info", "exclude"), "*.only\n");
+      appendFileSync(path.join(gitDir(path.join(root, folder)), "info", "exclude"), "*.only\n");
     }
     // Two folders holding a `.git` whose git cannot answer, one whose configuration does not parse and one whose `.git`
     // names no repository: git has no word on them, and the workspace's `.gitignore` alone judges them.
     const unanswered = ["r1", "b1"];
     mkdirSync(path.join(root, "r1"));
-    git(path.join(root, "r1"), "init", "-q");
+    init(path.join(root, "r1"));
     fill(path.join(root, "r1"), next, false);
     appendFileSync(path.join(root, "r1", ".git", "config"), "[broken\n");
     mkdirSync(path.join(root, "b1"));
@@ -363,7 +394,7 @@ describe("discovery against git status, over random repositories", () => {
       const clone = next() < 0.5 ? `${parent}/clone` : `${parent}/sub/clone`;
       mkdirSync(path.join(root, clone), { recursive: true });
       writeFileSync(path.join(root, parent, "beside.ts"), "x\n");
-      git(path.join(root, clone), "init", "-q");
+      init(path.join(root, clone));
       fill(path.join(root, clone), next, false);
       mkdirSync(path.join(root, clone, "dist"), { recursive: true });
       writeFileSync(path.join(root, clone, "dist", "out.ts"), "x\n");
@@ -371,7 +402,7 @@ describe("discovery against git status, over random repositories", () => {
       repositories.push(clone);
       unanswered.push(parent);
     }
-    for (const parent of ["f1", "c1"]) git(path.join(root, parent), "init", "-q");
+    for (const parent of ["f1", "c1"]) init(path.join(root, parent));
     git(path.join(root, "f1"), "config", "core.repositoryformatversion", "99");
     appendFileSync(path.join(root, "c1", ".git", "config"), "[broken\n");
     writeFileSync(path.join(root, "g1", ".git"), "gitdir: nowhere\n");
