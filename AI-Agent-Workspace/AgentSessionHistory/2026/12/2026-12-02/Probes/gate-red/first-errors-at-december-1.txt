@@ -1,0 +1,41 @@
+ |  | Error: the two pricings of an adoption are one picture
+tests/e2e/card-ladder-boxes.spec.ts:423:5 | card-ladder-boxes.spec.ts >> on this repository's still picture, every press out keeps eac | Error: press 0, reading step 0
+tests/e2e/card-ladder-boxes.spec.ts:500:5 | card-ladder-boxes.spec.ts >> a picture drawn at any zoom lays out every card, row and pin  | Error: the middle band: packages/explorer/src/shared/types.ts
+tests/e2e/card-ladder-boxes.spec.ts:525:5 | card-ladder-boxes.spec.ts >> in the three looks too, a picture drawn at any zoom lays out  | Error: the connections look's first press: packages/explorer/src/shared/types.ts
+tests/e2e/card-ladder-boxes.spec.ts:547:5 | card-ladder-boxes.spec.ts >> walking back in from the last step, every press shows the ban | Error: press 0
+tests/e2e/card-ladder-boxes.spec.ts:580:5 | card-ladder-boxes.spec.ts >> on a file pinned whole, every row highlighted, the same, each | Error: press 0, reading step 0
+tests/e2e/card-ladder-boxes.spec.ts:599:5 | card-ladder-boxes.spec.ts >> on an estate subject with a pinned symbol, the same, and the  | Error: press 0, reading step 0
+tests/e2e/card-ladder.spec.ts:385:5 | card-ladder.spec.ts >> at every step a dot never covers its name, More stands on every dra | Error: expect(received).toBeCloseTo(expected, precision)
+tests/e2e/card-ladder.spec.ts:81:5 | card-ladder.spec.ts >> each band below reading scale lets one tier leave, names and contro | Error: expect(received).toBeLessThan(expected)
+tests/e2e/descriptions-zoomed-out.spec.ts:205:7 | descriptions-zoomed-out.spec.ts >> three presses out every described row keeps its line an | Error: cut in their middle, both ends kept
+tests/e2e/descriptions-zoomed-out.spec.ts:205:7 | descriptions-zoomed-out.spec.ts >> three presses out every described row keeps its line an | Error: expect(received).toEqual(expected) // deep equality
+tests/e2e/descriptions-zoomed-out.spec.ts:205:7 | descriptions-zoomed-out.spec.ts >> three presses out every described row keeps its line an | Error: expect(received).toEqual(expected) // deep equality
+tests/e2e/descriptions-zoomed-out.spec.ts:205:7 | descriptions-zoomed-out.spec.ts >> three presses out every described row keeps its line an | Error: expect(received).toEqual(expected) // deep equality
+tests/e2e/descriptions-zoomed-out.spec.ts:323:5 | descriptions-zoomed-out.spec.ts >> with half the descriptions folded, every described row  | Error: folded names that gave up a line: formatDocumentationLinkComment, DocumentationTargetMap
+tests/e2e/inspection.spec.ts:389:5 | inspection.spec.ts >> 3D Pin keeps the camera, inspection preserves its bearing and stays  | Error: Pin does not steer the camera
+tests/e2e/inventory-counts.spec.ts:58:5 | inventory-counts.spec.ts >> the history sample: the sidebar's line counts the moment the 3 | Error: the sidebar's line: 8 files, 9 references, 0 dependencies outside the scan · 5 of 8 files shown
+tests/e2e/layout-lab.spec.ts:128:5 | layout-lab.spec.ts >> a cycle trial's prediction stands each card's foot as the trial dres | Error: the lab's first draw is the page's
+tests/e2e/layout-lab.spec.ts:144:5 | layout-lab.spec.ts >> the page's search judges a cycle's trials as the lab's walk does: br | Error: the lab's first draw is the page's
+tests/e2e/layout-lab.spec.ts:155:7 | layout-lab.spec.ts >> phone coarse-pointer reading geometry >> the original capture predic | Error: expect(received).toEqual(expected) // deep equality
+tests/e2e/layout-lab.spec.ts:193:5 | layout-lab.spec.ts >> indented code in a reading block preserves whitespace in the capture | Error: expect(received).toEqual(expected) // deep equality
+tests/e2e/layout-lab.spec.ts:20:7 | layout-lab.spec.ts >> the layout lab reproduces the page to the pixel: estate, chain | Error: the lab's baseline is the page
+tests/e2e/layout-lab.spec.ts:20:7 | layout-lab.spec.ts >> the layout lab reproduces the page to the pixel: estate, five files | Error: the lab's baseline is the page
+tests/e2e/layout-lab.spec.ts:20:7 | layout-lab.spec.ts >> the layout lab reproduces the page to the pixel: repository, chain | Error: the lab's baseline is the page
+tests/e2e/layout-lab.spec.ts:20:7 | layout-lab.spec.ts >> the layout lab reproduces the page to the pixel: repository, five fi | Error: the lab's baseline is the page
+tests/e2e/layout-lab.spec.ts:75:7 | layout-lab.spec.ts >> the captured reading text predicts a narrower card cap: estate | Error: the original text measurements predict the actual narrower page
+tests/e2e/layout-lab.spec.ts:75:7 | layout-lab.spec.ts >> the captured reading text predicts a narrower card cap: repository | Error: the original text measurements predict the actual narrower page
+tests/e2e/local-map-overview.spec.ts:197:5 | local-map-overview.spec.ts >> zooming out stops where the whole of a large map stands in t | Error: expect(received).toBe(expected) // Object.is equality
+tests/e2e/local-map-simplicity.spec.ts:187:7 | local-map-simplicity.spec.ts >> continuing geometry competition agrees with the headless c | Error: expect(received).toEqual(expected) // deep equality
+tests/e2e/local-map-simplicity.spec.ts:187:7 | local-map-simplicity.spec.ts >> continuing geometry competition agrees with the headless c | Error: expect(received).toEqual(expected) // deep equality
+tests/e2e/local-map-simplicity.spec.ts:187:7 | local-map-simplicity.spec.ts >> continuing geometry competition agrees with the headless c | Error: expect(received).toEqual(expected) // deep equality
+tests/e2e/local-map-simplicity.spec.ts:187:7 | local-map-simplicity.spec.ts >> continuing geometry competition agrees with the headless c | Error: expect(received).toEqual(expected) // deep equality
+tests/e2e/overview-files.spec.ts:187:5 | overview-files.spec.ts >> with a symbol pinned by name, files only and back in returns eve | Error: expect(received).toEqual(expected) // deep equality
+tests/e2e/overview-files.spec.ts:345:7 | overview-files.spec.ts >> a pin made while files only is showing gives, back at reading si | Error: scripts/contact-sheet/contact-sheet.ts
+tests/e2e/overview-files.spec.ts:345:7 | overview-files.spec.ts >> a pin made while files only is showing gives, back at reading si | Error: scripts/contact-sheet/contact-sheet.ts
+tests/e2e/overview-files.spec.ts:65:5 | overview-files.spec.ts >> with files only, the overview draws each file compact with one l | Error: expect(received).toEqual(expected) // deep equality
+tests/e2e/unconnected-symbols.spec.ts:220:5 | unconnected-symbols.spec.ts >> on the owner's 138-symbol file at default pull-back, +138 u | Error: refold restores camera y
+tests/e2e/way-down.spec.ts:111:7 | way-down.spec.ts >> The way down from the World Map >> a wire's pinned panel opens the fil | Error: the file that serves
+tests/e2e/zoom-looks.spec.ts:257:5 | zoom-looks.spec.ts >> with three looks, a slot card changes only at two edges, each the sa | Error: out press 3, connections: boxes
+tests/e2e/zoom-looks.spec.ts:458:5 | zoom-looks.spec.ts >> in the connections and overview looks a symbol's name is cut only wh | Error: press 3, connections
+tests/e2e/zoom-looks.spec.ts:580:5 | zoom-looks.spec.ts >> in the connections look a card's names stand at even gaps whatever t | Error: scripts/doc-tools/documentationLinks.ts, fallback: gaps 5.3, 12.1, 5.3, 5.3, 5.3, 5.3, 5.3, 5.3, 5.2, 5.3, 5.3, 5.3
+tests/e2e/zoom-looks.spec.ts:873:5 | zoom-looks.spec.ts >> at each change of look, nothing held is drawn larger on screen than  | Error: connections → reading, sample 0: Contracts/PaymentRequest.cs:PaymentRequest local-symbol-more 44.3 px against 31.4 before and 24.2 after
