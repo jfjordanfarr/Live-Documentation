@@ -376,7 +376,8 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   statsLine.replaceChildren(statsText);
   /** The sidebar's counts follow the picture: today's, or the moment of the history the 3D picture shows (2026-10-30). */
   // How many files the 3D picture shows of those the filters allow (discovery, 2026-10-31), and the repository's groups
-  // over its references with the files standing alone (2026-11-02), beside the counts. The door to the whole picture
+  // over its references with the files standing alone (2026-11-02), beside the counts; the groups only where the picture
+  // shows every group, not where a question leaves the unreached ones undrawn (2026-12-01). The door to the whole picture
   // was a text link here until 2026-11-02, which the owner never found; it is the Whole toggle of the toolbar now.
   let shownFiles: { shown: number; total: number; groups?: number; alone?: number } | null = null;
   let backwardConnections = 0;
