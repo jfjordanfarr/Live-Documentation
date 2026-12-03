@@ -1,0 +1,129 @@
+{
+  "task": "dbatools-restore",
+  "start": "http://127.0.0.1:42363/",
+  "words": "This is a map of our PowerShell module. When someone runs `Restore-DbaDatabase`, which of our other commands does it use to find out what is in the backup files, and which command does that one use in turn to read them? Name the files.",
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "variant": "look-only",
+  "settings": [],
+  "maxActions": 40,
+  "site": "/tmp/claude-1000/builder-stranger-1203/pages/dbatools-filled.html",
+  "siteAtStart": {
+    "/tmp/claude-1000/builder-stranger-1203/pages/dbatools-filled.html": "2026-12-03T09:58:43.593Z"
+  },
+  "page": "/tmp/claude-1000/builder-stranger-1203/pages/dbatools-filled.html",
+  "query": "",
+  "systemPrompt": "You are at a web browser window. Through your tools you can see the window and use its mouse and keyboard, and nothing else. Someone has sent you a link, already open in the window, and a message. Do what they ask as a visitor to the page would, then reply to them in plain words. Your reply is all they will read. If you copied something to the clipboard, say so: what you copied reaches them with your reply.",
+  "prompt": "This is a map of our PowerShell module. When someone runs `Restore-DbaDatabase`, which of our other commands does it use to find out what is in the backup files, and which command does that one use in turn to read them? Name the files.\n\nhttp://127.0.0.1:42363/",
+  "startedAt": "2026-12-03T10:30:00.499Z",
+  "finishedAt": "2026-12-03T10:37:45.090Z",
+  "siteAtEnd": {
+    "/tmp/claude-1000/builder-stranger-1203/pages/dbatools-filled.html": "2026-12-03T09:58:43.593Z"
+  },
+  "setup": null,
+  "siteChanged": false,
+  "exitCode": 0,
+  "outcome": "success",
+  "wallMs": 42483,
+  "lockWaitMs": 422107,
+  "apiMs": 20269,
+  "turns": 20,
+  "assistantMessages": 28,
+  "toolCalls": 19,
+  "actions": 18,
+  "actionsByTool": {
+    "look": 9,
+    "point": 0,
+    "click": 7,
+    "drag": 0,
+    "scroll": 0,
+    "type": 2,
+    "press": 0
+  },
+  "usage": {
+    "input": 26,
+    "cacheWrite": 21341,
+    "cacheRead": 138546,
+    "output": 1741
+  },
+  "costUsd": 0.1166806,
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 26,
+      "outputTokens": 1741,
+      "cacheReadInputTokens": 138546,
+      "cacheCreationInputTokens": 21341,
+      "webSearchRequests": 0,
+      "costUSD": 0.1166806,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 422,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 21341,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "clipboard": [],
+  "finalAddress": "http://127.0.0.1:42363/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI%2BgMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfE6EmkuNgAGJOOyB8bwHTKeUAERB6u5L1QK2VzXw7MDFw6axAFSqOSg1WwOi48AAVqXy5WQKgoABtEBNgA6IHwaw7sA7%2BDIogi6AA9Ea9HUuABaBPiBPgzDiCubAMMHsdgBUHYAuiB4O3O93d32B0PhzQ8tPxBLMOgOisAJJUWoOCh4ubLnSro8gTcgHdb%2BAmQuMkyHQfJcl3bUoE7E9IjPC8Z0wa9bwfJ86lfCF3xXSD%2BCbUAoUgGDBzgscOAnS9MDnDgF0wJdsNjaD10LWB8Og-tiJHc8OAo5C73wR9nwwyEPwYSDcyYiotwqIA",
+  "init": {
+    "cwd": "/tmp/session-fbMCYz",
+    "model": "claude-sonnet-5-5",
+    "permissionMode": "dontAsk",
+    "tools": [
+      "mcp__window__click",
+      "mcp__window__drag",
+      "mcp__window__look",
+      "mcp__window__point",
+      "mcp__window__press",
+      "mcp__window__scroll",
+      "mcp__window__type"
+    ],
+    "mcp_servers": [
+      {
+        "name": "window",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "slash_commands": [],
+    "skills": [],
+    "agents": [
+      "claude",
+      "Explore",
+      "general-purpose",
+      "Plan",
+      "statusline-setup",
+      "web-fetch"
+    ],
+    "plugins": [
+      {
+        "name": "cc-plugin-agents-md",
+        "path": "builtin",
+        "source": "cc-plugin-agents-md@builtin"
+      },
+      {
+        "name": "cc-plugin-telemetry",
+        "path": "builtin",
+        "source": "cc-plugin-telemetry@builtin"
+      },
+      {
+        "name": "cc-plugin-privacy",
+        "path": "builtin",
+        "source": "cc-plugin-privacy@builtin"
+      },
+      {
+        "name": "cc-plugin-plugin-authoring",
+        "path": "builtin",
+        "source": "cc-plugin-plugin-authoring@builtin"
+      },
+      {
+        "name": "cc-plugin-verbs",
+        "path": "builtin",
+        "source": "cc-plugin-verbs@builtin"
+      }
+    ],
+    "output_style": "default"
+  }
+}

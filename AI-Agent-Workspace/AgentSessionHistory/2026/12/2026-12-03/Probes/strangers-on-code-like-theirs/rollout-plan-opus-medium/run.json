@@ -1,0 +1,131 @@
+{
+  "task": "rollout-plan",
+  "start": "http://127.0.0.1:8792/samples/powershell/",
+  "words": "This is a map of our deployment scripts. `Invoke-Rollout.ps1` loads a module to plan the rollout's steps. Which file does it load for that, and in which file is the function that makes the plan actually written?",
+  "model": "claude-opus-5-5",
+  "effort": "medium",
+  "variant": "look-only",
+  "settings": [],
+  "maxActions": 40,
+  "site": "/workspaces/Live-Documentation/dist/explorer",
+  "siteAtStart": {
+    "index.html": "2026-12-03T07:31:27.031Z",
+    "explorer-data.json": "2026-12-03T07:31:26.741Z",
+    "samples/estate/explorer-data.json": "2026-12-03T07:31:28.435Z"
+  },
+  "systemPrompt": "You are at a web browser window. Through your tools you can see the window and use its mouse and keyboard, and nothing else. Someone has sent you a link, already open in the window, and a message. Do what they ask as a visitor to the page would, then reply to them in plain words. Your reply is all they will read. If you copied something to the clipboard, say so: what you copied reaches them with your reply.",
+  "prompt": "This is a map of our deployment scripts. `Invoke-Rollout.ps1` loads a module to plan the rollout's steps. Which file does it load for that, and in which file is the function that makes the plan actually written?\n\nhttp://127.0.0.1:8792/samples/powershell/",
+  "startedAt": "2026-12-03T10:55:08.391Z",
+  "finishedAt": "2026-12-03T10:56:14.043Z",
+  "siteAtEnd": {
+    "index.html": "2026-12-03T07:31:27.031Z",
+    "explorer-data.json": "2026-12-03T07:31:26.741Z",
+    "samples/estate/explorer-data.json": "2026-12-03T07:31:28.435Z"
+  },
+  "setup": null,
+  "siteChanged": false,
+  "exitCode": 0,
+  "outcome": "success",
+  "wallMs": 36416,
+  "lockWaitMs": 29235,
+  "apiMs": 15542,
+  "turns": 15,
+  "assistantMessages": 21,
+  "toolCalls": 14,
+  "actions": 14,
+  "actionsByTool": {
+    "look": 7,
+    "point": 0,
+    "click": 6,
+    "drag": 1,
+    "scroll": 0,
+    "type": 0,
+    "press": 0
+  },
+  "usage": {
+    "input": 16,
+    "cacheWrite": 16733,
+    "cacheRead": 64318,
+    "output": 1324
+  },
+  "costUsd": 0.1732716,
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 16,
+      "outputTokens": 1324,
+      "cacheReadInputTokens": 64318,
+      "cacheCreationInputTokens": 16733,
+      "webSearchRequests": 0,
+      "costUSD": 0.1732716,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 316,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 16733,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "clipboard": [],
+  "finalAddress": "http://127.0.0.1:8792/samples/powershell/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI%2BgMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZRM6AHUzJTSpsjCA9gcAFqoP6I7xsPQSBpUkCmXL6w3G01Uc2QT4ATl2mDsAEESgxuYpUPhfE6EmkuNgAGJOOyB8bwHTKeUAERB6u5L1QK2VzXw7MDFw6axAFSqOSg1WwOi48AAVqXy5WQKgoABtEBNgA6IEkbFy6A4dWiHdgHYo%2Bzl3g7AF0QPB253u1xe-3B8PRw8dAB6RFTdMcTakkE6SfT1sd-BrZcgEeSMcbrfynd77gBzfbsi7-cBzYByQMC8AKiPCd4CZC4yTIXsChGeB%2BCbUAoUgS9V28F97zfR8DxQtA0I-HQvx0H9j1zP9CyAztm0Q6812PK8b0wh8cJACcKiAA",
+  "init": {
+    "cwd": "/tmp/session-LXiSTt",
+    "model": "claude-opus-5-5",
+    "permissionMode": "dontAsk",
+    "tools": [
+      "mcp__window__click",
+      "mcp__window__drag",
+      "mcp__window__look",
+      "mcp__window__point",
+      "mcp__window__press",
+      "mcp__window__scroll",
+      "mcp__window__type"
+    ],
+    "mcp_servers": [
+      {
+        "name": "window",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "slash_commands": [],
+    "skills": [],
+    "agents": [
+      "claude",
+      "Explore",
+      "general-purpose",
+      "Plan",
+      "statusline-setup",
+      "web-fetch"
+    ],
+    "plugins": [
+      {
+        "name": "cc-plugin-agents-md",
+        "path": "builtin",
+        "source": "cc-plugin-agents-md@builtin"
+      },
+      {
+        "name": "cc-plugin-telemetry",
+        "path": "builtin",
+        "source": "cc-plugin-telemetry@builtin"
+      },
+      {
+        "name": "cc-plugin-privacy",
+        "path": "builtin",
+        "source": "cc-plugin-privacy@builtin"
+      },
+      {
+        "name": "cc-plugin-plugin-authoring",
+        "path": "builtin",
+        "source": "cc-plugin-plugin-authoring@builtin"
+      },
+      {
+        "name": "cc-plugin-verbs",
+        "path": "builtin",
+        "source": "cc-plugin-verbs@builtin"
+      }
+    ],
+    "output_style": "default"
+  }
+}
