@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/App/Commands/Audit.cs`
-- Generated At: 2026-12-03T12:55:19.640Z
+- Generated At: 2026-12-03T15:28:15.829Z
 
 ## Authored
 ### Purpose
@@ -27,7 +27,7 @@ the same simple name in another namespace.
 #### `Record` {#symbol-record}
 - Type: method
 - Source: [source](../../../../../../../../../tests/integration/programs/csharp/procedures-review/App/Commands/Audit.cs#L12)
-- Parameters: `type`: [`CommandType`](./OwnCommandTypes.cs.mdmd.md#symbol-commandtype-enum)
+- Parameters: `type`: `CommandType`
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->

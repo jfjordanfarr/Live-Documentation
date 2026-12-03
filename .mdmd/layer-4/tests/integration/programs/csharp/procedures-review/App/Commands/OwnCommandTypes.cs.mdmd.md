@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/App/Commands/OwnCommandTypes.cs`
-- Generated At: 2026-12-03T12:54:20.997Z
+- Generated At: 2026-12-03T15:28:15.832Z
 
 ## Authored
 ### Purpose
@@ -68,6 +68,5 @@ text and a type, and its own class named `SqlCommand`, a command of a chat bot: 
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`dbo.RvOwnCommand`](../../Database/dbo.RvOwnCommand.sql.mdmd.md#symbol-dborvowncommand) (contract)
-- [`dbo.RvOwnJob`](../../Database/dbo.RvOwnJob.sql.mdmd.md#symbol-dborvownjob) (contract)
+_No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/App/Security/RefundPermissions.cs`
-- Generated At: 2026-12-03T12:02:39.925Z
+- Generated At: 2026-12-03T15:28:15.930Z
 
 ## Authored
 ### Purpose
@@ -33,5 +33,4 @@ A derived class that calls its base's wrapper.
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - [`PermissionsBase`](./PermissionsBase.cs.mdmd.md#symbol-permissionsbase)
-- [`dbo.RefundOrder`](../../Database/dbo.RefundOrder.sql.mdmd.md#symbol-dborefundorder) (contract)
 <!-- LIVE-DOC:END Dependencies -->

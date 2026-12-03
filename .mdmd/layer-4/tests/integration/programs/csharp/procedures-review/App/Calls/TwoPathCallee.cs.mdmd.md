@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/App/Calls/TwoPathCallee.cs`
-- Generated At: 2026-12-03T12:53:33.308Z
+- Generated At: 2026-12-03T15:28:15.826Z
 
 ## Authored
 ### Purpose
@@ -32,5 +32,5 @@ A helper that gives its text to the command only when the type is text, and othe
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`dbo.RvTwoPath`](../../Database/dbo.RvTwoPath.sql.mdmd.md#symbol-dborvtwopath) (contract)
+_No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->

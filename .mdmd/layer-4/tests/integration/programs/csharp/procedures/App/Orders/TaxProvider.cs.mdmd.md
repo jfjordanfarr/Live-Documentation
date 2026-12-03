@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/App/Orders/TaxProvider.cs`
-- Generated At: 2026-12-03T12:02:39.918Z
+- Generated At: 2026-12-03T15:28:15.921Z
 
 ## Authored
 ### Purpose
@@ -34,11 +34,12 @@ A provider that sets each command through its own helper, the name held in a con
 - Parameters: `connection`: `SqlConnection`
 
 ##### `Run` — Summary
-A helper given the name before the type: not the position the rule reads.
+A helper given the name before the type: its body sets the command's text and type from the two, so the call runs the procedure.
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - [`TaxProvider.Helpers`](./TaxProvider.Helpers.cs.mdmd.md)
+- [`dbo.NameFirst`](../../Database/dbo.NameFirst.sql.mdmd.md#symbol-dbonamefirst) (contract)
 - [`dbo.TaxOrder`](../../Database/dbo.TaxOrder.sql.mdmd.md#symbol-dbotaxorder) (contract)
 <!-- LIVE-DOC:END Dependencies -->

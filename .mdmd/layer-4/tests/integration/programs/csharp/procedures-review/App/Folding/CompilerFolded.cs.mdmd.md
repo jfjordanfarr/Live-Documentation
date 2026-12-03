@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/App/Folding/CompilerFolded.cs`
-- Generated At: 2026-12-03T12:53:33.318Z
+- Generated At: 2026-12-03T15:28:15.842Z
 
 ## Authored
 ### Purpose
@@ -67,4 +67,7 @@ Names the compiler folds to a constant string, each a procedure's name: a `const
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - `Microsoft.ApplicationBlocks.Data`
+- [`dbo.RvConcatenatedConst`](../../Database/dbo.RvConcatenatedConst.sql.mdmd.md#symbol-dborvconcatenatedconst) (contract)
+- [`dbo.RvInheritedConst`](../../Database/dbo.RvInheritedConst.sql.mdmd.md#symbol-dborvinheritedconst) (contract)
+- [`dbo.RvLocalConst`](../../Database/dbo.RvLocalConst.sql.mdmd.md#symbol-dborvlocalconst) (contract)
 <!-- LIVE-DOC:END Dependencies -->

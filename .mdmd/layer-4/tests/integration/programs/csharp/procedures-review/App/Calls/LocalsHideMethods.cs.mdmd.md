@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/App/Calls/LocalsHideMethods.cs`
-- Generated At: 2026-12-03T12:53:33.302Z
+- Generated At: 2026-12-03T15:28:15.816Z
 
 ## Authored
 ### Purpose
@@ -35,6 +35,5 @@ local one, which only writes a trace, and not the wrapper.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`dbo.RvLocalDelegate`](../../Database/dbo.RvLocalDelegate.sql.mdmd.md#symbol-dborvlocaldelegate) (contract)
-- [`dbo.RvLocalFunction`](../../Database/dbo.RvLocalFunction.sql.mdmd.md#symbol-dborvlocalfunction) (contract)
+_No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->

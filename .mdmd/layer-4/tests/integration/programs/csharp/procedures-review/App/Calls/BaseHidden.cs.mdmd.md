@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/App/Calls/BaseHidden.cs`
-- Generated At: 2026-12-03T12:53:33.300Z
+- Generated At: 2026-12-03T15:28:15.813Z
 
 ## Authored
 ### Purpose
@@ -47,5 +47,5 @@ runs nothing.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`dbo.RvBaseCall`](../../Database/dbo.RvBaseCall.sql.mdmd.md#symbol-dborvbasecall) (contract)
+_No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->

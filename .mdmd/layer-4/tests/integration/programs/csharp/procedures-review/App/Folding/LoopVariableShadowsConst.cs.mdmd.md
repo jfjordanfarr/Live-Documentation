@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/App/Folding/LoopVariableShadowsConst.cs`
-- Generated At: 2026-12-03T12:53:33.324Z
+- Generated At: 2026-12-03T15:28:15.850Z
 
 ## Authored
 ### Purpose
@@ -30,5 +30,5 @@ A loop's variable with the name of a `const`: each turn runs a name from the lis
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`dbo.RvLoopShadowedConst`](../../Database/dbo.RvLoopShadowedConst.sql.mdmd.md#symbol-dborvloopshadowedconst) (contract)
+_No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->

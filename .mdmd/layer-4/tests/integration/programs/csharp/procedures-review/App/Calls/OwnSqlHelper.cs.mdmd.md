@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/App/Calls/OwnSqlHelper.cs`
-- Generated At: 2026-12-03T12:53:33.306Z
+- Generated At: 2026-12-03T15:28:15.823Z
 
 ## Authored
 ### Purpose
@@ -27,7 +27,7 @@ its body runs nothing.
 #### `ExecuteNonQuery` {#symbol-executenonquery}
 - Type: method
 - Source: [source](../../../../../../../../../tests/integration/programs/csharp/procedures-review/App/Calls/OwnSqlHelper.cs#L13)
-- Parameters: `commandType`: [`CommandType`](../Commands/OwnCommandTypes.cs.mdmd.md#symbol-commandtype-enum)
+- Parameters: `commandType`: `CommandType`
 
 #### `OwnSqlHelperCaller` {#symbol-ownsqlhelpercaller}
 - Type: class
@@ -43,5 +43,5 @@ Calls the workspace's own `SqlHelper`, as it would Microsoft's.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`dbo.RvOwnHelper`](../../Database/dbo.RvOwnHelper.sql.mdmd.md#symbol-dborvownhelper) (contract)
+_No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->

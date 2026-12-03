@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/expected/procedure-edges.json`
-- Generated At: 2026-12-03T12:14:49.465Z
+- Generated At: 2026-12-03T15:28:15.957Z
 
 ## Authored
 ### Purpose
@@ -52,7 +52,7 @@ What each C# file of the procedures fixture must join to a `.sql` file and which
 #### `files:App/Orders/TaxProvider.cs:joins` {#symbol-filesapporderstaxprovidercsjoins}
 - Type: key
 
-#### `files:App/Orders/TaxProvider.cs:traps` {#symbol-filesapporderstaxprovidercstraps}
+#### `files:App/Orders/TaxProvider.cs:alsoJoins` {#symbol-filesapporderstaxprovidercsalsojoins}
 - Type: key
 
 #### `files:App/Orders/TaxProvider.Helpers.cs` {#symbol-filesapporderstaxproviderhelperscs}
@@ -64,7 +64,7 @@ What each C# file of the procedures fixture must join to a `.sql` file and which
 #### `files:App/Security/Permissions.cs` {#symbol-filesappsecuritypermissionscs}
 - Type: key
 
-#### `files:App/Security/Permissions.cs:joins` {#symbol-filesappsecuritypermissionscsjoins}
+#### `files:App/Security/Permissions.cs:knownMisses` {#symbol-filesappsecuritypermissionscsknownmisses}
 - Type: key
 
 #### `files:App/Security/Permissions.cs:traps` {#symbol-filesappsecuritypermissionscstraps}
@@ -73,13 +73,13 @@ What each C# file of the procedures fixture must join to a `.sql` file and which
 #### `files:App/Security/Permissions.Notes.cs` {#symbol-filesappsecuritypermissionsnotescs}
 - Type: key
 
-#### `files:App/Security/Permissions.Notes.cs:joins` {#symbol-filesappsecuritypermissionsnotescsjoins}
+#### `files:App/Security/Permissions.Notes.cs:knownMisses` {#symbol-filesappsecuritypermissionsnotescsknownmisses}
 - Type: key
 
 #### `files:App/Security/RefundPermissions.cs` {#symbol-filesappsecurityrefundpermissionscs}
 - Type: key
 
-#### `files:App/Security/RefundPermissions.cs:joins` {#symbol-filesappsecurityrefundpermissionscsjoins}
+#### `files:App/Security/RefundPermissions.cs:knownMisses` {#symbol-filesappsecurityrefundpermissionscsknownmisses}
 - Type: key
 
 #### `files:App/Traps/Traps.cs` {#symbol-filesapptrapstrapscs}

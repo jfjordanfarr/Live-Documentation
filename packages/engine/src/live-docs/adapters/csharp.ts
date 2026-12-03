@@ -30,16 +30,22 @@
  * those edges are observed from a contract, and the ones nothing serves stay
  * as the opening's name. String expressions are folded through the `const`
  * members the compiler would fold them through. A bare name is never read by
- * its value alone, only where the syntax makes it a stored procedure's: the
- * text of an ADO.NET command the same member sets to
- * `CommandType.StoredProcedure` (`procedureCommands`); the argument after
- * `CommandType.StoredProcedure` given to Microsoft's `SqlHelper`, or to a
- * workspace method whose own body assigns that parameter to `CommandText`;
- * an argument at a parameter a workspace method's body, read once, hands
- * unchanged to one of those places (`procedureCallNames`). It binds to a procedure and never to a table or
- * view of that name. Measured on 2026-12-03 against an oracle of 192 places
- * read by hand (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/
- * Probes/csharp-to-procedures/README.md).
+ * its value alone, only where the syntax makes it a stored procedure's and
+ * every name it leans on can be nothing else: the text of a command of a type
+ * the workspace does not declare (`SqlCommand`, `IDbCommand` and their kin),
+ * which the same member sets to `CommandType.StoredProcedure`, `CommandType`
+ * being a type the workspace does not declare either (`procedureCommands`);
+ * the `commandText` beside that type given to a type named `SqlHelper` the
+ * workspace does not declare; the same pair given to a workspace method whose
+ * own body sets one command's type and text from them, unchanged and under no
+ * condition (`procedureCallNames`). A name the member declares for itself is
+ * never folded, a call to one is not followed, and no wrapper is followed.
+ * It binds to a procedure and never to a table or view of that name. Measured
+ * on 2026-12-03 against an oracle of 192 places read by hand, narrowed the
+ * same day after a review (AI-Agent-Workspace/AgentSessionHistory/2026/12/
+ * 2026-12-03/Probes/csharp-to-procedures/README.md and
+ * csharp-to-procedures-review/README.md). A signature's type links only to
+ * the one type its name finds from where it is written, else stays text.
  *
  * The program's entry point is reported too: a static `Main`, or the file's
  * top-level statements.
@@ -780,7 +786,7 @@ function readableName(node: SyntaxNode, declared: DeclaredNames): StringPart[] |
   return read;
 }
 
-/** The methods of Microsoft's Data Access Application Block `SqlHelper` that take `(connection, commandType, commandText, …)`. */
+/** The methods of a `SqlHelper` the workspace does not declare (the Data Access Application Block's) that take `(connection, commandType, commandText, …)`. */
 const SQL_HELPER_METHODS: ReadonlySet<string> = new Set(["ExecuteNonQuery", "ExecuteReader", "ExecuteScalar", "ExecuteDataset", "ExecuteXmlReader", "FillDataset"]);
 /** Those methods' first three parameters' names, by which a named argument is placed. */
 const SQL_HELPER_PARAMETERS: Readonly<Record<string, number>> = { connection: 0, connectionString: 0, transaction: 0, commandType: 1, commandText: 2 };
@@ -795,7 +801,7 @@ interface WrittenArgument {
 interface ProcedureInvocation {
   method:  string;
   args:    WrittenArgument[];
-  /** A call to a type named `SqlHelper`, which is Microsoft's only where the workspace declares no type of that name. */
+  /** A call to a type named `SqlHelper`, read as the Data Access Application Block's only where the name finds no workspace type. */
   helper:  boolean;
   /** Called as `base.Method(…)`, which skips the type's own level. */
   viaBase: boolean;
@@ -1335,7 +1341,7 @@ class FileExtractor {
     }
     for (const call of procedureInvocations(member, declared)) {
       if (call.helper) {
-        // Microsoft's Data Access Application Block: `SqlHelper.Execute…(connection, commandType, commandText, …)`, each
+        // A `SqlHelper` the workspace does not declare, the Data Access Application Block's: `SqlHelper.Execute…(connection, commandType, commandText, …)`, each
         // argument placed by position or by its name; an argument named otherwise leaves the call unread.
         const byName = (argument: WrittenArgument): number | undefined => (argument.name === undefined ? undefined : SQL_HELPER_PARAMETERS[argument.name]);
         let type: SyntaxNode | null = null;

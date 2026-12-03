@@ -234,3 +234,68 @@ The count is approximate:
 - Neither are conditions on the items, nor imported `.props` and `.targets` files.
 
 Not mended, and no design is proposed here.
+
+## 9. Narrowed by refusal, after the review
+
+*Added later on 2026-12-03 by the same builder, after [the independent review](../csharp-to-procedures-review/README.md) found fourteen false wires by nine means in made code. Root's ruling: the rules are not taught to resolve better; they refuse. A rule fires only where every name it leans on can be nothing else in the file and the workspace.*
+
+What changed in `adapters/csharp.ts`. The three reader commits are on this branch after the merges of the review and the day's tip.
+
+**1. The wrapper rule is deleted.** No rule follows a method that hands its parameter on.
+- This fixture's three wrapper places, Appleseed's six and the review's three are known misses, said as such. The traps stay traps.
+
+**2. The C# guard reads a constant condition whole.**
+- A condition made only of `true`, `false`, `!`, `&&`, `||`, `==`, `!=` and brackets is evaluated.
+- Every section no configuration compiles is written over: a constant false one, and every branch after a constant true one.
+- A condition naming a symbol is read in every branch, as before.
+- The guard is every C# reader's. Across the ten repositories no dependency line changed but the 39 names below, and the review's search found no `#if true` or `#if !true` in them. In this repository's own fixtures, the regenerated docs changed only where the commits name.
+
+**3. The command's own text (R2).** It fires only on a command whose type, where it is made or its holder is declared, is one of the data providers' command or adapter types. That type name and `CommandType` must both find no workspace type from where they are written.
+- A holder declared `var` from a call, such as `cn.CreateCommand()`, has no written type and draws nothing.
+- A name a parameter, local, loop variable, lambda or local function declares anywhere in the member is never folded. A local `const` is read as its literal.
+- A command set back to text keeps its later text joined. SQL Server runs a batch that is a procedure's bare name as that procedure, so the line is true. The reader's comment says so, and the review's case now holds it as a join.
+
+**4. The argument after the type (R1).**
+- `SqlHelper` is the Data Access Application Block's only where the name finds no workspace type. A workspace `SqlHelper` is not followed, since no call on another type is.
+- Arguments are placed by position or by name. A name matching no parameter leaves the call unread.
+- A workspace helper counts only where its own body sets one command's type and text from two of its parameters, unchanged, as statements of its body block. The pair is read in either order, so `Prepare(command, "NameFirst", CommandType.StoredProcedure)` now joins. This fixture's trap there is now a join, and the procedure has its own script.
+- A call to a name the member declares is not followed. `base.` starts above the type's own level.
+
+**5. The misses the contract promises.**
+- A constant made of constants, and one of a base type, now fold. A member of that name that is no constant stops the search.
+- A constant brought in by `using static` stays a known miss.
+- No answer is cached past the scan it was made in: the wrapper's cache went with the wrapper.
+
+**6. The older false line.** A signature's type is resolved from where it is written: whole, with its type arguments' count, through the file's `using` directives (aliases among them), its namespaces, its enclosing types and its project's reach. One type found links to the file that declares it; none or several leaves the name as text.
+
+**The scores as built**, from the standing run's stored forms (`rescore.mts`): BugNET 59 of 59; Appleseed 49 of 55, 6 known misses (the wrapper's), none broken; Subtext 0 of 60, all known misses. Nothing changed but for the wrapper's places, which already joined nothing. No place was lost to a refusal.
+
+**Procedure lines across the ten repositories** (`edge-diff.mts`, against a run of the merged reader before these commits):
+- No line to a file was added or lost: the 940 lines stand.
+- 39 names that were kept with no wire are no longer kept, each lost to a right refusal:
+  - mojoPortal's 32 go through its own `SqlHelper` (`mojoPortal.Data.MSSQL/SqlHelper.cs`, a workspace type).
+  - Appleseed's 7 are in `SchedulerDB.cs`, whose commands are `var cmd = this.cn.CreateCommand()`, a holder of no written type.
+
+**Signature type links across the ten repositories** (`type-link-diff.mts`, the same two runs):
+
+| Corpus | Type references | Links removed | Links moved | Links added |
+| --- | ---: | ---: | ---: | ---: |
+| dnn-platform | 18,474 | 1,691 | 1,258 | 19 |
+| subtext | 2,539 | 127 | 392 | 0 |
+| mojoportal | 5,096 | 158 | 149 | 0 |
+| bugnet | 2,052 | 63 | 201 | 0 |
+| appleseed | 2,146 | 90 | 64 | 0 |
+| tsqlt | 67 | 0 | 0 | 0 |
+
+**Read by hand:** a seeded sample of 40 of the 4,193 removed or moved links (seed `20261204`), each with its file's namespace and `using` directives.
+- **19 removed:** each was false. The old lookup linked by simple name to any workspace symbol of that name, a property among them:
+  - Microsoft's `ILogger` to log4net's;
+  - `System.Web.UI.Control` to `CachedModuleControl.cs`;
+  - `System.Data.CommandType` to log4net's `AdoNetAppender.cs`;
+  - `TextWriter`, `Version`, `RequestContext` and `ViewContext` to files that only hold a member of that name.
+- **21 moved:** each now lands on the type the file's directives find, and each was false before:
+  - BugNET's `Priority` was linked to a resource property in `SharedResources.Designer.cs`;
+  - DNN's `UserInfo` was linked to a property of `PortalModuleBase.cs`;
+  - `ICommandRepository` now goes to `DotNetNuke.Abstractions.Prompt`'s, which the file imports;
+  - `DnnHtmlHelper<TModel>` now goes to the generic type's file.
+- **The 19 added**, all DNN's and all read: each is a name brought in by a `using` alias (`OldBrowserTypes`, `NewPerformanceSettings`), which the old lookup could not follow, linked to the aliased type's file.

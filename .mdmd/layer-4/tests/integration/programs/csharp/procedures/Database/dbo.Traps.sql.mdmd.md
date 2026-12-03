@@ -7,7 +7,6 @@
 - Entry: opening [`dbo.OrderState`](#symbol-dboorderstate)
 - Entry: opening [`dbo.OrderSaved`](#symbol-dboordersaved)
 - Entry: opening [`dbo.OrderTitle`](#symbol-dboordertitle)
-- Entry: opening [`dbo.NameFirst`](#symbol-dbonamefirst)
 - Entry: opening [`dbo.Saving`](#symbol-dbosaving)
 - Entry: opening [`dbo.TextOnly`](#symbol-dbotextonly)
 - Entry: opening [`dbo.OtherMethod`](#symbol-dboothermethod)
@@ -17,7 +16,7 @@
 - Entry: opening [`dbo.BuiltNow`](#symbol-dbobuiltnow)
 - Entry: opening [`dbo.HelperText`](#symbol-dbohelpertext)
 - Entry: opening [`dbo.Changed`](#symbol-dbochanged)
-- Generated At: 2026-12-03T12:14:49.460Z
+- Generated At: 2026-12-03T15:28:15.951Z
 
 ## Authored
 ### Purpose
@@ -41,45 +40,41 @@ A procedure (or table) of the made procedures fixture: it creates a procedure fo
 - Type: procedure
 - Source: [source](../../../../../../../../tests/integration/programs/csharp/procedures/Database/dbo.Traps.sql#L6)
 
-#### `dbo.NameFirst` {#symbol-dbonamefirst}
+#### `dbo.Saving` {#symbol-dbosaving}
 - Type: procedure
 - Source: [source](../../../../../../../../tests/integration/programs/csharp/procedures/Database/dbo.Traps.sql#L8)
 
-#### `dbo.Saving` {#symbol-dbosaving}
+#### `dbo.TextOnly` {#symbol-dbotextonly}
 - Type: procedure
 - Source: [source](../../../../../../../../tests/integration/programs/csharp/procedures/Database/dbo.Traps.sql#L10)
 
-#### `dbo.TextOnly` {#symbol-dbotextonly}
+#### `dbo.OtherMethod` {#symbol-dboothermethod}
 - Type: procedure
 - Source: [source](../../../../../../../../tests/integration/programs/csharp/procedures/Database/dbo.Traps.sql#L12)
 
-#### `dbo.OtherMethod` {#symbol-dboothermethod}
+#### `dbo.Swapped` {#symbol-dboswapped}
 - Type: procedure
 - Source: [source](../../../../../../../../tests/integration/programs/csharp/procedures/Database/dbo.Traps.sql#L14)
 
-#### `dbo.Swapped` {#symbol-dboswapped}
+#### `dbo.TwoCommandsText` {#symbol-dbotwocommandstext}
 - Type: procedure
 - Source: [source](../../../../../../../../tests/integration/programs/csharp/procedures/Database/dbo.Traps.sql#L16)
 
-#### `dbo.TwoCommandsText` {#symbol-dbotwocommandstext}
+#### `dbo.Built` {#symbol-dbobuilt}
 - Type: procedure
 - Source: [source](../../../../../../../../tests/integration/programs/csharp/procedures/Database/dbo.Traps.sql#L18)
 
-#### `dbo.Built` {#symbol-dbobuilt}
+#### `dbo.BuiltNow` {#symbol-dbobuiltnow}
 - Type: procedure
 - Source: [source](../../../../../../../../tests/integration/programs/csharp/procedures/Database/dbo.Traps.sql#L20)
 
-#### `dbo.BuiltNow` {#symbol-dbobuiltnow}
+#### `dbo.HelperText` {#symbol-dbohelpertext}
 - Type: procedure
 - Source: [source](../../../../../../../../tests/integration/programs/csharp/procedures/Database/dbo.Traps.sql#L22)
 
-#### `dbo.HelperText` {#symbol-dbohelpertext}
-- Type: procedure
-- Source: [source](../../../../../../../../tests/integration/programs/csharp/procedures/Database/dbo.Traps.sql#L24)
-
 #### `dbo.Changed` {#symbol-dbochanged}
 - Type: procedure
-- Source: [source](../../../../../../../../tests/integration/programs/csharp/procedures/Database/dbo.Traps.sql#L26)
+- Source: [source](../../../../../../../../tests/integration/programs/csharp/procedures/Database/dbo.Traps.sql#L24)
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->

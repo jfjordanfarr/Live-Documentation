@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/App/Security/Permissions.cs`
-- Generated At: 2026-12-03T12:14:49.441Z
+- Generated At: 2026-12-03T15:28:15.926Z
 
 ## Authored
 ### Purpose
@@ -39,5 +39,4 @@ A wrapper that changes the name it is given before it runs it: the call names no
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - [`PermissionsBase`](./PermissionsBase.cs.mdmd.md#symbol-permissionsbase)
-- [`dbo.AuditOrder`](../../Database/dbo.AuditOrder.sql.mdmd.md#symbol-dboauditorder) (contract)
 <!-- LIVE-DOC:END Dependencies -->

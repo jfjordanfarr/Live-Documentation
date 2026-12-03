@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/App/Wrappers/MutualRecursion.cs`
-- Generated At: 2026-12-03T12:53:33.336Z
+- Generated At: 2026-12-03T15:28:15.862Z
 
 ## Authored
 ### Purpose
@@ -31,5 +31,5 @@ it is given, whichever of them is asked about first.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`dbo.RvRecursionPong`](../../Database/dbo.RvRecursionPong.sql.mdmd.md#symbol-dborvrecursionpong) (contract)
+_No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->

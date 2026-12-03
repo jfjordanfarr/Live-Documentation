@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/App/Calls/NamedArguments.cs`
-- Generated At: 2026-12-03T12:53:33.304Z
+- Generated At: 2026-12-03T15:28:15.819Z
 
 ## Authored
 ### Purpose
@@ -52,6 +52,5 @@ Microsoft's SqlHelper with every argument named, the text before the type.
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - `Microsoft.ApplicationBlocks.Data`
-- [`dbo.RvForwardNote`](../../Database/dbo.RvForwardNote.sql.mdmd.md#symbol-dborvforwardnote) (contract)
-- [`dbo.RvNamedNote`](../../Database/dbo.RvNamedNote.sql.mdmd.md#symbol-dborvnamednote) (contract)
+- [`dbo.RvHelperNamed`](../../Database/dbo.RvHelperNamed.sql.mdmd.md#symbol-dborvhelpernamed) (contract)
 <!-- LIVE-DOC:END Dependencies -->

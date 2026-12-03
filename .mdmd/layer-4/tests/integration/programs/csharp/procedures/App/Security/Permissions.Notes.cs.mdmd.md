@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/App/Security/Permissions.Notes.cs`
-- Generated At: 2026-12-03T12:02:39.919Z
+- Generated At: 2026-12-03T15:28:15.923Z
 
 ## Authored
 ### Purpose
@@ -31,5 +31,4 @@ A partial peer that calls the wrapper its other half declares.
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - [`Permissions`](./Permissions.cs.mdmd.md)
-- [`dbo.NoteOrder`](../../Database/dbo.NoteOrder.sql.mdmd.md#symbol-dbonoteorder) (contract)
 <!-- LIVE-DOC:END Dependencies -->
