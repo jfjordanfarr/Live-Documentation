@@ -1,0 +1,556 @@
+/**
+ * Walks the scanning page (`dist/scanner/live-documentation-scanner.html`) from disk on one folder, as a person meets it,
+ * and writes what it read to `<out>/run.json` with stills beside it.
+ *
+ *   npx tsx walk.mts --folder <dir> --name <label> --out <dir> [--renderer card|software] [--throttle 4]
+ *                    [--search <file name>] [--leave-out-only] [--scan-budget-s 1500]
+ *
+ * Run it through the browser lane, one run a hold:
+ *   node scripts/browser-lane.mjs --label road --max-seconds 1800 -- npx tsx <this file> ...
+ *
+ * What it reads, and how:
+ * - Stage times: the clock of this process (Date.now) for what it does, and the page's own clock
+ *   (performance.timeOrigin + performance.now()) for what the page does, both as milliseconds since the epoch.
+ *   The progress heading's every change is recorded by a MutationObserver inside the page.
+ * - The page not answering: long tasks of the main thread (PerformanceObserver "longtask", buffered, installed before
+ *   the page's own script runs); the longest gap between two animation frames; and the round trip of a trivial
+ *   evaluate sent from here every 500 ms, which waits for the main thread as a click would.
+ * - Memory: the page's JS heap by the DevTools protocol's Runtime.getHeapUsage, every second (one request in flight);
+ *   the browser's memory from /proc for every process descended from this one, every 500 ms: the sum of their PSS
+ *   (smaps_rollup), which counts shared pages once, and the sum of their RSS, which counts them in each process.
+ * - The weak machine: Emulation.setCPUThrottlingRate on each page, and LIVE_DOCS_BROWSER_RENDERER=software for the
+ *   launch (tests/e2e/browser-launch.ts reads it). The WebGL renderer is read from the page's own WebGL context.
+ */
+import { chromium, type BrowserContext, type CDPSession, type Page } from "@playwright/test";
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+const REPO = path.resolve(import.meta.dirname, "../../../../../../..");
+const { browserLaunchOptions } = await import(pathToFileURL(path.join(REPO, "tests/e2e/browser-launch.ts")).href);
+const SCANNER = path.join(REPO, "dist/scanner/live-documentation-scanner.html");
+
+// ---------------------------------------------------------------------------
+// Arguments
+// ---------------------------------------------------------------------------
+
+const argv = process.argv.slice(2);
+const arg = (name: string, fallback?: string): string | undefined => {
+  const at = argv.indexOf(`--${name}`);
+  return at === -1 ? fallback : argv[at + 1];
+};
+const flag = (name: string): boolean => argv.includes(`--${name}`);
+const folder = path.resolve(arg("folder")!);
+const name = arg("name", path.basename(folder))!;
+const out = path.resolve(arg("out")!);
+const renderer = arg("renderer", "card")!;
+const throttle = Number(arg("throttle", "1"));
+const searchWords = arg("search");
+const leaveOutOnly = flag("leave-out-only");
+const scanBudgetMs = Number(arg("scan-budget-s", "1500")) * 1000;
+fs.mkdirSync(out, { recursive: true });
+
+if (renderer === "software") process.env.LIVE_DOCS_BROWSER_RENDERER = "software";
+
+// ---------------------------------------------------------------------------
+// The record
+// ---------------------------------------------------------------------------
+
+const t0 = Date.now();
+const since = (t: number | undefined | null): number | null => (t == null ? null : Math.round(t - t0));
+const record: Record<string, unknown> = { name, folder, renderer, throttle, startedAt: new Date(t0).toISOString(), marks: {} as Record<string, number | null>, notes: [] as string[] };
+const marks = record.marks as Record<string, number | null>;
+const notes = record.notes as string[];
+const mark = (key: string, t = Date.now()): void => { marks[key] = since(t); };
+const console_: Array<{ at: number | null; type: string; text: string }> = [];
+record.console = console_;
+const save = (): void => fs.writeFileSync(path.join(out, "run.json"), `${JSON.stringify(record, null, 2)}\n`);
+
+// ---------------------------------------------------------------------------
+// Memory of the browser's processes, from /proc
+// ---------------------------------------------------------------------------
+
+interface MemorySample { at: number; pssMiB: number; rssMiB: number; rendererPssMiB: number; gpuPssMiB: number; processes: number }
+const memory: MemorySample[] = [];
+
+function kib(text: string, field: string): number {
+  const match = new RegExp(`^${field}:\\s+(\\d+) kB`, "mu").exec(text);
+  return match ? Number(match[1]) : 0;
+}
+
+function descendants(root: number): number[] {
+  const parent = new Map<number, number>();
+  for (const entry of fs.readdirSync("/proc")) {
+    if (!/^\d+$/u.test(entry)) continue;
+    try {
+      const stat = fs.readFileSync(`/proc/${entry}/stat`, "utf8");
+      const after = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
+      parent.set(Number(entry), Number(after[1]));
+    } catch { /* gone */ }
+  }
+  const found: number[] = [];
+  for (const pid of parent.keys()) {
+    let at = parent.get(pid);
+    for (let hops = 0; at !== undefined && at > 1 && hops < 32; hops++) {
+      if (at === root) { found.push(pid); break; }
+      at = parent.get(at);
+    }
+  }
+  return found;
+}
+
+function sampleMemory(): void {
+  let pss = 0, rss = 0, rendererPss = 0, gpuPss = 0, count = 0;
+  for (const pid of descendants(process.pid)) {
+    try {
+      const cmd = fs.readFileSync(`/proc/${pid}/cmdline`, "utf8");
+      if (!/chrom/iu.test(cmd)) continue;
+      const rollup = fs.readFileSync(`/proc/${pid}/smaps_rollup`, "utf8");
+      const p = kib(rollup, "Pss");
+      pss += p;
+      rss += kib(rollup, "Rss");
+      if (cmd.includes("--type=renderer")) rendererPss += p;
+      if (cmd.includes("--type=gpu-process")) gpuPss += p;
+      count++;
+    } catch { /* gone */ }
+  }
+  memory.push({ at: Date.now() - t0, pssMiB: Math.round(pss / 1024), rssMiB: Math.round(rss / 1024), rendererPssMiB: Math.round(rendererPss / 1024), gpuPssMiB: Math.round(gpuPss / 1024), processes: count });
+}
+
+// ---------------------------------------------------------------------------
+// The page's heap and its answering, sampled from here
+// ---------------------------------------------------------------------------
+
+interface HeapSample { at: number; usedMiB: number; totalMiB: number }
+const heap: HeapSample[] = [];
+const answers: Array<{ at: number; ms: number }> = [];
+
+function startSamplers(page: Page, cdp: CDPSession): () => void {
+  let heapBusy = false, answerBusy = false, stopped = false;
+  const memoryTimer = setInterval(sampleMemory, 500);
+  const heapTimer = setInterval(() => {
+    if (heapBusy || stopped) return;
+    heapBusy = true;
+    cdp.send("Runtime.getHeapUsage").then((usage) => {
+      heap.push({ at: Date.now() - t0, usedMiB: Math.round(usage.usedSize / 1048576), totalMiB: Math.round(usage.totalSize / 1048576) });
+    }).catch(() => undefined).finally(() => { heapBusy = false; });
+  }, 1000);
+  const answerTimer = setInterval(() => {
+    if (answerBusy || stopped) return;
+    answerBusy = true;
+    const asked = Date.now();
+    page.evaluate(() => 1).then(() => {
+      answers.push({ at: asked - t0, ms: Date.now() - asked });
+    }).catch(() => undefined).finally(() => { answerBusy = false; });
+  }, 500);
+  return () => { stopped = true; clearInterval(memoryTimer); clearInterval(heapTimer); clearInterval(answerTimer); };
+}
+
+// ---------------------------------------------------------------------------
+// What the page records about itself (installed before its own script runs)
+// ---------------------------------------------------------------------------
+
+// Plain JavaScript in a string: the transpiler that runs this file would otherwise wrap named functions in a helper
+// the page does not have.
+const IN_PAGE = `(() => {
+  const now = () => performance.timeOrigin + performance.now();
+  const probe = { longTasks: [], frameGaps: [], maxFrameGap: { at: 0, ms: 0 }, headings: [], firstSeen: {}, frames: 0 };
+  window.__probe = probe;
+  try {
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) probe.longTasks.push({ start: performance.timeOrigin + entry.startTime, ms: Math.round(entry.duration) });
+    }).observe({ type: "longtask", buffered: true });
+  } catch (e) {}
+  let last = now();
+  const tick = () => {
+    const t = now();
+    const gap = t - last;
+    probe.frames++;
+    if (gap > probe.maxFrameGap.ms) probe.maxFrameGap = { at: t, ms: Math.round(gap) };
+    if (gap > 250) probe.frameGaps.push({ at: last, ms: Math.round(gap) });
+    last = t;
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  const seen = (key, selector) => {
+    if (probe.firstSeen[key] === undefined && document.querySelector(selector)) probe.firstSeen[key] = now();
+  };
+  const watch = () => {
+    const heading = document.querySelector("#scanner-progress-heading")?.textContent?.trim();
+    const lastHeading = probe.headings.length ? probe.headings[probe.headings.length - 1].text : null;
+    if (heading && lastHeading !== heading) probe.headings.push({ at: now(), text: heading, detail: document.querySelector("#scanner-progress-file")?.textContent ?? "" });
+    seen("leaveOutShown", "#scanner-leave-out");
+    seen("progressShown", "#scanner-progress-view");
+    seen("mapPlaced", "#map-container .local-placed");
+    seen("mapEmptyHint", "#map-container .empty-hint");
+    seen("canvas", "#graph-svg canvas");
+    seen("explorerBar", "#scanner-explorer-bar");
+    seen("errorBanner", "#scanner-error");
+    const totals = document.querySelector("#scanner-totals")?.textContent ?? "";
+    if (probe.firstSeen.leaveOutReady === undefined && totals.includes("will be read")) probe.firstSeen.leaveOutReady = now();
+  };
+  new MutationObserver(watch).observe(document, { childList: true, subtree: true, characterData: true });
+})();`;
+
+interface Probe {
+  longTasks: Array<{ start: number; ms: number }>;
+  frameGaps: Array<{ at: number; ms: number }>;
+  maxFrameGap: { at: number; ms: number };
+  headings: Array<{ at: number; text: string; detail?: string }>;
+  firstSeen: Record<string, number>;
+  frames: number;
+}
+const readProbe = (page: Page): Promise<Probe> => page.evaluate(() => (window as unknown as { __probe: Probe }).__probe);
+
+// ---------------------------------------------------------------------------
+// The walk
+// ---------------------------------------------------------------------------
+
+async function openPage(context: BrowserContext, target: string): Promise<{ page: Page; cdp: CDPSession }> {
+  const page = await context.newPage();
+  page.on("console", (message) => { if (message.type() === "error" || message.type() === "warning") console_.push({ at: since(Date.now()), type: message.type(), text: message.text().slice(0, 2000) }); });
+  page.on("pageerror", (error) => console_.push({ at: since(Date.now()), type: "pageerror", text: String(error.stack ?? error.message).slice(0, 2000) }));
+  page.on("crash", () => { console_.push({ at: since(Date.now()), type: "crash", text: "the page crashed" }); });
+  const cdp = await context.newCDPSession(page);
+  if (throttle > 1) await cdp.send("Emulation.setCPUThrottlingRate", { rate: throttle });
+  await page.addInitScript({ content: IN_PAGE });
+  await page.goto(target);
+  return { page, cdp };
+}
+
+async function still(page: Page, file: string): Promise<void> {
+  try {
+    await page.screenshot({ path: path.join(out, file), type: "jpeg", quality: 90, timeout: 60_000 });
+  } catch (error) {
+    notes.push(`still ${file} not taken: ${(error as Error).message.split("\n")[0]}`);
+  }
+}
+
+async function webglRenderer(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+    if (!gl) return "no WebGL";
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    return info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : String(gl.getParameter(gl.RENDERER));
+  });
+}
+
+const textOf = async (page: Page, selector: string): Promise<string | null> =>
+  page.locator(selector).first().textContent({ timeout: 2000 }).then((t) => t?.replace(/\s+/gu, " ").trim() ?? null).catch(() => null);
+
+async function leaveOutReading(page: Page): Promise<Record<string, unknown>> {
+  const reading: Record<string, unknown> = {};
+  reading.totals = await textOf(page, "#scanner-totals");
+  reading.timings = await textOf(page, "#scanner-timings");
+  reading.found = (await page.locator("#scanner-found").isVisible()) ? await textOf(page, "#scanner-found-what") : null;
+  reading.offers = await page.locator(".scanner-offer-card").allTextContents().then((all) => all.map((t) => t.replace(/\s+/gu, " ").trim()));
+  reading.leftOutColumn = await textOf(page, "#scanner-left-out");
+  reading.byKind = await page.locator("#scanner-will-read .scanner-tree-list").nth(1).locator("li").allTextContents().then((all) => all.map((t) => t.replace(/\s+/gu, " ").trim()));
+  // Each offer the page makes: taken, read, and taken back with the page's own Undo.
+  const settle = async (): Promise<void> => {
+    await page.waitForTimeout(1500);
+    await page.waitForFunction(() => document.querySelector("#scanner-totals")?.textContent?.includes("will be read"), undefined, { timeout: 120_000 });
+  };
+  const takeBack = async (): Promise<void> => {
+    if (await page.locator("#scanner-undo").isEnabled()) {
+      await page.locator("#scanner-undo").click();
+      await settle();
+    }
+  };
+  const proposeCard = page.locator(".scanner-offer-card", { hasText: "What these folders hold" });
+  if (await proposeCard.count()) {
+    await proposeCard.click();
+    await settle();
+    reading.proposedList = await page.locator("#scanner-list").inputValue();
+    reading.totalsWithProposals = await textOf(page, "#scanner-totals");
+    reading.leftOutWithProposals = await textOf(page, "#scanner-left-out");
+    await still(page, "leave-out-proposed.jpg");
+    await takeBack();
+  }
+  const vsCard = page.locator(".scanner-offer-card", { hasText: "Visual Studio" });
+  if (await vsCard.count()) {
+    await vsCard.click();
+    await settle();
+    reading.totalsWithVisualStudio = await textOf(page, "#scanner-totals");
+    await takeBack();
+  }
+  if (reading.found) {
+    await page.locator('[data-ignore-action="use"]').click();
+    await settle();
+    reading.totalsUsingFound = await textOf(page, "#scanner-totals");
+    await takeBack();
+  }
+  reading.listAfterTakingBack = await page.locator("#scanner-list").inputValue();
+  reading.totalsAfterTakingBack = await textOf(page, "#scanner-totals");
+  return reading;
+}
+
+async function framesPerSecond(page: Page, seconds: number): Promise<number> {
+  const before = (await readProbe(page)).frames;
+  const started = Date.now();
+  await page.waitForTimeout(seconds * 1000);
+  const after = (await readProbe(page)).frames;
+  return Math.round(((after - before) / ((Date.now() - started) / 1000)) * 10) / 10;
+}
+
+async function mapSettled(page: Page, timeout: number): Promise<boolean> {
+  return page.waitForFunction(() => {
+    const map = document.querySelector<HTMLElement>("#map-container");
+    const root = map?.querySelector<HTMLElement>(".local-placed");
+    if (!map || !(root || map.querySelector(".empty-hint"))) return false;
+    return map.dataset.camera !== "moving" && !map.classList.contains("local-look-fading") && (!root || (root.dataset.moving !== "true" && root.dataset.searchStatus !== "running"));
+  }, undefined, { timeout, polling: 250 }).then(() => true).catch(() => false);
+}
+
+function summarise(probe: Probe, from: number, to: number): Record<string, unknown> {
+  const tasks = probe.longTasks.filter((task) => task.start >= from && task.start < to);
+  const longest = tasks.reduce((best, task) => (task.ms > best.ms ? task : best), { start: 0, ms: 0 });
+  const gaps = probe.frameGaps.filter((gap) => gap.at >= from && gap.at < to);
+  const longestGap = gaps.reduce((best, gap) => (gap.ms > best.ms ? gap : best), { at: 0, ms: 0 });
+  const asked = answers.filter((a) => a.at + t0 >= from && a.at + t0 < to);
+  return {
+    longTasks: tasks.length,
+    longTaskMsTotal: tasks.reduce((sum, task) => sum + task.ms, 0),
+    longestTaskMs: longest.ms,
+    longestTaskAt: since(longest.start || null),
+    longestFrameGapMs: longestGap.ms,
+    longestFrameGapAt: since(longestGap.at || null),
+    slowestAnswerMs: asked.reduce((max, a) => Math.max(max, a.ms), 0),
+    answersOver1s: asked.filter((a) => a.ms > 1000).length
+  };
+}
+
+function peakOf<T extends { at: number }>(samples: T[], key: keyof T, from: number, to: number): { value: number; at: number } | null {
+  let best: { value: number; at: number } | null = null;
+  for (const sample of samples) {
+    if (sample.at + t0 < from || sample.at + t0 >= to) continue;
+    const value = sample[key] as unknown as number;
+    if (!best || value > best.value) best = { value, at: sample.at };
+  }
+  return best;
+}
+
+const launch = browserLaunchOptions(process.env);
+const browser = await chromium.launch({ ...launch, headless: true });
+record.launch = { args: launch.args ?? [], gallium: launch.env?.GALLIUM_DRIVER ?? null };
+const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true });
+let stop: () => void = () => undefined;
+
+try {
+  // 1. The blank page.
+  const { page, cdp } = await openPage(context, pathToFileURL(SCANNER).href);
+  stop = startSamplers(page, cdp);
+  await page.locator("#scanner-shell").waitFor({ state: "visible" });
+  mark("welcome");
+  record.webglRenderer = await webglRenderer(page);
+  record.browserVersion = browser.version();
+  await still(page, "welcome.jpg");
+
+  // 2. The folder chosen, to the leave-out screen ready.
+  const chosen = Date.now();
+  mark("folderChosen", chosen);
+  await page.setInputFiles("#scanner-folder-input", folder);
+  mark("setInputFilesReturned");
+  await page.waitForFunction(() => document.querySelector("#scanner-totals")?.textContent?.includes("will be read"), undefined, { timeout: 600_000, polling: 250 });
+  mark("leaveOutReadySeenHere");
+  let probe = await readProbe(page);
+  marks.leaveOutShown = since(probe.firstSeen.leaveOutShown);
+  marks.leaveOutReady = since(probe.firstSeen.leaveOutReady);
+  await still(page, "leave-out.jpg");
+  record.leaveOut = await leaveOutReading(page);
+  record.leaveOutStretch = summarise(probe, chosen, probe.firstSeen.leaveOutReady ?? Date.now());
+  save();
+
+  if (!leaveOutOnly) {
+    // 3. The scan.
+    await page.waitForTimeout(1000);
+    const scanClicked = Date.now();
+    mark("scanClicked", scanClicked);
+    await page.locator("#scanner-start-scan").click();
+    let midStill = false;
+    const deadline = scanClicked + scanBudgetMs;
+    let state = "";
+    while (Date.now() < deadline) {
+      state = await page.evaluate(() => (window as unknown as { __liveDocsScanner?: { state: string } }).__liveDocsScanner?.state ?? "").catch(() => "gone");
+      if (state === "explorer" || state === "error" || state === "welcome" || state === "gone") break;
+      if (!midStill && Date.now() - scanClicked > 8000) {
+        midStill = true;
+        await still(page, "scanning.jpg");
+      }
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    mark("scanStateSeenHere");
+    record.scanEndState = state;
+    probe = await readProbe(page);
+    const headings = probe.headings;
+    const first = (prefix: string): number | null => since(headings.find((h) => h.text.startsWith(prefix))?.at);
+    marks.progressShown = since(probe.firstSeen.progressShown);
+    marks.listingFirst = first("Listing Files");
+    marks.readingFirst = first("Reading File Text");
+    marks.savingFirst = first("Saving");
+    marks.saving100 = first("Saving... (100%)");
+    marks.explorerBar = since(probe.firstSeen.explorerBar);
+    marks.mapPlaced = since(probe.firstSeen.mapPlaced ?? probe.firstSeen.mapEmptyHint);
+    record.headingsCount = headings.length;
+    record.headings = headings.map((h) => [since(h.at), h.text, (h.detail ?? "").replace("/ws/", "")]);
+    record.headingLongestUnchangedMs = headings.reduce((best, h, i) => (i === 0 ? best : Math.max(best, Math.round(h.at - headings[i - 1].at))), 0);
+    if (state !== "explorer") {
+      record.scanFailedScreen = await textOf(page, "#scanner-shell");
+      await still(page, "scan-ended.jpg");
+      notes.push(`the scan did not reach the Explorer within ${scanBudgetMs / 1000} s: state "${state}"`);
+    } else {
+      // 4. The first picture.
+      const settled = await mapSettled(page, 300_000);
+      mark("mapSettledSeenHere");
+      record.mapSettledWithin300s = settled;
+      probe = await readProbe(page);
+      marks.mapPlaced = since(probe.firstSeen.mapPlaced ?? probe.firstSeen.mapEmptyHint);
+      record.scanStretch = summarise(probe, scanClicked, probe.firstSeen.explorerBar ?? Date.now());
+      record.openingStretch = summarise(probe, probe.firstSeen.explorerBar ?? Date.now(), Date.now());
+      record.statsLine = await textOf(page, "#stats-line");
+      record.scanBar = await textOf(page, "#scanner-explorer-bar");
+      record.mapText = (await textOf(page, "#map-container"))?.slice(0, 600);
+      record.mapCards = await page.locator("#map-container .node-card").count();
+      record.mapDirectories = await page.locator("#map-container [data-directory]").count();
+      await still(page, "first-picture.jpg");
+
+      // What the page says it could not read: the Knowledge Sources view, then back to the map.
+      const sourcesOpened = Date.now();
+      await page.locator('.nav-item[data-view="sources"]').click();
+      await page.waitForTimeout(1500);
+      await page.locator("#view-sources").waitFor({ state: "visible", timeout: 60_000 }).catch(() => undefined);
+      record.sourcesMs = Date.now() - sourcesOpened;
+      record.sourcesText = await textOf(page, "#view-sources");
+      await still(page, "sources.jpg");
+      await page.locator('.nav-item[data-view="map"]').click().catch(() => notes.push("no Local Map nav item found"));
+      await mapSettled(page, 120_000);
+      const meta = await page.evaluate(() => {
+        const handle = (window as unknown as { __liveDocsScanner: { getLastScanBytes(): Uint8Array | null } }).__liveDocsScanner;
+        return { fpkBytes: handle.getLastScanBytes()?.byteLength ?? 0 };
+      });
+      record.fpkBytes = meta.fpkBytes;
+      save();
+
+      // 5. A search by a file's name, and the pin its choice makes.
+      if (searchWords) {
+        const searchStart = Date.now();
+        await page.click("#search-subject");
+        await page.keyboard.type(searchWords, { delay: 40 });
+        const typed = Date.now();
+        const firstRow = page.locator("#search-subject-results .search-row--file").first();
+        const shown = await firstRow.waitFor({ state: "visible", timeout: 60_000 }).then(() => true).catch(() => false);
+        mark("searchResultsShown");
+        record.searchMsAfterTyping = shown ? Date.now() - typed : null;
+        record.searchFirstRow = shown ? await firstRow.textContent().then((t) => t?.replace(/\s+/gu, " ").trim()) : null;
+        record.searchRows = await page.locator("#search-subject-results .search-row").count();
+        await still(page, "search.jpg");
+        if (shown) {
+          const pinStart = Date.now();
+          await page.keyboard.press("Enter");
+          await page.waitForTimeout(300);
+          const pinSettled = await mapSettled(page, 180_000);
+          mark("pinSettledSeenHere");
+          record.pinMs = pinSettled ? Date.now() - pinStart : null;
+          record.pinTray = await textOf(page, ".pin-tray-toggle");
+          record.mapCardsAfterPin = await page.locator("#map-container .node-card").count();
+          probe = await readProbe(page);
+          record.searchAndPinStretch = summarise(probe, searchStart, Date.now());
+          await still(page, "pinned.jpg");
+        }
+        save();
+      }
+
+      // 6. The change to 3D.
+      const threeD = page.getByRole("button", { name: "3D", exact: true });
+      if (await threeD.count()) {
+        const disabled = await threeD.isDisabled();
+        record.threeDDisabled = disabled;
+        if (!disabled) {
+          const pressed = Date.now();
+          await threeD.click();
+          const drawn = await page.locator("#graph-svg canvas").first().waitFor({ state: "attached", timeout: 180_000 }).then(() => true).catch(() => false);
+          mark("canvasSeenHere");
+          record.threeDCanvasMs = drawn ? Date.now() - pressed : null;
+          if (drawn) {
+            await page.waitForTimeout(3000);
+            record.threeDFpsFirst5s = await framesPerSecond(page, 5);
+            await page.waitForTimeout(5000);
+            record.threeDFpsAfter13s = await framesPerSecond(page, 5);
+            record.threeDNote = await textOf(page, "#graph-view-note, .force-graph-note");
+            await still(page, "three-d.jpg");
+          }
+          probe = await readProbe(page);
+          record.threeDStretch = summarise(probe, pressed, Date.now());
+          record.webglErrorsInConsole = console_.filter((c) => /webgl|context lost|GL_/iu.test(c.text)).length;
+        }
+        save();
+      }
+
+      // 7. Save Copy, filled; then that file opened again from disk.
+      await page.locator("#scanner-save-copy-btn").click();
+      await page.locator("#scanner-save-filled-html").waitFor({ state: "visible", timeout: 30_000 });
+      await still(page, "save-copy.jpg");
+      const saveStart = Date.now();
+      const [download] = await Promise.all([page.waitForEvent("download", { timeout: 300_000 }), page.locator("#scanner-save-filled-html").click()]);
+      const savedFile = path.join(out, "..", `${name}-${renderer}-x${throttle}-filled.html`);
+      await download.saveAs(savedFile);
+      record.saveFilledMs = Date.now() - saveStart;
+      record.savedFile = savedFile;
+      record.savedBytes = fs.statSync(savedFile).size;
+      await page.keyboard.press("Escape");
+      save();
+
+      stop();
+      // The journey's peak so far, before the first tab is closed and the saved file opened in a fresh one.
+      record.memoryPeakScanTab = {
+        pss: peakOf(memory, "pssMiB", t0, Date.now() + 1),
+        rendererPss: peakOf(memory, "rendererPssMiB", t0, Date.now() + 1),
+        heapUsed: peakOf(heap, "usedMiB", t0, Date.now() + 1)
+      };
+      await page.close();
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      const reopenStart = Date.now();
+      mark("reopenStart", reopenStart);
+      const second = await openPage(context, pathToFileURL(savedFile).href);
+      stop = startSamplers(second.page, second.cdp);
+      await second.page.waitForFunction(() => (window as unknown as { __liveDocsScanner?: { state: string } }).__liveDocsScanner?.state === "explorer", undefined, { timeout: 600_000, polling: 250 });
+      const reopenSettled = await mapSettled(second.page, 300_000);
+      const probe2 = await readProbe(second.page);
+      marks.reopenExplorerBar = since(probe2.firstSeen.explorerBar);
+      marks.reopenMapPlaced = since(probe2.firstSeen.mapPlaced ?? probe2.firstSeen.mapEmptyHint);
+      mark("reopenSettledSeenHere");
+      record.reopenSettled = reopenSettled;
+      record.reopenChip = await textOf(second.page, "#scanner-provenance-chip");
+      record.reopenStats = await textOf(second.page, "#stats-line");
+      record.reopenStretch = summarise(probe2, reopenStart, Date.now());
+      sampleMemory();
+      record.memoryPeakReopenTab = {
+        pss: peakOf(memory, "pssMiB", reopenStart, Date.now() + 1),
+        rendererPss: peakOf(memory, "rendererPssMiB", reopenStart, Date.now() + 1),
+        heapUsed: peakOf(heap, "usedMiB", reopenStart, Date.now() + 1)
+      };
+      await still(second.page, "reopened.jpg");
+    }
+  }
+} catch (error) {
+  notes.push(`the walk stopped: ${(error as Error).message.split("\n").slice(0, 3).join(" ")}`);
+} finally {
+  stop();
+  const end = Date.now() + 1;
+  record.memoryPeak = {
+    pss: peakOf(memory, "pssMiB", t0, end),
+    rss: peakOf(memory, "rssMiB", t0, end),
+    rendererPss: peakOf(memory, "rendererPssMiB", t0, end),
+    gpuPss: peakOf(memory, "gpuPssMiB", t0, end),
+    heapUsed: peakOf(heap, "usedMiB", t0, end),
+    heapTotal: peakOf(heap, "totalMiB", t0, end)
+  };
+  record.memorySamples = memory.filter((_, i) => i % 4 === 0);
+  record.heapSamples = heap.filter((_, i) => i % 2 === 0);
+  record.slowestAnswers = [...answers].sort((a, b) => b.ms - a.ms).slice(0, 10);
+  record.finishedAt = new Date().toISOString();
+  record.totalSeconds = Math.round((Date.now() - t0) / 100) / 10;
+  save();
+  await browser.close();
+}

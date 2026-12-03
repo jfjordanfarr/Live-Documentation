@@ -1,0 +1,194 @@
+# The scanning page's journey on three public repositories
+
+Historical: a measurement of 2026-12-03, made by a builder (Claude Opus 5.5) for the root (Claude Fable 5.2), on the worktree reset to `1f1fd4b40`. It mends nothing. It answers the root's question for the December showing: what would stop it, in the order it would be met.
+
+## What was walked
+
+The page the owner will open, `dist/scanner/live-documentation-scanner.html` (7.67 MB, built by `npm run e2e:bundles` at that commit), opened from disk (`file://`) in Playwright's Chromium 149, headless, at 1,280 by 800. A folder was chosen as `tests/e2e/scanner-page.spec.ts` chooses one, `setInputFiles` on `#scanner-folder-input` (the page's **Choose Folder** button). Then, as a person would: the leave-out screen read as it opens, each of its offers taken and taken back with its own Undo, **Scan** pressed with the list as it opened (empty), the first 2D picture, Knowledge Sources, a search by a file's name and Enter (which pins the file), **3D**, **Save Copy → Save Filled HTML**, and the saved file opened again from disk in a fresh tab.
+
+Three repositories from `scripts/real-repositories/corpora.json`, fetched anonymously and shallowly at their pinned commits by that run's own `fetchCorpus`, then copied without their `.git` folder, since the owner's TFS folders have none:
+
+| Corpus | Commit | Files in the copy |
+| --- | --- | ---: |
+| DNN Platform | `9bc6b06f4f15` | 10,940 |
+| dbatools | `067b215bf843` | 2,002 |
+| tSQLt | `4a921d0dacfb` | 471 |
+
+Each was walked twice: as this repository's browser suite launches the browser (`tests/e2e/browser-launch.ts`; WebGL drawn by the RTX 3090 through Direct3D 12), and as the weak machine: `LIVE_DOCS_BROWSER_RENDERER=software` and the processor slowed four times by `Emulation.setCPUThrottlingRate` on each tab. The page's own WebGL said:
+
+- card: `ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 3090), OpenGL ES 3.1)`
+- weak: `ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)`
+
+Two more readings on the card. DNN's clone with its `.git` folder, the leave-out screen only. And **DNN with build output**: the copy without `.git`, plus what a TFS workspace of the owner's kind carries and a clone does not. That is 40 NuGet `<Id>.<Version>` folders in its `Packages/` (dlls, XML docs, `.nupkg`, `tools/*.ps1`, jQuery-like scripts, a `Loader.cs.pp`), and `bin/` and `obj/` beside 30 of its project files: 954 files in all, a constructed case, walked whole.
+
+## How each number was read
+
+[walk.mts](walk.mts) drove the page and wrote one `run.json` per run, kept trimmed in [runs/](runs/). [table.mjs](table.mjs) made [table.md](table.md), the same numbers as the table below with the runs as rows.
+
+- **Times.** In the page, a `MutationObserver` installed before the page's own script stamps the first appearance of each screen and every change of the progress heading (`#scanner-progress-heading`), with its detail line from the later runs on. The stamps are on the page's clock, as milliseconds since the epoch. Steps the driver takes are timed on its own clock.
+  - Stages are cut at the heading's changes. Listing runs from **Scan** pressed to the first "Reading File Text...". Indexing runs from there to the moment the count goes back to the start. Reading runs to the first "Saving...", and Saving to "Saving... (100%)". The first 2D picture is the first `#map-container .local-placed`.
+  - DNN on the card kept only a sample of its headings (about every 13th), so its indexing and reading split is good to about 3 s.
+- **The page not answering.** Long tasks of the main thread come from a `PerformanceObserver` of type `longtask`, buffered and installed before the page's script. The driver also sent a trivial `evaluate` every 500 ms and timed its round trip, which waits for the main thread as a click would: that is the "slowest answer" below.
+- **Memory.**
+  - The JS heap is `Runtime.getHeapUsage` (used size) from the DevTools protocol, once a second.
+  - The browser's memory comes from `/proc`, every 500 ms, for every Chromium process descended from the driver. PSS (`smaps_rollup`), which counts a shared page once, is summed over all of them and taken separately for the renderer, which is the tab. The sum of their RSS counts shared pages in each process.
+  - The samples were kept every 2 s, so a peak is good to about that.
+- **3D frames a second.** `requestAnimationFrame` callbacks counted over 5 s, from 13 s after the press, with the searched file pinned.
+- **Weak machine.** Slowing one fast core four times does not imitate a two-core VM's memory bandwidth, its disk, or Windows' software drawing (WARP rather than SwiftShader). Read the weak column as a lower bound on the cost.
+
+## The table
+
+Seconds unless marked.
+
+| | DNN card | DNN weak | dbatools card | dbatools weak | tSQLt card | tSQLt weak | DNN with build output, card |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Files the leave-out screen says will be read, as it opens | 10,940 | 10,940 | 2,002 | 2,002 | 471 | 471 | 11,894 |
+| Files mapped (the Explorer's stats line) | 10,776 | 10,776 | 1,977 | 1,977 | 465 | 465 | 11,730 |
+| Folder chosen → leave-out screen ready | 5.4 | 12.9 | 0.8 | 3.0 | 0.2 | 0.8 | 5.2 |
+| — of it, the page frozen in one task | 3.8 | 11.0 | 0.7 | 2.4 | 0.1 | 0.5 | 3.9 |
+| Scan pressed → progress shown | 0.1 | 0.1 | 0.0 | 0.1 | 0.1 | 0.1 | 0.1 |
+| Listing | 0.3 | 0.8 | 0.1 | 0.3 | 0.1 | 0.1 | 0.3 |
+| Indexing (shown as "Reading File Text...") | 64.3 | 171.4 | 24.4 | 111.9 | 1.9 | 5.1 | 50.6 |
+| Reading (the count starts again) | 28.5 | 96.2 | 1.7 | 7.9 | 0.7 | 2.0 | 27.3 |
+| Saving | 1.4 | 5.3 | 0.3 | 1.5 | 0.1 | 0.2 | 1.7 |
+| "Saving... (100%)" → first 2D picture | 2.2 | 9.2 | 0.5 | 3.7 | 0.3 | 1.1 | 2.9 |
+| **Scan pressed → first 2D picture** | **96.7** | **283.0** | **26.9** | **125.3** | **3.0** | **8.6** | **82.8** |
+| Progress line unchanged, longest stretch | 42.4 | 119.7 | 22.3 | 102.8 | 0.5 | 1.6 | 34.6 |
+| Longest long task during the scan | 4.5 | 15.9 | 0.6 | 3.7 | 0.3 | 1.1 | 3.8 |
+| Long tasks during the scan: count, total | 71, 24.1 | 197, 96.3 | 10, 3.2 | 44, 19.9 | 3, 0.6 | 7, 2.4 | 69, 20.9 |
+| Probe answers slower than 1 s during the scan | 4 | 16 | 0 | 7 | 0 | 1 | 3 |
+| Peak JS heap (MiB) | 450 | 349 | 137 | 143 | 43 | 43 | 383 |
+| Peak tab PSS (MiB), the scanning tab | 1,401 | 1,102 | 625 | 514 | 512 | 410 | 1,390 |
+| — during the scan alone | 867 | 880 | — | 424 | — | — | — |
+| Peak PSS of all the browser's processes (MiB) | 1,718 | 1,393 | 892 | 746 | 725 | 623 | 1,712 |
+| Peak RSS summed over them (MiB) | 2,007 | 1,648 | 1,199 | 1,004 | 994 | 881 | 2,002 |
+| Search: results after the last key (ms) | 235 | 659 | 13 | 72 | 9 | 26 | 157 |
+| Enter (pin) → picture settled | 3.3 | 7.9 | 10.1 | 35.5 | 2.2 | 6.5 | 2.8 |
+| — longest freeze in search and pin | 1.1 | 4.5 | 4.0 | 16.4 | 1.2 | 4.8 | 0.8 |
+| 3D pressed → canvas | 1.4 | 5.3 | 1.6 | 4.3 | 0.7 | 1.7 | 1.4 |
+| 3D frames a second, file pinned | 24.7 | 3.7 | 29.1 | 3.7 | 58.8 | 8.1 | 24.7 |
+| Filled copy (MiB) | 10.1 | 10.1 | 8.6 | 8.6 | 7.8 | 7.8 | 10.1 |
+| Save Filled HTML pressed → download | 0.8 | 4.0 | 0.6 | 4.0 | 0.5 | 1.9 | 0.8 |
+| Saved copy opened → first 2D picture | 3.4 | 14.6 | 2.7 | 7.2 | 2.1 | 9.2 | 3.9 |
+| — longest freeze while it opens | 1.9 | 8.5 | 1.7 | 4.4 | 1.5 | 5.8 | 2.1 |
+| — peak tab PSS (MiB) | 385 | 314 | 197 | 210 | 170 | 174 | 329 |
+| Errors in the console or the page | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+For comparison, the command line on DNN takes 36.5 s and peaks near 1,370 MiB under Node ([2026-11-27](../../../../11/2026-11-27/Probes/real-repositories/README.md)). The page on the card takes 96.7 s, 2.6 times as long, and its tab peaks at 867 MiB during the scan.
+
+Every weak run logged the same four warnings, none an error: `[.WebGL-…]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels`, the fourth ending "(this message will no longer repeat)", all while 3D was drawn.
+
+## What a person sees, stage by stage
+
+**Choosing the folder.** In this walk the folder came in through the input, as **Choose Folder** gives it, so the browser's own folder dialog is not in it.
+
+- After the choice, the welcome screen stays on screen and the page is frozen for 3.8 s (DNN, card) or 11.0 s (weak), with no sign that anything is happening.
+- Where the time goes: the input's `change` handler builds the whole listing in one task (`createFileListAdapter` in `packages/explorer/src/client/scanner-ui.ts`).
+
+**The leave-out screen** ([as DNN opens it](stills/dnn-leave-out-as-opened.jpg)). "10,940 files will be read · 0 files left out", "Nothing is left out.", and "Your list is empty. Start from a suggestion:", with two cards.
+
+- **What these folders hold** proposes only `/Packages/` on DNN (1 file).
+- On the copy with build output it proposes `bin/`, `obj/` and `/Packages/`: 955 files, among them 118 `.cs` from `obj/`, 22 `.js`, 4 `.ps1` and 316 `.dll` ([taken](stills/dnn-built-leave-out-proposals-taken.jpg)).
+- So `bin`, `obj` and `packages` are recognised. They are only **proposed**: as the screen opens, every one of them will be read. A person who presses **Scan** straight away scans them, and that walk mapped 11,730 files where the same code holds 10,776.
+- The banner "Found 26 .gitignore files in this folder" offers Use, Add and Ignore, and applies nothing until one is pressed. Use would leave out 26 files.
+- **GitHub's Visual Studio list** would leave out 71 files on DNN and 1,025 on the copy with build output. On dbatools its badge says 37 of its 90 "look like your own code", because dbatools keeps its own code under `bin/`.
+- With `.git` and without, the screen is the same but for one row, "Version control's own folder · 1 folder · 8 files · always". The counts read are the same: 10,940.
+- "Will Be Read" lists `.sqldataprovider 299` among the kinds that will be read. Kinds a reader reads are set in bold, the rest plain, and nothing else says that 299 files will be listed and not read.
+
+**The scan.** Listing is under a second, its count moving (0, 30, 2,247, 3,989, 6,101, 8,448 within 0.3 s on DNN).
+
+- Then the heading reads "Reading File Text... (25/10,776)", with "Indexing symbols..." beneath and an empty bar. It stays exactly so for **42 s on the card and 2 min on the weak machine** ([the still](stills/dnn-weak-indexing-counter-still.jpg)). On dbatools it is "(1/1,977)" for 22 s and 1 min 43 s. The page answers meanwhile, at worst 4 s, but nothing on it moves.
+- Then the count runs to 10,776 and **starts again from the beginning** under the same words, "Reading File Text... (1/10,776)": the indexing pass and the reading pass are both shown as "Reading File Text...".
+- During the second pass the page freezes in long tasks: 71 of them on the card, the longest 4.5 s, and 197 on the weak machine, the longest 15.9 s. Their total is 96 s of the scan's 283 s.
+- "Saving... (0%)" to "(100%)" moves smoothly. After "(100%)" the page holds still 2.2 s on the card and 9.2 s on the weak machine before the map appears.
+- No error appeared in any run.
+
+**The first 2D picture** ([DNN, weak](stills/dnn-weak-first-picture.jpg); [dbatools](stills/dbatools-first-picture.jpg)) is the scanned folder's top level as a grid.
+
+- DNN's grid leads with `.github`, `Packages` (1 file), `Build`, and cards for `.editorconfig`, `global.json`, `gitversion.yml` and `DNN_Platform.build`.
+- `DNN Platform`, which holds 7,713 of the 10,776 files, is a folder at the right edge. `Dnn.AdminExperience` (2,883) is beyond it, behind a "› 19" at the edge.
+- dbatools' grid leads with `.claude`, `.devcontainer`, `.github`, `en-us`, `opt`, `private` and `xml`. Its `public/`, which holds the module's functions, is off screen behind "› 6".
+- The first thing the colleagues would see is the repository's housekeeping, not its software.
+
+**Knowledge Sources** ([DNN](stills/dnn-knowledge-sources.jpg)) is where the page says what it could not read.
+
+- Under its reachability sections, far down the page, it says "Not read 1,501 · implementation 1,487", then a list of file names, then "No reader handles these kinds of file yet, so what reaches them, and what they reach, is unknown." The list mixes `.yml`, `.editorconfig` and the 299 `.SqlDataProvider` files.
+- No count is given by kind. "By extension" near the top lists ".sqldataprovider 299" and ".vb 87" beside the kinds that were read.
+- For dbatools it says "Not read 115" and for tSQLt "Not read 118".
+- The same view's History row says "none computed; `npm run live-docs:history` computes it, then rebuild the bundle", with a Copy button: a command the person at the page has no way to run.
+
+**Search and pin** ([dbatools pinned](stills/dbatools-weak-pinned.jpg)). Results came within 0.7 s in every run.
+
+- Enter pins the file. On DNN the picture settled in 3.3 s on the card and 7.9 s on the weak machine.
+- On dbatools, `Get-DbaDatabase.ps1` is tested and used by many files: the pinned picture has 223 cards. It took 10.1 s on the card and **35.5 s on the weak machine, 16.4 s of it in one frozen task**.
+
+**3D** ([DNN, weak, pinned](stills/dnn-weak-3d-pinned.jpg)) draws in every run.
+
+- With the pinned file it shows 11 of 8,712 files on DNN, at 24.7 frames a second on the card and 3.7 in software. dbatools also draws at 3.7 in software, and tSQLt at 8.1.
+- The DNN tab's memory is highest after 3D and the pin, not during the scan: 1,401 MiB on the card.
+
+**Save Copy.** The filled copy is 10.1 MB for DNN: the blank page's 7.67 MB and the scan (1.9 MB of stored form) in base64. Its download took 0.8 s on the card and 4.0 s on the weak machine.
+
+- It opens again from disk with "Opened from a saved file — facts verified" and the same stats line.
+- On the weak machine that took 14.6 s to the first picture, 8.5 s of it frozen on "Opening saved scan on your machine...".
+
+## Stumbles, ranked by what would stop the showing first
+
+1. **A packages folder scanned whole.** The leave-out screen recognises `bin/`, `obj/` and NuGet `packages/` folders, but leaves them in unless the person presses a suggestion.
+   - The owner's TFS portion holds "over 100k files", most in committed `packages` folders. At the page's measured rate (283 s for 10,776 files on the weak machine), a solution folder whose packages are scanned would take tens of minutes and map NuGet's scripts and `obj/`'s generated `.cs` as if they were the owner's.
+   - What a person sees: "N files will be read · 0 files left out", and a **Scan** button.
+   - Likely cause: `enterLeaveOut` in `scanner-ui.ts` starts from the remembered list (empty), and `renderOffers` only offers `proposeStartingLines()`.
+   - Not measured beyond the constructed 954 files.
+2. **The progress line stands still for minutes, then counts twice.** What a person sees: "Reading File Text... (25/10,776) · Indexing symbols..." with an empty bar, unchanged for 2 min on the weak machine (1 min 43 s on dbatools), then a count to the end that starts again from 1.
+   - On a shared screen that reads as a hang.
+   - Likely causes:
+     - The C# reader builds its type table over every `.cs` file on its first file (`buildTypeTable`, cached per scan in `tableCache`, `packages/engine/src/live-docs/adapters/csharp.ts`), and the PowerShell reader its workspace (`workspaces`, `powershell.ts`). Both run inside `buildWorkspaceIndexes` (`packages/engine/src/live-docs/discoveryCore.ts`), which reports progress only per file.
+     - `formatScanProgress` (`scanner-ui.ts`) gives the "indexing" and "reading" phases the same words.
+3. **The page freezes for up to 16 s at a time in the second pass.** The longest single freeze was 15.9 s on the weak machine; 96 s of the 283 were spent in long tasks.
+   - Likely cause: the scan runs on the main thread (`runScanWorkflow` calls `runLiveDocs` directly; no worker), and the page is given back only when the host is asked for bytes (`withPeriodicYield`). The reading pass takes every file's bytes from the run's own reads, which the indexing pass already filled ("A run's reads: each file read once…", `packages/engine/src/tooling/workspaceFiles.ts`), so it never asks the host and never yields. One task then holds many files. On DNN with build output the long task began as the heading named MonacoEditor's `workerMain.js`, ahead of its 2.3 MB `editor.main.js` and 3.5 MB `tsWorker.js`.
+4. **The first picture shows housekeeping.** DNN and dbatools open on dot-folders and configuration files, with the code itself at or past the right edge.
+   - For a showing whose point is "what my software systems actually look like", the first screen would need to be steered by hand.
+5. **A pin on a well-used file freezes the page.** dbatools' `Get-DbaDatabase.ps1` took 35.5 s on the weak machine, 16.4 s of it in one task.
+   - The owner's PowerShell has such central functions too.
+6. **What could not be read is not plain.** The page says "Not read 1,501" with a list of names, deep in Knowledge Sources.
+   - Nothing on the leave-out screen or the map says which kinds were not read, or why. The 299 `.SqlDataProvider` files are counted as "will be read" and listed by extension beside the read kinds.
+   - The owner's stated plan is to tell this in their own words, so the screen must say it.
+7. **The frozen moments at both ends of a scan.** The welcome screen is frozen 11 s after a 10,940-file folder is chosen. The page holds still 9 s after "Saving... (100%)". A saved copy opens with an 8.5 s freeze.
+   - Each is short beside the scan, but each looks like a hang.
+8. **3D on a machine with no card** draws at about 4 frames a second even with 11 files shown.
+   - It works, and it is no picture to turn round live.
+9. **A command on the page.** Knowledge Sources asks for `npm run live-docs:history`, which the person at the page cannot run.
+
+Memory is not among them. The largest tab measured was 1.4 GB, and all of the browser's processes together came to 1.7 GB by PSS, on 8 GB. For the owner's solutions after their packages are left out, that holds only if they are near DNN's size: nothing measured larger.
+
+## What this walk could not measure
+
+- **The Pick Folder button.** Chrome and Edge offer it first (`showDirectoryPicker`), and its dialog cannot be driven, so the lazy directory-handle path (`createDirectoryHandleAdapter`) went unwalked. Drag and drop went unwalked for the same reason.
+- **The browser's own dialogs.** These are the folder dialog and, as recalled but not checked here, Chrome's confirmation before an input takes a whole folder, which speaks of "uploading" the files to the site. A headless run sees neither. Neither is the download prompt.
+- **The owner's machine.** Windows, Edge, WARP rather than SwiftShader, a VM's two cores and disk, the 8 GB shared with everything else.
+- **A folder of the owner's real scale with packages scanned whole.** Only the constructed 954 files were.
+- **Each frozen task's file.** The task in the reading pass is attributed to a file only on the copy with build output: the first runs kept no detail line.
+- **A difference left open.** Each corpus's stored form came out slightly larger on the weak run than on the card, with the same stats line: DNN 1,895,040 and 1,907,797 bytes; dbatools 732,383 and 739,459; tSQLt 97,330 and 98,127. Whether that is a recorded time or a difference of facts was not looked into.
+
+## Repeating it
+
+The corpora go into a folder of your own, by the standing run's `fetchCorpus`. Copy each without its `.git` folder. Build first (`npm run build`, then `npm run e2e:bundles`). Then run each walk through the lane:
+
+```bash
+node scripts/browser-lane.mjs --label road --max-seconds 1800 -- \
+  npx tsx AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/scanning-page-journey/walk.mts \
+  --folder <copy> --name dnn --out <run folder> --renderer software --throttle 4 --search Login.ascx.cs
+```
+
+The search words used were `Login.ascx.cs` (DNN), `Get-DbaDatabase.ps1` (dbatools) and `tSQLt.AssertEqualsTable.ssp.sql` (tSQLt). `--leave-out-only` stops after the leave-out screen. The copy with build output was made by a script kept in the builder's scratch folder and not committed; this README describes what it added. The DNN weak walk held the lane 409 s, DNN on the card 162 s, dbatools weak about 250 s, and the rest under 100 s each.
+
+## The stills
+
+- [dnn-leave-out-as-opened.jpg](stills/dnn-leave-out-as-opened.jpg): the leave-out screen as it opens on DNN, nothing left out.
+- [dnn-built-leave-out-proposals-taken.jpg](stills/dnn-built-leave-out-proposals-taken.jpg): the copy with build output after "What these folders hold" is pressed: `bin/`, `obj/`, `/Packages/`, 955 files.
+- [dnn-weak-indexing-counter-still.jpg](stills/dnn-weak-indexing-counter-still.jpg): what stays on screen for two minutes.
+- [dnn-weak-first-picture.jpg](stills/dnn-weak-first-picture.jpg): DNN's first picture.
+- [dbatools-first-picture.jpg](stills/dbatools-first-picture.jpg): dbatools' first picture.
+- [dnn-knowledge-sources.jpg](stills/dnn-knowledge-sources.jpg): Knowledge Sources on DNN, with its History row's command.
+- [dbatools-weak-pinned.jpg](stills/dbatools-weak-pinned.jpg): `Get-DbaDatabase.ps1` pinned, after its 35.5 s.
+- [dnn-weak-3d-pinned.jpg](stills/dnn-weak-3d-pinned.jpg): DNN in 3D, in software, 11 of 8,712 files.

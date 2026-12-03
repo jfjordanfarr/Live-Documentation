@@ -1,0 +1,236 @@
+{
+  "name": "dnn-with-git",
+  "folder": "/tmp/claude-1000/builder-road-1203/corpora/dnn-platform",
+  "renderer": "card",
+  "throttle": 1,
+  "startedAt": "2026-12-03T09:21:53.564Z",
+  "marks": {
+    "welcome": 1470,
+    "folderChosen": 1529,
+    "setInputFilesReturned": 5759,
+    "leaveOutReadySeenHere": 6234,
+    "leaveOutShown": 5867,
+    "leaveOutReady": 6218
+  },
+  "notes": [],
+  "console": [],
+  "launch": {
+    "args": [
+      "--use-angle=gl-egl",
+      "--disable-gpu-compositing"
+    ],
+    "gallium": "d3d12"
+  },
+  "webglRenderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 3090), OpenGL ES 3.1)",
+  "browserVersion": "149.0.7827.55",
+  "leaveOut": {
+    "totals": "10,940 files will be read · 8 files left out",
+    "timings": "Listed by browser · 0 folder listings · 242 ms",
+    "found": "Found 26 .gitignore files in this folder",
+    "offers": [
+      "What these folders hold1 line · 1 file left out",
+      "GitHub's Visual Studio list85 lines · 71 files left out"
+    ],
+    "leftOutColumn": "Version control's own folder1 folder · 8 filesalways",
+    "byKind": [
+      ".cs3,973",
+      ".js1,330",
+      ".png1,325",
+      ".gif671",
+      ".jsx482",
+      ".less305",
+      ".sqldataprovider299",
+      ".svg283",
+      ".txt212",
+      ".resx203",
+      ".css202",
+      ".html175",
+      "60 more not shown — show 50"
+    ],
+    "proposedList": "### What the folders hold\n# packages/ holding NuGet's <Id>.<Version> folders or a repositories.config\n/Packages/\n",
+    "totalsWithProposals": "10,939 files will be read · 9 files left out",
+    "leftOutWithProposals": "Version control's own folder1 folder · 8 filesalwaysWhat the folders hold.config 11 folder · 1 file3/Packages/.config 11 folder · 1 file",
+    "totalsWithVisualStudio": "10,869 files will be read · 79 files left out62 look like your own code",
+    "totalsUsingFound": "10,914 files will be read · 34 files left out7 look like your own code",
+    "listAfterTakingBack": "",
+    "totalsAfterTakingBack": "10,940 files will be read · 8 files left out"
+  },
+  "leaveOutStretch": {
+    "longTasks": 2,
+    "longTaskMsTotal": 3664,
+    "longestTaskMs": 3525,
+    "longestTaskAt": 2348,
+    "longestFrameGapMs": 3533,
+    "longestFrameGapAt": 2340,
+    "slowestAnswerMs": 3427,
+    "answersOver1s": 1
+  },
+  "memoryPeak": {
+    "pss": {
+      "value": 477,
+      "at": 13958
+    },
+    "rss": {
+      "value": 738,
+      "at": 13958
+    },
+    "rendererPss": {
+      "value": 197,
+      "at": 15458
+    },
+    "gpuPss": {
+      "value": 124,
+      "at": 1949
+    },
+    "heapUsed": {
+      "value": 32,
+      "at": 14459
+    },
+    "heapTotal": {
+      "value": 55,
+      "at": 14459
+    }
+  },
+  "memorySamples": [
+    {
+      "at": 1949,
+      "pssMiB": 356,
+      "rssMiB": 606,
+      "rendererPssMiB": 141,
+      "gpuPssMiB": 124,
+      "processes": 6
+    },
+    {
+      "at": 3953,
+      "pssMiB": 403,
+      "rssMiB": 653,
+      "rendererPssMiB": 156,
+      "gpuPssMiB": 124,
+      "processes": 6
+    },
+    {
+      "at": 5953,
+      "pssMiB": 435,
+      "rssMiB": 692,
+      "rendererPssMiB": 154,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 7954,
+      "pssMiB": 448,
+      "rssMiB": 709,
+      "rendererPssMiB": 167,
+      "gpuPssMiB": 119,
+      "processes": 6
+    },
+    {
+      "at": 9956,
+      "pssMiB": 467,
+      "rssMiB": 728,
+      "rendererPssMiB": 186,
+      "gpuPssMiB": 119,
+      "processes": 6
+    },
+    {
+      "at": 11957,
+      "pssMiB": 472,
+      "rssMiB": 733,
+      "rendererPssMiB": 190,
+      "gpuPssMiB": 119,
+      "processes": 6
+    },
+    {
+      "at": 13958,
+      "pssMiB": 477,
+      "rssMiB": 738,
+      "rendererPssMiB": 196,
+      "gpuPssMiB": 119,
+      "processes": 6
+    },
+    {
+      "at": 15959,
+      "pssMiB": 477,
+      "rssMiB": 738,
+      "rendererPssMiB": 197,
+      "gpuPssMiB": 119,
+      "processes": 6
+    }
+  ],
+  "heapSamples": [
+    {
+      "at": 5877,
+      "usedMiB": 16,
+      "totalMiB": 26
+    },
+    {
+      "at": 7454,
+      "usedMiB": 19,
+      "totalMiB": 37
+    },
+    {
+      "at": 9456,
+      "usedMiB": 29,
+      "totalMiB": 53
+    },
+    {
+      "at": 11439,
+      "usedMiB": 25,
+      "totalMiB": 54
+    },
+    {
+      "at": 13459,
+      "usedMiB": 28,
+      "totalMiB": 54
+    },
+    {
+      "at": 15458,
+      "usedMiB": 26,
+      "totalMiB": 55
+    }
+  ],
+  "slowestAnswers": [
+    {
+      "at": 2450,
+      "ms": 3427
+    },
+    {
+      "at": 6461,
+      "ms": 126
+    },
+    {
+      "at": 14964,
+      "ms": 45
+    },
+    {
+      "at": 9962,
+      "ms": 20
+    },
+    {
+      "at": 5955,
+      "ms": 7
+    },
+    {
+      "at": 13463,
+      "ms": 4
+    },
+    {
+      "at": 1949,
+      "ms": 3
+    },
+    {
+      "at": 7460,
+      "ms": 3
+    },
+    {
+      "at": 8961,
+      "ms": 3
+    },
+    {
+      "at": 9461,
+      "ms": 3
+    }
+  ],
+  "finishedAt": "2026-12-03T09:22:10.086Z",
+  "totalSeconds": 16.5
+}

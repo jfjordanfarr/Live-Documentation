@@ -1,0 +1,761 @@
+{
+ "name": "tsqlt",
+ "folder": "/tmp/claude-1000/builder-road-1203/nogit/tsqlt",
+ "renderer": "card",
+ "throttle": 1,
+ "startedAt": "2026-12-03T09:24:36.607Z",
+ "marks": {
+  "welcome": 1534,
+  "folderChosen": 1603,
+  "setInputFilesReturned": 1768,
+  "leaveOutReadySeenHere": 1854,
+  "leaveOutShown": 1785,
+  "leaveOutReady": 1838,
+  "scanClicked": 10820,
+  "scanStateSeenHere": 13921,
+  "progressShown": 10873,
+  "listingFirst": 10873,
+  "readingFirst": 10897,
+  "savingFirst": 13446,
+  "saving100": 13513,
+  "explorerBar": 13854,
+  "mapPlaced": 13854,
+  "mapSettledSeenHere": 14434,
+  "searchResultsShown": 17941,
+  "pinSettledSeenHere": 20226,
+  "canvasSeenHere": 21530,
+  "reopenStart": 44742,
+  "reopenExplorerBar": 46833,
+  "reopenMapPlaced": 46833,
+  "reopenSettledSeenHere": 47452
+ },
+ "notes": [],
+ "console": [],
+ "launch": {
+  "args": [
+   "--use-angle=gl-egl",
+   "--disable-gpu-compositing"
+  ],
+  "gallium": "d3d12"
+ },
+ "webglRenderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 3090), OpenGL ES 3.1)",
+ "browserVersion": "149.0.7827.55",
+ "leaveOut": {
+  "totals": "471 files will be read · 0 files left out",
+  "timings": "Listed by browser · 0 folder listings · 36 ms",
+  "found": "Found 1 .gitignore file in this folder",
+  "offers": [
+   "What these folders hold0 lines · 0 files left out",
+   "GitHub's Visual Studio list85 lines · 0 files left out"
+  ],
+  "leftOutColumn": "Nothing is left out.",
+  "byKind": [
+   ".sql281",
+   ".ps138",
+   ".sqlpromptsnippet37",
+   ".cs17",
+   ".txt13",
+   ".yml10",
+   ".xxxx10",
+   ".sqlproj9",
+   "(no extension)5",
+   ".md4",
+   ".bat4",
+   ".ssmssqlproj4",
+   "25 more not shown — show 25"
+  ],
+  "proposedList": "",
+  "totalsWithProposals": "471 files will be read · 0 files left out",
+  "leftOutWithProposals": "Nothing is left out.",
+  "totalsWithVisualStudio": "471 files will be read · 0 files left out",
+  "totalsUsingFound": "471 files will be read · 0 files left out",
+  "listAfterTakingBack": "",
+  "totalsAfterTakingBack": "471 files will be read · 0 files left out"
+ },
+ "leaveOutStretch": {
+  "longTasks": 1,
+  "longTaskMsTotal": 148,
+  "longestTaskMs": 148,
+  "longestTaskAt": 1636,
+  "longestFrameGapMs": 0,
+  "longestFrameGapAt": null,
+  "slowestAnswerMs": 0,
+  "answersOver1s": 0
+ },
+ "scanEndState": "explorer",
+ "headingsCount": 44,
+ "headings": [
+  [
+   10873,
+   "Listing Files... (0)",
+   ""
+  ],
+  [
+   10886,
+   "Listing Files... (5)",
+   ""
+  ],
+  [
+   10897,
+   "Reading File Text... (1/465)",
+   "Indexing symbols..."
+  ],
+  [
+   11402,
+   "Reading File Text... (17/465)",
+   "Indexing symbols..."
+  ],
+  [
+   11452,
+   "Reading File Text... (34/465)",
+   "Indexing symbols..."
+  ],
+  [
+   11501,
+   "Reading File Text... (101/465)",
+   "Indexing symbols..."
+  ],
+  [
+   11550,
+   "Reading File Text... (109/465)",
+   "Indexing symbols..."
+  ],
+  [
+   11600,
+   "Reading File Text... (125/465)",
+   "Indexing symbols..."
+  ],
+  [
+   11650,
+   "Reading File Text... (142/465)",
+   "Indexing symbols..."
+  ],
+  [
+   11698,
+   "Reading File Text... (202/465)",
+   "Indexing symbols..."
+  ],
+  [
+   11748,
+   "Reading File Text... (219/465)",
+   "Indexing symbols..."
+  ],
+  [
+   11799,
+   "Reading File Text... (235/465)",
+   "Indexing symbols..."
+  ],
+  [
+   11848,
+   "Reading File Text... (252/465)",
+   "Indexing symbols..."
+  ],
+  [
+   11897,
+   "Reading File Text... (269/465)",
+   "Indexing symbols..."
+  ],
+  [
+   11945,
+   "Reading File Text... (285/465)",
+   "Indexing symbols..."
+  ],
+  [
+   11995,
+   "Reading File Text... (302/465)",
+   "Indexing symbols..."
+  ],
+  [
+   12044,
+   "Reading File Text... (315/465)",
+   "Indexing symbols..."
+  ],
+  [
+   12093,
+   "Reading File Text... (333/465)",
+   "Indexing symbols..."
+  ],
+  [
+   12144,
+   "Reading File Text... (346/465)",
+   "Indexing symbols..."
+  ],
+  [
+   12193,
+   "Reading File Text... (354/465)",
+   "Indexing symbols..."
+  ],
+  [
+   12244,
+   "Reading File Text... (362/465)",
+   "Indexing symbols..."
+  ],
+  [
+   12295,
+   "Reading File Text... (371/465)",
+   "Indexing symbols..."
+  ],
+  [
+   12347,
+   "Reading File Text... (380/465)",
+   "Indexing symbols..."
+  ],
+  [
+   12399,
+   "Reading File Text... (393/465)",
+   "Indexing symbols..."
+  ],
+  [
+   12447,
+   "Reading File Text... (405/465)",
+   "Indexing symbols..."
+  ],
+  [
+   12498,
+   "Reading File Text... (413/465)",
+   "Indexing symbols..."
+  ],
+  [
+   12546,
+   "Reading File Text... (422/465)",
+   "Indexing symbols..."
+  ],
+  [
+   12735,
+   "Reading File Text... (439/465)",
+   "Indexing symbols..."
+  ],
+  [
+   12795,
+   "Reading File Text... (1/465)",
+   ".devcontainer/Dockerfile"
+  ],
+  [
+   12844,
+   "Reading File Text... (23/465)",
+   "Build/SQL/CreateBuildDbBuildOrder.txt"
+  ],
+  [
+   12893,
+   "Reading File Text... (73/465)",
+   "CI/AKS/docker/sxs/microsoft-windows-netfx3-ondemand-package~31bf3856ad364e35~amd64~~.cab"
+  ],
+  [
+   12943,
+   "Reading File Text... (113/465)",
+   "Experiments/Debugging tSQLt.tdf"
+  ],
+  [
+   12992,
+   "Reading File Text... (154/465)",
+   "Snippets/idp.sqlpromptsnippet"
+  ],
+  [
+   13042,
+   "Reading File Text... (174/465)",
+   "Snippets/tft.sqlpromptsnippet"
+  ],
+  [
+   13092,
+   "Reading File Text... (196/465)",
+   "Source/Run_Methods.sql"
+  ],
+  [
+   13143,
+   "Reading File Text... (324/465)",
+   "Source/tSQLt.class.sql"
+  ],
+  [
+   13192,
+   "Reading File Text... (351/465)",
+   "Tests.SA/Tests.SA.sqlproj"
+  ],
+  [
+   13240,
+   "Reading File Text... (366/465)",
+   "Tests/AssertNotEqualsTests.class.sql"
+  ],
+  [
+   13289,
+   "Reading File Text... (388/465)",
+   "Tests/Private_GetFullTypeNameTests.class.sql"
+  ],
+  [
+   13341,
+   "Reading File Text... (412/465)",
+   "Tests/Run_Methods_Tests.class.sql"
+  ],
+  [
+   13391,
+   "Reading File Text... (427/465)",
+   "tSQLt.code-workspace"
+  ],
+  [
+   13440,
+   "Reading File Text... (463/465)",
+   "tSQLtCLR/tSQLtTestUtilCLR/XXXX.app.config.XXXX"
+  ],
+  [
+   13446,
+   "Saving... (0%)",
+   ""
+  ],
+  [
+   13513,
+   "Saving... (100%)",
+   ""
+  ]
+ ],
+ "headingLongestUnchangedMs": 505,
+ "mapSettledWithin300s": true,
+ "scanStretch": {
+  "longTasks": 3,
+  "longTaskMsTotal": 574,
+  "longestTaskMs": 340,
+  "longestTaskAt": 13514,
+  "longestFrameGapMs": 363,
+  "longestFrameGapAt": 13513,
+  "slowestAnswerMs": 354,
+  "answersOver1s": 0
+ },
+ "openingStretch": {
+  "longTasks": 0,
+  "longTaskMsTotal": 0,
+  "longestTaskMs": 0,
+  "longestTaskAt": null,
+  "longestFrameGapMs": 0,
+  "longestFrameGapAt": null,
+  "slowestAnswerMs": 2,
+  "answersOver1s": 0
+ },
+ "statsLine": "465 files, 990 references, 125 dependencies outside the scan",
+ "scanBar": "tsqlt465 filesScanned locallySave CopyNew Scan",
+ "mapText": ".devcontainer7 filesDockerfiledevcontainer.jsonpostCreateCommand.shpostStartCommand.shsqlserver.ymltSQLtOfficialSigningKey.crttSQLtOfficialSigningKey.keyExperiments42 files, 1 directoryTFS: 2 files, 1 directoryJUnit: 2 filesAnnotationParser.sqlAssertEqualsTable_PerformanceQueries.sqlAsynchronousExecution.sqlCallParameters.sqlCaptureTestExecTimes.sqlCertificateTest.sqlCollationTests.sqlCreateSigningCertificate.ps1CreateXEventSession_SSP&Batch.sqlDebugging tSQLt.tdfEXPERIMENTS.sqlExperiments.sqlprojExperiments.ssmssqlprojFunctionBinding.sqlGenerateLargeXMLResult.sqlGenerateTestsForResultsetFilte",
+ "mapCards": 4,
+ "mapDirectories": 18,
+ "sourcesMs": 1643,
+ "fpkBytes": 97330,
+ "searchMsAfterTyping": 9,
+ "searchFirstRow": "tSQLt.AssertEqualsTable.ssp.sqlSource/tSQLt.AssertEqualsTable.ssp.sqlimplementation",
+ "searchRows": 1,
+ "pinMs": 2238,
+ "pinTray": "1 pin",
+ "mapCardsAfterPin": 64,
+ "searchAndPinStretch": {
+  "longTasks": 6,
+  "longTaskMsTotal": 1443,
+  "longestTaskMs": 1159,
+  "longestTaskAt": 17991,
+  "longestFrameGapMs": 1180,
+  "longestFrameGapAt": 17980,
+  "slowestAnswerMs": 1172,
+  "answersOver1s": 1
+ },
+ "threeDDisabled": false,
+ "threeDCanvasMs": 723,
+ "threeDFpsFirst5s": 54.3,
+ "threeDFpsAfter13s": 58.8,
+ "threeDNote": null,
+ "threeDStretch": {
+  "longTasks": 4,
+  "longTaskMsTotal": 556,
+  "longestTaskMs": 213,
+  "longestTaskAt": 21126,
+  "longestFrameGapMs": 311,
+  "longestFrameGapAt": 21126,
+  "slowestAnswerMs": 397,
+  "answersOver1s": 0
+ },
+ "webglErrorsInConsole": 0,
+ "saveFilledMs": 531,
+ "savedFile": "/tmp/claude-1000/builder-road-1203/runs/tsqlt-card-x1-filled.html",
+ "savedBytes": 8170642,
+ "memoryPeakScanTab": {
+  "pss": {
+   "value": 725,
+   "at": 11531
+  },
+  "rendererPss": {
+   "value": 512,
+   "at": 11531
+  },
+  "heapUsed": {
+   "value": 43,
+   "at": 23536
+  }
+ },
+ "reopenSettled": true,
+ "reopenChip": "Opened from a saved file — facts verified",
+ "reopenStats": "465 files, 990 references, 125 dependencies outside the scan",
+ "reopenStretch": {
+  "longTasks": 2,
+  "longTaskMsTotal": 1820,
+  "longestTaskMs": 1460,
+  "longestTaskAt": 45001,
+  "longestFrameGapMs": 1460,
+  "longestFrameGapAt": 45001,
+  "slowestAnswerMs": 3,
+  "answersOver1s": 0
+ },
+ "memoryPeakReopenTab": {
+  "pss": {
+   "value": 406,
+   "at": 47501
+  },
+  "rendererPss": {
+   "value": 170,
+   "at": 47501
+  },
+  "heapUsed": null
+ },
+ "memoryPeak": {
+  "pss": {
+   "value": 725,
+   "at": 11531
+  },
+  "rss": {
+   "value": 994,
+   "at": 23535
+  },
+  "rendererPss": {
+   "value": 512,
+   "at": 11531
+  },
+  "gpuPss": {
+   "value": 169,
+   "at": 24534
+  },
+  "heapUsed": {
+   "value": 43,
+   "at": 23536
+  },
+  "heapTotal": {
+   "value": 64,
+   "at": 24508
+  }
+ },
+ "memorySamples": [
+  {
+   "at": 2009,
+   "pssMiB": 368,
+   "rssMiB": 628,
+   "rendererPssMiB": 156,
+   "gpuPssMiB": 120,
+   "processes": 6
+  },
+  {
+   "at": 4012,
+   "pssMiB": 350,
+   "rssMiB": 611,
+   "rendererPssMiB": 138,
+   "gpuPssMiB": 120,
+   "processes": 6
+  },
+  {
+   "at": 6012,
+   "pssMiB": 352,
+   "rssMiB": 613,
+   "rendererPssMiB": 140,
+   "gpuPssMiB": 120,
+   "processes": 6
+  },
+  {
+   "at": 8013,
+   "pssMiB": 357,
+   "rssMiB": 617,
+   "rendererPssMiB": 144,
+   "gpuPssMiB": 120,
+   "processes": 6
+  },
+  {
+   "at": 10017,
+   "pssMiB": 358,
+   "rssMiB": 618,
+   "rendererPssMiB": 145,
+   "gpuPssMiB": 120,
+   "processes": 6
+  },
+  {
+   "at": 12023,
+   "pssMiB": 436,
+   "rssMiB": 698,
+   "rendererPssMiB": 223,
+   "gpuPssMiB": 120,
+   "processes": 6
+  },
+  {
+   "at": 14020,
+   "pssMiB": 432,
+   "rssMiB": 698,
+   "rendererPssMiB": 217,
+   "gpuPssMiB": 121,
+   "processes": 6
+  },
+  {
+   "at": 16020,
+   "pssMiB": 456,
+   "rssMiB": 731,
+   "rendererPssMiB": 232,
+   "gpuPssMiB": 128,
+   "processes": 6
+  },
+  {
+   "at": 18026,
+   "pssMiB": 491,
+   "rssMiB": 775,
+   "rendererPssMiB": 257,
+   "gpuPssMiB": 139,
+   "processes": 6
+  },
+  {
+   "at": 20029,
+   "pssMiB": 589,
+   "rssMiB": 877,
+   "rendererPssMiB": 362,
+   "gpuPssMiB": 133,
+   "processes": 6
+  },
+  {
+   "at": 22030,
+   "pssMiB": 667,
+   "rssMiB": 971,
+   "rendererPssMiB": 409,
+   "gpuPssMiB": 163,
+   "processes": 6
+  },
+  {
+   "at": 24032,
+   "pssMiB": 671,
+   "rssMiB": 984,
+   "rendererPssMiB": 409,
+   "gpuPssMiB": 167,
+   "processes": 6
+  },
+  {
+   "at": 26033,
+   "pssMiB": 656,
+   "rssMiB": 955,
+   "rendererPssMiB": 401,
+   "gpuPssMiB": 160,
+   "processes": 6
+  },
+  {
+   "at": 28033,
+   "pssMiB": 647,
+   "rssMiB": 933,
+   "rendererPssMiB": 396,
+   "gpuPssMiB": 156,
+   "processes": 6
+  },
+  {
+   "at": 30033,
+   "pssMiB": 644,
+   "rssMiB": 930,
+   "rendererPssMiB": 396,
+   "gpuPssMiB": 154,
+   "processes": 6
+  },
+  {
+   "at": 32036,
+   "pssMiB": 644,
+   "rssMiB": 930,
+   "rendererPssMiB": 396,
+   "gpuPssMiB": 154,
+   "processes": 6
+  },
+  {
+   "at": 34036,
+   "pssMiB": 644,
+   "rssMiB": 930,
+   "rendererPssMiB": 396,
+   "gpuPssMiB": 154,
+   "processes": 6
+  },
+  {
+   "at": 36039,
+   "pssMiB": 644,
+   "rssMiB": 930,
+   "rendererPssMiB": 396,
+   "gpuPssMiB": 154,
+   "processes": 6
+  },
+  {
+   "at": 38051,
+   "pssMiB": 644,
+   "rssMiB": 930,
+   "rendererPssMiB": 396,
+   "gpuPssMiB": 154,
+   "processes": 6
+  },
+  {
+   "at": 40046,
+   "pssMiB": 549,
+   "rssMiB": 835,
+   "rendererPssMiB": 300,
+   "gpuPssMiB": 154,
+   "processes": 6
+  },
+  {
+   "at": 42051,
+   "pssMiB": 567,
+   "rssMiB": 856,
+   "rendererPssMiB": 309,
+   "gpuPssMiB": 163,
+   "processes": 6
+  }
+ ],
+ "heapSamples": [
+  {
+   "at": 2509,
+   "usedMiB": 11,
+   "totalMiB": 21
+  },
+  {
+   "at": 4511,
+   "usedMiB": 14,
+   "totalMiB": 21
+  },
+  {
+   "at": 6498,
+   "usedMiB": 16,
+   "totalMiB": 22
+  },
+  {
+   "at": 8498,
+   "usedMiB": 13,
+   "totalMiB": 25
+  },
+  {
+   "at": 10516,
+   "usedMiB": 13,
+   "totalMiB": 25
+  },
+  {
+   "at": 12519,
+   "usedMiB": 16,
+   "totalMiB": 34
+  },
+  {
+   "at": 14521,
+   "usedMiB": 28,
+   "totalMiB": 46
+  },
+  {
+   "at": 16503,
+   "usedMiB": 20,
+   "totalMiB": 46
+  },
+  {
+   "at": 19208,
+   "usedMiB": 25,
+   "totalMiB": 57
+  },
+  {
+   "at": 20715,
+   "usedMiB": 26,
+   "totalMiB": 58
+  },
+  {
+   "at": 22503,
+   "usedMiB": 28,
+   "totalMiB": 62
+  },
+  {
+   "at": 24508,
+   "usedMiB": 36,
+   "totalMiB": 64
+  },
+  {
+   "at": 26504,
+   "usedMiB": 31,
+   "totalMiB": 64
+  },
+  {
+   "at": 28505,
+   "usedMiB": 28,
+   "totalMiB": 64
+  },
+  {
+   "at": 30505,
+   "usedMiB": 29,
+   "totalMiB": 64
+  },
+  {
+   "at": 32508,
+   "usedMiB": 31,
+   "totalMiB": 64
+  },
+  {
+   "at": 34517,
+   "usedMiB": 32,
+   "totalMiB": 64
+  },
+  {
+   "at": 36517,
+   "usedMiB": 33,
+   "totalMiB": 64
+  },
+  {
+   "at": 38551,
+   "usedMiB": 24,
+   "totalMiB": 29
+  },
+  {
+   "at": 40520,
+   "usedMiB": 24,
+   "totalMiB": 29
+  },
+  {
+   "at": 42631,
+   "usedMiB": 24,
+   "totalMiB": 29
+  }
+ ],
+ "slowestAnswers": [
+  {
+   "at": 18036,
+   "ms": 1172
+  },
+  {
+   "at": 21037,
+   "ms": 397
+  },
+  {
+   "at": 13533,
+   "ms": 354
+  },
+  {
+   "at": 20536,
+   "ms": 179
+  },
+  {
+   "at": 41070,
+   "ms": 65
+  },
+  {
+   "at": 42570,
+   "ms": 63
+  },
+  {
+   "at": 41570,
+   "ms": 60
+  },
+  {
+   "at": 19536,
+   "ms": 26
+  },
+  {
+   "at": 23537,
+   "ms": 26
+  },
+  {
+   "at": 23037,
+   "ms": 24
+  }
+ ],
+ "finishedAt": "2026-12-03T09:25:24.163Z",
+ "totalSeconds": 47.6,
+ "sourcesNotRead": "Not read118 implementation108 Dockerfile.devcontainerpostCreateCommand.sh.devcontainerpostStartCommand.sh.devcontainersqlserver.yml.devcontainertSQLtOfficialSig",
+ "sourcesTextLength": 291810,
+ "indexingEndedAt": 12795
+}
