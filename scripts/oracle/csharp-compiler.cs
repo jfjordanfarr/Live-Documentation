@@ -35,6 +35,8 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 var root = Path.GetFullPath(args[0]);
+// With `--signatures`, every type a declaration's signature writes is bound too and printed as `signatures` (below).
+var withSignatures = args.Skip(1).Contains("--signatures");
 string Rel(string p) => Path.GetRelativePath(root, p).Replace('\\', '/');
 bool Skipped(string p) => p.Contains("/.git/") || p.Contains("/.live-documentation/") || p.Contains("/obj/") || p.Contains("/bin/") || p.Contains("/node_modules/") || p.Contains("/expected/");
 
@@ -84,7 +86,12 @@ foreach (var p in projectFiles)
         taken = xml;
         readBy = "xml";
     }
-    refs[Path.GetDirectoryName(p)!] = taken.Select(r => Path.GetDirectoryName(Path.Combine(root, r))!).Where(projectDirs.Contains).Distinct().ToList();
+    // With `--signatures`, a reference's folder is found as Windows finds it, whatever its case: DNN's projects name
+    // `DotNetNuke.Log4Net`, a folder spelled `DotNetNuke.Log4net`, and on a filesystem that tells case apart the reference
+    // is otherwise lost. The record read without the flag is left as it was.
+    refs[Path.GetDirectoryName(p)!] = taken.Select(r => Path.GetDirectoryName(Path.Combine(root, r))!)
+        .Select(d => withSignatures && !projectDirs.Contains(d) ? projectDirs.FirstOrDefault(known => string.Equals(known, d, StringComparison.OrdinalIgnoreCase)) ?? d : d)
+        .Where(projectDirs.Contains).Distinct().ToList();
     projects.Add(new { project = rel, readBy, references = taken, xmlReferences = xml });
 }
 
@@ -100,6 +107,22 @@ CSharpCompilation Build(string dir)
     var references = new List<MetadataReference>();
     foreach (var r in refs.GetValueOrDefault(dir) ?? new List<string>())
         if (!visiting.Contains(r) && filesByProject.ContainsKey(r)) references.Add(Build(r).ToMetadataReference());
+    // With `--signatures`, a project also sees the projects its references reach, as an SDK-style project's references
+    // flow and as a classic project's built output carries them: a compilation's metadata reference does not carry its
+    // own references, and without them a type of a project two references away binds to nothing. The record of edges
+    // and crefs is left as it was, read without the flag.
+    if (withSignatures)
+    {
+        var seen = new HashSet<string>(refs.GetValueOrDefault(dir) ?? new List<string>());
+        var queue = new Queue<string>(seen);
+        while (queue.Count > 0)
+            foreach (var further in refs.GetValueOrDefault(queue.Dequeue()) ?? new List<string>())
+                if (further != dir && seen.Add(further))
+                {
+                    queue.Enqueue(further);
+                    if (!visiting.Contains(further) && filesByProject.ContainsKey(further)) references.Add(Build(further).ToMetadataReference());
+                }
+    }
     var trees = (filesByProject.GetValueOrDefault(dir) ?? new List<string>()).Select(f => CSharpSyntaxTree.ParseText(File.ReadAllText(f), parseOptions, f)).ToList();
     var name = Regex.Replace(Rel(dir), "[^A-Za-z0-9_.]", "_");
     var compilation = CSharpCompilation.Create(name.Length == 0 ? "root" : name, trees, references, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true));
@@ -111,6 +134,79 @@ CSharpCompilation Build(string dir)
 long names = 0, bound = 0;
 var edges = new List<object>();
 var crefs = new List<object>();
+var signatures = new List<object>();
+
+// The types a signature writes, as the C# reader lists them (`typeReferencesOf` in adapters/csharp.ts): a name, a
+// generic name and each of its type arguments, the last name of a qualified name (bound whole), and through nullable,
+// array, pointer, ref and tuple types; `var`, keywords and other forms give none.
+IEnumerable<(string name, TypeSyntax node)> WrittenTypes(TypeSyntax? type)
+{
+    switch (type)
+    {
+        case null: yield break;
+        case IdentifierNameSyntax identifier: yield return (identifier.Identifier.Text, identifier); break;
+        case GenericNameSyntax generic:
+            yield return (generic.Identifier.Text, generic);
+            foreach (var argument in generic.TypeArgumentList.Arguments) foreach (var inner in WrittenTypes(argument)) yield return inner;
+            break;
+        case QualifiedNameSyntax qualified:
+            if (qualified.Right is GenericNameSyntax right)
+            {
+                yield return (right.Identifier.Text, qualified);
+                foreach (var argument in right.TypeArgumentList.Arguments) foreach (var inner in WrittenTypes(argument)) yield return inner;
+            }
+            else yield return (qualified.Right.Identifier.Text, qualified);
+            break;
+        case AliasQualifiedNameSyntax alias: foreach (var inner in WrittenTypes(alias.Name)) yield return inner; break;
+        case NullableTypeSyntax nullable: foreach (var inner in WrittenTypes(nullable.ElementType)) yield return inner; break;
+        case ArrayTypeSyntax array: foreach (var inner in WrittenTypes(array.ElementType)) yield return inner; break;
+        case PointerTypeSyntax pointer: foreach (var inner in WrittenTypes(pointer.ElementType)) yield return inner; break;
+        case RefTypeSyntax reference: foreach (var inner in WrittenTypes(reference.Type)) yield return inner; break;
+        case ScopedTypeSyntax scoped: foreach (var inner in WrittenTypes(scoped.Type)) yield return inner; break;
+        case TupleTypeSyntax tuple: foreach (var element in tuple.Elements) foreach (var inner in WrittenTypes(element.Type)) yield return inner; break;
+    }
+}
+
+// Each signature of a declaration: its line (the declared name's), and the types it writes with where each sits:
+// `base` (a base list), `constraint`, `returns`, or a parameter's name.
+IEnumerable<(int line, string place, TypeSyntax type)> SignatureTypes(MemberDeclarationSyntax member)
+{
+    int LineOf(SyntaxToken token) => token.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+    IEnumerable<(int, string, TypeSyntax)> Parameters(int line, ParameterListSyntax? list) =>
+        (list?.Parameters ?? default).Where(p => p.Type != null).Select(p => (line, p.Identifier.Text, p.Type!));
+    switch (member)
+    {
+        case BaseTypeDeclarationSyntax type:
+        {
+            var line = LineOf(type.Identifier);
+            foreach (var entry in type.BaseList?.Types ?? default) yield return (line, "base", entry.Type);
+            if (type is TypeDeclarationSyntax declared)
+            {
+                foreach (var clause in declared.ConstraintClauses)
+                    foreach (var constraint in clause.Constraints.OfType<TypeConstraintSyntax>()) yield return (line, "constraint", constraint.Type);
+                foreach (var p in Parameters(line, declared.ParameterList)) yield return p;
+            }
+            break;
+        }
+        case MethodDeclarationSyntax method:
+        {
+            var line = LineOf(method.Identifier);
+            yield return (line, "returns", method.ReturnType);
+            foreach (var p in Parameters(line, method.ParameterList)) yield return p;
+            break;
+        }
+        case ConstructorDeclarationSyntax constructor:
+            foreach (var p in Parameters(LineOf(constructor.Identifier), constructor.ParameterList)) yield return p;
+            break;
+        case DelegateDeclarationSyntax @delegate:
+        {
+            var line = LineOf(@delegate.Identifier);
+            yield return (line, "returns", @delegate.ReturnType);
+            foreach (var p in Parameters(line, @delegate.ParameterList)) yield return p;
+            break;
+        }
+    }
+}
 var declared = new SortedDictionary<string, string[]>(StringComparer.Ordinal);
 foreach (var dir in filesByProject.Keys.OrderBy(d => d, StringComparer.Ordinal))
 {
@@ -144,6 +240,31 @@ foreach (var dir in filesByProject.Keys.OrderBy(d => d, StringComparer.Ordinal))
             }
         }
         foreach (var (to, sets) in byTarget) edges.Add(new { from, to, type = sets.type, member = sets.member });
+
+        // Every type a signature writes, bound where it is written: the files that declare the type the compiler takes
+        // (every part of a partial type; none for a type outside the folder), or, where it cannot choose, every
+        // candidate's, with the reason.
+        if (withSignatures)
+        {
+            foreach (var member in tree.GetRoot().DescendantNodes().OfType<MemberDeclarationSyntax>())
+            {
+                foreach (var (line, place, type) in SignatureTypes(member))
+                {
+                    foreach (var (written, node) in WrittenTypes(type))
+                    {
+                        var info = model.GetSymbolInfo(node);
+                        var found = info.Symbol != null ? new[] { info.Symbol } : info.CandidateSymbols.ToArray();
+                        // A type parameter (`T` of `Get<T>`) is declared by its own signature, not by a type: it names no file.
+                        var typeParameter = info.Symbol is ITypeParameterSymbol;
+                        var files = typeParameter ? Array.Empty<string>() : found.Select(s => s is INamedTypeSymbol named ? named.OriginalDefinition : s)
+                            .SelectMany(s => s.DeclaringSyntaxReferences.Select(r => r.SyntaxTree.FilePath))
+                            .Where(f => !string.IsNullOrEmpty(f)).Select(Rel).Distinct().OrderBy(f => f, StringComparer.Ordinal).ToArray();
+                        var outcome = typeParameter ? "type parameter" : info.Symbol != null ? "bound" : found.Length > 0 ? info.CandidateReason.ToString() : "unbound";
+                        signatures.Add(new { from, line, place, written, at = node.GetLocation().GetLineSpan().StartLinePosition.Line + 1, outcome, files });
+                    }
+                }
+            }
+        }
 
         // Every documentation reference: a `cref` on any element of a documentation comment, resolved as the compiler
         // resolves it for its documentation file. A symbol the compiler cannot choose among (`cref="M"` with overloads,
@@ -212,4 +333,5 @@ foreach (var dir in filesByProject.Keys.OrderBy(d => d, StringComparer.Ordinal))
 }
 
 var version = typeof(CSharpCompilation).Assembly.GetName().Version;
-Console.WriteLine(JsonSerializer.Serialize(new { tool = $"Microsoft.CodeAnalysis.CSharp {version}", projects, files = csFiles.Count, names, bound, edges, declared, crefs }));
+if (withSignatures) Console.WriteLine(JsonSerializer.Serialize(new { tool = $"Microsoft.CodeAnalysis.CSharp {version}", projects, files = csFiles.Count, names, bound, edges, declared, crefs, signatures }));
+else Console.WriteLine(JsonSerializer.Serialize(new { tool = $"Microsoft.CodeAnalysis.CSharp {version}", projects, files = csFiles.Count, names, bound, edges, declared, crefs }));

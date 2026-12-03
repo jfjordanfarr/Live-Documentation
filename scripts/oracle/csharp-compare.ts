@@ -32,6 +32,7 @@
  * Usage:
  *   npm run oracle:csharp -- <folder> [--detail] [--json]
  *   npm run oracle:csharp -- <fixture> --write
+ *   npm run oracle:csharp -- <folder> --signatures <file>   (every signature type as the compiler binds it; no report)
  */
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
@@ -67,6 +68,25 @@ export interface CompilerRecord {
   crefs?:   DocumentationReference[];
   /** The files the compilation was made from, its C# files and its project files, each with its digest (`sources.ts`). */
   sources?: Record<string, string>;
+  /** With `--signatures` only: every type a declaration's signature writes, as the compiler binds it there. */
+  signatures?: SignatureBinding[];
+}
+
+/**
+ * One type a signature writes (a base list's, a constraint's, a method's or delegate's return, a parameter's), as the
+ * compiler binds it where it is written: the file, the line of the declared name the signature belongs to, where in the
+ * signature it sits (`base`, `constraint`, `returns`, or the parameter's name), the name as the C# reader lists it, the
+ * line it is written on, the outcome (`bound`, `type parameter`, a candidate reason, or `unbound`) and the files that
+ * declare what it binds (none for a type parameter, or for a type from outside the folder).
+ */
+export interface SignatureBinding {
+  from:    string;
+  line:    number;
+  place:   string;
+  written: string;
+  at:      number;
+  outcome: string;
+  files:   string[];
 }
 
 /**
@@ -155,8 +175,8 @@ function evaluatedReferences(root: string, files: readonly string[]): Record<str
 }
 
 /** Runs the compiler program over the folder; `dotnet` must be on the path. */
-export function compileFolder(root: string, files: readonly string[]): CompilerRecord {
-  const run = spawnSync("dotnet", ["run", COMPILER, "--", root], {
+export function compileFolder(root: string, files: readonly string[], options: { signatures?: boolean } = {}): CompilerRecord {
+  const run = spawnSync("dotnet", ["run", COMPILER, "--", root, ...(options.signatures ? ["--signatures"] : [])], {
     input:     JSON.stringify({ references: evaluatedReferences(root, files) }),
     encoding:  "utf8",
     maxBuffer: 1024 * 1024 * 1024,
@@ -458,10 +478,20 @@ async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const folder = args.find((arg) => !arg.startsWith("--"));
   if (!folder || args.includes("--help") || args.includes("-h")) {
-    console.log("Usage: npm run oracle:csharp -- <folder> [--detail] [--json] [--write]");
+    console.log("Usage: npm run oracle:csharp -- <folder> [--detail] [--json] [--write] | <folder> --signatures <file>");
     process.exit(folder ? 0 : 1);
   }
   const root = path.resolve(folder);
+  // `--signatures <file>`: the compiler's binding of every type a signature writes, written to the file, and no report.
+  const signaturesAt = args.indexOf("--signatures");
+  if (signaturesAt >= 0) {
+    const out = args[signaturesAt + 1];
+    if (!out || out.startsWith("--")) throw new Error("--signatures needs the file to write the bindings to");
+    const record = compileFolder(root, folderFiles(root), { signatures: true });
+    fs.writeFileSync(out, `${JSON.stringify({ tool: record.tool, projects: record.projects, signatures: record.signatures ?? [] })}\n`);
+    console.log(`wrote ${out} (${record.signatures?.length ?? 0} signature types, ${record.projects.length} projects, ${record.projects.filter((project) => project.readBy === "xml").length} read from their XML)`);
+    return;
+  }
   const keptFile = path.join(root, "expected", "csharp-compiler.json");
   const kept = !args.includes("--write") && fs.existsSync(keptFile) ? (JSON.parse(fs.readFileSync(keptFile, "utf8")) as CompilerRecord) : undefined;
   if (kept) {

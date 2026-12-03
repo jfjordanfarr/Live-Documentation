@@ -299,3 +299,129 @@ What changed in `adapters/csharp.ts`. The three reader commits are on this branc
   - `ICommandRepository` now goes to `DotNetNuke.Abstractions.Prompt`'s, which the file imports;
   - `DnnHtmlHelper<TModel>` now goes to the generic type's file.
 - **The 19 added**, all DNN's and all read: each is a name brought in by a `using` alias (`OldBrowserTypes`, `NewPerformanceSettings`), which the old lookup could not follow, linked to the aliased type's file.
+
+## 10. Every signature link, graded by the compiler
+
+*Added later on 2026-12-03 by the same builder, at root's word: the sample of 40 in section 9 was the builder's own reading. Here the compiler grades every signature link the binding of section 9 removed, moved or added, and every one the reader draws now. Nothing in the reader was changed.*
+
+**What was asked of the compiler.** `npm run oracle:csharp -- <folder> --signatures <file>` is new. It prints no report. It writes, for each type a signature writes, what Roslyn binds it to there:
+- the file, the line of the declared name, and the place: `base`, `constraint`, `returns` or a parameter's name;
+- the name as the reader lists it;
+- the outcome: bound, a type parameter, several candidates with Roslyn's reason, or unbound;
+- the files that declare what it binds.
+
+The signatures read are those of types (base lists, constraints, a record's parameters), methods, constructors and delegates, the same the reader lists. Without the flag the oracle's output is as it was. Two things change with the flag only, because without them the compiler gave wrong answers here:
+- **A project sees every project its references reach,** not only those it names. A compilation handed to another as a reference does not carry its own references. Without this, a type two projects away (DNN's `DotNetNuke.Abstractions`, through `DotNetNuke.Library`) was bound to nothing. In the first grading that showed as 74 false links still drawn in DNN; with it there are 5.
+- **A referenced project's folder is found whatever its case,** as Windows finds it. DNN's projects reference `..\DotNetNuke.Log4Net\DotNetNuke.Log4Net.csproj`, but the folder is spelled `DotNetNuke.Log4net`. On this Linux volume the reference was lost, and `DnnLogger : LoggerWrapperImpl` looked like a false link. *The oracle's default output, its edges and crefs, still loses that reference. That is a fault of the oracle on a filesystem that tells case apart, left for root to rule on, since the brief asked that output be left as it is.*
+
+**The commands.** The two runs are the standing run's stored forms, made with `npm run proof:real-repositories -- --cache <cache> --output <folder> --only <corpus>`:
+- *before* with `adapters/csharp.ts` as at `3fcab1c23`, the guard built and the binding not yet;
+- *after* with it as at `4fd9fd166`.
+
+Then, for each corpus:
+- `npm run oracle:csharp -- <cache>/<corpus> --signatures <out>/<corpus>.json`
+- then [`grade-signatures.mts`](grade-signatures.mts) with seed `20261205`: `npx tsx grade-signatures.mts <runs before> <runs after> <out> <cache> 20261205 graded.json dnn-platform subtext mojoportal bugnet appleseed tsqlt`.
+
+Each of the reader's references is matched to the compiler's by file, line, place and name. The result, with every link listed below, is kept as [`signatures-graded.json`](signatures-graded.json). Every list was short enough to read whole, so no sample was drawn and the seed chose nothing.
+
+**The corpora.** Six of the ten have C#, and a compilation was had for every project of each. Where MSBuild could not evaluate a project, its references were read from the project's XML:
+
+| Corpus | Projects | Read from XML |
+| --- | ---: | ---: |
+| DNN | 82 | 34 |
+| mojoPortal | 25 | 4 |
+| Appleseed | 32 | 11 |
+| BugNET | 23 | 1 |
+| Subtext | 11 | 0 |
+| tSQLt | 4 | 0 |
+
+dbatools, azurestack-tools, AL-Go and utPLSQL have no C# and nothing to grade.
+
+**Left out of the count.** Type parameters (`T` of `Get<T>`) are no types: 1,047 places, and the reader draws no link at any of them. Places the compiler gives no answer for are counted apart:
+- They are all DNN's: 118 places, 88 of them drawn now.
+- 116 are in log4net files whose code sits under `#if NET_2_0` and the like. The oracle compiles with one fixed set of symbols (`DEBUG`, `TRACE`, `NET48`, `NETFRAMEWORK`), not each project's `DefineConstants`.
+- Of the 118, 8 are removed links and 2 moved ones. Those 10 account for the difference from section 9's 1,691 and 1,258.
+
+**The table.**
+
+| Corpus | Removed | Removed: no workspace type | Removed: true link lost | Removed: should have moved | Removed: compiler has several | Moved | Moved: now the compiler's file | Added | Added: the compiler's file | Drawn now, unchanged | Unchanged: false link still drawn | Undrawn where the compiler binds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| DNN | 1,683 | 1,669 | 6 | 8 | 0 | 1,256 | 1,256 | 19 | 17 | 10,488 | 5 | 8 |
+| Subtext | 127 | 125 | 0 | 2 | 0 | 392 | 392 | 0 | 0 | 1,159 | 2 | 0 |
+| mojoPortal | 158 | 156 | 1 | 0 | 1 | 149 | 149 | 0 | 0 | 1,574 | 1 | 0 |
+| BugNET | 63 | 61 | 2 | 0 | 0 | 201 | 201 | 0 | 0 | 1,264 | 1 | 0 |
+| Appleseed | 90 | 78 | 2 | 0 | 10 | 64 | 64 | 0 | 0 | 839 | 11 | 0 |
+| tSQLt | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 |
+| **All** | **2,121** | **2,089** | **11** | **10** | **11** | **2,062** | **2,062** | **19** | **17** | **15,331** | **20** | **8** |
+
+No moved link names a file the compiler does not bind. Before the move, none of the 2,062 named the compiler's file.
+
+The 11 removed where the compiler has several:
+- Appleseed's 10 are all in `Helpers/MDFHelper.cs`, a file its project's Compile list leaves out (section 8). Handed it anyway, the compiler finds only a `SettingItem` of another arity.
+- mojoPortal's one is an `RssFeed` declared in two of the projects it reaches.
+
+**The causes.** Every link listed here was read in its file. The 43 are the 11 true links lost, the 10 that should have moved, the 2 added that the compiler does not take, and the 20 false links still drawn. One cause accounts for 39 of them.
+
+*The base list keeps only the last name.* `baseListReferences` copies each base type's reference, keeping only its last identifier. That drops two things:
+- the qualifier written before it;
+- the count of its type arguments, which `writtenTypeNames` carries for every other signature type.
+
+`boundReferences` then resolves the bare name, so a base list resolves differently from a parameter written the same way.
+
+The case, run through the reader, where `A.cs` holds `namespace Other.Ns { public class A { } }`:
+
+```csharp
+// B.cs: the base is left as text (a true link lost)
+namespace Mine { public class B : Other.Ns.A { } }
+// P.cs: the same name as a parameter and a return links to A.cs
+namespace Mine { public class P { public Other.Ns.A Make(Other.Ns.A a) { return a; } } }
+// V0.cs and V1.cs: V<T>'s base links to its own file, not to V0.cs
+namespace Mine { public class V { } }
+namespace Mine { public class V<T> : V { } }
+```
+
+By that cause:
+- **10 true links lost**, each a qualified base. The lookup rule `resolveChain` is not given is the qualified name: it is looked up whole, its first part through the file's namespaces and directives.
+  - DNN: `Appender.IFlushable`, `CachedCountryList.Country` (a type argument), `Services.Tokens.BaseCustomTokenReplace`, `DotNetNuke.Entities.Modules.PortalModuleBase`, `Services.ClientCapability.ClientCapability`, `DotNetNuke.Services.ClientCapability.ClientCapability`.
+  - mojoPortal: `mojoPortal.Web.UI.ISettingControl`.
+  - BugNET: `UserInterfaceLayer.BasePage`, `BugNET.UserInterfaceLayer.BasePage`.
+  - Appleseed: `Appleseed.Framework.UI.WebControls.SignInControl`.
+- **9 should have moved.**
+  - Seven are generic bases whose type-argument count was dropped. The name then finds both the generic type and its non-generic namesake, and is left as text:
+    - DNN: `ModuleView<TModel>` (twice), `ISettingsView<TModel>`, `ModulePresenter<TView, TModel>`, `IModuleView<TModel>`.
+    - Subtext: `BaseSyndicationWriter<T>` (twice).
+  - Two are a qualified base: DNN's `DotNetNuke.Abstractions.Security.ICryptographyProvider`, written in two files.
+- **20 false links still drawn**, each a base type linked to its own file or to a namesake:
+  - A base qualified to a framework or package type of the same name, the class's own name in another namespace. 15 of them:
+    - Appleseed's `System.Web.UI.WebControls.Button`, `BoundColumn`, `ButtonColumn`, `HyperLink`, `ImageButton`, `Label`, `LinkButton`, `Localize` and `TemplateColumn`, and `Osmosis.Web.UI.Controls.FlashMovie`;
+    - the `System.Web.UI.WebControls.Adapters.MenuAdapter` of Appleseed and of mojoPortal;
+    - BugNET's `System.Web.UI.WebControls.GridView`;
+    - DNN's `System.Globalization.PersianCalendar`;
+    - Subtext's `FredCK.FCKeditorV2.Uploader`.
+  - A generic type whose base is its non-generic namesake, or the reverse. 4 of them:
+    - DNN's `DnnHelper<TModel> : DnnHelper`, `DnnHtmlHelper<TModel> : DnnHtmlHelper` and `DotNetNukeWebPage<TModel> : DotNetNukeWebPage`;
+    - Subtext's `BaseSyndicationWriter<T> : BaseSyndicationWriter`.
+  - 1 more: DNN's `ModuleSettingsPresenter : ModuleSettingsPresenter<…>`, a generic base whose count was dropped, linked to its own file.
+
+The remaining 4 have three other causes:
+- **A `using` written inside a namespace names its namespace from there.** C# looks `using Massive;` inside `namespace Appleseed.Framework.DAL` up as `Appleseed.Framework.DAL.Massive`, then `Appleseed.Framework.Massive`. The reader takes it only from the global namespace.
+  - 1 true link lost: Appleseed's `AppleseedDynamicModel : DynamicModel`.
+  - Case: `namespace Other.Massive { public class M { } }` and `namespace Other.Dal { using Massive; public class E : M { } }`. `M` is left as text.
+- **`using static`**: 1 should have moved. DNN's `Personalization.GetUserMode()` returns `Mode`, brought in by `using static DotNetNuke.Entities.Portals.PortalSettings;`. It is left as text. Before, it was linked to a namesake in `OAuthClientBase.cs`.
+- **An alias under a symbol condition**: 2 added links the compiler does not take.
+  - log4net's `NDC.cs` writes `using Stack = log4net.Util.ThreadContextStack.Stack;` under `#if NETCF_1_0`.
+  - The reader reads every branch of a symbol condition, so `Stack` follows the alias. Without that symbol, the compiler takes `System.Collections.Stack`.
+  - The link is true in the configuration that defines it, and is not the binding's fault.
+
+*Undrawn where the compiler binds: 8, all read.* All are DNN's log4net, `PropertiesDictionary` (6) and `ReadOnlyPropertiesDictionary` (2). `PropertiesDictionary.cs` declares its class twice, once under `#if NETCF` and once under `#else`. The reader reads both, finds two declarations, and leaves the name as text. None of the brief's other causes was met:
+- a project's reach;
+- an inherited nested type;
+- `global using`;
+- the Compile list.
+
+**What could not be measured.**
+- *The framework and packages.* The oracle gives the compiler no framework or package references. "No workspace type" therefore means no workspace type in the project's reach. A workspace type that the real compiler would find ambiguous with a framework type of the same name is bound here as the workspace's.
+- *The XML-read projects.* For the 50 projects read from their XML, every condition on a reference is taken as met.
+- *Symbols.* The compiler reads one fixed set of symbols, so the 118 DNN places under other symbols have no answer.
+
+**For root's ruling.** The true links lost and the links that should have moved are almost all one cause: the base list's lost qualifier and type-argument count. It has 39 places across five corpora: 10 true links lost, 9 that should have moved, 20 false links still drawn. The smallest case is `B.cs` above. The reader is not mended in this milestone.
