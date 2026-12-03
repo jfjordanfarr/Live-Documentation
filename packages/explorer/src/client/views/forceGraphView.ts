@@ -76,7 +76,7 @@ import { directoryNodeId, labelNamesOf, spatialGraphOf, type SpatialGraphData, t
 import { documentsBesideAsked } from "./forceGraphDocuments";
 import { bodyChanges, deletionHomes, emphasizedSkin, emphasizedSphere, emphasizedUnits, emphasizedWireAlpha, glows, pairKey, rimmed } from "./forceGraphEmphasis";
 import { fallbackSpatialLabelBox, pickNearestProjectedNode, placeSpatialLabels, spatialLabelAttention, type ProjectedHitCandidate, type SpatialLabel, type SpatialLabelBody, type LabelBox } from "./forceGraphLabels";
-import { FILTER_RETURN_STEPS, FilterPoseCache, linkPulls, motionForce, placeNewSpheres, spatialNodeRadius, symbolCountOf, type MemberLift, type MotionForce, type MotionStart, type Placed } from "./forceGraphLayout";
+import { ARRIVED_PACE, arrivingBudget, FILTER_RETURN_STEPS, FilterPoseCache, linkPulls, motionForce, placeNewSpheres, spatialNodeRadius, symbolCountOf, type MemberLift, type MotionForce, type MotionStart, type Placed } from "./forceGraphLayout";
 import { SPATIAL_DRAG_SLOP, SpatialRenderer } from "./forceGraphRenderer";
 import { nextRevealCount, REVEAL, revealCorresponding, revealLayers } from "./forceGraphReveal";
 import { componentLandmarks, connectedNeighbours, directoryHubOf, directoryMembersWithinHops, hopsDrawn, isConnectionsReferenceVisibleAtRest, pinnedDirectories, spatialScope, startHops, startOf, structureSeeds, wiresFromAsked, withoutUnreachedSeeds } from "./forceGraphScope";
@@ -96,7 +96,6 @@ import { wheelPixels } from "./wheel";
  * taken in parts across frames. Drawing and input have their own costs: this target alone is not a frame-time guarantee.
  */
 const FRAME_BUDGET = 10;
-
 /**
  * Target milliseconds a frame spends building the wrappers' hulls waiting to be drawn, at least one a frame (2026-11-05):
  * a hull costs one to three milliseconds, and this repository's first pinned picture asks for fifty at once.
@@ -599,6 +598,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let pointerOverActions = false;
   let overFocusLabel = false;
   let draggingNode = false;
+  /**
+   * Whether the picture is arriving after an act a person asked for, a change of what is shown or of the forces, during
+   * which the motion takes a larger part of each frame (`arrivingBudget`, 2026-12-03); and the measures that part is
+   * paced by: when the last frame began, the drawing's own milliseconds a frame, and the motion's in the frame now.
+   */
+  let afterAct = false, lastFrameAt = 0, drawingMs = 40, physicsMs = 0;
   let draggingCamera = false;
   let cancelGesture = (): void => {};
   let hideActionsTimer = 0;
@@ -932,15 +937,24 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
 
   function animateFocus(): void {
     animation = 0;
+    // The drawing's own time a frame: the time since the last frame, less the motion's part of it.
+    { const now = performance.now(); if (lastFrameAt) drawingMs = 0.8 * drawingMs + 0.2 * Math.max(0, Math.min(2000, now - lastFrameAt) - physicsMs); lastFrameAt = now; physicsMs = 0; }
     const instance = forceGraphInstance;
     if (!active || !instance) return;
     if (simulationRunning && motion) {
+      const physicsAt = performance.now();
       simulation.tick();
+      physicsMs = performance.now() - physicsAt;
+      // Arrived: back to the frame budget for the rest of the way to stillness.
+      if (afterAct && motion.pace < ARRIVED_PACE) afterAct = false;
       if (motion.revision !== motionRevision) { motionRevision = motion.revision; pictureChanged(); }
       // How many substeps the motion has taken, a settle's own measure, which no longer counts in frames (2026-11-19).
       const substeps = String(Math.floor(motion.evaluations));
       const container = requireElement("graph-svg");
       if (container.dataset.motionSubsteps !== substeps) container.dataset.motionSubsteps = substeps;
+      // Whether the picture is still arriving after the last act, for whoever reads the page.
+      const arrivingNow = String(afterAct);
+      if (container.dataset.motionArriving !== arrivingNow) container.dataset.motionArriving = arrivingNow;
     }
     ready = true;
     requireElement("graph-svg").setAttribute("aria-busy", String(simulationRunning || packing.size > 0));
@@ -2229,13 +2243,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           },
           onNodes: () => { pictureChanged(); },
           // A whole tick at a call until the first picture has warmed up hidden; a part within the frame's budget after.
-          budget: () => ready ? FRAME_BUDGET : undefined
+          budget: () => !ready ? undefined : afterAct && !draggingNode ? arrivingBudget(drawingMs, FRAME_BUDGET) : FRAME_BUDGET
         });
         simulation.force("motion", motion);
       } else motion.invalidate();
       forceSettings = nextSettings;
       container.dataset.spatialLayout = state.spatialLayout;
-      if (reheat) move(1, "unfold");
+      if (reheat) { afterAct = true; move(1, "unfold"); }
       if (subjectId && anchor) placeSubjectAnchor(subjectId, anchor);
     };
 
@@ -2268,6 +2282,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         requireElement("graph-svg").setAttribute("aria-busy", "true");
         return;
       }
+      afterAct = true;
       move(at, start);
     };
     const present = new Set(graphNodes.map(node => node.id));
@@ -2716,6 +2731,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         // A change of room alone rearranges the whole: held from where the spheres stood, their tethers fought the
         // wrappers' room, so that switching Off to Skin at rest took a minute to fall still against some 25 s unfolding (2026-11-05).
         motion.invalidate();
+        afterAct = true;
         if (simulationRunning) motion.wake("unfold"); else move(state.tuning.forceGraph.updateEnergy, "unfold");
       }
       frameDirectory();

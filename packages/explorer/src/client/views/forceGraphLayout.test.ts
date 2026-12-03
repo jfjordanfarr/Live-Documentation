@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { applyLayoutPreset } from "../layout-presets";
 import { getDefaultTuning } from "../persistence/local-storage";
 import type { ForceGraphTuning } from "../types";
-import { COLLISION_STIFFNESS, dampingDrag, easeSpatialLayout, FILTER_AHEAD_MS, FILTER_RETURN_STEPS, FILTER_STAYING_DAMPING, FILTER_STAYING_TETHER, FilterPoseCache, HAND_TICKS, linkPulls, MOTION, motionForce, placeNewSpheres, QUIET_TICKS, seededDirection, shellMass, SHELL_SOFTNESS, spatialFieldOf, spatialLinkDistance, spatialNodeRadius, spatialNodeValue, springStrength, symbolCountOf, type PlaceableNode, type SpatialLink, type SpatialNode } from "./forceGraphLayout";
+import { ARRIVED_PACE, ARRIVING_CEILING, ARRIVING_FRAMES, arrivingBudget, COLLISION_STIFFNESS, dampingDrag, easeSpatialLayout, FILTER_AHEAD_MS, FILTER_RETURN_STEPS, FILTER_STAYING_DAMPING, FILTER_STAYING_TETHER, FilterPoseCache, HAND_TICKS, linkPulls, MOTION, motionForce, placeNewSpheres, QUIET_TICKS, seededDirection, shellMass, SHELL_SOFTNESS, spatialFieldOf, spatialLinkDistance, spatialNodeRadius, spatialNodeValue, springStrength, symbolCountOf, type PlaceableNode, type SpatialLink, type SpatialNode } from "./forceGraphLayout";
 import { diagonalOf, SpatialMotion } from "./forceGraphPhysics";
 
 const node = (id: string, symbols: number): SpatialNode => ({ id, publicSymbols: Array.from({ length: symbols }, (_, index) => `symbol${index}`) });
@@ -1232,5 +1232,51 @@ describe("pure Display filter toggle motion cure (2026-12-01)", () => {
     expect(damped.overshoot).toBeLessThan(1e-4 * diagonal);
     expect(damped.ticks).toBeLessThan(bell.ticks);
     for (let k = 0; k < start.length; k++) expect(Math.abs(damped.end[k] - bell.end[k])).toBeLessThan(1e-6 * diagonal);
+  });
+});
+
+describe("the motion's part of a frame while the picture arrives", () => {
+  const FRAME = 10;
+  it("keeps a quick card's picture at the arriving frames a second, and never under its own budget", () => {
+    // A card that draws in 18 ms: the motion takes the rest of a frame at fifteen a second.
+    expect(arrivingBudget(18, FRAME)).toBeCloseTo(1000 / ARRIVING_FRAMES - 18, 9);
+    expect(18 + arrivingBudget(18, FRAME)).toBeCloseTo(1000 / ARRIVING_FRAMES, 9);
+    // A drawing that already takes a whole frame at that rate leaves the motion as much again, never less than its budget.
+    expect(arrivingBudget(70, FRAME)).toBe(70);
+    expect(arrivingBudget(1, FRAME)).toBeCloseTo(1000 / ARRIVING_FRAMES - 1, 9);
+  });
+
+  it("gives a slow drawing as much again, up to the ceiling, so that the frames a second at most halve", () => {
+    // Software WebGL, some 660 ms a frame on this machine (2026-12-03): the motion takes the ceiling.
+    expect(arrivingBudget(300, FRAME)).toBe(300);
+    expect(arrivingBudget(660, FRAME)).toBe(ARRIVING_CEILING);
+    for (const drawing of [5, 18, 40, 66, 120, 300, 470, 660, 2000]) {
+      const budget = arrivingBudget(drawing, FRAME);
+      expect(budget).toBeGreaterThanOrEqual(FRAME);
+      expect(budget).toBeLessThanOrEqual(ARRIVING_CEILING);
+      // The frames a second never fall below half of what the drawing alone would allow, or the arriving rate.
+      expect(1000 / (drawing + budget)).toBeGreaterThanOrEqual(Math.min(ARRIVING_FRAMES, 1000 / drawing / 2) - 1e-9);
+    }
+  });
+
+  it("falls back to the frame budget when the drawing has not been measured", () => {
+    expect(arrivingBudget(Number.NaN, FRAME)).toBe(FRAME);
+    expect(arrivingBudget(-1, FRAME)).toBe(FRAME);
+    expect(ARRIVED_PACE).toBeGreaterThan(0);
+  });
+
+  it("reads the pace of the last tick, infinite until the motion has ticked again after a wake", () => {
+    const nodes: SpatialNode[] = [{ ...node("a", 0), x: 0, y: 0, z: 0 }, { ...node("b", 0), x: 4, y: 0, z: 0 }];
+    const tuning = getDefaultTuning().forceGraph;
+    const simulation = forceSimulation(nodes, 3).stop();
+    const force = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "connections", links: () => [], strength: () => 1 });
+    simulation.force("motion", force);
+    expect(force.pace).toBe(Infinity);
+    force.wake("unfold");
+    for (let tick = 0; tick < 5; tick++) simulation.tick();
+    expect(Number.isFinite(force.pace)).toBe(true);
+    expect(force.pace).toBeGreaterThanOrEqual(0);
+    force.wake("hold");
+    expect(force.pace).toBe(Infinity);
   });
 });
