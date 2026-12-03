@@ -275,6 +275,14 @@ export class LocalViewController implements LocalViewApi {
    */
   private cutStep: { step: { card: string } | { directory: string }; cards: CutCard[] } | null = null;
   /**
+   * How many times the picture has been laid out or moved under the wires ({@link drawConnections} counts them), and the
+   * count when the cut's cards were last measured: a cut is said from its cards as drawn, never from where a layout before
+   * the last one stood them (found 2026-12-03: the first picture's count, kept through a file chosen in the search, sent
+   * its press to where the root's cards had stood, and blind testers met an empty map).
+   */
+  private layouts = 0;
+  private cutMeasuredAt = -1;
+  /**
    * Whether the camera follows the pins, under Tuning's Framing at Follows Pins (camera-intent.ts's pinsFrame): true
    * from an arrival or a press of Fit, false from the person's own pan, wheel, pinch, zoom button or Return to Reading
    * Size, or an explicit focus on one thing, after which a new pin only does what a step does.
@@ -590,8 +598,12 @@ export class LocalViewController implements LocalViewApi {
     this.localMapState = createStateStore(createInitialState());
     this.container.classList.add("cluster-host", "local-map-host");
     this.edgeSigns = createEdgeSigns(this.viewport);
-    // A sign's press brings the nearest card cut at its edge wholly into view, in the following camera's ease, which any input ends.
-    this.cutSigns = createCutSigns(this.viewport, (edge, cards) => {
+    // A sign's press brings the nearest card cut at its edge wholly into view, in the following camera's ease, which any
+    // input ends. What it counts is said again first, from the picture as it stands, so the pan goes where those cards are.
+    this.cutSigns = createCutSigns(this.viewport, edge => {
+      this.sayCut();
+      const cards = this.cutSigns.cardsPast(edge);
+      if (!cards.length) return;
       const frame = this.frameRect();
       this.easeFollowing(cutPan(cards, edge, this.mapTransform, frame), frame);
     });
@@ -1015,6 +1027,7 @@ export class LocalViewController implements LocalViewApi {
       cancelAnimationFrame(this.connectionRedrawFrame);
       this.connectionRedrawFrame = 0;
     }
+    this.layouts++;
     // While the picture's plane turns, a measurement of the page is not the layout's: the wires wait for its rest.
     if (this.mirrorMotion?.holdsWires) return;
     const backward = drawConnections(this.connectionsContext());
@@ -1028,6 +1041,8 @@ export class LocalViewController implements LocalViewApi {
     else syncWireFlowPulses(this.overlay);
     this.wireAnswers.redrawn();
     this.refreshExitPortals(false);
+    // The picture at rest says its cut again from its cards as now drawn; a move's frames wait for its end.
+    if (!this.stage?.move) this.sayCut();
   }
 
   /**
@@ -1594,6 +1609,13 @@ export class LocalViewController implements LocalViewApi {
   /** Says at the frame's edges what of the last step's opening is cut, where Tuning's Cut Counted is on. */
   private sayCut(knownPlace?: FramePlace): void {
     const on = this.options.state.tuning.localMap.cutCounted === "on" && this.isShown();
+    // The cards counted are the step's as drawn now: measured again, in the picture's own units, once the picture has been
+    // laid out since they were last measured and no move or turn is under way (a camera's move changes none of them).
+    if (on && this.cutStep && this.cutMeasuredAt !== this.layouts && !this.stage?.move && !this.mirrorMotion) {
+      const opened = this.stepProduced(this.cutStep.step);
+      this.cutStep = opened ? { step: this.cutStep.step, cards: opened.cards } : null;
+      this.cutMeasuredAt = this.layouts;
+    }
     // What the controls watch, said on the map for whoever reads the page: the step's thing and how many cards it holds.
     const watched = this.cutStep ? ("card" in this.cutStep.step ? this.cutStep.step.card : `${this.cutStep.step.directory}/`) : null;
     if (watched === null) { delete this.container.dataset.cutOf; delete this.container.dataset.cutCards; }

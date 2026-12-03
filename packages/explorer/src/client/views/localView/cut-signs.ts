@@ -25,6 +25,8 @@ export interface CutSigns {
   readonly element: HTMLElement;
   /** Places the controls over the frame and shows one at each edge past which any of `cards` goes on; none for null. */
   update(cards: readonly CutCard[] | null, transform: MapTransform, frame: FramePlace): void;
+  /** The cards the control at `edge` counts, as the last update measured them; none where no control stands there. */
+  cardsPast(edge: ViewEdge): readonly Bounds[];
 }
 
 /** Where each edge's arrow points, as an SVG path in a 16 by 16 box. */
@@ -38,8 +40,11 @@ export function cutSignName(count: number, edge: ViewEdge): string {
   return `${count} ${count === 1 ? "card" : "cards"} of what you opened ${where}: show ${count === 1 ? "it" : "the nearest"}`;
 }
 
-/** Makes the controls inside the view, after its layers so that they paint above the map; a press calls `onPress`. */
-export function createCutSigns(view: HTMLElement, onPress: (edge: ViewEdge, cards: readonly Bounds[]) => void): CutSigns {
+/**
+ * Makes the controls inside the view, after its layers so that they paint above the map; a press calls `onPress` with
+ * its edge, and the caller reads what it counts from {@link CutSigns.cardsPast} once it has measured the picture again.
+ */
+export function createCutSigns(view: HTMLElement, onPress: (edge: ViewEdge) => void): CutSigns {
   const element = document.createElement("div");
   element.className = "map-cut-signs";
   const cut = new Map<ViewEdge, readonly Bounds[]>();
@@ -55,7 +60,7 @@ export function createCutSigns(view: HTMLElement, onPress: (edge: ViewEdge, card
     count.className = "map-cut-sign__count";
     count.setAttribute("aria-hidden", "true");
     button.append(count);
-    button.addEventListener("click", () => { const cards = cut.get(edge); if (cards?.length) onPress(edge, cards); });
+    button.addEventListener("click", () => { if (!button.hidden) onPress(edge); });
     buttons.set(edge, { button, count });
     element.append(button);
   }
@@ -82,6 +87,7 @@ export function createCutSigns(view: HTMLElement, onPress: (edge: ViewEdge, card
         if (button.getAttribute("aria-label") !== name) { button.setAttribute("aria-label", name); button.title = name; }
         button.hidden = false;
       }
-    }
+    },
+    cardsPast: edge => cut.get(edge) ?? []
   };
 }
