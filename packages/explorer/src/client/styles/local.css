@@ -258,7 +258,8 @@
    since each reads the control's own box. From 2026-12-01 to 2026-12-03 the press area was made by growing the box to 24
    px with negative margins, and every card's measurement, the held sizes and the lab's mirror moved with it. Across, the
    area keeps to the control's box: a row's Read, Pin and More stand 4 px apart and a card's controls 2 px, closer than
-   24, so each is met by WCAG's spacing exception (a 24 px circle about it meets no other control) rather than by
+   24, so each stands clear by a 24 px circle about it that meets no other control (the first clause of WCAG's spacing
+   exception; the pitch of 24 px its second clause asks is not kept, 2026-12-03) rather than by
    reaching over its neighbour; nor does it reach over the text beside it. */
 :is(.local-symbol-read, .local-symbol-pin, .local-symbol-more, .local-card-actions button, .type-badge:is(button)) { position: relative; }
 :is(.local-symbol-read, .local-symbol-pin, .local-symbol-more, .local-card-actions button, .type-badge:is(button))::after { content: ""; position: absolute; top: calc(50% - 12px); right: 0; left: 0; height: 24px; }

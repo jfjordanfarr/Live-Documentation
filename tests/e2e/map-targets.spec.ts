@@ -10,8 +10,10 @@ import { AT_READING_SIZE, localMapStill } from "./still-picture";
  * What a press lands on is read from the browser's own hit test, not from a control's box: a control's press area may
  * be larger than its box (an out-of-flow region laid behind it, which no layout sees) or smaller (where something lies
  * over it). From each control's centre the hit test is walked out across and down until it lands on something else;
- * a control passes when both runs are at least 24 px, or, where controls stand closer than that to each other, by WCAG
- * 2.2 criterion 2.5.8's spacing exception: a 24 px circle centred on its press area meets no other control. A control
+ * a control passes when both runs are at least 24 px, or, where controls stand closer than that to each other, when a
+ * 24 px circle centred on its press area meets no other control. That is the first clause of WCAG 2.2 criterion
+ * 2.5.8's spacing exception; its second, that the circles of two undersized targets not meet each other, is not held
+ * here: a row's Read, Pin and More stand at a pitch of 21 px and a card's controls at 22, where it asks 24. A control
  * the press lands on at its centre is the least it must be; one covered there by anything of the map fails outright.
  * A control that holds this one, or that this one is laid on (a card's controls stand on the room its name's button
  * keeps for them), is not "another control" for the circle. A press area larger than its box must also take no drag
@@ -136,7 +138,7 @@ async function census(page: Page): Promise<Census> {
       (element as HTMLElement).style.pointerEvents = pointer;
       if (over) { failures.push({ label: label(element), across, down, covered: false, meets: `the words "${over}"` }); continue; }
       if (across >= min - 0.5 && down >= min - 0.5) continue;
-      // The spacing exception: a circle of 24 px centred on the press area meets no other control.
+      // Standing clear: a circle of 24 px centred on the press area meets no other control.
       const ox = cx + (r - l) / 2, oy = cy + (d - u) / 2;
       let meets: string | null = null;
       for (let y = -min / 2; y <= min / 2 && !meets; y++) {
