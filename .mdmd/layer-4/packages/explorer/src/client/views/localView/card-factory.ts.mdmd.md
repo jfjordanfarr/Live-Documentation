@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/card-factory.ts`
-- Generated At: 2026-12-03T18:38:47.829Z
+- Generated At: 2026-12-03T19:49:39.325Z
 
 ## Authored
 ### Purpose
@@ -164,21 +164,23 @@ What a handle's marks do when pressed: a file's cell pins the file, a directory'
 
 #### `createRootUnread` {#symbol-createrootunread}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L599)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L601)
 - Parameters: `context`: [`CardContext`](#symbol-cardcontext); `hidden`: [`HiddenContents`](./branches.ts.mdmd.md#symbol-hiddencontents)
 
 ##### `createRootUnread` — Summary
 The scan root's place for its own unread files that Display's Show Unread Files unticked leaves undrawn (2026-12-03):
 the root has no line of its own for the cells a drawn directory shows for what it holds and does not draw, so they
-stand here, at the foot of the root's files, with their count, and the same one trigger opens the same fan-out picker,
-from which a pin draws a file in its own place, standing back. Never a box: no tab, no outline, no name of our making
-where a folder's name would stand, since a folder the product made up is a lie about the disk (the owner,
-2026-12-03). Two forms are drawn for the owner's eye, the cells with their count, and a count alone in the manner of a
-card's "+4 unconnected"; the page's root chooses which shows (`data-unread-root`, local.css), cells by default.
+stand here, at the picture's own foot (beneath everything, at its left edge, a band's room twice over above it, so
+that it reads as the whole picture's and not as the card above: root, 2026-12-03), with their count, and the same one
+trigger opens the same fan-out picker, from which a pin draws a file in its own place, standing back. Never a box: no
+tab, no outline, no name of our making where a folder's name would stand, since a folder the product made up is a lie
+about the disk (the owner, 2026-12-03). Two forms are drawn for the owner's eye, the cells with their count, and a
+count alone in the manner of a card's "+4 unconnected"; the page's root chooses which shows (`data-unread-root`,
+local.css), cells by default.
 
 #### `createHiddenCells` {#symbol-createhiddencells}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L641)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L642)
 - Parameters: `hidden`: [`HiddenContents`](./branches.ts.mdmd.md#symbol-hiddencontents); `style`: [`ClosedStyle`](#symbol-closedstyle); `actions`: [`HiddenCellActions`](#symbol-hiddencellactions)
 
 ##### `createHiddenCells` — Summary
@@ -192,7 +194,7 @@ whole line is held at the file names' size. What the marks are and do is {@link 
 
 #### `createHiddenField` {#symbol-createhiddenfield}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L678)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L679)
 - Parameters: `hidden`: [`HiddenContents`](./branches.ts.mdmd.md#symbol-hiddencontents); `style`: [`ClosedStyle`](#symbol-closedstyle); `actions`: [`HiddenCellActions`](#symbol-hiddencellactions)
 
 ##### `createHiddenField` — Summary
@@ -204,7 +206,7 @@ while keeping open air outside the cluster free for the directory handle beneath
 
 #### `countsOf` {#symbol-countsof}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L996)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L998)
 
 ##### `countsOf` — Summary
 "3 files, 2 directories", either part left out at zero; "empty" when both are.
@@ -216,7 +218,7 @@ while keeping open air outside the cluster free for the directory handle beneath
 - [`palette.MASK_FADE`](../../palette.ts.mdmd.md#symbol-mask_fade)
 - [`palette.MASK_KEEP`](../../palette.ts.mdmd.md#symbol-mask_keep)
 - [`sources-facts.NOT_READ`](../../panels/sources-facts.ts.mdmd.md#symbol-not_read)
-- [`sources-facts.UNREAD_WORDS`](../../panels/sources-facts.ts.mdmd.md#symbol-unread_words)
+- [`sources-facts.NOT_READ_COUNT`](../../panels/sources-facts.ts.mdmd.md#symbol-not_read_count)
 - [`sources-facts.unreadReason`](../../panels/sources-facts.ts.mdmd.md#symbol-unreadreason)
 - [`types.ClosedCellColour`](../../types.ts.mdmd.md#symbol-closedcellcolour) (type-only)
 - [`types.ClosedDirectoryLook`](../../types.ts.mdmd.md#symbol-closeddirectorylook) (type-only)

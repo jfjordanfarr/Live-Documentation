@@ -846,6 +846,13 @@ describe("Show Unread Files unticked (2026-12-03)", () => {
     expect([...unticked.closed.keys()]).toEqual(["src/deep"]);
   });
 
+  it("keeps a top level that holds only unread files drawn, as any folder that would draw nothing else", () => {
+    const only: ExplorerGraphPayload = { nodes: [node(".gitattributes"), node("LICENSE")], links: [], stats: { nodes: 2, links: 0, references: 0, dependenciesOutsideScan: 0 } };
+    const result = exploreBranches(null, only, EMPTY_PIN_SET, () => true, { openDirectories: new Set([""]), drawUnread: false });
+    expect(drawn(result)).toEqual([".gitattributes", "LICENSE"]);
+    expect(result.rootUnread).toBeNull();
+  });
+
   it("draws a pinned unread file as a card, whatever the switch says", () => {
     const pinned = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "LICENSE", "*"), () => true, { openDirectories, drawUnread: false });
     expect(drawn(pinned)).toContain("LICENSE");

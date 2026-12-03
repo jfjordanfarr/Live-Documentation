@@ -2,7 +2,9 @@ import { requireElement } from "../dom";
 import { activePalette, marblesDrawn, whenPaletteChanges } from "../palette";
 import { spatialNodeStyle, spatialNodeStyles } from "../views/forceGraphAppearance";
 import type { SpatialGraphData } from "../views/forceGraphData";
+import { UNREAD_KIND } from "../views/localView/branches";
 import { TURNING_ATTRIBUTE } from "../views/localView/mirror-motion";
+import { UNSUPPORTED } from "./sources-facts";
 
 /** What the 3D picture draws beyond its data: the key says only what is on screen (2026-10-30). */
 export interface SpatialLegendDrawn {
@@ -103,6 +105,17 @@ function marksOf(shape: SpatialLegendRow["shape"], marks: readonly SpatialLegend
   });
 }
 
+/**
+ * The 2D key's hollow mark (2026-12-03): a file no reader read is drawn among a directory's cells sunk and of no kind's
+ * colour, whatever Display's Show Unsupported Files says, and the key says so in the kind's word beside the kinds; a mark
+ * on the picture the key does not explain is one a person must guess.
+ */
+function unreadMark(): HTMLElement {
+  const [mark] = marksOf("node", [{ label: UNSUPPORTED, color: "transparent" }]);
+  mark.querySelector(".spatial-legend-sample")!.classList.add("spatial-legend-sample--unread");
+  return mark;
+}
+
 const previous = new WeakMap<HTMLElement, string>();
 
 /** Describe the spatial map's filtered, current-moment encodings without changing its geometry or attention. */
@@ -159,14 +172,19 @@ export function watchLocalKinds(): void {
     // opacity make checkVisibility() transiently report false; hold the standing kinds until the turn finishes.
     if (!isActive() || layer?.hasAttribute(TURNING_ATTRIBUTE)) return;
     const styles: Readonly<Record<string, SpatialLegendMark>> = spatialNodeStyles(), drawn = new Set<SpatialLegendMark>();
+    let unread = false;
     for (const cell of map.querySelectorAll<SVGElement>(".local-cell")) {
+      if (cell.dataset.kind === UNREAD_KIND) {
+        if (!unread && cell.checkVisibility({ visibilityProperty: true })) unread = true;
+        continue;
+      }
       const kind = styles[cell.dataset.kind ?? ""];
       if (kind && !drawn.has(kind) && !cell.closest(".local-closed-cells--grey") && cell.checkVisibility({ visibilityProperty: true })) drawn.add(kind);
     }
-    const marks = kindMarks(drawn), signature = marks.map(mark => `${mark.label}${mark.color}`).join();
+    const marks = kindMarks(drawn), signature = `${marks.map(mark => `${mark.label}${mark.color}`).join()}${unread ? `,${UNSUPPORTED}` : ""}`;
     if (signature === shown) return;
     shown = signature;
-    row.replaceChildren(...marksOf("node", marks));
+    row.replaceChildren(...marksOf("node", marks), ...(unread ? [unreadMark()] : []));
   };
   const schedule = (): void => {
     if (!pending && isActive()) pending = requestAnimationFrame(draw);

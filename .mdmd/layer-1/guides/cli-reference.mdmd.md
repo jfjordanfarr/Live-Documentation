@@ -247,6 +247,7 @@ npm run live-docs:link -- --pin scripts/live-docs/generate.ts --to packages/engi
 | `--layout <connections\|structure>` | With `--3d`, the layout (default: `connections`) |
 | `--hops <0-4>` | With `--3d`, the Hops shown (default: the fewest the layout draws). Structure draws at least one hop, so `--hops 0` there is refused rather than shown as 1 |
 | `--tests <shown\|hidden>`, `--assets <shown\|hidden>` | Show Tests (default: shown) and Show Assets (default: hidden) |
+| `--unread <shown\|hidden>` | Show Unsupported Files (default: shown), the 2D map's alone: hidden, an opened folder's unsupported files (those no reader reads yet) are counted among its cells, unless a pin holds one or a link joins one to a file drawn; refused hidden with `--3d` |
 | `--related-docs <shown\|hidden>`, `--citing-docs <shown\|hidden>` | Show Related Docs and Show Citing Docs (default: hidden); shown only with `--3d`, the map that draws them |
 | `--base <address>` | The address the query follows: a web address (`http://localhost:8766`) or a path of the site (`/samples/estate/`), with no query or fragment of its own (default: none, so `/?s=…`) |
 | `--json` | Print `{ kind: "link", address, state }`, the state read back from the address by the page's own reader: `perspective`, `layout` and `hops` (null in 2D), `subject`, `pins` (the pin tray's rows, oldest first, each `{ file, symbol? }` or `{ directory }`), `destination` and `display` |

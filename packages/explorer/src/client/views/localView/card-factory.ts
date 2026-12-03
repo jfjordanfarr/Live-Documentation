@@ -11,7 +11,7 @@
 import type { ExplorerNodePayload, ExplorerPublicSymbol, ExplorerTypeReference } from "../../../shared/types";
 import { setSeamedText } from "../../dom";
 import { MASK_FADE, MASK_KEEP } from "../../palette";
-import { NOT_READ, UNREAD_WORDS, unreadReason } from "../../panels/sources-facts";
+import { NOT_READ, NOT_READ_COUNT, unreadReason } from "../../panels/sources-facts";
 import type { ClosedCellColour, ClosedDirectoryLook, ClosedDirectoryShape, DocBackingEntry, SymbolOrder } from "../../types";
 import { spatialKindOf } from "../forceGraphAppearance";
 import { compareSymbolNames, UNREAD_KIND, type ClosedDirectory, type HiddenContents } from "./branches";
@@ -590,20 +590,21 @@ const cellKind = (kind: string | undefined): string => kind === UNREAD_KIND ? UN
 /**
  * The scan root's place for its own unread files that Display's Show Unread Files unticked leaves undrawn (2026-12-03):
  * the root has no line of its own for the cells a drawn directory shows for what it holds and does not draw, so they
- * stand here, at the foot of the root's files, with their count, and the same one trigger opens the same fan-out picker,
- * from which a pin draws a file in its own place, standing back. Never a box: no tab, no outline, no name of our making
- * where a folder's name would stand, since a folder the product made up is a lie about the disk (the owner,
- * 2026-12-03). Two forms are drawn for the owner's eye, the cells with their count, and a count alone in the manner of a
- * card's "+4 unconnected"; the page's root chooses which shows (`data-unread-root`, local.css), cells by default.
+ * stand here, at the picture's own foot (beneath everything, at its left edge, a band's room twice over above it, so
+ * that it reads as the whole picture's and not as the card above: root, 2026-12-03), with their count, and the same one
+ * trigger opens the same fan-out picker, from which a pin draws a file in its own place, standing back. Never a box: no
+ * tab, no outline, no name of our making where a folder's name would stand, since a folder the product made up is a lie
+ * about the disk (the owner, 2026-12-03). Two forms are drawn for the owner's eye, the cells with their count, and a
+ * count alone in the manner of a card's "+4 unconnected"; the page's root chooses which shows (`data-unread-root`,
+ * local.css), cells by default.
  */
 export function createRootUnread(context: CardContext, hidden: HiddenContents): HTMLElement {
-  const count = hidden.files.length;
-  const said = `${count.toLocaleString()} ${NOT_READ.toLowerCase()}`;
-  const why = `${UNREAD_WORDS}: ${count === 1 ? "a file" : `${count.toLocaleString()} files`} at the top level that no reader can read yet. Press to list them.`;
+  const said = NOT_READ_COUNT(hidden.files.length);
+  const why = `${said} at the top level`;
   const place = document.createElement("div");
   place.className = "local-unread-place";
   place.setAttribute("role", "group");
-  place.setAttribute("aria-label", `${said} at the top level`);
+  place.setAttribute("aria-label", why);
   const style = context.closedStyle?.() ?? { look: "cells", shape: "tab", cells: "kind" } as const;
   const actions: HiddenCellActions = { pin: file => context.togglePinnedSymbol(file, "*"), open: () => undefined };
   const line = document.createElement("div");
@@ -719,8 +720,9 @@ function openCellsPicker(
   }
   activeCellsPicker?.close(false);
 
-  const summary = countsOf(hidden.files.length, hidden.directories.length);
-  // The scan root's cells (its unread files, Show Unread Files unticked) are headed by the words the map's top bar uses.
+  // The scan root's cells (its unread files, Show Unread Files unticked) are counted in the count's words of its place
+  // and headed by the words the map's top bar uses.
+  const summary = directory === "" ? NOT_READ_COUNT(hidden.files.length) : countsOf(hidden.files.length, hidden.directories.length);
   const leaf = directory.split("/").pop() || directory || "Scan root";
   const picker = document.createElement("div");
   picker.className = `local-cells-picker local-closed-cells--${style.cells}`;

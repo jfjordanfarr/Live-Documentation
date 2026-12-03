@@ -400,8 +400,9 @@ export function exploreBranches(
   // holds and that no link joins to a file drawn are not drawn as cards; they stand among that directory's cells, as a
   // file it holds and does not draw does, counted and picked from the same fan-out. No file leaves its own directory and
   // no subdirectory is gathered. A directory that would then draw nothing of its own keeps them drawn, since a directory
-  // drawing nothing has no line for its cells; the scan's root, which has no line either, gets its own place at the foot
-  // of its files (`rootUnread`).
+  // drawing nothing has no line for its cells; the scan's root, which has no line either, gets its own place at the
+  // picture's foot (`rootUnread`, stood there by the scene's plan: `planBranches`), and keeps them drawn as any directory
+  // does when nothing else would be drawn.
   const rootUnread: string[] = [];
   if (options.drawUnread === false && !path) {
     const drawnFiles = new Set([...retained, ...members]);
@@ -419,7 +420,7 @@ export function exploreBranches(
       (undrawn.get(directory) ?? undrawn.set(directory, []).get(directory)!).push(file);
     }
     for (const [directory, unread] of undrawn) {
-      const keeps = directory === "" || [...members, ...retained].some(file => !unread.includes(file) && under(file, directory))
+      const keeps = [...members, ...retained].some(file => !unread.includes(file) && under(file, directory))
         || [...closed.keys()].some(box => parentDirectory(box) === directory);
       if (!keeps) continue;
       for (const file of unread) members.delete(file);
@@ -490,8 +491,6 @@ export function exploreBranches(
   const rankedIds = ranked.columns.map(column => column.map(node => node.id));
   const boxesOf = (directory: string): string[] => [...closed.keys()].filter(path => parentDirectory(path) === directory);
   const membersOf = (directory: string): string[] => (index.get(directory)?.files ?? []).filter(file => members.has(file));
-  // The scan root's place for its undrawn unread files stands after its files, at their foot.
-  const placeOf = (directory: string): string[] => directory === "" ? rootPlace.map(node => node.id) : [];
   const internalIds = flow && options.flowAncestors === "local" ? new Set<string>() : undefined;
   if (internalIds) {
     for (const edge of links) {
@@ -503,11 +502,11 @@ export function exploreBranches(
     }
   }
   const arrangement: FlowInput | null = flow
-    ? { ranked: rankedIds, opened, boxesOf, looseOf: directory => [...membersOf(directory).filter(file => !joined.has(file)), ...placeOf(directory)], directoryOf: directoryOfNode,
+    ? { ranked: rankedIds, opened, boxesOf, looseOf: directory => membersOf(directory).filter(file => !joined.has(file)), directoryOf: directoryOfNode,
         ...(options.flowAncestors ? { ancestors: options.flowAncestors } : null),
         ...(internalIds ? { internalIds } : null) }
     : null;
-  const columns = arrangement ? flowColumns(arrangement) : placeMembers(rankedIds, opened, directory => [...boxesOf(directory), ...membersOf(directory), ...placeOf(directory)], directoryOfNode);
+  const columns = arrangement ? flowColumns(arrangement) : placeMembers(rankedIds, opened, directory => [...boxesOf(directory), ...membersOf(directory)], directoryOfNode);
   const ranking: BranchRanking = { columns: columns.map(column => column.flatMap(nodeId => byId.get(nodeId) ?? [])), back: ranked.back, cycles: ranked.cycles };
   if (path?.fromSymbol && pathGraph) remember(pathGraph.nodes[0].id, path.fromSymbol);
   if (path?.toSymbol && pathGraph) remember(pathGraph.nodes[pathGraph.nodes.length - 1].id, path.toSymbol);
