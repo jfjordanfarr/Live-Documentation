@@ -1,0 +1,84 @@
+1) [chromium] › tests/e2e/card-ladder-boxes.spec.ts:423:5 › on this repository's still picture, every press out keeps each held part inside its box and names at one size 
+    Error: press 0, reading step 0
+2) [chromium] › tests/e2e/card-ladder-boxes.spec.ts:500:5 › a picture drawn at any zoom lays out every card, row and pin as the picture drawn at reading scale 
+    Error: the middle band: packages/explorer/src/shared/types.ts
+3) [chromium] › tests/e2e/card-ladder-boxes.spec.ts:525:5 › in the three looks too, a picture drawn at any zoom lays out every card, row and pin as the picture drawn at reading scale 
+    Error: the connections look's first press: packages/explorer/src/shared/types.ts
+4) [chromium] › tests/e2e/card-ladder-boxes.spec.ts:547:5 › walking back in from the last step, every press shows the band, the step and the picture it showed on the way out 
+    Error: press 0
+5) [chromium] › tests/e2e/card-ladder-boxes.spec.ts:580:5 › on a file pinned whole, every row highlighted, the same, each highlight holding its row's head, and the overview silencing its rows 
+    Error: press 0, reading step 0
+6) [chromium] › tests/e2e/card-ladder-boxes.spec.ts:599:5 › on an estate subject with a pinned symbol, the same, and the pinned row stays drawn at the overview band 
+    Error: press 0, reading step 0
+7) [chromium] › tests/e2e/card-ladder.spec.ts:81:5 › each band below reading scale lets one tier leave, names and controls hold their screen size, and no box changes 
+    Error: expect(received).toBeLessThan(expected)
+8) [chromium] › tests/e2e/card-ladder.spec.ts:385:5 › at every step a dot never covers its name, More stands on every drawn row and a name never crosses it, the overview silences unpinned rows, the pinned highlight holds its name, and past the last step either way nothing changes 
+    Error: expect(received).toBeCloseTo(expected, precision)
+9) [chromium] › tests/e2e/descriptions-zoomed-out.spec.ts:205:7 › three presses out every described row keeps its line and its name holds to one, cut at its end (fallback) 
+    Error: expect(received).toEqual(expected) // deep equality
+10) [chromium] › tests/e2e/descriptions-zoomed-out.spec.ts:205:7 › three presses out every described row keeps its line and its name holds to one, cut in its middle at a seam (fallback) 
+    Error: cut in their middle, both ends kept
+11) [chromium] › tests/e2e/descriptions-zoomed-out.spec.ts:205:7 › three presses out every described row keeps its line and its name holds to one, cut at its end (segoe) 
+    Error: expect(received).toEqual(expected) // deep equality
+12) [chromium] › tests/e2e/descriptions-zoomed-out.spec.ts:205:7 › three presses out every described row keeps its line and its name holds to one, cut in its middle at a seam (segoe) 
+    Error: expect(received).toEqual(expected) // deep equality
+13) [chromium] › tests/e2e/descriptions-zoomed-out.spec.ts:323:5 › with half the descriptions folded, every described row keeps its line, a folded row has none and its name is not cut in drawing, and the heads stand at even gaps 
+    Error: folded names that gave up a line: formatDocumentationLinkComment, DocumentationTargetMap
+14) [chromium] › tests/e2e/inspection.spec.ts:389:5 › 3D Pin keeps the camera, inspection preserves its bearing and stays clear of the reader, and both keep the subject 
+    Error: Pin does not steer the camera
+15) [chromium] › tests/e2e/inventory-counts.spec.ts:58:5 › the history sample: the sidebar's line counts the moment the 3D picture shows, and today's again when the history closes 
+    Error: the sidebar's line: 8 files, 9 references, 0 dependencies outside the scan · 5 of 8 files shown
+16) [chromium] › tests/e2e/layout-lab.spec.ts:20:7 › the layout lab reproduces the page to the pixel: repository, five files 
+    Error: the lab's baseline is the page
+17) [chromium] › tests/e2e/layout-lab.spec.ts:20:7 › the layout lab reproduces the page to the pixel: repository, chain 
+    Error: the lab's baseline is the page
+18) [chromium] › tests/e2e/layout-lab.spec.ts:20:7 › the layout lab reproduces the page to the pixel: estate, five files 
+    Error: the lab's baseline is the page
+19) [chromium] › tests/e2e/layout-lab.spec.ts:20:7 › the layout lab reproduces the page to the pixel: estate, chain 
+    Error: the lab's baseline is the page
+20) [chromium] › tests/e2e/layout-lab.spec.ts:75:7 › the captured reading text predicts a narrower card cap: repository 
+    Error: the original text measurements predict the actual narrower page
+21) [chromium] › tests/e2e/layout-lab.spec.ts:75:7 › the captured reading text predicts a narrower card cap: estate 
+    Error: the original text measurements predict the actual narrower page
+22) [chromium] › tests/e2e/layout-lab.spec.ts:128:5 › a cycle trial's prediction stands each card's foot as the trial dresses it: core.ts, term by term 
+    Error: the lab's first draw is the page's
+23) [chromium] › tests/e2e/layout-lab.spec.ts:144:5 › the page's search judges a cycle's trials as the lab's walk does: branches.ts 
+    Error: the lab's first draw is the page's
+24) [chromium] › tests/e2e/layout-lab.spec.ts:155:7 › phone coarse-pointer reading geometry › the original capture predicts narrower cards with wrapped relationship buttons and long names 
+    Error: expect(received).toEqual(expected) // deep equality
+25) [chromium] › tests/e2e/layout-lab.spec.ts:193:5 › indented code in a reading block preserves whitespace in the capture and narrower prediction 
+    Error: expect(received).toEqual(expected) // deep equality
+26) [chromium] › tests/e2e/local-map-overview.spec.ts:197:5 › zooming out stops where the whole of a large map stands in the frame, beyond the last step, and Zoom Out says so 
+    Error: expect(received).toBe(expected) // Object.is equality
+27) [chromium] › tests/e2e/local-map-path.spec.ts:233:7 › a direct file link starts in the directory-aware layout: / 
+    Error: expect(locator).toBeVisible() failed
+28) [chromium] › tests/e2e/local-map-simplicity.spec.ts:187:7 › continuing geometry competition agrees with the headless command: five files 
+    Error: expect(received).toEqual(expected) // deep equality
+29) [chromium] › tests/e2e/local-map-simplicity.spec.ts:187:7 › continuing geometry competition agrees with the headless command: five files, lower row levelness 
+    Error: expect(received).toEqual(expected) // deep equality
+30) [chromium] › tests/e2e/local-map-simplicity.spec.ts:187:7 › continuing geometry competition agrees with the headless command: generator 
+    Error: expect(received).toEqual(expected) // deep equality
+31) [chromium] › tests/e2e/local-map-simplicity.spec.ts:187:7 › continuing geometry competition agrees with the headless command: warehouse report 
+    Error: expect(received).toEqual(expected) // deep equality
+32) [chromium] › tests/e2e/overview-files.spec.ts:65:5 › with files only, the overview draws each file compact with one line a pair, and zooming back in returns every card to where it stood 
+    Error: expect(received).toEqual(expected) // deep equality
+33) [chromium] › tests/e2e/overview-files.spec.ts:187:5 › with a symbol pinned by name, files only and back in returns every card, row and wire to where it stood 
+    Error: expect(received).toEqual(expected) // deep equality
+34) [chromium] › tests/e2e/overview-files.spec.ts:345:7 › a pin made while files only is showing gives, back at reading size, the cards, rows, pins and wires the same pin gives made at reading size: a whole-file pin, from the card's More 
+    Error: scripts/contact-sheet/contact-sheet.ts
+35) [chromium] › tests/e2e/overview-files.spec.ts:345:7 › a pin made while files only is showing gives, back at reading size, the cards, rows, pins and wires the same pin gives made at reading size: a symbol pinned by name, from the search 
+    Error: scripts/contact-sheet/contact-sheet.ts
+36) [chromium] › tests/e2e/search-adoption-pricing.spec.ts:97:7 › an adoption priced from the page's kept answers is the picture the page measures: this repository's map, two retained files 
+    Error: the two pricings of an adoption are one picture
+37) [chromium] › tests/e2e/unconnected-symbols.spec.ts:220:5 › on the owner's 138-symbol file at default pull-back, +138 unconnected stands visible and clear of Internals, expands, and refolds 
+    Error: refold restores camera y
+38) [chromium] › tests/e2e/way-down.spec.ts:111:7 › The way down from the World Map › a wire's pinned panel opens the file that calls and the file that serves, both pinned and both in view 
+    Error: the file that serves
+39) [chromium] › tests/e2e/zoom-looks.spec.ts:257:5 › with three looks, a slot card changes only at two edges, each the same both ways, and nothing changes inside a look 
+    Error: out press 3, connections: boxes
+40) [chromium] › tests/e2e/zoom-looks.spec.ts:458:5 › in the connections and overview looks a symbol's name is cut only where its row holds no further line of it 
+    Error: press 3, connections
+41) [chromium] › tests/e2e/zoom-looks.spec.ts:580:5 › in the connections look a card's names stand at even gaps whatever their rows' heights, and pinned highlights keep clear of each other 
+    Error: scripts/doc-tools/documentationLinks.ts, fallback: gaps 5.3, 12.1, 5.3, 5.3, 5.3, 5.3, 5.3, 5.3, 5.2, 5.3, 5.3, 5.3
+42) [chromium] › tests/e2e/zoom-looks.spec.ts:873:5 › at each change of look, nothing held is drawn larger on screen than before or after it, and no name line leaves its card or lies over a row still drawn 
+    Error: connections → reading, sample 0: Contracts/PaymentRequest.cs:PaymentRequest local-symbol-more 44.3 px against 31.4 before and 24.2 after
