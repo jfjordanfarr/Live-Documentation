@@ -43,7 +43,7 @@ function random(seed: number): () => number {
   };
 }
 
-const report: Record<string, { added: number; removed: number; addedNames: number; removedNames: number; removedLines: string[] }> = {};
+const report: Record<string, { added: number; removed: number; addedNames: number; removedNames: number; removedLines: string[]; addedNameLines?: string[] }> = {};
 const pool: Array<{ corpus: string; line: string }> = [];
 for (const corpus of fs.readdirSync(after).sort()) {
   const was = await lines(path.join(before, corpus));
@@ -55,7 +55,8 @@ for (const corpus of fs.readdirSync(after).sort()) {
     removed: removed.filter((line) => !line.includes("\t(name) ")).length,
     addedNames: added.filter((line) => line.includes("\t(name) ")).length,
     removedNames: removed.filter((line) => line.includes("\t(name) ")).length,
-    removedLines: removed.slice(0, 20)
+    removedLines: removed.slice(0, 20),
+    addedNameLines: added.filter((line) => line.includes("\t(name) ")).slice(0, 200)
   };
   for (const line of added.filter((candidate) => !candidate.includes("\t(name) "))) pool.push({ corpus, line });
 }

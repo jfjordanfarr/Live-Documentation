@@ -25,16 +25,20 @@
  * Openings are the file's business too. A controller's route attributes become
  * route symbols. An HTTP client call, a stored procedure or table named in a
  * SQL string or a `Table` attribute, a stored procedure named by a bare name
- * where the syntax makes it one (`procedureCommands`), and a data context's
- * connection name are matched, through the workspace symbol index, to the file
- * that serves them; those edges are observed from a contract, and the ones
- * nothing serves stay as the opening's name. String expressions are folded
- * through the `const` members the compiler would fold them through. A bare
- * name is never read by its value alone: only as the text of an ADO.NET
- * command the same member sets to `CommandType.StoredProcedure`, and it binds
- * to a procedure and never to a table or view of that name (measured on
- * 2026-12-03 against an oracle of 192 places read by hand, AI-Agent-Workspace/
- * AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/README.md).
+ * where the syntax makes it one, and a data context's connection name are
+ * matched, through the workspace symbol index, to the file that serves them;
+ * those edges are observed from a contract, and the ones nothing serves stay
+ * as the opening's name. String expressions are folded through the `const`
+ * members the compiler would fold them through. A bare name is never read by
+ * its value alone, only where the syntax makes it a stored procedure's: the
+ * text of an ADO.NET command the same member sets to
+ * `CommandType.StoredProcedure` (`procedureCommands`); the argument after
+ * `CommandType.StoredProcedure` given to Microsoft's `SqlHelper`, or to a
+ * workspace method whose own body assigns that parameter to `CommandText`
+ * (`procedureCallNames`). It binds to a procedure and never to a table or
+ * view of that name. Measured on 2026-12-03 against an oracle of 192 places
+ * read by hand (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/
+ * Probes/csharp-to-procedures/README.md).
  *
  * The program's entry point is reported too: a static `Main`, or the file's
  * top-level statements.
@@ -99,6 +103,8 @@ interface DeclaredMember {
   published:       boolean;
   /** A method's or constructor's parameter types as written, which tell one overload a documentation reference names from another. */
   parameterTypes?: string[];
+  /** For a method or constructor, which of its parameters its own body uses as a command's text (`procedureParameters`). */
+  procedures?:     ProcedureParameters;
   /** A generic method's type parameters' names, in order. */
   typeParameters?: string[];
   /** The scope its documentation's references are resolved from: the type that declares it. */
@@ -186,6 +192,8 @@ interface FileFacts {
   sqlUses:        StringUse[];
   /** Names the syntax makes a stored procedure's: a command's own text on a command set to one (`procedureCommands`). */
   procedureUses:  StringUse[];
+  /** Calls with no receiver but `this` or `base`, which may hand a procedure's name to a method of the workspace. */
+  procedureCalls: ProcedureCall[];
   /** Tables named by `Table` attributes, schema first when given. */
   tableUses:      StringUse[];
   /** The program's entry point: top-level statements, or a static `Main`. Top-level statements are the entry even beside a `Main`, as they are to the compiler. */
@@ -627,6 +635,85 @@ function nameParts(node: SyntaxNode): StringPart[] | null {
   return chain ? [{ chain }] : null;
 }
 
+/** The methods of Microsoft's Data Access Application Block `SqlHelper` that take `(connection, commandType, commandText, …)`. */
+const SQL_HELPER_METHODS: ReadonlySet<string> = new Set(["ExecuteNonQuery", "ExecuteReader", "ExecuteScalar", "ExecuteDataset", "ExecuteXmlReader", "FillDataset"]);
+
+/** An invocation in a member that may give a procedure's name: to `SqlHelper`, or to a method of the same object. */
+interface ProcedureInvocation {
+  method:             string;
+  args:               Array<SyntaxNode | null>;
+  /** The argument that is `CommandType.StoredProcedure`, when one is. */
+  procedureArgument?: number;
+  /** A call to Microsoft's `SqlHelper`, whose parameters are published. */
+  helper:             boolean;
+}
+
+/**
+ * The member's invocations of `SqlHelper.Execute…` and of methods called with no receiver but `this` or `base`: the
+ * calls whose target the reader can know without inferring a variable's type. Each argument as written, a named or
+ * `ref` argument as its expression.
+ */
+function procedureInvocations(member: SyntaxNode): ProcedureInvocation[] {
+  const found: ProcedureInvocation[] = [];
+  const visit = (node: SyntaxNode): void => {
+    if (node.type === "invocation_expression") {
+      const callee = node.childForFieldName("function") ?? node.namedChildren[0];
+      let method: string | undefined;
+      let helper = false;
+      if (callee?.type === "identifier") {
+        method = callee.text;
+      } else if (callee?.type === "generic_name") {
+        method = identifierChain(callee)?.[0];
+      } else if (callee?.type === "member_access_expression") {
+        const receiver = callee.childForFieldName("expression");
+        const name     = callee.childForFieldName("name");
+        const chain    = identifierChain(receiver);
+        if (name?.type === "identifier" && chain?.[chain.length - 1] === "SqlHelper" && SQL_HELPER_METHODS.has(name.text)) {
+          method = name.text;
+          helper = true;
+        } else if (name && (isThis(receiver) || receiver?.type === "base")) {
+          method = name.type === "generic_name" ? identifierChain(name)?.[0] : name.text;
+        }
+      }
+      if (method !== undefined) {
+        const args = (node.childForFieldName("arguments")?.namedChildren ?? []).filter((child) => child.type === "argument").map((argument) => {
+          const named = argument.childForFieldName("name");
+          return argument.namedChildren.filter((child) => !(named && child.equals(named)) && child.type !== "modifier").pop() ?? null;
+        });
+        const procedureArgument = args.findIndex((argument) => isStoredProcedureType(argument));
+        found.push({ method, args, helper, ...(procedureArgument >= 0 ? { procedureArgument } : {}) });
+      }
+    }
+    for (const child of node.namedChildren) visit(child);
+  };
+  visit(member);
+  return found;
+}
+
+/**
+ * Which parameters of a method or constructor its own body uses for a stored procedure, as the reader can see it there:
+ * `direct`, given unchanged as the text of a command the body sets to a stored procedure, or to `SqlHelper` after
+ * `CommandType.StoredProcedure`; `text`, given unchanged as a command's text whatever its type; `forwards`, given
+ * unchanged to a method the body calls with no receiver but `this` or `base`, which may use it so in turn.
+ */
+interface ProcedureParameters {
+  /** The most arguments a call may give, `Infinity` with a `params` parameter. */
+  count:    number;
+  /** The fewest arguments a call may give. */
+  required: number;
+  direct:   number[];
+  text:     number[];
+  forwards: Array<{ method: string; argCount: number; argument: number; parameter: number; afterProcedure: boolean }>;
+}
+
+/** A call with no receiver but `this` or `base`: the method's name, each argument as a string expression or name. */
+interface ProcedureCall {
+  method:             string;
+  args:               Array<StringPart[] | null>;
+  procedureArgument?: number;
+  scope:              Scope;
+}
+
 /** A stored procedure's name as written: one to four parts, each a plain or bracketed identifier, and nothing else. */
 const PROCEDURE_NAME = /^(?:\[[^\]]+\]|[A-Za-z_@#][\w@#$]*)(?:\s*\.\s*(?:\[[^\]]+\]|[A-Za-z_@#][\w@#$]*)?){0,3}$/u;
 
@@ -708,6 +795,8 @@ interface WrittenParameter {
   modifiers: string[];
   type:      SyntaxNode | null;
   name:      string | undefined;
+  /** Written with a default value, so that a call may leave it out. */
+  optional?: boolean;
 }
 
 /**
@@ -722,7 +811,12 @@ function writtenParameters(parameterList: SyntaxNode | null): WrittenParameter[]
     if (!child) continue;
     if (child.type === "params") pending = { modifiers: ["params"], type: null, name: undefined };
     else if (child.type === "parameter") {
-      parameters.push({ modifiers: child.namedChildren.filter((part) => part.type === "modifier").map((part) => part.text), type: child.childForFieldName("type"), name: child.childForFieldName("name")?.text });
+      parameters.push({
+        modifiers: child.namedChildren.filter((part) => part.type === "modifier").map((part) => part.text),
+        type:      child.childForFieldName("type"),
+        name:      child.childForFieldName("name")?.text,
+        optional:  child.children.some((part) => part.type === "=")
+      });
     } else if (pending && child.isNamed) {
       if (pending.type === null) {
         pending.type = child;
@@ -789,6 +883,7 @@ class FileExtractor {
     routeUses:      [],
     sqlUses:        [],
     procedureUses:  [],
+    procedureCalls: [],
     tableUses:      [],
     comments:       []
   };
@@ -997,6 +1092,8 @@ class FileExtractor {
       }
     }
 
+    const procedures = this.recordProcedures(node, parameterList ? writtenParameters(parameterList) : [], scope);
+
     for (const nameNode of names) {
       owner.members.push({
         name:           nameNode.text,
@@ -1007,6 +1104,7 @@ class FileExtractor {
         typeReferences: typeReferences.length > 0 ? typeReferences : undefined,
         published,
         ...(parameterTypes ? { parameterTypes } : {}),
+        ...(procedures && parameterList ? { procedures } : {}),
         ...(typeParameters.length > 0 ? { typeParameters } : {}),
         docScope:       scope
       });
@@ -1016,18 +1114,55 @@ class FileExtractor {
       if (child.type === "modifier") continue;
       this.visitExpression(child, scope);
     }
-    this.recordProcedureCommands(node, scope);
   }
 
-  /** Each name a command of this member is given as its own text, on a command the member sets to a stored procedure. */
-  private recordProcedureCommands(member: SyntaxNode, scope: Scope): void {
-    for (const text of procedureCommands(member)) {
-      if (!text.procedure) continue;
-      for (const expression of nameBranches(text.expression)) {
-        const parts = stringParts(expression) ?? nameParts(expression);
-        if (parts) this.facts.procedureUses.push({ parts, scope });
+  /**
+   * What a member says of stored procedures, by its syntax alone. A name its commands are given as their own text, on a
+   * command it sets to a stored procedure (`procedureCommands`), and a name it gives Microsoft's `SqlHelper` right after
+   * `CommandType.StoredProcedure`, are recorded as the member's. Its calls with no receiver but `this` or `base` are
+   * recorded, for the methods they reach to say whether an argument is a procedure's name. And which of its own
+   * parameters it uses in those places is returned, for its own callers.
+   */
+  private recordProcedures(member: SyntaxNode, parameters: WrittenParameter[], scope: Scope): ProcedureParameters {
+    const names    = parameters.map((parameter) => parameter.name);
+    const own      = (node: SyntaxNode): number => (node.type === "identifier" ? names.indexOf(node.text) : -1);
+    const result: ProcedureParameters = {
+      count:    parameters.some((parameter) => parameter.modifiers.includes("params")) ? Infinity : parameters.length,
+      required: parameters.filter((parameter) => !parameter.modifiers.includes("params") && !parameter.optional).length,
+      direct:   [],
+      text:     [],
+      forwards: []
+    };
+    const asName = (expression: SyntaxNode, record: boolean): void => {
+      for (const branch of nameBranches(expression)) {
+        const parameter = own(branch);
+        if (parameter >= 0) {
+          if (!result.direct.includes(parameter)) result.direct.push(parameter);
+          continue;
+        }
+        const parts = stringParts(branch) ?? nameParts(branch);
+        if (parts && record) this.facts.procedureUses.push({ parts, scope });
       }
+    };
+    for (const text of procedureCommands(member)) {
+      const parameter = own(text.expression);
+      if (parameter >= 0 && !result.text.includes(parameter)) result.text.push(parameter);
+      if (text.procedure) asName(text.expression, true);
     }
+    for (const call of procedureInvocations(member)) {
+      if (call.helper) {
+        // Microsoft's Data Access Application Block: `SqlHelper.Execute…(connection, commandType, commandText, …)`.
+        if (call.procedureArgument === 1 && call.args[2]) asName(call.args[2], true);
+        continue;
+      }
+      const args = call.args.map((argument) => (argument && own(argument) < 0 ? stringParts(argument) ?? nameParts(argument) : null));
+      this.facts.procedureCalls.push({ method: call.method, args, ...(call.procedureArgument !== undefined ? { procedureArgument: call.procedureArgument } : {}), scope });
+      call.args.forEach((argument, index) => {
+        const parameter = argument ? own(argument) : -1;
+        if (parameter >= 0) result.forwards.push({ method: call.method, argCount: call.args.length, argument: index, parameter, afterProcedure: call.procedureArgument === index - 1 });
+      });
+    }
+    return result;
   }
 
   /** The routes an action serves: its verb attributes and `Route` templates under the controller's prefix. */
@@ -2016,6 +2151,51 @@ function toDependencies(
   return { dependencies, notices: Array.from(noticed.values()) };
 }
 
+/** A method a call reaches, with the type record that declares it. */
+interface CalledMethod {
+  record: TypeRecord;
+  member: DeclaredMember;
+}
+
+/**
+ * The method a call with no receiver but `this` or `base` reaches, as the reader can know it without inferring any
+ * variable's type: among the methods of that name its own type declares (every partial half its project sees),
+ * else the nearest type it inherits from that declares one, the one that accepts that many arguments. Undefined when
+ * there is none, or more than one, at that level: an overload the reader cannot tell apart is not guessed.
+ */
+function calledMethod(method: string, argCount: number, scope: Scope, table: TypeTable, narrow: Narrow): CalledMethod | undefined {
+  const own = scope.enclosingTypes[0];
+  if (own === undefined) return undefined;
+  const records = narrow(table.byQualifiedName.get(own) ?? []) ?? [];
+  const levels: TypeRecord[][] = [records, ...inheritedTypes(records, table).map((name) => narrow(table.byQualifiedName.get(name) ?? []) ?? [])];
+  for (const level of levels) {
+    const named = level.flatMap((record) => record.type.members.filter((member) => member.name === method && member.kind === "method").map((member) => ({ record, member })));
+    if (named.length === 0) continue;
+    const fitting = named.filter(({ member }) => member.procedures !== undefined && member.procedures.required <= argCount && argCount <= member.procedures.count);
+    return fitting.length === 1 ? fitting[0] : undefined;
+  }
+  return undefined;
+}
+
+/**
+ * The names this file's calls hand a method of the workspace as a stored procedure's: an argument right after one of
+ * `CommandType.StoredProcedure` where the method's own body uses that parameter, unchanged, as a command's text.
+ */
+function procedureCallNames(facts: FileFacts, table: TypeTable, narrow: Narrow): StringUse[] {
+  const uses: StringUse[] = [];
+  for (const call of facts.procedureCalls) {
+    const target = calledMethod(call.method, call.args.length, call.scope, table, narrow);
+    if (!target?.member.procedures) continue;
+    const indexes = new Set<number>();
+    if (call.procedureArgument !== undefined && target.member.procedures.text.includes(call.procedureArgument + 1)) indexes.add(call.procedureArgument + 1);
+    for (const index of indexes) {
+      const parts = call.args[index];
+      if (parts) uses.push({ parts, scope: call.scope });
+    }
+  }
+  return uses;
+}
+
 /**
  * The edges observed from a contract: the routes this file calls, the
  * procedures and tables it names, each matched to the file that serves it, or
@@ -2064,7 +2244,7 @@ function contractDependencies(
     if (text) objects.push({ name: sqlObjectName(text), raw: text });
   }
   // A name the syntax makes a stored procedure's binds to a procedure alone, never to a table or view of that name.
-  for (const use of facts.procedureUses) {
+  for (const use of [...facts.procedureUses, ...procedureCallNames(facts, table, narrow)]) {
     const text = foldString(use, facts, table, narrow, undefined)?.trim();
     if (!text || !PROCEDURE_NAME.test(text)) continue;
     const name     = sqlObjectName(text);
