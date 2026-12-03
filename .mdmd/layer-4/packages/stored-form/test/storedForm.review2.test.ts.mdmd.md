@@ -1,0 +1,50 @@
+# `packages/stored-form/test/storedForm.review2.test.ts`
+
+## Metadata
+- Layer: 4
+- Archetype: test
+- Code Path: `packages/stored-form/test/storedForm.review2.test.ts`
+- Generated At: 2026-12-03T10:13:57.154Z
+
+## Authored
+### Purpose
+The stored form's second adversarial review, of 2026-12-03, as cases: each attacks one guarantee the specification states. A case written `it.fails` breaks its guarantee today and is turned into a plain `it` in the commit that mends it; a plain `it` is an attack that did not break anything. The review and the measurements behind each case are in its record, `AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/stored-form-third-reading/README.md`.
+
+### Notes
+Some cases are heavy by design: the text past V8's longest string builds about 550 MB, and the crash case runs a reader in a worker held to 256 MiB. The first review's cases are in `storedForm.review.test.ts`.
+
+## Generated
+<!-- LIVE-DOC:BEGIN Public Symbols -->
+### Public Symbols
+_No public symbols detected_
+<!-- LIVE-DOC:END Public Symbols -->
+
+<!-- LIVE-DOC:BEGIN Dependencies -->
+### Dependencies
+- `node:crypto` - `createHash`
+- `node:v8` - `setFlagsFromString`
+- `node:vm` - `runInNewContext`
+- `node:worker_threads`
+- `node:zlib` - `deflateRawSync`, `inflateRawSync`
+- [`storedForm.SIGNATURE`](../src/storedForm.ts.mdmd.md#symbol-signature)
+- [`storedForm.Scan`](../src/storedForm.ts.mdmd.md#symbol-scan) (type-only)
+- [`storedForm.ScanHead`](../src/storedForm.ts.mdmd.md#symbol-scanhead) (type-only)
+- [`storedForm.StoredFile`](../src/storedForm.ts.mdmd.md#symbol-storedfile) (type-only)
+- [`storedForm.StoredSymbol`](../src/storedForm.ts.mdmd.md#symbol-storedsymbol) (type-only)
+- [`storedForm.bytesOfText`](../src/storedForm.ts.mdmd.md#symbol-bytesoftext)
+- [`storedForm.comparePaths`](../src/storedForm.ts.mdmd.md#symbol-comparepaths)
+- [`storedForm.createWriter`](../src/storedForm.ts.mdmd.md#symbol-createwriter)
+- [`storedForm.docPathOf`](../src/storedForm.ts.mdmd.md#symbol-docpathof)
+- [`storedForm.graphOf`](../src/storedForm.ts.mdmd.md#symbol-graphof)
+- [`storedForm.inflationBound`](../src/storedForm.ts.mdmd.md#symbol-inflationbound)
+- [`storedForm.openScan`](../src/storedForm.ts.mdmd.md#symbol-openscan)
+- [`storedForm.readScan`](../src/storedForm.ts.mdmd.md#symbol-readscan)
+- [`storedForm.scanOfText`](../src/storedForm.ts.mdmd.md#symbol-scanoftext)
+- [`storedForm.textOf`](../src/storedForm.ts.mdmd.md#symbol-textof)
+- [`storedForm.textOfScan`](../src/storedForm.ts.mdmd.md#symbol-textofscan)
+- [`storedForm.writeScan`](../src/storedForm.ts.mdmd.md#symbol-writescan)
+- [`testScans.everyFact`](./testScans.ts.mdmd.md#symbol-everyfact)
+- [`testScans.random`](./testScans.ts.mdmd.md#symbol-random)
+- [`testScans.seededScan`](./testScans.ts.mdmd.md#symbol-seededscan)
+- `vitest` - `describe`, `expect`, `it`
+<!-- LIVE-DOC:END Dependencies -->

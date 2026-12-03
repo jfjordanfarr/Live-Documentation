@@ -10,7 +10,7 @@ A **scan** is what was read from one folder: for each file of the folder that wa
 
 The owner's words that govern it (2026-11-21): of binary stored and text exported on demand, "Agreed. Yeah looks like this will have to be our lean."; that the data format should be "useful to more than one project, and could hopefully be visualized in more than one way"; and that it be "quite ironclad in its security guarantees. New file formats take on some risks."
 
-**What a scan holds.** For each file: its path, the names, kinds and lines of its public symbols, the text of their documentation comments, the words a person wrote about it, its dependency labels and the links its documents make, and what each link names. **What it never holds:** a file's contents beyond those comments, and any absolute path. A reader refuses an absolute path wherever the layout keeps a path or a link (section 2.4). **What it says it left out:** its head lists what the scanner left out, each with a reason, a count and a detail, such as files left out by the configuration's patterns. The scanner fills that list; the layout carries it and does not judge it.
+**What a scan holds.** For each file: its path, the names, kinds and lines of its public symbols, the text of their documentation comments, the words a person wrote about it, its dependency labels and the links its documents make, and what each link names. **What it never holds:** a file's contents beyond those comments, and an absolute path in any field that holds a path or a link: a reader refuses one there (section 2.4). The other strings (labels, names, authored words, the scanner, what was left out) are the scanned files' and the scanner's own words, are not checked, and may hold anything, an absolute path among them. (Corrected on 2026-12-03 from "any absolute path", which the checks never promised: the third blind reading's Java reader, its question 12.) **What it says it left out:** its head lists what the scanner left out, each with a reason, a count and a detail, such as files left out by the configuration's patterns. The scanner fills that list; the layout carries it and does not judge it.
 
 ## 2. Conventions
 
@@ -253,18 +253,19 @@ The links that can name a file of the scan are a dependency's, a type's and a do
    - every `%` followed by two hexadecimal digits stands for the byte they give;
    - the bytes so given, with the rest of the path's UTF-8, must be well-formed UTF-8;
    - if any `%` is not followed by two hexadecimal digits, or the bytes are not well-formed UTF-8, the path is kept exactly as written, undecoded.
-4. **A link whose decoded path begins with ASCII letters followed by `://`** (in any case) names nothing. (Section 2.4 already refuses literal schemes in stored links; this step also rejects a percent-encoded scheme after decoding and keeps the link rule self-contained.)
+4. **A link whose decoded path begins with ASCII letters followed by `://`** (in any case) names nothing. (Section 2.4 already refuses literal schemes in stored links; this step also rejects a percent-encoded scheme after decoding and keeps the link rule self-contained.) This test is narrower than section 2.4's on purpose: only letters stand before `://`, so a decoded path such as `a1://x` or `svn+ssh://x` is a relative path here, and names a file only if a scanned path is spelt so. (Stated on 2026-12-03, after both readers of the third blind reading asked whether the difference was meant: the Python reader's question 6, the Java reader's question 8.)
 5. **The resolved path** is `d` when the link's path is empty. Otherwise it is the folder of `d` (its text before its last `/`, or `.` when it has none), then `/`, then the link's path, **normalized**:
    - split at `/`;
    - drop empty segments and `.`;
    - for each `..`, drop the segment kept before it, when there is one and it is not itself `..`; otherwise keep the `..`;
-   - join with `/`, and put back a leading `/` if the path began with one.
-6. **A resolved path beginning with `../` or `/`** names nothing.
+   - join with `/`.
+   - The joined path never begins with `/`, since the folder of `d` does not. A decoded link path that begins with `/` (`%2Fsrc/a.ts.md`) gives an empty segment there, which is dropped, so it resolves inside the document's folder. (Corrected on 2026-12-03: the text put back a leading `/` "if the path began with one", which could never apply; the Java reader's question 7.)
+6. **A resolved path that is exactly `..` or begins with `../`** names nothing. (On 2026-12-03 "exactly `..`" was added and "or `/`" taken out, since no resolved path begins with `/`; the Python reader's question 15. No answer changes: a resolved `..` failed step 7 or 8 before.)
 7. **The docs' prefix** is the non-empty normalized folders of `root` and `baseLayer` joined by `/`, followed by `/` — or empty when both `root` and `baseLayer` are empty. A resolved path not beginning with the prefix names nothing.
 8. **The rest** is the resolved path after the prefix. If the rest, mapped to lower case, does not end with the extension mapped to lower case, the link names nothing. Lower case is by Unicode's default full case mapping, not by any locale's.
-9. **The link names the path** that is the rest without its last as many characters as the extension has (if that result is empty, the link names nothing), and **the anchor**, the fragment, when there is one.
+9. **The link names the path** that is the rest, as written and not lowered, without its last as many code points as the extension has (if that result is empty, the link names nothing), and **the anchor**, the fragment, when there is one.
 
-The path a link names need not be a file of the scan, and a link whose derived path names no scanned file is not refused: it simply gives no `to`, no `toSymbol` and no wire (section 5). A reader caches the rule by a document's folder and the link, since links repeat within a folder. (**Provenance:** this is the rule of `linkTarget` in this repository's engine, and the module's `linkNames`; on this repository's scan, the estate sample's and DNN's, the module's graph from the rule prints byte for byte as the engine's index.)
+The path a link names need not be a file of the scan, and a link whose derived path names no scanned file is not refused: it simply gives no `to`, no `toSymbol` and no wire (section 5). (Step 9's "code points" was "characters" until 2026-12-03, which both readers of the third blind reading asked to have defined: the Python reader's question 4, the Java reader's question 3.) A reader may cache the rule's answer, since links repeat within a folder: by the document's folder and the link, or, for a link whose path (step 3) is empty, by the document itself, which such a link resolves to. (Corrected on 2026-12-03 from "by a document's folder and the link", which is wrong for `#x` and `?x`: the Java reader's question 5.) (**Provenance:** this is the rule of `linkTarget` in this repository's engine, and the module's `linkNames`; on this repository's scan, the estate sample's and DNN's, the module's graph from the rule prints byte for byte as the engine's index.)
 - Field values the layout keeps but does not judge: the `layer` number; the archetype; the kinds, flags and qualifiers, which are words a scanner chooses; and a section's lines, which may be any strings.
 
 ### 4.4 Paths
@@ -509,7 +510,7 @@ The enumerations are written as section 4.3's words.
 - numbers from 0 to 2^32 − 1;
 - the marks' constraints (an entry's symbol link only with its symbol);
 - an end count equal to the number of files;
-- every section the layout would set down for these facts within `MAX_SECTION`: the strings first met in each group of 256 files, the group's records, the paths and the wires, each sized as section 4 lays it out. Their sizes depend on the facts alone, not on any compressor.
+- every section the layout would set down for these facts within `MAX_SECTION`: the head, the strings first met in each group of 256 files, the group's records, the paths and the wires, each sized as section 4 lays it out. (The head was added on 2026-12-03: a head past 64 MiB, one long left-out detail, can be in no valid file; the Python reader's question 7 and the Java reader's question 11 of the third blind reading.) Their sizes depend on the facts alone, not on any compressor.
 
 Equivalently, a valid text is exactly the text a reader writes for some valid file. The inflation bound of section 3.5 is not among these checks, since whether it holds depends on the writer's compression.
 
@@ -521,7 +522,7 @@ Equivalently, a valid text is exactly the text a reader writes for some valid fi
 - a letter written as a `\u` escape, or an unpaired surrogate escape;
 - `false` for an absent mark;
 - a missing end line, or anything after it.
-- A reader may parse each line with any JSON parser (refusing `NaN`, `Infinity`, unpaired surrogates and excessive nesting; no valid line nests more than seven deep), then write the line again by section 8.1 and compare the bytes. A parser that keeps the last of two members with one name is safe this way, since the line written again has one.
+- A reader may parse each line with any JSON parser (refusing `NaN`, `Infinity`, unpaired surrogates and excessive nesting; no valid line nests more than eight deep, counting each array and object: a symbol line with a `Parameters` reference holds the line, the symbol, its references, a reference, its parameters, a parameter, its types and a type. "Seven", until 2026-12-03, would refuse valid lines: the Java reader's question 10), then write the line again by section 8.1 and compare the bytes. A parser that keeps the last of two members with one name is safe this way, since the line written again has one.
 
 ### 8.1 How each value is written
 
