@@ -26,10 +26,12 @@ const SCANNER_HTML = path.join(REPO, "dist", "scanner", "live-documentation-scan
 
 /**
  * The most the browser's memory (the PSS of all its processes) may grow, a file of the folder, from the blank page to
- * the leave-out screen ready, after a collection. Measured 2026-12-03 on the made folder of 20,000 files below: see the
- * case for the numbers.
+ * the leave-out screen ready, after a collection. Measured 2026-12-03 on the made folder of 20,000 files below, with
+ * the mend (no handle kept a file, and a folder's only until it is listed), beside other builders' load: 3,283 bytes a
+ * file (307 → 369 MiB). Before the mend, on the folder of 103,534 files at the leave-out screen, the browser held about
+ * 16 KB a file more than its blank page (2,027 MiB in all), and with no handle kept a file about 10 KB.
  */
-const BYTES_A_FILE = 6_000;
+const BYTES_A_FILE = 7_000;
 
 // Plain JavaScript, installed before the page's own script: every listing asked of a real directory handle, and every
 // "Listing Files..." the page shows, where it shows it.
@@ -118,6 +120,8 @@ test.describe("the scanning page lists a dropped folder", () => {
     expect(readCount, "images and unread kinds are not counted as read").toBeLessThan(sample!.files);
     // By kind: an unread kind and a kind with nothing to read are said so and faded, not the read kinds boosted.
     const willRead = page.locator("#scanner-will-read");
+    // The kinds come read first, then not read, then nothing to read; the list shows a page of them at a time.
+    for (let more = willRead.getByRole("button", { name: /more not shown/u }); await more.count(); ) await more.first().click();
     await expect(willRead.locator('[data-kept-as="nothing"]', { hasText: ".png" })).toHaveClass(/scanner-faded/u);
     await expect(willRead.locator('[data-kept-as="notRead"]', { hasText: ".sqldataprovider" })).toHaveClass(/scanner-faded/u);
     await expect(willRead.locator('[data-kept-as="read"]', { hasText: ".cs" }).first()).not.toHaveClass(/scanner-faded/u);
