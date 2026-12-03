@@ -30,6 +30,19 @@ describe("farthestScale", () => {
     expect(scales[0]).toBeCloseTo(lastStep(1), 10);
   });
 
+  it("lets a map more than twenty frames tall be seen whole too, with the same margin, however tall it grows", () => {
+    // Found 2026-12-03 on this repository's still picture, 21,213 px tall in an 840 px frame: the fit's arithmetic held a
+    // floor of 0.05 of its own, the fixed floor this limit replaced, so past twenty frames' height the farthest zoom
+    // stopped at 0.0384 and the column filled 97 % of the frame where four fifths were promised. Made sizes, so that no
+    // growth of anything changes them.
+    for (const height of [6000, 15_000, 16_000, 21_213, 40_000, 120_000]) {
+      const farthest = farthestScale({ width: 2577, height }, frame, 1)!;
+      const whole = (frame.height - 2 * 21) / height * 0.96;
+      expect(farthest, `a map ${height} px tall`).toBeCloseTo(WHOLE_MAP_MARGIN * whole, 8);
+      expect(height * farthest, `a map ${height} px tall stands in four fifths of the frame`).toBeLessThan(frame.height * WHOLE_MAP_MARGIN + 1);
+    }
+  });
+
   it("knows nothing before the first layout, so that the camera is not trapped", () => {
     expect(farthestScale(null, frame, 1)).toBeNull();
     expect(farthestScale({ width: 0, height: 0 }, frame, 1)).toBeNull();

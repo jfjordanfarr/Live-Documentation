@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/scanner-ui.ts`
-- Generated At: 2026-12-03T10:50:59.975Z
+- Generated At: 2026-12-03T15:53:48.592Z
 
 ## Authored
 ### Purpose
@@ -51,9 +51,18 @@ Configuration for {@link createScannerController}.
 ##### `ScannerController` — Summary
 Controller returned by {@link createScannerController}.
 
+#### `KEPT_WORDS` {#symbol-kept_words}
+- Type: const
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L331)
+
+##### `KEPT_WORDS` — Summary
+The leave-out screen's words for what becomes of the files it keeps, in one place: the owner is weighing words for
+the files no reader handles ("Not Scanned", "Scan Skipped", 2026-12-03), and their choice is one edit here. "Not
+read" is the product's word elsewhere today (Knowledge Sources, the 2D card).
+
 #### `createPageGrammars` {#symbol-createpagegrammars}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L429)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L448)
 - Returns: [`GrammarHost`](../../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-grammarhost)
 
 ##### `createPageGrammars` — Summary
@@ -61,7 +70,7 @@ Lazily inflates gzipped base64 tree-sitter `.wasm` payloads embedded in `<script
 
 #### `SCAN_WORDS` {#symbol-scan_words}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L872)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L968)
 
 ##### `SCAN_WORDS` — Summary
 The words the page says while it works, in one place. "Listing Files...", "Reading File Text..." and "Saving..." are
@@ -72,7 +81,7 @@ same words, as the first pass's did under the second's until 2026-12-03.
 
 #### `SCAN_BAR` {#symbol-scan_bar}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L886)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L982)
 
 ##### `SCAN_BAR` — Summary
 Where each stage of a scan starts and ends on the one bar, which runs once from empty to full across the whole scan.
@@ -82,7 +91,7 @@ owner's) with the processor slowed four times, 2026-12-03: listing 0.8 s, readin
 
 #### `formatScanProgress` {#symbol-formatscanprogress}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L900)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L996)
 - Parameters: `event`: [`ScanProgressEvent`](../../../generator/src/generatorCore.ts.mdmd.md#symbol-scanprogressevent)
 
 ##### `formatScanProgress` — Summary
@@ -90,7 +99,7 @@ Formats a {@link ScanProgressEvent} in the owner's plain phrases, with where the
 
 #### `createScannerController` {#symbol-createscannercontroller}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L948)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1044)
 - Returns: [`ScannerController`](#symbol-scannercontroller)
 - Parameters: `options`: [`ScannerControllerOptions`](#symbol-scannercontrolleroptions)
 
@@ -103,6 +112,7 @@ editor, live Scanning Progress, the Explorer sidebar Scan Bar, and the Save Copy
 ### Dependencies
 - `@live-documentation/stored-form` - `LeftOut` (type-only)
 - [`liveDocumentationConfig.hasReader`](../../../engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-hasreader)
+- [`liveDocumentationConfig.isMediaAsset`](../../../engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-ismediaasset)
 - [`enginePath`](../../../engine/src/tooling/enginePath.ts.mdmd.md#symbol-enginepath)
 - [`leaveOutModel.KeptFolderNode`](../../../engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-keptfoldernode) (type-only)
 - [`leaveOutModel.LeaveOutEntry`](../../../engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-leaveoutentry) (type-only)
