@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/scannerBuilder.ts`
-- Generated At: 2026-11-30T19:13:51.023Z
+- Generated At: 2026-12-03T19:37:08.834Z
 
 ## Authored
 ### Purpose
@@ -25,21 +25,21 @@ Metadata embedded alongside a stored-form scan inside `#live-docs-scan-meta`.
 
 #### `BuildScannerHtmlOptions` {#symbol-buildscannerhtmloptions}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L47)
+- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L45)
 
 ##### `BuildScannerHtmlOptions` — Summary
 Options controlling {@link buildScannerHtml}.
 
 #### `BuildScannerHtmlResult` {#symbol-buildscannerhtmlresult}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L59)
+- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L57)
 
 ##### `BuildScannerHtmlResult` — Summary
 Result returned by {@link buildScannerHtml}.
 
 #### `SCANNER_GRAMMARS` {#symbol-scanner_grammars}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L86)
+- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L84)
 
 ##### `SCANNER_GRAMMARS` — Summary
 The 9 `.wasm` files inlined as gzipped base64 `<script data-grammar="...">` payloads, as absolute paths: the
@@ -50,14 +50,14 @@ tree-sitter runtime, PowerShell, and the 7 bundled language grammars (`c-sharp`,
 
 #### `scannerCspForHash` {#symbol-scannercspforhash}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L102)
+- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L100)
 
 ##### `scannerCspForHash` — Summary
 Formats the strict `file://`-verified Content-Security-Policy header for a given script SHA-256 hash.
 
 #### `buildScannerHtml` {#symbol-buildscannerhtml}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L221)
+- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L219)
 - Parameters: `options`: [`BuildScannerHtmlOptions`](#symbol-buildscannerhtmloptions)
 
 ##### `buildScannerHtml` — Summary

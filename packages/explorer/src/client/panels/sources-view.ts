@@ -28,7 +28,7 @@ import { escapeHtml } from "../graph-helpers";
 import type { SearchHit, SearchIndex } from "../search/graph-search";
 import { createSearchField } from "../search/search-field";
 import type { LocalMapPerspective, PathDestination } from "../types";
-import { leftOutWords, symbolCount, UNSUPPORTED, type FileByArchetype, type SourcesFacts, type StartFile, type SymbolsOfFile } from "./sources-facts";
+import { leftOutWords, scanLeftOutWords, symbolCount, UNSUPPORTED, type FileByArchetype, type SourcesFacts, type StartFile, type SymbolsOfFile } from "./sources-facts";
 
 /** Which documents the export takes: the Live Docs, the related markdown, or both. */
 export type DownloadBundleType = "live" | "related" | "all";
@@ -60,6 +60,8 @@ export interface SourcesViewConfig {
    * that page can run a command, and a scan in a page reads no version history, so the panel names no command.
    */
   scannedInPage?: boolean;
+  /** What the scan says of what it left out, from its own record: a row each, counts only. */
+  leftOut?: ReadonlyArray<{ reason: string; count: number; detail: string }>;
 }
 
 const dateOf = (iso: string): string => iso.slice(0, 10);
@@ -102,7 +104,7 @@ function historyRow(history: BundledHistory | undefined, scannedInPage = false):
   return `<div class="sources-row" data-row="history"><span class="sources-row-label">History</span><span class="sources-row-value">${escapeHtml(plural(head.commits, "commit"))}, ${escapeHtml(dateOf(head.first.date))} to ${escapeHtml(dateOf(head.last.date))}${window}${truncated}</span></div>`;
 }
 
-function renderShape(facts: SourcesFacts, perspective: LocalMapPerspective, history: BundledHistory | undefined, scannedInPage = false): string {
+function renderShape(facts: SourcesFacts, perspective: LocalMapPerspective, history: BundledHistory | undefined, scannedInPage = false, leftOut: SourcesViewConfig["leftOut"] = []): string {
   const { shape } = facts;
   const archetypes = shape.byArchetype.map(entry => `${entry.name} ${entry.count.toLocaleString()}`).join(", ");
   // No row where no file carries a time, as the detail panel shows none: a scan made in a page writes no per-file time
@@ -124,6 +126,10 @@ function renderShape(facts: SourcesFacts, perspective: LocalMapPerspective, hist
       ${shape.leftOut.connections === 0 ? "" : `<div class="sources-row" data-row="left-out"><span class="sources-row-label">Left out</span><span class="sources-row-value">${escapeHtml(`${leftOutWords(shape.leftOut.connections)}, from ${plural(shape.leftOut.files, "file")}`)}</span></div>`}
       ${generated === undefined ? "" : `<div class="sources-row" data-row="generated"><span class="sources-row-label">Generated</span><span class="sources-row-value">${escapeHtml(generated)}</span></div>`}
       ${historyRow(history, scannedInPage)}
+      ${(leftOut ?? []).map((entry) => {
+    const { row, label, value } = scanLeftOutWords(entry);
+    return `<div class="sources-row" data-row="${escapeHtml(row)}"><span class="sources-row-label">${escapeHtml(label)}</span><span class="sources-row-value">${escapeHtml(value)}</span></div>`;
+  }).join("")}
       <h3><span class="sources-title">By directory</span></h3>
       <ul class="sources-counts">${directories}</ul>
       <h3><span class="sources-title">By extension</span></h3>
@@ -408,7 +414,7 @@ export function renderSourcesView(config: SourcesViewConfig): void {
 
   container.innerHTML = `
     <div class="sources-header"><h1>Knowledge Sources</h1></div>
-    ${renderShape(facts, config.perspective, config.history, config.scannedInPage)}
+    ${renderShape(facts, config.perspective, config.history, config.scannedInPage, config.leftOut)}
     ${renderUse(facts)}
     ${renderEntries(config)}
     ${renderUnreachable(config)}

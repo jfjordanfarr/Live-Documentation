@@ -46,14 +46,14 @@ What the panel needs from the client.
 
 #### `HISTORY_COMMAND` {#symbol-history_command}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-view.ts#L84)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-view.ts#L86)
 
 ##### `HISTORY_COMMAND` — Summary
 The command a person copies to compute a history the bundle lacks.
 
 #### `renderSourcesView` {#symbol-rendersourcesview}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-view.ts#L405)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-view.ts#L411)
 - Parameters: `config`: [`SourcesViewConfig`](#symbol-sourcesviewconfig)
 
 ##### `renderSourcesView` — Summary
@@ -71,6 +71,7 @@ Render the panel into its container and wire its buttons and its field.
 - [`sources-facts.SymbolsOfFile`](./sources-facts.ts.mdmd.md#symbol-symbolsoffile) (type-only)
 - [`sources-facts.UNSUPPORTED`](./sources-facts.ts.mdmd.md#symbol-unsupported)
 - [`sources-facts.leftOutWords`](./sources-facts.ts.mdmd.md#symbol-leftoutwords)
+- [`sources-facts.scanLeftOutWords`](./sources-facts.ts.mdmd.md#symbol-scanleftoutwords)
 - [`sources-facts.symbolCount`](./sources-facts.ts.mdmd.md#symbol-symbolcount)
 - [`graph-search.SearchHit`](../search/graph-search.ts.mdmd.md#symbol-searchhit) (type-only)
 - [`graph-search.SearchIndex`](../search/graph-search.ts.mdmd.md#symbol-searchindex) (type-only)

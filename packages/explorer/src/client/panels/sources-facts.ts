@@ -266,7 +266,7 @@ function reachOf(graph: LiveDocGraph, from: readonly string[] | undefined, sampl
  * "Yes! That helps so much!"), chosen because "not read" was taken for "left out" three times that day: a file left out
  * is another kind altogether, never named and never on the map, where an unsupported file is on the map by name. The
  * code's own names (`unreadReason`, `showUnread`, `data-kind="unread"`) are renamed once, with the file's own class.
- * The scanning page's words (`scanner-ui.ts`) are its own.
+ * The scanning page's leave-out screen (`KEPT_WORDS` in `scanner-ui.ts`) counts and explains with the same two.
  */
 
 /** The word for the kind: the search row's badge, the 2D legend's hollow mark, and Knowledge Sources' heading. */
@@ -315,6 +315,25 @@ export function unreadReason(codePath: string): string | null {
  */
 export function leftOutWords(connections: number): string {
   return connections === 1 ? "1 connection to a file left out" : `${connections.toLocaleString()} connections to files left out`;
+}
+
+/**
+ * The words for one entry of a scan's own record of what it left out (`ScanHead.leftOut`), with the row it stands in:
+ * by whom, and a count of files, or of folders left out whole whose insides were never listed. Counts only, never a
+ * name (the owner, 2026-12-03: "We could include the _number_ of excluded files"). The scanning page writes the
+ * reasons: "leave-out list", "version control", "own output", each optionally followed by ", folders not looked inside".
+ */
+export function scanLeftOutWords(entry: { reason: string; count: number }): { row: string; label: string; value: string } {
+  const unlisted = entry.reason.endsWith(", folders not looked inside");
+  const reason = unlisted ? entry.reason.slice(0, -", folders not looked inside".length) : entry.reason;
+  const by = reason === "leave-out list" ? { row: "left-out-by-list", label: "Left out by the list" }
+    : reason === "version control" ? { row: "left-out-version-control", label: "Left out: version control's own folder" }
+      : reason === "own output" ? { row: "left-out-own-output", label: "Left out: Live Documentation's own output" }
+        : { row: "left-out-other", label: `Left out: ${reason}` };
+  const n = entry.count.toLocaleString();
+  return unlisted
+    ? { row: `${by.row}-folders`, label: by.label, value: entry.count === 1 ? "1 folder left out whole, not looked inside" : `${n} folders left out whole, not looked inside` }
+    : { row: by.row, label: by.label, value: entry.count === 1 ? "1 file left out" : `${n} files left out` };
 }
 
 /** How many symbols a list of files' classes holds in all. */

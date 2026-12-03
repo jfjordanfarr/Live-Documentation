@@ -2507,6 +2507,8 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       },
       bundledDocs,
       history: bundle.history,
+      // What the scan left out, from its own record: counts only (the owner, 2026-12-03).
+      leftOut: bundle.leftOut,
       // The scanning page filled this Explorer from a scan of its own: its sources panel names no command.
       scannedInPage: mountOptions?.scan !== undefined,
       // A file named on the panel goes to the detail panel, where its doc and its doors are; the panel itself stays as it is.

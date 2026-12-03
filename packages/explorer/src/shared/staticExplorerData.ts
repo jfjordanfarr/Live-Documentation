@@ -12,6 +12,12 @@ export interface StaticExplorerData {
     graph: LiveDocGraph;
 
     /**
+     * What the scan says of what it left out, from its stored form's head (`ScanHead.leftOut`): a reason and a count each,
+     * never a path. Present for a scan made or saved by the scanning page; absent for a bundle built from Markdown docs.
+     */
+    leftOut?: ReadonlyArray<{ reason: string; count: number; detail: string }>;
+
+    /**
      * Markdown files that Live Docs link to, keyed by workspace-relative path,
      * so they can be read offline: READMEs, design notes, specifications.
      */

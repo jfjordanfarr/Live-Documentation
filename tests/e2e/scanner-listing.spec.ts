@@ -115,16 +115,23 @@ test.describe("the scanning page lists a dropped folder", () => {
     await expect(totals).toContainText("will be read", { timeout: 60_000 });
     // The sample's 12 images have nothing in them to read; its 8 `.SqlDataProvider` scripts are files no reader reads.
     await expect(totals).toContainText("12 with nothing to read");
-    await expect(totals).toContainText("not read");
+    await expect(totals).toContainText("unsupported");
     const readCount = Number(/([\d,]+) files? will be read/u.exec((await totals.textContent()) ?? "")![1].replace(/,/gu, ""));
     expect(readCount, "images and unread kinds are not counted as read").toBeLessThan(sample!.files);
     // By kind: an unread kind and a kind with nothing to read are said so and faded, not the read kinds boosted.
     const willRead = page.locator("#scanner-will-read");
-    // The kinds come read first, then not read, then nothing to read; the list shows a page of them at a time.
+    // The kinds come read first, then unsupported, then nothing to read; the list shows a page of them at a time.
     for (let more = willRead.getByRole("button", { name: /more not shown/u }); await more.count(); ) await more.first().click();
     await expect(willRead.locator('[data-kept-as="nothing"]', { hasText: ".png" })).toHaveClass(/scanner-faded/u);
     await expect(willRead.locator('[data-kept-as="notRead"]', { hasText: ".sqldataprovider" })).toHaveClass(/scanner-faded/u);
     await expect(willRead.locator('[data-kept-as="read"]', { hasText: ".cs" }).first()).not.toHaveClass(/scanner-faded/u);
+    // Under the pointer, the Explorer's own sentence for a file no reader reads: by its kind on the kind's row, and of
+    // every such kind at once on the totals.
+    await expect(willRead.locator('[data-kept-as="notRead"]', { hasText: ".sqldataprovider" }).locator(".scanner-quiet")).toHaveAttribute(
+      "title",
+      "Live Documentation cannot read .sqldataprovider files yet."
+    );
+    await expect(totals.locator(".scanner-faded", { hasText: "unsupported" })).toHaveAttribute("title", "Live Documentation cannot read these kinds of files yet.");
   });
 
   test("the page holds little a file at the leave-out screen", async ({ page }) => {

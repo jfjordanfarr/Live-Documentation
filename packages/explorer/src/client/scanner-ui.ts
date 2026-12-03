@@ -41,6 +41,7 @@ import type { LeftOut } from "@live-documentation/stored-form";
 
 import type { StaticExplorerData } from "../shared/staticExplorerData";
 import { writeClipboard } from "./copy/clipboard";
+import { NOT_READ_COUNT, UNREAD_SENTENCE, UNSUPPORTED } from "./panels/sources-facts";
 import {
   base64ToBytes,
   hydrateStoredScan,
@@ -57,6 +58,11 @@ export type ScannerUiState = "welcome" | "leave-out" | "scanning" | "opening" | 
 
 /** Result passed when the scanning page hands off a verified scan to the Explorer. */
 export interface OpenExplorerPayload {
+  /**
+   * The leave-out list's text, held in memory in the session that scanned, so that "Save Leave-Out List" is offered
+   * where the person made the list. Never embedded in a saved copy: a pattern names what was left out (2026-12-03).
+   */
+  leaveOutList?: string;
   /** Hydrated Explorer bundle derived via `graphOf(readScan(bytes))`. */
   data: StaticExplorerData;
   /** Verified stored-form `.fpk` bytes. */
@@ -324,15 +330,19 @@ type KeptAs = "read" | "notRead" | "nothing";
 const keptAs = (path: string): KeptAs => (hasReader(path) ? "read" : isMediaAsset(path) ? "nothing" : "notRead");
 
 /**
- * The leave-out screen's words for what becomes of the files it keeps, in one place: the owner is weighing words for
- * the files no reader handles ("Not Scanned", "Scan Skipped", 2026-12-03), and their choice is one edit here. "Not
- * read" is the product's word elsewhere today (Knowledge Sources, the 2D card).
+ * The leave-out screen's words for what becomes of the files it keeps, in one place. A kind of file no reader handles
+ * yet is "unsupported": the owner took "not read" for "left out" three times on 2026-12-03 and said of "unsupported"
+ * "Yes! That helps so much!" (Turn 14). The count and the sentence under the pointer are the Explorer's own
+ * (`NOT_READ_COUNT` and `UNREAD_SENTENCE` in `panels/sources-facts.ts`), so the page that makes a scan and the Explorer
+ * that shows it say the same thing: one kind's row names it as the Explorer's card does ("Live Documentation cannot
+ * read .yml files yet."), and the totals, which gather every such kind, say "these kinds of files".
  */
 export const KEPT_WORDS = {
   read: (n: number): string => `${countLabel(n, "file")} will be read`,
-  notRead: (n: number): string => `${n.toLocaleString("en-US")} not read`,
-  notReadShort: "not read",
-  notReadWhy: "no reader for this kind of file yet",
+  notRead: NOT_READ_COUNT,
+  notReadShort: UNSUPPORTED.toLowerCase(),
+  notReadWhy: (kind?: string): string =>
+    UNREAD_SENTENCE(kind === undefined ? "these kinds of files" : kind.startsWith(".") ? `${kind} files` : `files named ${kind}`),
   nothing: (n: number): string => `${n.toLocaleString("en-US")} with nothing to read`,
   nothingShort: "nothing to read",
   nothingWhy: "images, fonts and recordings: nothing in them for a reader"
@@ -1007,29 +1017,28 @@ export function formatScanProgress(event: ScanProgressEvent): { heading: string;
   return { heading: SCAN_WORDS.saving(own), percent: along("saving", event.done, event.total), detail: "" };
 }
 
+/** The reason a scan's record gives for folders it left out whole without ever listing them, after the rule's own. */
+export const NOT_LOOKED_INSIDE = "folders not looked inside";
+
+/**
+ * What a scan records of what it left out (`ScanHead.leftOut`): counts only, never a path or a pattern, since a pattern
+ * names what was left out (the owner's decision of 2026-12-03). Each rule, the list or a fixed one, gives the files it
+ * left out where they were counted; and, where it left folders out whole without listing them, those folders as a second
+ * entry ("leave-out list, folders not looked inside"), since their files were never counted. Until 2026-12-03 a fixed
+ * rule's detail was the left-out folders' paths.
+ */
 function summarizeLeftOut(evaluation: LeaveOutEvaluation | undefined): LeftOut[] {
   if (!evaluation) return [];
   const entries: LeftOut[] = [];
-  for (const fixed of evaluation.fixed) {
-    const count = fixed.leftOut || fixed.folders.length;
-    if (count > 0) {
-      entries.push({
-        reason: fixed.fixed,
-        count,
-        detail: fixed.folders.map((folder) => `${folder.path}/`).join(", ") || fixed.fixed
-      });
-    }
-  }
-  const listFiles = evaluation.lines.reduce((sum, group) => sum + group.leftOut, 0);
-  const listFolders = evaluation.lines.reduce((sum, group) => sum + group.folders.length, 0);
+  const record = (reason: string, groups: ReadonlyArray<{ leftOut: number; folders: ReadonlyArray<{ files: number | null }> }>, detail: string): void => {
+    const files = groups.reduce((sum, group) => sum + group.leftOut, 0);
+    const unlisted = groups.reduce((sum, group) => sum + group.folders.filter((folder) => folder.files === null).length, 0);
+    if (files > 0) entries.push({ reason, count: files, detail });
+    if (unlisted > 0) entries.push({ reason: `${reason}, ${NOT_LOOKED_INSIDE}`, count: unlisted, detail: countLabel(unlisted, "folder") });
+  };
+  for (const fixed of evaluation.fixed) record(fixed.fixed, [fixed], countLabel(fixed.folders.length, "folder"));
   const acting = actingLineCount(evaluation.list);
-  if (listFiles > 0 || listFolders > 0) {
-    entries.push({
-      reason: "leave-out list",
-      count: listFiles > 0 ? listFiles : listFolders,
-      detail: `${countLabel(acting, "pattern")} (${evaluation.ignoreCase ? "case-insensitive" : "case-sensitive"})`
-    });
-  }
+  record("leave-out list", evaluation.lines, `${countLabel(acting, "pattern")} (${evaluation.ignoreCase ? "case-insensitive" : "case-sensitive"})`);
   return entries;
 }
 
@@ -1497,7 +1506,6 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     // Column 2 & Column 3
     const leftOutList = el("ul", { id: "scanner-left-out", class: "scanner-tree-list" });
     const willReadBox = el("div", { id: "scanner-will-read" });
-    const timingsText = el("span", { id: "scanner-timings" });
 
     const syncGutter = (): void => {
       const lines = textarea.value.split("\n").length;
@@ -2048,7 +2056,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
 
     const renderWillReadColumn = (result: LeaveOutEvaluation): void => {
       const redraw = (): void => renderWillReadColumn(result);
-      // Each kept folder's files a reader will read, and the rest (not read, or nothing to read), told apart.
+      // Each kept folder's files a reader will read, and the rest (unsupported, or nothing to read), told apart.
       const readIn = new Map<string, number>();
       const restIn = new Map<string, number>();
       for (const path of result.kept) {
@@ -2064,7 +2072,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         return el(
           "span",
           { class: "scanner-counts" },
-          read.toLocaleString("en-US"),
+          el("span", { class: read > 0 ? "scanner-count-read" : undefined, text: read.toLocaleString("en-US") }),
           rest > 0 ? el("span", { class: "scanner-faded", title: `${rest.toLocaleString("en-US")} more kept: ${KEPT_WORDS.notReadShort} or ${KEPT_WORDS.nothingShort}`, text: ` +${rest.toLocaleString("en-US")}` }) : null
         );
       };
@@ -2161,7 +2169,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
           "li",
           { class: `scanner-row${as === "read" ? "" : " scanner-faded"}`, "data-kept-as": as },
           el("span", { class: "scanner-row-grow scanner-code-path", text: kind }),
-          as === "read" ? null : el("span", { class: "scanner-quiet", title: as === "notRead" ? KEPT_WORDS.notReadWhy : KEPT_WORDS.nothingWhy, text: as === "notRead" ? KEPT_WORDS.notReadShort : KEPT_WORDS.nothingShort }),
+          as === "read" ? null : el("span", { class: "scanner-quiet", title: as === "notRead" ? KEPT_WORDS.notReadWhy(kind) : KEPT_WORDS.nothingWhy, text: as === "notRead" ? KEPT_WORDS.notReadShort : KEPT_WORDS.nothingShort }),
           el("span", { class: "scanner-counts", text: n.toLocaleString("en-US") }),
           leaveKindBtn
         );
@@ -2188,11 +2196,11 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         else if (as === "notRead") notReadCount += 1;
       }
       const nothingCount = t.read - readCount - notReadCount;
-      // What the screen keeps, said apart: what a reader will read; what is kept and not read, no reader handling its
+      // What the screen keeps, said apart: what a reader will read; what is kept and unsupported, no reader handling its
       // kind; and what is kept with nothing in it to read (until 2026-12-03 all three were counted as "will be read").
       const totalParts: Array<string | Node | null> = [
         el("span", { class: "scanner-totals-strong", text: KEPT_WORDS.read(readCount) }),
-        notReadCount > 0 ? el("span", { class: "scanner-faded", title: KEPT_WORDS.notReadWhy, text: ` \u00b7 ${KEPT_WORDS.notRead(notReadCount)}` }) : null,
+        notReadCount > 0 ? el("span", { class: "scanner-faded", title: KEPT_WORDS.notReadWhy(), text: ` \u00b7 ${KEPT_WORDS.notRead(notReadCount)}` }) : null,
         nothingCount > 0 ? el("span", { class: "scanner-faded", title: KEPT_WORDS.nothingWhy, text: ` \u00b7 ${KEPT_WORDS.nothing(nothingCount)}` }) : null,
         ` \u00b7 ${countLabel(t.leftOutFiles, "file")} left out`,
         adapter.source.lazy && t.notLookedInside > 0
@@ -2218,7 +2226,9 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       renderLeftOutColumn(result);
       renderWillReadColumn(result);
 
-      timingsText.textContent = `${adapter.source.lazy ? "Walked lazily" : "Listed by browser"} \u00b7 ${countLabel(result.timings.listings, "folder listing")} \u00b7 ${Math.round(result.timings.totalMs)} ms`;
+      // How the listing went, for whoever measures the page (a probe, a builder): kept off the screen, where it was
+      // workshop talk ("Walked lazily · 2,254 folder listings · 2923 ms") on the owner's screen until 2026-12-03.
+      layout.dataset.timings = `${adapter.source.lazy ? "lazy" : "browser"} ${result.timings.listings} ${Math.round(result.timings.totalMs)}`;
     };
 
     // Wire events
@@ -2377,8 +2387,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       el(
         "footer",
         { class: "scanner-leave-footer" },
-        el("span", { text: `${TRUST_LOCAL} ${TRUST_READ_ONLY}` }),
-        timingsText
+        el("span", { text: `${TRUST_LOCAL} ${TRUST_READ_ONLY}` })
       )
     );
 
@@ -2507,12 +2516,11 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       const meta: EmbeddedScanMeta = {
         folderName: adapter.label,
         scannedAt: new Date().toISOString(),
-        leaveOutList: list,
         ignoreCase,
         scanner: SCANNER_IDENTITY,
         source: "scanned"
       };
-      openExplorerWith({ data, bytes: result.storedFormBytes, meta });
+      openExplorerWith({ data, bytes: result.storedFormBytes, meta, leaveOutList: list });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       showWelcome(`Scan could not be completed: ${message}`);
@@ -2646,7 +2654,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       `Pattern list used for this scan (${slug}-leave-out.gitignore)`,
       () => {
         const fileName = `${slug}-leave-out.gitignore`;
-        triggerDownload(new Blob([payload.meta.leaveOutList ?? ""], { type: "text/plain;charset=utf-8" }), fileName);
+        triggerDownload(new Blob([payload.leaveOutList ?? ""], { type: "text/plain;charset=utf-8" }), fileName);
         statusEl.textContent = `Saved ${fileName}`;
       }
     );
@@ -2674,7 +2682,8 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         closeBtn
       ),
       trustNotice,
-      el("div", { class: "scanner-save-options" }, saveFilledBtn, saveBlankBtn, saveFpkBtn, saveGitignoreBtn),
+      // The list is offered only in the session that scanned, where the person made it: a saved copy does not hold it.
+      el("div", { class: "scanner-save-options" }, saveFilledBtn, saveBlankBtn, saveFpkBtn, payload.leaveOutList === undefined ? null : saveGitignoreBtn),
       statusEl
     );
 

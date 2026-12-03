@@ -748,8 +748,18 @@ body[data-scanner-mode="explorer"] #scanner-shell {
  * What a reader will not read is faded, not what it will read boosted (the design system's rule: fade the irrelevant).
  * Until 2026-12-03 the read kinds were set in bold.
  */
-.scanner-faded {
-    opacity: 0.55;
+/*
+ * Faded once, by one colour: the muted text colour, with no opacity laid on it, so that a faded word or count still
+ * reads at 4.5 to 1 or better against the screen (2026-12-03: at opacity 0.55 on an already muted grey a folder's "+n"
+ * stood at 2.58 to 1). What a reader will read stands in the normal colour beside it.
+ */
+.scanner-faded,
+.scanner-faded * {
+    color: var(--text-muted);
+}
+
+.scanner-count-read {
+    color: var(--text-normal);
 }
 
 .scanner-block-title {

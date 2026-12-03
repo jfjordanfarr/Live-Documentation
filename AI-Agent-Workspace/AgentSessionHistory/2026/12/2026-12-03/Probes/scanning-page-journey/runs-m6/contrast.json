@@ -1,0 +1,70 @@
+{
+ "look": "contrast",
+ "throttle": 1,
+ "contrast": {
+  "totalsRead": {
+   "text": "6,797 files will be read",
+   "seen": "rgb(255, 255, 255)",
+   "background": "rgb(31, 31, 34)",
+   "ratio": 16.44,
+   "fontSize": "13px"
+  },
+  "totalsFaded": {
+   "text": "· 1,810 unsupported",
+   "seen": "rgb(147, 147, 147)",
+   "background": "rgb(31, 31, 34)",
+   "ratio": 5.35,
+   "fontSize": "13px"
+  },
+  "folderReadCount": {
+   "text": "4,735",
+   "seen": "rgb(228, 228, 228)",
+   "background": "rgb(30, 30, 30)",
+   "ratio": 13.11,
+   "fontSize": "12px"
+  },
+  "folderPlus": {
+   "text": "+3,101",
+   "seen": "rgb(147, 147, 147)",
+   "background": "rgb(30, 30, 30)",
+   "ratio": 5.43,
+   "fontSize": "12px"
+  },
+  "folderFadedName": {
+   "text": ".github",
+   "seen": "rgb(147, 147, 147)",
+   "background": "rgb(30, 30, 30)",
+   "ratio": 5.43,
+   "fontSize": "13px"
+  },
+  "kindRead": {
+   "text": ".cs",
+   "seen": "rgb(228, 228, 228)",
+   "background": "rgb(30, 30, 30)",
+   "ratio": 13.11,
+   "fontSize": "12px"
+  },
+  "kindNotRead": {
+   "text": ".less",
+   "seen": "rgb(147, 147, 147)",
+   "background": "rgb(30, 30, 30)",
+   "ratio": 5.43,
+   "fontSize": "12px"
+  },
+  "kindNotReadLabel": {
+   "text": "unsupported",
+   "seen": "rgb(147, 147, 147)",
+   "background": "rgb(30, 30, 30)",
+   "ratio": 5.43,
+   "fontSize": "12px"
+  },
+  "kindNothing": {
+   "text": ".png",
+   "seen": "rgb(147, 147, 147)",
+   "background": "rgb(30, 30, 30)",
+   "ratio": 5.43,
+   "fontSize": "12px"
+  }
+ },
+ "msFromDrop": 2807
+}
