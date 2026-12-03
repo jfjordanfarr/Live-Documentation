@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/sources-view.ts`
-- Generated At: 2026-12-03T18:02:55.048Z
+- Generated At: 2026-12-03T19:37:04.243Z
 
 ## Authored
 ### Purpose
@@ -46,14 +46,14 @@ What the panel needs from the client.
 
 #### `HISTORY_COMMAND` {#symbol-history_command}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-view.ts#L84)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-view.ts#L86)
 
 ##### `HISTORY_COMMAND` — Summary
 The command a person copies to compute a history the bundle lacks.
 
 #### `renderSourcesView` {#symbol-rendersourcesview}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-view.ts#L405)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-view.ts#L411)
 - Parameters: `config`: [`SourcesViewConfig`](#symbol-sourcesviewconfig)
 
 ##### `renderSourcesView` — Summary
@@ -70,6 +70,7 @@ Render the panel into its container and wire its buttons and its field.
 - [`sources-facts.StartFile`](./sources-facts.ts.mdmd.md#symbol-startfile) (type-only)
 - [`sources-facts.SymbolsOfFile`](./sources-facts.ts.mdmd.md#symbol-symbolsoffile) (type-only)
 - [`sources-facts.leftOutWords`](./sources-facts.ts.mdmd.md#symbol-leftoutwords)
+- [`sources-facts.scanLeftOutWords`](./sources-facts.ts.mdmd.md#symbol-scanleftoutwords)
 - [`sources-facts.symbolCount`](./sources-facts.ts.mdmd.md#symbol-symbolcount)
 - [`graph-search.SearchHit`](../search/graph-search.ts.mdmd.md#symbol-searchhit) (type-only)
 - [`graph-search.SearchIndex`](../search/graph-search.ts.mdmd.md#symbol-searchindex) (type-only)

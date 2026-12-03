@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { explorerGraphOf } from "../../shared/graph";
-import { leftOutWords, sourcesFacts as factsWithTotal, symbolCount, unreadReason, type SourcesFactsOptions } from "./sources-facts";
+import { leftOutWords, scanLeftOutWords, sourcesFacts as factsWithTotal, symbolCount, unreadReason, type SourcesFactsOptions } from "./sources-facts";
 
 type LiveDocGraph = Parameters<typeof factsWithTotal>[0];
 type GraphFile = LiveDocGraph["files"][string];
@@ -84,6 +84,14 @@ describe("the bundle's shape", () => {
     expect(sourcesFacts(SAMPLE).shape.leftOut).toEqual({ connections: 0, files: 0 });
     expect(leftOutWords(1)).toBe("1 connection to a file left out");
     expect(leftOutWords(1200)).toBe("1,200 connections to files left out");
+  });
+
+  it("says a scan's own record of what it left out in counts, files or folders never listed, and never a name", () => {
+    expect(scanLeftOutWords({ reason: "leave-out list", count: 92606 })).toEqual({ row: "left-out-by-list", label: "Left out by the list", value: "92,606 files left out" });
+    expect(scanLeftOutWords({ reason: "leave-out list, folders not looked inside", count: 3 }))
+      .toEqual({ row: "left-out-by-list-folders", label: "Left out by the list", value: "3 folders left out whole, not looked inside" });
+    expect(scanLeftOutWords({ reason: "version control", count: 1 }).value).toBe("1 file left out");
+    expect(scanLeftOutWords({ reason: "own output, folders not looked inside", count: 1 }).value).toBe("1 folder left out whole, not looked inside");
   });
 });
 

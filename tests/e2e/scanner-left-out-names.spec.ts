@@ -4,7 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { textOf } from "../../packages/stored-form/src/storedForm";
+import { textOf } from "@live-documentation/stored-form";
+
 import { DECLARED_NAMES, LEAVE_OUT_LIST, PLANTED_PATH_NAMES, STILL_NAMED, writeLeftOutFixture } from "../integration/live-docs/left-out-fixture";
 
 /**

@@ -243,15 +243,16 @@ describe("readEmbeddedScan and serializeSelfContainedHtml", () => {
     const meta: EmbeddedScanMeta = {
       folderName: "demo-repo",
       scannedAt: "2026-11-25T06:00:00.000Z",
-      leaveOutList: "dist/\n",
       ignoreCase: true,
       scanner: "live-documentation 0.0.0",
       source: "saved"
     };
+    // A copy saved before 2026-12-03 also carries the leave-out list's text, which names what was left out: it is
+    // opened as before, and the list is ignored.
     const filledDoc = createMiniDocument(
       "console.log('ok');",
       bytesToBase64(payload),
-      JSON.stringify(meta)
+      JSON.stringify({ ...meta, leaveOutList: "clients/Acme/\n" })
     );
     const read = readEmbeddedScan(filledDoc as unknown as Document);
     expect(read).not.toBeNull();
@@ -272,7 +273,6 @@ describe("readEmbeddedScan and serializeSelfContainedHtml", () => {
     const trickyMeta: EmbeddedScanMeta = {
       folderName: "repo</script><script>alert(1)</script>",
       scannedAt: "2026-11-25T06:15:00.000Z",
-      leaveOutList: "node_modules/\n",
       ignoreCase: true,
       source: "saved"
     };

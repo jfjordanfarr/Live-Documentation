@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/stored-scan.ts`
-- Generated At: 2026-12-03T10:51:00.051Z
+- Generated At: 2026-12-03T19:37:04.818Z
 
 ## Authored
 ### Purpose
@@ -25,35 +25,35 @@ Metadata stored alongside an embedded stored-form scan in `#live-docs-scan-meta`
 
 #### `STORED_SCAN_ELEMENT_ID` {#symbol-stored_scan_element_id}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L36)
+- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L34)
 
 ##### `STORED_SCAN_ELEMENT_ID` — Summary
 DOM id of the non-executable data block holding base64-encoded stored-form bytes.
 
 #### `SCAN_META_ELEMENT_ID` {#symbol-scan_meta_element_id}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L39)
+- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L37)
 
 ##### `SCAN_META_ELEMENT_ID` — Summary
 DOM id of the non-executable JSON block holding {@link EmbeddedScanMeta}.
 
 #### `bytesToBase64` {#symbol-bytestobase64}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L53)
+- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L51)
 
 ##### `bytesToBase64` — Summary
 Encodes raw bytes to standard base64 in fixed-size chunks without spreading onto the call stack.
 
 #### `base64ToBytes` {#symbol-base64tobytes}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L70)
+- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L68)
 
 ##### `base64ToBytes` — Summary
 Decodes standard base64 (ignoring ASCII whitespace) into a `Uint8Array` without using call-stack spreads.
 
 #### `hydrateStoredScan` {#symbol-hydratestoredscan}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L85)
+- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L83)
 
 ##### `hydrateStoredScan` — Summary
 Verifies raw stored-form (`.fpk`) bytes with {@link readScan} and projects them to {@link StaticExplorerData} via

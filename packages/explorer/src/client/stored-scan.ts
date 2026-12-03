@@ -22,8 +22,6 @@ export interface EmbeddedScanMeta {
   folderName?: string;
   /** ISO timestamp when the scan was performed. */
   scannedAt?: string;
-  /** One-list leave-out text used for the scan. */
-  leaveOutList?: string;
   /** Whether the leave-out list matched names without regard to case. */
   ignoreCase?: boolean;
   /** Scanner identity recorded in the stored-form head. */
@@ -97,7 +95,8 @@ export async function hydrateStoredScan(
   const graph = graphOf(read.value) as unknown as LiveDocGraph;
   await options.step?.(2, 2);
   return {
-    data: { graph },
+    // What the scan says of what it left out, counts only, for Knowledge Sources to say.
+    data: { graph, leftOut: read.value.head.leftOut },
     scan: read.value
   };
 }
@@ -113,7 +112,8 @@ function parseEmbeddedMeta(raw: string | null | undefined): EmbeddedScanMeta {
     const meta: EmbeddedScanMeta = {};
     if (typeof record.folderName === "string") meta.folderName = record.folderName;
     if (typeof record.scannedAt === "string") meta.scannedAt = record.scannedAt;
-    if (typeof record.leaveOutList === "string") meta.leaveOutList = record.leaveOutList;
+    // A copy saved before 2026-12-03 carries the leave-out list's text as `leaveOutList`: it is ignored, and never
+    // written again, since a pattern names what the person left out (the owner's decision of that day).
     if (typeof record.ignoreCase === "boolean") meta.ignoreCase = record.ignoreCase;
     if (typeof record.scanner === "string") meta.scanner = record.scanner;
     if (record.source === "scanned" || record.source === "saved") meta.source = record.source;

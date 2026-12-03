@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/scanner-left-out-names.spec.ts`
-- Generated At: 2026-12-03T19:08:51.359Z
+- Generated At: 2026-12-03T19:37:12.960Z
 
 ## Authored
 ### Purpose
@@ -26,12 +26,12 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- `@live-documentation/stored-form` - `textOf`
 - `@playwright/test` - `CDPSession`, `Page`, `expect`, `test`
 - `node:fs` - `fs`
 - `node:os` - `os`
 - `node:path` - `path`
 - `node:url` - `pathToFileURL`
-- [`storedForm.textOf`](../../packages/stored-form/src/storedForm.ts.mdmd.md#symbol-textof)
 - [`left-out-fixture.DECLARED_NAMES`](../integration/live-docs/left-out-fixture.ts.mdmd.md#symbol-declared_names)
 - [`left-out-fixture.LEAVE_OUT_LIST`](../integration/live-docs/left-out-fixture.ts.mdmd.md#symbol-leave_out_list)
 - [`left-out-fixture.PLANTED_PATH_NAMES`](../integration/live-docs/left-out-fixture.ts.mdmd.md#symbol-planted_path_names)

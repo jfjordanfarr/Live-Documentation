@@ -290,5 +290,24 @@ export function leftOutWords(connections: number): string {
   return connections === 1 ? "1 connection to a file left out" : `${connections.toLocaleString()} connections to files left out`;
 }
 
+/**
+ * The words for one entry of a scan's own record of what it left out (`ScanHead.leftOut`), with the row it stands in:
+ * by whom, and a count of files, or of folders left out whole whose insides were never listed. Counts only, never a
+ * name (the owner, 2026-12-03: "We could include the _number_ of excluded files"). The scanning page writes the
+ * reasons: "leave-out list", "version control", "own output", each optionally followed by ", folders not looked inside".
+ */
+export function scanLeftOutWords(entry: { reason: string; count: number }): { row: string; label: string; value: string } {
+  const unlisted = entry.reason.endsWith(", folders not looked inside");
+  const reason = unlisted ? entry.reason.slice(0, -", folders not looked inside".length) : entry.reason;
+  const by = reason === "leave-out list" ? { row: "left-out-by-list", label: "Left out by the list" }
+    : reason === "version control" ? { row: "left-out-version-control", label: "Left out: version control's own folder" }
+      : reason === "own output" ? { row: "left-out-own-output", label: "Left out: Live Documentation's own output" }
+        : { row: "left-out-other", label: `Left out: ${reason}` };
+  const n = entry.count.toLocaleString();
+  return unlisted
+    ? { row: `${by.row}-folders`, label: by.label, value: entry.count === 1 ? "1 folder left out whole, not looked inside" : `${n} folders left out whole, not looked inside` }
+    : { row: by.row, label: by.label, value: entry.count === 1 ? "1 file left out" : `${n} files left out` };
+}
+
 /** How many symbols a list of files' classes holds in all. */
 export const symbolCount = (classes: readonly SymbolsOfFile[]): number => classes.reduce((sum, entry) => sum + entry.symbols.length, 0);

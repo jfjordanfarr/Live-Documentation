@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/sources-facts.ts`
-- Generated At: 2026-12-03T18:02:55.032Z
+- Generated At: 2026-12-03T19:37:04.218Z
 
 ## Authored
 ### Purpose
@@ -133,9 +133,19 @@ The words for a count of connections to files the scan left out, which the file'
 alike: the number, never a name ("we could state that connections on included files might go to excluded files",
 the owner, 2026-12-03).
 
+#### `scanLeftOutWords` {#symbol-scanleftoutwords}
+- Type: function
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L299)
+
+##### `scanLeftOutWords` — Summary
+The words for one entry of a scan's own record of what it left out (`ScanHead.leftOut`), with the row it stands in:
+by whom, and a count of files, or of folders left out whole whose insides were never listed. Counts only, never a
+name (the owner, 2026-12-03: "We could include the _number_ of excluded files"). The scanning page writes the
+reasons: "leave-out list", "version control", "own output", each optionally followed by ", folders not looked inside".
+
 #### `symbolCount` {#symbol-symbolcount}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L294)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L313)
 
 ##### `symbolCount` — Summary
 How many symbols a list of files' classes holds in all.

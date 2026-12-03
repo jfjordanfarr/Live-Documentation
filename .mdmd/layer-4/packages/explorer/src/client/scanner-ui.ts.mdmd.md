@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/scanner-ui.ts`
-- Generated At: 2026-12-03T15:53:48.592Z
+- Generated At: 2026-12-03T19:37:04.716Z
 
 ## Authored
 ### Purpose
@@ -32,37 +32,38 @@ Result passed when the scanning page hands off a verified scan to the Explorer.
 
 #### `LiveDocsScannerHandle` {#symbol-livedocsscannerhandle}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L69)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L74)
 
 ##### `LiveDocsScannerHandle` — Summary
 Diagnostic handle exposed on `window.__liveDocsScanner` for browser verification.
 
 #### `ScannerControllerOptions` {#symbol-scannercontrolleroptions}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L85)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L90)
 
 ##### `ScannerControllerOptions` — Summary
 Configuration for {@link createScannerController}.
 
 #### `ScannerController` {#symbol-scannercontroller}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L97)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L102)
 
 ##### `ScannerController` — Summary
 Controller returned by {@link createScannerController}.
 
 #### `KEPT_WORDS` {#symbol-kept_words}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L331)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L337)
 
 ##### `KEPT_WORDS` — Summary
-The leave-out screen's words for what becomes of the files it keeps, in one place: the owner is weighing words for
-the files no reader handles ("Not Scanned", "Scan Skipped", 2026-12-03), and their choice is one edit here. "Not
-read" is the product's word elsewhere today (Knowledge Sources, the 2D card).
+The leave-out screen's words for what becomes of the files it keeps, in one place. A kind of file no reader handles
+yet is "unsupported": the owner took "not read" for "left out" three times on 2026-12-03 and said of "unsupported"
+"Yes! That helps so much!" (Turn 14). The Explorer's own sentence for one such file is `unreadReason` in
+`panels/sources-facts.ts`; the two are to come from one constant once both are merged.
 
 #### `createPageGrammars` {#symbol-createpagegrammars}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L448)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L454)
 - Returns: [`GrammarHost`](../../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-grammarhost)
 
 ##### `createPageGrammars` — Summary
@@ -70,7 +71,7 @@ Lazily inflates gzipped base64 tree-sitter `.wasm` payloads embedded in `<script
 
 #### `SCAN_WORDS` {#symbol-scan_words}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L968)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L974)
 
 ##### `SCAN_WORDS` — Summary
 The words the page says while it works, in one place. "Listing Files...", "Reading File Text..." and "Saving..." are
@@ -81,7 +82,7 @@ same words, as the first pass's did under the second's until 2026-12-03.
 
 #### `SCAN_BAR` {#symbol-scan_bar}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L982)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L988)
 
 ##### `SCAN_BAR` — Summary
 Where each stage of a scan starts and ends on the one bar, which runs once from empty to full across the whole scan.
@@ -91,15 +92,22 @@ owner's) with the processor slowed four times, 2026-12-03: listing 0.8 s, readin
 
 #### `formatScanProgress` {#symbol-formatscanprogress}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L996)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1002)
 - Parameters: `event`: [`ScanProgressEvent`](../../../generator/src/generatorCore.ts.mdmd.md#symbol-scanprogressevent)
 
 ##### `formatScanProgress` — Summary
 Formats a {@link ScanProgressEvent} in the owner's plain phrases, with where the whole scan stands on the bar.
 
+#### `NOT_LOOKED_INSIDE` {#symbol-not_looked_inside}
+- Type: const
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1017)
+
+##### `NOT_LOOKED_INSIDE` — Summary
+The reason a scan's record gives for folders it left out whole without ever listing them, after the rule's own.
+
 #### `createScannerController` {#symbol-createscannercontroller}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1044)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1049)
 - Returns: [`ScannerController`](#symbol-scannercontroller)
 - Parameters: `options`: [`ScannerControllerOptions`](#symbol-scannercontrolleroptions)
 

@@ -33,8 +33,6 @@ export interface ScannerEmbeddedMeta {
   folderName?: string;
   /** ISO timestamp when the scan was performed. */
   scannedAt?: string;
-  /** One-list leave-out text used for the scan. */
-  leaveOutList?: string;
   /** Whether the leave-out list matched names without case. */
   ignoreCase?: boolean;
   /** Scanner identity recorded in the stored-form head. */
