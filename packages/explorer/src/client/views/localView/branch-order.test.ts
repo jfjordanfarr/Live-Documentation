@@ -1,6 +1,54 @@
 import { describe, expect, it } from "vitest";
 
-import { crossingsOf, orderBranches, walkColumns, type ForwardReference, type Lane, type OrderInput } from "./branch-order";
+import { countCrossings, crossingsOf, orderBranches, walkColumns, type ForwardReference, type Lane, type OrderInput } from "./branch-order";
+
+/**
+ * The crossing count as it stood until 2026-12-03, kept here and only here as the oracle: every pair of wires between
+ * the same two columns compared, a crossing where their ends stand in opposite orders. A faster count must give the
+ * same number on every input, ties included (two wires that share an end's height do not cross).
+ */
+function pairwiseCrossings(segments: Parameters<typeof countCrossings>[0], positions: ReadonlyMap<string, number>): number {
+  const byColumn = new Map<number, Array<[number, number]>>();
+  for (const segment of segments) {
+    const a = positions.get(segment.a), b = positions.get(segment.b);
+    if (a === undefined || b === undefined) continue;
+    (byColumn.get(segment.column) ?? byColumn.set(segment.column, []).get(segment.column)!).push([a + segment.aRow, b + segment.bRow]);
+  }
+  let crossings = 0;
+  for (const wires of byColumn.values()) {
+    for (let i = 0; i < wires.length; i++) {
+      for (let j = i + 1; j < wires.length; j++) if ((wires[i][0] - wires[j][0]) * (wires[i][1] - wires[j][1]) < 0) crossings++;
+    }
+  }
+  return crossings;
+}
+
+describe("countCrossings against its oracle", () => {
+  it("counts what the pairwise comparison counts, on seeded wires with many ties, a hub's fan among them", () => {
+    let state = 7;
+    const next = (): number => { state = (state * 1103515245 + 12345) % 2147483648; return state / 2147483648; };
+    let cases = 0;
+    for (const wires of [0, 1, 2, 5, 20, 90, 223, 706]) {
+      for (const spread of [3, 40]) {
+        for (let seed = 0; seed < 6; seed++) {
+          const positions = new Map<string, number>();
+          const segments: Array<Parameters<typeof countCrossings>[0][number]> = [];
+          for (let index = 0; index < spread; index++) { positions.set(`L${index}`, index); positions.set(`R${index}`, index); }
+          positions.set("hub", 0);
+          for (let index = 0; index < wires; index++) {
+            // Rows in quarters, so that two ends often stand at the same height; a third of the wires leave one hub.
+            const fromHub = next() < 0.33;
+            segments.push({ a: fromHub ? "hub" : `L${Math.floor(next() * spread)}`, b: `R${Math.floor(next() * spread)}`, aRow: Math.floor(next() * 4) / 4,
+              bRow: Math.floor(next() * 4) / 4, aName: null, bName: null, column: Math.floor(next() * 3) });
+          }
+          expect(countCrossings(segments, positions), `${wires} wires, spread ${spread}, seed ${seed}`).toBe(pairwiseCrossings(segments, positions));
+          cases++;
+        }
+      }
+    }
+    expect(cases).toBe(96);
+  });
+});
 
 /** Every card in these tests shows three rows, top to bottom, unless a test says otherwise. */
 const ROWS = ["r0", "r1", "r2"] as const;
