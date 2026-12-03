@@ -295,3 +295,35 @@ describe("namedMatches", () => {
     expect(namedMatches("  ", things)).toEqual([]);
   });
 });
+
+describe("a file's whole path typed", () => {
+  // Found 2026-12-03 on DNN Platform: "DNN Platform/Library/Common/Globals.cs" typed whole and Enter pressed opened the
+  // folder `DNN Platform` instead. The space split the path into the words "dnn" and "platform/library/common/globals.cs";
+  // the folder's name begins with the first (50), and the file, named by neither, scored only for its path (20).
+  const dnn = searchIndexOf([
+    file("DNN Platform/Library/Common/Globals.cs", ["Globals"]),
+    file("DNN Platform/Library/Common/Utilities/DnnLog.cs", ["DnnLog"]),
+    file("DNN Platform/Library/DnnModule.cs"),
+    file("DNN Platform/Website/Default.aspx"),
+    file("Dnn.AdminExperience/Globals.cs")
+  ]);
+  const firstRow = (query: string) => searchRows(searchGraph(query, dnn))[0];
+  const globals = { kind: "file", node: expect.objectContaining({ id: "DNN Platform/Library/Common/Globals.cs" }) };
+
+  it("puts the file whose path is exactly what was typed in the first row, where Enter chooses it", () => {
+    expect(firstRow("DNN Platform/Library/Common/Globals.cs")).toEqual(globals);
+    expect(firstRow("dnn platform/library/common/globals.cs")).toEqual(globals);
+  });
+
+  it("puts the file whose last whole segments were typed first too", () => {
+    expect(firstRow("Library/Common/Globals.cs")).toEqual(globals);
+    expect(firstRow("Common/Globals.cs")).toEqual(globals);
+  });
+
+  it("puts a folder whose path was typed whole first, and changes nothing for a name typed alone", () => {
+    expect(firstRow("DNN Platform/Library")).toEqual({ kind: "directory", directory: "DNN Platform/Library" });
+    // Two files named Globals.cs: a name typed alone ranks them as it did, by path.
+    expect(searchGraph("Globals.cs", dnn).groups.flatMap(group => group.files.map(entry => entry.node.id)))
+      .toEqual(["Dnn.AdminExperience/Globals.cs", "DNN Platform/Library/Common/Globals.cs"]);
+  });
+});
