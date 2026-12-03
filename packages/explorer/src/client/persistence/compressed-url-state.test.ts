@@ -64,9 +64,19 @@ describe("snapshotToPayload", () => {
   });
 
   it("leaves out the filters when they are the cold start's, tests shown and assets hidden, and writes them otherwise", () => {
-    expect(DEFAULT_SNAPSHOT.filters).toEqual({ showTests: true, showAssets: false });
+    expect(DEFAULT_SNAPSHOT.filters).toEqual({ showTests: true, showAssets: false, showUnread: true });
     expect(snapshotToPayload(DEFAULT_SNAPSHOT).f).toBeUndefined();
     expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, filters: { showTests: true, showAssets: true } }).f).toEqual([1, 1]);
+  });
+
+  it("writes Show Unread Files as a third entry only when it is unticked, and reads two entries as ticked", () => {
+    expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, filters: { showTests: true, showAssets: false, showUnread: false } }).f).toEqual([1, 0, 0]);
+    expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, filters: { showTests: true, showAssets: true, showUnread: true } }).f).toEqual([1, 1]);
+    expect(payloadToSnapshot({ v: 3, f: [1, 0, 0] }).filters).toEqual({ showTests: true, showAssets: false, showUnread: false });
+    expect(payloadToSnapshot({ v: 3, f: [1, 1] }).filters).toEqual({ showTests: true, showAssets: true, showUnread: true });
+    // Through the address and back: unticked survives, and a link without the entry overrides an unticked state.
+    expect(decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, filters: { showTests: true, showAssets: false, showUnread: false } })).filters.showUnread).toBe(false);
+    expect(decompressSnapshot(compressSnapshot(DEFAULT_SNAPSHOT)).filters.showUnread).toBe(true);
   });
 });
 
@@ -79,13 +89,13 @@ describe("payloadToSnapshot", () => {
     expect(snap.selectedNodeId).toBeNull();
     expect(snap.pinSet).toEqual(EMPTY_PIN_SET);
     expect(snap.openDirectories.size).toBe(0);
-    expect(snap.filters).toEqual({ showTests: true, showAssets: false });
+    expect(snap.filters).toEqual({ showTests: true, showAssets: false, showUnread: true });
   });
 
   it("reads an older link without filters as both shown, which is what it meant when it was written", () => {
-    expect(payloadToSnapshot({ v: 1 }).filters).toEqual({ showTests: true, showAssets: true });
-    expect(payloadToSnapshot({ v: 2 }).filters).toEqual({ showTests: true, showAssets: true });
-    expect(payloadToSnapshot({ v: 2, f: [1, 0] }).filters).toEqual({ showTests: true, showAssets: false });
+    expect(payloadToSnapshot({ v: 1 }).filters).toEqual({ showTests: true, showAssets: true, showUnread: true });
+    expect(payloadToSnapshot({ v: 2 }).filters).toEqual({ showTests: true, showAssets: true, showUnread: true });
+    expect(payloadToSnapshot({ v: 2, f: [1, 0] }).filters).toEqual({ showTests: true, showAssets: false, showUnread: true });
   });
 
   it("restores all fields from a full payload", () => {
@@ -107,7 +117,7 @@ describe("payloadToSnapshot", () => {
     expect(snap.pinSet.entries[0].nodeId).toBe("a.ts");
     expect(snap.pinSet.entries[0].hopIndex).toBe(0);
     expect(snap.openDirectories).toEqual(new Set());
-    expect(snap.filters).toEqual({ showTests: false, showAssets: true });
+    expect(snap.filters).toEqual({ showTests: false, showAssets: true, showUnread: true });
   });
 
   it("returns defaults for invalid version", () => {
@@ -194,7 +204,7 @@ describe("compress/decompress round-trip", () => {
     expect(restored.pinSet.entries).toHaveLength(3);
     expect(restored.pinSet.entries[1].hopIndex).toBe(1);
     expect(restored.openDirectories).toEqual(original.openDirectories);
-    expect(restored.filters).toEqual({ showTests: false, showAssets: false });
+    expect(restored.filters).toEqual({ showTests: false, showAssets: false, showUnread: true });
   });
 
   it("produces a string that survives the query string", () => {

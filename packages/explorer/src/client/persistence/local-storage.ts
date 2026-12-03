@@ -43,6 +43,7 @@ export type PersistedUi = {
 export const getDefaultFilters = (): ExplorerFilters => ({
   showTests: true,
   showAssets: false,
+  showUnread: true,
   showRelatedDocs: false,
   showCitingDocs: false
 });
@@ -207,11 +208,13 @@ export const readPersistedUi = (): PersistedUi | null => {
     if (parsedFilters) {
       const showTests = readBoolean(parsedFilters.showTests);
       const showAssets = readBoolean(parsedFilters.showAssets);
+      const showUnread = readBoolean(parsedFilters.showUnread);
       const showRelatedDocs = readBoolean(parsedFilters.showRelatedDocs);
       const showCitingDocs = readBoolean(parsedFilters.showCitingDocs);
       result.filters = {
         ...(showTests !== undefined ? { showTests } : null),
         ...(showAssets !== undefined ? { showAssets } : null),
+        ...(showUnread !== undefined ? { showUnread } : null),
         ...(showRelatedDocs !== undefined ? { showRelatedDocs } : null),
         ...(showCitingDocs !== undefined ? { showCitingDocs } : null)
       };
