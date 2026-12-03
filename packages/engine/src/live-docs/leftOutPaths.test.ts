@@ -1,0 +1,101 @@
+import { describe, expect, it } from "vitest";
+
+import { leaveOut } from "../tooling/leaveOut";
+import type { DependencyEntry, SourceAnalysisResult } from "./coreTypes";
+import { candidatePaths, LEFT_OUT_LABEL, LEFT_OUT_NOTICE, mightNameLeftOut, withholdLeftOutPaths } from "./leftOutPaths";
+
+/** A list's decider, as the scan asks it: a path is left out when the list does not keep it. */
+const rules = (list: string, ignoreCase = false) => {
+  const decider = leaveOut({ list, ignoreCase });
+  return (relative: string): boolean => !decider.file(relative).kept;
+};
+
+const dependency = (specifier: string, extra: Partial<DependencyEntry> = {}): DependencyEntry => ({ specifier, symbols: [], kind: "import", ...extra });
+
+describe("the paths a reference might mean", () => {
+  it("reads `~/`, a leading variable, `..` and backslashes as the readers do, from the file's folder and from the top", () => {
+    expect(candidatePaths("~/zz/A.master", "App/Default.aspx")).toContain("zz/A.master");
+    expect(candidatePaths("$PSScriptRoot\\..\\zz\\B.ps1", "App/Main.ps1")).toContain("zz/B.ps1");
+    expect(candidatePaths("\"$PSScriptRoot\\..\\zz\\B.psm1\"", "App/Main.ps1")).toContain("zz/B.psm1");
+    expect(candidatePaths("../zz/C.ascx", "App/Default.aspx")).toContain("zz/C.ascx");
+    expect(candidatePaths("Default.aspx.cs", "App/Default.aspx")).toContain("App/Default.aspx.cs");
+    expect(candidatePaths("Default.aspx.cs", "App/Default.aspx")).toContain("Default.aspx.cs");
+  });
+
+  it("tries the extensions a reader would, in place of the one written, and a folder's index", () => {
+    const candidates = candidatePaths("./schema.gen", "App/main.ts");
+    expect(candidates).toContain("App/schema.gen.ts");
+    expect(candidatePaths("./widget.js", "App/main.ts")).toContain("App/widget.ts");
+    expect(candidatePaths("../generated", "App/main.ts")).toContain("generated/index.ts");
+    // A script's bare specifier is a package or a path from the top, never one from its own folder (DNN's npm imports).
+    expect(candidatePaths("@scope/pkg/dist/types", "web/src/a.tsx")).not.toContain("web/src/@scope/pkg/dist/types");
+    expect(candidatePaths("@scope/pkg/dist/types", "web/src/a.tsx")).toContain("@scope/pkg/dist/types");
+    // No reader puts another extension in place of `.psd1`: `dbatools.psd1` never means `dbatools.ps1`.
+    expect(candidatePaths("./dbatools.psd1", "tests/run.ps1")).not.toContain("tests/dbatools.ps1");
+  });
+
+  it("means no path of the scan by an address, a drive, or a path above the scan's top", () => {
+    expect(candidatePaths("https://example.com/a.js", "App/main.ts")).toEqual([]);
+    expect(candidatePaths("C:\\Windows\\a.dll", "App/main.ts")).toEqual([]);
+    expect(candidatePaths("../../outside.ts", "App/main.ts")).toEqual([]);
+  });
+});
+
+describe("whether a reference might name a left-out path", () => {
+  it("answers by every kind of line: a folder whole, a file pattern, a pattern with a ! beneath it, and case folded", () => {
+    const isLeftOut = rules("zzleftout/\n*.gen.ts\nzzsecret/*\n!zzsecret/Kept.ts\nzzcasefold/\n", true);
+    expect(mightNameLeftOut("~/zzleftout/A.master", "App/Default.aspx", isLeftOut)).toBe(true);
+    expect(mightNameLeftOut("./CanaryMu.gen", "App/main.ts", isLeftOut)).toBe(true);
+    expect(mightNameLeftOut("../zzsecret/Pi", "App/main.ts", isLeftOut)).toBe(true);
+    expect(mightNameLeftOut("$PSScriptRoot\\..\\ZZCASEFOLD\\K.ps1", "App/Main.ps1", isLeftOut)).toBe(true);
+    expect(mightNameLeftOut("./nowhere/StillNamed", "App/main.ts", isLeftOut)).toBe(false);
+    expect(mightNameLeftOut("react", "App/main.ts", isLeftOut)).toBe(false);
+  });
+
+  it("fails safe: a missing file whose path a line matches is not named, the cost accepted", () => {
+    // `./missing` is no file, but `./missing.js` is a path the list's `*.js` leaves out: it might mean that file.
+    expect(mightNameLeftOut("./missing", "src/entry.ts", rules("*.js\n"))).toBe(true);
+    // A bare package name is never given an extension, so `*.js` cannot match it.
+    expect(mightNameLeftOut("external-pkg", "src/entry.ts", rules("*.js\n"))).toBe(false);
+  });
+});
+
+describe("the rule every reader's answer passes", () => {
+  const isLeftOut = rules("generated/\n");
+
+  it("puts a line that names nothing in place of each left-out path, keeps the count, and takes the paths from the notices", () => {
+    const analysis: SourceAnalysisResult = {
+      symbols: [],
+      dependencies: [
+        dependency("../generated/types", { symbols: ["A"], isTypeOnly: true }),
+        dependency("../generated/types", { symbols: ["b"] }),
+        dependency("../generated/api", { kind: "export", reExportAll: true }),
+        dependency("./missing", { symbols: ["c"] }),
+        dependency("./kept", { resolvedPath: "src/kept.ts", symbols: ["d"] }),
+        dependency("dbo.Procedure", { basis: "contract" })
+      ],
+      notices: [
+        { reason: "imports of a path where the scan finds no file, left unread and labelled as written", subject: "../generated/types" },
+        { reason: "imports of a path where the scan finds no file, left unread and labelled as written", subject: "./missing" }
+      ]
+    };
+    const result = withholdLeftOutPaths(analysis, "src/entry.ts", isLeftOut);
+    expect(JSON.stringify(result)).not.toContain("generated");
+    expect(result.dependencies.map((entry) => entry.specifier)).toEqual(["./missing", "./kept", "dbo.Procedure", LEFT_OUT_LABEL, LEFT_OUT_LABEL]);
+    expect(result.dependencies.slice(3)).toEqual([
+      { specifier: LEFT_OUT_LABEL, symbols: [], kind: "import", leftOut: true },
+      { specifier: LEFT_OUT_LABEL, symbols: [], kind: "export", reExportAll: true, leftOut: true }
+    ]);
+    expect(result.notices).toEqual([
+      { reason: "imports of a path where the scan finds no file, left unread and labelled as written", subject: "./missing" },
+      { reason: LEFT_OUT_NOTICE, subject: LEFT_OUT_LABEL },
+      { reason: LEFT_OUT_NOTICE, subject: LEFT_OUT_LABEL }
+    ]);
+  });
+
+  it("changes nothing where nothing might be left out, or where the scan has no rules to ask", () => {
+    const analysis: SourceAnalysisResult = { symbols: [], dependencies: [dependency("./missing")] };
+    expect(withholdLeftOutPaths(analysis, "src/entry.ts", isLeftOut)).toBe(analysis);
+    expect(withholdLeftOutPaths({ symbols: [], dependencies: [dependency("../generated/x")] }, "src/entry.ts", undefined).dependencies[0].specifier).toBe("../generated/x");
+  });
+});

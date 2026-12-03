@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/index.ts`
 - Entry: declared
-- Generated At: 2026-12-03T17:46:55.772Z
+- Generated At: 2026-12-03T18:38:45.899Z
 
 ## Authored
 ### Purpose
@@ -128,6 +128,7 @@ Mounts the Explorer over an already-loaded bundle without fetching from the netw
 - [`item-menu.ItemCommand`](./panels/item-menu.ts.mdmd.md#symbol-itemcommand) (type-only)
 - [`item-menu.createItemMenu`](./panels/item-menu.ts.mdmd.md#symbol-createitemmenu)
 - [`pin-tray.createPinTray`](./panels/pin-tray.ts.mdmd.md#symbol-createpintray)
+- [`sources-facts.SHOW_UNREAD_FILES`](./panels/sources-facts.ts.mdmd.md#symbol-show_unread_files)
 - [`sources-facts.sourcesFacts`](./panels/sources-facts.ts.mdmd.md#symbol-sourcesfacts-function)
 - [`sources-view.renderSourcesView`](./panels/sources-view.ts.mdmd.md#symbol-rendersourcesview)
 - [`spatial-legend.watchLocalKinds`](./panels/spatial-legend.ts.mdmd.md#symbol-watchlocalkinds)
@@ -234,6 +235,7 @@ Mounts the Explorer over an already-loaded bundle without fetching from the netw
 - [`StaticExplorerData`](../shared/staticExplorerData.ts.mdmd.md#symbol-staticexplorerdata) (type-only)
 - [`template.context-name`](../shared/template.html.mdmd.md#symbol-context-name)
 - [`template.explorer-loading`](../shared/template.html.mdmd.md#symbol-explorer-loading)
+- [`template.filter-toggle-unread-label`](../shared/template.html.mdmd.md#symbol-filter-toggle-unread-label)
 - [`template.history-back`](../shared/template.html.mdmd.md#symbol-history-back)
 - [`template.history-forward`](../shared/template.html.mdmd.md#symbol-history-forward)
 - [`template.sidebar`](../shared/template.html.mdmd.md#symbol-sidebar)

@@ -14,10 +14,7 @@ import { requireDiskFallback } from "./workspaceFiles";
 import type { FolderChildren, PathKind, WorkspaceListing } from "./workspaceListing";
 
 /** A run's listing, where a run hands one: the file index a reader is handed carries it. */
-export type ListedFiles = Partial<WorkspaceListing> & {
-  /** True when the scan's active leave-out, exclude, gitignore, or never-documented rules left this workspace-relative path out. */
-  isLeftOut?: (relativePath: string) => boolean;
-};
+export type ListedFiles = Partial<WorkspaceListing>;
 
 /** What lies at a path: a kept file or a folder holding kept files, from the run's listing; else via the registered disk fallback. */
 export function pathKind(absolutePath: string, files?: ListedFiles): PathKind | undefined {

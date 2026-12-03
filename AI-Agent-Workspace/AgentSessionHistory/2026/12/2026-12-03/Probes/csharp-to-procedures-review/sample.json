@@ -1,0 +1,1025 @@
+{
+ "total": 940,
+ "counts": {
+  "appleseed | R2 CommandText": 36,
+  "appleseed | R2 adapter": 26,
+  "appleseed | R2 constructor": 314,
+  "bugnet | R1 workspace helper": 560,
+  "tsqlt | R2 CommandText": 4
+ },
+ "worries": {
+  "noCommandInFile": [],
+  "testOrDesigner": [
+   "tsqlt tSQLtCLR/tSQLtCLR/TestDatabaseFacade.cs -> Source/tSQLt.AssertEqualsString.ssp.sql [tSQLt.AssertEqualsString]",
+   "tsqlt tSQLtCLR/tSQLtCLR/TestDatabaseFacade.cs -> Source/tSQLt.Fail.ssp.sql [tSQLt.Fail]",
+   "tsqlt tSQLtCLR/tSQLtCLR/TestDatabaseFacade.cs -> Source/tSQLt.LogCapturedOutput.ssp.sql [tSQLt.LogCapturedOutput]",
+   "tsqlt tSQLtCLR/tSQLtCLR/TestDatabaseFacade.cs -> Source/testoutput.sql [tSQLt.LogCapturedOutput]"
+  ],
+  "manySchemas": []
+ },
+ "sample": [
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Providers.AppleseedSqlRoleProvider/AppleseedSqlRoleProvider.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql",
+   "symbol": "aspnet_Roles_DeleteRole",
+   "form": "R2 CommandText",
+   "exec": false,
+   "hits": [
+    "349: CommandText = \"aspnet_Roles_DeleteRole\",",
+    "388: throw new AppleseedRoleProviderException(\"Error executing aspnet_Roles_DeleteRole stored proc\", e);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Providers.AppleseedSqlMembershipProvider/AppleseedSqlMembershipProvider.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql",
+   "symbol": "aspnet_Membership_GetUserByName",
+   "form": "R2 CommandText",
+   "exec": false,
+   "hits": [
+    "1638: CommandText = \"aspnet_Membership_GetUserByName\",",
+    "1720: \"Error executing aspnet_Membership_GetUserByName stored proc\", e);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Providers.AppleseedSqlMembershipProvider/AppleseedSqlMembershipProvider.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql",
+   "symbol": "aspnet_Membership_GetPassword",
+   "form": "R2 CommandText",
+   "exec": false,
+   "hits": [
+    "1400: CommandText = \"aspnet_Membership_GetPassword\",",
+    "1444: \"Error executing aspnet_Membership_GetPassword stored proc\");",
+    "1463: \"Error executing aspnet_Membership_GetPassword stored proc\", e);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Providers.AppleseedSqlRoleProvider/AppleseedSqlRoleProvider.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql",
+   "symbol": "aspnet_Roles_CreateRole",
+   "form": "R2 CommandText",
+   "exec": false,
+   "hits": [
+    "257: CommandText = \"aspnet_Roles_CreateRole\",",
+    "293: throw new AppleseedRoleProviderException(\"Error executing aspnet_Roles_CreateRole stored proc\", e);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Providers.AppleseedSqlMembershipProvider/AppleseedSqlMembershipProvider.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql",
+   "symbol": "aspnet_Membership_CreateUser",
+   "form": "R2 CommandText",
+   "exec": false,
+   "hits": [
+    "664: CommandText = \"aspnet_Membership_CreateUser\","
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Providers.AppleseedSqlRoleProvider/AppleseedSqlRoleProvider.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql",
+   "symbol": "aspnet_UsersInRoles_RemoveUsersFromRoles (procedure overload 1)",
+   "form": "R2 CommandText",
+   "exec": false,
+   "hits": [
+    "1130: CommandText = \"aspnet_UsersInRoles_RemoveUsersFromRoles\","
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/Provider/Geographic/SqlGeographicProvider.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111_Localization.sql",
+   "symbol": "rb_GetCountriesFiltered",
+   "form": "R2 CommandText",
+   "exec": false,
+   "hits": [
+    "381: cmd.CommandText = filter.Equals(string.Empty) ? \"rb_GetCountries\" : \"rb_GetCountriesFiltered\";"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Providers.AppleseedSqlMembershipProvider/AppleseedSqlMembershipProvider.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql",
+   "symbol": "aspnet_Membership_GetUserByEmail",
+   "form": "R2 CommandText",
+   "exec": false,
+   "hits": [
+    "1771: CommandText = \"aspnet_Membership_GetUserByEmail\",",
+    "1794: \"Error executing aspnet_Membership_GetUserByEmail stored proc\", e);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/Provider/Geographic/SqlGeographicProvider.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+   "symbol": "rb_GetCountries",
+   "form": "R2 CommandText",
+   "exec": false,
+   "hits": [
+    "381: cmd.CommandText = filter.Equals(string.Empty) ? \"rb_GetCountries\" : \"rb_GetCountriesFiltered\";"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Providers.AppleseedSqlMembershipProvider/AppleseedSqlMembershipProvider.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql",
+   "symbol": "aspnet_Users_DeleteUser",
+   "form": "R2 CommandText",
+   "exec": false,
+   "hits": [
+    "767: CommandText = \"aspnet_Users_DeleteUser\",",
+    "796: throw new AppleseedMembershipProviderException(\"Error executing aspnet_Users_DeleteUser stored proc\", e);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Providers.AppleseedSqlRoleProvider/AppleseedSqlRoleProvider.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql",
+   "symbol": "aspnet_rbRoles_RenameRole",
+   "form": "R2 CommandText",
+   "exec": false,
+   "hits": [
+    "1210: CommandText = \"aspnet_rbRoles_RenameRole\",",
+    "1246: throw new AppleseedRoleProviderException(\"Error executing aspnet_rbRoles_RenameRole stored proc\", e);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Providers.AppleseedSqlRoleProvider/AppleseedSqlRoleProvider.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql",
+   "symbol": "aspnet_Roles_RoleExists",
+   "form": "R2 CommandText",
+   "exec": false,
+   "hits": [
+    "1303: CommandText = \"aspnet_Roles_RoleExists\",",
+    "1330: throw new AppleseedRoleProviderException(\"Error executing aspnet_Roles_RoleExists stored proc\", e);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Providers.AppleseedSqlMembershipProvider/AppleseedSqlMembershipProvider.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql",
+   "symbol": "aspnet_Membership_GetAllUsers",
+   "form": "R2 CommandText",
+   "exec": false,
+   "hits": [
+    "1120: CommandText = \"aspnet_Membership_GetAllUsers\",",
+    "1164: \"Error executing aspnet_Membership_GetAllUsers stored proc\", e);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Providers.AppleseedSqlRoleProvider/AppleseedSqlRoleProvider.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql",
+   "symbol": "aspnet_UsersInRoles_GetRolesForUser",
+   "form": "R2 CommandText",
+   "exec": false,
+   "hits": [
+    "730: CommandText = \"aspnet_UsersInRoles_GetRolesForUser\","
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/WhosLoggedOnDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881.sql",
+   "symbol": "rb_GetLoggedOnUsers",
+   "form": "R2 CommandText",
+   "exec": false,
+   "hits": [
+    "42: sqlComm1.CommandText = \"rb_GetLoggedOnUsers\";"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Providers.AppleseedSqlMembershipProvider/AppleseedSqlMembershipProvider.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql",
+   "symbol": "aspnet_Membership_ResetPassword",
+   "form": "R2 CommandText",
+   "exec": false,
+   "hits": [
+    "2000: CommandText = \"aspnet_Membership_ResetPassword\",",
+    "2048: \"Error executing aspnet_Membership_ResetPassword stored proc\", e);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Providers.AppleseedSqlRoleProvider/AppleseedSqlRoleProvider.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql",
+   "symbol": "aspnet_UsersInRoles_AddUsersToRoles",
+   "form": "R2 CommandText",
+   "exec": false,
+   "hits": [
+    "170: CommandText = \"aspnet_UsersInRoles_AddUsersToRoles\",",
+    "201: \"aspnet_UsersInRoles_AddUsersToRoles returned error code \" + returnCode);",
+    "212: \"Error executing aspnet_UsersInRoles_AddUsersToRoles stored proc\", e);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Providers.AppleseedSqlRoleProvider/AppleseedSqlRoleProvider.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql",
+   "symbol": "aspnet_UsersInRoles_GetUsersInRoles",
+   "form": "R2 CommandText",
+   "exec": false,
+   "hits": [
+    "834: CommandText = \"aspnet_UsersInRoles_GetUsersInRoles\",",
+    "874: \"Error executing aspnet_UsersInRoles_GetUsersInRoles stored proc\", e);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/Provider/Geographic/SqlGeographicProvider.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111_Localization.sql",
+   "symbol": "rb_GetCountries",
+   "form": "R2 CommandText",
+   "exec": false,
+   "hits": [
+    "381: cmd.CommandText = filter.Equals(string.Empty) ? \"rb_GetCountries\" : \"rb_GetCountriesFiltered\";"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/WhosLoggedOnDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1732.sql",
+   "symbol": "rb_GetNumberOfActiveUsers",
+   "form": "R2 CommandText",
+   "exec": false,
+   "hits": [
+    "93: sqlComm1.CommandText =\t\"rb_GetNumberOfActiveUsers\";"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/EventsDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+   "symbol": "rb_GetEvents",
+   "form": "R2 adapter",
+   "exec": false,
+   "hits": [
+    "28: SqlDataAdapter myCommand = new SqlDataAdapter(\"rb_GetEvents\", myConnection);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/MonitoringDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881.sql",
+   "symbol": "rb_GetMonitoringEntries",
+   "form": "R2 adapter",
+   "exec": false,
+   "hits": [
+    "63: SqlDataAdapter myCommand = new SqlDataAdapter(\"rb_GetMonitoringEntries\", myConnection);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/ModulesDB.cs",
+   "to": "Master/Appleseed/Projects/PortableAreas/Appleseed.Core/DBScripts/20110804/03.GetModulesAllPortals.sql",
+   "symbol": "rb_GetModulesAllPortals",
+   "form": "R2 adapter",
+   "exec": false,
+   "hits": [
+    "1154: using (var command = new SqlDataAdapter(\"rb_GetModulesAllPortals\", connection))"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/RecyclerDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/Recycler/Install.sql",
+   "symbol": "rb_GetModulesInRecycler",
+   "form": "R2 adapter",
+   "exec": false,
+   "hits": [
+    "174: using (var command = new SqlDataAdapter(\"rb_GetModulesInRecycler\", connection))"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/ContactsDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+   "symbol": "rb_GetContacts",
+   "form": "R2 adapter",
+   "exec": false,
+   "hits": [
+    "30: SqlDataAdapter myCommand = new SqlDataAdapter(\"rb_GetContacts\", myConnection);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/Monitoring/Utility.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881.sql",
+   "symbol": "rb_GetMonitoringEntries",
+   "form": "R2 adapter",
+   "exec": false,
+   "hits": [
+    "177: var command = new SqlDataAdapter(\"rb_GetMonitoringEntries\", connection)"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/AnnouncementsDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+   "symbol": "rb_GetAnnouncements",
+   "form": "R2 adapter",
+   "exec": false,
+   "hits": [
+    "35: SqlDataAdapter myCommand = new SqlDataAdapter(\"rb_GetAnnouncements\", myConnection);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/PicturesDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1888.sql",
+   "symbol": "dbo.rb_GetPicturesPaged",
+   "form": "R2 adapter",
+   "exec": false,
+   "hits": [
+    "92: SqlDataAdapter myCommand = new SqlDataAdapter(\"rb_GetPicturesPaged\", myConnection);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/Monitoring/Utility.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1732.sql",
+   "symbol": "rb_GetMonitoringEntries",
+   "form": "R2 adapter",
+   "exec": false,
+   "hits": [
+    "177: var command = new SqlDataAdapter(\"rb_GetMonitoringEntries\", connection)"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/ModulesDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881.sql",
+   "symbol": "rb_GetModulesSinglePortal",
+   "form": "R2 adapter",
+   "exec": false,
+   "hits": [
+    "1324: using (var command = new SqlDataAdapter(\"rb_GetModulesSinglePortal\", connection))"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/ModulesDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+   "symbol": "rb_GetModulesAllPortals",
+   "form": "R2 adapter",
+   "exec": false,
+   "hits": [
+    "1154: using (var command = new SqlDataAdapter(\"rb_GetModulesAllPortals\", connection))"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/RecyclerDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1906.sql",
+   "symbol": "dbo.rb_GetPagesInRecycler",
+   "form": "R2 adapter",
+   "exec": false,
+   "hits": [
+    "275: using (var command = new SqlDataAdapter(\"rb_GetPagesInRecycler\", connection))"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/RecyclerDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1892.sql",
+   "symbol": "rb_GetModulesInRecycler",
+   "form": "R2 adapter",
+   "exec": false,
+   "hits": [
+    "174: using (var command = new SqlDataAdapter(\"rb_GetModulesInRecycler\", connection))"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/PicturesDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+   "symbol": "rb_GetPicturesPaged",
+   "form": "R2 adapter",
+   "exec": false,
+   "hits": [
+    "92: SqlDataAdapter myCommand = new SqlDataAdapter(\"rb_GetPicturesPaged\", myConnection);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/Monitoring/Utility.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/Monitoring/install.sql",
+   "symbol": "rb_GetMonitoringEntries",
+   "form": "R2 adapter",
+   "exec": false,
+   "hits": [
+    "177: var command = new SqlDataAdapter(\"rb_GetMonitoringEntries\", connection)"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/ModulesDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+   "symbol": "rb_GetModulesSinglePortal",
+   "form": "R2 adapter",
+   "exec": false,
+   "hits": [
+    "1324: using (var command = new SqlDataAdapter(\"rb_GetModulesSinglePortal\", connection))"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/RecyclerDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.4.0.1803.sql",
+   "symbol": "rb_GetModulesInRecycler",
+   "form": "R2 adapter",
+   "exec": false,
+   "hits": [
+    "174: using (var command = new SqlDataAdapter(\"rb_GetModulesInRecycler\", connection))"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/AnnouncementsDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1613.sql",
+   "symbol": "rb_GetAnnouncements",
+   "form": "R2 adapter",
+   "exec": false,
+   "hits": [
+    "35: SqlDataAdapter myCommand = new SqlDataAdapter(\"rb_GetAnnouncements\", myConnection);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/ModulesDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+   "symbol": "rb_GetModulesSinglePortal",
+   "form": "R2 adapter",
+   "exec": false,
+   "hits": [
+    "1324: using (var command = new SqlDataAdapter(\"rb_GetModulesSinglePortal\", connection))"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/PicturesDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1610.sql",
+   "symbol": "rb_GetPicturesPaged",
+   "form": "R2 adapter",
+   "exec": false,
+   "hits": [
+    "92: SqlDataAdapter myCommand = new SqlDataAdapter(\"rb_GetPicturesPaged\", myConnection);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/DocumentDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+   "symbol": "rb_GetDocuments",
+   "form": "R2 adapter",
+   "exec": false,
+   "hits": [
+    "40: SqlDataAdapter myCommand = new SqlDataAdapter(\"rb_GetDocuments\", myConnection);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/ModulesDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+   "symbol": "rb_GetModulesAllPortals",
+   "form": "R2 adapter",
+   "exec": false,
+   "hits": [
+    "1154: using (var command = new SqlDataAdapter(\"rb_GetModulesAllPortals\", connection))"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/MonitoringDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/Monitoring/install.sql",
+   "symbol": "rb_GetMonitoringEntries",
+   "form": "R2 adapter",
+   "exec": false,
+   "hits": [
+    "63: SqlDataAdapter myCommand = new SqlDataAdapter(\"rb_GetMonitoringEntries\", myConnection);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/EventsDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1737.sql",
+   "symbol": "rb_GetEvents",
+   "form": "R2 adapter",
+   "exec": false,
+   "hits": [
+    "28: SqlDataAdapter myCommand = new SqlDataAdapter(\"rb_GetEvents\", myConnection);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/ModulesDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881.sql",
+   "symbol": "rb_GetModulesAllPortals",
+   "form": "R2 adapter",
+   "exec": false,
+   "hits": [
+    "1154: using (var command = new SqlDataAdapter(\"rb_GetModulesAllPortals\", connection))"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/MonitoringDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1732.sql",
+   "symbol": "rb_GetMonitoringEntries",
+   "form": "R2 adapter",
+   "exec": false,
+   "hits": [
+    "63: SqlDataAdapter myCommand = new SqlDataAdapter(\"rb_GetMonitoringEntries\", myConnection);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/PagesDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+   "symbol": "rb_GetTabsByPortal",
+   "form": "R2 constructor",
+   "exec": false,
+   "hits": [
+    "439: var sqlCommand = new SqlCommand(\"rb_GetTabsByPortal\", connection)"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/PagesDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+   "symbol": "rb_UpdateTab",
+   "form": "R2 constructor",
+   "exec": false,
+   "hits": [
+    "739: using (var sqlCommand = new SqlCommand(\"rb_UpdateTab\", connection))"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/ModulesDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+   "symbol": "rb_GetModuleDefinitions",
+   "form": "R2 constructor",
+   "exec": false,
+   "hits": [
+    "1020: var command = new SqlCommand(\"rb_GetModuleDefinitions\", connection)"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/BlacklistDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+   "symbol": "rb_DeleteFromBlackList",
+   "form": "R2 constructor",
+   "exec": false,
+   "hits": [
+    "75: SqlCommand myCommand = new SqlCommand(\"rb_DeleteFromBlackList\", myConnection);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/DiscussionDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1706.sql",
+   "symbol": "rb_DiscussionAddMessage",
+   "form": "R2 constructor",
+   "exec": false,
+   "hits": [
+    "221: SqlCommand myCommand = new SqlCommand(\"rb_DiscussionAddMessage\", myConnection);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/ModulesDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+   "symbol": "rb_UpdateModuleDefinitions (procedure overload 1)",
+   "form": "R2 constructor",
+   "exec": false,
+   "hits": [
+    "1834: using (var command = new SqlCommand(\"rb_UpdateModuleDefinitions\", connection))"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/BlacklistDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+   "symbol": "rb_AddToBlackList",
+   "form": "R2 constructor",
+   "exec": false,
+   "hits": [
+    "35: SqlCommand myCommand = new SqlCommand(\"rb_AddToBlackList\", myConnection);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/PagesDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/Pages/install.sql",
+   "symbol": "rb_UpdateTabParent",
+   "form": "R2 constructor",
+   "exec": false,
+   "hits": [
+    "864: using (var sqlCommand = new SqlCommand(\"rb_UpdateTabParent\", connection))"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/PagesDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/Pages/install.sql",
+   "symbol": "rb_GetTabsParent",
+   "form": "R2 constructor",
+   "exec": false,
+   "hits": [
+    "566: var sqlCommand = new SqlCommand(\"rb_GetTabsParent\", connection)"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/DocumentDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+   "symbol": "rb_DeleteDocument",
+   "form": "R2 constructor",
+   "exec": false,
+   "hits": [
+    "176: SqlCommand myCommand = new SqlCommand(\"rb_DeleteDocument\", myConnection);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Providers.AppleseedSqlMembershipProvider/AppleseedSqlMembershipProvider.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql",
+   "symbol": "aspnet_Membership_UpdateUserInfo",
+   "form": "R2 constructor",
+   "exec": false,
+   "hits": [
+    "2321: SqlCommand sqlCommand = new SqlCommand(\"dbo.aspnet_Membership_UpdateUserInfo\", conn);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/PortalsDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+   "symbol": "rb_GetPortals",
+   "form": "R2 constructor",
+   "exec": false,
+   "hits": [
+    "125: private const string StringsRbGetPortals = \"rb_GetPortals\";",
+    "551: var command = new SqlCommand(\"rb_GetPortals\", connection) { CommandType = CommandType.StoredProcedure };",
+    "576: using (var command = new SqlCommand(StringsRbGetPortals, connection))"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/ComponentModuleDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CommunityModules/ComponentModule/install.sql",
+   "symbol": "rb_GetComponentModule",
+   "form": "R2 constructor",
+   "exec": false,
+   "hits": [
+    "37: var sqlCommand = new SqlCommand(\"rb_GetComponentModule\", connection)"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/DiscussionEnhancedDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1727.sql",
+   "symbol": "rb_DiscussionGetThreadMessages",
+   "form": "R2 constructor",
+   "exec": false,
+   "hits": [
+    "105: SqlCommand myCommand = new SqlCommand(\"rb_DiscussionGetThreadMessages\", myConnection);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.PortalTemplate/Translate.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+   "symbol": "rb_GetHtmlText",
+   "form": "R2 constructor",
+   "exec": false,
+   "hits": [
+    "354: using (var command = new SqlCommand(\"rb_GetHtmlText\", connection))"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/EvolutilityModuleDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/ANANT.Evolutility.Advanced.DBScript.sql",
+   "symbol": "dbo.EvolutilityAdv_UpdateModelSettings",
+   "form": "R2 constructor",
+   "exec": false,
+   "hits": [
+    "120: SqlCommand myCommand = new SqlCommand(\"EvolutilityAdv_UpdateModelSettings\", myConnection);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/ContactsDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+   "symbol": "rb_AddContact",
+   "form": "R2 constructor",
+   "exec": false,
+   "hits": [
+    "152: SqlCommand myCommand = new SqlCommand(\"rb_AddContact\", myConnection);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/PortalsAdministration/AddNewPortal.aspx.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+   "symbol": "rb_GetPortalRoles",
+   "form": "R2 constructor",
+   "exec": false,
+   "hits": [
+    "545: SqlCommand myCommand = new SqlCommand(\"rb_GetPortalRoles\", myConnection);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/ModulesDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+   "symbol": "rb_GetCurrentModuleDefinitions (procedure overload 1)",
+   "form": "R2 constructor",
+   "exec": false,
+   "hits": [
+    "758: var command = new SqlCommand(\"rb_GetCurrentModuleDefinitions\", connection)",
+    "813: var command = new SqlCommand(\"rb_GetCurrentModuleDefinitions\", connection)"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/Configuration/Settings/PortalSettings.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+   "symbol": "rb_GetPortalSettings",
+   "form": "R2 constructor",
+   "exec": false,
+   "hits": [
+    "165: using (var command = new SqlCommand(\"rb_GetPortalSettings\", connection))",
+    "404: // HttpContext.Current.Response.Write(\"Failed rb_GetPortalSettings for \" + pageID.ToString() + \", \" + portalAlias + \":<br/>\"+ex.Message);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/PagesDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111Z.sql",
+   "symbol": "rb_UpdateTab",
+   "form": "R2 constructor",
+   "exec": false,
+   "hits": [
+    "739: using (var sqlCommand = new SqlCommand(\"rb_UpdateTab\", connection))"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/MilestonesDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+   "symbol": "rb_GetMilestones",
+   "form": "R2 constructor",
+   "exec": false,
+   "hits": [
+    "160: var command = new SqlCommand(\"rb_GetMilestones\", connection)"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/DiscussionDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1630.sql",
+   "symbol": "rb_DiscussionGetMessage",
+   "form": "R2 constructor",
+   "exec": false,
+   "hits": [
+    "178: SqlCommand myCommand = new SqlCommand(\"rb_DiscussionGetMessage\", myConnection);"
+   ]
+  },
+  {
+   "corpus": "appleseed",
+   "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/ModulesDB.cs",
+   "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+   "symbol": "rb_UpdateModuleOrder",
+   "form": "R2 constructor",
+   "exec": false,
+   "hits": [
+    "1883: using (var command = new SqlCommand(\"rb_UpdateModuleOrder\", connection))"
+   ]
+  },
+  {
+   "corpus": "bugnet",
+   "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+   "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql",
+   "symbol": "dbo.BugNet_RelatedIssue_DeleteRelatedIssue",
+   "form": "R1 workspace helper",
+   "exec": false,
+   "hits": [
+    "106: SqlDataProviderConstants.cs:106 private const string SP_RELATEDISSUE_DELETERELATEDISSUE = \"BugNet_RelatedIssue_DeleteRelatedIssue\";",
+    "2645: SetCommandType(sqlCmd, CommandType.StoredProcedure, SP_RELATEDISSUE_DELETERELATEDISSUE);"
+   ]
+  },
+  {
+   "corpus": "bugnet",
+   "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+   "to": "src/BugNET.Database/Stored Procedures/BugNet_Role_RoleExists.sql",
+   "symbol": "dbo.BugNet_Role_RoleExists",
+   "form": "R1 workspace helper",
+   "exec": false,
+   "hits": [
+    "44: SqlDataProviderConstants.cs:44 private const string SP_ROLE_ROLEEXISTS = \"BugNet_Role_RoleExists\";",
+    "566: SetCommandType(sqlCmd, CommandType.StoredProcedure, SP_ROLE_ROLEEXISTS);"
+   ]
+  },
+  {
+   "corpus": "bugnet",
+   "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+   "to": "src/BugNET.Database/Stored Procedures/BugNet_Permission_DeleteRolePermission.sql",
+   "symbol": "dbo.BugNet_Permission_DeleteRolePermission",
+   "form": "R1 workspace helper",
+   "exec": false,
+   "hits": [
+    "37: SqlDataProviderConstants.cs:37 private const string SP_PERMISSION_DELETEROLEPERMISSION = \"BugNet_Permission_DeleteRolePermission\";",
+    "835: SetCommandType(sqlCmd, CommandType.StoredProcedure, SP_PERMISSION_DELETEROLEPERMISSION);"
+   ]
+  },
+  {
+   "corpus": "bugnet",
+   "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+   "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+   "symbol": "dbo.BugNet_RelatedIssue_DeleteParentIssue",
+   "form": "R1 workspace helper",
+   "exec": false,
+   "hits": [
+    "110: SqlDataProviderConstants.cs:110 private const string SP_RELATEDISSUE_DELETEPARENTISSUE = \"BugNet_RelatedIssue_DeleteParentIssue\";",
+    "2580: SetCommandType(sqlCmd, CommandType.StoredProcedure, SP_RELATEDISSUE_DELETEPARENTISSUE);"
+   ]
+  },
+  {
+   "corpus": "bugnet",
+   "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProviderIssues.cs",
+   "to": "src/BugNET.Database/Stored Procedures/BugNet_Issue_Delete.sql",
+   "symbol": "dbo.BugNet_Issue_Delete",
+   "form": "R1 workspace helper",
+   "exec": false,
+   "hits": [
+    "71: SqlDataProviderConstants.cs:71 private const string SP_ISSUE_DELETE = \"BugNet_Issue_Delete\";",
+    "115: SetCommandType(sqlCmd, CommandType.StoredProcedure, SP_ISSUE_DELETE);"
+   ]
+  },
+  {
+   "corpus": "bugnet",
+   "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+   "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.66.SqlDataProvider.sql",
+   "symbol": "BugNet_User_GetUsersByProjectId",
+   "form": "R1 workspace helper",
+   "exec": false,
+   "hits": [
+    "30: SqlDataProviderConstants.cs:30 private const string SP_USER_GETUSERSBYPROJECTID = \"BugNet_User_GetUsersByProjectId\";",
+    "893: SetCommandType(sqlCmd, CommandType.StoredProcedure, SP_USER_GETUSERSBYPROJECTID);"
+   ]
+  },
+  {
+   "corpus": "bugnet",
+   "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProviderIssues.cs",
+   "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql",
+   "symbol": "dbo.BugNet_Issue_UpdateLastUpdated",
+   "form": "R1 workspace helper",
+   "exec": false,
+   "hits": [
+    "79: SqlDataProviderConstants.cs:79 private const string SP_ISSUE_UPDATELASTUPDATED = \"BugNet_Issue_UpdateLastUpdated\";",
+    "28: SetCommandType(sqlCmd, CommandType.StoredProcedure, SP_ISSUE_UPDATELASTUPDATED);"
+   ]
+  },
+  {
+   "corpus": "bugnet",
+   "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+   "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+   "symbol": "dbo.BugNet_Permission_AddRolePermission",
+   "form": "R1 workspace helper",
+   "exec": false,
+   "hits": [
+    "38: SqlDataProviderConstants.cs:38 private const string SP_PERMISSION_ADDROLEPERMISSION = \"BugNet_Permission_AddRolePermission\";",
+    "865: SetCommandType(sqlCmd, CommandType.StoredProcedure, SP_PERMISSION_ADDROLEPERMISSION);"
+   ]
+  },
+  {
+   "corpus": "bugnet",
+   "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+   "to": "src/BugNET.Database/Stored Procedures/BugNet_IssueAttachment_DeleteIssueAttachment.sql",
+   "symbol": "dbo.BugNet_IssueAttachment_DeleteIssueAttachment",
+   "form": "R1 workspace helper",
+   "exec": false,
+   "hits": [
+    "118: SqlDataProviderConstants.cs:118 private const string SP_ISSUEATTACHMENT_DELETEATTACHMENT = \"BugNet_IssueAttachment_DeleteIssueAttachment\";",
+    "2086: SetCommandType(sqlCmd, CommandType.StoredProcedure, SP_ISSUEATTACHMENT_DELETEATTACHMENT);"
+   ]
+  },
+  {
+   "corpus": "bugnet",
+   "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+   "to": "src/BugNET.Database/Stored Procedures/BugNet_IssueWorkReport_GetIssueWorkReportsByIssueId.sql",
+   "symbol": "dbo.BugNet_IssueWorkReport_GetIssueWorkReportsByIssueId",
+   "form": "R1 workspace helper",
+   "exec": false,
+   "hits": [
+    "206: SqlDataProviderConstants.cs:206 private const string SP_ISSUEWORKREPORT_GETBYISSUEWORKREPORTSBYISSUEID = \"BugNet_IssueWorkReport_GetIssueWorkReportsByIssueId\";",
+    "4018: SetCommandType(sqlCmd, CommandType.StoredProcedure, SP_ISSUEWORKREPORT_GETBYISSUEWORKREPORTSBYISSUEID);"
+   ]
+  },
+  {
+   "corpus": "bugnet",
+   "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+   "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql",
+   "symbol": "dbo.BugNet_ProjectIssueTypes_DeleteIssueType",
+   "form": "R1 workspace helper",
+   "exec": false,
+   "hits": [
+    "170: SqlDataProviderConstants.cs:170 private const string SP_ISSUETYPE_DELETE = \"BugNet_ProjectIssueTypes_DeleteIssueType\";",
+    "3759: SetCommandType(sqlCmd, CommandType.StoredProcedure, SP_ISSUETYPE_DELETE);"
+   ]
+  },
+  {
+   "corpus": "bugnet",
+   "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+   "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+   "symbol": "dbo.BugNet_ProjectCategories_UpdateCategory",
+   "form": "R1 workspace helper",
+   "exec": false,
+   "hits": [
+    "151: SqlDataProviderConstants.cs:151 private const string SP_CATEGORY_UPDATE = \"BugNet_ProjectCategories_UpdateCategory\";",
+    "1812: SetCommandType(sqlCmd, CommandType.StoredProcedure, SP_CATEGORY_UPDATE);"
+   ]
+  },
+  {
+   "corpus": "bugnet",
+   "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+   "to": "src/BugNET.Database/Stored Procedures/BugNet_UserCustomField_CreateNewCustomField.sql",
+   "symbol": "dbo.BugNet_UserCustomField_CreateNewCustomField",
+   "form": "R1 workspace helper",
+   "exec": false,
+   "hits": [
+    "56: SqlDataProviderConstants.cs:56 private const string SP_USERCUSTOMFIELD_CREATE = \"BugNet_UserCustomField_CreateNewCustomField\";",
+    "989: SetCommandType(sqlCmd, CommandType.StoredProcedure, SP_USERCUSTOMFIELD_CREATE);"
+   ]
+  },
+  {
+   "corpus": "bugnet",
+   "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+   "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+   "symbol": "dbo.BugNet_IssueWorkReport_DeleteIssueWorkReport",
+   "form": "R1 workspace helper",
+   "exec": false,
+   "hits": [
+    "205: SqlDataProviderConstants.cs:205 private const string SP_ISSUEWORKREPORT_DELETE = \"BugNet_IssueWorkReport_DeleteIssueWorkReport\";",
+    "4043: SetCommandType(sqlCmd, CommandType.StoredProcedure, SP_ISSUEWORKREPORT_DELETE);"
+   ]
+  },
+  {
+   "corpus": "tsqlt",
+   "from": "tSQLtCLR/tSQLtCLR/TestDatabaseFacade.cs",
+   "to": "Source/tSQLt.LogCapturedOutput.ssp.sql",
+   "symbol": "tSQLt.LogCapturedOutput",
+   "form": "R2 CommandText",
+   "exec": false,
+   "hits": [
+    "109: public void logCapturedOutput(SqlString text)",
+    "113: cmd.CommandText = \"tSQLt.LogCapturedOutput\";"
+   ]
+  },
+  {
+   "corpus": "tsqlt",
+   "from": "tSQLtCLR/tSQLtCLR/TestDatabaseFacade.cs",
+   "to": "Source/tSQLt.Fail.ssp.sql",
+   "symbol": "tSQLt.Fail",
+   "form": "R2 CommandText",
+   "exec": false,
+   "hits": [
+    "100: // tSQLt.Fail throws an exception which is uncaught and passed upwards",
+    "103: cmd.CommandText = \"tSQLt.Fail\";"
+   ]
+  },
+  {
+   "corpus": "tsqlt",
+   "from": "tSQLtCLR/tSQLtCLR/TestDatabaseFacade.cs",
+   "to": "Source/testoutput.sql",
+   "symbol": "tSQLt.LogCapturedOutput",
+   "form": "R2 CommandText",
+   "exec": false,
+   "hits": [
+    "109: public void logCapturedOutput(SqlString text)",
+    "113: cmd.CommandText = \"tSQLt.LogCapturedOutput\";"
+   ]
+  },
+  {
+   "corpus": "tsqlt",
+   "from": "tSQLtCLR/tSQLtCLR/TestDatabaseFacade.cs",
+   "to": "Source/tSQLt.AssertEqualsString.ssp.sql",
+   "symbol": "tSQLt.AssertEqualsString",
+   "form": "R2 CommandText",
+   "exec": false,
+   "hits": [
+    "91: cmd.CommandText = \"tSQLt.AssertEqualsString\";"
+   ]
+  }
+ ]
+}

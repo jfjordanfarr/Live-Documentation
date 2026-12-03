@@ -21,6 +21,7 @@
 import { noReaderHandles } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { entryWords, type Entry } from "@live-documentation/engine/live-docs/document";
 import { fileAt, type GraphFile, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
+import { connectionsToLeftOut } from "@live-documentation/engine/live-docs/leftOutPaths";
 import { fileGroups, reachability, type FileGroups } from "@live-documentation/engine/live-docs/pathfind";
 
 /** A name and how many of something it has. */
@@ -44,6 +45,11 @@ export interface BundleShape {
   /** The earliest and latest `generatedAt` among the docs, when any carries one. */
   generatedFrom?: string;
   generatedTo?: string;
+  /**
+   * The connections of the files that lead to files the scan left out, counted and never named, and the files that
+   * have any (the owner, 2026-12-03; `leftOutPaths.ts`).
+   */
+  leftOut: { connections: number; files: number };
 }
 
 /** A file and the files that reference it. */
@@ -181,6 +187,7 @@ export function sourcesFacts(graph: LiveDocGraph, options: SourcesFactsOptions):
   }
 
   const generated = files.map(file => file.generatedAt).filter((value): value is string => typeof value === "string").sort();
+  const leftOutByFile = files.map(file => connectionsToLeftOut(file.dependencies)).filter(count => count > 0);
   const shape: BundleShape = {
     root: graph.root,
     baseLayer: graph.baseLayer,
@@ -189,7 +196,8 @@ export function sourcesFacts(graph: LiveDocGraph, options: SourcesFactsOptions):
     byArchetype: counts(files, archetypeOf),
     byDirectory: counts(files, directoryOf),
     byExtension: counts(files, extensionOf),
-    ...(generated.length ? { generatedFrom: generated[0], generatedTo: generated[generated.length - 1] } : {})
+    ...(generated.length ? { generatedFrom: generated[0], generatedTo: generated[generated.length - 1] } : {}),
+    leftOut: { connections: leftOutByFile.reduce((sum, count) => sum + count, 0), files: leftOutByFile.length }
   };
 
   const used: FileUse[] = files
@@ -253,14 +261,41 @@ function reachOf(graph: LiveDocGraph, from: readonly string[] | undefined, sampl
   };
 }
 
-/** The panel's words for a file no reader read, which the 2D map's card and the search's row say of it too. */
-export const NOT_READ = "Not read";
+/*
+ * The words for a file no reader reads, each in one place. The owner's word is "unsupported" (2026-12-03, Turn 14:
+ * "Yes! That helps so much!"), chosen because "not read" was taken for "left out" three times that day: a file left out
+ * is another kind altogether, never named and never on the map, where an unsupported file is on the map by name. The
+ * code's own names (`unreadReason`, `showUnread`, `data-kind="unread"`) are renamed once, with the file's own class.
+ * The scanning page's words (`scanner-ui.ts`) are its own.
+ */
+
+/** The word for the kind: the search row's badge, the 2D legend's hollow mark, and Knowledge Sources' heading. */
+export const UNSUPPORTED = "Unsupported";
+
+/** The card's word, where a read file's card says what it offers. */
+export const NOT_READ = "Not supported yet";
+
+/** The count's words: at the scan root's place for its undrawn unsupported files and in the picker it opens. */
+export const NOT_READ_COUNT = (count: number): string => `${count.toLocaleString()} unsupported`;
+
+/**
+ * The sentence under the pointer and for assistive technology, for a person who never saw the scan (a colleague handed
+ * a saved copy): which kind no reader reads yet, by its extension, or by its name for a file without one. It names the
+ * tool, to the owner's taste (2026-12-03, by root): the fault is the tool's, not the file's.
+ */
+export const UNREAD_SENTENCE = (kind: string): string => `Live Documentation cannot read ${kind} yet.`;
+
+/**
+ * The Display switch that draws or takes away, in the 2D map, the unsupported files no pin holds and no link joins;
+ * taken away, they are counted in their folder's cells.
+ */
+export const SHOW_UNREAD_FILES = "Show Unsupported Files";
 
 /**
  * Whether a file was read, and when it was not, why, in words: null for a file a reader read (or an image, a font or a
  * recording, which hold nothing for one), otherwise the kind no reader handles yet, by its extension or, for a file
- * without one, its name: "No reader for .yml files yet: what this file uses is unknown". The one answer for every
- * surface that asks (the card, the search, and the walk above, whose "Not read" is the engine's same rule): the engine's
+ * without one, its name: "Live Documentation cannot read .yml files yet." The one answer for every surface that asks
+ * (the card, the search, and the walk above, whose unsupported files are the engine's same rule): the engine's
  * `noReaderHandles`, by which the generator writes such a file's doc a note saying so, read from the file's path, which
  * the docs carry. The archetype is no answer: a file no reader handles is "implementation" when it is neither a test
  * nor an asset, which says nothing of whether it was read (2026-12-03).
@@ -270,7 +305,16 @@ export function unreadReason(codePath: string): string | null {
   const name = codePath.slice(codePath.lastIndexOf("/") + 1);
   const dot = name.lastIndexOf(".");
   const kind = dot > 0 ? `${name.slice(dot).toLowerCase()} files` : `files named ${name}`;
-  return `No reader for ${kind} yet: what this file uses is unknown`;
+  return UNREAD_SENTENCE(kind);
+}
+
+/**
+ * The words for a count of connections to files the scan left out, which the file's reader and Knowledge Sources say
+ * alike: the number, never a name ("we could state that connections on included files might go to excluded files",
+ * the owner, 2026-12-03).
+ */
+export function leftOutWords(connections: number): string {
+  return connections === 1 ? "1 connection to a file left out" : `${connections.toLocaleString()} connections to files left out`;
 }
 
 /** How many symbols a list of files' classes holds in all. */

@@ -1,0 +1,3 @@
+CREATE PROCEDURE dbo.RvForwardFixed
+AS
+    SELECT 1;

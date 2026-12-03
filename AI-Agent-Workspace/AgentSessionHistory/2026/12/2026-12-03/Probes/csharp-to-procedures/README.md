@@ -56,9 +56,11 @@ How the name is held, across all places: BugNET 175 in `const` strings and 1 lit
 
 For each repository, a sample drawn by [`draw.mjs`](draw.mjs) with the seed `20261203` (mulberry32), stratified by the census's form: every form at least one place, the rest in proportion. 60 places for BugNET and Subtext, 72 for Appleseed, whose forms are more varied. Every sampled line, and the `CREATE` line of every procedure it names, was printed and read by me; the places where the truth differs from the draft's default are written by hand in [`judgments.json`](judgments.json), each with what was read. [`make-oracle.mjs`](make-oracle.mjs) writes the result:
 
-- [`oracle-bugnet.json`](oracle-bugnet.json): 60 calls, 59 to procedures created in the repository (each in 1 to 5 files), 1 to SQL Server's own `sp_executesql`.
-- [`oracle-appleseed.json`](oracle-appleseed.json): 69 calls and 3 names that are no call (`WriteToEventLog(e, "DeleteUser")`, `GetString("ADDTAB")`, `ViewState["addModule"]`); of the calls, 55 to procedures created in the repository, 13 to procedures created nowhere (their scripts commented out or absent, checked by search) and 1 to SQL Server's `sp_columns`. Three procedures are created only inside `sp_executesql` strings.
-- [`oracle-subtext.json`](oracle-subtext.json): 60 calls, all to procedures created in `StoredProcedures.sql`.
+*Moved the same day, at root's word:* the three oracles are now the standing run's expectations for these corpora, `scripts/real-repositories/expectations/<name>.procedures.json`, held by `scripts/real-repositories/expectations.ts`; Subtext's gained the list of its known misses and why. The links below point there.
+
+- [`oracle-bugnet.json`](../../../../../../../scripts/real-repositories/expectations/bugnet.procedures.json): 60 calls, 59 to procedures created in the repository (each in 1 to 5 files), 1 to SQL Server's own `sp_executesql`.
+- [`oracle-appleseed.json`](../../../../../../../scripts/real-repositories/expectations/appleseed.procedures.json): 69 calls and 3 names that are no call (`WriteToEventLog(e, "DeleteUser")`, `GetString("ADDTAB")`, `ViewState["addModule"]`); of the calls, 55 to procedures created in the repository, 13 to procedures created nowhere (their scripts commented out or absent, checked by search) and 1 to SQL Server's `sp_columns`. Three procedures are created only inside `sp_executesql` strings.
+- [`oracle-subtext.json`](../../../../../../../scripts/real-repositories/expectations/subtext.procedures.json): 60 calls, all to procedures created in `StoredProcedures.sql`.
 
 Each entry holds the file and line of the call, the form as read, how the name is held, the syntax the census recorded, and the truth: the procedure named and every file and line that creates it, or none. The rest of a census, unsampled, was not read by hand.
 
@@ -161,3 +163,401 @@ Two things would show on their screen besides:
 ## Commands refused
 
 - One `grep -rn` with a pattern holding `${` and backticks, a search of the engine for how a duplicate name is suffixed, was refused by the harness's removal check, though it removed nothing. It was not sent again in that form. A plainer search (`grep -rn "overload" … -l`) ran.
+
+## 7. Built, the same day: the oracle as tests, then R2, R1 and R3
+
+*Added later on 2026-12-03 by the same builder, at root's word that the hold on reader work was lifted for this piece alone.* Each rule is its own commit; the oracle's tests came first and were seen failing.
+
+**The tests.**
+- `tests/integration/programs/csharp/procedures/`: a made fixture, nothing copied from the three repositories. Every form the rules join, and every trap root listed, each written once: a state key, a log's text and a resource's key; a helper given the name before the type; a logger given the type and a string; a command of type text; the type set in another method; a second command put in the variable between; two commands in one method; a name built at run time; a procedure created nowhere; a name in two schemas. Building R3 added one more trap, below.
+- `Database/dbo.Traps.sql` creates a procedure for every trap's name, so a trap read shows as a line to that file.
+- `tests/integration/live-docs/procedures.test.ts` holds every C# file's lines to `.sql` files, and its kept names, to `expected/procedure-edges.json`. It failed before R2 on the two cases that need the rules.
+- **The standing run** now holds BugNET, Appleseed and Subtext to the oracles (`scripts/real-repositories/expectations.ts`), and its table says, per corpus: joined, rightly left alone, known misses with why, broken.
+
+**R3 meets its contract's word "unchanged".**
+- Appleseed's `hasPermissions` does `procedureName = procedureName + "Recycler"` before it runs the procedure. My hand reading of milestone 1 missed that line.
+- So the reader now follows a parameter only if the body never assigns it, increments it, or hands it on by `ref` or `out`. The fixture holds this as a trap (`HasArchived`); without the check, that trap's line to `dbo.Traps.sql` appears, and the test fails.
+- The two oracle places through `hasPermissions` keep their truth (a call, which names one of two procedures at run time). They are listed as known misses, with why.
+
+**Appleseed's other four wrapper places stay unjoined.**
+- `GetPermissions` and `getPermissions` belong to `PortalSecurity`, which two files declare in one project.
+- The project's `.csproj` compiles only one of them. The reader reads no `Compile` list, so it takes the two declarations as an ambiguity and resolves neither, as it does for a type name.
+- They are listed as known misses.
+
+**Scores as built** (`rescore.mts`, run on the standing run's own stored forms):
+
+| | BugNET | Appleseed | Subtext |
+| --- | --- | --- | --- |
+| Before | 0 of 59 | 0 of 55 | 0 of 60 |
+| R2 | 0 of 59 | 49 of 55 | 0 of 60 |
+| R1 | 59 of 59 | 49 of 55 | 0 of 60 |
+| R3 | 59 of 59 | 49 of 55; 6 known misses | 0 of 60; 60 known misses |
+| Joined wrongly, at any step | 0 | 0 (of 3 strings that name none, and 14 calls to procedures created nowhere) | 0 |
+
+**Lines added across the ten pinned repositories** (`edge-diff.mts`, every line of each corpus's stored form before and after):
+- **R2: 380 lines** (Appleseed 376, tSQLt 4), and 100 names kept with no wire, all Appleseed's. A seeded sample of 40 was read by hand, with the source line of each call and the procedure's file: no false wire. The 4 of tSQLt were all read: `TestDatabaseFacade.cs` sets `cmd.CommandText = "tSQLt.Fail"` and the type to `StoredProcedure`.
+- **R1: 560 lines, all BugNET's**, and 34 names kept. 40 were read by hand. All 560 were checked by a script: each names a procedure that some `SetCommandType(…, CommandType.StoredProcedure, constant)` call in those files names. Of the names kept, 32 are mojoPortal's `SqlHelper` calls, whose procedures live in `.config` files that no SQL reader reads. They are true names, with no wire.
+- **R3: none.**
+- No step removed a line.
+
+**The two things left open in section 5:**
+- **A procedure created twice in one file.** The symbol index registers it under its bare name (`buildWorkspaceIndexes` registers `symbol.name`). The "(procedure overload 2)" suffix is only the doc heading's and anchor's, so a call finds it. Not a fault.
+- **`dbo.sysobjects` kept as a name.** The SQL reader treats a name as the catalog's only when its schema is `sys` or `INFORMATION_SCHEMA`. SQL Server 2000's compatibility views (`sysobjects`, `syscolumns`, …) still resolve when written `dbo.sysobjects`, so they fall outside that rule. Mending it means choosing a list of compatibility views, a dialect question, so it was not mended.
+
+## 8. A finding of its own: the reader does not read a project's `Compile` list
+
+*Added on 2026-12-03, at root's word, while the rules were under independent review.*
+
+A classic `.csproj` (one without `Sdk=`) compiles only the files its `<Compile Include=…>` items name. The C# reader reads none of those lists: every `.cs` file under the project's folder counts as the project's.
+
+Most of the time that changes nothing. Where a file is left out of the list but still committed, the reader treats it as live code. Appleseed's `Security - No Corta Sesion.cs` is such a file. It declares `PortalSecurity` a second time beside the compiled `Security.cs`; the reader takes the two declarations as an ambiguity and resolves neither, so four oracle places through `GetPermissions` stay known misses.
+
+**Counted by [`compile-lists.mjs`](compile-lists.mjs)** over the ten pinned checkouts. A file is counted when every project in its nearest project folder is classic and none of them names it or matches it by a wildcard:
+
+| Corpus | `.csproj` (classic) | `.cs` files only classic projects hold | Left out of every Compile list |
+| --- | ---: | ---: | ---: |
+| dnn-platform | 82 (23) | 752 | 3 |
+| mojoportal | 25 (25) | 1,898 | 19 |
+| bugnet | 23 (23) | 809 | 13 |
+| appleseed | 32 (32) | 845 | 18 |
+| subtext | 11 (11) | 869 | 12 |
+| tsqlt | 4 (0) | 0 | 0 |
+| dbatools, azurestack-tools, al-go, utplsql | 0 | 0 | 0 |
+
+So **65 files in the ten repositories** are committed but compiled by no project. Examples:
+- Appleseed: `Security - No Corta Sesion.cs`, `DAL/Modules/MonitoringDB.cs`.
+- Subtext: `Subtext.Extensibility/Plugins/*.cs`; its `.csproj` names no `Plugins` file.
+- BugNET: `BugNET.MailboxReader/MailBoxReaderJob.cs`.
+
+The count is approximate:
+- `Remove` and `Link` items are not read.
+- Neither are conditions on the items, nor imported `.props` and `.targets` files.
+
+Not mended, and no design is proposed here.
+
+## 9. Narrowed by refusal, after the review
+
+*Added later on 2026-12-03 by the same builder, after [the independent review](../csharp-to-procedures-review/README.md) found fourteen false wires by nine means in made code. Root's ruling: the rules are not taught to resolve better; they refuse. A rule fires only where every name it leans on can be nothing else in the file and the workspace.*
+
+What changed in `adapters/csharp.ts`. The three reader commits are on this branch after the merges of the review and the day's tip.
+
+**1. The wrapper rule is deleted.** No rule follows a method that hands its parameter on.
+- This fixture's three wrapper places, Appleseed's six and the review's three are known misses, said as such. The traps stay traps.
+
+**2. The C# guard reads a constant condition whole.**
+- A condition made only of `true`, `false`, `!`, `&&`, `||`, `==`, `!=` and brackets is evaluated.
+- Every section no configuration compiles is written over: a constant false one, and every branch after a constant true one.
+- A condition naming a symbol is read in every branch, as before.
+- The guard is every C# reader's. Across the ten repositories no dependency line changed but the 39 names below, and the review's search found no `#if true` or `#if !true` in them. In this repository's own fixtures, the regenerated docs changed only where the commits name.
+
+**3. The command's own text (R2).** It fires only on a command whose type, where it is made or its holder is declared, is one of the data providers' command or adapter types. That type name and `CommandType` must both find no workspace type from where they are written.
+- A holder declared `var` from a call, such as `cn.CreateCommand()`, has no written type and draws nothing.
+- A name a parameter, local, loop variable, lambda or local function declares anywhere in the member is never folded. A local `const` is read as its literal.
+- A command set back to text keeps its later text joined. SQL Server runs a batch that is a procedure's bare name as that procedure, so the line is true. The reader's comment says so, and the review's case now holds it as a join.
+
+**4. The argument after the type (R1).**
+- `SqlHelper` is the Data Access Application Block's only where the name finds no workspace type. A workspace `SqlHelper` is not followed, since no call on another type is.
+- Arguments are placed by position or by name. A name matching no parameter leaves the call unread.
+- A workspace helper counts only where its own body sets one command's type and text from two of its parameters, unchanged, as statements of its body block. The pair is read in either order, so `Prepare(command, "NameFirst", CommandType.StoredProcedure)` now joins. This fixture's trap there is now a join, and the procedure has its own script.
+- A call to a name the member declares is not followed. `base.` starts above the type's own level.
+
+**5. The misses the contract promises.**
+- A constant made of constants, and one of a base type, now fold. A member of that name that is no constant stops the search.
+- A constant brought in by `using static` stays a known miss.
+- No answer is cached past the scan it was made in: the wrapper's cache went with the wrapper.
+
+**6. The older false line.** A signature's type is resolved from where it is written: whole, with its type arguments' count, through the file's `using` directives (aliases among them), its namespaces, its enclosing types and its project's reach. One type found links to the file that declares it; none or several leaves the name as text.
+
+**The scores as built**, from the standing run's stored forms (`rescore.mts`): BugNET 59 of 59; Appleseed 49 of 55, 6 known misses (the wrapper's), none broken; Subtext 0 of 60, all known misses. Nothing changed but for the wrapper's places, which already joined nothing. No place was lost to a refusal.
+
+**Procedure lines across the ten repositories** (`edge-diff.mts`, against a run of the merged reader before these commits):
+- No line to a file was added or lost: the 940 lines stand.
+- 39 names that were kept with no wire are no longer kept, each lost to a right refusal:
+  - mojoPortal's 32 go through its own `SqlHelper` (`mojoPortal.Data.MSSQL/SqlHelper.cs`, a workspace type).
+  - Appleseed's 7 are in `SchedulerDB.cs`, whose commands are `var cmd = this.cn.CreateCommand()`, a holder of no written type.
+
+**Signature type links across the ten repositories** (`type-link-diff.mts`, the same two runs):
+
+| Corpus | Type references | Links removed | Links moved | Links added |
+| --- | ---: | ---: | ---: | ---: |
+| dnn-platform | 18,474 | 1,691 | 1,258 | 19 |
+| subtext | 2,539 | 127 | 392 | 0 |
+| mojoportal | 5,096 | 158 | 149 | 0 |
+| bugnet | 2,052 | 63 | 201 | 0 |
+| appleseed | 2,146 | 90 | 64 | 0 |
+| tsqlt | 67 | 0 | 0 | 0 |
+
+**Read by hand:** a seeded sample of 40 of the 4,193 removed or moved links (seed `20261204`), each with its file's namespace and `using` directives.
+- **19 removed:** each was false. The old lookup linked by simple name to any workspace symbol of that name, a property among them:
+  - Microsoft's `ILogger` to log4net's;
+  - `System.Web.UI.Control` to `CachedModuleControl.cs`;
+  - `System.Data.CommandType` to log4net's `AdoNetAppender.cs`;
+  - `TextWriter`, `Version`, `RequestContext` and `ViewContext` to files that only hold a member of that name.
+- **21 moved:** each now lands on the type the file's directives find, and each was false before:
+  - BugNET's `Priority` was linked to a resource property in `SharedResources.Designer.cs`;
+  - DNN's `UserInfo` was linked to a property of `PortalModuleBase.cs`;
+  - `ICommandRepository` now goes to `DotNetNuke.Abstractions.Prompt`'s, which the file imports;
+  - `DnnHtmlHelper<TModel>` now goes to the generic type's file.
+- **The 19 added**, all DNN's and all read: each is a name brought in by a `using` alias (`OldBrowserTypes`, `NewPerformanceSettings`), which the old lookup could not follow, linked to the aliased type's file.
+
+## 10. Every signature link, graded by the compiler
+
+*Added later on 2026-12-03 by the same builder, at root's word: the sample of 40 in section 9 was the builder's own reading. Here the compiler grades every signature link the binding of section 9 removed, moved or added, and every one the reader draws now. Nothing in the reader was changed.*
+
+**What was asked of the compiler.** `npm run oracle:csharp -- <folder> --signatures <file>` is new. It prints no report. It writes, for each type a signature writes, what Roslyn binds it to there:
+- the file, the line of the declared name, and the place: `base`, `constraint`, `returns` or a parameter's name;
+- the name as the reader lists it;
+- the outcome: bound, a type parameter, several candidates with Roslyn's reason, or unbound;
+- the files that declare what it binds.
+
+The signatures read are those of types (base lists, constraints, a record's parameters), methods, constructors and delegates, the same the reader lists. Without the flag the oracle's output is as it was. Two things change with the flag only, because without them the compiler gave wrong answers here:
+- **A project sees every project its references reach,** not only those it names. A compilation handed to another as a reference does not carry its own references. Without this, a type two projects away (DNN's `DotNetNuke.Abstractions`, through `DotNetNuke.Library`) was bound to nothing. In the first grading that showed as 74 false links still drawn in DNN; with it there are 5.
+- **A referenced project's folder is found whatever its case,** as Windows finds it. DNN's projects reference `..\DotNetNuke.Log4Net\DotNetNuke.Log4Net.csproj`, but the folder is spelled `DotNetNuke.Log4net`. On this Linux volume the reference was lost, and `DnnLogger : LoggerWrapperImpl` looked like a false link. *The oracle's default output, its edges and crefs, still loses that reference. That is a fault of the oracle on a filesystem that tells case apart, left for root to rule on, since the brief asked that output be left as it is.*
+
+**The commands.** The two runs are the standing run's stored forms, made with `npm run proof:real-repositories -- --cache <cache> --output <folder> --only <corpus>`:
+- *before* with `adapters/csharp.ts` as at `3fcab1c23`, the guard built and the binding not yet;
+- *after* with it as at `4fd9fd166`.
+
+Then, for each corpus:
+- `npm run oracle:csharp -- <cache>/<corpus> --signatures <out>/<corpus>.json`
+- then [`grade-signatures.mts`](grade-signatures.mts) with seed `20261205`: `npx tsx grade-signatures.mts <runs before> <runs after> <out> <cache> 20261205 graded.json dnn-platform subtext mojoportal bugnet appleseed tsqlt`.
+
+Each of the reader's references is matched to the compiler's by file, line, place and name. The result, with every link listed below, is kept as [`signatures-graded.json`](signatures-graded.json). Every list was short enough to read whole, so no sample was drawn and the seed chose nothing.
+
+**The corpora.** Six of the ten have C#, and a compilation was had for every project of each. Where MSBuild could not evaluate a project, its references were read from the project's XML:
+
+| Corpus | Projects | Read from XML |
+| --- | ---: | ---: |
+| DNN | 82 | 34 |
+| mojoPortal | 25 | 4 |
+| Appleseed | 32 | 11 |
+| BugNET | 23 | 1 |
+| Subtext | 11 | 0 |
+| tSQLt | 4 | 0 |
+
+dbatools, azurestack-tools, AL-Go and utPLSQL have no C# and nothing to grade.
+
+**Left out of the count.** Type parameters (`T` of `Get<T>`) are no types: 1,047 places, and the reader draws no link at any of them. Places the compiler gives no answer for are counted apart:
+- They are all DNN's: 118 places, 88 of them drawn now.
+- 116 are in log4net files whose code sits under `#if NET_2_0` and the like. The oracle compiles with one fixed set of symbols (`DEBUG`, `TRACE`, `NET48`, `NETFRAMEWORK`), not each project's `DefineConstants`.
+- Of the 118, 8 are removed links and 2 moved ones. Those 10 account for the difference from section 9's 1,691 and 1,258.
+
+**The table.**
+
+| Corpus | Removed | Removed: no workspace type | Removed: true link lost | Removed: should have moved | Removed: compiler has several | Moved | Moved: now the compiler's file | Added | Added: the compiler's file | Drawn now, unchanged | Unchanged: false link still drawn | Undrawn where the compiler binds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| DNN | 1,683 | 1,669 | 6 | 8 | 0 | 1,256 | 1,256 | 19 | 17 | 10,488 | 5 | 8 |
+| Subtext | 127 | 125 | 0 | 2 | 0 | 392 | 392 | 0 | 0 | 1,159 | 2 | 0 |
+| mojoPortal | 158 | 156 | 1 | 0 | 1 | 149 | 149 | 0 | 0 | 1,574 | 1 | 0 |
+| BugNET | 63 | 61 | 2 | 0 | 0 | 201 | 201 | 0 | 0 | 1,264 | 1 | 0 |
+| Appleseed | 90 | 78 | 2 | 0 | 10 | 64 | 64 | 0 | 0 | 839 | 11 | 0 |
+| tSQLt | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 |
+| **All** | **2,121** | **2,089** | **11** | **10** | **11** | **2,062** | **2,062** | **19** | **17** | **15,331** | **20** | **8** |
+
+No moved link names a file the compiler does not bind. Before the move, none of the 2,062 named the compiler's file.
+
+The 11 removed where the compiler has several:
+- Appleseed's 10 are all in `Helpers/MDFHelper.cs`, a file its project's Compile list leaves out (section 8). Handed it anyway, the compiler finds only a `SettingItem` of another arity.
+- mojoPortal's one is an `RssFeed` declared in two of the projects it reaches.
+
+**The causes.** Every link listed here was read in its file. The 43 are the 11 true links lost, the 10 that should have moved, the 2 added that the compiler does not take, and the 20 false links still drawn. One cause accounts for 39 of them.
+
+*The base list keeps only the last name.* `baseListReferences` copies each base type's reference, keeping only its last identifier. That drops two things:
+- the qualifier written before it;
+- the count of its type arguments, which `writtenTypeNames` carries for every other signature type.
+
+`boundReferences` then resolves the bare name, so a base list resolves differently from a parameter written the same way.
+
+The case, run through the reader, where `A.cs` holds `namespace Other.Ns { public class A { } }`:
+
+```csharp
+// B.cs: the base is left as text (a true link lost)
+namespace Mine { public class B : Other.Ns.A { } }
+// P.cs: the same name as a parameter and a return links to A.cs
+namespace Mine { public class P { public Other.Ns.A Make(Other.Ns.A a) { return a; } } }
+// V0.cs and V1.cs: V<T>'s base links to its own file, not to V0.cs
+namespace Mine { public class V { } }
+namespace Mine { public class V<T> : V { } }
+```
+
+By that cause:
+- **10 true links lost**, each a qualified base. The lookup rule `resolveChain` is not given is the qualified name: it is looked up whole, its first part through the file's namespaces and directives.
+  - DNN: `Appender.IFlushable`, `CachedCountryList.Country` (a type argument), `Services.Tokens.BaseCustomTokenReplace`, `DotNetNuke.Entities.Modules.PortalModuleBase`, `Services.ClientCapability.ClientCapability`, `DotNetNuke.Services.ClientCapability.ClientCapability`.
+  - mojoPortal: `mojoPortal.Web.UI.ISettingControl`.
+  - BugNET: `UserInterfaceLayer.BasePage`, `BugNET.UserInterfaceLayer.BasePage`.
+  - Appleseed: `Appleseed.Framework.UI.WebControls.SignInControl`.
+- **9 should have moved.**
+  - Seven are generic bases whose type-argument count was dropped. The name then finds both the generic type and its non-generic namesake, and is left as text:
+    - DNN: `ModuleView<TModel>` (twice), `ISettingsView<TModel>`, `ModulePresenter<TView, TModel>`, `IModuleView<TModel>`.
+    - Subtext: `BaseSyndicationWriter<T>` (twice).
+  - Two are a qualified base: DNN's `DotNetNuke.Abstractions.Security.ICryptographyProvider`, written in two files.
+- **20 false links still drawn**, each a base type linked to its own file or to a namesake:
+  - A base qualified to a framework or package type of the same name, the class's own name in another namespace. 15 of them:
+    - Appleseed's `System.Web.UI.WebControls.Button`, `BoundColumn`, `ButtonColumn`, `HyperLink`, `ImageButton`, `Label`, `LinkButton`, `Localize` and `TemplateColumn`, and `Osmosis.Web.UI.Controls.FlashMovie`;
+    - the `System.Web.UI.WebControls.Adapters.MenuAdapter` of Appleseed and of mojoPortal;
+    - BugNET's `System.Web.UI.WebControls.GridView`;
+    - DNN's `System.Globalization.PersianCalendar`;
+    - Subtext's `FredCK.FCKeditorV2.Uploader`.
+  - A generic type whose base is its non-generic namesake, or the reverse. 4 of them:
+    - DNN's `DnnHelper<TModel> : DnnHelper`, `DnnHtmlHelper<TModel> : DnnHtmlHelper` and `DotNetNukeWebPage<TModel> : DotNetNukeWebPage`;
+    - Subtext's `BaseSyndicationWriter<T> : BaseSyndicationWriter`.
+  - 1 more: DNN's `ModuleSettingsPresenter : ModuleSettingsPresenter<…>`, a generic base whose count was dropped, linked to its own file.
+
+The remaining 4 have three other causes:
+- **A `using` written inside a namespace names its namespace from there.** C# looks `using Massive;` inside `namespace Appleseed.Framework.DAL` up as `Appleseed.Framework.DAL.Massive`, then `Appleseed.Framework.Massive`. The reader takes it only from the global namespace.
+  - 1 true link lost: Appleseed's `AppleseedDynamicModel : DynamicModel`.
+  - Case: `namespace Other.Massive { public class M { } }` and `namespace Other.Dal { using Massive; public class E : M { } }`. `M` is left as text.
+- **`using static`**: 1 should have moved. DNN's `Personalization.GetUserMode()` returns `Mode`, brought in by `using static DotNetNuke.Entities.Portals.PortalSettings;`. It is left as text. Before, it was linked to a namesake in `OAuthClientBase.cs`.
+- **An alias under a symbol condition**: 2 added links the compiler does not take.
+  - log4net's `NDC.cs` writes `using Stack = log4net.Util.ThreadContextStack.Stack;` under `#if NETCF_1_0`.
+  - The reader reads every branch of a symbol condition, so `Stack` follows the alias. Without that symbol, the compiler takes `System.Collections.Stack`.
+  - The link is true in the configuration that defines it, and is not the binding's fault.
+
+*Undrawn where the compiler binds: 8, all read.* All are DNN's log4net, `PropertiesDictionary` (6) and `ReadOnlyPropertiesDictionary` (2). `PropertiesDictionary.cs` declares its class twice, once under `#if NETCF` and once under `#else`. The reader reads both, finds two declarations, and leaves the name as text. None of the brief's other causes was met:
+- a project's reach;
+- an inherited nested type;
+- `global using`;
+- the Compile list.
+
+**What could not be measured.**
+- *The framework and packages.* The oracle gives the compiler no framework or package references. "No workspace type" therefore means no workspace type in the project's reach. A workspace type that the real compiler would find ambiguous with a framework type of the same name is bound here as the workspace's.
+- *The XML-read projects.* For the 50 projects read from their XML, every condition on a reference is taken as met.
+- *Symbols.* The compiler reads one fixed set of symbols, so the 118 DNN places under other symbols have no answer.
+
+**For root's ruling.** The true links lost and the links that should have moved are almost all one cause: the base list's lost qualifier and type-argument count. It has 39 places across five corpora: 10 true links lost, 9 that should have moved, 20 false links still drawn. The smallest case is `B.cs` above. The reader is not mended in this milestone.
+
+## 11. The procedure rules taken out, and the literal design measured
+
+*Added in the evening of 2026-12-03 by the same builder, at root's word. A second independent review ([its record](../csharp-to-procedures-review-2/README.md)) broke "no false line" again in made code, by twelve new means. Root's ruling, by the guide's rule for a guarantee broken twice: mending stops, the rules come out of the reader, and a simpler design is measured first.*
+
+**The design measured.** A line from a C# file to a procedure is drawn only when all of these hold:
+- a string literal, whole and uncomposed (regular, verbatim or raw), equals the name of one procedure the scan holds, bound as the SQL reader binds a name (one part to `dbo` or no schema, two parts to that schema);
+- it stands where a command's text is set: the first argument of `new …Command(…)` or `new …DataAdapter(…)`, the value given to `CommandText`, or the argument written right after `CommandType.StoredProcedure`;
+- the member it is in writes `CommandType.StoredProcedure`.
+
+Nothing is folded, followed or resolved. Its claim is of the text, not of the run: "this file names that procedure where a command's text is set". A procedure created in several scripts, as BugNET's are, is one procedure, and the line goes to each script, as the binding does today.
+
+**On paper, before the reader changed.** [`literal-design.mts`](literal-design.mts) runs the design over the ten checkouts and over the stored forms of the rules as built. [`literal-design-score.mjs`](literal-design-score.mjs) holds it to the three oracles; its result is [`literal-design-score.json`](literal-design-score.json).
+
+| Repository | Hand-read calls | Joined by the rules as built | Joined by the design | Lost against the rules, by cause |
+| --- | ---: | ---: | ---: | --- |
+| BugNET | 59 | 59 | 0 | 59: a name held in a constant (`SetCommandType(cmd, CommandType.StoredProcedure, SP_X)`) |
+| Appleseed | 55 | 49 | 47 | 2: a conditional (`useRecycler ? "A" : "B"`, `filter == "" ? "A" : "B"`) |
+| Subtext | 60 | 0 | 0 | none: every name goes through a lambda, and every script writes its schema as a template parameter |
+| **All** | **174** | **108** | **47** | **61** |
+
+- **The design joins 47 of the 174, below root's 90.** It was not built.
+- **Nothing it would join on the oracles is not a call.** No place on an oracle's sampled lines that is not a call binds.
+- **Across the ten repositories, 370 of the 940 lines would stay:** tSQLt's 4 and Appleseed's 366. 570 would go:
+  - BugNET's 560, each a constant;
+  - Appleseed's 8 through conditionals and 2 through a constant (`StringsGetModulesInPage`).
+- **It would draw no line to a file the rules did not.** It would draw 7 more lines to the second `CREATE` of a procedure that one Appleseed script creates twice. That is the same file and is true of the text.
+
+**Both reviews' cases, by the design's own claim.** I ran it over the three fixtures with a regular expression standing in for the SQL reader.
+- **Folding, interpolation, helpers and types draw nothing**, as root expected: `FieldHidesType`, `HelperField`, `InheritedMemberHidesOuterConstant`, `InterpolationAlignment`, `ConstantCondition`'s branches, the `Ledger` constants, and the first review's folding and helper cases.
+- **Lines true of the text and false of the run**, as root expected:
+  - a replaced text (`OverwrittenText`'s first text);
+  - a replaced adapter's text;
+  - a set-back (`SetBack`);
+  - an overridden helper (`OverriddenCallee`'s base);
+  - a callee that rewrites its text (`CalleeRewritesText`);
+  - `ArityB`'s log helper;
+  - a workspace `SqlCommand` reached through a built assembly (`Binary/Site/Report.cs`);
+  - the first review's workspace command types (`OwnCommandTypes`).
+- **One means where even the text's claim would be false:** a section no configuration compiles, which the shared guard does not see.
+  - Each fixture's directive after a form feed, vertical tab or no-break space (`FormFeedProc`, `VerticalTabProc`, `NoBreakSpaceProc`).
+  - `#undef DEBUG` (`UndefinedSymbolProc`).
+  - `#if DEBUG || true`'s `#else` (`SymbolOrTrueElse`).
+  - The literal sits in text that is never code, so the line is false even of the text. The fault is the guard's, shared by every C# reader and by the November rule, not this design's.
+- Not read further, since the design was not built:
+  - the fixture's regular expression also takes a procedure created only in a comment, so `RvCommentedOut`, `RvBlockCommented` and `RvPrinted` would bind there and not in the reader;
+  - the seeded sample of 60 across the ten repositories was not drawn.
+
+**The rules taken out (item 4).** They are deleted from `adapters/csharp.ts`, not disabled:
+- the command's own text, `procedureCommands`, with the holder and type tracking;
+- `SqlHelper`'s arguments;
+- the helper whose body sets a command's type and text, `procedureCallNames` and `calledMethod`;
+- the names a member declares, `declaredNames`, with its local constants;
+- the conditional's branches;
+- the type judged, `namesWorkspaceType`;
+- each member's record of the parameters it so sets.
+
+A procedure's bare name, with no SQL verb in its string, now draws nothing and keeps no name. The reader is left with the November rule alone: a string of SQL with a verb.
+
+**Kept, a decision for root.** The constant folding grew deeper for the rules: a constant made of constants, one of a base type, and a stop at a member of that name that is no constant. It is kept, because the November rule, the routes and the configuration keys read through `foldString` too. Taking it out would set them back to the narrower fold of before. It was not measured either way.
+
+**What the standing run said** (`edge-diff.mts`, the rules as built against the reader now, all ten repositories):
+- every one of the 940 lines to a procedure is gone: Appleseed 376, BugNET 560, tSQLt 4;
+- 95 names kept with no wire are gone: Appleseed 93, BugNET 1, Subtext 1;
+- no other line changed.
+
+The oracles' known misses are restated (`scripts/real-repositories/expectations/`): BugNET's 59 and Appleseed's 49 more, each with why. With them, `rescore.mts` finds none broken.
+
+**The cases restated, none dropped.**
+- *The first fixture (`procedures`).* Every line the rules joined, and the name they kept, is now `missedSinceTheRulesWentOut`, each an expected failure. Every trap still draws nothing.
+- *The first review.* 11 cases changed their `today`. Each must join, so each is now a miss.
+- *The second review.* 13 cases changed:
+  - `Control` and `LineSeparatorDirective` must join, so they are now misses;
+  - 9 false-line cases now hold, since nothing draws the line;
+  - the two base cases of the type binding now hold (below).
+- Together the three tests hold 50 plain cases and 44 expected failures.
+
+**A declaration of the owner's, not a guess of ours (not built).** The owner may pass a procedure's name through a helper of their own that takes the name alone, like BugNET's `SetCommandType` or Appleseed's `hasPermissions`. Then the honest way to draw that line is for them to say so in `.live-docs.config.json`. For example: `"csharp": { "procedureNameParameters": [ { "method": "BugNET.DAL.SqlDataProvider.SetCommandType", "parameter": "commandText" } ] }`, the method named whole and the parameter by name.
+
+The reader would then draw a line where a call to that method, as the file's directives name it, gives that parameter a whole literal. That is the literal design's claim, with the owner's word standing for the proof the rules tried to make. Two choices follow:
+- Should a constant then be read? BugNET passes constants, so without that the declaration joins none of its 59.
+- Is a method named whole enough, when an override or an overload stands between?
+
+**The binding's one cause, mended.** `baseListReferences` now keeps the name as written, whole and with its type arguments' count, so a base is bound as a parameter of the same words is. The cases came first, failing:
+- four unit cases in `adapters/csharp.test.ts`: the qualified base, beside a parameter and return of the same words; `V<T> : V`; `W<T> : V<T>`; and `Button : System.Web.UI.WebControls.Button`, which must stay text;
+- the second review's two base cases (`QualifiedBase`, `Payments`), which now hold.
+
+Graded again by the compiler ([`signatures-graded-after-base-mend.json`](signatures-graded-after-base-mend.json)), the reader before the mend against the reader after it:
+- **Removed: 15, each to no workspace type.** These are the base qualified to a framework or package namesake that linked to its own file.
+- **Moved: 5, each now to the compiler's file.** These are the generic and non-generic pairs.
+- **Added: 19, each to the compiler's file.** These are the 10 true links lost and the 9 that should have moved.
+- **Nothing new.** No link is drawn that the compiler does not take, but for the two below, and no type parameter is linked.
+
+All 39 are gone. What remains, every one:
+- **Drawn, and false of the default configuration: 2.** log4net's `NDC.cs` `Stack`, through an alias under `#if NETCF_1_0`. The reader reads every branch of a symbol condition. A known miss of the guard's design, not of the binding.
+- **Not drawn where the compiler binds: 10.**
+  - 8 are log4net's `PropertiesDictionary` and `ReadOnlyPropertiesDictionary`, declared once under `#if NETCF` and once under `#else` in one file, so two are found.
+  - 1 is `using static`: DNN `Personalization.GetUserMode()` returning `Mode`. A known miss, with its unit case as an expected failure.
+  - 1 is a `using` inside a namespace: Appleseed `AppleseedDynamicModel : DynamicModel` under `using Massive;` in `namespace Appleseed.Framework.DAL`. A known miss, with its unit case as an expected failure.
+    - The mend would sit in `containersOf`: look each such directive's name up from its namespace outward, one check per enclosing namespace in the table's `namespacePrefixes`, and take the first that exists.
+    - That is no second lookup, but it moves every name such a file resolves, its dependency lines too, not only signatures. It needs its own grading by the compiler, and was left.
+
+**The second review's seven other type means** (its expected failures, left as they are):
+
+| Means | Seen in the compiler's list of six corpora | The mend it would take |
+| --- | --- | --- |
+| a type parameter taken for a workspace type | none (no type parameter is linked) | hold a member's and a type's type parameters in `containersOf` before any type |
+| a nested type inherited from a base the workspace does not declare | none | stop the search at a base outside the workspace when its name is not known, as the compiler cannot see it either |
+| a base's private nested type | none | ask a nested type's accessibility in `resolveSegments` |
+| an alias read before a nearer namespace member | none | read aliases at their namespace's level in `containersOf`, not before every search |
+| an alias outside the namespace block that declares it | none | hold aliases by the namespace they stand in (`FileFacts.aliases` by namespace, as `usingsIn`) |
+| `global::` dropped | none | keep `global::` in `identifierChain` and start the search at the global namespace |
+| the longest prefix standing for the whole name | none | in `boundReferences`, take a chain only when every segment was used |
+
+"None" means that none of the 2 drawn and 10 undrawn places the compiler disagrees with is of that means. A means that happens to land on the compiler's file would not show.
+
+**The oracle's two corrections, as root ruled.**
+- **A reference's folder is found whatever its case, by default.**
+  - The fixtures' kept records (`expected/csharp-compiler.json` of `basic`, `estate`, `names`, `rosetta`, `webforms`) were written again. They changed only by each project's new `style`, and no edge moved.
+  - Across the six corpora, exactly one reference is found only by ignoring case ([`reference-case.mjs`](reference-case.mjs)): DNN's `DotNetNuke.Instrumentation` to `DotNetNuke.Log4Net`. The default report on the five others cannot change by it.
+- **References follow the project's own style.** An SDK-style project compiles against every project its references reach; a classic one against only those it names.
+  - The projects by style: DNN 59 SDK-style and 23 classic; tSQLt 4 SDK-style; mojoPortal 25, BugNET 23, Appleseed 32 and Subtext 11, all classic.
+  - **No link's grade changed by it.** The 4fd9fd166 reader, graded by the oracle that followed every project's references through, had 22 drawn links the compiler does not take and 29 it binds that were not drawn. Graded by the oracle that follows the style, they are the same 22 and 29.
+- *Not rerun:* `npm run oracle:csharp`'s own default report on DNN and tSQLt, whose SDK-style projects now compile against the projects they reach. Its numbers will grow there, by the edges a type two references away makes.
+
+**Commands.**
+- The standing run, twice, into a scratch cache: `npm run proof:real-repositories -- --cache <cache> --output <table>`. Once with the rules as built (this branch after the merges) and once after both changes.
+- `npm run oracle:csharp -- <cache>/<corpus> --signatures <out>/<corpus>.json` for the six corpora.
+- `npx tsx literal-design.mts <cache> <runs> <out.json> <corpus>…` and `node literal-design-score.mjs <out.json> scripts/real-repositories/expectations`.
+- `npx tsx grade-signatures.mts <runs before> <runs after> <out> <cache> 20261206 <graded.json> dnn-platform subtext mojoportal bugnet appleseed tsqlt`. Every list was short enough to read whole, so the seed chose nothing.
+- `npx tsx edge-diff.mts <runs before> <runs after> <cache> 20261206 0 <out.json>` and `npx tsx rescore.mts <runs after>`.
+
+**Commands refused.**
+- A `node -e` that ended with `cd ../../.. && git diff`: the harness could not verify where it ran `git`. I wrote the script to a file and ran it plainly.
+- A `git status` chained after `git log` and `npm ci`. Each was run alone.
+- A heredoc appending this section. It was written with the file tool.

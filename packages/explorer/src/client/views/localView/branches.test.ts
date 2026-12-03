@@ -7,7 +7,7 @@ import { deriveLiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { explorerGraphOf } from "../../../shared/graph";
 import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../../shared/types";
 import { addPin, EMPTY_PIN_SET, removePin, getVisibleConnections, retainFile } from "../pin-state";
-import { arrangeExploration, buildBranches, commonDirectory, directoryIndex, edgeKey, exploreBranches, isClosedDirectory, membraneDirectory, orderExploration, placeMembers, rankBranches } from "./branches";
+import { arrangeExploration, buildBranches, commonDirectory, directoryIndex, edgeKey, exploreBranches, isClosedDirectory, isRootUnread, membraneDirectory, orderExploration, placeMembers, rankBranches, UNREAD_KIND } from "./branches";
 import type { LocalEdge } from "./types";
 
 function node(id: string, archetype = "implementation"): ExplorerNodePayload {
@@ -810,5 +810,52 @@ describe("filter honesty on closed directories (2026-12-01)", () => {
     expect(srcDir?.hiddenDirectories).toBe(1);
     expect(srcDir?.hidden.directories).toEqual(["src/sub"]);
     expect(srcDir?.hidden.contents.subdirectories.flatMap(sub => sub.files.map(file => [file.name, file.kind]))).toEqual([["extra.ts", "implementation"]]);
+  });
+});
+
+describe("Show Unread Files unticked (2026-12-03)", () => {
+  // At the root two files no reader reads and one read; in src one unread file beside read ones, one of which a pinned
+  // file's link joins to an unread file; conf holds only an unread file.
+  const graph: ExplorerGraphPayload = {
+    nodes: [".gitattributes", "LICENSE", "index.ts", "src/app.ts", "src/main.ts", "src/ci.yml", "src/used.yml", "src/deep/x.ts", "conf/only.yml"].map(id => node(id)),
+    links: [{ source: "src/app.ts", target: "src/used.yml", sourceSymbol: "value", targetSymbol: "*", kind: "dependency" as const }],
+    stats: { nodes: 9, links: 1, references: 1, dependenciesOutsideScan: 0 }
+  };
+  const openDirectories = new Set(["", "src", "conf"]);
+  const drawn = (result: ReturnType<typeof exploreBranches>) => result.subgraph.nodes.filter(item => !isClosedDirectory(item)).map(item => item.id).sort();
+
+  it("draws every unread file when ticked, and the root has no place of its own", () => {
+    const ticked = exploreBranches(null, graph, EMPTY_PIN_SET, () => true, { openDirectories });
+    expect(drawn(ticked)).toEqual([".gitattributes", "LICENSE", "conf/only.yml", "index.ts", "src/app.ts", "src/ci.yml", "src/main.ts", "src/used.yml"]);
+    expect(ticked.rootUnread).toBeNull();
+  });
+
+  it("counts an opened directory's unread files among its cells, keeps a file a link joins, and gathers no folder", () => {
+    const unticked = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "src/app.ts", "*"), () => true, { openDirectories, drawUnread: false });
+    const cards = drawn(unticked).filter(id => !isRootUnread(unticked.subgraph.nodes.find(item => item.id === id)!));
+    // used.yml stays: the pinned app.ts uses it. conf keeps its one file, since conf would otherwise draw nothing.
+    expect(cards).toEqual(["conf/only.yml", "index.ts", "src/app.ts", "src/main.ts", "src/used.yml"]);
+    expect(unticked.directories.get("src")!.hidden.files).toEqual(["src/ci.yml"]);
+    expect(unticked.directories.get("src")!.hidden.contents.files).toEqual([{ name: "ci.yml", kind: UNREAD_KIND }]);
+    // The root's, at one place of its own, as cells sunk in no kind's colour; no box, no subdirectory, no name of ours.
+    expect(unticked.rootUnread).toEqual({ files: [".gitattributes", "LICENSE"], directories: [],
+      contents: { files: [{ name: ".gitattributes", kind: UNREAD_KIND }, { name: "LICENSE", kind: UNREAD_KIND }], subdirectories: [] } });
+    const place = unticked.subgraph.nodes.filter(isRootUnread);
+    expect(place).toHaveLength(1);
+    expect(isClosedDirectory(place[0]!)).toBe(false);
+    expect([...unticked.closed.keys()]).toEqual(["src/deep"]);
+  });
+
+  it("keeps a top level that holds only unread files drawn, as any folder that would draw nothing else", () => {
+    const only: ExplorerGraphPayload = { nodes: [node(".gitattributes"), node("LICENSE")], links: [], stats: { nodes: 2, links: 0, references: 0, dependenciesOutsideScan: 0 } };
+    const result = exploreBranches(null, only, EMPTY_PIN_SET, () => true, { openDirectories: new Set([""]), drawUnread: false });
+    expect(drawn(result)).toEqual([".gitattributes", "LICENSE"]);
+    expect(result.rootUnread).toBeNull();
+  });
+
+  it("draws a pinned unread file as a card, whatever the switch says", () => {
+    const pinned = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "LICENSE", "*"), () => true, { openDirectories, drawUnread: false });
+    expect(drawn(pinned)).toContain("LICENSE");
+    expect(pinned.rootUnread?.files).toEqual([".gitattributes"]);
   });
 });

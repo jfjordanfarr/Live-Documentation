@@ -1,7 +1,7 @@
 import type { Lane } from "./branch-order";
 import { placeBranches, type BoundaryAlignment, type Placement, type PlacementBand, type PlacementWire, type StackEntry } from "./branch-placement";
 import { LANE_PADDING, LANE_PITCH } from "./branch-routing";
-import { edgeKey, type BranchGraph } from "./branches";
+import { edgeKey, isRootUnread, type BranchGraph } from "./branches";
 import type { DirectoryBand } from "./directory-bands";
 import { stripColumns } from "./directory-handle";
 
@@ -121,6 +121,12 @@ export interface ScenePlan {
   /** The cards and lanes of each column, top to bottom. */
   columns: StackEntry[][];
   columnCount: number;
+  /**
+   * The picture's own foot: an item that belongs to no column's cards but to the whole, stood by the layout beneath
+   * everything else, at the picture's left edge, with a band's room twice over above it. The scan root's place for its
+   * unread files that Show Unread Files unticked leaves undrawn (2026-12-03); null when there is none.
+   */
+  foot: string | null;
 }
 
 /** What the layout asks of the page, or of a capture of it. */
@@ -217,7 +223,14 @@ export function planBranches(branches: BranchGraph, bandPadding: number = DEFAUL
   const scanRoot: DirectoryBand = { directory: "", minColumn: 0, maxColumn: columnCount - 1, bandRow: 0, nodesByColumn: new Map(),
     allNodeIds: branches.subgraph.nodes.map(node => node.id), children: order.bands };
   const root = build(scanRoot, null);
-  return { root, boxes, lanes, items, columns, columnCount };
+  // The picture's foot stands in the first column, last, in the root; the layout then stands it beneath everything.
+  const foot = columnCount > 0 ? branches.subgraph.nodes.find(isRootUnread)?.id ?? null : null;
+  if (foot !== null) {
+    items.set(foot, { id: foot, column: 0, box: root, inset: 0 });
+    root.items.push(foot);
+    columns[0].push(foot);
+  }
+  return { root, boxes, lanes, items, columns, columnCount, foot };
 }
 
 /** The box whose element holds a box's elements: itself, unless it is a directory's loose files, which share their parent's. */
@@ -346,6 +359,16 @@ export function layoutScene(plan: ScenePlan, branches: BranchGraph, measurer: Sc
     pictureHeight = Math.max(pictureHeight, top + (heights.get(item.id) ?? 0));
   }
   for (const segments of placement.boxes.values()) for (const segment of segments) pictureHeight = Math.max(pictureHeight, segment.bottom);
+  // The foot beneath the lowest of everything else, cards, lanes and drawn directories, so that it reads as the whole
+  // picture's and not as the card above it.
+  if (plan.foot !== null) {
+    let lowest = 0;
+    for (const [id, top] of placement.top) if (id !== plan.foot) lowest = Math.max(lowest, top + (heights.get(id) ?? 0));
+    for (const box of plan.boxes) if (box.kind === "directory") lowest = Math.max(lowest, box.bottom);
+    const top = lowest + 2 * tuning.bandGap;
+    tops.set(plan.foot, top);
+    pictureHeight = Math.max(pictureHeight, top + (heights.get(plan.foot) ?? 0));
+  }
   return { ...plan, widths, lefts, pictureWidth, pictureHeight, heights, wires: [...wires.values()], placement, tops, slotLines };
 }
 

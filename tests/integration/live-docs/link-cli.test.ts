@@ -72,7 +72,7 @@ describe("live-docs:link", () => {
       perspective: "3d", layout: "structure", hops: 1, subject: MAIN,
       pins: [{ directory: "src" }, { file: MAIN }],
       destination: { file: PROCESSOR, symbol: "summarize" },
-      display: { tests: false, assets: false, relatedDocs: false, citingDocs: false }
+      display: { tests: false, assets: false, unread: true, relatedDocs: false, citingDocs: false }
     });
   }, 60_000);
 
@@ -101,7 +101,7 @@ describe("live-docs:link", () => {
     const run = link(["--help"]);
     expect(run.status).toBe(0);
     expect(run.stdout).toContain("Usage: npm run live-docs:link -- --pin <path>[#Symbol] [options]");
-    for (const flag of ["--pin", "--open", "--subject", "--to", "--3d", "--layout", "--hops", "--tests", "--assets", "--related-docs", "--citing-docs", "--base", "--json"]) {
+    for (const flag of ["--pin", "--open", "--subject", "--to", "--3d", "--layout", "--hops", "--tests", "--assets", "--unread", "--related-docs", "--citing-docs", "--base", "--json"]) {
       expect(run.stdout).toContain(flag);
     }
   }, 60_000);

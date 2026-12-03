@@ -7,7 +7,7 @@
 import { announce, withdraw } from "../announce";
 import { escapeHtml } from "../graph-helpers";
 import { DIRECTORY_ICON, FILE_ICON } from "../panels/icon-button";
-import { NOT_READ, unreadReason } from "../panels/sources-facts";
+import { UNSUPPORTED, unreadReason } from "../panels/sources-facts";
 import { DIRECTORY_LIMIT, FILE_LIMIT, namedMatches, searchGraph, searchRows, type SearchHit, type SearchResult, type SearchRow, type SearchScope } from "./graph-search";
 
 /** What a search field is made from: its input and its results element, the scope it searches, and what is done with the thing chosen. */
@@ -48,12 +48,12 @@ interface Revealed {
 const unrevealed = (): Revealed => ({ directories: new Set(), elsewhere: 0, directoryLimit: DIRECTORY_LIMIT });
 
 /**
- * The words a row carries when the scope gives none: a file's kind, a directory's; and for a file no reader read, "Not
- * read", Knowledge Sources' words, where its kind would say "implementation" as a read file's does (2026-12-03: two
- * blind testers spent most of their search among files nothing had read, and never learned it).
+ * The words a row carries when the scope gives none: a file's kind, a directory's; and for a file no reader reads,
+ * "Unsupported", Knowledge Sources' word, where its kind would say "implementation" as a read file's does (2026-12-03:
+ * two blind testers spent most of their search among files nothing had read, and never learned it).
  */
 function plainBadge(hit: SearchHit): string {
-  if (hit.kind === "file" && unreadReason(hit.node.id)) return NOT_READ;
+  if (hit.kind === "file" && unreadReason(hit.node.id)) return UNSUPPORTED;
   return hit.kind === "file" ? hit.node.archetype : hit.kind === "directory" ? "directory" : "";
 }
 
@@ -135,10 +135,10 @@ export function createSearchField(options: SearchFieldOptions): SearchField {
    * reads the row the keyboard stands on; its badge, where it says "Not read", is drawn quieter than a kind's.
    */
   const row = (kind: string, name: string, badge: string, context: string, apart = false, words = false, unread: string | null = null): string =>
-    `<div class="search-row search-row--${kind}${apart ? " is-apart" : ""}" role="option" aria-selected="false"${unread ? ` aria-description="${escapeHtml(`${NOT_READ}. ${unread}`)}"` : ""}>`
+    `<div class="search-row search-row--${kind}${apart ? " is-apart" : ""}" role="option" aria-selected="false"${unread ? ` aria-description="${escapeHtml(unread)}"` : ""}>`
     + `<span class="search-row-name">${escapeHtml(name)}</span>`
     + (context ? `<span class="search-row-context">${escapeHtml(context)}</span>` : "")
-    + (badge ? `<span class="search-row-badge${words ? " search-row-badge--words" : ""}${unread && badge === NOT_READ ? " search-row-badge--unread" : ""}"${unread ? ` title="${escapeHtml(unread)}"` : ""}>${escapeHtml(badge)}</span>` : "")
+    + (badge ? `<span class="search-row-badge${words ? " search-row-badge--words" : ""}${unread && badge === UNSUPPORTED ? " search-row-badge--unread" : ""}"${unread ? ` title="${escapeHtml(unread)}"` : ""}>${escapeHtml(badge)}</span>` : "")
     + "</div>";
 
   /** A fold: an arrow, the count and, where its place does not say the kind, the kind's glyph; its words on hover and to a screen reader. */

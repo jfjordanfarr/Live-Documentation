@@ -43,7 +43,7 @@ export interface LinkRequest {
   /** The end of a path from the newest pin or opened directory: a file, `file#Symbol` or a directory. */
   to?: string;
   /** The Display switches; each not given is as a fresh page has it. */
-  display: { tests?: Shown; assets?: Shown; relatedDocs?: Shown; citingDocs?: Shown };
+  display: { tests?: Shown; assets?: Shown; unread?: Shown; relatedDocs?: Shown; citingDocs?: Shown };
 }
 
 /** The command line, parsed: the request, where the docs are, and how to print. */
@@ -63,6 +63,7 @@ export interface LinkArgs extends LinkRequest {
 const SWITCHES = {
   "--tests": "tests",
   "--assets": "assets",
+  "--unread": "unread",
   "--related-docs": "relatedDocs",
   "--citing-docs": "citingDocs"
 } as const;
@@ -114,6 +115,7 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
       }
       case "--tests":
       case "--assets":
+      case "--unread":
       case "--related-docs":
       case "--citing-docs": {
         const value = optionValue(args, ++index, current).toLowerCase();
@@ -171,6 +173,10 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
         throw new UsageError(`${flag} shown draws documents in the 3D map only; add --3d.`);
       }
     }
+  }
+  // Show Unread Files is the 2D map's alone until the 3D answers it, as the page shows the switch in 2D only.
+  if (request.threeD && request.display.unread === false) {
+    throw new UsageError("--unread hidden takes unread files away in the 2D map only; leave out --3d.");
   }
   if (request.layout === "structure" && requestedPopped.length > 0) {
     throw new UsageError("--pop opens shells in the Connections layout only; open folders with --open in the Structure layout, or leave --layout out.");
@@ -245,6 +251,7 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
     filters: {
       showTests: request.display.tests ?? cold.showTests,
       showAssets: request.display.assets ?? cold.showAssets,
+      showUnread: request.display.unread ?? cold.showUnread ?? true,
       showRelatedDocs: request.display.relatedDocs ?? cold.showRelatedDocs ?? false,
       showCitingDocs: request.display.citingDocs ?? cold.showCitingDocs ?? false
     },
@@ -386,7 +393,7 @@ export interface LinkState {
   /** The 3D bubbles popped open, in path order; omitted when none. */
   popped?: string[];
   /** The Display switches. */
-  display: { tests: boolean; assets: boolean; relatedDocs: boolean; citingDocs: boolean };
+  display: { tests: boolean; assets: boolean; unread: boolean; relatedDocs: boolean; citingDocs: boolean };
 }
 
 /** The view an address opens, read back from its query by the page's own reader. */
@@ -412,6 +419,7 @@ export function stateOf(address: string): LinkState {
     display: {
       tests: snapshot.filters.showTests,
       assets: snapshot.filters.showAssets,
+      unread: snapshot.filters.showUnread !== false,
       relatedDocs: snapshot.filters.showRelatedDocs ?? false,
       citingDocs: snapshot.filters.showCitingDocs ?? false
     }

@@ -132,7 +132,18 @@ export function gitIgnores(workspaceRoot: string, unanswered?: (why: GitUnanswer
     }
     return kind;
   };
-  const judged = (relative: string): "ignored" | "kept" | "unjudged" | "outside" => {
+  // The listings' entries in lower case, made on the first question that folds case.
+  const lowered = new WeakMap<Repository, Set<string>>();
+  const holds = (repository: Repository, entry: string, foldCase: boolean): boolean => {
+    if (!foldCase) return repository.entries.has(entry);
+    let lower = lowered.get(repository);
+    if (!lower) {
+      lower = new Set([...repository.entries].map((each) => each.toLowerCase()));
+      lowered.set(repository, lower);
+    }
+    return lower.has(entry.toLowerCase());
+  };
+  const judged = (relative: string, foldCase: boolean): "ignored" | "kept" | "unjudged" | "outside" => {
     if (outer?.entries.has("")) return "ignored";
     const parts = relative === "" || relative === "." ? [] : relative.split("/");
     let repository = outer;
@@ -147,7 +158,7 @@ export function gitIgnores(workspaceRoot: string, unanswered?: (why: GitUnanswer
     let unsure = false;
     for (let end = 1; end <= parts.length; end += 1) {
       const prefix = parts.slice(0, end).join("/");
-      if (repository?.entries.has(repository.root === "" ? prefix : prefix.slice(repository.root.length + 1))) return "ignored";
+      if (repository && holds(repository, repository.root === "" ? prefix : prefix.slice(repository.root.length + 1), foldCase)) return "ignored";
       if (end === parts.length || (unsure && repository !== null)) continue;
       const kind = kindOf(prefix, repository);
       if (typeof kind === "object") {
@@ -159,10 +170,10 @@ export function gitIgnores(workspaceRoot: string, unanswered?: (why: GitUnanswer
   };
   return {
     folders,
-    answer: (relativePaths) => {
+    answer: (relativePaths, foldCase = false) => {
       const answer: GitIgnoreAnswer = { ignored: new Set(), unjudged: new Set(), outside: new Set() };
       for (const relative of relativePaths) {
-        const verdict = judged(relative);
+        const verdict = judged(relative, foldCase);
         if (verdict !== "kept") answer[verdict].add(relative);
       }
       return answer;

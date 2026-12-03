@@ -11,10 +11,10 @@
 import type { ExplorerNodePayload, ExplorerPublicSymbol, ExplorerTypeReference } from "../../../shared/types";
 import { setSeamedText } from "../../dom";
 import { MASK_FADE, MASK_KEEP } from "../../palette";
-import { NOT_READ, unreadReason } from "../../panels/sources-facts";
+import { NOT_READ, NOT_READ_COUNT, unreadReason } from "../../panels/sources-facts";
 import type { ClosedCellColour, ClosedDirectoryLook, ClosedDirectoryShape, DocBackingEntry, SymbolOrder } from "../../types";
 import { spatialKindOf } from "../forceGraphAppearance";
-import { compareSymbolNames, type ClosedDirectory, type HiddenContents } from "./branches";
+import { compareSymbolNames, UNREAD_KIND, type ClosedDirectory, type HiddenContents } from "./branches";
 import { cellField, clusterBounds, fieldBands, lineMarks, SHAPE_CORNER, stackEdges, tabOutline, type Cell, type CellField, type ClosedContents, type Rect, type Skin } from "./closed-looks";
 import { parentDirectory } from "./directory-bands";
 import { chevronMarkup, HANDLE_LINE } from "./directory-handle";
@@ -554,7 +554,7 @@ function fieldMarkup(field: CellField, width: number, height: number, shape: Clo
     // The kind's colour is the stylesheet's (local.css), from the palette, so that a palette chosen later re-colours the
     // cell; so is the marble's far tint, mixed there from the two shares the cell carries (2026-11-17).
     const shares = c.marble ? ` style="--offers-share: ${c.marble.offers.toFixed(4)}; --uses-share: ${c.marble.uses.toFixed(4)}"` : "";
-    const at = `cx="${c.x.toFixed(2)}" cy="${c.y.toFixed(2)}" r="${c.r}" data-kind="${spatialKindOf(c.kind)}"${shares}${mark(order)}`;
+    const at = `cx="${c.x.toFixed(2)}" cy="${c.y.toFixed(2)}" r="${c.r}" data-kind="${cellKind(c.kind)}"${shares}${mark(order)}`;
     if (!c.name) return `<circle class="local-cell" ${at}/>`;
     return marked ? `<circle class="local-cell local-cell--named" ${at}/>` : `<circle class="local-cell local-cell--named" ${at}><title>${escapeText(c.name)}</title></circle>`;
   };
@@ -583,6 +583,52 @@ export interface HiddenCellActions {
 
 /** Maximum width of inline hidden-file cells in a directory header line so wide headers fade cleanly into a veil instead of forming long dot strings. */
 const MAX_INLINE_CELLS_WIDTH = 88;
+
+/** A cell's kind as the stylesheet colours it: a file no reader read is sunk in no kind's colour; any other, its archetype's. */
+const cellKind = (kind: string | undefined): string => kind === UNREAD_KIND ? UNREAD_KIND : spatialKindOf(kind);
+
+/**
+ * The scan root's place for its own unread files that Display's Show Unread Files unticked leaves undrawn (2026-12-03):
+ * the root has no line of its own for the cells a drawn directory shows for what it holds and does not draw, so they
+ * stand here, at the picture's own foot (beneath everything, at its left edge, a band's room twice over above it, so
+ * that it reads as the whole picture's and not as the card above: root, 2026-12-03), with their count, and the same one
+ * trigger opens the same fan-out picker, from which a pin draws a file in its own place, standing back. Never a box: no
+ * tab, no outline, no name of our making where a folder's name would stand, since a folder the product made up is a lie
+ * about the disk (the owner, 2026-12-03). Two forms are drawn for the owner's eye, the cells with their count, and a
+ * count alone in the manner of a card's "+4 unconnected"; the page's root chooses which shows (`data-unread-root`,
+ * local.css), cells by default.
+ */
+export function createRootUnread(context: CardContext, hidden: HiddenContents): HTMLElement {
+  const said = NOT_READ_COUNT(hidden.files.length);
+  const why = `${said} at the top level`;
+  const place = document.createElement("div");
+  place.className = "local-unread-place";
+  place.setAttribute("role", "group");
+  place.setAttribute("aria-label", why);
+  const style = context.closedStyle?.() ?? { look: "cells", shape: "tab", cells: "kind" } as const;
+  const actions: HiddenCellActions = { pin: file => context.togglePinnedSymbol(file, "*"), open: () => undefined };
+  const line = document.createElement("div");
+  line.className = "local-unread-place__cells";
+  line.title = why;
+  const cells = createHiddenCells("", hidden, style, actions);
+  const words = document.createElement("span");
+  words.className = "local-unread-place__count";
+  words.textContent = said;
+  line.append(cells, words);
+  const chip = document.createElement("button");
+  chip.type = "button";
+  chip.className = "local-disclosure local-unread-place__chip";
+  chip.textContent = `+${said}`;
+  chip.title = why;
+  chip.setAttribute("aria-haspopup", "dialog");
+  chip.setAttribute("aria-expanded", "false");
+  chip.addEventListener("click", event => {
+    event.stopPropagation();
+    openCellsPicker(chip, "", hidden, style, actions, () => undefined);
+  });
+  place.append(line, chip);
+  return place;
+}
 
 /**
  * What a directory drawn only around the pinned picture does not draw, as marks in its handle's line in place of the
@@ -674,13 +720,15 @@ function openCellsPicker(
   }
   activeCellsPicker?.close(false);
 
-  const summary = countsOf(hidden.files.length, hidden.directories.length);
-  const leaf = directory.split("/").pop() || directory;
+  // The scan root's cells (its unread files, Show Unread Files unticked) are counted in the count's words of its place
+  // and headed by the words the map's top bar uses.
+  const summary = directory === "" ? NOT_READ_COUNT(hidden.files.length) : countsOf(hidden.files.length, hidden.directories.length);
+  const leaf = directory.split("/").pop() || directory || "Scan root";
   const picker = document.createElement("div");
   picker.className = `local-cells-picker local-closed-cells--${style.cells}`;
   picker.dataset.directory = directory;
   picker.setAttribute("role", "dialog");
-  picker.setAttribute("aria-label", `${summary} in ${directory}`);
+  picker.setAttribute("aria-label", `${summary} in ${directory || "the scan root"}`);
 
   const head = document.createElement("div");
   head.className = "local-cells-picker__head";
@@ -752,13 +800,16 @@ function openCellsPicker(
 
   hidden.files.forEach((path, index) => {
     const file = hidden.contents.files[index];
-    const kind = spatialKindOf(file?.kind);
+    const kind = cellKind(file?.kind);
     const button = document.createElement("button");
     button.type = "button";
     button.className = "local-cells-picker__item local-cells-picker__item--file";
     button.dataset.kind = "file";
     button.dataset.path = path;
     button.setAttribute("aria-label", `Pin ${path}`);
+    // A file no reader read says so on hover, as its card and its search row do.
+    const unread = unreadReason(path);
+    if (unread) button.title = unread;
     const swatch = document.createElement("span");
     swatch.className = "local-cells-picker__swatch";
     swatch.dataset.kind = kind;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { explorerGraphOf } from "../../shared/graph";
-import { sourcesFacts as factsWithTotal, symbolCount, unreadReason, type SourcesFactsOptions } from "./sources-facts";
+import { leftOutWords, sourcesFacts as factsWithTotal, symbolCount, unreadReason, type SourcesFactsOptions } from "./sources-facts";
 
 type LiveDocGraph = Parameters<typeof factsWithTotal>[0];
 type GraphFile = LiveDocGraph["files"][string];
@@ -72,6 +72,18 @@ describe("the bundle's shape", () => {
     const { shape } = sourcesFacts(graph([file("a.ts", "implementation", [], [])]));
     expect(shape.generatedFrom).toBeUndefined();
     expect(shape.references).toBe(0);
+  });
+
+  it("counts the connections that lead to files left out, and the files they come from, by the lines that name nothing", () => {
+    const leftOut = { label: "a file left out", qualifiers: ["left out"] };
+    const a = file("a.ts", "implementation", [], []);
+    a.dependencies = [leftOut, { label: "a file left out", qualifiers: ["re-export", "left out"] }, { label: "react", qualifiers: [] }];
+    const b = file("b.ts", "implementation", [], []);
+    b.dependencies = [leftOut, { label: "b", link: "./c.ts.md", qualifiers: ["left out"] }];
+    expect(sourcesFacts(graph([a, b, file("c.ts", "implementation", [], [])])).shape.leftOut).toEqual({ connections: 3, files: 2 });
+    expect(sourcesFacts(SAMPLE).shape.leftOut).toEqual({ connections: 0, files: 0 });
+    expect(leftOutWords(1)).toBe("1 connection to a file left out");
+    expect(leftOutWords(1200)).toBe("1,200 connections to files left out");
   });
 });
 
@@ -175,10 +187,10 @@ describe("whether a file was read", () => {
     expect(unreadReason("src/core.ts")).toBeNull();
     expect(unreadReason("Cargo.toml")).toBeNull();
     expect(unreadReason("assets/logo.png")).toBeNull();
-    expect(unreadReason(".github/workflows/ci.yml")).toBe("No reader for .yml files yet: what this file uses is unknown");
-    expect(unreadReason("Install/Scripts/01.00.00.SqlDataProvider")).toBe("No reader for .sqldataprovider files yet: what this file uses is unknown");
-    expect(unreadReason(".gitattributes")).toBe("No reader for files named .gitattributes yet: what this file uses is unknown");
-    expect(unreadReason("LICENSE")).toBe("No reader for files named LICENSE yet: what this file uses is unknown");
+    expect(unreadReason(".github/workflows/ci.yml")).toBe("Live Documentation cannot read .yml files yet.");
+    expect(unreadReason("Install/Scripts/01.00.00.SqlDataProvider")).toBe("Live Documentation cannot read .sqldataprovider files yet.");
+    expect(unreadReason(".gitattributes")).toBe("Live Documentation cannot read files named .gitattributes yet.");
+    expect(unreadReason("LICENSE")).toBe("Live Documentation cannot read files named LICENSE yet.");
   });
 
   it("answers as the walk of the panel lists a file not read", () => {

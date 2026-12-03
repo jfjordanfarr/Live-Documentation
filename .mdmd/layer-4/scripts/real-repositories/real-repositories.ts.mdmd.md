@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/real-repositories.ts`
 - Entry: command `proof:real-repositories` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-11-27T15:41:28.700Z
+- Generated At: 2026-12-03T12:17:21.472Z
 
 ## Authored
 ### Purpose
@@ -37,6 +37,10 @@ _No public symbols detected_
 - [`corpora.Corpus`](./corpora.ts.mdmd.md#symbol-corpus) (type-only)
 - [`corpora.CorpusList`](./corpora.ts.mdmd.md#symbol-corpuslist) (type-only)
 - [`corpora.readCorpusList`](./corpora.ts.mdmd.md#symbol-readcorpuslist)
+- [`expectations.ProcedureOracle`](./expectations.ts.mdmd.md#symbol-procedureoracle) (type-only)
+- [`appleseed.procedures.appleseedProcedures`](./expectations/appleseed.procedures.json.mdmd.md)
+- [`bugnet.procedures.bugnetProcedures`](./expectations/bugnet.procedures.json.mdmd.md)
+- [`subtext.procedures.subtextProcedures`](./expectations/subtext.procedures.json.mdmd.md)
 - [`fetch.fetchCorpus`](./fetch.ts.mdmd.md#symbol-fetchcorpus)
 - [`fetch.gitVersion`](./fetch.ts.mdmd.md#symbol-gitversion)
 - [`fetch.headOf`](./fetch.ts.mdmd.md#symbol-headof)

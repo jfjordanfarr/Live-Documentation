@@ -184,7 +184,18 @@ const CSHARP_STRINGS = C_STRINGS((value, at) => `string s${at} = "${value}";`);
  * every branch, and DNN holds six such sections, one a whole file (`DotNetNuke.Web/Common/DotNetNukeSecurity.cs`).
  */
 const CSHARP_IF_FALSE: Form = { name: "a section `#if false` skips, which C# does not lex", around: (gone, kept) => `#if false\n${gone}\n#endif\n${kept}\n` };
-const CSHARP_MEMBER_FORMS = within("using System;\nusing Hangfire;\nusing Lib;\nnamespace App {\nclass Program {", "} }", [...C_LIKE, { name: "a documentation comment, `///`", around: beside(perLine("/// ")) }, ...CSHARP_STRINGS, CSHARP_IF_FALSE]);
+/*
+ * A reviewer's forms of 2026-12-03, red when committed: the guard read only the literal `false`, but every section a
+ * constant condition decides against is as unlexed: the `#else` of `#if true`, a section under `#if !true`, and an
+ * `#elif` after a constant true branch. A condition naming a symbol is read in every branch, as before.
+ */
+const CSHARP_CONSTANT_CONDITIONS: Form[] = [
+  { name: "the `#else` of `#if true`", around: (gone, kept) => `#if true\n${kept}\n#else\n${gone}\n#endif\n` },
+  { name: "a section `#if !true` skips", around: (gone, kept) => `#if !true\n${gone}\n#endif\n${kept}\n` },
+  { name: "an `#elif` after `#if (true || false)`", around: (gone, kept) => `#if (true || false)\n${kept}\n#elif DEBUG\n${gone}\n#endif\n` },
+  { name: "a section `#if !(true == true)` skips", around: (gone, kept) => `#if !(true == true)\n${gone}\n#endif\n${kept}\n` }
+];
+const CSHARP_MEMBER_FORMS = within("using System;\nusing Hangfire;\nusing Lib;\nnamespace App {\nclass Program {", "} }", [...C_LIKE, { name: "a documentation comment, `///`", around: beside(perLine("/// ")) }, ...CSHARP_STRINGS, CSHARP_IF_FALSE, ...CSHARP_CONSTANT_CONDITIONS]);
 
 const CASES: GuardCase[] = [
   // TypeScript and JavaScript: the TypeScript compiler's syntax tree.

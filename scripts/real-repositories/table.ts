@@ -9,6 +9,7 @@
  * @module
  */
 import type { RunLimits } from "./corpora";
+import type { ProcedureVerdict } from "./expectations";
 import type { Ending } from "./toolOutput";
 
 /** The longest a message's line may be in the table, in characters. */
@@ -74,6 +75,8 @@ export interface CorpusResult {
   kinds: KindCount[];
   /** The paths of the corpus that differ from its commit after the scan: none when it wrote nothing there. */
   leftInCorpus?: { count: number; first: string[] };
+  /** The scan held to the corpus's oracle of the places its C# names a stored procedure, where it has one. */
+  procedures?: ProcedureVerdict;
 }
 
 /** The whole report of one run of the command. */
@@ -190,6 +193,10 @@ function renderCorpus(corpus: CorpusResult, limits: RunLimits): string[] {
   if (corpus.notices.length > 0) {
     facts.push(`Left undrawn, as the readers say: ${corpus.notices.map((notice) => `${cell(notice.reason)}: ${count(notice.count)}`).join("; ")}.`);
   }
+  if (corpus.procedures !== undefined) {
+    const verdict = corpus.procedures;
+    facts.push(`Held to its oracle of ${count(verdict.places)} places where C# names a stored procedure, each read by hand: ${count(verdict.joined)} joined to the file that creates the procedure, ${count(verdict.leftAlone)} rightly joined to nothing, ${count(verdict.knownMisses)} known misses, ${verdict.broken.length === 0 ? "none broken" : `${count(verdict.broken.length)} broken`}.${verdict.knownMissWhy === undefined || verdict.knownMisses === 0 ? "" : ` The known misses: ${cell(verdict.knownMissWhy)}.`}${verdict.knownMissesJoined.length === 0 ? "" : ` Joined now though listed as known misses, so the list is out of date: ${verdict.knownMissesJoined.map(code).join(", ")}.`}`);
+  }
   for (const warning of corpus.warnings) {
     facts.push(`Said on the error stream: ${message(warning)}`);
   }
@@ -197,6 +204,15 @@ function renderCorpus(corpus: CorpusResult, limits: RunLimits): string[] {
     facts.push(`And ${count(corpus.warningsNotKept)} more lines on the error stream, not kept here.`);
   }
   out.push(...facts.map((fact) => `- ${fact}`));
+
+  if (corpus.procedures !== undefined && corpus.procedures.broken.length > 0) {
+    out.push("");
+    out.push("| Place | File and line | Wanted | Found |");
+    out.push("| --- | --- | --- | --- |");
+    for (const place of corpus.procedures.broken) {
+      out.push(`| ${place.id} | ${code(`${place.file}:${place.line}`)} | ${cell(place.wanted)} | ${cell(place.found)} |`);
+    }
+  }
 
   const unmapped = [...corpus.couldNotMap.map((file) => ({ ...file, how: "not mapped" })), ...corpus.couldNotRead.map((file) => ({ ...file, how: "not read" }))];
   if (unmapped.length > 0) {

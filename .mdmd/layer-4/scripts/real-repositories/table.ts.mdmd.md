@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/table.ts`
-- Generated At: 2026-11-27T15:15:40.441Z
+- Generated At: 2026-12-03T12:02:37.341Z
 
 ## Authored
 ### Purpose
@@ -20,42 +20,42 @@ The standing run's report: its shape as JSON (`RunReport`), the cut every messag
 ### Public Symbols
 #### `MESSAGE_LIMIT` {#symbol-message_limit}
 - Type: const
-- Source: [source](../../../../scripts/real-repositories/table.ts#L15)
+- Source: [source](../../../../scripts/real-repositories/table.ts#L16)
 
 ##### `MESSAGE_LIMIT` — Summary
 The longest a message's line may be in the table, in characters.
 
 #### `CutText` {#symbol-cuttext}
 - Type: interface
-- Source: [source](../../../../scripts/real-repositories/table.ts#L18)
+- Source: [source](../../../../scripts/real-repositories/table.ts#L19)
 
 ##### `CutText` — Summary
 A message as the table holds it: its first line, and whether anything was cut away.
 
 #### `KindCount` {#symbol-kindcount}
 - Type: interface
-- Source: [source](../../../../scripts/real-repositories/table.ts#L24)
+- Source: [source](../../../../scripts/real-repositories/table.ts#L25)
 
 ##### `KindCount` — Summary
 The files of one kind the scan mapped, by extension (or by name, for a file without one), and what was found in them.
 
 #### `CorpusResult` {#symbol-corpusresult}
 - Type: interface
-- Source: [source](../../../../scripts/real-repositories/table.ts#L35)
+- Source: [source](../../../../scripts/real-repositories/table.ts#L36)
 
 ##### `CorpusResult` — Summary
 One corpus's row and section.
 
 #### `RunReport` {#symbol-runreport}
 - Type: interface
-- Source: [source](../../../../scripts/real-repositories/table.ts#L80)
+- Source: [source](../../../../scripts/real-repositories/table.ts#L83)
 
 ##### `RunReport` — Summary
 The whole report of one run of the command.
 
 #### `cutMessage` {#symbol-cutmessage}
 - Type: function
-- Source: [source](../../../../scripts/real-repositories/table.ts#L94)
+- Source: [source](../../../../scripts/real-repositories/table.ts#L97)
 - Returns: [`CutText`](#symbol-cuttext)
 
 ##### `cutMessage` — Summary
@@ -63,7 +63,7 @@ The first line of a message, at most {@link MESSAGE_LIMIT} characters, and wheth
 
 #### `renderTable` {#symbol-rendertable}
 - Type: function
-- Source: [source](../../../../scripts/real-repositories/table.ts#L123)
+- Source: [source](../../../../scripts/real-repositories/table.ts#L126)
 - Parameters: `report`: [`RunReport`](#symbol-runreport)
 
 ##### `renderTable` — Summary
@@ -73,5 +73,6 @@ The report as Markdown: a summary of every corpus, then a section for each.
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - [`corpora.RunLimits`](./corpora.ts.mdmd.md#symbol-runlimits) (type-only)
+- [`expectations.ProcedureVerdict`](./expectations.ts.mdmd.md#symbol-procedureverdict) (type-only)
 - [`toolOutput.Ending`](./toolOutput.ts.mdmd.md#symbol-ending) (type-only)
 <!-- LIVE-DOC:END Dependencies -->

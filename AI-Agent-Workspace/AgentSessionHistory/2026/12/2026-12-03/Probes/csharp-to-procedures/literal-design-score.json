@@ -1,0 +1,1039 @@
+{
+ "bugnet": {
+  "calls": 59,
+  "joined": 0,
+  "lost": [
+   {
+    "id": "bugnet-002",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 128,
+    "held": "const",
+    "expression": "SP_ISSUENOTIFICATION_CREATE",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-003",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 211,
+    "held": "const",
+    "expression": "SP_ISSUECOMMENT_CREATE",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-004",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 395,
+    "held": "const",
+    "expression": "SP_DEFAULTVALUES_SET",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-005",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 461,
+    "held": "const",
+    "expression": "SP_HOSTSETTING_UPDATEHOSTSETTING",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-006",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 566,
+    "held": "const",
+    "expression": "SP_ROLE_ROLEEXISTS",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-007",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 716,
+    "held": "const",
+    "expression": "SP_ROLE_GETROLESBYUSER",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-008",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 778,
+    "held": "const",
+    "expression": "SP_PERMISSION_GETROLEPERMISSIONS",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-009",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 804,
+    "held": "const",
+    "expression": "SP_PERMISSION_GETPERMISSIONSBYROLE",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-010",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 835,
+    "held": "const",
+    "expression": "SP_PERMISSION_DELETEROLEPERMISSION",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-011",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 946,
+    "held": "const",
+    "expression": "SP_USERCUSTOMFIELD_GETCUSTOMFIELDS",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-012",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 967,
+    "held": "const",
+    "expression": "SP_USERCUSTOMFIELD_GETUSERCUSTOMFIELDSBYUSERID",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-013",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 1043,
+    "held": "const",
+    "expression": "SP_USERCUSTOMFIELD_SAVECUSTOMFIELDVALUE",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-014",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 1071,
+    "held": "const",
+    "expression": "SP_USERCUSTOMFIELDSELECTION_CREATE",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-015",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 1086,
+    "held": "const",
+    "expression": "SP_USERCUSTOMFIELDSELECTION_DELETE",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-016",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 1100,
+    "held": "const",
+    "expression": "SP_USERCUSTOMFIELDSELECTION_GETCUSTOMFIELDSELECTIONSBYCUSTOMFIELDID",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-017",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 1186,
+    "held": "const",
+    "expression": "SP_PROJECT_CREATE",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-018",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 1408,
+    "held": "const",
+    "expression": "SP_PROJECT_CLONEPROJECT",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-019",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 1453,
+    "held": "const",
+    "expression": "SP_PROJECT_GETPUBLICPROJECTS",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-020",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 1664,
+    "held": "const",
+    "expression": "SP_PROJECTNOTIFICATION_CREATE",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-021",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 1790,
+    "held": "const",
+    "expression": "SP_CATEGORY_DELETE",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-022",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 1832,
+    "held": "const",
+    "expression": "SP_CATEGORY_GETCATEGORIESBYPROJECTID",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-023",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 1853,
+    "held": "const",
+    "expression": "SP_CATEGORY_GETROOTCATEGORIESBYPROJECTID",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-024",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 1895,
+    "held": "const",
+    "expression": "SP_CATEGORY_GETCATEGORYBYID",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-025",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 2001,
+    "held": "const",
+    "expression": "SP_ISSUEATTACHMENT_GETATTACHMENTSBYISSUEID",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-026",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 2170,
+    "held": "const",
+    "expression": "SP_QUERY_SAVEQUERY",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-027",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 2250,
+    "held": "const",
+    "expression": "SP_QUERY_SAVEQUERYCLAUSE",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-028",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 2336,
+    "held": "const",
+    "expression": "SP_QUERY_GETSAVEDQUERY",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-029",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 2424,
+    "held": "const",
+    "expression": "SP_RELATEDISSUE_GETPARENTISSUES",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-030",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 2548,
+    "held": "const",
+    "expression": "SP_RELATEDISSUE_CREATENEWPARENTISSUE",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-031",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 2580,
+    "held": "const",
+    "expression": "SP_RELATEDISSUE_DELETEPARENTISSUE",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-032",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 2682,
+    "held": "const",
+    "expression": "SP_ISSUEREVISION_CREATE",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-033",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 2768,
+    "held": "const",
+    "expression": "SP_ISSUEVOTE_CREATE",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-034",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 2928,
+    "held": "const",
+    "expression": "SP_MILESTONE_GETMILESTONEBYPROJECTID",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-035",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 2989,
+    "held": "const",
+    "expression": "SP_MILESTONE_UPDATE",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-036",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 3015,
+    "held": "const",
+    "expression": "SP_PRIORITY_CREATE",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-037",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 3036,
+    "held": "const",
+    "expression": "SP_PRIORITY_DELETE",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-038",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 3058,
+    "held": "const",
+    "expression": "SP_PRIORITY_CANDELETE",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-039",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 3124,
+    "held": "const",
+    "expression": "SP_PRIORITY_UPDATE",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-040",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 3146,
+    "held": "const",
+    "expression": "SP_PROJECTMAILBOX_GETMAILBOXBYID",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-041",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 3169,
+    "held": "const",
+    "expression": "SP_PROJECTMAILBOX_GETPROJECTBYMAILBOX",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-042",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 3192,
+    "held": "const",
+    "expression": "SP_PROJECTMAILBOX_GETMAILBYPROJECTID",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-043",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 3500,
+    "held": "const",
+    "expression": "SP_CUSTOMFIELD_CREATE",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-044",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 3546,
+    "held": "const",
+    "expression": "SP_CUSTOMFIELD_DELETE",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-045",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 3572,
+    "held": "const",
+    "expression": "SP_CUSTOMFIELD_SAVECUSTOMFIELDVALUE",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-046",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 3643,
+    "held": "const",
+    "expression": "SP_CUSTOMFIELDSELECTION_GETCUSTOMFIELDSELECTIONBYID",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-047",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 3739,
+    "held": "const",
+    "expression": "SP_ISSUETYPE_CREATE",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-048",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 3781,
+    "held": "const",
+    "expression": "SP_ISSUETYPE_CANDELETE",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-049",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 3807,
+    "held": "const",
+    "expression": "SP_ISSUETYPE_UPDATE",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-050",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 3851,
+    "held": "const",
+    "expression": "SP_RESOLUTION_GETRESOLUTIONBYID",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-051",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 3918,
+    "held": "const",
+    "expression": "SP_RESOLUTION_CANDELETE",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-052",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+    "line": 4090,
+    "held": "const",
+    "expression": "SP_APPLICATIONLOG_GETLOG",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-053",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProviderIssues.cs",
+    "line": 85,
+    "held": "const",
+    "expression": "SP_SETSELECTEDISSUECOLUMNS",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-054",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProviderIssues.cs",
+    "line": 160,
+    "held": "const",
+    "expression": "SP_ISSUE_GETISSUEBYID",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-055",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProviderIssues.cs",
+    "line": 201,
+    "held": "const",
+    "expression": "SP_ISSUE_UPDATE",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-056",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProviderIssues.cs",
+    "line": 329,
+    "held": "const",
+    "expression": "SP_ISSUE_GETISSUESBYCREATORUSERNAME",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-057",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProviderIssues.cs",
+    "line": 457,
+    "held": "const",
+    "expression": "SP_ISSUE_GETMONITOREDISSUESBYUSERNAME",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-058",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProviderIssues.cs",
+    "line": 482,
+    "held": "const",
+    "expression": "SP_ISSUE_GETISSUESTATUSCOUNTBYPROJECT",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-059",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProviderIssues.cs",
+    "line": 538,
+    "held": "const",
+    "expression": "SP_ISSUE_GETISSUEUSERCOUNTBYPROJECT",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   },
+   {
+    "id": "bugnet-060",
+    "file": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProviderIssues.cs",
+    "line": 593,
+    "held": "const",
+    "expression": "SP_ISSUE_GETISSUEUNSCHEDULEDMILESTONECOUNTBYPROJECT",
+    "form": "a helper's argument after CommandType.StoredProcedure"
+   }
+  ],
+  "notCalls": []
+ },
+ "appleseed": {
+  "calls": 55,
+  "joined": 47,
+  "lost": [
+   {
+    "id": "appleseed-008",
+    "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/ModulesDB.cs",
+    "line": 528,
+    "held": "literal",
+    "expression": "\"rb_DeleteModule\"",
+    "form": "name chosen by a conditional: new SqlCommand(useRecycler ? \"rb_DeleteModuleToRecycler\" : \"rb_DeleteModule\", c), CommandType set on it after"
+   },
+   {
+    "id": "appleseed-026",
+    "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/Provider/Geographic/SqlGeographicProvider.cs",
+    "line": 381,
+    "held": "literal",
+    "expression": "\"rb_GetCountries\"",
+    "form": "name chosen by a conditional: cmd.CommandText = filter.Equals(string.Empty) ? \"rb_GetCountries\" : \"rb_GetCountriesFiltered\", CommandType set on cmd on the next statement"
+   },
+   {
+    "id": "appleseed-028",
+    "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/Security/Security - No Corta Sesion.cs",
+    "line": 273,
+    "held": "literal",
+    "expression": "\"rb_GetAuthPropertiesRoles\"",
+    "form": "a project's wrapper (no command type at the call)"
+   },
+   {
+    "id": "appleseed-029",
+    "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/Security/Security - No Corta Sesion.cs",
+    "line": 403,
+    "held": "literal",
+    "expression": "\"rb_GetAuthDeleteRoles\"",
+    "form": "a project's wrapper (no command type at the call)"
+   },
+   {
+    "id": "appleseed-030",
+    "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/Security/Security - No Corta Sesion.cs",
+    "line": 451,
+    "held": "literal",
+    "expression": "\"rb_GetAuthApproveRoles\"",
+    "form": "a project's wrapper (no command type at the call)"
+   },
+   {
+    "id": "appleseed-031",
+    "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/Security/Security.cs",
+    "line": 226,
+    "held": "literal",
+    "expression": "\"rb_GetAuthEditRoles\"",
+    "form": "a project's wrapper (no command type at the call)"
+   },
+   {
+    "id": "appleseed-032",
+    "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/Security/Security.cs",
+    "line": 243,
+    "held": "literal",
+    "expression": "\"rb_GetAuthMoveModuleRoles\"",
+    "form": "a project's wrapper (no command type at the call)"
+   },
+   {
+    "id": "appleseed-033",
+    "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/Security/Security.cs",
+    "line": 511,
+    "held": "literal",
+    "expression": "\"rb_GetAuthViewRoles\"",
+    "form": "a project's wrapper (no command type at the call)"
+   }
+  ],
+  "notCalls": []
+ },
+ "subtext": {
+  "calls": 60,
+  "joined": 0,
+  "lost": [
+   {
+    "id": "subtext-001",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 32,
+    "held": "literal",
+    "expression": "\"DNW_GetRecentImages\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-002",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 54,
+    "held": "literal",
+    "expression": "\"DNW_Stats\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-003",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 64,
+    "held": "literal",
+    "expression": "\"DNW_Total_Stats\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-004",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 106,
+    "held": "literal",
+    "expression": "\"subtext_CreateDomainAlias\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-005",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 117,
+    "held": "literal",
+    "expression": "\"subtext_DeleteBlogGroup\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-006",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 138,
+    "held": "literal",
+    "expression": "\"subtext_DeleteDomainAlias\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-007",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 148,
+    "held": "literal",
+    "expression": "\"subtext_DeleteEnclosure\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-008",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 159,
+    "held": "literal",
+    "expression": "\"subtext_DeleteFeedback\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-009",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 181,
+    "held": "literal",
+    "expression": "\"subtext_DeleteImage\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-010",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 192,
+    "held": "literal",
+    "expression": "\"subtext_DeleteImageCategory\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-011",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 225,
+    "held": "literal",
+    "expression": "\"subtext_DeleteLinksByPostID\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-012",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 246,
+    "held": "literal",
+    "expression": "\"subtext_DeletePost\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-013",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 255,
+    "held": "literal",
+    "expression": "\"subtext_GetActiveCategoriesWithLinkCollection\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-014",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 266,
+    "held": "literal",
+    "expression": "\"subtext_GetBlogByDomainAlias\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-015",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 294,
+    "held": "literal",
+    "expression": "\"subtext_GetBlogKeyWords\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-016",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 303,
+    "held": "literal",
+    "expression": "\"subtext_GetBlogStats\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-017",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 316,
+    "held": "literal",
+    "expression": "\"subtext_GetCategory\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-018",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 350,
+    "held": "literal",
+    "expression": "\"subtext_GetConfig\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-019",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 372,
+    "held": "literal",
+    "expression": "\"subtext_GetEntries\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-020",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 397,
+    "held": "literal",
+    "expression": "\"subtext_GetEntriesForExport\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-021",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 409,
+    "held": "literal",
+    "expression": "\"subtext_GetEntry_PreviousNext\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-022",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 427,
+    "held": "literal",
+    "expression": "\"subtext_GetFeedbackCollection\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-023",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 453,
+    "held": "literal",
+    "expression": "\"subtext_GetHost\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-024",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 464,
+    "held": "literal",
+    "expression": "\"subtext_GetImageCategory\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-025",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 474,
+    "held": "literal",
+    "expression": "\"subtext_GetKeyWord\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-026",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 484,
+    "held": "literal",
+    "expression": "\"subtext_GetLinkCollectionByPostID\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-027",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 566,
+    "held": "literal",
+    "expression": "\"subtext_GetPageableLinks\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-028",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 580,
+    "held": "literal",
+    "expression": "\"subtext_GetPageableLinksByCategoryID\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-029",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 591,
+    "held": "literal",
+    "expression": "\"subtext_GetPageableLogEntries\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-030",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 603,
+    "held": "literal",
+    "expression": "\"subtext_GetPageableReferrers\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-031",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 613,
+    "held": "literal",
+    "expression": "\"subtext_GetPopularPosts\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-032",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 622,
+    "held": "literal",
+    "expression": "\"subtext_GetPostsByCategoriesArchive\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-033",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 680,
+    "held": "literal",
+    "expression": "\"subtext_GetPostsByYearArchive\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-034",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 704,
+    "held": "literal",
+    "expression": "\"subtext_GetSingleEntry\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-035",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 735,
+    "held": "literal",
+    "expression": "\"subtext_GetTopEntries\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-036",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 745,
+    "held": "literal",
+    "expression": "\"subtext_GetTopTags\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-037",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 756,
+    "held": "literal",
+    "expression": "\"subtext_GetUrlID\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-038",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 787,
+    "held": "literal",
+    "expression": "\"subtext_InsertCategory\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-039",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 805,
+    "held": "literal",
+    "expression": "\"subtext_InsertEnclosure\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-040",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 852,
+    "held": "literal",
+    "expression": "\"subtext_InsertEntryViewCount\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-041",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 899,
+    "held": "literal",
+    "expression": "\"subtext_InsertImage\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-042",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 919,
+    "held": "literal",
+    "expression": "\"subtext_InsertKeyWord\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-043",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 939,
+    "held": "literal",
+    "expression": "\"subtext_InsertLink\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-044",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 1003,
+    "held": "literal",
+    "expression": "\"subtext_ListBlogGroups\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-045",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 1013,
+    "held": "literal",
+    "expression": "\"subtext_LogClear\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-046",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 1046,
+    "held": "literal",
+    "expression": "\"subtext_TrackEntry\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-047",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 1071,
+    "held": "literal",
+    "expression": "\"subtext_UpdateBlogStats\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-048",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 1086,
+    "held": "literal",
+    "expression": "\"subtext_UpdateCategory\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-049",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 1141,
+    "held": "literal",
+    "expression": "\"subtext_UpdateConfigUpdateTime\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-050",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 1155,
+    "held": "literal",
+    "expression": "\"subtext_UpdateDomainAlias\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-051",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 1172,
+    "held": "literal",
+    "expression": "\"subtext_UpdateEnclosure\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-052",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 1211,
+    "held": "literal",
+    "expression": "\"subtext_UpdateFeedback\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-053",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 1247,
+    "held": "literal",
+    "expression": "\"subtext_UpdateHost\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-054",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 1284,
+    "held": "literal",
+    "expression": "\"subtext_UpdateKeyWord\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-055",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 1317,
+    "held": "literal",
+    "expression": "\"subtext_UpdateMetaTag\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-056",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 1342,
+    "held": "literal",
+    "expression": "\"subtext_Utility_GetUnHashedPasswords\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-057",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 1353,
+    "held": "literal",
+    "expression": "\"subtext_Utility_UpdateToHashedPassword\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-058",
+    "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+    "line": 1367,
+    "held": "literal",
+    "expression": "\"subtext_VersionAdd\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-059",
+    "file": "src/Subtext.Framework/Data/StoredProcedures.cs",
+    "line": 166,
+    "held": "literal",
+    "expression": "\"subtext_GetPageableBlogs\"",
+    "form": "a project's method given the name, its body not read through by the wrapper rule"
+   },
+   {
+    "id": "subtext-060",
+    "file": "src/UnitTests.Subtext/Framework/Data/PagedCollectionRetrievalTests.cs",
+    "line": 333,
+    "held": "literal",
+    "expression": "\"subtext_AddLogEntry\"",
+    "form": "SqlHelper with CommandType.StoredProcedure"
+   }
+  ],
+  "notCalls": []
+ }
+}

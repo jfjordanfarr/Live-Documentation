@@ -1,0 +1,3 @@
+CREATE PROCEDURE dbo.RvIfFalseHelper
+AS
+    SELECT 1;

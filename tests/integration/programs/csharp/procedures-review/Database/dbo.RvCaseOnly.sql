@@ -1,0 +1,3 @@
+CREATE PROCEDURE dbo.RvCaseOnly
+AS
+    SELECT 1;

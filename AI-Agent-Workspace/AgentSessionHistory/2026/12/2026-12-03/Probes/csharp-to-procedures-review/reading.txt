@@ -1,0 +1,251 @@
+#1 appleseed AppleseedSqlRoleProvider.cs -> 2.0.0.1881_MembershipRoleProviders.sql [aspnet_Roles_DeleteRole]  creates: 1421: CREATE PROCEDURE [aspnet_Roles_DeleteRole]  type-within-window: true
+#2 appleseed AppleseedSqlMembershipProvider.cs -> 2.0.0.1881_MembershipRoleProviders.sql [aspnet_Membership_GetUserByName]  creates: 366 (in a string): EXEC dbo.sp_executesql @statement = N'CREATE PROCEDURE [aspnet_Membership_GetUserByName]  type-within-window: true
+      1638: CommandText = "aspnet_Membership_GetUserByName",
+      1639: CommandType = CommandType.StoredProcedure,
+#3 appleseed AppleseedSqlMembershipProvider.cs -> 2.0.0.1881_MembershipRoleProviders.sql [aspnet_Membership_GetPassword]  creates: 689 (in a string): EXEC dbo.sp_executesql @statement = N'CREATE PROCEDURE [aspnet_Membership_GetPassword]  type-within-window: true
+      1400: CommandText = "aspnet_Membership_GetPassword",
+      1401: CommandType = CommandType.StoredProcedure,
+#4 appleseed AppleseedSqlRoleProvider.cs -> 2.0.0.1881_MembershipRoleProviders.sql [aspnet_Roles_CreateRole]  creates: 3086 (in a string): EXEC dbo.sp_executesql @statement = N'CREATE PROCEDURE [aspnet_Roles_CreateRole]  type-within-window: true
+      257: CommandText = "aspnet_Roles_CreateRole",
+      258: CommandType = CommandType.StoredProcedure,
+#5 appleseed AppleseedSqlMembershipProvider.cs -> 2.0.0.1881_MembershipRoleProviders.sql [aspnet_Membership_CreateUser]  creates: 2651 (in a string): EXEC dbo.sp_executesql @statement = N'CREATE PROCEDURE [aspnet_Membership_CreateUser]  type-within-window: true
+      664: CommandText = "aspnet_Membership_CreateUser",
+      665: CommandType = CommandType.StoredProcedure,
+#6 appleseed AppleseedSqlRoleProvider.cs -> 2.0.0.1881_MembershipRoleProviders.sql [aspnet_UsersInRoles_RemoveUsersFromRoles (procedure overload 1)]  creates: 1595: CREATE PROCEDURE [aspnet_UsersInRoles_RemoveUsersFromRoles] | 3699: create PROCEDURE aspnet_UsersInRoles_RemoveUsersFromRoles  type-within-window: true
+#7 appleseed SqlGeographicProvider.cs -> 1.1.7.1111_Localization.sql [rb_GetCountriesFiltered]  creates: 1011: CREATE PROCEDURE rb_GetCountriesFiltered  type-within-window: true
+#8 appleseed AppleseedSqlMembershipProvider.cs -> 2.0.0.1881_MembershipRoleProviders.sql [aspnet_Membership_GetUserByEmail]  creates: 447 (in a string): EXEC dbo.sp_executesql @statement = N'CREATE PROCEDURE [aspnet_Membership_GetUserByEmail]  type-within-window: true
+      1771: CommandText = "aspnet_Membership_GetUserByEmail",
+      1772: CommandType = CommandType.StoredProcedure,
+#9 appleseed SqlGeographicProvider.cs -> 1.2.8.1601_01_Procedures.sql [rb_GetCountries]  creates: 1966: CREATE PROCEDURE rb_GetCountries  type-within-window: true
+#10 appleseed AppleseedSqlMembershipProvider.cs -> 2.0.0.1881_MembershipRoleProviders.sql [aspnet_Users_DeleteUser]  creates: 2311 (in a string): EXEC dbo.sp_executesql @statement = N'CREATE PROCEDURE [aspnet_Users_DeleteUser]  type-within-window: true
+      767: CommandText = "aspnet_Users_DeleteUser",
+      768: CommandType = CommandType.StoredProcedure,
+#11 appleseed AppleseedSqlRoleProvider.cs -> 2.0.0.1881_MembershipRoleProviders.sql [aspnet_rbRoles_RenameRole]  creates: 1363: CREATE PROCEDURE [aspnet_rbRoles_RenameRole]  type-within-window: true
+#12 appleseed AppleseedSqlRoleProvider.cs -> 2.0.0.1881_MembershipRoleProviders.sql [aspnet_Roles_RoleExists]  creates: 1778: CREATE PROCEDURE [aspnet_Roles_RoleExists]  type-within-window: true
+#13 appleseed AppleseedSqlMembershipProvider.cs -> 2.0.0.1881_MembershipRoleProviders.sql [aspnet_Membership_GetAllUsers]  creates: 2133 (in a string): EXEC dbo.sp_executesql @statement = N'CREATE PROCEDURE [aspnet_Membership_GetAllUsers]  type-within-window: true
+      1120: CommandText = "aspnet_Membership_GetAllUsers",
+      1121: CommandType = CommandType.StoredProcedure,
+#14 appleseed AppleseedSqlRoleProvider.cs -> 2.0.0.1881_MembershipRoleProviders.sql [aspnet_UsersInRoles_GetRolesForUser]  creates: 1891: CREATE PROCEDURE [aspnet_UsersInRoles_GetRolesForUser]  type-within-window: true
+#15 appleseed WhosLoggedOnDB.cs -> 2.0.0.1881.sql [rb_GetLoggedOnUsers]  creates: 88 (in a string): EXEC dbo.sp_executesql @statement = N'create PROCEDURE rb_GetLoggedOnUsers  type-within-window: false
+      42: sqlComm1.CommandText = "rb_GetLoggedOnUsers";
+      43: SqlDataReader result;
+      44: 
+      45: // Add Parameters to SPROC
+      46: SqlParameter  parameterPortalID = new SqlParameter("@PortalID", SqlDbType.Int, 4);
+      47: parameterPortalID.Value = portalID;
+      48: sqlComm1.Parameters.Add(parameterPortalID);
+      49: 
+      50: SqlParameter  parameterMinutesToCheck = new SqlParameter("@MinutesToCheck", SqlDbType.Int, 4);
+      51: parameterMinutesToCheck.Value = minutesToCheckForUsers;
+      52: sqlComm1.Parameters.Add(parameterMinutesToCheck);
+      53: 
+      54: sqlConn1.Open();
+      55: result = sqlComm1.ExecuteReader();
+      56: 
+#16 appleseed AppleseedSqlMembershipProvider.cs -> 2.0.0.1881_MembershipRoleProviders.sql [aspnet_Membership_ResetPassword]  creates: 859 (in a string): EXEC dbo.sp_executesql @statement = N'CREATE PROCEDURE [aspnet_Membership_ResetPassword]  type-within-window: true
+      2000: CommandText = "aspnet_Membership_ResetPassword",
+      2001: CommandType = CommandType.StoredProcedure,
+#17 appleseed AppleseedSqlRoleProvider.cs -> 2.0.0.1881_MembershipRoleProviders.sql [aspnet_UsersInRoles_AddUsersToRoles]  creates: 1502 (in a string): EXEC dbo.sp_executesql @statement = N'CREATE PROCEDURE [aspnet_UsersInRoles_AddUsersToRoles]  type-within-window: true
+      170: CommandText = "aspnet_UsersInRoles_AddUsersToRoles",
+      171: CommandType = CommandType.StoredProcedure,
+#18 appleseed AppleseedSqlRoleProvider.cs -> 2.0.0.1881_MembershipRoleProviders.sql [aspnet_UsersInRoles_GetUsersInRoles]  creates: 1716: CREATE PROCEDURE [aspnet_UsersInRoles_GetUsersInRoles]  type-within-window: true
+#19 appleseed SqlGeographicProvider.cs -> 1.1.7.1111_Localization.sql [rb_GetCountries]  creates: 970: CREATE PROCEDURE rb_GetCountries  type-within-window: true
+#20 appleseed WhosLoggedOnDB.cs -> 1.2.8.1732.sql [rb_GetNumberOfActiveUsers]  creates: 306: CREATE PROCEDURE rb_GetNumberOfActiveUsers  type-within-window: false
+      93: sqlComm1.CommandText =	"rb_GetNumberOfActiveUsers";
+      94: 
+      95: // [The Bitland Prince] 8-1-2005
+      96: // If this query generates an exception, connection might be left open
+      97: try
+      98: {
+      99: sqlComm1.ExecuteNonQuery();
+      100: }
+      101: catch (Exception Ex)
+      102: {
+      103: // This takes care to close connection then throws a new
+      104: // exception (because I don't know if it's safe to go on...)
+      105: sqlConn1.Close();
+      106: throw new Exception ("Unable to retrieve logged users. Error : " + Ex.Message);
+      107: }
+#21 appleseed EventsDB.cs -> 1.2.8.1601_01_Procedures.sql [rb_GetEvents]  creates: 2188: CREATE  PROCEDURE rb_GetEvents  type-within-window: true
+#22 appleseed MonitoringDB.cs -> 2.0.0.1881.sql [rb_GetMonitoringEntries]  creates: 561 (in a string): EXEC dbo.sp_executesql @statement = N'create PROCEDURE rb_GetMonitoringEntries  type-within-window: true
+      63: SqlDataAdapter myCommand = new SqlDataAdapter("rb_GetMonitoringEntries", myConnection);
+      64: myCommand.SelectCommand.CommandType = CommandType.StoredProcedure;
+#23 appleseed ModulesDB.cs -> 03.GetModulesAllPortals.sql [rb_GetModulesAllPortals]  creates: 10: create PROCEDURE rb_GetModulesAllPortals  type-within-window: true
+#24 appleseed RecyclerDB.cs -> Install.sql [rb_GetModulesInRecycler]  creates: 111: CREATE PROCEDURE rb_GetModulesInRecycler  type-within-window: true
+#25 appleseed ContactsDB.cs -> 1.2.8.1601_01_Procedures.sql [rb_GetContacts]  creates: 1919: CREATE  PROCEDURE rb_GetContacts  type-within-window: true
+#26 appleseed Utility.cs -> 2.0.0.1881.sql [rb_GetMonitoringEntries]  creates: 561 (in a string): EXEC dbo.sp_executesql @statement = N'create PROCEDURE rb_GetMonitoringEntries  type-within-window: true
+      177: var command = new SqlDataAdapter("rb_GetMonitoringEntries", connection)
+      178: {
+      179: SelectCommand =
+      180: {
+      181: CommandType = CommandType.StoredProcedure
+#27 appleseed AnnouncementsDB.cs -> 1.2.8.1601_01_Procedures.sql [rb_GetAnnouncements]  creates: 1619: CREATE  PROCEDURE rb_GetAnnouncements  type-within-window: true
+#28 appleseed PicturesDB.cs -> 2.0.0.1888.sql [dbo.rb_GetPicturesPaged]  creates: 12: CREATE     PROCEDURE [dbo].[rb_GetPicturesPaged]  type-within-window: true
+#29 appleseed Utility.cs -> 1.2.8.1732.sql [rb_GetMonitoringEntries]  creates: 118: CREATE PROCEDURE [rb_GetMonitoringEntries]  type-within-window: true
+#30 appleseed ModulesDB.cs -> 2.0.0.1881.sql [rb_GetModulesSinglePortal]  creates: 541: create PROCEDURE rb_GetModulesSinglePortal  type-within-window: true
+#31 appleseed ModulesDB.cs -> 1.2.8.1601_01_Procedures.sql [rb_GetModulesAllPortals]  creates: 2511: CREATE PROCEDURE rb_GetModulesAllPortals  type-within-window: true
+#32 appleseed RecyclerDB.cs -> 2.0.0.1906.sql [dbo.rb_GetPagesInRecycler]  creates: 62: create PROCEDURE [dbo].[rb_GetPagesInRecycler]  type-within-window: true
+#33 appleseed RecyclerDB.cs -> 2.0.0.1892.sql [rb_GetModulesInRecycler]  creates: 1: CREATE PROCEDURE rb_GetModulesInRecycler  type-within-window: true
+#34 appleseed PicturesDB.cs -> 1.2.8.1601_01_Procedures.sql [rb_GetPicturesPaged]  creates: 2639: CREATE     PROCEDURE rb_GetPicturesPaged  type-within-window: true
+#35 appleseed Utility.cs -> install.sql [rb_GetMonitoringEntries]  creates: 93: CREATE PROCEDURE [rb_GetMonitoringEntries]  type-within-window: true
+#36 appleseed ModulesDB.cs -> 1.2.8.1601_01_Procedures.sql [rb_GetModulesSinglePortal]  creates: 2557: CREATE PROCEDURE rb_GetModulesSinglePortal  type-within-window: true
+#37 appleseed RecyclerDB.cs -> 1.4.0.1803.sql [rb_GetModulesInRecycler]  creates: 110: CREATE PROCEDURE rb_GetModulesInRecycler  type-within-window: true
+#38 appleseed AnnouncementsDB.cs -> 1.2.8.1613.sql [rb_GetAnnouncements]  creates: 201: CREATE   PROCEDURE rb_GetAnnouncements  type-within-window: true
+#39 appleseed ModulesDB.cs -> 1.1.7.1111.sql [rb_GetModulesSinglePortal]  creates: 1466: CREATE PROCEDURE rb_GetModulesSinglePortal  type-within-window: true
+#40 appleseed PicturesDB.cs -> 1.2.8.1610.sql [rb_GetPicturesPaged]  creates: 171: CREATE     PROCEDURE rb_GetPicturesPaged  type-within-window: true
+#41 appleseed DocumentDB.cs -> 1.2.8.1601_01_Procedures.sql [rb_GetDocuments]  creates: 2139: CREATE  PROCEDURE rb_GetDocuments  type-within-window: true
+#42 appleseed ModulesDB.cs -> 1.1.7.1111.sql [rb_GetModulesAllPortals]  creates: 1413: CREATE PROCEDURE rb_GetModulesAllPortals  type-within-window: true
+#43 appleseed MonitoringDB.cs -> install.sql [rb_GetMonitoringEntries]  creates: 93: CREATE PROCEDURE [rb_GetMonitoringEntries]  type-within-window: true
+#44 appleseed EventsDB.cs -> 1.2.8.1737.sql [rb_GetEvents]  creates: 186: CREATE PROCEDURE rb_GetEvents  type-within-window: true
+#45 appleseed ModulesDB.cs -> 2.0.0.1881.sql [rb_GetModulesAllPortals]  creates: 485: create PROCEDURE rb_GetModulesAllPortals  type-within-window: true
+#46 appleseed MonitoringDB.cs -> 1.2.8.1732.sql [rb_GetMonitoringEntries]  creates: 118: CREATE PROCEDURE [rb_GetMonitoringEntries]  type-within-window: true
+#47 appleseed PagesDB.cs -> 1.1.7.1111.sql [rb_GetTabsByPortal]  creates: 1938: CREATE PROCEDURE rb_GetTabsByPortal  type-within-window: true
+#48 appleseed PagesDB.cs -> 1.1.7.1111.sql [rb_UpdateTab]  creates: 2968: CREATE PROCEDURE rb_UpdateTab  type-within-window: true
+#49 appleseed ModulesDB.cs -> 1.2.8.1601_01_Procedures.sql [rb_GetModuleDefinitions]  creates: 2455: CREATE PROCEDURE rb_GetModuleDefinitions  type-within-window: true
+#50 appleseed BlacklistDB.cs -> 1.2.8.1601_01_Procedures.sql [rb_DeleteFromBlackList]  creates: 1427: CREATE PROCEDURE rb_DeleteFromBlackList  type-within-window: true
+#51 appleseed DiscussionDB.cs -> 1.2.8.1706.sql [rb_DiscussionAddMessage]  creates: 134: CREATE PROCEDURE rb_DiscussionAddMessage  type-within-window: true
+#52 appleseed ModulesDB.cs -> 1.1.7.1111.sql [rb_UpdateModuleDefinitions (procedure overload 1)]  creates: 534: CREATE PROCEDURE rb_UpdateModuleDefinitions | 2725: CREATE PROCEDURE rb_UpdateModuleDefinitions  type-within-window: true
+#53 appleseed BlacklistDB.cs -> 1.2.8.1601_01_Procedures.sql [rb_AddToBlackList]  creates: 1138: CREATE PROCEDURE rb_AddToBlackList  type-within-window: true
+#54 appleseed PagesDB.cs -> install.sql [rb_UpdateTabParent]  creates: 77: CREATE PROCEDURE rb_UpdateTabParent  type-within-window: true
+#55 appleseed PagesDB.cs -> install.sql [rb_GetTabsParent]  creates: 172: CREATE PROCEDURE rb_GetTabsParent  type-within-window: true
+#56 appleseed DocumentDB.cs -> 1.2.8.1601_01_Procedures.sql [rb_DeleteDocument]  creates: 1375: CREATE  PROCEDURE rb_DeleteDocument  type-within-window: true
+#57 appleseed AppleseedSqlMembershipProvider.cs -> 2.0.0.1881_MembershipRoleProviders.sql [aspnet_Membership_UpdateUserInfo]  creates: 534 (in a string): EXEC dbo.sp_executesql @statement = N'CREATE PROCEDURE [aspnet_Membership_UpdateUserInfo]  type-within-window: true
+      2321: SqlCommand sqlCommand = new SqlCommand("dbo.aspnet_Membership_UpdateUserInfo", conn);
+      2322: DateTime utcNow = DateTime.UtcNow;
+      2323: sqlCommand.CommandType = CommandType.StoredProcedure;
+#58 appleseed PortalsDB.cs -> 1.2.8.1601_01_Procedures.sql [rb_GetPortals]  creates: 2868: CREATE PROCEDURE rb_GetPortals  type-within-window: true
+#59 appleseed ComponentModuleDB.cs -> install.sql [rb_GetComponentModule]  creates: 36: CREATE PROCEDURE rb_GetComponentModule  type-within-window: true
+#60 appleseed DiscussionEnhancedDB.cs -> 1.2.8.1727.sql [rb_DiscussionGetThreadMessages]  creates: 366: CREATE PROCEDURE rb_DiscussionGetThreadMessages  type-within-window: true
+#61 appleseed Translate.cs -> 1.2.8.1601_01_Procedures.sql [rb_GetHtmlText]  creates: 2267: CREATE  PROCEDURE rb_GetHtmlText  type-within-window: true
+#62 appleseed EvolutilityModuleDB.cs -> ANANT.Evolutility.Advanced.DBScript.sql [dbo.EvolutilityAdv_UpdateModelSettings]  creates: 108: CREATE PROC [dbo].[EvolutilityAdv_UpdateModelSettings]  type-within-window: true
+#63 appleseed ContactsDB.cs -> 1.2.8.1601_01_Procedures.sql [rb_AddContact]  creates: 676: CREATE  PROCEDURE rb_AddContact  type-within-window: true
+#64 appleseed AddNewPortal.aspx.cs -> 1.1.7.1111.sql [rb_GetPortalRoles]  creates: 1506: CREATE PROCEDURE rb_GetPortalRoles  type-within-window: true
+#65 appleseed ModulesDB.cs -> 1.1.7.1111.sql [rb_GetCurrentModuleDefinitions (procedure overload 1)]  creates: 1179: CREATE PROCEDURE rb_GetCurrentModuleDefinitions | 3717: CREATE PROCEDURE rb_GetCurrentModuleDefinitions  type-within-window: true
+#66 appleseed PortalSettings.cs -> 1.1.7.1111.sql [rb_GetPortalSettings]  creates: 1538: CREATE PROCEDURE rb_GetPortalSettings  type-within-window: true
+#67 appleseed PagesDB.cs -> 1.1.7.1111Z.sql [rb_UpdateTab]  creates: 1063: CREATE PROCEDURE rb_UpdateTab  type-within-window: true
+#68 appleseed MilestonesDB.cs -> 1.2.8.1601_01_Procedures.sql [rb_GetMilestones]  creates: 2387: CREATE PROCEDURE rb_GetMilestones  type-within-window: true
+#69 appleseed DiscussionDB.cs -> 1.2.8.1630.sql [rb_DiscussionGetMessage]  creates: 145: CREATE Procedure rb_DiscussionGetMessage  type-within-window: true
+#70 appleseed ModulesDB.cs -> 1.2.8.1601_01_Procedures.sql [rb_UpdateModuleOrder]  creates: 4875: CREATE PROCEDURE rb_UpdateModuleOrder  type-within-window: true
+#71 bugnet SqlDataProvider.cs -> BugNet.Schema.SqlDataProvider.sql [dbo.BugNet_RelatedIssue_DeleteRelatedIssue]  creates: 6389: CREATE PROCEDURE [dbo].[BugNet_RelatedIssue_DeleteRelatedIssue]  type-within-window: false
+      106: 
+      107: #endregion
+      108: 
+      109: #region Issue notification methods
+      110: /// <summary>
+      111: /// Creates the new issue notification.
+      112: /// </summary>
+      113: /// <param name="newNotification">The new notification.</param>
+      114: /// <returns></returns>
+      115: public override int CreateNewIssueNotification(IssueNotification newNotification)
+      116: {
+      117: // Validate Parameters
+      118: if (newNotification == null) throw (new ArgumentNullException("newNotification"));
+      119: 
+      120: try
+#72 bugnet SqlDataProvider.cs -> BugNet_Role_RoleExists.sql [dbo.BugNet_Role_RoleExists]  creates: 1: CREATE PROCEDURE [dbo].[BugNet_Role_RoleExists]  type-within-window: false
+      44: if (string.IsNullOrEmpty(str))
+      45: throw new ProviderException("connectionStringName value not specified in web.config for SqlDataProvider");
+      46: 
+      47: if (string.IsNullOrEmpty(_connectionString))
+      48: throw new ProviderException("connectionString value not specified in web.config");
+      49: 
+      50: if (string.IsNullOrEmpty(_providerPath))
+      51: throw new ProviderException("providerPath folder value not specified in web.config for SqlDataProvider");
+      52: 
+      53: }
+      54: 
+      55: public override string ConnectionString
+      56: {
+      57: get { return _connectionString; }
+      58: }
+#73 bugnet SqlDataProvider.cs -> BugNet_Permission_DeleteRolePermission.sql [dbo.BugNet_Permission_DeleteRolePermission]  creates: 1: CREATE PROCEDURE [dbo].[BugNet_Permission_DeleteRolePermission]  type-within-window: false
+      37: var str = config["connectionStringName"];
+      38: 
+      39: if (config["providerPath"] != null)
+      40: _providerPath = config["providerPath"];
+      41: 
+      42: _connectionString = ConfigurationManager.ConnectionStrings[str].ConnectionString;
+      43: 
+      44: if (string.IsNullOrEmpty(str))
+      45: throw new ProviderException("connectionStringName value not specified in web.config for SqlDataProvider");
+      46: 
+      47: if (string.IsNullOrEmpty(_connectionString))
+      48: throw new ProviderException("connectionString value not specified in web.config");
+      49: 
+      50: if (string.IsNullOrEmpty(_providerPath))
+      51: throw new ProviderException("providerPath folder value not specified in web.config for SqlDataProvider");
+#74 bugnet SqlDataProvider.cs -> 0.8.140.0.SqlDataProvider.sql [dbo.BugNet_RelatedIssue_DeleteParentIssue]  creates: 4929 (in a string): EXEC dbo.sp_executesql @statement = N'CREATE PROCEDURE  [dbo].[BugNet_RelatedIssue_DeleteParentIssue]  type-within-window: true
+      2580: SetCommandType(sqlCmd, CommandType.StoredProcedure, SP_RELATEDISSUE_DELETEPARENTISSUE);
+      2581: ExecuteScalarCmd(sqlCmd);
+      2582: var returnValue = (int)sqlCmd.Parameters["@ReturnValue"].Value;
+      2583: return (returnValue == 0);
+      2584: }
+      2585: }
+      2586: catch (Exception ex)
+      2587: {
+      2588: throw ProcessException(ex);
+      2589: }
+      2590: }
+      2591: 
+      2592: /// <summary>
+      2593: /// Creates the new related issue.
+      2594: /// </summary>
+#75 bugnet SqlDataProviderIssues.cs -> BugNet_Issue_Delete.sql [dbo.BugNet_Issue_Delete]  creates: 1: CREATE PROCEDURE [dbo].[BugNet_Issue_Delete]  type-within-window: true
+#76 bugnet SqlDataProvider.cs -> 0.66.SqlDataProvider.sql [BugNet_User_GetUsersByProjectId]  creates: 3193: CREATE PROCEDURE BugNet_User_GetUsersByProjectId  type-within-window: true
+#77 bugnet SqlDataProviderIssues.cs -> BugNet.Schema.SqlDataProvider.sql [dbo.BugNet_Issue_UpdateLastUpdated]  creates: 2600: CREATE PROCEDURE [dbo].[BugNet_Issue_UpdateLastUpdated]  type-within-window: true
+#78 bugnet SqlDataProvider.cs -> 0.8.140.0.SqlDataProvider.sql [dbo.BugNet_Permission_AddRolePermission]  creates: 4063 (in a string): EXEC dbo.sp_executesql @statement = N'CREATE PROCEDURE [dbo].[BugNet_Permission_AddRolePermission]  type-within-window: false
+      38: 
+      39: if (config["providerPath"] != null)
+      40: _providerPath = config["providerPath"];
+      41: 
+      42: _connectionString = ConfigurationManager.ConnectionStrings[str].ConnectionString;
+      43: 
+      44: if (string.IsNullOrEmpty(str))
+      45: throw new ProviderException("connectionStringName value not specified in web.config for SqlDataProvider");
+      46: 
+      47: if (string.IsNullOrEmpty(_connectionString))
+      48: throw new ProviderException("connectionString value not specified in web.config");
+      49: 
+      50: if (string.IsNullOrEmpty(_providerPath))
+      51: throw new ProviderException("providerPath folder value not specified in web.config for SqlDataProvider");
+      52: 
+#79 bugnet SqlDataProvider.cs -> BugNet_IssueAttachment_DeleteIssueAttachment.sql [dbo.BugNet_IssueAttachment_DeleteIssueAttachment]  creates: 1: CREATE PROCEDURE [dbo].[BugNet_IssueAttachment_DeleteIssueAttachment]  type-within-window: true
+#80 bugnet SqlDataProvider.cs -> BugNet_IssueWorkReport_GetIssueWorkReportsByIssueId.sql [dbo.BugNet_IssueWorkReport_GetIssueWorkReportsByIssueId]  creates: 1: CREATE PROCEDURE [dbo].[BugNet_IssueWorkReport_GetIssueWorkReportsByIssueId]  type-within-window: true
+#81 bugnet SqlDataProvider.cs -> BugNet.Schema.SqlDataProvider.sql [dbo.BugNet_ProjectIssueTypes_DeleteIssueType]  creates: 5005: CREATE PROCEDURE [dbo].[BugNet_ProjectIssueTypes_DeleteIssueType]  type-within-window: true
+#82 bugnet SqlDataProvider.cs -> 0.8.140.0.SqlDataProvider.sql [dbo.BugNet_ProjectCategories_UpdateCategory]  creates: 3037 (in a string): EXEC dbo.sp_executesql @statement = N'CREATE PROCEDURE [dbo].[BugNet_ProjectCategories_UpdateCategory]  type-within-window: true
+      151: SetCommandType(sqlCmd, CommandType.StoredProcedure, SP_ISSUENOTIFICATION_GETISSUENOTIFICATIONSBYISSUEID);
+      152: 
+      153: var issueNotificationList = new List<IssueNotification>();
+      154: ExecuteReaderCmd(sqlCmd, GenerateIssueNotificationListFromReader, ref issueNotificationList);
+      155: 
+      156: return issueNotificationList;
+      157: }
+      158: }
+      159: 
+      160: /// <summary>
+      161: /// Deletes the issue notification.
+      162: /// </summary>
+      163: /// <param name="issueId">The issue id.</param>
+      164: /// <param name="userName">Name of the user.</param>
+      165: /// <returns></returns>
+#83 bugnet SqlDataProvider.cs -> BugNet_UserCustomField_CreateNewCustomField.sql [dbo.BugNet_UserCustomField_CreateNewCustomField]  creates: 1: CREATE PROCEDURE [dbo].[BugNet_UserCustomField_CreateNewCustomField]  type-within-window: false
+      56: {
+      57: get { return _connectionString; }
+      58: }
+      59: 
+      60: #region Issue history methods
+      61: /// <summary>
+      62: /// Creates the new issue history.
+      63: /// </summary>
+      64: /// <param name="newHistory">The new history.</param>
+      65: /// <returns></returns>
+      66: public override int CreateNewIssueHistory(IssueHistory newHistory)
+      67: {
+      68: // Validate Parameters
+      69: if (newHistory == null) throw (new ArgumentNullException("newHistory"));
+      70: 
+#84 bugnet SqlDataProvider.cs -> 0.8.140.0.SqlDataProvider.sql [dbo.BugNet_IssueWorkReport_DeleteIssueWorkReport]  creates: 5476: CREATE PROCEDURE [dbo].[BugNet_IssueWorkReport_DeleteIssueWorkReport]  type-within-window: true
+#85 tsqlt TestDatabaseFacade.cs -> tSQLt.LogCapturedOutput.ssp.sql [tSQLt.LogCapturedOutput]  creates: 4: CREATE PROCEDURE tSQLt.LogCapturedOutput @text NVARCHAR(MAX)  type-within-window: true
+#86 tsqlt TestDatabaseFacade.cs -> tSQLt.Fail.ssp.sql [tSQLt.Fail]  creates: 4: CREATE PROCEDURE tSQLt.Fail  type-within-window: true
+#87 tsqlt TestDatabaseFacade.cs -> testoutput.sql [tSQLt.LogCapturedOutput]  creates: 44: CREATE PROCEDURE tSQLt.LogCapturedOutput @text NVARCHAR(MAX)  type-within-window: true
+#88 tsqlt TestDatabaseFacade.cs -> tSQLt.AssertEqualsString.ssp.sql [tSQLt.AssertEqualsString]  creates: 5: CREATE PROCEDURE tSQLt.AssertEqualsString  type-within-window: true

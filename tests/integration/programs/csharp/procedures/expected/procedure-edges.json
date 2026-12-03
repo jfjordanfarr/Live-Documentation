@@ -1,0 +1,76 @@
+{
+  "about": "What each C# file of this fixture joins to a .sql file and the names it keeps, written by hand from the files. Since the procedure rules were taken out on 2026-12-03 (the csharp-to-procedures record, section 11) no file joins a script or keeps a name: a procedure named by its bare name, with no SQL verb in its string, draws nothing. What the rules joined is kept per file as `missedSinceTheRulesWentOut`, each an expected failure in tests/integration/live-docs/procedures.test.ts, and each trap still must draw nothing.",
+  "files": {
+    "App/Orders/OrderReader.cs": {
+      "missedSinceTheRulesWentOut": [
+        { "to": "Database/dbo.GetOrder.sql", "why": "new SqlCommand(\"GetOrder\", connection), then command.CommandType = StoredProcedure; one part, so dbo's and not sales'" },
+        { "to": "Database/dbo.SaveOrder.sql", "why": "command.CommandText = \"SaveOrder\"; command.CommandType = StoredProcedure" },
+        { "to": "Database/dbo.ListParcels.sql", "why": "new SqlCommand { CommandText = \"ListParcels\", CommandType = StoredProcedure }" },
+        { "to": "Database/dbo.CancelOrder.sql", "why": "new SqlDataAdapter(\"CancelOrder\", connection) { SelectCommand = { CommandType = StoredProcedure } }" },
+        { "to": "Database/dbo.ArchiveOrder.sql", "why": "the first literal branch of archive ? \"ArchiveOrder\" : \"RestoreOrder\"" },
+        { "to": "Database/dbo.RestoreOrder.sql", "why": "the second literal branch of the same conditional" },
+        { "to": "Database/dbo.ShipOrder.sql", "why": "const ShipProcedure = \"[dbo].[ShipOrder]\", the constructor's first argument, the type in its initializer" },
+        { "name": "MissingOrder", "why": "a procedure no script creates: kept as a name, with no wire" }
+      ]
+    },
+    "App/Orders/SalesReader.cs": {
+      "missedSinceTheRulesWentOut": [
+        { "to": "Database/sales.GetOrder.sql", "why": "\"sales.GetOrder\": two parts, so sales' and not dbo's" }
+      ]
+    },
+    "App/Orders/PriceClient.cs": {
+      "traps": [
+        "SqlHelper with CommandType.Text and \"TextOnly\"",
+        "Logger.Write(CommandType.StoredProcedure, \"Saving\"): the logger's body sets no command's text"
+      ],
+      "missedSinceTheRulesWentOut": [
+        { "to": "Database/dbo.PriceOrder.sql", "why": "SqlHelper.ExecuteScalar(connectionString, CommandType.StoredProcedure, \"PriceOrder\", orderId)" }
+      ]
+    },
+    "App/Orders/TaxProvider.cs": {
+      "alsoJoins": "since the refusals of 2026-12-03 a helper is read by the pair of parameters its body sets a command's type and text from, in any order, so Prepare(command, \"NameFirst\", CommandType.StoredProcedure), the name before the type, joins dbo.NameFirst.sql",
+      "missedSinceTheRulesWentOut": [
+        { "to": "Database/dbo.TaxOrder.sql", "why": "SetCommandType(command, CommandType.StoredProcedure, TaxProcedure), the helper's body in a partial peer setting the command's type from its second parameter and its text from its third; TaxProcedure = \"TaxOrder\"" },
+        { "to": "Database/dbo.NameFirst.sql", "why": "Prepare(command, \"NameFirst\", CommandType.StoredProcedure): Prepare's body sets the command's text from its second parameter and its type from its third, so the call runs NameFirst" }
+      ]
+    },
+    "App/Orders/TaxProvider.Helpers.cs": {
+      "traps": [
+        "SetCommandType(command, CommandType.Text, \"HelperText\"): a type of text"
+      ]
+    },
+    "App/Security/Permissions.cs": {
+      "knownMisses": [
+        { "to": "Database/dbo.AuditOrder.sql", "why": "Has(orderId, \"AuditOrder\"): a wrapper, which no rule follows since root's ruling of 2026-12-03 after the review (the wrapper rule came out whole)" }
+      ],
+      "traps": [
+        "HasArchived(orderId, \"Changed\"): the wrapper changes its parameter (procedure + \"Archive\") before it runs it"
+      ]
+    },
+    "App/Security/Permissions.Notes.cs": {
+      "knownMisses": [
+        { "to": "Database/dbo.NoteOrder.sql", "why": "Has(orderId, \"NoteOrder\") from a partial peer: a wrapper, which no rule follows" }
+      ]
+    },
+    "App/Security/RefundPermissions.cs": {
+      "knownMisses": [
+        { "to": "Database/dbo.RefundOrder.sql", "why": "Run(connection, \"RefundOrder\"), the base class's wrapper, which no rule follows" }
+      ]
+    },
+    "App/Traps/Traps.cs": {
+      "traps": [
+        "viewState[\"OrderState\"]: a state key",
+        "Logger.Info(\"OrderSaved\"): a log's text",
+        "resources.GetString(\"ORDERTITLE\"): a resource's key, equal to OrderTitle as SQL Server compares names",
+        "new SqlCommand(\"TextOnly\", connection) with CommandType.Text",
+        "shared.CommandText = \"OtherMethod\" in one method, the type in another",
+        "new SqlCommand(\"Swapped\", connection), then a second command put in the variable before the type",
+        "new SqlCommand(\"TwoCommandsText\", connection) with CommandType.Text beside a procedure's command",
+        "\"Built\" + suffix: a name built at run time"
+      ],
+      "missedSinceTheRulesWentOut": [
+        { "to": "Database/dbo.TwoCommandsProc.sql", "why": "of two commands in one method, the one set to StoredProcedure" }
+      ]
+    }
+  }
+}

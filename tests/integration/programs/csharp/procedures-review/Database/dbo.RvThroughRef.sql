@@ -1,0 +1,3 @@
+CREATE PROCEDURE dbo.RvThroughRef
+AS
+    SELECT 1;

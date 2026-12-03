@@ -4,7 +4,8 @@
  * Two commands, each in a child process held to the machine's limits: the leave-out preview, seeded from the folder's
  * own ignore files, which writes the list it would use; then the generator, reading that list and writing only the
  * stored form, so that nothing is written into the folder. Both lists and the stored form go to a run folder outside
- * it. What the table holds of the files mapped is counted from that stored form, the facts the tool itself wrote.
+ * it. What the table holds of the files mapped is counted from that stored form, the facts the tool itself wrote; a
+ * corpus with an oracle of its procedure places is held to it there (`expectations.ts`).
  *
  * @module
  */
@@ -18,13 +19,14 @@ import { readScan, type StoredFile } from "@live-documentation/stored-form";
 import { npmInvocation } from "../steps.mjs";
 import { runChild, type ChildOutcome } from "./child";
 import type { RunLimits } from "./corpora";
+import { checkProcedures, type ProcedureOracle, type ProcedureVerdict } from "./expectations";
 import { cutMessage, type CorpusResult, type KindCount } from "./table";
 import { endingOf, readGeneratorOutput, readLeaveOutOutput, type LeaveOutReport } from "./toolOutput";
 
 /** The facts of one scan: a corpus's result from the leave-out preview on. */
 export type ScanFacts = Pick<CorpusResult,
   "ending" | "error" | "exitCode" | "signal" | "wallSeconds" | "peakResidentBytes" | "loadAverage" | "leaveOut" | "processed" | "mapped" |
-  "couldNotMap" | "couldNotRead" | "notReadKinds" | "readings" | "notices" | "warnings" | "warningsNotKept" | "kinds">;
+  "couldNotMap" | "couldNotRead" | "notReadKinds" | "readings" | "notices" | "warnings" | "warningsNotKept" | "kinds" | "procedures">;
 
 /** The two command lines of a scan, as a stranger types them, with the folders named in angle brackets. */
 export const STRANGER_COMMANDS = [
@@ -39,7 +41,7 @@ const WARNINGS_KEPT = 12;
  * Scans `workspace` with the tool of `checkout`, keeping its lists, its output and its stored form in `runFolder`,
  * which is emptied first. Every outcome of the tool's is a result; this throws only for a fault of its own.
  */
-export async function scanFolder(workspace: string, options: { checkout: string; runFolder: string; limits: RunLimits }): Promise<ScanFacts> {
+export async function scanFolder(workspace: string, options: { checkout: string; runFolder: string; limits: RunLimits; procedures?: ProcedureOracle }): Promise<ScanFacts> {
   const { checkout, runFolder, limits } = options;
   await fs.rm(runFolder, { recursive: true, force: true });
   await fs.mkdir(runFolder, { recursive: true });
@@ -84,11 +86,13 @@ export async function scanFolder(workspace: string, options: { checkout: string;
   const warnings = allWarnings.slice(0, WARNINGS_KEPT).map(cutMessage);
   let kinds: KindCount[] = [];
   let mapped: number | undefined;
+  let procedures: ProcedureVerdict | undefined;
   if (said.storedFormWritten) {
     const read = await readScan(new Uint8Array(await fs.readFile(storedForm)));
     if (read.ok) {
       kinds = kindsOf(read.value.files);
       mapped = read.value.files.length;
+      if (options.procedures !== undefined) procedures = checkProcedures(options.procedures, read.value.files);
     } else {
       warnings.push(cutMessage(`the stored form the scan wrote could not be read back: ${read.reason}`));
     }
@@ -112,7 +116,8 @@ export async function scanFolder(workspace: string, options: { checkout: string;
     notices: said.notices,
     warnings,
     ...(allWarnings.length > WARNINGS_KEPT ? { warningsNotKept: allWarnings.length - WARNINGS_KEPT } : {}),
-    kinds
+    kinds,
+    ...(procedures !== undefined ? { procedures } : {})
   };
 }
 

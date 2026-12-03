@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/gitIgnored.ts`
-- Generated At: 2026-11-24T07:54:04.519Z
+- Generated At: 2026-12-03T18:02:54.399Z
 
 ## Authored
 ### Purpose
@@ -86,7 +86,7 @@ no `.git` or one git climbs past (2026-11-20). The cases, tried on git
 
 #### `gitIgnored` {#symbol-gitignored}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/gitIgnored.ts#L179)
+- Source: [source](../../../../../../packages/engine/src/tooling/gitIgnored.ts#L190)
 
 ##### `gitIgnored` — Summary
 The paths among `relativePaths` (relative to `workspaceRoot`, forward
@@ -96,7 +96,7 @@ or one that lies in no repository, is not among them.
 
 #### `gitIgnoresCase` {#symbol-gitignorescase}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/gitIgnored.ts#L189)
+- Source: [source](../../../../../../packages/engine/src/tooling/gitIgnored.ts#L200)
 
 ##### `gitIgnoresCase` — Summary
 Whether git matches names without regard to case in the repository that
@@ -106,7 +106,7 @@ when the setting is false or absent, or git cannot answer.
 
 #### `foldersReadAsEmpty` {#symbol-foldersreadasempty}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/gitIgnored.ts#L209)
+- Source: [source](../../../../../../packages/engine/src/tooling/gitIgnored.ts#L220)
 - Returns: `FSOption`
 - Parameters: `folders`: `ReadonlySet`; `error`: `NodeJS.ErrnoException`
 
@@ -127,7 +127,7 @@ silence (2026-11-20).
 
 #### `liesInNoRepository` {#symbol-liesinnorepository}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/gitIgnored.ts#L309)
+- Source: [source](../../../../../../packages/engine/src/tooling/gitIgnored.ts#L320)
 
 ##### `liesInNoRepository` — Summary
 Whether `folder` lies in no repository by its own structure: no `.git` in it or in any folder above it, and none

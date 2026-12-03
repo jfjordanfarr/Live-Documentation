@@ -178,7 +178,7 @@ for (const [label, base] of [["this repository", "/"], ["the estate sample", "/s
     let listed = 0;
     for (const group of await groups.all()) listed += await group.locator(".sources-file").count();
     expect(listed).toBe(expected.unreachable.length);
-    const unread = unreachable.locator("h3", { hasText: "Not read" });
+    const unread = unreachable.locator("h3", { hasText: "Unsupported" });
     await expect(unread.locator(".sources-count")).toHaveText(expected.unread.length.toLocaleString());
     const unreadListed = await unreachable.locator('[data-list="unread"] .sources-file').evaluateAll(buttons => buttons.map(button => (button as HTMLElement).dataset.nodeId));
     expect(unreadListed.sort()).toEqual(expected.unread.map(file => file.codePath).sort());
@@ -253,7 +253,7 @@ for (const [label, base] of [["this repository", "/"], ["the estate sample", "/s
     const unreachable = page.locator('[data-section="unreachable"]');
     await expect(unreachable.locator("h2 .sources-title")).toHaveText(`Unreachable from ${chosen.codePath}`);
     await expect(unreachable.locator("h2 .sources-count")).toHaveText((expected.files.length - 1 - reached.size - unreadFromChosen).toLocaleString());
-    await expect(unreachable.locator("h3 .sources-title")).toHaveText(["Not read"]);
+    await expect(unreachable.locator("h3 .sources-title")).toHaveText(["Unsupported"]);
     await expect(unreachable.locator("h3 .sources-count")).toHaveText(unreadFromChosen.toLocaleString());
 
     // The choice rides the address: a reload shows the same walk.

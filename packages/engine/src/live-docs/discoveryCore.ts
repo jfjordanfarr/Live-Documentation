@@ -465,10 +465,11 @@ async function keptByGitAndConfiguration(args: {
     throw new Error(`cannot read the folder ${blocked.absolute} (${blocked.error.message}), and the scan cannot tell that everything in it would be left out: make it readable, have git ignore the folder itself (${blocked.relative}/), or name ${blocked.relative}/** in the configuration's exclude.`, { cause: blocked.error });
   }
   const kept = considered.filter(({ relative }) => !ignored(git, relative, false) && !excluded(relative));
+  // Asked of a path as a kept file writes it, which need not be spelt as the disk's: where git folds case, so does this.
   const isLeftOut = (relative: string): boolean => {
     if (neverDocumented(relative) || excluded(relative)) return true;
     if (gitIgnoresHere !== null) {
-      const verdict = gitIgnoresHere.answer([relative]);
+      const verdict = gitIgnoresHere.answer([relative], ignoreCase);
       if (!verdict.unjudged.has(relative) && !verdict.outside.has(relative)) return verdict.ignored.has(relative);
     }
     return rootLeaveOut !== null && !rootLeaveOut.file(relative).kept;
