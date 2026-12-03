@@ -4,7 +4,7 @@ import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
 import { orderBranches, type ForwardReference, type OrderInput } from "./branch-order";
-import { NetworkSimplexSolve, networkSimplexStats, rankByNetworkSimplex, type Constraint } from "./network-simplex";
+import { forgetSolvedSystems, NetworkSimplexSolve, networkSimplexStats, rankByNetworkSimplex, type Constraint } from "./network-simplex";
 
 /**
  * Three pins on a file that many others use, recorded from the page on 2026-12-03 (the pin-on-a-hub record of that
@@ -92,6 +92,7 @@ describe("pins on a hub, recorded from the page", () => {
       const fixture = load(name);
       const first = fixture.simplex.filter(s => s.phase === "first");
       const distinct = new Set(first.map(s => JSON.stringify([s.count, s.flat]))).size;
+      forgetSolvedSystems();
       const before = { ...networkSimplexStats };
       for (const system of first) {
         const value = rankByNetworkSimplex(system.count, constraintsOf(system.flat));

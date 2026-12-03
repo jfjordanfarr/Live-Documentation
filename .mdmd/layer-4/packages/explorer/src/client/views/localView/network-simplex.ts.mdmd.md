@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/network-simplex.ts`
-- Generated At: 2026-12-03T20:09:53.463Z
+- Generated At: 2026-12-03T20:11:52.246Z
 
 ## Authored
 ### Purpose
@@ -52,16 +52,23 @@ Minimizes Σ ω·(λ(head) − λ(tail)) subject to λ(head) − λ(tail) ≥ δ
 constraint, over `count` nodes numbered from zero, and returns positions
 normalized so the least is zero. Nodes no constraint touches stay at zero.
 
+#### `forgetSolvedSystems` {#symbol-forgetsolvedsystems}
+- Type: function
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/network-simplex.ts#L66)
+
+##### `forgetSolvedSystems` — Summary
+Forgets every system solved, so that a measurement starts cold.
+
 #### `networkSimplexStats` {#symbol-networksimplexstats}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/network-simplex.ts#L48)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/network-simplex.ts#L82)
 
 ##### `networkSimplexStats` — Summary
 How many systems the page has asked for and how many it solved, and the pivots made: what a measurement reads.
 
 #### `NetworkSimplexSolve` {#symbol-networksimplexsolve}
 - Type: class
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/network-simplex.ts#L58)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/network-simplex.ts#L92)
 
 ##### `NetworkSimplexSolve` — Summary
 One network simplex solve that can be taken in parts (2026-12-03, the owner, of drawing the valid picture after a

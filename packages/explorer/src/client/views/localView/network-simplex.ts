@@ -37,11 +37,45 @@ export interface Ranking {
  */
 export function rankByNetworkSimplex(count: number, constraints: readonly Constraint[]): Ranking {
   networkSimplexStats.calls++;
+  // A system already solved is solved once (2026-12-03): one arrangement lays out ten starts, and where two starts'
+  // orders come out the same their placements ask for the same system; the pin of 223 cards asked for one four times.
+  // The system itself is the key, its node count and every constraint with its weight, so an answer is given again only
+  // where the solve would give it.
+  const key = systemKey(count, constraints);
+  const known = solved.get(key);
+  if (known) {
+    solved.delete(key);
+    solved.set(key, known);
+    return { position: [...known.position], cost: known.cost, optimal: known.optimal };
+  }
   const solve = new NetworkSimplexSolve(count, constraints);
   solve.pivot(Number.POSITIVE_INFINITY);
   networkSimplexStats.solves++;
   networkSimplexStats.pivots += solve.pivots;
-  return solve.ranking();
+  const ranking = solve.ranking();
+  solved.set(key, { position: [...ranking.position], cost: ranking.cost, optimal: ranking.optimal });
+  if (solved.size > SOLVED_KEPT) solved.delete(solved.keys().next().value!);
+  return ranking;
+}
+
+/** The systems last solved, the least recently asked for first: a few arrangements' worth. */
+const SOLVED_KEPT = 24;
+const solved = new Map<string, Ranking>();
+
+/** Forgets every system solved, so that a measurement starts cold. */
+export function forgetSolvedSystems(): void {
+  solved.clear();
+}
+
+/** A system's whole statement as one string: equal strings, equal systems. */
+function systemKey(count: number, constraints: readonly Constraint[]): string {
+  const parts = new Array<string>(constraints.length + 1);
+  parts[0] = String(count);
+  for (let index = 0; index < constraints.length; index++) {
+    const edge = constraints[index];
+    parts[index + 1] = `${edge.tail},${edge.head},${edge.delta},${edge.weight}`;
+  }
+  return parts.join(";");
 }
 
 /** How many systems the page has asked for and how many it solved, and the pivots made: what a measurement reads. */
