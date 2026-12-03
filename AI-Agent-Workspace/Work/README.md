@@ -78,7 +78,7 @@ Grouped by the value each issue serves first (the owner, 2026-11-22: "Sure! Meta
 
 | Order | Issue | State | What it rests on |
 | --- | --- | --- | --- |
-| 30 | [The tool arrives as a page and as a command line, from one engine](tool-arrives-on-windows.md) | active | An exploration: one interface the engine reads a folder through, two hosts; a standing check that it runs in a page. Also serves: It is yours; As simple as possible, and no simpler |
+| 30 | [The tool arrives as a page and as a command line, from one engine](tool-arrives-on-windows.md) | active | One interface the engine reads a folder through, two hosts; a standing check that it runs in a page. The page that scans is built since 2026-11-25 and unproven on real code or a slow machine: a measured walk of it began on 2026-12-03. Also serves: It is yours; As simple as possible, and no simpler |
 | 60 | [The Explorer holds up on a weak machine](explorer-holds-a-large-map.md) | active | Measured on 2026-11-21 without a card: small maps hold, large ones do not. Also serves: A person can see it |
 
 **As simple as possible, and no simpler**
