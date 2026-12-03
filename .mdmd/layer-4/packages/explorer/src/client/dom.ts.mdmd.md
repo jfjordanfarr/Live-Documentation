@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/dom.ts`
-- Generated At: 2026-12-02T19:46:30.858Z
+- Generated At: 2026-12-03T12:57:39.290Z
 
 ## Authored
 ### Purpose
@@ -66,9 +66,18 @@ that draws the 2D cards' marks and the legends' samples of them, and the 3D map 
 a palette chosen (the trial of the same day). Looks only, so nothing is laid out; the root is written only when the
 choice changes, since every render asks.
 
+#### `applyUnreadFiles` {#symbol-applyunreadfiles}
+- Type: function
+- Source: [source](../../../../../../packages/explorer/src/client/dom.ts#L68)
+- Parameters: `choice`: [`UnreadFiles`](./types.ts.mdmd.md#symbol-unreadfiles)
+
+##### `applyUnreadFiles` — Summary
+How a 2D card of a file no reader read says so (Tuning's Unread Files, a trial of 2026-12-03), written on the page's
+root for the stylesheet (local.css): looks only, so nothing is laid out; written only when the choice changes.
+
 #### `settleViews` {#symbol-settleviews}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/dom.ts#L83)
+- Source: [source](../../../../../../packages/explorer/src/client/dom.ts#L92)
 
 ##### `settleViews` — Summary
 Give each view the state its place calls for; the one way a view is put away, for every view, for the sidebar's
@@ -84,14 +93,14 @@ is inert, focus offered to it is given back ({@link keepFocusInTheViewShown}).
 
 #### `giveFocus` {#symbol-givefocus}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/dom.ts#L103)
+- Source: [source](../../../../../../packages/explorer/src/client/dom.ts#L112)
 
 ##### `giveFocus` — Summary
 Give focus to the first of these that takes it; a disabled control does not, nor one in a view not shown.
 
 #### `setActiveView` {#symbol-setactiveview}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/dom.ts#L129)
+- Source: [source](../../../../../../packages/explorer/src/client/dom.ts#L138)
 - Parameters: `view`: [`ViewName`](./types.ts.mdmd.md#symbol-viewname); `perspective`: [`LocalMapPerspective`](./types.ts.mdmd.md#symbol-localmapperspective)
 
 ##### `setActiveView` — Summary
@@ -100,7 +109,7 @@ goes to the sidebar's control of the view shown: a view on its way out is not in
 
 #### `setSeamedText` {#symbol-setseamedtext}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/dom.ts#L180)
+- Source: [source](../../../../../../packages/explorer/src/client/dom.ts#L189)
 
 ##### `setSeamedText` — Summary
 Write a name into an element with a soft break at each of its seams (`seamsOf`), so that a name wider than its box
@@ -118,6 +127,7 @@ wraps at a seam rather than at whatever letter the box ran out at; the element's
 - [`types.BackingMarks`](./types.ts.mdmd.md#symbol-backingmarks) (type-only)
 - [`types.LocalMapPerspective`](./types.ts.mdmd.md#symbol-localmapperspective) (type-only)
 - [`types.MarbleChoice`](./types.ts.mdmd.md#symbol-marblechoice) (type-only)
+- [`types.UnreadFiles`](./types.ts.mdmd.md#symbol-unreadfiles) (type-only)
 - [`types.ViewName`](./types.ts.mdmd.md#symbol-viewname) (type-only)
 - [`word-seams.seamsOf`](./views/localView/word-seams.ts.mdmd.md#symbol-seamsof)
 - [`template.detail-panel`](../shared/template.html.mdmd.md#symbol-detail-panel)

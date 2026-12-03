@@ -7,6 +7,7 @@
 import { announce, withdraw } from "../announce";
 import { escapeHtml } from "../graph-helpers";
 import { DIRECTORY_ICON, FILE_ICON } from "../panels/icon-button";
+import { NOT_READ, unreadReason } from "../panels/sources-facts";
 import { DIRECTORY_LIMIT, FILE_LIMIT, namedMatches, searchGraph, searchRows, type SearchHit, type SearchResult, type SearchRow, type SearchScope } from "./graph-search";
 
 /** What a search field is made from: its input and its results element, the scope it searches, and what is done with the thing chosen. */
@@ -46,8 +47,13 @@ interface Revealed {
 
 const unrevealed = (): Revealed => ({ directories: new Set(), elsewhere: 0, directoryLimit: DIRECTORY_LIMIT });
 
-/** The words a row carries when the scope gives none: a file's kind, a directory's. */
+/**
+ * The words a row carries when the scope gives none: a file's kind, a directory's; and for a file no reader read, "Not
+ * read", Knowledge Sources' words, where its kind would say "implementation" as a read file's does (2026-12-03: two
+ * blind testers spent most of their search among files nothing had read, and never learned it).
+ */
 function plainBadge(hit: SearchHit): string {
+  if (hit.kind === "file" && unreadReason(hit.node.id)) return NOT_READ;
   return hit.kind === "file" ? hit.node.archetype : hit.kind === "directory" ? "directory" : "";
 }
 
@@ -123,12 +129,16 @@ export function createSearchField(options: SearchFieldOptions): SearchField {
 
   const syncResultsFade = scrollFades(results, "y");
 
-  /** A row; `words` marks a badge that is a sentence of the scope's, drawn as words rather than as a kind's capitals. */
-  const row = (kind: string, name: string, badge: string, context: string, apart = false, words = false): string =>
-    `<div class="search-row search-row--${kind}${apart ? " is-apart" : ""}" role="option" aria-selected="false">`
+  /**
+   * A row; `words` marks a badge that is a sentence of the scope's, drawn as words rather than as a kind's capitals.
+   * `unread`, for a file no reader read, is why, which the badge says on hover and the row to a screen reader, which
+   * reads the row the keyboard stands on; its badge, where it says "Not read", is drawn quieter than a kind's.
+   */
+  const row = (kind: string, name: string, badge: string, context: string, apart = false, words = false, unread: string | null = null): string =>
+    `<div class="search-row search-row--${kind}${apart ? " is-apart" : ""}" role="option" aria-selected="false"${unread ? ` aria-description="${escapeHtml(`${NOT_READ}. ${unread}`)}"` : ""}>`
     + `<span class="search-row-name">${escapeHtml(name)}</span>`
     + (context ? `<span class="search-row-context">${escapeHtml(context)}</span>` : "")
-    + (badge ? `<span class="search-row-badge${words ? " search-row-badge--words" : ""}">${escapeHtml(badge)}</span>` : "")
+    + (badge ? `<span class="search-row-badge${words ? " search-row-badge--words" : ""}${unread && badge === NOT_READ ? " search-row-badge--unread" : ""}"${unread ? ` title="${escapeHtml(unread)}"` : ""}>${escapeHtml(badge)}</span>` : "")
     + "</div>";
 
   /** A fold: an arrow, the count and, where its place does not say the kind, the kind's glyph; its words on hover and to a screen reader. */
@@ -180,7 +190,7 @@ export function createSearchField(options: SearchFieldOptions): SearchField {
         if (group.matched) html.push(row("directory", heading, badgeOf({ kind: "directory", directory: group.directory }), "", isApart, words));
         else html.push(`<div class="search-group${isApart ? " is-apart" : ""}" role="presentation">${escapeHtml(heading)}</div>`);
         for (const file of group.files) {
-          html.push(row("file", file.node.name, badgeOf({ kind: "file", node: file.node }), file.node.codeRelativePath, isApart, words));
+          html.push(row("file", file.node.name, badgeOf({ kind: "file", node: file.node }), file.node.codeRelativePath, isApart, words, unreadReason(file.node.id)));
           for (const symbol of file.symbols) html.push(row("symbol", symbol, "", "", isApart));
           if (file.moreSymbols > 0) html.push(foldRow({ kind: "more", node: file.node, count: file.moreSymbols }, isApart));
         }

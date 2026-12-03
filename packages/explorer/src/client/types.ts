@@ -231,6 +231,12 @@ export interface LocalMapTuning {
    */
   backingMarks: BackingMarks;
   /**
+   * How a 2D card of a file no reader read says so (a trial for the owner's eye, 2026-12-03): "said", the default, the
+   * words "Not read" where a read file's card that offers nothing says "No public symbols"; "faded", the card also drawn
+   * at half strength with a sign in the words' place, the words on hover. Looks only: no card moves or changes its size.
+   */
+  unreadFiles: UnreadFiles;
+  /**
    * With the three looks, what the overview look draws (a trial for the owner's eye, 2026-11-13): "keep", the default,
    * every card at the size its rows give it, as at the closer looks; "files", every file card in the compact form an
    * opened directory's member has in Flow, one line for each pair of cards where one uses the other, laid out again for
@@ -649,6 +655,12 @@ export type { BackingMarks } from "./palette";
  * 2026-11-27: "Let's go with C but I admit I'd like to see what 'B' looks like"), and Rings is the trial beside it.
  */
 export const BACKING_MARKS: readonly BackingMarks[] = ["edge", "rings"];
+
+/** How a 2D card of a file no reader read says so: the words alone, or the card faded with a sign (a trial, 2026-12-03). */
+export type UnreadFiles = "said" | "faded";
+
+/** Both Unread Files choices, in the order the control offers them; the first, Said, is the default. */
+export const UNREAD_FILES: readonly UnreadFiles[] = ["said", "faded"];
 
 /**
  * Which way a 2D picture reads (2026-11-22): what offers first from the left, the rule since December 2025, or what

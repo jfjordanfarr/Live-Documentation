@@ -11,6 +11,7 @@
 import type { ExplorerNodePayload, ExplorerPublicSymbol, ExplorerTypeReference } from "../../../shared/types";
 import { setSeamedText } from "../../dom";
 import { MASK_FADE, MASK_KEEP } from "../../palette";
+import { NOT_READ, unreadReason } from "../../panels/sources-facts";
 import type { ClosedCellColour, ClosedDirectoryLook, ClosedDirectoryShape, DocBackingEntry, SymbolOrder } from "../../types";
 import { spatialKindOf } from "../forceGraphAppearance";
 import { compareSymbolNames, type ClosedDirectory, type HiddenContents } from "./branches";
@@ -109,6 +110,8 @@ export function createNodeCard(
   }
   // A whole-file pin, which the card itself says at the overview band, where its rows are silent (2026-11-06).
   card.classList.toggle("file-pinned", presentation.filePinned);
+  // A file no reader read, which the card says (`notRead`) and Tuning's Unread Files may also fade (local.css).
+  card.classList.toggle("local-file-unread", unreadReason(node.id) !== null);
 
   const registerAnchor = (key: string, element: HTMLElement) => context.registerAnchor(node.id, columnRole, key, element);
 
@@ -973,8 +976,11 @@ function createSymbolSection(
   // A file at a past moment of the history: its count is known, its rows as they were are not kept (2026-11-19).
   const unkept = hasPublicSymbols ? 0 : node.symbolCount ?? 0;
 
+  const unread = unreadReason(node.id);
   if (unkept > 0) {
     wrapper.appendChild(unkeptSymbols(unkept));
+  } else if (unread) {
+    wrapper.appendChild(notRead(unread));
   } else if (!hasPublicSymbols) {
     const empty = document.createElement("div");
     empty.className = "node-meta";
@@ -1136,6 +1142,29 @@ function unkeptSymbols(count: number): HTMLElement {
   note.title = "The rows as they were are not kept at this moment of the history";
   note.setAttribute("role", "note");
   note.setAttribute("aria-label", `${countOf(count, "public symbol")}; the rows as they were are not kept at this moment`);
+  return note;
+}
+
+/**
+ * What a card of a file no reader read says where a card of a read file that offers nothing says "No public symbols",
+ * which of an unread file would be false (2026-12-03: a stranger on the scanning page and two blind testers took such
+ * files for read): Knowledge Sources' words, "Not read", a fact and not a control, with the kind no reader handles on
+ * hover and to assistive technology. Beside the words stands a sign, drawn only where Tuning's Unread Files is Faded,
+ * where it stands in their place (local.css); the words keep their box either way, so the choice moves nothing.
+ */
+function notRead(reason: string): HTMLElement {
+  const note = document.createElement("div");
+  note.className = "node-meta local-unread";
+  note.setAttribute("role", "note");
+  note.title = reason;
+  note.setAttribute("aria-label", `${NOT_READ}. ${reason}`);
+  const words = document.createElement("span");
+  words.className = "local-unread-words";
+  words.textContent = NOT_READ;
+  // An eye with a stroke through it: nothing looked into this file.
+  const sign = '<svg class="local-unread-sign" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/><path d="M4 20 20 4"/></svg>';
+  note.innerHTML = sign;
+  note.append(words);
   return note;
 }
 

@@ -18,6 +18,7 @@
  * @module sources-facts
  */
 
+import { noReaderHandles } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { entryWords, type Entry } from "@live-documentation/engine/live-docs/document";
 import { fileAt, type GraphFile, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { fileGroups, reachability, type FileGroups } from "@live-documentation/engine/live-docs/pathfind";
@@ -250,6 +251,26 @@ function reachOf(graph: LiveDocGraph, from: readonly string[] | undefined, sampl
     unread: result.unread.map(classed),
     testsOnly: result.testsOnly.map(classed)
   };
+}
+
+/** The panel's words for a file no reader read, which the 2D map's card and the search's row say of it too. */
+export const NOT_READ = "Not read";
+
+/**
+ * Whether a file was read, and when it was not, why, in words: null for a file a reader read (or an image, a font or a
+ * recording, which hold nothing for one), otherwise the kind no reader handles yet, by its extension or, for a file
+ * without one, its name: "No reader for .yml files yet: what this file uses is unknown". The one answer for every
+ * surface that asks (the card, the search, and the walk above, whose "Not read" is the engine's same rule): the engine's
+ * `noReaderHandles`, by which the generator writes such a file's doc a note saying so, read from the file's path, which
+ * the docs carry. The archetype is no answer: a file no reader handles is "implementation" when it is neither a test
+ * nor an asset, which says nothing of whether it was read (2026-12-03).
+ */
+export function unreadReason(codePath: string): string | null {
+  if (!noReaderHandles(codePath)) return null;
+  const name = codePath.slice(codePath.lastIndexOf("/") + 1);
+  const dot = name.lastIndexOf(".");
+  const kind = dot > 0 ? `${name.slice(dot).toLowerCase()} files` : `files named ${name}`;
+  return `No reader for ${kind} yet: what this file uses is unknown`;
 }
 
 /** How many symbols a list of files' classes holds in all. */

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/search/search-field.ts`
-- Generated At: 2026-11-24T19:42:47.891Z
+- Generated At: 2026-12-03T12:57:39.888Z
 
 ## Authored
 ### Purpose
@@ -26,21 +26,21 @@ One search field with its results under it, made twice by the bar: the words typ
 ### Public Symbols
 #### `SearchFieldOptions` {#symbol-searchfieldoptions}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/search/search-field.ts#L13)
+- Source: [source](../../../../../../../packages/explorer/src/client/search/search-field.ts#L14)
 
 ##### `SearchFieldOptions` — Summary
 What a search field is made from: its input and its results element, the scope it searches, and what is done with the thing chosen.
 
 #### `SearchField` {#symbol-searchfield}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/search/search-field.ts#L23)
+- Source: [source](../../../../../../../packages/explorer/src/client/search/search-field.ts#L24)
 
 ##### `SearchField` — Summary
 A search field as the bar drives it: show words while nobody types, take focus, and settle back to the shown words.
 
 #### `foldName` {#symbol-foldname}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/search/search-field.ts#L67)
+- Source: [source](../../../../../../../packages/explorer/src/client/search/search-field.ts#L73)
 - Parameters: `fold`: `CountFold`
 
 ##### `foldName` — Summary
@@ -49,7 +49,7 @@ screen it is an arrow and the count, and the kind's glyph where its place does n
 
 #### `scrollFades` {#symbol-scrollfades}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/search/search-field.ts#L92)
+- Source: [source](../../../../../../../packages/explorer/src/client/search/search-field.ts#L98)
 
 ##### `scrollFades` — Summary
 Keep a scrolling list's `data-scroll-start` and `data-scroll-end` saying whether more of it lies before or after what
@@ -57,7 +57,7 @@ shows on its axis, for its fades; both false while it is hidden. Returns the syn
 
 #### `createSearchField` {#symbol-createsearchfield}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/search/search-field.ts#L104)
+- Source: [source](../../../../../../../packages/explorer/src/client/search/search-field.ts#L110)
 - Returns: [`SearchField`](#symbol-searchfield)
 - Parameters: `options`: [`SearchFieldOptions`](#symbol-searchfieldoptions)
 
@@ -72,6 +72,8 @@ Make a search field over an input and a results element: typing searches the sco
 - [`graph-helpers.escapeHtml`](../graph-helpers.ts.mdmd.md#symbol-escapehtml)
 - [`icon-button.DIRECTORY_ICON`](../panels/icon-button.ts.mdmd.md#symbol-directory_icon)
 - [`icon-button.FILE_ICON`](../panels/icon-button.ts.mdmd.md#symbol-file_icon)
+- [`sources-facts.NOT_READ`](../panels/sources-facts.ts.mdmd.md#symbol-not_read)
+- [`sources-facts.unreadReason`](../panels/sources-facts.ts.mdmd.md#symbol-unreadreason)
 - [`graph-search.DIRECTORY_LIMIT`](./graph-search.ts.mdmd.md#symbol-directory_limit)
 - [`graph-search.FILE_LIMIT`](./graph-search.ts.mdmd.md#symbol-file_limit)
 - [`graph-search.SearchHit`](./graph-search.ts.mdmd.md#symbol-searchhit) (type-only)

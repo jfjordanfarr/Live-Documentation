@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/tuning.ts`
-- Generated At: 2026-12-02T21:13:38.882Z
+- Generated At: 2026-12-03T12:57:39.693Z
 
 ## Authored
 ### Purpose
@@ -91,7 +91,7 @@ Initialize the tuning panel with all slider and checkbox controls.
 
 #### `withholdThreeDLayout` {#symbol-withholdthreedlayout}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L727)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L738)
 
 ##### `withholdThreeDLayout` — Summary
 Where the browser cannot draw 3D (2026-11-21), the 3D layout's group is not offered, as the 3D control is not: its
@@ -103,7 +103,7 @@ once, when the browser is known to refuse WebGL, which may be after the page's f
 
 #### `withholdFirstCommitOrder` {#symbol-withholdfirstcommitorder}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L743)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L754)
 
 ##### `withholdFirstCommitOrder` — Summary
 Where the bundle carries no history (2026-11-22), the scan trial's first-commit order is not offered, since only a
@@ -116,6 +116,7 @@ description say why, as the 3D control does where the browser refuses WebGL. A s
 - [`dom.applyBackingMarks`](../dom.ts.mdmd.md#symbol-applybackingmarks)
 - [`dom.applyMarbles`](../dom.ts.mdmd.md#symbol-applymarbles)
 - [`dom.applyPalette`](../dom.ts.mdmd.md#symbol-applypalette)
+- [`dom.applyUnreadFiles`](../dom.ts.mdmd.md#symbol-applyunreadfiles)
 - [`layout-presets.layoutSettingsOf`](../layout-presets.ts.mdmd.md#symbol-layoutsettingsof)
 - [`palette.DEFAULT_PALETTE`](../palette.ts.mdmd.md#symbol-default_palette)
 - [`palette.isPaletteName`](../palette.ts.mdmd.md#symbol-ispalettename)
@@ -153,6 +154,7 @@ description say why, as the 3D control does where the browser refuses WebGL. A s
 - [`types.STRUCTURE_LINES`](../types.ts.mdmd.md#symbol-structure_lines)
 - [`types.STRUCTURE_MEMBERS`](../types.ts.mdmd.md#symbol-structure_members)
 - [`types.UNCONNECTED_ROWS`](../types.ts.mdmd.md#symbol-unconnected_rows)
+- [`types.UNREAD_FILES`](../types.ts.mdmd.md#symbol-unread_files)
 - [`types.WAY_DOWNS`](../types.ts.mdmd.md#symbol-way_downs)
 - [`types.WIRE_ANSWERS`](../types.ts.mdmd.md#symbol-wire_answers)
 - [`forceGraphScope.hopsDrawn`](../views/forceGraphScope.ts.mdmd.md#symbol-hopsdrawn)
@@ -221,6 +223,7 @@ description say why, as the 3D control does where the browser refuses WebGL. A s
 - [`template.tuning-symbol-order`](../../shared/template.html.mdmd.md#symbol-tuning-symbol-order)
 - [`template.tuning-text-resistance`](../../shared/template.html.mdmd.md#symbol-tuning-text-resistance)
 - [`template.tuning-unconnected`](../../shared/template.html.mdmd.md#symbol-tuning-unconnected)
+- [`template.tuning-unread-files`](../../shared/template.html.mdmd.md#symbol-tuning-unread-files)
 - [`template.tuning-vertical-offset`](../../shared/template.html.mdmd.md#symbol-tuning-vertical-offset)
 - [`template.tuning-way-down`](../../shared/template.html.mdmd.md#symbol-tuning-way-down)
 - [`template.tuning-wire-answers`](../../shared/template.html.mdmd.md#symbol-tuning-wire-answers)
