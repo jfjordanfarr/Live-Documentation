@@ -36,10 +36,16 @@ export interface Ranking {
  * normalized so the least is zero. Nodes no constraint touches stay at zero.
  */
 export function rankByNetworkSimplex(count: number, constraints: readonly Constraint[]): Ranking {
+  networkSimplexStats.calls++;
   const solve = new NetworkSimplexSolve(count, constraints);
   solve.pivot(Number.POSITIVE_INFINITY);
+  networkSimplexStats.solves++;
+  networkSimplexStats.pivots += solve.pivots;
   return solve.ranking();
 }
+
+/** How many systems the page has asked for and how many it solved, and the pivots made: what a measurement reads. */
+export const networkSimplexStats = { calls: 0, solves: 0, pivots: 0 };
 
 /**
  * One network simplex solve that can be taken in parts (2026-12-03, the owner, of drawing the valid picture after a
