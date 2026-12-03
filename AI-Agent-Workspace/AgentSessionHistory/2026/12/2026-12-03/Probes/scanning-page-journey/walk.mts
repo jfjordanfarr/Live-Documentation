@@ -255,6 +255,33 @@ async function webglRenderer(page: Page): Promise<string> {
 const textOf = async (page: Page, selector: string): Promise<string | null> =>
   page.locator(selector).first().textContent({ timeout: 2000 }).then((t) => t?.replace(/\s+/gu, " ").trim() ?? null).catch(() => null);
 
+// The contrast of the leave-out screen's words against what is behind them, as the browser computes the colours: the
+// text's colour, its alpha times every opacity from it up to the page, laid over the first background colour behind
+// it, then WCAG's ratio of the two luminances. Plain JavaScript in a string, for the reason IN_PAGE is one.
+const CONTRAST = `(() => {
+  const parse = (c) => { const m = /rgba?\\(([^)]+)\\)/.exec(c); if (!m) return [0, 0, 0, 0]; const p = m[1].split(",").map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; };
+  const lum = (rgb) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]); };
+  const measure = (el) => {
+    if (!el) return null;
+    const fg = parse(getComputedStyle(el).color);
+    let alpha = fg[3];
+    for (let n = el; n; n = n.parentElement) alpha *= Number(getComputedStyle(n).opacity);
+    let bg = [255, 255, 255, 1];
+    for (let n = el; n; n = n.parentElement) { const c = parse(getComputedStyle(n).backgroundColor); if (c[3] > 0) { bg = c; break; } }
+    const seen = [0, 1, 2].map((i) => fg[i] * alpha + bg[i] * (1 - alpha));
+    const [a, b] = [lum(seen), lum(bg)].sort((x, y) => y - x);
+    return { text: (el.textContent || "").trim().slice(0, 40), color: getComputedStyle(el).color, opacity: Math.round(alpha * 100) / 100, background: "rgb(" + bg.slice(0, 3).join(", ") + ")", seen: "rgb(" + seen.map(Math.round).join(", ") + ")", ratio: Math.round(((a + 0.05) / (b + 0.05)) * 100) / 100, fontSize: getComputedStyle(el).fontSize };
+  };
+  return {
+    totalsRead: measure(document.querySelector("#scanner-totals .scanner-totals-strong")),
+    totalsFaded: measure(document.querySelector("#scanner-totals .scanner-faded")),
+    folderFaded: measure(document.querySelector("#scanner-will-read .scanner-counts .scanner-faded")),
+    kindRead: measure(document.querySelector('#scanner-will-read [data-kept-as="read"] .scanner-code-path')),
+    kindFaded: measure(document.querySelector('#scanner-will-read [data-kept-as="notRead"] .scanner-code-path, #scanner-will-read [data-kept-as="nothing"] .scanner-code-path')),
+    kindFadedLabel: measure(document.querySelector('#scanner-will-read [data-kept-as="notRead"] .scanner-quiet, #scanner-will-read [data-kept-as="nothing"] .scanner-quiet'))
+  };
+})()`;
+
 async function leaveOutReading(page: Page): Promise<Record<string, unknown>> {
   const reading: Record<string, unknown> = {};
   reading.totals = await textOf(page, "#scanner-totals");
@@ -262,6 +289,7 @@ async function leaveOutReading(page: Page): Promise<Record<string, unknown>> {
   reading.found = (await page.locator("#scanner-found").isVisible()) ? await textOf(page, "#scanner-found-what") : null;
   reading.offers = await page.locator(".scanner-offer-card").allTextContents().then((all) => all.map((t) => t.replace(/\s+/gu, " ").trim()));
   reading.leftOutColumn = await textOf(page, "#scanner-left-out");
+  reading.contrast = await page.evaluate(CONTRAST);
   reading.byKind = await page.locator("#scanner-will-read .scanner-tree-list").nth(1).locator("li").allTextContents().then((all) => all.map((t) => t.replace(/\s+/gu, " ").trim()));
   // Each offer the page makes: taken, read, and taken back with the page's own Undo.
   const settle = async (): Promise<void> => {
@@ -296,6 +324,7 @@ async function leaveOutReading(page: Page): Promise<Record<string, unknown>> {
     reading.totalsWithProposals = await textOf(page, "#scanner-totals");
     reading.leftOutWithProposals = (await textOf(page, "#scanner-left-out"))?.slice(0, 1500);
     await still(page, "leave-out-proposed.jpg");
+    reading.contrastWithProposals = await page.evaluate(CONTRAST);
     if (flag("edit")) {
       // One typed edit's wait: a line typed at the end of the list, to the totals' answer.
       const was = await textOf(page, "#scanner-totals");
@@ -413,7 +442,30 @@ try {
     await page.setInputFiles("#scanner-folder-input", folder);
   }
   mark("setInputFilesReturned");
-  await page.waitForFunction(() => document.querySelector("#scanner-totals")?.textContent?.includes("will be read"), undefined, { timeout: 600_000, polling: 250 });
+  // --strip <files>: stills of the screen while the folder is listed, at the first moment, a quarter, half, and ready,
+  // the fractions of the folder's file count given.
+  const stripOf = Number(arg("strip", "0"));
+  if (stripOf > 0) {
+    const strip: Array<{ at: number | null; text: string | null; file: string }> = [];
+    const shoot = async (name: string): Promise<void> => {
+      const text = await textOf(page, "#scanner-totals");
+      await still(page, name);
+      strip.push({ at: since(Date.now()), text, file: name });
+    };
+    await shoot("strip-1-first.jpg");
+    for (const [fraction, name] of [[0.25, "strip-2-quarter.jpg"], [0.5, "strip-3-half.jpg"]] as const) {
+      await page.waitForFunction(([total, part]) => {
+        const text = document.querySelector("#scanner-totals")?.textContent ?? "";
+        const n = Number((/\(([\d,]+)\)/u.exec(text)?.[1] ?? "0").replace(/,/gu, ""));
+        return text.includes("will be read") || n >= total * part;
+      }, [stripOf, fraction] as const, { timeout: 900_000, polling: 100 });
+      await shoot(name);
+    }
+    await page.waitForFunction(() => document.querySelector("#scanner-totals")?.textContent?.includes("will be read"), undefined, { timeout: 900_000, polling: 250 });
+    await shoot("strip-4-ready.jpg");
+    record.strip = strip;
+  }
+  await page.waitForFunction(() => document.querySelector("#scanner-totals")?.textContent?.includes("will be read"), undefined, { timeout: 900_000, polling: 250 });
   mark("leaveOutReadySeenHere");
   let probe = await readProbe(page);
   marks.leaveOutShown = since(probe.firstSeen.leaveOutShown);
