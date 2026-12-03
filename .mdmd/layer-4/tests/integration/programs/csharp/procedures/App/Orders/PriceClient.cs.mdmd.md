@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/App/Orders/PriceClient.cs`
-- Generated At: 2026-12-03T19:04:17.424Z
+- Generated At: 2026-12-03T20:09:45.384Z
 
 ## Authored
 ### Purpose
@@ -50,4 +50,6 @@ A logger given the type and a string: its body sets no command's text.
 ### Dependencies
 - `Microsoft.ApplicationBlocks.Data`
 - [`Logger`](../Logging/Logger.cs.mdmd.md#symbol-logger)
+- [`dbo.PriceOrder`](../../Database/dbo.PriceOrder.sql.mdmd.md#symbol-dbopriceorder) (contract)
+- [`dbo.Traps.dbo.Saving`](../../Database/dbo.Traps.sql.mdmd.md#symbol-dbosaving) (contract)
 <!-- LIVE-DOC:END Dependencies -->

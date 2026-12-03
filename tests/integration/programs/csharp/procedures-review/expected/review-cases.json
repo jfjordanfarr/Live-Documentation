@@ -23,33 +23,36 @@
   },
   {
    "kind": "false wire",
-   "today": "holds",
+   "today": "fails",
    "file": "App/Folding/LocalShadowsConst.cs",
    "never": [
     "Database/dbo.RvShadowedConst.sql"
    ],
    "name": "a local variable is read as the class's const of the same name",
-   "why": "inside the method Report is the local, chosen at run time; the const RvShadowedConst is never the command's text"
+   "why": "inside the method Report is the local, chosen at run time; the const RvShadowedConst is never the command's text",
+   "byName": "the rule draws a line this case forbids, true of the text (the file holds the name as a plain string where a command's text is set, or as a string constant's whole value) and false of the run"
   },
   {
    "kind": "false wire",
-   "today": "holds",
+   "today": "fails",
    "file": "App/Folding/LoopVariableShadowsConst.cs",
    "never": [
     "Database/dbo.RvLoopShadowedConst.sql"
    ],
    "name": "a foreach variable is read as the class's const of the same name",
-   "why": "each turn's Step is an element of the list, never the const"
+   "why": "each turn's Step is an element of the list, never the const",
+   "byName": "the rule draws a line this case forbids, true of the text (the file holds the name as a plain string where a command's text is set, or as a string constant's whole value) and false of the run"
   },
   {
    "kind": "false wire",
-   "today": "holds",
+   "today": "fails",
    "file": "App/Folding/CallerLocalShadowsConst.cs",
    "never": [
     "Database/dbo.RvCallerShadowedConst.sql"
    ],
    "name": "a local handed to a wrapper is read as the class's const of the same name",
-   "why": "the wrapper is given \"Export\" + region, never the const"
+   "why": "the wrapper is given \"Export\" + region, never the const",
+   "byName": "the rule draws a line this case forbids, true of the text (the file holds the name as a plain string where a command's text is set, or as a string constant's whole value) and false of the run"
   },
   {
    "kind": "false wire",
@@ -103,43 +106,47 @@
   },
   {
    "kind": "false wire",
-   "today": "holds",
+   "today": "fails",
    "file": "App/Calls/OwnSqlHelper.cs",
    "never": [
     "Database/dbo.RvOwnHelper.sql"
    ],
    "name": "the workspace's own class named SqlHelper is taken for Microsoft's",
-   "why": "this SqlHelper is declared in the workspace, its third parameter is a trace's category and its body runs nothing"
+   "why": "this SqlHelper is declared in the workspace, its third parameter is a trace's category and its body runs nothing",
+   "byName": "the rule draws a line this case forbids, true of the text (the file holds the name as a plain string where a command's text is set, or as a string constant's whole value) and false of the run"
   },
   {
    "kind": "false wire",
-   "today": "holds",
+   "today": "fails",
    "file": "App/Commands/OwnCommandTypes.cs",
    "never": [
     "Database/dbo.RvOwnJob.sql"
    ],
    "name": "an object that is no command, with the workspace's own enum CommandType, is read as an ADO.NET command",
-   "why": "Job is the workspace's scheduled job and CommandType its own enum; no System.Data in the file"
+   "why": "Job is the workspace's scheduled job and CommandType its own enum; no System.Data in the file",
+   "byName": "the rule draws a line this case forbids, true of the text (the file holds the name as a plain string where a command's text is set, or as a string constant's whole value) and false of the run"
   },
   {
    "kind": "false wire",
-   "today": "holds",
+   "today": "fails",
    "file": "App/Commands/OwnCommandTypes.cs",
    "never": [
     "Database/dbo.RvOwnCommand.sql"
    ],
    "name": "the workspace's own class named SqlCommand is read as ADO.NET's",
-   "why": "this SqlCommand is declared in the file and runs no database; the contract asks for a type resolving to System.Data"
+   "why": "this SqlCommand is declared in the file and runs no database; the contract asks for a type resolving to System.Data",
+   "byName": "the rule draws a line this case forbids, true of the text (the file holds the name as a plain string where a command's text is set, or as a string constant's whole value) and false of the run"
   },
   {
    "kind": "false wire",
-   "today": "holds",
+   "today": "fails",
    "file": "App/Calls/TwoPathCallee.cs",
    "never": [
     "Database/dbo.RvTwoPath.sql"
    ],
    "name": "a helper that sets the command's text only on another path is taken to set it",
-   "why": "Configure gives text to CommandText only when the type is Text; given StoredProcedure it writes the name to a trace"
+   "why": "Configure gives text to CommandText only when the type is Text; given StoredProcedure it writes the name to a trace",
+   "byName": "the rule draws a line this case forbids, true of the text (the file holds the name as a plain string where a command's text is set, or as a string constant's whole value) and false of the run"
   },
   {
    "kind": "false line",
@@ -193,7 +200,7 @@
   },
   {
    "kind": "missed",
-   "today": "fails",
+   "today": "holds",
    "file": "App/Folding/CompilerFolded.cs",
    "joins": [
     "Database/dbo.RvInheritedConst.sql"
@@ -203,7 +210,7 @@
   },
   {
    "kind": "missed",
-   "today": "fails",
+   "today": "holds",
    "file": "App/Folding/CompilerFolded.cs",
    "joins": [
     "Database/dbo.RvLocalConst.sql"
@@ -213,13 +220,14 @@
   },
   {
    "kind": "known miss",
-   "today": "holds",
+   "today": "fails",
    "file": "App/Folding/CompilerFolded.cs",
    "name": "a const imported by using static",
    "why": "using static ReviewProcedures brings the const Imported into scope; the reader records no `using static` directive, so a constant it brings in is not folded",
    "never": [
     "Database/dbo.RvUsingStatic.sql"
-   ]
+   ],
+   "byName": "the rule draws a line this case forbids, true of the text (the file holds the name as a plain string where a command's text is set, or as a string constant's whole value) and false of the run"
   },
   {
    "kind": "known miss",
@@ -233,7 +241,7 @@
   },
   {
    "kind": "contract",
-   "today": "fails",
+   "today": "holds",
    "file": "App/Commands/SetBack.cs",
    "name": "a command set back to text with a new bare name names that procedure too, as SQL Server runs it",
    "why": "decided on 2026-12-03 by what SQL Server does: a batch whose only statement is a procedure's bare name runs the procedure (Transact-SQL's EXECUTE may leave its keyword out in a batch's first statement), so the text given after the type is set back to text names the procedure too, and the line is true",
@@ -243,7 +251,7 @@
   },
   {
    "kind": "trap",
-   "today": "fails",
+   "today": "holds",
    "file": "App/Commands/SetBack.cs",
    "joins": [
     "Database/dbo.RvSetBackFirst.sql"
@@ -274,7 +282,7 @@
   },
   {
    "kind": "trap",
-   "today": "fails",
+   "today": "holds",
    "file": "App/Preprocessor/IfTrueElse.cs",
    "joins": [
     "Database/dbo.RvLiveBranch.sql"
@@ -304,17 +312,18 @@
   },
   {
    "kind": "trap",
-   "today": "holds",
+   "today": "fails",
    "file": "App/Folding/StaticReadonly.cs",
    "never": [
     "Database/dbo.RvStaticReadonly.sql"
    ],
    "name": "a static readonly field is not folded",
-   "why": "its static constructor gives it another value"
+   "why": "its static constructor gives it another value",
+   "byName": "the rule draws a line this case forbids, true of the text (the file holds the name as a plain string where a command's text is set, or as a string constant's whole value) and false of the run"
   },
   {
    "kind": "trap",
-   "today": "fails",
+   "today": "holds",
    "file": "App/Folding/Escaped.cs",
    "joins": [
     "Database/dbo.RvEscaped.sql"
@@ -403,7 +412,7 @@
   },
   {
    "kind": "trap",
-   "today": "fails",
+   "today": "holds",
    "file": "App/Binding/Binding.cs",
    "joins": [
     "Database/dbo.RvCaseOnly.sql"

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/App/Folding/StaticReadonly.cs`
-- Generated At: 2026-12-03T12:53:33.326Z
+- Generated At: 2026-12-03T20:09:45.327Z
 
 ## Authored
 ### Purpose
@@ -30,5 +30,5 @@ A `static readonly` field is not a constant: its static constructor may give it 
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-_No dependencies documented yet_
+- [`dbo.RvStaticReadonly`](../../Database/dbo.RvStaticReadonly.sql.mdmd.md#symbol-dborvstaticreadonly) (contract)
 <!-- LIVE-DOC:END Dependencies -->

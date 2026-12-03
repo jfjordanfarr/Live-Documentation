@@ -3,6 +3,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { ResolvedSymbolLocation } from "../coreTypes";
 import { csharpAdapter } from "./csharp";
 
 describe("csharpAdapter", () => {
@@ -170,7 +171,7 @@ describe("csharpAdapter", () => {
       });
 
       // Known misses the compiler's grading found, each once in the six corpora; expected failures until mended.
-      it.fails("a known miss: a `using` inside a namespace names its namespace from there, as C# looks it up", async () => {
+      it("binds through a `using` inside a namespace, its name looked up from that namespace outward, as C# looks it up", async () => {
         await write("M.cs", ["namespace Other.Massive { public class M { } }"]);
         await write("E.cs", ["namespace Other.Dal { using Massive; public class E : M { } }"]);
 
@@ -895,6 +896,80 @@ describe("csharpAdapter", () => {
         { specifier: "Database/procs.sql",   resolvedPath: "Database/procs.sql",   symbols: ["CountOrders"],        kind: "import", basis: "contract" },
         { specifier: "PurgeOrders",          symbols: [], kind: "import", basis: "contract" }
       ]);
+    });
+
+    // The by-name rule, in one sentence: a C# file is joined to a stored procedure when the procedure's name stands as a
+    // plain string where a command's text is set, or is the whole value of a string constant.
+    it("joins a procedure's name standing as a plain string where a command's text is set, or as a string constant's whole value", async () => {
+      await write("Orders.cs", [
+        "using System.Data;",
+        "using System.Data.SqlClient;",
+        "namespace Shop {",
+        "  class Orders {",
+        "    const string Ship = \"ShipOrder\";",
+        "    const string Caption = \"Orders\";",
+        "    void Get(SqlConnection c) { var command = new SqlCommand(\"GetOrder\", c) { CommandType = CommandType.StoredProcedure }; }",
+        "    void Raw(SqlConnection c) { var command = new SqlCommand(c) { CommandText = \"\"\"RawOrder\"\"\", CommandType = CommandType.StoredProcedure }; }",
+        "    void Twice(SqlConnection c) { var command = new SqlCommand(\"Twice\", c) { CommandType = CommandType.StoredProcedure }; }",
+        "    void Text(SqlConnection c) { var command = new SqlCommand(\"TextOnly\", c); }",
+        "    void Built(SqlConnection c, string s) { var command = new SqlCommand(\"Built\" + s, c) { CommandType = CommandType.StoredProcedure }; }",
+        "  }",
+        "}"
+      ]);
+      const located = (name: string, file: string, kind = "procedure"): [string, ResolvedSymbolLocation[]] => [name, [{ liveDocPath: "d", sourcePath: file, anchor: `symbol-${name.toLowerCase()}`, kind }]];
+      const symbolIndex = new Map<string, ResolvedSymbolLocation[]>([
+        located("GetOrder", "Database/GetOrder.sql"), located("ShipOrder", "Database/ShipOrder.sql"), located("RawOrder", "Database/RawOrder.sql"),
+        located("TextOnly", "Database/TextOnly.sql"), located("Built", "Database/Built.sql"),
+        located("Twice", "Database/dbo.Twice.sql"), located("dbo.Twice", "Database/other.sql"), located("Orders", "Database/Orders.sql", "table")
+      ]);
+
+      const result = await csharpAdapter.analyze({ absolutePath: path.join(workspaceRoot, "Orders.cs"), workspaceRoot, fileIndex: written, symbolIndex });
+
+      // One procedure two scripts create (`Twice` and `dbo.Twice`) joins both. A command of type text, a name built at run
+      // time, a constant naming a table: nothing,
+      // and no name is kept with no wire.
+      expect(result?.dependencies.filter((entry) => entry.basis === "contract").map((entry) => entry.specifier).sort()).toEqual([
+        "Database/GetOrder.sql", "Database/RawOrder.sql", "Database/ShipOrder.sql", "Database/dbo.Twice.sql", "Database/other.sql"
+      ].sort());
+    });
+
+    // The second review's means of folding, tried on the November rule (a string of SQL with a verb), with the constant
+    // folding as it stood before the procedure rules: whether each draws a false line. Each that does is a known fault,
+    // an expected failure, for root to weigh (the csharp-to-procedures record, section 12).
+    describe("a constant folded into a string of SQL, where the compiler reads another name", () => {
+      const decoy = new Map([
+        ["DecoyTable", [{ liveDocPath: "d", sourcePath: "Database/dbo.DecoyTable.sql", anchor: "symbol-decoytable", kind: "table" }]]
+      ]);
+      const joined = async (file: string) => (await csharpAdapter.analyze({ absolutePath: path.join(workspaceRoot, file), workspaceRoot, fileIndex: written, symbolIndex: decoy }))?.dependencies.map((entry) => entry.specifier);
+
+      it.fails("a known fault: a field of the enclosing type, named as a type of its name, is taken for the type", async () => {
+        await write("Procs.cs", ["namespace Shop { static class Procs { public const string Load = \"DecoyTable\"; } }"]);
+        await write("Reader.cs", [
+          "namespace Shop {",
+          "  class Names { public string Load = \"SELECT 1\"; }",
+          "  class Reader { Names Procs = new Names(); void Run() { Database.SqlQuery<int>(\"SELECT * FROM \" + Procs.Load); } }",
+          "}"
+        ]);
+        expect(await joined("Reader.cs")).not.toContain("Database/dbo.DecoyTable.sql");
+      });
+
+      it.fails("a known fault: a member inherited from a base the workspace does not declare hides an outer constant", async () => {
+        await write("Outer.cs", [
+          "namespace Shop {",
+          "  class Outer {",
+          "    const string Message = \"DecoyTable\";",
+          "    class Failure : System.Exception { void Run() { Database.SqlQuery<int>(\"SELECT * FROM \" + Message); } }",
+          "  }",
+          "}"
+        ]);
+        expect(await joined("Outer.cs")).not.toContain("Database/dbo.DecoyTable.sql");
+      });
+
+      it.fails("a known fault: a generic type's constant is taken for its non-generic namesake's", async () => {
+        await write("LedgerA.cs", ["namespace Shop { class Ledger { const string Name = \"DecoyTable\"; } }"]);
+        await write("LedgerB.cs", ["namespace Shop { class Ledger<T> { const string Name = \"Kept\"; void Run() { Database.SqlQuery<int>(\"SELECT * FROM \" + Name); } } }"]);
+        expect(await joined("LedgerB.cs")).not.toContain("Database/dbo.DecoyTable.sql");
+      });
     });
   });
 
