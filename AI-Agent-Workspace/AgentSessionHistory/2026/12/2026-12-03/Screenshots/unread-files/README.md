@@ -19,3 +19,7 @@ What the builder saw, and would choose: Said.
 - **Faded's sign is small and needs its hover to be understood,** where the words need none.
 
 The owner's eye decides.
+
+## Added by root at Turn 3, the same day
+
+- **[one-card-today-said-faded.jpg](one-card-today-said-faded.jpg)**: the `.gitattributes` card cut out of the three top-level stills and enlarged twice, side by side. Made after the owner looked at `top-level-said.jpg` and `top-level-faded.jpg` side by side and wrote, "I literally cannot find the difference." At the stills' own size only two cards of nine differ between those two, `.gitattributes` and `.nvmrc`, and only in their grey text. Enlarged, the difference is plain: "No public symbols", then "Not read", then the card's words dimmed with a struck-through eye in the words' place. The card's purple outline, its strongest mark, is as bright faded as not, which is why the card does not recede.
