@@ -88,6 +88,26 @@ A subagent (Claude Opus 5.5) was shown only the four unticked stills, cells and 
 
 What it means: no folder was invented in its reading, and the cells read as files. But the place does not yet say that it is the scan root's. Standing in the first column, it is still taken first for the card above it.
 
+## The scan root's line at the head, beside the foot (a trial)
+
+Root named the cause: the scan root has no handle, and the foot had become the root's handle in disguise. Tuning's **Scan Root's Files** puts the same place at the picture's head as the root's own line, named "Scan root" in a folder handle's type. Its cells and count follow the name, and everything else stands a band's room below it. The foot as built stays the default. There is one place, drawn in one of two forms, so this is still one way of doing it. Both stills here are unticked, at 1280 by 800.
+
+| Still | What is seen |
+| --- | --- |
+| [dnn-top-level-root-foot.jpg](dnn-top-level-root-foot.jpg) | DNN Platform, the foot as built: "14 unsupported" with its cells beneath everything, at the left edge. |
+| [dnn-top-level-root-head.jpg](dnn-top-level-root-head.jpg) | The head: "Scan root ○○○○○○ 14 unsupported" on a line of its own above the folders, where the top bar says the same name. |
+| [repository-top-level-root-foot.jpg](repository-top-level-root-foot.jpg) | This repository, the foot: "3 unsupported" beneath `vitest.config.ts`'s column. |
+| [repository-top-level-root-head.jpg](repository-top-level-root-head.jpg) | The head: "Scan root ○○○ 3 unsupported" above `.devcontainer`, `.github` and `.vscode`. |
+
+What the builder sees: at the head the line says whose its files are, in the folder handle's own manner, and it stands beside no card.
+
+**A fresh stranger read the four stills** (a subagent, Claude Opus 5.5, shown only these images, asked the question above).
+- **At the foot (DNN):** "It is not clear whose they are … It could belong to that column or to package.json … my best guess is the whole screen, the 'Scan root' folder. Nothing labels it as such." On this repository it named `vitest.config.ts` in the same way.
+- **At the head (DNN):** "sits right beside the 'Scan root' heading. I take it to be the 14 files directly in Scan root that the tool doesn't support, and that they belong to Scan root. Here it is clear whose they are." On this repository: "Clear here."
+- **The head also named the root:** at the foot, "Scan root" could only be inferred from the search box and the footer. At the head it read as "the folder that contains everything below".
+- **It noticed, in both forms on DNN,** that fewer circles are drawn than the count of 14. The line fades past its width, and that was taken as a mismatch.
+- **Across all four:** "when the row sits beside the 'Scan root' heading … it plainly belongs to Scan root. When it sits alone at the bottom … it looks like it might belong to whichever card or column is above it."
+
 ## Added by root at Turn 3, the same day
 
 - **[one-card-today-said-faded.jpg](one-card-today-said-faded.jpg)**: the `.gitattributes` card cut out of the three top-level stills and enlarged twice, side by side. Made after the owner looked at `top-level-said.jpg` and `top-level-faded.jpg` side by side and wrote, "I literally cannot find the difference." At the stills' own size only two cards of nine differ between those two, `.gitattributes` and `.nvmrc`, and only in their grey text. Enlarged, the difference is plain: "No public symbols", then "Not read", then the card's words dimmed with a struck-through eye in the words' place. The card's purple outline, its strongest mark, is as bright faded as not, which is why the card does not recede.
