@@ -533,7 +533,8 @@ export async function buildWorkspaceIndexes(options: {
   liveDocsRoot: string;
   docExtension: string;
   fileIndex?: WorkspaceFileIndex;
-  onProgress?: (done: number, total: number) => void;
+  /** Called after each file, with the file just indexed. */
+  onProgress?: (done: number, total: number, absolutePath?: string) => void;
 }): Promise<WorkspaceIndexes> {
   const index: WorkspaceSymbolIndex = new Map();
   const entries: WorkspaceEntryIndex = new Map();
@@ -554,7 +555,10 @@ export async function buildWorkspaceIndexes(options: {
     options.onProgress?.(0, 0);
   }
 
+  const pause = options.fileIndex?.pause;
   for (const absolutePath of options.targetFiles) {
+    // The host's turn, where it has one (a page): between files, never inside one.
+    if (pause) await pause();
     const sourcePath = normalizeWorkspacePath(
       path.relative(options.workspaceRoot, absolutePath)
     );
@@ -615,7 +619,7 @@ export async function buildWorkspaceIndexes(options: {
     } catch (error) {
       unmapped.set(absolutePath, error);
       done += 1;
-      options.onProgress?.(done, total);
+      options.onProgress?.(done, total, absolutePath);
       continue;
     }
 
@@ -666,7 +670,7 @@ export async function buildWorkspaceIndexes(options: {
     }
 
     done += 1;
-    options.onProgress?.(done, total);
+    options.onProgress?.(done, total, absolutePath);
   }
 
   // A script that creates a `test…` procedure in a schema some script of the workspace makes a tSQLt test class holds

@@ -180,6 +180,15 @@ export interface FileHost {
   scansAbove?: ScansAboveFn;
   /** Optional output sink for generated Live Docs and the derived graph index. */
   output?: OutputSink;
+  /**
+   * Optional: called by the engine between one file and the next wherever it goes file by file (the index pass, the
+   * tables a reader builds over every file of its language, the mapping pass). A host whose thread is also a page's
+   * gives it back here when it has held it long enough, so that the page answers and draws its progress; a host with a
+   * thread of its own (Node) leaves it out, and the engine then awaits nothing. Added 2026-12-03: the page had been
+   * given back only when the host was asked for bytes, and the mapping pass, which takes every file's text from the
+   * run's reads, held it for up to 16 s at a time on a slowed machine.
+   */
+  pause?: () => Promise<void>;
 }
 
 /** A run's reads: each file read once through the host, decoded once, and kept for the run. */
@@ -188,6 +197,14 @@ export interface WorkspaceReads {
   readingOf(absolutePath: string): Promise<SourceTextReading>;
   /** A file's first `bytes` bytes, from its whole read when it was read whole. */
   headOf(absolutePath: string, bytes: number): Promise<Uint8Array>;
+  /** The host's {@link FileHost.pause}, for a reader's loop over many files; absent where the host has none. */
+  pause?: () => Promise<void>;
+}
+
+/** What a run's reads tell of themselves as they go. */
+export interface ReadsWatch {
+  /** Called when a file is first asked for whole in the run: its text is being taken in. */
+  onFirstRead?: (absolutePath: string) => void;
 }
 
 /** What one whole read of a file kept: its reading, and its first bytes. */
@@ -203,12 +220,13 @@ interface Kept {
  * 2026-11-22, under Node on the whole of DNN and in a slowed page on its Library, and deleted the same day: no budget
  * moved the time beyond the machine's noise or the peak beyond its spread.
  */
-export function workspaceReads(host: Pick<FileHost, "read" | "head">, keptHead: number): WorkspaceReads {
+export function workspaceReads(host: Pick<FileHost, "read" | "head" | "pause">, keptHead: number, watch: ReadsWatch = {}): WorkspaceReads {
   const whole = new Map<string, Promise<Kept>>();
   const heads = new Map<string, Promise<Uint8Array>>();
   const readWhole = (absolutePath: string): Promise<Kept> => {
     let kept = whole.get(absolutePath);
     if (kept === undefined) {
+      watch.onFirstRead?.(absolutePath);
       // A copy, so that the head kept holds none of the rest of the file's bytes. Not `slice`: on Node's `Buffer`, which
       // the Node host hands, `slice` is a view of the same memory, and the head kept every file's bytes whole for the run
       // (about 250 MB more at the peak on the whole of DNN until this was found, 2026-11-22).
@@ -236,6 +254,7 @@ export function workspaceReads(host: Pick<FileHost, "read" | "head">, keptHead: 
         });
       }
       return head;
-    }
+    },
+    ...(host.pause ? { pause: host.pause } : {})
   };
 }

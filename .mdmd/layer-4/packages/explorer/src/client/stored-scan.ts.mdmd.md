@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/stored-scan.ts`
-- Generated At: 2026-11-25T06:34:13.968Z
+- Generated At: 2026-12-03T10:51:00.051Z
 
 ## Authored
 ### Purpose
@@ -61,7 +61,7 @@ Verifies raw stored-form (`.fpk`) bytes with {@link readScan} and projects them 
 
 #### `readEmbeddedScan` {#symbol-readembeddedscan}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L122)
+- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L130)
 
 ##### `readEmbeddedScan` — Summary
 Reads an embedded stored-form scan and its metadata from `#live-docs-stored-scan` and `#live-docs-scan-meta`, or
@@ -69,7 +69,7 @@ returns `null` when no embedded scan bytes are present.
 
 #### `serializeSelfContainedHtml` {#symbol-serializeselfcontainedhtml}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L151)
+- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L159)
 
 ##### `serializeSelfContainedHtml` — Summary
 Produces a complete self-contained HTML document from the startup pristine root clone: populates `#live-docs-stored-scan`

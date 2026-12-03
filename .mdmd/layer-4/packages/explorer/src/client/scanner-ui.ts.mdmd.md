@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/scanner-ui.ts`
-- Generated At: 2026-12-02T19:19:45.192Z
+- Generated At: 2026-12-03T10:50:59.975Z
 
 ## Authored
 ### Purpose
@@ -59,17 +59,38 @@ Controller returned by {@link createScannerController}.
 ##### `createPageGrammars` — Summary
 Lazily inflates gzipped base64 tree-sitter `.wasm` payloads embedded in `<script data-grammar="...">` blocks.
 
+#### `SCAN_WORDS` {#symbol-scan_words}
+- Type: const
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L872)
+
+##### `SCAN_WORDS` — Summary
+The words the page says while it works, in one place. "Listing Files...", "Reading File Text..." and "Saving..." are
+the owner's (2026-11-21); "Connecting Files..." (the second pass, which reads each file's references against the
+tables the first pass built) and "Opening Map..." (the stored form read back and the Explorer drawn) are the root's
+words of 2026-12-03, the owner's to change. Each pass has words of its own, so that no count starts again under the
+same words, as the first pass's did under the second's until 2026-12-03.
+
+#### `SCAN_BAR` {#symbol-scan_bar}
+- Type: const
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L886)
+
+##### `SCAN_BAR` — Summary
+Where each stage of a scan starts and ends on the one bar, which runs once from empty to full across the whole scan.
+The shares are the stages' times on DNN Platform (10,776 files, .NET Framework, the nearest public code to the
+owner's) with the processor slowed four times, 2026-12-03: listing 0.8 s, reading 171 s, connecting 96 s, saving
+5.3 s, opening 9.2 s, of 283 s.
+
 #### `formatScanProgress` {#symbol-formatscanprogress}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L835)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L900)
 - Parameters: `event`: [`ScanProgressEvent`](../../../generator/src/generatorCore.ts.mdmd.md#symbol-scanprogressevent)
 
 ##### `formatScanProgress` — Summary
-Formats a {@link ScanProgressEvent} in the owner's plain phrases.
+Formats a {@link ScanProgressEvent} in the owner's plain phrases, with where the whole scan stands on the bar.
 
 #### `createScannerController` {#symbol-createscannercontroller}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L899)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L948)
 - Returns: [`ScannerController`](#symbol-scannercontroller)
 - Parameters: `options`: [`ScannerControllerOptions`](#symbol-scannercontrolleroptions)
 

@@ -1,0 +1,5550 @@
+{
+  "name": "dbatools",
+  "folder": "/tmp/claude-1000/builder-road-1203/copies/dbatools",
+  "renderer": "software",
+  "throttle": 4,
+  "startedAt": "2026-12-03T11:16:05.834Z",
+  "marks": {
+    "welcome": 5688,
+    "folderChosen": 5808,
+    "setInputFilesReturned": 7840,
+    "leaveOutReadySeenHere": 8304,
+    "leaveOutShown": 8095,
+    "leaveOutReady": 8268,
+    "scanClicked": 18217,
+    "scanStateSeenHere": 99778,
+    "progressShown": 7909,
+    "listingFirst": 7909,
+    "readingFirst": 18419,
+    "savingFirst": 96710,
+    "saving100": 97756,
+    "explorerBar": 99626,
+    "mapPlaced": 99626,
+    "mapSettledSeenHere": 100194
+  },
+  "notes": [],
+  "console": [],
+  "launch": {
+    "args": [],
+    "gallium": null
+  },
+  "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "browserVersion": "149.0.7827.55",
+  "leaveOut": {
+    "totals": "2,002 files will be read · 0 files left out",
+    "timings": "Listed by browser · 0 folder listings · 83 ms",
+    "found": "Found 1 .gitignore file in this folder",
+    "offers": [
+      "What these folders hold0 lines · 0 files left out",
+      "GitHub's Visual Studio list85 lines · 90 files left out"
+    ],
+    "leftOutColumn": "Nothing is left out.",
+    "byKind": [
+      ".ps11,790",
+      ".xml54",
+      ".json33",
+      ".yml28",
+      ".sql25",
+      ".md24",
+      ".sh22",
+      "(no extension)7",
+      ".psd14",
+      ".txt4",
+      ".psm13",
+      ".png2",
+      "5 more not shown — show 5"
+    ],
+    "proposedList": "",
+    "totalsWithProposals": "2,002 files will be read · 0 files left out",
+    "leftOutWithProposals": "Nothing is left out.",
+    "totalsWithVisualStudio": "1,912 files will be read · 90 files left out37 look like your own code",
+    "totalsUsingFound": "1,996 files will be read · 6 files left out2 look like your own code",
+    "listAfterTakingBack": "",
+    "totalsAfterTakingBack": "2,002 files will be read · 0 files left out"
+  },
+  "leaveOutStretch": {
+    "longTasks": 3,
+    "longTaskMsTotal": 2196,
+    "longestTaskMs": 2007,
+    "longestTaskAt": 5904,
+    "longestFrameGapMs": 2022,
+    "longestFrameGapAt": 5891,
+    "slowestAnswerMs": 1848,
+    "answersOver1s": 1
+  },
+  "scanEndState": "explorer",
+  "headingsCount": 951,
+  "headings": [
+    [
+      7909,
+      "Listing Files... (0)",
+      ""
+    ],
+    [
+      7992,
+      "Listing Files... (256)",
+      ""
+    ],
+    [
+      7996,
+      "Listing Files... (512)",
+      ""
+    ],
+    [
+      8000,
+      "Listing Files... (768)",
+      ""
+    ],
+    [
+      8003,
+      "Listing Files... (1,024)",
+      ""
+    ],
+    [
+      8007,
+      "Listing Files... (1,280)",
+      ""
+    ],
+    [
+      8011,
+      "Listing Files... (1,536)",
+      ""
+    ],
+    [
+      8015,
+      "Listing Files... (1,792)",
+      ""
+    ],
+    [
+      8019,
+      "Listing Files... (2,002)",
+      ""
+    ],
+    [
+      18278,
+      "Listing Files... (0)",
+      ""
+    ],
+    [
+      18311,
+      "Listing Files... (13)",
+      ""
+    ],
+    [
+      18419,
+      "Reading File Text... (0/1,977)",
+      ""
+    ],
+    [
+      18779,
+      "Reading File Text... (23/1,977)",
+      ".github/runners/bootstrap-runner.ps1"
+    ],
+    [
+      18879,
+      "Reading File Text... (24/1,977)",
+      ".github/runners/build-modern-image.ps1"
+    ],
+    [
+      18949,
+      "Reading File Text... (25/1,977)",
+      ".github/runners/controller-infra.ps1"
+    ],
+    [
+      19057,
+      "Reading File Text... (26/1,977)",
+      ".github/runners/controller/GithubWebhook/run.ps1"
+    ],
+    [
+      19601,
+      "Reading File Text... (28/1,977)",
+      ".github/runners/controller/Modules/GitHubAppAuth/GitHubAppAuth.psm1"
+    ],
+    [
+      19664,
+      "Reading File Text... (30/1,977)",
+      ".github/runners/controller/RunnerVersionCheck/run.ps1"
+    ],
+    [
+      19723,
+      "Reading File Text... (34/1,977)",
+      ".github/runners/controller/profile.ps1"
+    ],
+    [
+      19806,
+      "Reading File Text... (37/1,977)",
+      ".github/runners/image-scripts/invoke-step-async.ps1"
+    ],
+    [
+      19878,
+      "Reading File Text... (41/1,977)",
+      ".github/runners/image-scripts/step2-sqlinstance.ps1"
+    ],
+    [
+      19965,
+      "Reading File Text... (44/1,977)",
+      ".github/runners/janitor-runbook.ps1"
+    ],
+    [
+      20054,
+      "Reading File Text... (45/1,977)",
+      ".github/runners/phase0/install-runner.ps1"
+    ],
+    [
+      20107,
+      "Reading File Text... (47/1,977)",
+      ".github/runners/reconcile-runner-fleet.ps1"
+    ],
+    [
+      20280,
+      "Reading File Text... (48/1,977)",
+      ".github/runners/runner-policy.ps1"
+    ],
+    [
+      20432,
+      "Reading File Text... (49/1,977)",
+      ".github/runners/tests/bootstrap-runner.Tests.ps1"
+    ],
+    [
+      20611,
+      "Reading File Text... (50/1,977)",
+      ".github/runners/tests/fleet-controller.Tests.ps1"
+    ],
+    [
+      20942,
+      "Reading File Text... (51/1,977)",
+      ".github/runners/tests/janitor-runbook.Tests.ps1"
+    ],
+    [
+      21291,
+      "Reading File Text... (53/1,977)",
+      ".github/scripts/Sync-BuildReferenceIndex.ps1"
+    ],
+    [
+      21403,
+      "Reading File Text... (54/1,977)",
+      ".github/scripts/Test-ActionlintWorkflows.ps1"
+    ],
+    [
+      21463,
+      "Reading File Text... (56/1,977)",
+      ".github/scripts/Test-MinioCiSupplyChain.ps1"
+    ],
+    [
+      21530,
+      "Reading File Text... (57/1,977)",
+      ".github/scripts/Test-SmoResourceFloor.ps1"
+    ],
+    [
+      21635,
+      "Reading File Text... (59/1,977)",
+      ".github/scripts/gh-actions-repl-2.ps1"
+    ],
+    [
+      21727,
+      "Reading File Text... (60/1,977)",
+      ".github/scripts/gh-actions-repl-3.ps1"
+    ],
+    [
+      21801,
+      "Reading File Text... (61/1,977)",
+      ".github/scripts/gh-actions.ps1"
+    ],
+    [
+      21981,
+      "Reading File Text... (62/1,977)",
+      ".github/scripts/gh-azmigration-actions.ps1"
+    ],
+    [
+      22247,
+      "Reading File Text... (63/1,977)",
+      ".github/scripts/gh-external-table-actions.ps1"
+    ],
+    [
+      22301,
+      "Reading File Text... (65/1,977)",
+      ".github/scripts/gh-s3actions.ps1"
+    ],
+    [
+      22436,
+      "Reading File Text... (66/1,977)",
+      ".github/scripts/gh-winactions.ps1"
+    ],
+    [
+      22551,
+      "Reading File Text... (68/1,977)",
+      "bin/PSScriptAnalyzerRules.psd1"
+    ],
+    [
+      22622,
+      "Reading File Text... (71/1,977)",
+      "dbatools.psd1"
+    ],
+    [
+      22671,
+      "Reading File Text... (72/1,977)",
+      "dbatools.psm1"
+    ],
+    [
+      22807,
+      "Reading File Text... (73/1,977)",
+      "opt/Compress-Archive.ps1"
+    ],
+    [
+      22987,
+      "Reading File Text... (74/1,977)",
+      "opt/Expand-Archive.ps1"
+    ],
+    [
+      23150,
+      "Reading File Text... (75/1,977)",
+      "opt/Get-GenericArgumentCompleter.ps1"
+    ],
+    [
+      23327,
+      "Reading File Text... (79/1,977)",
+      "opt/Unblock-File.ps1"
+    ],
+    [
+      23380,
+      "Reading File Text... (81/1,977)",
+      "private/configurations/settings/assets.ps1"
+    ],
+    [
+      23437,
+      "Reading File Text... (86/1,977)",
+      "private/configurations/settings/formatting.ps1"
+    ],
+    [
+      23486,
+      "Reading File Text... (89/1,977)",
+      "private/configurations/settings/paths.ps1"
+    ],
+    [
+      23546,
+      "Reading File Text... (92/1,977)",
+      "private/configurations/settings/tabexpansion.ps1"
+    ],
+    [
+      23601,
+      "Reading File Text... (95/1,977)",
+      "private/configurations/validation/datetime.ps1"
+    ],
+    [
+      23651,
+      "Reading File Text... (101/1,977)",
+      "private/configurations/validation/securestring.ps1"
+    ],
+    [
+      23701,
+      "Reading File Text... (106/1,977)",
+      "private/dynamicparams/alertcategory.ps1"
+    ],
+    [
+      23764,
+      "Reading File Text... (110/1,977)",
+      "private/dynamicparams/backupdevice.ps1"
+    ],
+    [
+      23813,
+      "Reading File Text... (113/1,977)",
+      "private/dynamicparams/credential.ps1"
+    ],
+    [
+      23861,
+      "Reading File Text... (116/1,977)",
+      "private/dynamicparams/delimiter.ps1"
+    ],
+    [
+      23914,
+      "Reading File Text... (120/1,977)",
+      "private/dynamicparams/job.ps1"
+    ],
+    [
+      23965,
+      "Reading File Text... (123/1,977)",
+      "private/dynamicparams/login.ps1"
+    ],
+    [
+      24021,
+      "Reading File Text... (126/1,977)",
+      "private/dynamicparams/mailserver.ps1"
+    ],
+    [
+      24082,
+      "Reading File Text... (130/1,977)",
+      "private/dynamicparams/path.ps1"
+    ],
+    [
+      24134,
+      "Reading File Text... (135/1,977)",
+      "private/dynamicparams/processSpid.ps1"
+    ],
+    [
+      24194,
+      "Reading File Text... (139/1,977)",
+      "private/dynamicparams/servertrigger.ps1"
+    ],
+    [
+      24255,
+      "Reading File Text... (143/1,977)",
+      "private/dynamicparams/sqlinstance.ps1"
+    ],
+    [
+      24309,
+      "Reading File Text... (147/1,977)",
+      "private/functions/Add-PbmLibrary.ps1"
+    ],
+    [
+      24359,
+      "Reading File Text... (151/1,977)",
+      "private/functions/Connect-AsServer.ps1"
+    ],
+    [
+      24418,
+      "Reading File Text... (156/1,977)",
+      "private/functions/Convert-DbVersionToSqlVersion.ps1"
+    ],
+    [
+      24466,
+      "Reading File Text... (158/1,977)",
+      "private/functions/Convert-DbaLSN.ps1"
+    ],
+    [
+      24531,
+      "Reading File Text... (160/1,977)",
+      "private/functions/Convert-DbaTimelineStatusColor.ps1"
+    ],
+    [
+      24597,
+      "Reading File Text... (164/1,977)",
+      "private/functions/ConvertFrom-SecurePass.ps1"
+    ],
+    [
+      24659,
+      "Reading File Text... (169/1,977)",
+      "private/functions/Get-ADSConnection.ps1"
+    ],
+    [
+      24726,
+      "Reading File Text... (172/1,977)",
+      "private/functions/Get-BackupAncientHistory.ps1"
+    ],
+    [
+      24774,
+      "Reading File Text... (174/1,977)",
+      "private/functions/Get-CodePage.ps1"
+    ],
+    [
+      24826,
+      "Reading File Text... (177/1,977)",
+      "private/functions/Get-DbaDbPhysicalFile.ps1"
+    ],
+    [
+      24943,
+      "Reading File Text... (180/1,977)",
+      "private/functions/Get-DbaParquetEditionFolder.ps1"
+    ],
+    [
+      25021,
+      "Reading File Text... (184/1,977)",
+      "private/functions/Get-DbaS3BackupStorageEstimate.ps1"
+    ],
+    [
+      25075,
+      "Reading File Text... (187/1,977)",
+      "private/functions/Get-DecryptedObject.ps1"
+    ],
+    [
+      25129,
+      "Reading File Text... (189/1,977)",
+      "private/functions/Get-EncryptedObjectImageValue.ps1"
+    ],
+    [
+      25343,
+      "Reading File Text... (190/1,977)",
+      "private/functions/Get-EncryptedObjectKeystream.ps1"
+    ],
+    [
+      25398,
+      "Reading File Text... (193/1,977)",
+      "private/functions/Get-FilestreamReturnValue.ps1"
+    ],
+    [
+      25459,
+      "Reading File Text... (196/1,977)",
+      "private/functions/Get-Language.ps1"
+    ],
+    [
+      25527,
+      "Reading File Text... (199/1,977)",
+      "private/functions/Get-OfflineSqlFileStructure.ps1"
+    ],
+    [
+      25587,
+      "Reading File Text... (201/1,977)",
+      "private/functions/Get-QueryStoreUnsupportedDatabase.ps1"
+    ],
+    [
+      25643,
+      "Reading File Text... (203/1,977)",
+      "private/functions/Get-RegServerGroupReverseParse.ps1"
+    ],
+    [
+      25697,
+      "Reading File Text... (207/1,977)",
+      "private/functions/Get-RestoreContinuableDatabase.ps1"
+    ],
+    [
+      25808,
+      "Reading File Text... (209/1,977)",
+      "private/functions/Get-SaLoginName.ps1"
+    ],
+    [
+      25998,
+      "Reading File Text... (213/1,977)",
+      "private/functions/Get-SqlFileStructure.ps1"
+    ],
+    [
+      26048,
+      "Reading File Text... (214/1,977)",
+      "private/functions/Get-SqlInstanceUpdate.ps1"
+    ],
+    [
+      26101,
+      "Reading File Text... (215/1,977)",
+      "private/functions/Get-SqlSaLogin.ps1"
+    ],
+    [
+      26174,
+      "Reading File Text... (217/1,977)",
+      "private/functions/Get-WmiHadr.ps1"
+    ],
+    [
+      26237,
+      "Reading File Text... (221/1,977)",
+      "private/functions/Initialize-CredSSP.ps1"
+    ],
+    [
+      26302,
+      "Reading File Text... (224/1,977)",
+      "private/functions/Invoke-CommandWithFallback.ps1"
+    ],
+    [
+      26375,
+      "Reading File Text... (227/1,977)",
+      "private/functions/Invoke-DbaAsync.ps1"
+    ],
+    [
+      26451,
+      "Reading File Text... (228/1,977)",
+      "private/functions/Invoke-DbaAzMigrationCallback.ps1"
+    ],
+    [
+      26523,
+      "Reading File Text... (231/1,977)",
+      "private/functions/Invoke-ManagedComputerCommand.ps1"
+    ],
+    [
+      26602,
+      "Reading File Text... (233/1,977)",
+      "private/functions/Invoke-TagCommand.ps1"
+    ],
+    [
+      26651,
+      "Reading File Text... (235/1,977)",
+      "private/functions/Invoke-TlsWebRequest.ps1"
+    ],
+    [
+      26718,
+      "Reading File Text... (240/1,977)",
+      "private/functions/New-DbaLogShippingPrimaryDatabase.ps1"
+    ],
+    [
+      26775,
+      "Reading File Text... (241/1,977)",
+      "private/functions/New-DbaLogShippingPrimarySecondary.ps1"
+    ],
+    [
+      26840,
+      "Reading File Text... (243/1,977)",
+      "private/functions/New-DbaLogShippingSecondaryPrimary.ps1"
+    ],
+    [
+      26890,
+      "Reading File Text... (244/1,977)",
+      "private/functions/New-SqlConnection.ps1"
+    ],
+    [
+      26943,
+      "Reading File Text... (248/1,977)",
+      "private/functions/Resolve-DbaComputerName.ps1"
+    ],
+    [
+      26994,
+      "Reading File Text... (252/1,977)",
+      "private/functions/Restore-DatabaseContext.ps1"
+    ],
+    [
+      27056,
+      "Reading File Text... (255/1,977)",
+      "private/functions/Set-FileSystemSetting.ps1"
+    ],
+    [
+      27120,
+      "Reading File Text... (258/1,977)",
+      "private/functions/Test-ComputerTarget.ps1"
+    ],
+    [
+      27169,
+      "Reading File Text... (262/1,977)",
+      "private/functions/Test-DbaLsnChain.ps1"
+    ],
+    [
+      27220,
+      "Reading File Text... (264/1,977)",
+      "private/functions/Test-ExportDirectory.ps1"
+    ],
+    [
+      27271,
+      "Reading File Text... (269/1,977)",
+      "private/functions/Test-SqlAgent.ps1"
+    ],
+    [
+      27322,
+      "Reading File Text... (274/1,977)",
+      "private/functions/Update-ServiceStatus.ps1"
+    ],
+    [
+      27402,
+      "Reading File Text... (275/1,977)",
+      "private/functions/Update-SqlDbOwner.ps1"
+    ],
+    [
+      27583,
+      "Reading File Text... (278/1,977)",
+      "private/functions/Where-DbaObject.ps1"
+    ],
+    [
+      27643,
+      "Reading File Text... (280/1,977)",
+      "private/functions/configuration/Read-DbatoolsConfigFile.ps1"
+    ],
+    [
+      27704,
+      "Reading File Text... (282/1,977)",
+      "private/functions/configuration/Register-DbatoolsConfigValidation.ps1"
+    ],
+    [
+      27829,
+      "Reading File Text... (285/1,977)",
+      "private/functions/flowcontrol/Invoke-SteppablePipeline.ps1"
+    ],
+    [
+      27881,
+      "Reading File Text... (287/1,977)",
+      "private/functions/flowcontrol/Test-Bound.ps1"
+    ],
+    [
+      27934,
+      "Reading File Text... (291/1,977)",
+      "private/functions/flowcontrol/Test-PsVersion.ps1"
+    ],
+    [
+      27995,
+      "Reading File Text... (296/1,977)",
+      "private/functions/message/Get-DbaMessageLevelModifier.ps1"
+    ],
+    [
+      28045,
+      "Reading File Text... (300/1,977)",
+      "private/functions/message/Remove-DbaMessageLevelModifier.ps1"
+    ],
+    [
+      28103,
+      "Reading File Text... (305/1,977)",
+      "private/functions/runspaces/Start-DbaRunspace.ps1"
+    ],
+    [
+      28158,
+      "Reading File Text... (309/1,977)",
+      "private/functions/tabcompletion/Register-DbaTeppArgumentCompleter.ps1"
+    ],
+    [
+      28215,
+      "Reading File Text... (314/1,977)",
+      "private/maintenance/tempcleanup.ps1"
+    ],
+    [
+      28263,
+      "Reading File Text... (318/1,977)",
+      "private/scripts/insertTepp.ps1"
+    ],
+    [
+      28341,
+      "Reading File Text... (320/1,977)",
+      "private/scripts/message-transforms.ps1"
+    ],
+    [
+      28415,
+      "Reading File Text... (323/1,977)",
+      "private/testing/Get-TestInstanceUsage.ps1"
+    ],
+    [
+      28606,
+      "Reading File Text... (325/1,977)",
+      "public/Add-DbaAgListener.ps1"
+    ],
+    [
+      28719,
+      "Reading File Text... (327/1,977)",
+      "public/Add-DbaComputerCertificate.ps1"
+    ],
+    [
+      28773,
+      "Reading File Text... (328/1,977)",
+      "public/Add-DbaDbFile.ps1"
+    ],
+    [
+      28830,
+      "Reading File Text... (330/1,977)",
+      "public/Add-DbaDbRoleMember.ps1"
+    ],
+    [
+      28879,
+      "Reading File Text... (332/1,977)",
+      "public/Add-DbaInstanceList.ps1"
+    ],
+    [
+      28966,
+      "Reading File Text... (335/1,977)",
+      "public/Add-DbaRegServerGroup.ps1"
+    ],
+    [
+      29018,
+      "Reading File Text... (337/1,977)",
+      "public/Add-DbaServerRoleMember.ps1"
+    ],
+    [
+      29270,
+      "Reading File Text... (340/1,977)",
+      "public/Backup-DbaDbCertificate.ps1"
+    ],
+    [
+      29341,
+      "Reading File Text... (342/1,977)",
+      "public/Backup-DbaServiceMasterKey.ps1"
+    ],
+    [
+      29402,
+      "Reading File Text... (345/1,977)",
+      "public/Clear-DbaPlanCache.ps1"
+    ],
+    [
+      29477,
+      "Reading File Text... (348/1,977)",
+      "public/Compare-DbaAgReplicaCredential.ps1"
+    ],
+    [
+      29563,
+      "Reading File Text... (350/1,977)",
+      "public/Compare-DbaAgReplicaOperator.ps1"
+    ],
+    [
+      29753,
+      "Reading File Text... (352/1,977)",
+      "public/Compare-DbaAvailabilityGroup.ps1"
+    ],
+    [
+      29818,
+      "Reading File Text... (354/1,977)",
+      "public/Compare-DbaLogin.ps1"
+    ],
+    [
+      30108,
+      "Reading File Text... (356/1,977)",
+      "public/ConvertTo-DbaDataTable.ps1"
+    ],
+    [
+      30166,
+      "Reading File Text... (357/1,977)",
+      "public/ConvertTo-DbaTimeline.ps1"
+    ],
+    [
+      30236,
+      "Reading File Text... (359/1,977)",
+      "public/Copy-DbaAgentAlert.ps1"
+    ],
+    [
+      30320,
+      "Reading File Text... (360/1,977)",
+      "public/Copy-DbaAgentJob.ps1"
+    ],
+    [
+      30462,
+      "Reading File Text... (361/1,977)",
+      "public/Copy-DbaAgentJobCategory.ps1"
+    ],
+    [
+      30537,
+      "Reading File Text... (362/1,977)",
+      "public/Copy-DbaAgentJobStep.ps1"
+    ],
+    [
+      30587,
+      "Reading File Text... (363/1,977)",
+      "public/Copy-DbaAgentOperator.ps1"
+    ],
+    [
+      30679,
+      "Reading File Text... (365/1,977)",
+      "public/Copy-DbaAgentSchedule.ps1"
+    ],
+    [
+      30752,
+      "Reading File Text... (367/1,977)",
+      "public/Copy-DbaBackupDevice.ps1"
+    ],
+    [
+      30808,
+      "Reading File Text... (368/1,977)",
+      "public/Copy-DbaCredential.ps1"
+    ],
+    [
+      30857,
+      "Reading File Text... (369/1,977)",
+      "public/Copy-DbaCustomError.ps1"
+    ],
+    [
+      30952,
+      "Reading File Text... (371/1,977)",
+      "public/Copy-DbaDatabase.ps1"
+    ],
+    [
+      31314,
+      "Reading File Text... (372/1,977)",
+      "public/Copy-DbaDbAssembly.ps1"
+    ],
+    [
+      31364,
+      "Reading File Text... (373/1,977)",
+      "public/Copy-DbaDbCertificate.ps1"
+    ],
+    [
+      31444,
+      "Reading File Text... (374/1,977)",
+      "public/Copy-DbaDbMail.ps1"
+    ],
+    [
+      31548,
+      "Reading File Text... (375/1,977)",
+      "public/Copy-DbaDbQueryStoreOption.ps1"
+    ],
+    [
+      31757,
+      "Reading File Text... (377/1,977)",
+      "public/Copy-DbaDbViewData.ps1"
+    ],
+    [
+      31864,
+      "Reading File Text... (380/1,977)",
+      "public/Copy-DbaInstanceAudit.ps1"
+    ],
+    [
+      31914,
+      "Reading File Text... (381/1,977)",
+      "public/Copy-DbaInstanceAuditSpecification.ps1"
+    ],
+    [
+      31988,
+      "Reading File Text... (383/1,977)",
+      "public/Copy-DbaLinkedServer.ps1"
+    ],
+    [
+      32059,
+      "Reading File Text... (384/1,977)",
+      "public/Copy-DbaLogin.ps1"
+    ],
+    [
+      32219,
+      "Reading File Text... (385/1,977)",
+      "public/Copy-DbaPolicyManagement.ps1"
+    ],
+    [
+      32309,
+      "Reading File Text... (386/1,977)",
+      "public/Copy-DbaRegServer.ps1"
+    ],
+    [
+      32374,
+      "Reading File Text... (387/1,977)",
+      "public/Copy-DbaResourceGovernor.ps1"
+    ],
+    [
+      32463,
+      "Reading File Text... (388/1,977)",
+      "public/Copy-DbaServerRole.ps1"
+    ],
+    [
+      32537,
+      "Reading File Text... (390/1,977)",
+      "public/Copy-DbaSsisCatalog.ps1"
+    ],
+    [
+      32686,
+      "Reading File Text... (391/1,977)",
+      "public/Copy-DbaStartupProcedure.ps1"
+    ],
+    [
+      32879,
+      "Reading File Text... (393/1,977)",
+      "public/Copy-DbaXESession.ps1"
+    ],
+    [
+      32930,
+      "Reading File Text... (395/1,977)",
+      "public/Disable-DbaAgHadr.ps1"
+    ],
+    [
+      32980,
+      "Reading File Text... (397/1,977)",
+      "public/Disable-DbaFilestream.ps1"
+    ],
+    [
+      33041,
+      "Reading File Text... (399/1,977)",
+      "public/Disable-DbaHideInstance.ps1"
+    ],
+    [
+      33094,
+      "Reading File Text... (401/1,977)",
+      "public/Disable-DbaReplPublishing.ps1"
+    ],
+    [
+      33158,
+      "Reading File Text... (404/1,977)",
+      "public/Disconnect-DbaInstance.ps1"
+    ],
+    [
+      33216,
+      "Reading File Text... (406/1,977)",
+      "public/Enable-DbaAgHadr.ps1"
+    ],
+    [
+      33267,
+      "Reading File Text... (408/1,977)",
+      "public/Enable-DbaFilestream.ps1"
+    ],
+    [
+      33328,
+      "Reading File Text... (410/1,977)",
+      "public/Enable-DbaHideInstance.ps1"
+    ],
+    [
+      33392,
+      "Reading File Text... (413/1,977)",
+      "public/Enable-DbaStartupProcedure.ps1"
+    ],
+    [
+      33441,
+      "Reading File Text... (415/1,977)",
+      "public/Expand-DbaDbLogFile.ps1"
+    ],
+    [
+      33589,
+      "Reading File Text... (416/1,977)",
+      "public/Export-DbaBinaryFile.ps1"
+    ],
+    [
+      33640,
+      "Reading File Text... (417/1,977)",
+      "public/Export-DbaCredential.ps1"
+    ],
+    [
+      33735,
+      "Reading File Text... (419/1,977)",
+      "public/Export-DbaDacPackage.ps1"
+    ],
+    [
+      33808,
+      "Reading File Text... (420/1,977)",
+      "public/Export-DbaDbRole.ps1"
+    ],
+    [
+      33868,
+      "Reading File Text... (421/1,977)",
+      "public/Export-DbaDbTableData.ps1"
+    ],
+    [
+      33929,
+      "Reading File Text... (423/1,977)",
+      "public/Export-DbaExecutionPlan.ps1"
+    ],
+    [
+      34106,
+      "Reading File Text... (425/1,977)",
+      "public/Export-DbaLinkedServer.ps1"
+    ],
+    [
+      34300,
+      "Reading File Text... (427/1,977)",
+      "public/Export-DbaPfDataCollectorSetTemplate.ps1"
+    ],
+    [
+      34372,
+      "Reading File Text... (429/1,977)",
+      "public/Export-DbaReplServerSetting.ps1"
+    ],
+    [
+      34485,
+      "Reading File Text... (431/1,977)",
+      "public/Export-DbaServerRole.ps1"
+    ],
+    [
+      34543,
+      "Reading File Text... (432/1,977)",
+      "public/Export-DbaSpConfigure.ps1"
+    ],
+    [
+      34613,
+      "Reading File Text... (434/1,977)",
+      "public/Export-DbaUser.ps1"
+    ],
+    [
+      34746,
+      "Reading File Text... (435/1,977)",
+      "public/Export-DbaXESession.ps1"
+    ],
+    [
+      34797,
+      "Reading File Text... (437/1,977)",
+      "public/Export-DbatoolsConfig.ps1"
+    ],
+    [
+      34865,
+      "Reading File Text... (439/1,977)",
+      "public/Find-DbaBackup.ps1"
+    ],
+    [
+      34914,
+      "Reading File Text... (441/1,977)",
+      "public/Find-DbaDatabase.ps1"
+    ],
+    [
+      34965,
+      "Reading File Text... (443/1,977)",
+      "public/Find-DbaDbDuplicateIndex.ps1"
+    ],
+    [
+      35017,
+      "Reading File Text... (445/1,977)",
+      "public/Find-DbaDbMissingIndex.ps1"
+    ],
+    [
+      35091,
+      "Reading File Text... (446/1,977)",
+      "public/Find-DbaDbQueryStoreRegression.ps1"
+    ],
+    [
+      35155,
+      "Reading File Text... (448/1,977)",
+      "public/Find-DbaInstance.ps1"
+    ],
+    [
+      35340,
+      "Reading File Text... (449/1,977)",
+      "public/Find-DbaLoginInGroup.ps1"
+    ],
+    [
+      35406,
+      "Reading File Text... (451/1,977)",
+      "public/Find-DbaOrphanedFile.ps1"
+    ],
+    [
+      35469,
+      "Reading File Text... (452/1,977)",
+      "public/Find-DbaSimilarTable.ps1"
+    ],
+    [
+      35560,
+      "Reading File Text... (454/1,977)",
+      "public/Find-DbaTrigger.ps1"
+    ],
+    [
+      35665,
+      "Reading File Text... (455/1,977)",
+      "public/Find-DbaUserObject.ps1"
+    ],
+    [
+      35759,
+      "Reading File Text... (456/1,977)",
+      "public/Find-DbaView.ps1"
+    ],
+    [
+      35816,
+      "Reading File Text... (457/1,977)",
+      "public/Format-DbaBackupInformation.ps1"
+    ],
+    [
+      35867,
+      "Reading File Text... (458/1,977)",
+      "public/Get-DbaAgBackupHistory.ps1"
+    ],
+    [
+      35920,
+      "Reading File Text... (460/1,977)",
+      "public/Get-DbaAgDatabaseReplicaState.ps1"
+    ],
+    [
+      35971,
+      "Reading File Text... (463/1,977)",
+      "public/Get-DbaAgReplica.ps1"
+    ],
+    [
+      36023,
+      "Reading File Text... (466/1,977)",
+      "public/Get-DbaAgentAlertCategory.ps1"
+    ],
+    [
+      36074,
+      "Reading File Text... (468/1,977)",
+      "public/Get-DbaAgentJobCategory.ps1"
+    ],
+    [
+      36158,
+      "Reading File Text... (470/1,977)",
+      "public/Get-DbaAgentJobOutputFile.ps1"
+    ],
+    [
+      36210,
+      "Reading File Text... (473/1,977)",
+      "public/Get-DbaAgentOperator.ps1"
+    ],
+    [
+      36306,
+      "Reading File Text... (476/1,977)",
+      "public/Get-DbaAgentServer.ps1"
+    ],
+    [
+      36362,
+      "Reading File Text... (479/1,977)",
+      "public/Get-DbaBackupDevice.ps1"
+    ],
+    [
+      36464,
+      "Reading File Text... (481/1,977)",
+      "public/Get-DbaBinaryFileTable.ps1"
+    ],
+    [
+      36567,
+      "Reading File Text... (483/1,977)",
+      "public/Get-DbaClientAlias.ps1"
+    ],
+    [
+      36622,
+      "Reading File Text... (485/1,977)",
+      "public/Get-DbaCmConnection.ps1"
+    ],
+    [
+      36723,
+      "Reading File Text... (487/1,977)",
+      "public/Get-DbaComputerCertificate.ps1"
+    ],
+    [
+      36808,
+      "Reading File Text... (489/1,977)",
+      "public/Get-DbaConnectedInstance.ps1"
+    ],
+    [
+      36878,
+      "Reading File Text... (493/1,977)",
+      "public/Get-DbaCredential.ps1"
+    ],
+    [
+      36995,
+      "Reading File Text... (496/1,977)",
+      "public/Get-DbaDbAssembly.ps1"
+    ],
+    [
+      37167,
+      "Reading File Text... (499/1,977)",
+      "public/Get-DbaDbCertificate.ps1"
+    ],
+    [
+      37222,
+      "Reading File Text... (502/1,977)",
+      "public/Get-DbaDbCompression.ps1"
+    ],
+    [
+      37274,
+      "Reading File Text... (504/1,977)",
+      "public/Get-DbaDbDbccOpenTran.ps1"
+    ],
+    [
+      37329,
+      "Reading File Text... (506/1,977)",
+      "public/Get-DbaDbEncryption.ps1"
+    ],
+    [
+      37384,
+      "Reading File Text... (508/1,977)",
+      "public/Get-DbaDbExtentDiff.ps1"
+    ],
+    [
+      37439,
+      "Reading File Text... (510/1,977)",
+      "public/Get-DbaDbFile.ps1"
+    ],
+    [
+      37503,
+      "Reading File Text... (511/1,977)",
+      "public/Get-DbaDbFileGroup.ps1"
+    ],
+    [
+      37554,
+      "Reading File Text... (514/1,977)",
+      "public/Get-DbaDbForeignKey.ps1"
+    ],
+    [
+      37617,
+      "Reading File Text... (516/1,977)",
+      "public/Get-DbaDbLogShipError.ps1"
+    ],
+    [
+      37679,
+      "Reading File Text... (518/1,977)",
+      "public/Get-DbaDbMail.ps1"
+    ],
+    [
+      37739,
+      "Reading File Text... (522/1,977)",
+      "public/Get-DbaDbMailLog.ps1"
+    ],
+    [
+      37789,
+      "Reading File Text... (525/1,977)",
+      "public/Get-DbaDbMasterKey.ps1"
+    ],
+    [
+      37842,
+      "Reading File Text... (528/1,977)",
+      "public/Get-DbaDbMirrorMonitor.ps1"
+    ],
+    [
+      37912,
+      "Reading File Text... (531/1,977)",
+      "public/Get-DbaDbPageInfo.ps1"
+    ],
+    [
+      37960,
+      "Reading File Text... (533/1,977)",
+      "public/Get-DbaDbPartitionScheme.ps1"
+    ],
+    [
+      38009,
+      "Reading File Text... (535/1,977)",
+      "public/Get-DbaDbRecoveryModel.ps1"
+    ],
+    [
+      38068,
+      "Reading File Text... (538/1,977)",
+      "public/Get-DbaDbRoleMember.ps1"
+    ],
+    [
+      38124,
+      "Reading File Text... (540/1,977)",
+      "public/Get-DbaDbSequence.ps1"
+    ],
+    [
+      38173,
+      "Reading File Text... (543/1,977)",
+      "public/Get-DbaDbSharePoint.ps1"
+    ],
+    [
+      38244,
+      "Reading File Text... (546/1,977)",
+      "public/Get-DbaDbState.ps1"
+    ],
+    [
+      38294,
+      "Reading File Text... (548/1,977)",
+      "public/Get-DbaDbSynonym.ps1"
+    ],
+    [
+      38379,
+      "Reading File Text... (550/1,977)",
+      "public/Get-DbaDbTrigger.ps1"
+    ],
+    [
+      38436,
+      "Reading File Text... (553/1,977)",
+      "public/Get-DbaDbUserDefinedTableType.ps1"
+    ],
+    [
+      38485,
+      "Reading File Text... (555/1,977)",
+      "public/Get-DbaDbVirtualLogFile.ps1"
+    ],
+    [
+      38542,
+      "Reading File Text... (558/1,977)",
+      "public/Get-DbaDbccProcCache.ps1"
+    ],
+    [
+      38607,
+      "Reading File Text... (560/1,977)",
+      "public/Get-DbaDbccStatistic.ps1"
+    ],
+    [
+      38669,
+      "Reading File Text... (561/1,977)",
+      "public/Get-DbaDbccUserOption.ps1"
+    ],
+    [
+      38756,
+      "Reading File Text... (564/1,977)",
+      "public/Get-DbaDeprecatedFeature.ps1"
+    ],
+    [
+      38810,
+      "Reading File Text... (567/1,977)",
+      "public/Get-DbaEndpoint.ps1"
+    ],
+    [
+      38867,
+      "Reading File Text... (570/1,977)",
+      "public/Get-DbaEstimatedCompletionTime.ps1"
+    ],
+    [
+      38929,
+      "Reading File Text... (572/1,977)",
+      "public/Get-DbaExtendedProperty.ps1"
+    ],
+    [
+      38984,
+      "Reading File Text... (574/1,977)",
+      "public/Get-DbaExternalProcess.ps1"
+    ],
+    [
+      39056,
+      "Reading File Text... (577/1,977)",
+      "public/Get-DbaFilestream.ps1"
+    ],
+    [
+      39141,
+      "Reading File Text... (579/1,977)",
+      "public/Get-DbaForceNetworkEncryption.ps1"
+    ],
+    [
+      39218,
+      "Reading File Text... (581/1,977)",
+      "public/Get-DbaHideInstance.ps1"
+    ],
+    [
+      39284,
+      "Reading File Text... (584/1,977)",
+      "public/Get-DbaInstanceAuditSpecification.ps1"
+    ],
+    [
+      39349,
+      "Reading File Text... (588/1,977)",
+      "public/Get-DbaInstanceProtocol.ps1"
+    ],
+    [
+      39401,
+      "Reading File Text... (591/1,977)",
+      "public/Get-DbaIoLatency.ps1"
+    ],
+    [
+      39494,
+      "Reading File Text... (593/1,977)",
+      "public/Get-DbaLastBackup.ps1"
+    ],
+    [
+      39583,
+      "Reading File Text... (595/1,977)",
+      "public/Get-DbaLatchStatistic.ps1"
+    ],
+    [
+      39639,
+      "Reading File Text... (598/1,977)",
+      "public/Get-DbaLocaleSetting.ps1"
+    ],
+    [
+      39715,
+      "Reading File Text... (600/1,977)",
+      "public/Get-DbaMaintenanceSolutionLog.ps1"
+    ],
+    [
+      39790,
+      "Reading File Text... (601/1,977)",
+      "public/Get-DbaManagementObject.ps1"
+    ],
+    [
+      39863,
+      "Reading File Text... (602/1,977)",
+      "public/Get-DbaMaxMemory.ps1"
+    ],
+    [
+      39962,
+      "Reading File Text... (605/1,977)",
+      "public/Get-DbaModule.ps1"
+    ],
+    [
+      40025,
+      "Reading File Text... (607/1,977)",
+      "public/Get-DbaNetworkActivity.ps1"
+    ],
+    [
+      40150,
+      "Reading File Text... (610/1,977)",
+      "public/Get-DbaNetworkEncryption.ps1"
+    ],
+    [
+      40200,
+      "Reading File Text... (613/1,977)",
+      "public/Get-DbaOperatingSystem.ps1"
+    ],
+    [
+      40269,
+      "Reading File Text... (615/1,977)",
+      "public/Get-DbaPbmCategory.ps1"
+    ],
+    [
+      40334,
+      "Reading File Text... (619/1,977)",
+      "public/Get-DbaPbmPolicy.ps1"
+    ],
+    [
+      40392,
+      "Reading File Text... (622/1,977)",
+      "public/Get-DbaPfAvailableCounter.ps1"
+    ],
+    [
+      40440,
+      "Reading File Text... (624/1,977)",
+      "public/Get-DbaPfDataCollectorCounter.ps1"
+    ],
+    [
+      40490,
+      "Reading File Text... (626/1,977)",
+      "public/Get-DbaPfDataCollectorSet.ps1"
+    ],
+    [
+      40553,
+      "Reading File Text... (628/1,977)",
+      "public/Get-DbaPlanCache.ps1"
+    ],
+    [
+      40660,
+      "Reading File Text... (631/1,977)",
+      "public/Get-DbaProcess.ps1"
+    ],
+    [
+      40710,
+      "Reading File Text... (632/1,977)",
+      "public/Get-DbaProductKey.ps1"
+    ],
+    [
+      40761,
+      "Reading File Text... (633/1,977)",
+      "public/Get-DbaQueryExecutionTime.ps1"
+    ],
+    [
+      40818,
+      "Reading File Text... (635/1,977)",
+      "public/Get-DbaRandomizedDatasetTemplate.ps1"
+    ],
+    [
+      40965,
+      "Reading File Text... (638/1,977)",
+      "public/Get-DbaRegServer.ps1"
+    ],
+    [
+      41043,
+      "Reading File Text... (639/1,977)",
+      "public/Get-DbaRegServerGroup.ps1"
+    ],
+    [
+      41103,
+      "Reading File Text... (641/1,977)",
+      "public/Get-DbaRegistryRoot.ps1"
+    ],
+    [
+      41154,
+      "Reading File Text... (643/1,977)",
+      "public/Get-DbaReplArticleColumn.ps1"
+    ],
+    [
+      41228,
+      "Reading File Text... (646/1,977)",
+      "public/Get-DbaReplPublisher.ps1"
+    ],
+    [
+      41315,
+      "Reading File Text... (649/1,977)",
+      "public/Get-DbaResourceGovernor.ps1"
+    ],
+    [
+      41367,
+      "Reading File Text... (652/1,977)",
+      "public/Get-DbaRgWorkloadGroup.ps1"
+    ],
+    [
+      41417,
+      "Reading File Text... (655/1,977)",
+      "public/Get-DbaServerRole.ps1"
+    ],
+    [
+      41467,
+      "Reading File Text... (657/1,977)",
+      "public/Get-DbaService.ps1"
+    ],
+    [
+      41551,
+      "Reading File Text... (658/1,977)",
+      "public/Get-DbaSpConfigure.ps1"
+    ],
+    [
+      41602,
+      "Reading File Text... (659/1,977)",
+      "public/Get-DbaSpinLockStatistic.ps1"
+    ],
+    [
+      41655,
+      "Reading File Text... (661/1,977)",
+      "public/Get-DbaSsisEnvironmentVariable.ps1"
+    ],
+    [
+      41726,
+      "Reading File Text... (663/1,977)",
+      "public/Get-DbaStartupParameter.ps1"
+    ],
+    [
+      41790,
+      "Reading File Text... (664/1,977)",
+      "public/Get-DbaStartupProcedure.ps1"
+    ],
+    [
+      41839,
+      "Reading File Text... (666/1,977)",
+      "public/Get-DbaTcpPort.ps1"
+    ],
+    [
+      41908,
+      "Reading File Text... (669/1,977)",
+      "public/Get-DbaTrace.ps1"
+    ],
+    [
+      42005,
+      "Reading File Text... (672/1,977)",
+      "public/Get-DbaUptime.ps1"
+    ],
+    [
+      42085,
+      "Reading File Text... (674/1,977)",
+      "public/Get-DbaWaitResource.ps1"
+    ],
+    [
+      42275,
+      "Reading File Text... (676/1,977)",
+      "public/Get-DbaWaitingTask.ps1"
+    ],
+    [
+      42358,
+      "Reading File Text... (678/1,977)",
+      "public/Get-DbaWsfcAvailableDisk.ps1"
+    ],
+    [
+      42429,
+      "Reading File Text... (681/1,977)",
+      "public/Get-DbaWsfcNetwork.ps1"
+    ],
+    [
+      42487,
+      "Reading File Text... (685/1,977)",
+      "public/Get-DbaWsfcResourceGroup.ps1"
+    ],
+    [
+      42553,
+      "Reading File Text... (689/1,977)",
+      "public/Get-DbaXEObject.ps1"
+    ],
+    [
+      42606,
+      "Reading File Text... (691/1,977)",
+      "public/Get-DbaXESessionTarget.ps1"
+    ],
+    [
+      42663,
+      "Reading File Text... (693/1,977)",
+      "public/Get-DbaXESessionTemplate.ps1"
+    ],
+    [
+      42719,
+      "Reading File Text... (696/1,977)",
+      "public/Get-DbatoolsConfig.ps1"
+    ],
+    [
+      42790,
+      "Reading File Text... (700/1,977)",
+      "public/Get-DbatoolsPath.ps1"
+    ],
+    [
+      42839,
+      "Reading File Text... (702/1,977)",
+      "public/Import-DbaBinaryFile.ps1"
+    ],
+    [
+      42887,
+      "Reading File Text... (703/1,977)",
+      "public/Import-DbaCsv.ps1"
+    ],
+    [
+      43134,
+      "Reading File Text... (704/1,977)",
+      "public/Import-DbaParquet.ps1"
+    ],
+    [
+      43336,
+      "Reading File Text... (705/1,977)",
+      "public/Import-DbaPfDataCollectorSetTemplate.ps1"
+    ],
+    [
+      43410,
+      "Reading File Text... (706/1,977)",
+      "public/Import-DbaRegServer.ps1"
+    ],
+    [
+      43498,
+      "Reading File Text... (708/1,977)",
+      "public/Import-DbaXESessionTemplate.ps1"
+    ],
+    [
+      43568,
+      "Reading File Text... (709/1,977)",
+      "public/Import-DbatoolsConfig.ps1"
+    ],
+    [
+      43661,
+      "Reading File Text... (711/1,977)",
+      "public/Install-DbaCommunitySoftware.ps1"
+    ],
+    [
+      43749,
+      "Reading File Text... (713/1,977)",
+      "public/Install-DbaFirstResponderKit.ps1"
+    ],
+    [
+      43802,
+      "Reading File Text... (714/1,977)",
+      "public/Install-DbaInstance.ps1"
+    ],
+    [
+      43967,
+      "Reading File Text... (715/1,977)",
+      "public/Install-DbaMaintenanceSolution.ps1"
+    ],
+    [
+      44157,
+      "Reading File Text... (716/1,977)",
+      "public/Install-DbaMultiTool.ps1"
+    ],
+    [
+      44306,
+      "Reading File Text... (718/1,977)",
+      "public/Install-DbaSqlPackage.ps1"
+    ],
+    [
+      44381,
+      "Reading File Text... (719/1,977)",
+      "public/Install-DbaSqlWatch.ps1"
+    ],
+    [
+      44481,
+      "Reading File Text... (721/1,977)",
+      "public/Invoke-DbaAdvancedInstall.ps1"
+    ],
+    [
+      44567,
+      "Reading File Text... (722/1,977)",
+      "public/Invoke-DbaAdvancedRestore.ps1"
+    ],
+    [
+      44759,
+      "Reading File Text... (723/1,977)",
+      "public/Invoke-DbaAdvancedUpdate.ps1"
+    ],
+    [
+      44824,
+      "Reading File Text... (724/1,977)",
+      "public/Invoke-DbaAgFailover.ps1"
+    ],
+    [
+      44940,
+      "Reading File Text... (726/1,977)",
+      "public/Invoke-DbaCycleErrorLog.ps1"
+    ],
+    [
+      44996,
+      "Reading File Text... (728/1,977)",
+      "public/Invoke-DbaDbClone.ps1"
+    ],
+    [
+      45194,
+      "Reading File Text... (730/1,977)",
+      "public/Invoke-DbaDbDataMasking.ps1"
+    ],
+    [
+      45601,
+      "Reading File Text... (731/1,977)",
+      "public/Invoke-DbaDbDbccCheckConstraint.ps1"
+    ],
+    [
+      45656,
+      "Reading File Text... (732/1,977)",
+      "public/Invoke-DbaDbDbccCleanTable.ps1"
+    ],
+    [
+      45741,
+      "Reading File Text... (734/1,977)",
+      "public/Invoke-DbaDbDecryptObject.ps1"
+    ],
+    [
+      45897,
+      "Reading File Text... (735/1,977)",
+      "public/Invoke-DbaDbIndexRebuild.ps1"
+    ],
+    [
+      46072,
+      "Reading File Text... (736/1,977)",
+      "public/Invoke-DbaDbLogShipRecovery.ps1"
+    ],
+    [
+      46137,
+      "Reading File Text... (737/1,977)",
+      "public/Invoke-DbaDbLogShipping.ps1"
+    ],
+    [
+      46480,
+      "Reading File Text... (738/1,977)",
+      "public/Invoke-DbaDbMirrorFailover.ps1"
+    ],
+    [
+      46565,
+      "Reading File Text... (740/1,977)",
+      "public/Invoke-DbaDbPiiScan.ps1"
+    ],
+    [
+      46662,
+      "Reading File Text... (741/1,977)",
+      "public/Invoke-DbaDbShrink.ps1"
+    ],
+    [
+      46747,
+      "Reading File Text... (742/1,977)",
+      "public/Invoke-DbaDbTransfer.ps1"
+    ],
+    [
+      46823,
+      "Reading File Text... (744/1,977)",
+      "public/Invoke-DbaDbccDropCleanBuffer.ps1"
+    ],
+    [
+      46951,
+      "Reading File Text... (747/1,977)",
+      "public/Invoke-DbaPfRelog.ps1"
+    ],
+    [
+      47013,
+      "Reading File Text... (748/1,977)",
+      "public/Invoke-DbaQuery.ps1"
+    ],
+    [
+      47090,
+      "Reading File Text... (749/1,977)",
+      "public/Invoke-DbaWhoIsActive.ps1"
+    ],
+    [
+      47151,
+      "Reading File Text... (751/1,977)",
+      "public/Invoke-DbatoolsFormatter.ps1"
+    ],
+    [
+      47237,
+      "Reading File Text... (753/1,977)",
+      "public/Join-DbaAvailabilityGroup.ps1"
+    ],
+    [
+      47299,
+      "Reading File Text... (756/1,977)",
+      "public/Measure-DbaDbVirtualLogFile.ps1"
+    ],
+    [
+      47380,
+      "Reading File Text... (758/1,977)",
+      "public/Measure-DbatoolsImport.ps1"
+    ],
+    [
+      47485,
+      "Reading File Text... (761/1,977)",
+      "public/Move-DbaRegServer.ps1"
+    ],
+    [
+      47555,
+      "Reading File Text... (764/1,977)",
+      "public/New-DbaAgentAlertCategory.ps1"
+    ],
+    [
+      47638,
+      "Reading File Text... (766/1,977)",
+      "public/New-DbaAgentJobCategory.ps1"
+    ],
+    [
+      47720,
+      "Reading File Text... (768/1,977)",
+      "public/New-DbaAgentOperator.ps1"
+    ],
+    [
+      47781,
+      "Reading File Text... (769/1,977)",
+      "public/New-DbaAgentProxy.ps1"
+    ],
+    [
+      47921,
+      "Reading File Text... (771/1,977)",
+      "public/New-DbaAvailabilityGroup.ps1"
+    ],
+    [
+      48011,
+      "Reading File Text... (772/1,977)",
+      "public/New-DbaAzAccessToken.ps1"
+    ],
+    [
+      48072,
+      "Reading File Text... (774/1,977)",
+      "public/New-DbaCmConnection.ps1"
+    ],
+    [
+      48224,
+      "Reading File Text... (776/1,977)",
+      "public/New-DbaComputerCertificateSigningRequest.ps1"
+    ],
+    [
+      48273,
+      "Reading File Text... (777/1,977)",
+      "public/New-DbaConnectionString.ps1"
+    ],
+    [
+      48362,
+      "Reading File Text... (778/1,977)",
+      "public/New-DbaConnectionStringBuilder.ps1"
+    ],
+    [
+      48418,
+      "Reading File Text... (780/1,977)",
+      "public/New-DbaCustomError.ps1"
+    ],
+    [
+      48517,
+      "Reading File Text... (783/1,977)",
+      "public/New-DbaDacProfile.ps1"
+    ],
+    [
+      48652,
+      "Reading File Text... (785/1,977)",
+      "public/New-DbaDbAsymmetricKey.ps1"
+    ],
+    [
+      48719,
+      "Reading File Text... (787/1,977)",
+      "public/New-DbaDbDataGeneratorConfig.ps1"
+    ],
+    [
+      48791,
+      "Reading File Text... (788/1,977)",
+      "public/New-DbaDbEncryptionKey.ps1"
+    ],
+    [
+      48848,
+      "Reading File Text... (790/1,977)",
+      "public/New-DbaDbMailAccount.ps1"
+    ],
+    [
+      48906,
+      "Reading File Text... (791/1,977)",
+      "public/New-DbaDbMailProfile.ps1"
+    ],
+    [
+      49104,
+      "Reading File Text... (793/1,977)",
+      "public/New-DbaDbMasterKey.ps1"
+    ],
+    [
+      49159,
+      "Reading File Text... (795/1,977)",
+      "public/New-DbaDbSchema.ps1"
+    ],
+    [
+      49213,
+      "Reading File Text... (797/1,977)",
+      "public/New-DbaDbSnapshot.ps1"
+    ],
+    [
+      49294,
+      "Reading File Text... (798/1,977)",
+      "public/New-DbaDbSynonym.ps1"
+    ],
+    [
+      49389,
+      "Reading File Text... (800/1,977)",
+      "public/New-DbaDbTransfer.ps1"
+    ],
+    [
+      49469,
+      "Reading File Text... (802/1,977)",
+      "public/New-DbaDiagnosticAdsNotebook.ps1"
+    ],
+    [
+      49518,
+      "Reading File Text... (804/1,977)",
+      "public/New-DbaEndpoint.ps1"
+    ],
+    [
+      49650,
+      "Reading File Text... (806/1,977)",
+      "public/New-DbaLinkedServer.ps1"
+    ],
+    [
+      49807,
+      "Reading File Text... (809/1,977)",
+      "public/New-DbaReplCreationScriptOptions.ps1"
+    ],
+    [
+      49897,
+      "Reading File Text... (812/1,977)",
+      "public/New-DbaRgResourcePool.ps1"
+    ],
+    [
+      49963,
+      "Reading File Text... (814/1,977)",
+      "public/New-DbaScriptingOption.ps1"
+    ],
+    [
+      50025,
+      "Reading File Text... (818/1,977)",
+      "public/New-DbaSsisCatalog.ps1"
+    ],
+    [
+      50114,
+      "Reading File Text... (821/1,977)",
+      "public/Publish-DbaDacPackage.ps1"
+    ],
+    [
+      50192,
+      "Reading File Text... (822/1,977)",
+      "public/Read-DbaAuditFile.ps1"
+    ],
+    [
+      50278,
+      "Reading File Text... (824/1,977)",
+      "public/Read-DbaTraceFile.ps1"
+    ],
+    [
+      50327,
+      "Reading File Text... (826/1,977)",
+      "public/Read-DbaXEFile.ps1"
+    ],
+    [
+      50401,
+      "Reading File Text... (828/1,977)",
+      "public/Remove-DbaAgDatabase.ps1"
+    ],
+    [
+      50450,
+      "Reading File Text... (831/1,977)",
+      "public/Remove-DbaAgentAlert.ps1"
+    ],
+    [
+      50508,
+      "Reading File Text... (834/1,977)",
+      "public/Remove-DbaAgentJobCategory.ps1"
+    ],
+    [
+      50570,
+      "Reading File Text... (837/1,977)",
+      "public/Remove-DbaAgentOperator.ps1"
+    ],
+    [
+      50634,
+      "Reading File Text... (840/1,977)",
+      "public/Remove-DbaAvailabilityGroup.ps1"
+    ],
+    [
+      50696,
+      "Reading File Text... (843/1,977)",
+      "public/Remove-DbaCmConnection.ps1"
+    ],
+    [
+      50803,
+      "Reading File Text... (845/1,977)",
+      "public/Remove-DbaCredential.ps1"
+    ],
+    [
+      50870,
+      "Reading File Text... (848/1,977)",
+      "public/Remove-DbaDatabaseSafely.ps1"
+    ],
+    [
+      50953,
+      "Reading File Text... (849/1,977)",
+      "public/Remove-DbaDbAsymmetricKey.ps1"
+    ],
+    [
+      51007,
+      "Reading File Text... (852/1,977)",
+      "public/Remove-DbaDbCheckConstraint.ps1"
+    ],
+    [
+      51056,
+      "Reading File Text... (854/1,977)",
+      "public/Remove-DbaDbDataClassification.ps1"
+    ],
+    [
+      51119,
+      "Reading File Text... (857/1,977)",
+      "public/Remove-DbaDbLogShipping.ps1"
+    ],
+    [
+      51171,
+      "Reading File Text... (859/1,977)",
+      "public/Remove-DbaDbMailProfile.ps1"
+    ],
+    [
+      51221,
+      "Reading File Text... (862/1,977)",
+      "public/Remove-DbaDbMirrorMonitor.ps1"
+    ],
+    [
+      51298,
+      "Reading File Text... (864/1,977)",
+      "public/Remove-DbaDbPartitionFunction.ps1"
+    ],
+    [
+      51383,
+      "Reading File Text... (867/1,977)",
+      "public/Remove-DbaDbRoleMember.ps1"
+    ],
+    [
+      51442,
+      "Reading File Text... (870/1,977)",
+      "public/Remove-DbaDbSnapshot.ps1"
+    ],
+    [
+      51503,
+      "Reading File Text... (873/1,977)",
+      "public/Remove-DbaDbTableData.ps1"
+    ],
+    [
+      51562,
+      "Reading File Text... (874/1,977)",
+      "public/Remove-DbaDbUdf.ps1"
+    ],
+    [
+      51629,
+      "Reading File Text... (876/1,977)",
+      "public/Remove-DbaDbView.ps1"
+    ],
+    [
+      51678,
+      "Reading File Text... (879/1,977)",
+      "public/Remove-DbaFirewallRule.ps1"
+    ],
+    [
+      51728,
+      "Reading File Text... (881/1,977)",
+      "public/Remove-DbaLinkedServer.ps1"
+    ],
+    [
+      51786,
+      "Reading File Text... (884/1,977)",
+      "public/Remove-DbaNetworkCertificate.ps1"
+    ],
+    [
+      51847,
+      "Reading File Text... (886/1,977)",
+      "public/Remove-DbaPfDataCollectorSet.ps1"
+    ],
+    [
+      51934,
+      "Reading File Text... (888/1,977)",
+      "public/Remove-DbaRegServer.ps1"
+    ],
+    [
+      51993,
+      "Reading File Text... (891/1,977)",
+      "public/Remove-DbaReplPublication.ps1"
+    ],
+    [
+      52051,
+      "Reading File Text... (893/1,977)",
+      "public/Remove-DbaRgResourcePool.ps1"
+    ],
+    [
+      52108,
+      "Reading File Text... (896/1,977)",
+      "public/Remove-DbaServerRoleMember.ps1"
+    ],
+    [
+      52162,
+      "Reading File Text... (898/1,977)",
+      "public/Remove-DbaTrace.ps1"
+    ],
+    [
+      52417,
+      "Reading File Text... (901/1,977)",
+      "public/Rename-DbaLogin.ps1"
+    ],
+    [
+      52503,
+      "Reading File Text... (904/1,977)",
+      "public/Repair-DbaInstanceName.ps1"
+    ],
+    [
+      52559,
+      "Reading File Text... (905/1,977)",
+      "public/Reset-DbaAdmin.ps1"
+    ],
+    [
+      52651,
+      "Reading File Text... (906/1,977)",
+      "public/Reset-DbatoolsConfig.ps1"
+    ],
+    [
+      52718,
+      "Reading File Text... (908/1,977)",
+      "public/Resolve-DbaPath.ps1"
+    ],
+    [
+      52777,
+      "Reading File Text... (910/1,977)",
+      "public/Restore-DbaDatabase.ps1"
+    ],
+    [
+      52894,
+      "Reading File Text... (911/1,977)",
+      "public/Restore-DbaDbCertificate.ps1"
+    ],
+    [
+      52976,
+      "Reading File Text... (913/1,977)",
+      "public/Resume-DbaAgDbDataMovement.ps1"
+    ],
+    [
+      53109,
+      "Reading File Text... (916/1,977)",
+      "public/Save-DbaDiagnosticQueryScript.ps1"
+    ],
+    [
+      53157,
+      "Reading File Text... (917/1,977)",
+      "public/Save-DbaKbUpdate.ps1"
+    ],
+    [
+      53232,
+      "Reading File Text... (919/1,977)",
+      "public/Select-DbaDbSequenceNextValue.ps1"
+    ],
+    [
+      53291,
+      "Reading File Text... (922/1,977)",
+      "public/Set-DbaAgentAlert.ps1"
+    ],
+    [
+      53386,
+      "Reading File Text... (924/1,977)",
+      "public/Set-DbaAgentJobCategory.ps1"
+    ],
+    [
+      53436,
+      "Reading File Text... (926/1,977)",
+      "public/Set-DbaAgentJobOwner.ps1"
+    ],
+    [
+      53518,
+      "Reading File Text... (928/1,977)",
+      "public/Set-DbaAgentOperator.ps1"
+    ],
+    [
+      53578,
+      "Reading File Text... (929/1,977)",
+      "public/Set-DbaAgentSchedule.ps1"
+    ],
+    [
+      53668,
+      "Reading File Text... (930/1,977)",
+      "public/Set-DbaAgentServer.ps1"
+    ],
+    [
+      53723,
+      "Reading File Text... (931/1,977)",
+      "public/Set-DbaAvailabilityGroup.ps1"
+    ],
+    [
+      53781,
+      "Reading File Text... (933/1,977)",
+      "public/Set-DbaDbCompatibility.ps1"
+    ],
+    [
+      53920,
+      "Reading File Text... (935/1,977)",
+      "public/Set-DbaDbDataClassification.ps1"
+    ],
+    [
+      53976,
+      "Reading File Text... (936/1,977)",
+      "public/Set-DbaDbFileGroup.ps1"
+    ],
+    [
+      54029,
+      "Reading File Text... (938/1,977)",
+      "public/Set-DbaDbIdentity.ps1"
+    ],
+    [
+      54099,
+      "Reading File Text... (940/1,977)",
+      "public/Set-DbaDbMirror.ps1"
+    ],
+    [
+      54156,
+      "Reading File Text... (942/1,977)",
+      "public/Set-DbaDbQueryStoreOption.ps1"
+    ],
+    [
+      54221,
+      "Reading File Text... (943/1,977)",
+      "public/Set-DbaDbRecoveryModel.ps1"
+    ],
+    [
+      54281,
+      "Reading File Text... (945/1,977)",
+      "public/Set-DbaDbSequence.ps1"
+    ],
+    [
+      54412,
+      "Reading File Text... (947/1,977)",
+      "public/Set-DbaDefaultPath.ps1"
+    ],
+    [
+      54481,
+      "Reading File Text... (950/1,977)",
+      "public/Set-DbaExtendedProperty.ps1"
+    ],
+    [
+      54543,
+      "Reading File Text... (952/1,977)",
+      "public/Set-DbaLogin.ps1"
+    ],
+    [
+      54638,
+      "Reading File Text... (953/1,977)",
+      "public/Set-DbaMaxDop.ps1"
+    ],
+    [
+      54699,
+      "Reading File Text... (954/1,977)",
+      "public/Set-DbaMaxMemory.ps1"
+    ],
+    [
+      54810,
+      "Reading File Text... (956/1,977)",
+      "public/Set-DbaNetworkConfiguration.ps1"
+    ],
+    [
+      54930,
+      "Reading File Text... (957/1,977)",
+      "public/Set-DbaPowerPlan.ps1"
+    ],
+    [
+      55050,
+      "Reading File Text... (959/1,977)",
+      "public/Set-DbaResourceGovernor.ps1"
+    ],
+    [
+      55112,
+      "Reading File Text... (961/1,977)",
+      "public/Set-DbaRgWorkloadGroup.ps1"
+    ],
+    [
+      55166,
+      "Reading File Text... (963/1,977)",
+      "public/Set-DbaSpn.ps1"
+    ],
+    [
+      55260,
+      "Reading File Text... (965/1,977)",
+      "public/Set-DbaTcpPort.ps1"
+    ],
+    [
+      55360,
+      "Reading File Text... (967/1,977)",
+      "public/Set-DbatoolsInsecureConnection.ps1"
+    ],
+    [
+      55441,
+      "Reading File Text... (970/1,977)",
+      "public/Show-DbaInstanceFileSystem.ps1"
+    ],
+    [
+      55530,
+      "Reading File Text... (972/1,977)",
+      "public/Start-DbaAzMigration.ps1"
+    ],
+    [
+      55785,
+      "Reading File Text... (973/1,977)",
+      "public/Start-DbaDbEncryption.ps1"
+    ],
+    [
+      55918,
+      "Reading File Text... (974/1,977)",
+      "public/Start-DbaEndpoint.ps1"
+    ],
+    [
+      56022,
+      "Reading File Text... (976/1,977)",
+      "public/Start-DbaPfDataCollectorSet.ps1"
+    ],
+    [
+      56072,
+      "Reading File Text... (978/1,977)",
+      "public/Start-DbaTrace.ps1"
+    ],
+    [
+      56120,
+      "Reading File Text... (980/1,977)",
+      "public/Stop-DbaAgentJob.ps1"
+    ],
+    [
+      56186,
+      "Reading File Text... (982/1,977)",
+      "public/Stop-DbaEndpoint.ps1"
+    ],
+    [
+      56247,
+      "Reading File Text... (986/1,977)",
+      "public/Stop-DbaService.ps1"
+    ],
+    [
+      56303,
+      "Reading File Text... (988/1,977)",
+      "public/Stop-DbaXESession.ps1"
+    ],
+    [
+      56406,
+      "Reading File Text... (991/1,977)",
+      "public/Sync-DbaLoginPassword.ps1"
+    ],
+    [
+      56472,
+      "Reading File Text... (993/1,977)",
+      "public/Test-DbaAgPolicyState.ps1"
+    ],
+    [
+      56553,
+      "Reading File Text... (994/1,977)",
+      "public/Test-DbaAgSpn.ps1"
+    ],
+    [
+      56630,
+      "Reading File Text... (996/1,977)",
+      "public/Test-DbaAvailabilityGroup.ps1"
+    ],
+    [
+      56693,
+      "Reading File Text... (997/1,977)",
+      "public/Test-DbaBackupEncrypted.ps1"
+    ],
+    [
+      56768,
+      "Reading File Text... (999/1,977)",
+      "public/Test-DbaBackupStorageCompatibility.ps1"
+    ],
+    [
+      56886,
+      "Reading File Text... (1,001/1,977)",
+      "public/Test-DbaCmConnection.ps1"
+    ],
+    [
+      56956,
+      "Reading File Text... (1,002/1,977)",
+      "public/Test-DbaComputerCertificateExpiration.ps1"
+    ],
+    [
+      57038,
+      "Reading File Text... (1,004/1,977)",
+      "public/Test-DbaConnectionAuthScheme.ps1"
+    ],
+    [
+      57103,
+      "Reading File Text... (1,007/1,977)",
+      "public/Test-DbaDbCompression.ps1"
+    ],
+    [
+      57177,
+      "Reading File Text... (1,008/1,977)",
+      "public/Test-DbaDbDataGeneratorConfig.ps1"
+    ],
+    [
+      57289,
+      "Reading File Text... (1,010/1,977)",
+      "public/Test-DbaDbLogShipStatus.ps1"
+    ],
+    [
+      57353,
+      "Reading File Text... (1,012/1,977)",
+      "public/Test-DbaDbQueryStore.ps1"
+    ],
+    [
+      57403,
+      "Reading File Text... (1,013/1,977)",
+      "public/Test-DbaDbRecoveryModel.ps1"
+    ],
+    [
+      57492,
+      "Reading File Text... (1,015/1,977)",
+      "public/Test-DbaDiskAllocation.ps1"
+    ],
+    [
+      57556,
+      "Reading File Text... (1,017/1,977)",
+      "public/Test-DbaEndpoint.ps1"
+    ],
+    [
+      57649,
+      "Reading File Text... (1,020/1,977)",
+      "public/Test-DbaInstantFileInitialization.ps1"
+    ],
+    [
+      57918,
+      "Reading File Text... (1,022/1,977)",
+      "public/Test-DbaLastBackup.ps1"
+    ],
+    [
+      58078,
+      "Reading File Text... (1,023/1,977)",
+      "public/Test-DbaLinkedServerConnection.ps1"
+    ],
+    [
+      58132,
+      "Reading File Text... (1,025/1,977)",
+      "public/Test-DbaManagementObject.ps1"
+    ],
+    [
+      58184,
+      "Reading File Text... (1,027/1,977)",
+      "public/Test-DbaMaxMemory.ps1"
+    ],
+    [
+      58265,
+      "Reading File Text... (1,029/1,977)",
+      "public/Test-DbaNetworkCertificate.ps1"
+    ],
+    [
+      58341,
+      "Reading File Text... (1,030/1,977)",
+      "public/Test-DbaNetworkLatency.ps1"
+    ],
+    [
+      58413,
+      "Reading File Text... (1,033/1,977)",
+      "public/Test-DbaPowerPlan.ps1"
+    ],
+    [
+      58484,
+      "Reading File Text... (1,035/1,977)",
+      "public/Test-DbaSpn.ps1"
+    ],
+    [
+      58563,
+      "Reading File Text... (1,036/1,977)",
+      "public/Test-DbaTempDbConfig.ps1"
+    ],
+    [
+      58683,
+      "Reading File Text... (1,038/1,977)",
+      "public/Uninstall-DbaSqlWatch.ps1"
+    ],
+    [
+      58734,
+      "Reading File Text... (1,039/1,977)",
+      "public/Unregister-DbatoolsConfig.ps1"
+    ],
+    [
+      58799,
+      "Reading File Text... (1,041/1,977)",
+      "public/Update-DbaInstance.ps1"
+    ],
+    [
+      58918,
+      "Reading File Text... (1,042/1,977)",
+      "public/Update-DbaMaintenanceSolution.ps1"
+    ],
+    [
+      59021,
+      "Reading File Text... (1,044/1,977)",
+      "public/Update-Dbatools.ps1"
+    ],
+    [
+      59087,
+      "Reading File Text... (1,047/1,977)",
+      "public/Write-DbaDbTableData.ps1"
+    ],
+    [
+      59197,
+      "Reading File Text... (1,048/1,977)",
+      "tests/Add-DbaAgDatabase.Tests.ps1"
+    ],
+    [
+      59251,
+      "Reading File Text... (1,049/1,977)",
+      "tests/Add-DbaAgListener.Tests.ps1"
+    ],
+    [
+      59302,
+      "Reading File Text... (1,051/1,977)",
+      "tests/Add-DbaComputerCertificate.Tests.ps1"
+    ],
+    [
+      59374,
+      "Reading File Text... (1,053/1,977)",
+      "tests/Add-DbaDbMirrorMonitor.Tests.ps1"
+    ],
+    [
+      59438,
+      "Reading File Text... (1,055/1,977)",
+      "tests/Add-DbaExtendedProperty.Tests.ps1"
+    ],
+    [
+      59497,
+      "Reading File Text... (1,058/1,977)",
+      "tests/Add-DbaRegServer.Tests.ps1"
+    ],
+    [
+      59563,
+      "Reading File Text... (1,060/1,977)",
+      "tests/Add-DbaReplArticle.Tests.ps1"
+    ],
+    [
+      59611,
+      "Reading File Text... (1,062/1,977)",
+      "tests/Backup-DbaComputerCertificate.Tests.ps1"
+    ],
+    [
+      59797,
+      "Reading File Text... (1,064/1,977)",
+      "tests/Backup-DbaDbCertificate.Tests.ps1"
+    ],
+    [
+      59868,
+      "Reading File Text... (1,066/1,977)",
+      "tests/Backup-DbaServiceMasterKey.Tests.ps1"
+    ],
+    [
+      59916,
+      "Reading File Text... (1,069/1,977)",
+      "tests/Clear-DbaPlanCache.Tests.ps1"
+    ],
+    [
+      59967,
+      "Reading File Text... (1,073/1,977)",
+      "tests/Compare-DbaAgReplicaLogin.Tests.ps1"
+    ],
+    [
+      60062,
+      "Reading File Text... (1,078/1,977)",
+      "tests/Compare-DbaLogin.Tests.ps1"
+    ],
+    [
+      60366,
+      "Reading File Text... (1,080/1,977)",
+      "tests/Connect-DbaInstance.WindowsSspi.Tests.ps1"
+    ],
+    [
+      60433,
+      "Reading File Text... (1,082/1,977)",
+      "tests/Convert-DbaMaskingValue.Tests.ps1"
+    ],
+    [
+      60532,
+      "Reading File Text... (1,084/1,977)",
+      "tests/ConvertTo-DbaTimeline.Tests.ps1"
+    ],
+    [
+      60589,
+      "Reading File Text... (1,086/1,977)",
+      "tests/Copy-DbaAgentAlert.Tests.ps1"
+    ],
+    [
+      60705,
+      "Reading File Text... (1,088/1,977)",
+      "tests/Copy-DbaAgentJobCategory.Tests.ps1"
+    ],
+    [
+      60765,
+      "Reading File Text... (1,090/1,977)",
+      "tests/Copy-DbaAgentOperator.Tests.ps1"
+    ],
+    [
+      60815,
+      "Reading File Text... (1,092/1,977)",
+      "tests/Copy-DbaAgentSchedule.Tests.ps1"
+    ],
+    [
+      60871,
+      "Reading File Text... (1,094/1,977)",
+      "tests/Copy-DbaBackupDevice.Tests.ps1"
+    ],
+    [
+      60959,
+      "Reading File Text... (1,096/1,977)",
+      "tests/Copy-DbaCustomError.Tests.ps1"
+    ],
+    [
+      61226,
+      "Reading File Text... (1,099/1,977)",
+      "tests/Copy-DbaDbAssembly.Tests.ps1"
+    ],
+    [
+      61281,
+      "Reading File Text... (1,101/1,977)",
+      "tests/Copy-DbaDbMail.Tests.ps1"
+    ],
+    [
+      61354,
+      "Reading File Text... (1,103/1,977)",
+      "tests/Copy-DbaDbTableData.Tests.ps1"
+    ],
+    [
+      61476,
+      "Reading File Text... (1,104/1,977)",
+      "tests/Copy-DbaDbViewData.Tests.ps1"
+    ],
+    [
+      61539,
+      "Reading File Text... (1,106/1,977)",
+      "tests/Copy-DbaExtendedStoredProcedure.Tests.ps1"
+    ],
+    [
+      61611,
+      "Reading File Text... (1,109/1,977)",
+      "tests/Copy-DbaInstanceTrigger.Tests.ps1"
+    ],
+    [
+      61667,
+      "Reading File Text... (1,111/1,977)",
+      "tests/Copy-DbaLogin.Tests.ps1"
+    ],
+    [
+      62232,
+      "Reading File Text... (1,112/1,977)",
+      "tests/Copy-DbaPolicyManagement.Tests.ps1"
+    ],
+    [
+      62288,
+      "Reading File Text... (1,114/1,977)",
+      "tests/Copy-DbaResourceGovernor.Tests.ps1"
+    ],
+    [
+      62338,
+      "Reading File Text... (1,116/1,977)",
+      "tests/Copy-DbaSpConfigure.Tests.ps1"
+    ],
+    [
+      62394,
+      "Reading File Text... (1,119/1,977)",
+      "tests/Copy-DbaSystemDbUserObject.Tests.ps1"
+    ],
+    [
+      62453,
+      "Reading File Text... (1,123/1,977)",
+      "tests/Disable-DbaDbEncryption.Tests.ps1"
+    ],
+    [
+      62504,
+      "Reading File Text... (1,126/1,977)",
+      "tests/Disable-DbaHideInstance.Tests.ps1"
+    ],
+    [
+      62567,
+      "Reading File Text... (1,130/1,977)",
+      "tests/Disable-DbaTraceFlag.Tests.ps1"
+    ],
+    [
+      62631,
+      "Reading File Text... (1,133/1,977)",
+      "tests/Enable-DbaAgHadr.Tests.ps1"
+    ],
+    [
+      62702,
+      "Reading File Text... (1,136/1,977)",
+      "tests/Enable-DbaForceNetworkEncryption.Tests.ps1"
+    ],
+    [
+      62775,
+      "Reading File Text... (1,141/1,977)",
+      "tests/Enable-DbaTraceFlag.Tests.ps1"
+    ],
+    [
+      62834,
+      "Reading File Text... (1,143/1,977)",
+      "tests/Export-DbaBinaryFile.Tests.ps1"
+    ],
+    [
+      62907,
+      "Reading File Text... (1,145/1,977)",
+      "tests/Export-DbaCsv.Tests.ps1"
+    ],
+    [
+      62998,
+      "Reading File Text... (1,146/1,977)",
+      "tests/Export-DbaDacPackage.Tests.ps1"
+    ],
+    [
+      63051,
+      "Reading File Text... (1,147/1,977)",
+      "tests/Export-DbaDbRole.Tests.ps1"
+    ],
+    [
+      63143,
+      "Reading File Text... (1,149/1,977)",
+      "tests/Export-DbaDiagnosticQuery.Tests.ps1"
+    ],
+    [
+      63198,
+      "Reading File Text... (1,151/1,977)",
+      "tests/Export-DbaInstance.Tests.ps1"
+    ],
+    [
+      63350,
+      "Reading File Text... (1,152/1,977)",
+      "tests/Export-DbaLinkedServer.Tests.ps1"
+    ],
+    [
+      63476,
+      "Reading File Text... (1,154/1,977)",
+      "tests/Export-DbaPfDataCollectorSetTemplate.Tests.ps1"
+    ],
+    [
+      63558,
+      "Reading File Text... (1,156/1,977)",
+      "tests/Export-DbaReplServerSetting.Tests.ps1"
+    ],
+    [
+      63614,
+      "Reading File Text... (1,158/1,977)",
+      "tests/Export-DbaServerRole.Tests.ps1"
+    ],
+    [
+      63692,
+      "Reading File Text... (1,161/1,977)",
+      "tests/Export-DbaUser.Tests.ps1"
+    ],
+    [
+      63783,
+      "Reading File Text... (1,162/1,977)",
+      "tests/Export-DbaXESession.Tests.ps1"
+    ],
+    [
+      63840,
+      "Reading File Text... (1,165/1,977)",
+      "tests/Find-DbaAgentJob.Tests.ps1"
+    ],
+    [
+      63916,
+      "Reading File Text... (1,166/1,977)",
+      "tests/Find-DbaBackup.Tests.ps1"
+    ],
+    [
+      63973,
+      "Reading File Text... (1,167/1,977)",
+      "tests/Find-DbaCommand.Tests.ps1"
+    ],
+    [
+      64027,
+      "Reading File Text... (1,169/1,977)",
+      "tests/Find-DbaDbDisabledIndex.Tests.ps1"
+    ],
+    [
+      64083,
+      "Reading File Text... (1,171/1,977)",
+      "tests/Find-DbaDbGrowthEvent.Tests.ps1"
+    ],
+    [
+      64173,
+      "Reading File Text... (1,173/1,977)",
+      "tests/Find-DbaDbQueryStoreRegression.Tests.ps1"
+    ],
+    [
+      64229,
+      "Reading File Text... (1,175/1,977)",
+      "tests/Find-DbaInstance.Tests.ps1"
+    ],
+    [
+      64286,
+      "Reading File Text... (1,177/1,977)",
+      "tests/Find-DbaObject.Tests.ps1"
+    ],
+    [
+      64347,
+      "Reading File Text... (1,178/1,977)",
+      "tests/Find-DbaOrphanedFile.Tests.ps1"
+    ],
+    [
+      64397,
+      "Reading File Text... (1,179/1,977)",
+      "tests/Find-DbaSimilarTable.Tests.ps1"
+    ],
+    [
+      64459,
+      "Reading File Text... (1,181/1,977)",
+      "tests/Find-DbaTrigger.Tests.ps1"
+    ],
+    [
+      64520,
+      "Reading File Text... (1,183/1,977)",
+      "tests/Find-DbaView.Tests.ps1"
+    ],
+    [
+      64643,
+      "Reading File Text... (1,185/1,977)",
+      "tests/Get-BackupAncientHistory.Tests.ps1"
+    ],
+    [
+      64708,
+      "Reading File Text... (1,188/1,977)",
+      "tests/Get-DbaAgDatabase.Tests.ps1"
+    ],
+    [
+      64762,
+      "Reading File Text... (1,190/1,977)",
+      "tests/Get-DbaAgHadr.Tests.ps1"
+    ],
+    [
+      64813,
+      "Reading File Text... (1,193/1,977)",
+      "tests/Get-DbaAgRingBuffer.Tests.ps1"
+    ],
+    [
+      64867,
+      "Reading File Text... (1,195/1,977)",
+      "tests/Get-DbaAgentAlertCategory.Tests.ps1"
+    ],
+    [
+      64928,
+      "Reading File Text... (1,197/1,977)",
+      "tests/Get-DbaAgentJobCategory.Tests.ps1"
+    ],
+    [
+      65026,
+      "Reading File Text... (1,199/1,977)",
+      "tests/Get-DbaAgentJobOutputFile.Tests.ps1"
+    ],
+    [
+      65085,
+      "Reading File Text... (1,202/1,977)",
+      "tests/Get-DbaAgentOperator.Tests.ps1"
+    ],
+    [
+      65135,
+      "Reading File Text... (1,204/1,977)",
+      "tests/Get-DbaAgentSchedule.Tests.ps1"
+    ],
+    [
+      65198,
+      "Reading File Text... (1,205/1,977)",
+      "tests/Get-DbaAgentServer.Tests.ps1"
+    ],
+    [
+      65252,
+      "Reading File Text... (1,209/1,977)",
+      "tests/Get-DbaBackupInformation.Tests.ps1"
+    ],
+    [
+      65327,
+      "Reading File Text... (1,210/1,977)",
+      "tests/Get-DbaBinaryFileTable.Tests.ps1"
+    ],
+    [
+      65426,
+      "Reading File Text... (1,212/1,977)",
+      "tests/Get-DbaClientAlias.Tests.ps1"
+    ],
+    [
+      65479,
+      "Reading File Text... (1,216/1,977)",
+      "tests/Get-DbaComputerCertificate.Tests.ps1"
+    ],
+    [
+      65527,
+      "Reading File Text... (1,218/1,977)",
+      "tests/Get-DbaConnectedInstance.Tests.ps1"
+    ],
+    [
+      65587,
+      "Reading File Text... (1,222/1,977)",
+      "tests/Get-DbaCredential.Tests.ps1"
+    ],
+    [
+      65645,
+      "Reading File Text... (1,224/1,977)",
+      "tests/Get-DbaDatabase.Tests.ps1"
+    ],
+    [
+      65715,
+      "Reading File Text... (1,225/1,977)",
+      "tests/Get-DbaDbAssembly.Tests.ps1"
+    ],
+    [
+      65765,
+      "Reading File Text... (1,227/1,977)",
+      "tests/Get-DbaDbBackupHistory.Tests.ps1"
+    ],
+    [
+      65830,
+      "Reading File Text... (1,228/1,977)",
+      "tests/Get-DbaDbCertificate.Tests.ps1"
+    ],
+    [
+      65879,
+      "Reading File Text... (1,230/1,977)",
+      "tests/Get-DbaDbCompatibility.Tests.ps1"
+    ],
+    [
+      65942,
+      "Reading File Text... (1,233/1,977)",
+      "tests/Get-DbaDbDbccOpenTran.Tests.ps1"
+    ],
+    [
+      66003,
+      "Reading File Text... (1,236/1,977)",
+      "tests/Get-DbaDbEncryptionKey.Tests.ps1"
+    ],
+    [
+      66066,
+      "Reading File Text... (1,239/1,977)",
+      "tests/Get-DbaDbFile.Tests.ps1"
+    ],
+    [
+      66136,
+      "Reading File Text... (1,240/1,977)",
+      "tests/Get-DbaDbFileGroup.Tests.ps1"
+    ],
+    [
+      66187,
+      "Reading File Text... (1,242/1,977)",
+      "tests/Get-DbaDbFileMapping.Tests.ps1"
+    ],
+    [
+      66247,
+      "Reading File Text... (1,244/1,977)",
+      "tests/Get-DbaDbIdentity.Tests.ps1"
+    ],
+    [
+      66327,
+      "Reading File Text... (1,247/1,977)",
+      "tests/Get-DbaDbMail.Tests.ps1"
+    ],
+    [
+      66390,
+      "Reading File Text... (1,250/1,977)",
+      "tests/Get-DbaDbMailHistory.Tests.ps1"
+    ],
+    [
+      66442,
+      "Reading File Text... (1,252/1,977)",
+      "tests/Get-DbaDbMailProfile.Tests.ps1"
+    ],
+    [
+      66491,
+      "Reading File Text... (1,254/1,977)",
+      "tests/Get-DbaDbMasterKey.Tests.ps1"
+    ],
+    [
+      66544,
+      "Reading File Text... (1,257/1,977)",
+      "tests/Get-DbaDbMirrorMonitor.Tests.ps1"
+    ],
+    [
+      66602,
+      "Reading File Text... (1,259/1,977)",
+      "tests/Get-DbaDbOrphanUser.Tests.ps1"
+    ],
+    [
+      66660,
+      "Reading File Text... (1,261/1,977)",
+      "tests/Get-DbaDbPartitionFunction.Tests.ps1"
+    ],
+    [
+      66752,
+      "Reading File Text... (1,264/1,977)",
+      "tests/Get-DbaDbRecoveryModel.Tests.ps1"
+    ],
+    [
+      66826,
+      "Reading File Text... (1,266/1,977)",
+      "tests/Get-DbaDbRole.Tests.ps1"
+    ],
+    [
+      66915,
+      "Reading File Text... (1,269/1,977)",
+      "tests/Get-DbaDbSequence.Tests.ps1"
+    ],
+    [
+      66967,
+      "Reading File Text... (1,271/1,977)",
+      "tests/Get-DbaDbServiceBrokerService.Tests.ps1"
+    ],
+    [
+      67015,
+      "Reading File Text... (1,273/1,977)",
+      "tests/Get-DbaDbSnapshot.Tests.ps1"
+    ],
+    [
+      67096,
+      "Reading File Text... (1,275/1,977)",
+      "tests/Get-DbaDbState.Tests.ps1"
+    ],
+    [
+      67179,
+      "Reading File Text... (1,277/1,977)",
+      "tests/Get-DbaDbSynonym.Tests.ps1"
+    ],
+    [
+      67256,
+      "Reading File Text... (1,279/1,977)",
+      "tests/Get-DbaDbTrigger.Tests.ps1"
+    ],
+    [
+      67326,
+      "Reading File Text... (1,282/1,977)",
+      "tests/Get-DbaDbUserDefinedTableType.Tests.ps1"
+    ],
+    [
+      67382,
+      "Reading File Text... (1,284/1,977)",
+      "tests/Get-DbaDbVirtualLogFile.Tests.ps1"
+    ],
+    [
+      67446,
+      "Reading File Text... (1,287/1,977)",
+      "tests/Get-DbaDbccProcCache.Tests.ps1"
+    ],
+    [
+      67533,
+      "Reading File Text... (1,290/1,977)",
+      "tests/Get-DbaDbccUserOption.Tests.ps1"
+    ],
+    [
+      67597,
+      "Reading File Text... (1,293/1,977)",
+      "tests/Get-DbaDeprecatedFeature.Tests.ps1"
+    ],
+    [
+      67655,
+      "Reading File Text... (1,296/1,977)",
+      "tests/Get-DbaEndpoint.Tests.ps1"
+    ],
+    [
+      67704,
+      "Reading File Text... (1,298/1,977)",
+      "tests/Get-DbaErrorLogConfig.Tests.ps1"
+    ],
+    [
+      67766,
+      "Reading File Text... (1,301/1,977)",
+      "tests/Get-DbaExtendedProperty.Tests.ps1"
+    ],
+    [
+      67825,
+      "Reading File Text... (1,304/1,977)",
+      "tests/Get-DbaFeature.Tests.ps1"
+    ],
+    [
+      67884,
+      "Reading File Text... (1,306/1,977)",
+      "tests/Get-DbaFilestream.Tests.ps1"
+    ],
+    [
+      67951,
+      "Reading File Text... (1,310/1,977)",
+      "tests/Get-DbaHideInstance.Tests.ps1"
+    ],
+    [
+      68002,
+      "Reading File Text... (1,314/1,977)",
+      "tests/Get-DbaInstanceInstallDate.Tests.ps1"
+    ],
+    [
+      68060,
+      "Reading File Text... (1,318/1,977)",
+      "tests/Get-DbaInstanceTrigger.Tests.ps1"
+    ],
+    [
+      68137,
+      "Reading File Text... (1,322/1,977)",
+      "tests/Get-DbaLastBackup.Tests.ps1"
+    ],
+    [
+      68210,
+      "Reading File Text... (1,324/1,977)",
+      "tests/Get-DbaLatchStatistic.Tests.ps1"
+    ],
+    [
+      68288,
+      "Reading File Text... (1,327/1,977)",
+      "tests/Get-DbaLocaleSetting.Tests.ps1"
+    ],
+    [
+      68357,
+      "Reading File Text... (1,329/1,977)",
+      "tests/Get-DbaMaintenanceSolutionLog.Tests.ps1"
+    ],
+    [
+      68417,
+      "Reading File Text... (1,333/1,977)",
+      "tests/Get-DbaMemoryUsage.Tests.ps1"
+    ],
+    [
+      68475,
+      "Reading File Text... (1,337/1,977)",
+      "tests/Get-DbaNetworkCertificate.Tests.ps1"
+    ],
+    [
+      68570,
+      "Reading File Text... (1,340/1,977)",
+      "tests/Get-DbaOleDbProvider.Tests.ps1"
+    ],
+    [
+      68621,
+      "Reading File Text... (1,343/1,977)",
+      "tests/Get-DbaPageFileSetting.Tests.ps1"
+    ],
+    [
+      68680,
+      "Reading File Text... (1,347/1,977)",
+      "tests/Get-DbaPbmObjectSet.Tests.ps1"
+    ],
+    [
+      68729,
+      "Reading File Text... (1,350/1,977)",
+      "tests/Get-DbaPermission.Tests.ps1"
+    ],
+    [
+      68788,
+      "Reading File Text... (1,351/1,977)",
+      "tests/Get-DbaPfAvailableCounter.Tests.ps1"
+    ],
+    [
+      68842,
+      "Reading File Text... (1,355/1,977)",
+      "tests/Get-DbaPfDataCollectorSet.Tests.ps1"
+    ],
+    [
+      68911,
+      "Reading File Text... (1,360/1,977)",
+      "tests/Get-DbaProcess.Tests.ps1"
+    ],
+    [
+      68966,
+      "Reading File Text... (1,363/1,977)",
+      "tests/Get-DbaRandomizedDataset.Tests.ps1"
+    ],
+    [
+      69047,
+      "Reading File Text... (1,367/1,977)",
+      "tests/Get-DbaRegServer.Tests.ps1"
+    ],
+    [
+      69107,
+      "Reading File Text... (1,368/1,977)",
+      "tests/Get-DbaRegServerGroup.Tests.ps1"
+    ],
+    [
+      69160,
+      "Reading File Text... (1,369/1,977)",
+      "tests/Get-DbaRegServerStore.Tests.ps1"
+    ],
+    [
+      69216,
+      "Reading File Text... (1,373/1,977)",
+      "tests/Get-DbaReplDistributor.Tests.ps1"
+    ],
+    [
+      69266,
+      "Reading File Text... (1,377/1,977)",
+      "tests/Get-DbaReplSubscription.Tests.ps1"
+    ],
+    [
+      69318,
+      "Reading File Text... (1,380/1,977)",
+      "tests/Get-DbaRgResourcePool.Tests.ps1"
+    ],
+    [
+      69366,
+      "Reading File Text... (1,384/1,977)",
+      "tests/Get-DbaServerRole.Tests.ps1"
+    ],
+    [
+      69443,
+      "Reading File Text... (1,387/1,977)",
+      "tests/Get-DbaSpConfigure.Tests.ps1"
+    ],
+    [
+      69495,
+      "Reading File Text... (1,391/1,977)",
+      "tests/Get-DbaSsisExecutionHistory.Tests.ps1"
+    ],
+    [
+      69547,
+      "Reading File Text... (1,393/1,977)",
+      "tests/Get-DbaStartupProcedure.Tests.ps1"
+    ],
+    [
+      69610,
+      "Reading File Text... (1,396/1,977)",
+      "tests/Get-DbaTempdbUsage.Tests.ps1"
+    ],
+    [
+      69664,
+      "Reading File Text... (1,399/1,977)",
+      "tests/Get-DbaTraceFlag.Tests.ps1"
+    ],
+    [
+      69734,
+      "Reading File Text... (1,401/1,977)",
+      "tests/Get-DbaUptime.Tests.ps1"
+    ],
+    [
+      69808,
+      "Reading File Text... (1,404/1,977)",
+      "tests/Get-DbaWaitStatistic.Tests.ps1"
+    ],
+    [
+      69865,
+      "Reading File Text... (1,406/1,977)",
+      "tests/Get-DbaWindowsLog.Tests.ps1"
+    ],
+    [
+      69924,
+      "Reading File Text... (1,409/1,977)",
+      "tests/Get-DbaWsfcDisk.Tests.ps1"
+    ],
+    [
+      69976,
+      "Reading File Text... (1,414/1,977)",
+      "tests/Get-DbaWsfcResourceGroup.Tests.ps1"
+    ],
+    [
+      70026,
+      "Reading File Text... (1,417/1,977)",
+      "tests/Get-DbaWsfcSharedVolume.Tests.ps1"
+    ],
+    [
+      70090,
+      "Reading File Text... (1,420/1,977)",
+      "tests/Get-DbaXESessionTarget.Tests.ps1"
+    ],
+    [
+      70152,
+      "Reading File Text... (1,423/1,977)",
+      "tests/Get-DbaXEStore.Tests.ps1"
+    ],
+    [
+      70209,
+      "Reading File Text... (1,428/1,977)",
+      "tests/Get-DbatoolsLog.Tests.ps1"
+    ],
+    [
+      70266,
+      "Reading File Text... (1,431/1,977)",
+      "tests/Get-DirectoryRestoreFile.Tests.ps1"
+    ],
+    [
+      70321,
+      "Reading File Text... (1,433/1,977)",
+      "tests/Get-SqlDefaultSpConfigure.Tests.ps1"
+    ],
+    [
+      70384,
+      "Reading File Text... (1,435/1,977)",
+      "tests/Grant-DbaAgPermission.Tests.ps1"
+    ],
+    [
+      70435,
+      "Reading File Text... (1,437/1,977)",
+      "tests/Import-DbaCsv.Tests.ps1"
+    ],
+    [
+      70709,
+      "Reading File Text... (1,438/1,977)",
+      "tests/Import-DbaParquet.Tests.ps1"
+    ],
+    [
+      70810,
+      "Reading File Text... (1,439/1,977)",
+      "tests/Import-DbaPfDataCollectorSetTemplate.Tests.ps1"
+    ],
+    [
+      70873,
+      "Reading File Text... (1,441/1,977)",
+      "tests/Import-DbaSpConfigure.Tests.ps1"
+    ],
+    [
+      70939,
+      "Reading File Text... (1,442/1,977)",
+      "tests/Import-DbaXESessionTemplate.Tests.ps1"
+    ],
+    [
+      70988,
+      "Reading File Text... (1,446/1,977)",
+      "tests/InModule.Help.Tests.ps1"
+    ],
+    [
+      71041,
+      "Reading File Text... (1,447/1,977)",
+      "tests/InModule.TypeExtensions.Tests.ps1"
+    ],
+    [
+      71102,
+      "Reading File Text... (1,448/1,977)",
+      "tests/Install-DbaAgentAdminAlert.Tests.ps1"
+    ],
+    [
+      71226,
+      "Reading File Text... (1,450/1,977)",
+      "tests/Install-DbaDarlingData.Tests.ps1"
+    ],
+    [
+      71333,
+      "Reading File Text... (1,452/1,977)",
+      "tests/Install-DbaInstance.Tests.ps1"
+    ],
+    [
+      71457,
+      "Reading File Text... (1,453/1,977)",
+      "tests/Install-DbaMaintenanceSolution.Tests.ps1"
+    ],
+    [
+      71741,
+      "Reading File Text... (1,454/1,977)",
+      "tests/Install-DbaMultiTool.Tests.ps1"
+    ],
+    [
+      71815,
+      "Reading File Text... (1,456/1,977)",
+      "tests/Install-DbaSqlPackage.Tests.ps1"
+    ],
+    [
+      71894,
+      "Reading File Text... (1,457/1,977)",
+      "tests/Install-DbaSqlWatch.Tests.ps1"
+    ],
+    [
+      71963,
+      "Reading File Text... (1,459/1,977)",
+      "tests/Invoke-DbaAdvancedInstall.Tests.ps1"
+    ],
+    [
+      72084,
+      "Reading File Text... (1,460/1,977)",
+      "tests/Invoke-DbaAdvancedRestore.Tests.ps1"
+    ],
+    [
+      72187,
+      "Reading File Text... (1,461/1,977)",
+      "tests/Invoke-DbaAdvancedUpdate.Tests.ps1"
+    ],
+    [
+      72265,
+      "Reading File Text... (1,462/1,977)",
+      "tests/Invoke-DbaAgFailover.Tests.ps1"
+    ],
+    [
+      72340,
+      "Reading File Text... (1,464/1,977)",
+      "tests/Invoke-DbaCycleErrorLog.Tests.ps1"
+    ],
+    [
+      72395,
+      "Reading File Text... (1,467/1,977)",
+      "tests/Invoke-DbaDbCorruption.Tests.ps1"
+    ],
+    [
+      72523,
+      "Reading File Text... (1,469/1,977)",
+      "tests/Invoke-DbaDbDataMasking.Tests.ps1"
+    ],
+    [
+      72670,
+      "Reading File Text... (1,470/1,977)",
+      "tests/Invoke-DbaDbDbccCheckConstraint.Tests.ps1"
+    ],
+    [
+      72727,
+      "Reading File Text... (1,472/1,977)",
+      "tests/Invoke-DbaDbDbccUpdateUsage.Tests.ps1"
+    ],
+    [
+      72784,
+      "Reading File Text... (1,474/1,977)",
+      "tests/Invoke-DbaDbDecryptObject.Tests.ps1"
+    ],
+    [
+      73033,
+      "Reading File Text... (1,475/1,977)",
+      "tests/Invoke-DbaDbIndexRebuild.Tests.ps1"
+    ],
+    [
+      73178,
+      "Reading File Text... (1,476/1,977)",
+      "tests/Invoke-DbaDbLogShipRecovery.Tests.ps1"
+    ],
+    [
+      73271,
+      "Reading File Text... (1,478/1,977)",
+      "tests/Invoke-DbaDbMirrorFailover.Tests.ps1"
+    ],
+    [
+      73327,
+      "Reading File Text... (1,480/1,977)",
+      "tests/Invoke-DbaDbPiiScan.Tests.ps1"
+    ],
+    [
+      73409,
+      "Reading File Text... (1,481/1,977)",
+      "tests/Invoke-DbaDbShrink.Tests.ps1"
+    ],
+    [
+      73486,
+      "Reading File Text... (1,482/1,977)",
+      "tests/Invoke-DbaDbTransfer.Tests.ps1"
+    ],
+    [
+      73570,
+      "Reading File Text... (1,484/1,977)",
+      "tests/Invoke-DbaDbccDropCleanBuffer.Tests.ps1"
+    ],
+    [
+      73671,
+      "Reading File Text... (1,487/1,977)",
+      "tests/Invoke-DbaPfRelog.Tests.ps1"
+    ],
+    [
+      73798,
+      "Reading File Text... (1,489/1,977)",
+      "tests/Invoke-DbaWhoIsActive.Tests.ps1"
+    ],
+    [
+      73860,
+      "Reading File Text... (1,492/1,977)",
+      "tests/Invoke-DbatoolsRenameHelper.Tests.ps1"
+    ],
+    [
+      73983,
+      "Reading File Text... (1,495/1,977)",
+      "tests/Invoke-TlsWebRequest.Tests.ps1"
+    ],
+    [
+      74031,
+      "Reading File Text... (1,498/1,977)",
+      "tests/Measure-DbaBackupThroughput.Tests.ps1"
+    ],
+    [
+      74109,
+      "Reading File Text... (1,501/1,977)",
+      "tests/Measure-DbatoolsImport.Tests.ps1"
+    ],
+    [
+      74212,
+      "Reading File Text... (1,504/1,977)",
+      "tests/Move-DbaRegServer.Tests.ps1"
+    ],
+    [
+      74284,
+      "Reading File Text... (1,506/1,977)",
+      "tests/New-DbaAgentAlert.Tests.ps1"
+    ],
+    [
+      74338,
+      "Reading File Text... (1,508/1,977)",
+      "tests/New-DbaAgentJob.Tests.ps1"
+    ],
+    [
+      74423,
+      "Reading File Text... (1,511/1,977)",
+      "tests/New-DbaAgentOperator.Tests.ps1"
+    ],
+    [
+      74506,
+      "Reading File Text... (1,513/1,977)",
+      "tests/New-DbaAgentSchedule.Tests.ps1"
+    ],
+    [
+      74585,
+      "Reading File Text... (1,514/1,977)",
+      "tests/New-DbaAvailabilityGroup.Tests.ps1"
+    ],
+    [
+      74637,
+      "Reading File Text... (1,515/1,977)",
+      "tests/New-DbaAzAccessToken.Tests.ps1"
+    ],
+    [
+      74850,
+      "Reading File Text... (1,519/1,977)",
+      "tests/New-DbaComputerCertificateSigningRequest.Tests.ps1"
+    ],
+    [
+      74902,
+      "Reading File Text... (1,521/1,977)",
+      "tests/New-DbaConnectionStringBuilder.Tests.ps1"
+    ],
+    [
+      74964,
+      "Reading File Text... (1,523/1,977)",
+      "tests/New-DbaCustomError.Tests.ps1"
+    ],
+    [
+      75023,
+      "Reading File Text... (1,525/1,977)",
+      "tests/New-DbaDacPackage.Tests.ps1"
+    ],
+    [
+      75083,
+      "Reading File Text... (1,527/1,977)",
+      "tests/New-DbaDatabase.Tests.ps1"
+    ],
+    [
+      75197,
+      "Reading File Text... (1,528/1,977)",
+      "tests/New-DbaDbAsymmetricKey.Tests.ps1"
+    ],
+    [
+      75251,
+      "Reading File Text... (1,529/1,977)",
+      "tests/New-DbaDbCertificate.Tests.ps1"
+    ],
+    [
+      75312,
+      "Reading File Text... (1,531/1,977)",
+      "tests/New-DbaDbEncryptionKey.Tests.ps1"
+    ],
+    [
+      75374,
+      "Reading File Text... (1,533/1,977)",
+      "tests/New-DbaDbMailAccount.Tests.ps1"
+    ],
+    [
+      75439,
+      "Reading File Text... (1,535/1,977)",
+      "tests/New-DbaDbMaskingConfig.Tests.ps1"
+    ],
+    [
+      75495,
+      "Reading File Text... (1,537/1,977)",
+      "tests/New-DbaDbRole.Tests.ps1"
+    ],
+    [
+      75559,
+      "Reading File Text... (1,539/1,977)",
+      "tests/New-DbaDbSequence.Tests.ps1"
+    ],
+    [
+      75639,
+      "Reading File Text... (1,540/1,977)",
+      "tests/New-DbaDbSnapshot.Tests.ps1"
+    ],
+    [
+      75688,
+      "Reading File Text... (1,541/1,977)",
+      "tests/New-DbaDbSynonym.Tests.ps1"
+    ],
+    [
+      75792,
+      "Reading File Text... (1,543/1,977)",
+      "tests/New-DbaDbTransfer.Tests.ps1"
+    ],
+    [
+      75858,
+      "Reading File Text... (1,544/1,977)",
+      "tests/New-DbaDbUser.Tests.ps1"
+    ],
+    [
+      75912,
+      "Reading File Text... (1,546/1,977)",
+      "tests/New-DbaDirectory.Tests.ps1"
+    ],
+    [
+      76012,
+      "Reading File Text... (1,549/1,977)",
+      "tests/New-DbaLinkedServer.Tests.ps1"
+    ],
+    [
+      76074,
+      "Reading File Text... (1,551/1,977)",
+      "tests/New-DbaLogin.Tests.ps1"
+    ],
+    [
+      76174,
+      "Reading File Text... (1,552/1,977)",
+      "tests/New-DbaReplCreationScriptOptions.Tests.ps1"
+    ],
+    [
+      76247,
+      "Reading File Text... (1,556/1,977)",
+      "tests/New-DbaRgWorkloadGroup.Tests.ps1"
+    ],
+    [
+      76301,
+      "Reading File Text... (1,558/1,977)",
+      "tests/New-DbaServerRole.Tests.ps1"
+    ],
+    [
+      76364,
+      "Reading File Text... (1,561/1,977)",
+      "tests/New-DbaSsisCatalog.Tests.ps1"
+    ],
+    [
+      76412,
+      "Reading File Text... (1,563/1,977)",
+      "tests/New-DbatoolsSupportPackage.Tests.ps1"
+    ],
+    [
+      76547,
+      "Reading File Text... (1,566/1,977)",
+      "tests/Read-DbaAuditFile.Tests.ps1"
+    ],
+    [
+      76612,
+      "Reading File Text... (1,568/1,977)",
+      "tests/Read-DbaTraceFile.Tests.ps1"
+    ],
+    [
+      76668,
+      "Reading File Text... (1,572/1,977)",
+      "tests/Remove-DbaAgDatabase.Tests.ps1"
+    ],
+    [
+      76718,
+      "Reading File Text... (1,574/1,977)",
+      "tests/Remove-DbaAgReplica.Tests.ps1"
+    ],
+    [
+      76772,
+      "Reading File Text... (1,577/1,977)",
+      "tests/Remove-DbaAgentJob.Tests.ps1"
+    ],
+    [
+      76834,
+      "Reading File Text... (1,579/1,977)",
+      "tests/Remove-DbaAgentJobSchedule.Tests.ps1"
+    ],
+    [
+      76889,
+      "Reading File Text... (1,580/1,977)",
+      "tests/Remove-DbaAgentJobStep.Tests.ps1"
+    ],
+    [
+      76955,
+      "Reading File Text... (1,583/1,977)",
+      "tests/Remove-DbaAgentSchedule.Tests.ps1"
+    ],
+    [
+      77036,
+      "Reading File Text... (1,586/1,977)",
+      "tests/Remove-DbaClientAlias.Tests.ps1"
+    ],
+    [
+      77210,
+      "Reading File Text... (1,589/1,977)",
+      "tests/Remove-DbaCredential.Tests.ps1"
+    ],
+    [
+      77295,
+      "Reading File Text... (1,591/1,977)",
+      "tests/Remove-DbaDatabase.Tests.ps1"
+    ],
+    [
+      77368,
+      "Reading File Text... (1,594/1,977)",
+      "tests/Remove-DbaDbBackupRestoreHistory.Tests.ps1"
+    ],
+    [
+      77422,
+      "Reading File Text... (1,596/1,977)",
+      "tests/Remove-DbaDbCheckConstraint.Tests.ps1"
+    ],
+    [
+      77472,
+      "Reading File Text... (1,598/1,977)",
+      "tests/Remove-DbaDbDataClassification.Tests.ps1"
+    ],
+    [
+      77522,
+      "Reading File Text... (1,600/1,977)",
+      "tests/Remove-DbaDbFileGroup.Tests.ps1"
+    ],
+    [
+      77590,
+      "Reading File Text... (1,603/1,977)",
+      "tests/Remove-DbaDbMailProfile.Tests.ps1"
+    ],
+    [
+      77642,
+      "Reading File Text... (1,605/1,977)",
+      "tests/Remove-DbaDbMirror.Tests.ps1"
+    ],
+    [
+      77747,
+      "Reading File Text... (1,608/1,977)",
+      "tests/Remove-DbaDbPartitionFunction.Tests.ps1"
+    ],
+    [
+      77837,
+      "Reading File Text... (1,611/1,977)",
+      "tests/Remove-DbaDbRoleMember.Tests.ps1"
+    ],
+    [
+      77904,
+      "Reading File Text... (1,613/1,977)",
+      "tests/Remove-DbaDbSequence.Tests.ps1"
+    ],
+    [
+      77956,
+      "Reading File Text... (1,615/1,977)",
+      "tests/Remove-DbaDbSynonym.Tests.ps1"
+    ],
+    [
+      78010,
+      "Reading File Text... (1,616/1,977)",
+      "tests/Remove-DbaDbTable.Tests.ps1"
+    ],
+    [
+      78130,
+      "Reading File Text... (1,618/1,977)",
+      "tests/Remove-DbaDbUdf.Tests.ps1"
+    ],
+    [
+      78180,
+      "Reading File Text... (1,620/1,977)",
+      "tests/Remove-DbaDbView.Tests.ps1"
+    ],
+    [
+      78232,
+      "Reading File Text... (1,623/1,977)",
+      "tests/Remove-DbaFirewallRule.Tests.ps1"
+    ],
+    [
+      78302,
+      "Reading File Text... (1,626/1,977)",
+      "tests/Remove-DbaLinkedServerLogin.Tests.ps1"
+    ],
+    [
+      78371,
+      "Reading File Text... (1,628/1,977)",
+      "tests/Remove-DbaNetworkCertificate.Tests.ps1"
+    ],
+    [
+      78429,
+      "Reading File Text... (1,631/1,977)",
+      "tests/Remove-DbaPrivilege.Tests.ps1"
+    ],
+    [
+      78484,
+      "Reading File Text... (1,632/1,977)",
+      "tests/Remove-DbaRegServer.Tests.ps1"
+    ],
+    [
+      78544,
+      "Reading File Text... (1,634/1,977)",
+      "tests/Remove-DbaReplArticle.Tests.ps1"
+    ],
+    [
+      78616,
+      "Reading File Text... (1,638/1,977)",
+      "tests/Remove-DbaRgWorkloadGroup.Tests.ps1"
+    ],
+    [
+      78675,
+      "Reading File Text... (1,640/1,977)",
+      "tests/Remove-DbaServerRoleMember.Tests.ps1"
+    ],
+    [
+      78733,
+      "Reading File Text... (1,643/1,977)",
+      "tests/Remove-DbaXESession.Tests.ps1"
+    ],
+    [
+      78843,
+      "Reading File Text... (1,645/1,977)",
+      "tests/Rename-DbaLogin.Tests.ps1"
+    ],
+    [
+      78909,
+      "Reading File Text... (1,648/1,977)",
+      "tests/Repair-DbaInstanceName.Tests.ps1"
+    ],
+    [
+      78960,
+      "Reading File Text... (1,651/1,977)",
+      "tests/Resolve-DbaNetworkName.Tests.ps1"
+    ],
+    [
+      79038,
+      "Reading File Text... (1,654/1,977)",
+      "tests/Restore-DatabaseContext.Tests.ps1"
+    ],
+    [
+      79358,
+      "Reading File Text... (1,656/1,977)",
+      "tests/Restore-DbaDbCertificate.Tests.ps1"
+    ],
+    [
+      79458,
+      "Reading File Text... (1,658/1,977)",
+      "tests/Resume-DbaAgDbDataMovement.Tests.ps1"
+    ],
+    [
+      79533,
+      "Reading File Text... (1,661/1,977)",
+      "tests/Save-DbaDiagnosticQueryScript.Tests.ps1"
+    ],
+    [
+      79616,
+      "Reading File Text... (1,663/1,977)",
+      "tests/Select-DbaBackupInformation.Tests.ps1"
+    ],
+    [
+      79731,
+      "Reading File Text... (1,664/1,977)",
+      "tests/Select-DbaDbSequenceNextValue.Tests.ps1"
+    ],
+    [
+      79780,
+      "Reading File Text... (1,666/1,977)",
+      "tests/Set-DbaAgListener.Tests.ps1"
+    ],
+    [
+      79837,
+      "Reading File Text... (1,669/1,977)",
+      "tests/Set-DbaAgentJob.Tests.ps1"
+    ],
+    [
+      79886,
+      "Reading File Text... (1,673/1,977)",
+      "tests/Set-DbaAgentJobStep.Tests.ps1"
+    ],
+    [
+      80005,
+      "Reading File Text... (1,674/1,977)",
+      "tests/Set-DbaAgentOperator.Tests.ps1"
+    ],
+    [
+      80135,
+      "Reading File Text... (1,676/1,977)",
+      "tests/Set-DbaAgentServer.Tests.ps1"
+    ],
+    [
+      80206,
+      "Reading File Text... (1,677/1,977)",
+      "tests/Set-DbaAvailabilityGroup.Tests.ps1"
+    ],
+    [
+      80262,
+      "Reading File Text... (1,680/1,977)",
+      "tests/Set-DbaDbCompression.Tests.ps1"
+    ],
+    [
+      80316,
+      "Reading File Text... (1,681/1,977)",
+      "tests/Set-DbaDbDataClassification.Tests.ps1"
+    ],
+    [
+      80378,
+      "Reading File Text... (1,683/1,977)",
+      "tests/Set-DbaDbFileGrowth.Tests.ps1"
+    ],
+    [
+      80430,
+      "Reading File Text... (1,685/1,977)",
+      "tests/Set-DbaDbMailAccount.Tests.ps1"
+    ],
+    [
+      80485,
+      "Reading File Text... (1,687/1,977)",
+      "tests/Set-DbaDbOwner.Tests.ps1"
+    ],
+    [
+      80562,
+      "Reading File Text... (1,689/1,977)",
+      "tests/Set-DbaDbRecoveryModel.Tests.ps1"
+    ],
+    [
+      80619,
+      "Reading File Text... (1,691/1,977)",
+      "tests/Set-DbaDbSequence.Tests.ps1"
+    ],
+    [
+      80726,
+      "Reading File Text... (1,693/1,977)",
+      "tests/Set-DbaDefaultPath.Tests.ps1"
+    ],
+    [
+      80774,
+      "Reading File Text... (1,696/1,977)",
+      "tests/Set-DbaExtendedProperty.Tests.ps1"
+    ],
+    [
+      80822,
+      "Reading File Text... (1,698/1,977)",
+      "tests/Set-DbaLogin.Tests.ps1"
+    ],
+    [
+      80966,
+      "Reading File Text... (1,699/1,977)",
+      "tests/Set-DbaMaxDop.Tests.ps1"
+    ],
+    [
+      81018,
+      "Reading File Text... (1,701/1,977)",
+      "tests/Set-DbaNetworkCertificate.Tests.ps1"
+    ],
+    [
+      81082,
+      "Reading File Text... (1,702/1,977)",
+      "tests/Set-DbaNetworkConfiguration.Tests.ps1"
+    ],
+    [
+      81227,
+      "Reading File Text... (1,705/1,977)",
+      "tests/Set-DbaResourceGovernor.Tests.ps1"
+    ],
+    [
+      81287,
+      "Reading File Text... (1,707/1,977)",
+      "tests/Set-DbaRgWorkloadGroup.Tests.ps1"
+    ],
+    [
+      81346,
+      "Reading File Text... (1,708/1,977)",
+      "tests/Set-DbaSpConfigure.Tests.ps1"
+    ],
+    [
+      81404,
+      "Reading File Text... (1,711/1,977)",
+      "tests/Set-DbaTcpPort.Tests.ps1"
+    ],
+    [
+      81571,
+      "Reading File Text... (1,713/1,977)",
+      "tests/Set-DbatoolsConfig.Tests.ps1"
+    ],
+    [
+      81622,
+      "Reading File Text... (1,716/1,977)",
+      "tests/Show-DbaDbList.Tests.ps1"
+    ],
+    [
+      81670,
+      "Reading File Text... (1,719/1,977)",
+      "tests/Start-DbaAzMigration.Tests.ps1"
+    ],
+    [
+      81722,
+      "Reading File Text... (1,720/1,977)",
+      "tests/Start-DbaDbEncryption.Tests.ps1"
+    ],
+    [
+      81795,
+      "Reading File Text... (1,721/1,977)",
+      "tests/Start-DbaEndpoint.Tests.ps1"
+    ],
+    [
+      81960,
+      "Reading File Text... (1,723/1,977)",
+      "tests/Start-DbaPfDataCollectorSet.Tests.ps1"
+    ],
+    [
+      82027,
+      "Reading File Text... (1,726/1,977)",
+      "tests/Start-DbaXESession.Tests.ps1"
+    ],
+    [
+      82088,
+      "Reading File Text... (1,727/1,977)",
+      "tests/Stop-DbaAgentJob.Tests.ps1"
+    ],
+    [
+      82172,
+      "Reading File Text... (1,729/1,977)",
+      "tests/Stop-DbaEndpoint.Tests.ps1"
+    ],
+    [
+      82227,
+      "Reading File Text... (1,732/1,977)",
+      "tests/Stop-DbaProcess.Tests.ps1"
+    ],
+    [
+      82277,
+      "Reading File Text... (1,734/1,977)",
+      "tests/Stop-DbaTrace.Tests.ps1"
+    ],
+    [
+      82335,
+      "Reading File Text... (1,736/1,977)",
+      "tests/Stop-Function.Tests.ps1"
+    ],
+    [
+      82395,
+      "Reading File Text... (1,737/1,977)",
+      "tests/Suspend-DbaAgDbDataMovement.Tests.ps1"
+    ],
+    [
+      82526,
+      "Reading File Text... (1,739/1,977)",
+      "tests/Sync-DbaLoginPassword.Tests.ps1"
+    ],
+    [
+      82587,
+      "Reading File Text... (1,740/1,977)",
+      "tests/Sync-DbaLoginPermission.Tests.ps1"
+    ],
+    [
+      82654,
+      "Reading File Text... (1,741/1,977)",
+      "tests/Test-DbaAgPolicyState.Tests.ps1"
+    ],
+    [
+      82710,
+      "Reading File Text... (1,743/1,977)",
+      "tests/Test-DbaAgentJobOwner.Tests.ps1"
+    ],
+    [
+      82765,
+      "Reading File Text... (1,746/1,977)",
+      "tests/Test-DbaBackupInformation.Tests.ps1"
+    ],
+    [
+      82850,
+      "Reading File Text... (1,747/1,977)",
+      "tests/Test-DbaBackupStorageCompatibility.Tests.ps1"
+    ],
+    [
+      82906,
+      "Reading File Text... (1,750/1,977)",
+      "tests/Test-DbaComputerCertificateExpiration.Tests.ps1"
+    ],
+    [
+      82960,
+      "Reading File Text... (1,754/1,977)",
+      "tests/Test-DbaDbCompatibility.Tests.ps1"
+    ],
+    [
+      83011,
+      "Reading File Text... (1,756/1,977)",
+      "tests/Test-DbaDbDataGeneratorConfig.Tests.ps1"
+    ],
+    [
+      83071,
+      "Reading File Text... (1,758/1,977)",
+      "tests/Test-DbaDbLogShipStatus.Tests.ps1"
+    ],
+    [
+      83166,
+      "Reading File Text... (1,760/1,977)",
+      "tests/Test-DbaDbQueryStore.Tests.ps1"
+    ],
+    [
+      83231,
+      "Reading File Text... (1,762/1,977)",
+      "tests/Test-DbaDiskAlignment.Tests.ps1"
+    ],
+    [
+      83344,
+      "Reading File Text... (1,765/1,977)",
+      "tests/Test-DbaEndpoint.Tests.ps1"
+    ],
+    [
+      83415,
+      "Reading File Text... (1,767/1,977)",
+      "tests/Test-DbaIdentityUsage.Tests.ps1"
+    ],
+    [
+      83478,
+      "Reading File Text... (1,770/1,977)",
+      "tests/Test-DbaKerberos.Tests.ps1"
+    ],
+    [
+      83586,
+      "Reading File Text... (1,772/1,977)",
+      "tests/Test-DbaLinkedServerConnection.Tests.ps1"
+    ],
+    [
+      83668,
+      "Reading File Text... (1,775/1,977)",
+      "tests/Test-DbaManagementObject.Tests.ps1"
+    ],
+    [
+      83742,
+      "Reading File Text... (1,778/1,977)",
+      "tests/Test-DbaMigrationConstraint.Tests.ps1"
+    ],
+    [
+      83808,
+      "Reading File Text... (1,780/1,977)",
+      "tests/Test-DbaNetworkLatency.Tests.ps1"
+    ],
+    [
+      83885,
+      "Reading File Text... (1,783/1,977)",
+      "tests/Test-DbaPowerPlan.Tests.ps1"
+    ],
+    [
+      83945,
+      "Reading File Text... (1,787/1,977)",
+      "tests/Test-DbaWindowsLogin.Tests.ps1"
+    ],
+    [
+      84004,
+      "Reading File Text... (1,791/1,977)",
+      "tests/Update-DbaBuildReference.Tests.ps1"
+    ],
+    [
+      84278,
+      "Reading File Text... (1,793/1,977)",
+      "tests/Update-DbaMaintenanceSolution.Tests.ps1"
+    ],
+    [
+      84332,
+      "Reading File Text... (1,794/1,977)",
+      "tests/Update-DbaServiceAccount.Tests.ps1"
+    ],
+    [
+      84388,
+      "Reading File Text... (1,795/1,977)",
+      "tests/Update-Dbatools.Tests.ps1"
+    ],
+    [
+      84447,
+      "Reading File Text... (1,798/1,977)",
+      "tests/Watch-DbaXESession.Tests.ps1"
+    ],
+    [
+      84497,
+      "Reading File Text... (1,800/1,977)",
+      "tests/Write-ProgressHelper.Tests.ps1"
+    ],
+    [
+      84549,
+      "Reading File Text... (1,802/1,977)",
+      "tests/appveyor.SQL2016.ps1"
+    ],
+    [
+      84598,
+      "Reading File Text... (1,805/1,977)",
+      "tests/appveyor.SQL2022.ps1"
+    ],
+    [
+      84650,
+      "Reading File Text... (1,807/1,977)",
+      "tests/appveyor.common.ps1"
+    ],
+    [
+      84763,
+      "Reading File Text... (1,808/1,977)",
+      "tests/appveyor.pester.ps1"
+    ],
+    [
+      84904,
+      "Reading File Text... (1,809/1,977)",
+      "tests/appveyor.post.ps1"
+    ],
+    [
+      84959,
+      "Reading File Text... (1,812/1,977)",
+      "tests/appveyor.watchdog.Tests.ps1"
+    ],
+    [
+      85009,
+      "Reading File Text... (1,813/1,977)",
+      "tests/appveyor.watchdog.ps1"
+    ],
+    [
+      85219,
+      "Reading File Text... (1,815/1,977)",
+      "tests/dbatools.Tests.ps1"
+    ],
+    [
+      85592,
+      "Reading File Text... (1,816/1,977)",
+      "tests/gha.shim.ps1"
+    ],
+    [
+      85665,
+      "Reading File Text... (1,817/1,977)",
+      "tests/pester.groups.ps1"
+    ],
+    [
+      85804,
+      "Reading File Text... (1,819/1,977)",
+      ".claude/settings.json"
+    ],
+    [
+      85855,
+      "Reading File Text... (1,836/1,977)",
+      ".github/runners/ci-trigger.txt"
+    ],
+    [
+      85904,
+      "Reading File Text... (1,838/1,977)",
+      ".github/runners/controller/ReconcileQueue/function.json"
+    ],
+    [
+      85956,
+      "Reading File Text... (1,843/1,977)",
+      ".github/scripts/Build-MinioCiImage.sh"
+    ],
+    [
+      86023,
+      "Reading File Text... (1,845/1,977)",
+      ".github/workflows/azure-migration-tests.yml"
+    ],
+    [
+      86080,
+      "Reading File Text... (1,912/1,977)",
+      "bin/datamasking/columntypes.json"
+    ],
+    [
+      86133,
+      "Reading File Text... (1,917/1,977)",
+      "bin/datamasking/schema-pii-patterns.json"
+    ],
+    [
+      86182,
+      "Reading File Text... (1,919/1,977)",
+      "bin/dbatools-index.json"
+    ],
+    [
+      87542,
+      "Reading File Text... (1,920/1,977)",
+      "bin/dbatools-sqlinstallationcomponents.json"
+    ],
+    [
+      87682,
+      "Reading File Text... (1,924/1,977)",
+      "bin/diagnosticquery/SQLServerDiagnosticQueries_2008.sql"
+    ],
+    [
+      87758,
+      "Reading File Text... (1,925/1,977)",
+      "bin/diagnosticquery/SQLServerDiagnosticQueries_2008R2.sql"
+    ],
+    [
+      87831,
+      "Reading File Text... (1,926/1,977)",
+      "bin/diagnosticquery/SQLServerDiagnosticQueries_2012.sql"
+    ],
+    [
+      87892,
+      "Reading File Text... (1,927/1,977)",
+      "bin/diagnosticquery/SQLServerDiagnosticQueries_2014.sql"
+    ],
+    [
+      87966,
+      "Reading File Text... (1,928/1,977)",
+      "bin/diagnosticquery/SQLServerDiagnosticQueries_2016SP1.sql"
+    ],
+    [
+      88039,
+      "Reading File Text... (1,929/1,977)",
+      "bin/diagnosticquery/SQLServerDiagnosticQueries_2016SP2.sql"
+    ],
+    [
+      88107,
+      "Reading File Text... (1,930/1,977)",
+      "bin/diagnosticquery/SQLServerDiagnosticQueries_2017.sql"
+    ],
+    [
+      88175,
+      "Reading File Text... (1,931/1,977)",
+      "bin/diagnosticquery/SQLServerDiagnosticQueries_2019.sql"
+    ],
+    [
+      88247,
+      "Reading File Text... (1,932/1,977)",
+      "bin/diagnosticquery/SQLServerDiagnosticQueries_2022.sql"
+    ],
+    [
+      88333,
+      "Reading File Text... (1,933/1,977)",
+      "bin/diagnosticquery/SQLServerDiagnosticQueries_2025.sql"
+    ],
+    [
+      88409,
+      "Reading File Text... (1,934/1,977)",
+      "bin/diagnosticquery/SQLServerDiagnosticQueries_AzureDatabase.sql"
+    ],
+    [
+      88458,
+      "Reading File Text... (1,935/1,977)",
+      "bin/diagnosticquery/SQLServerDiagnosticQueries_AzureManagedInstance.sql"
+    ],
+    [
+      88516,
+      "Reading File Text... (1,936/1,977)",
+      "bin/maintenancesolution/CommandExecute.sql"
+    ],
+    [
+      88565,
+      "Reading File Text... (1,938/1,977)",
+      "bin/maintenancesolution/DatabaseBackup.sql"
+    ],
+    [
+      88757,
+      "Reading File Text... (1,939/1,977)",
+      "bin/maintenancesolution/DatabaseIntegrityCheck.sql"
+    ],
+    [
+      88860,
+      "Reading File Text... (1,940/1,977)",
+      "bin/maintenancesolution/IndexOptimize.sql"
+    ],
+    [
+      88976,
+      "Reading File Text... (1,941/1,977)",
+      "bin/maintenancesolution/MaintenanceSolution.sql"
+    ],
+    [
+      89249,
+      "Reading File Text... (1,942/1,977)",
+      "bin/maintenancesolution/MaintenanceSolutionAzureSQLDatabase.sql"
+    ],
+    [
+      89385,
+      "Reading File Text... (1,943/1,977)",
+      "bin/maintenancesolution/Queue.sql"
+    ],
+    [
+      89442,
+      "Reading File Text... (1,954/1,977)",
+      "bin/stig.sql"
+    ],
+    [
+      90165,
+      "Reading File Text... (1,962/1,977)",
+      "tests/ObjectDefinitions/BackupRestore/RawInput/AgDiffRestore.json"
+    ],
+    [
+      90305,
+      "Reading File Text... (1,966/1,977)",
+      "tests/ObjectDefinitions/BackupRestore/RawInput/DiffRestore.json"
+    ],
+    [
+      90469,
+      "Reading File Text... (1,973/1,977)",
+      "tests/ObjectDefinitions/Invoke-DbaDbPiiScan/custom-pii-knownnames.json"
+    ],
+    [
+      90552,
+      "Reading File Text... (1,975/1,977)",
+      "tests/constants.local.ps1.example"
+    ],
+    [
+      90838,
+      "Connecting Files... (1/1,977)",
+      ".claude/hooks/hooks-doctor.sh"
+    ],
+    [
+      90886,
+      "Connecting Files... (6/1,977)",
+      ".claude/hooks/lib-hook-common.sh"
+    ],
+    [
+      90938,
+      "Connecting Files... (12/1,977)",
+      ".claude/hooks/pre-bash-pwsh-script.sh"
+    ],
+    [
+      90987,
+      "Connecting Files... (18/1,977)",
+      ".claude/hooks/stop-no-deflection.sh"
+    ],
+    [
+      91046,
+      "Connecting Files... (26/1,977)",
+      ".devcontainer/docker-compose.yml"
+    ],
+    [
+      91094,
+      "Connecting Files... (32/1,977)",
+      ".github/ISSUE_TEMPLATE/feature-request-command.yml"
+    ],
+    [
+      91147,
+      "Connecting Files... (38/1,977)",
+      ".github/docker/minio/Dockerfile"
+    ],
+    [
+      91195,
+      "Connecting Files... (67/1,977)",
+      ".github/runners/infra.ps1"
+    ],
+    [
+      91243,
+      "Connecting Files... (89/1,977)",
+      ".github/scripts/gh-macactions.ps1"
+    ],
+    [
+      91299,
+      "Connecting Files... (94/1,977)",
+      ".github/workflows/azure-migration-tests.yml"
+    ],
+    [
+      91347,
+      "Connecting Files... (99/1,977)",
+      ".github/workflows/codex.yml"
+    ],
+    [
+      91401,
+      "Connecting Files... (105/1,977)",
+      ".github/workflows/ps3-smoke.yml"
+    ],
+    [
+      91453,
+      "Connecting Files... (111/1,977)",
+      ".github/workflows/validate_target_branch.yml"
+    ],
+    [
+      91510,
+      "Connecting Files... (121/1,977)",
+      "bin/XEtemplates/Activity Detail Tracking.xml"
+    ],
+    [
+      91565,
+      "Connecting Files... (127/1,977)",
+      "bin/XEtemplates/Count Query Locks.xml"
+    ],
+    [
+      91618,
+      "Connecting Files... (132/1,977)",
+      "bin/XEtemplates/Deadlock Graphs.xml"
+    ],
+    [
+      91671,
+      "Connecting Files... (136/1,977)",
+      "bin/XEtemplates/Function Executions.xml"
+    ],
+    [
+      91725,
+      "Connecting Files... (142/1,977)",
+      "bin/XEtemplates/Overly Complex Queries.xml"
+    ],
+    [
+      91785,
+      "Connecting Files... (148/1,977)",
+      "bin/XEtemplates/Profiler TSQL SPs.xml"
+    ],
+    [
+      91838,
+      "Connecting Files... (154/1,977)",
+      "bin/XEtemplates/Query Batch Tracking.xml"
+    ],
+    [
+      91888,
+      "Connecting Files... (159/1,977)",
+      "bin/XEtemplates/Query Wait Statistics.xml"
+    ],
+    [
+      91958,
+      "Connecting Files... (168/1,977)",
+      "bin/dbatools-buildref-index.json"
+    ],
+    [
+      93173,
+      "Connecting Files... (169/1,977)",
+      "bin/dbatools-index.json"
+    ],
+    [
+      93233,
+      "Connecting Files... (173/1,977)",
+      "bin/diagnosticquery/SQLServerDiagnosticQueries_2005.sql"
+    ],
+    [
+      93295,
+      "Connecting Files... (175/1,977)",
+      "bin/diagnosticquery/SQLServerDiagnosticQueries_2008R2.sql"
+    ],
+    [
+      93379,
+      "Connecting Files... (177/1,977)",
+      "bin/diagnosticquery/SQLServerDiagnosticQueries_2014.sql"
+    ],
+    [
+      93475,
+      "Connecting Files... (179/1,977)",
+      "bin/diagnosticquery/SQLServerDiagnosticQueries_2016SP2.sql"
+    ],
+    [
+      93523,
+      "Connecting Files... (180/1,977)",
+      "bin/diagnosticquery/SQLServerDiagnosticQueries_2017.sql"
+    ],
+    [
+      93579,
+      "Connecting Files... (181/1,977)",
+      "bin/diagnosticquery/SQLServerDiagnosticQueries_2019.sql"
+    ],
+    [
+      93633,
+      "Connecting Files... (182/1,977)",
+      "bin/diagnosticquery/SQLServerDiagnosticQueries_2022.sql"
+    ],
+    [
+      93688,
+      "Connecting Files... (183/1,977)",
+      "bin/diagnosticquery/SQLServerDiagnosticQueries_2025.sql"
+    ],
+    [
+      93759,
+      "Connecting Files... (185/1,977)",
+      "bin/diagnosticquery/SQLServerDiagnosticQueries_AzureManagedInstance.sql"
+    ],
+    [
+      93877,
+      "Connecting Files... (188/1,977)",
+      "bin/maintenancesolution/DatabaseBackup.sql"
+    ],
+    [
+      93928,
+      "Connecting Files... (189/1,977)",
+      "bin/maintenancesolution/DatabaseIntegrityCheck.sql"
+    ],
+    [
+      94006,
+      "Connecting Files... (190/1,977)",
+      "bin/maintenancesolution/IndexOptimize.sql"
+    ],
+    [
+      94253,
+      "Connecting Files... (191/1,977)",
+      "bin/maintenancesolution/MaintenanceSolution.sql"
+    ],
+    [
+      94395,
+      "Connecting Files... (192/1,977)",
+      "bin/maintenancesolution/MaintenanceSolutionAzureSQLDatabase.sql"
+    ],
+    [
+      94447,
+      "Connecting Files... (200/1,977)",
+      "bin/perfmontemplates/collectorsets/PAL - SQL Server 2014 and Up.xml"
+    ],
+    [
+      94510,
+      "Connecting Files... (204/1,977)",
+      "bin/stig.sql"
+    ],
+    [
+      94576,
+      "Connecting Files... (210/1,977)",
+      "dbatools.psd1"
+    ],
+    [
+      94640,
+      "Connecting Files... (212/1,977)",
+      "en-us/about_dbatools.help.txt"
+    ],
+    [
+      94687,
+      "Connecting Files... (255/1,977)",
+      "private/dynamicparams/configname.ps1"
+    ],
+    [
+      94739,
+      "Connecting Files... (329/1,977)",
+      "private/functions/Get-DbaSqlPackagePath.ps1"
+    ],
+    [
+      94787,
+      "Connecting Files... (385/1,977)",
+      "private/functions/New-DbaLogShippingSecondaryDatabase.ps1"
+    ],
+    [
+      94836,
+      "Connecting Files... (460/1,977)",
+      "private/scripts/dbatools-maintenance.ps1"
+    ],
+    [
+      94885,
+      "Connecting Files... (498/1,977)",
+      "public/Connect-DbaInstance.ps1"
+    ],
+    [
+      94935,
+      "Connecting Files... (527/1,977)",
+      "public/Copy-DbaLogin.ps1"
+    ],
+    [
+      94983,
+      "Connecting Files... (559/1,977)",
+      "public/Export-DbaBinaryFile.ps1"
+    ],
+    [
+      95032,
+      "Connecting Files... (589/1,977)",
+      "public/Find-DbaDbQueryStoreRegression.ps1"
+    ],
+    [
+      95081,
+      "Connecting Files... (630/1,977)",
+      "public/Get-DbaComputerCertificate.ps1"
+    ],
+    [
+      95131,
+      "Connecting Files... (669/1,977)",
+      "public/Get-DbaDbMemoryUsage.ps1"
+    ],
+    [
+      95179,
+      "Connecting Files... (714/1,977)",
+      "public/Get-DbaExecutionPlan.ps1"
+    ],
+    [
+      95228,
+      "Connecting Files... (764/1,977)",
+      "public/Get-DbaPermission.ps1"
+    ],
+    [
+      95276,
+      "Connecting Files... (805/1,977)",
+      "public/Get-DbaSsisExecutionHistory.ps1"
+    ],
+    [
+      95326,
+      "Connecting Files... (849/1,977)",
+      "public/Import-DbaRegServer.ps1"
+    ],
+    [
+      95374,
+      "Connecting Files... (878/1,977)",
+      "public/Invoke-DbaDbIndexRebuild.ps1"
+    ],
+    [
+      95424,
+      "Connecting Files... (913/1,977)",
+      "public/New-DbaAgentSchedule.ps1"
+    ],
+    [
+      95472,
+      "Connecting Files... (947/1,977)",
+      "public/New-DbaEndpoint.ps1"
+    ],
+    [
+      95520,
+      "Connecting Files... (988/1,977)",
+      "public/Remove-DbaCredential.ps1"
+    ],
+    [
+      95570,
+      "Connecting Files... (1,025/1,977)",
+      "public/Remove-DbaLinkedServerLogin.ps1"
+    ],
+    [
+      95618,
+      "Connecting Files... (1,058/1,977)",
+      "public/Save-DbaCommunitySoftware.ps1"
+    ],
+    [
+      95667,
+      "Connecting Files... (1,090/1,977)",
+      "public/Set-DbaDefaultPath.ps1"
+    ],
+    [
+      95715,
+      "Connecting Files... (1,118/1,977)",
+      "public/Start-DbaMigration.ps1"
+    ],
+    [
+      95763,
+      "Connecting Files... (1,153/1,977)",
+      "public/Test-DbaDbLogShipStatus.ps1"
+    ],
+    [
+      95816,
+      "Connecting Files... (1,184/1,977)",
+      "public/Update-DbaInstance.ps1"
+    ],
+    [
+      95869,
+      "Connecting Files... (1,243/1,977)",
+      "tests/Copy-DbaDbCertificate.Tests.ps1"
+    ],
+    [
+      95917,
+      "Connecting Files... (1,304/1,977)",
+      "tests/Export-DbaUser.Tests.ps1"
+    ],
+    [
+      95965,
+      "Connecting Files... (1,387/1,977)",
+      "tests/Get-DbaDbIdentity.Tests.ps1"
+    ],
+    [
+      96014,
+      "Connecting Files... (1,485/1,977)",
+      "tests/Get-DbaOperatingSystem.Tests.ps1"
+    ],
+    [
+      96062,
+      "Connecting Files... (1,594/1,977)",
+      "tests/Install-DbaFirstResponderKit.Tests.ps1"
+    ],
+    [
+      96110,
+      "Connecting Files... (1,661/1,977)",
+      "tests/New-DbaComputerCertificate.Tests.ps1"
+    ],
+    [
+      96159,
+      "Connecting Files... (1,708/1,977)",
+      "tests/ObjectDefinitions/BackupRestore/RawInput/CleanFormatDbaInformation.xml"
+    ],
+    [
+      96263,
+      "Connecting Files... (1,710/1,977)",
+      "tests/ObjectDefinitions/BackupRestore/RawInput/DiffIssues.json"
+    ],
+    [
+      96381,
+      "Connecting Files... (1,717/1,977)",
+      "tests/ObjectDefinitions/BackupRestore/RawInput/chkptLSN-ne-firstLSN.json"
+    ],
+    [
+      96428,
+      "Connecting Files... (1,781/1,977)",
+      "tests/Remove-DbaLinkedServer.Tests.ps1"
+    ],
+    [
+      96477,
+      "Connecting Files... (1,842/1,977)",
+      "tests/Set-DbaDbMirror.Tests.ps1"
+    ],
+    [
+      96528,
+      "Connecting Files... (1,878/1,977)",
+      "tests/Start-DbaMigration.Tests.ps1"
+    ],
+    [
+      96576,
+      "Connecting Files... (1,917/1,977)",
+      "tests/Test-DbaDbRecoveryModel.Tests.ps1"
+    ],
+    [
+      96624,
+      "Connecting Files... (1,955/1,977)",
+      "tests/Write-DbaDbTableData.Tests.ps1"
+    ],
+    [
+      96674,
+      "Connecting Files... (1,973/1,977)",
+      "tests/gha.shim.ps1"
+    ],
+    [
+      96710,
+      "Saving... (0%)",
+      ""
+    ],
+    [
+      96757,
+      "Saving... (10%)",
+      ""
+    ],
+    [
+      96810,
+      "Saving... (11%)",
+      ""
+    ],
+    [
+      96909,
+      "Saving... (13%)",
+      ""
+    ],
+    [
+      97019,
+      "Saving... (26%)",
+      ""
+    ],
+    [
+      97067,
+      "Saving... (38%)",
+      ""
+    ],
+    [
+      97200,
+      "Saving... (39%)",
+      ""
+    ],
+    [
+      97248,
+      "Saving... (49%)",
+      ""
+    ],
+    [
+      97423,
+      "Saving... (52%)",
+      ""
+    ],
+    [
+      97472,
+      "Saving... (65%)",
+      ""
+    ],
+    [
+      97633,
+      "Saving... (78%)",
+      ""
+    ],
+    [
+      97681,
+      "Saving... (94%)",
+      ""
+    ],
+    [
+      97756,
+      "Saving... (100%)",
+      ""
+    ],
+    [
+      97763,
+      "Opening Map...",
+      ""
+    ]
+  ],
+  "headingLongestUnchangedMs": 10259,
+  "mapSettledWithin300s": true,
+  "scanStretch": {
+    "longTasks": 18,
+    "longTaskMsTotal": 5287,
+    "longestTaskMs": 1209,
+    "longestTaskAt": 91963,
+    "longestFrameGapMs": 1310,
+    "longestFrameGapAt": 86225,
+    "slowestAnswerMs": 1153,
+    "answersOver1s": 2
+  },
+  "openingStretch": {
+    "longTasks": 1,
+    "longTaskMsTotal": 157,
+    "longestTaskMs": 157,
+    "longestTaskAt": 99628,
+    "longestFrameGapMs": 0,
+    "longestFrameGapAt": null,
+    "slowestAnswerMs": 4,
+    "answersOver1s": 0
+  },
+  "statsLine": "1,977 files, 7,577 references, 945 dependencies outside the scan",
+  "scanBar": "dbatools1,977 filesScanned locallySave CopyNew Scan",
+  "mapText": ".claude23 files, 1 directoryhooks: 22 fileshooks-doctor.shlib-codex-review-exec.shlib-codex-review-memory.shlib-codex-review-prompt.shlib-git-changes.shsettings.jsonen-us4 filesabout_dbatools.help.txtabout_dbatools_importoptions.help.txtabout_dbatools_support.help.txtdbatools.dll-help.xmlxml2 filesdbatools.Format.ps1xmldbatools.Types.ps1xmlcodecov.ymlcodecov.ymlUses 0 filesUsed by 0 filesRead full descriptionNo public symbolsInternals(root).devcontainer3 filesDockerfiledevcontainer.jsondocker-compose.ymlopt7 filesCompress-Archive.ps1Expand-Archive.ps1Get-GenericArgumentCompleter.ps1Get-Runspac",
+  "mapCards": 7,
+  "mapDirectories": 12,
+  "fpkWritten": "/tmp/claude-1000/builder-road-1203/fpk/dbatools-weak-after.fpk",
+  "memoryPeak": {
+    "pss": {
+      "value": 653,
+      "at": 19093
+    },
+    "rss": {
+      "value": 884,
+      "at": 19093
+    },
+    "rendererPss": {
+      "value": 511,
+      "at": 19093
+    },
+    "gpuPss": {
+      "value": 48,
+      "at": 100627
+    },
+    "heapUsed": {
+      "value": 126,
+      "at": 99776
+    },
+    "heapTotal": {
+      "value": 162,
+      "at": 99776
+    }
+  },
+  "memorySamples": [
+    {
+      "at": 6074,
+      "pssMiB": 266,
+      "rssMiB": 485,
+      "rendererPssMiB": 132,
+      "gpuPssMiB": 44,
+      "processes": 6
+    },
+    {
+      "at": 8076,
+      "pssMiB": 281,
+      "rssMiB": 504,
+      "rendererPssMiB": 142,
+      "gpuPssMiB": 37,
+      "processes": 6
+    },
+    {
+      "at": 10078,
+      "pssMiB": 283,
+      "rssMiB": 513,
+      "rendererPssMiB": 141,
+      "gpuPssMiB": 39,
+      "processes": 6
+    },
+    {
+      "at": 12083,
+      "pssMiB": 292,
+      "rssMiB": 522,
+      "rendererPssMiB": 150,
+      "gpuPssMiB": 39,
+      "processes": 6
+    },
+    {
+      "at": 14085,
+      "pssMiB": 295,
+      "rssMiB": 525,
+      "rendererPssMiB": 153,
+      "gpuPssMiB": 39,
+      "processes": 6
+    },
+    {
+      "at": 16081,
+      "pssMiB": 296,
+      "rssMiB": 526,
+      "rendererPssMiB": 154,
+      "gpuPssMiB": 39,
+      "processes": 6
+    },
+    {
+      "at": 18081,
+      "pssMiB": 296,
+      "rssMiB": 527,
+      "rendererPssMiB": 154,
+      "gpuPssMiB": 39,
+      "processes": 6
+    },
+    {
+      "at": 20085,
+      "pssMiB": 315,
+      "rssMiB": 545,
+      "rendererPssMiB": 173,
+      "gpuPssMiB": 39,
+      "processes": 6
+    },
+    {
+      "at": 22086,
+      "pssMiB": 327,
+      "rssMiB": 555,
+      "rendererPssMiB": 186,
+      "gpuPssMiB": 38,
+      "processes": 6
+    },
+    {
+      "at": 24086,
+      "pssMiB": 325,
+      "rssMiB": 550,
+      "rendererPssMiB": 187,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 26088,
+      "pssMiB": 332,
+      "rssMiB": 557,
+      "rendererPssMiB": 194,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 28089,
+      "pssMiB": 342,
+      "rssMiB": 567,
+      "rendererPssMiB": 203,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 30090,
+      "pssMiB": 354,
+      "rssMiB": 579,
+      "rendererPssMiB": 215,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 32091,
+      "pssMiB": 363,
+      "rssMiB": 588,
+      "rendererPssMiB": 224,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 34092,
+      "pssMiB": 371,
+      "rssMiB": 596,
+      "rendererPssMiB": 232,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 36089,
+      "pssMiB": 374,
+      "rssMiB": 599,
+      "rendererPssMiB": 235,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 38091,
+      "pssMiB": 378,
+      "rssMiB": 603,
+      "rendererPssMiB": 239,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 40093,
+      "pssMiB": 381,
+      "rssMiB": 606,
+      "rendererPssMiB": 242,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 42095,
+      "pssMiB": 385,
+      "rssMiB": 609,
+      "rendererPssMiB": 246,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 44099,
+      "pssMiB": 381,
+      "rssMiB": 606,
+      "rendererPssMiB": 242,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 46097,
+      "pssMiB": 382,
+      "rssMiB": 607,
+      "rendererPssMiB": 243,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 48098,
+      "pssMiB": 383,
+      "rssMiB": 608,
+      "rendererPssMiB": 244,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 50098,
+      "pssMiB": 383,
+      "rssMiB": 608,
+      "rendererPssMiB": 245,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 52100,
+      "pssMiB": 385,
+      "rssMiB": 610,
+      "rendererPssMiB": 246,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 54104,
+      "pssMiB": 387,
+      "rssMiB": 612,
+      "rendererPssMiB": 248,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 56101,
+      "pssMiB": 387,
+      "rssMiB": 612,
+      "rendererPssMiB": 248,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 58102,
+      "pssMiB": 385,
+      "rssMiB": 610,
+      "rendererPssMiB": 246,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 60104,
+      "pssMiB": 385,
+      "rssMiB": 610,
+      "rendererPssMiB": 247,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 62108,
+      "pssMiB": 384,
+      "rssMiB": 609,
+      "rendererPssMiB": 247,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 64112,
+      "pssMiB": 384,
+      "rssMiB": 609,
+      "rendererPssMiB": 247,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 66109,
+      "pssMiB": 383,
+      "rssMiB": 608,
+      "rendererPssMiB": 246,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 68110,
+      "pssMiB": 384,
+      "rssMiB": 609,
+      "rendererPssMiB": 247,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 70111,
+      "pssMiB": 385,
+      "rssMiB": 610,
+      "rendererPssMiB": 248,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 72111,
+      "pssMiB": 386,
+      "rssMiB": 611,
+      "rendererPssMiB": 250,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 74112,
+      "pssMiB": 387,
+      "rssMiB": 612,
+      "rendererPssMiB": 250,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 76111,
+      "pssMiB": 388,
+      "rssMiB": 613,
+      "rendererPssMiB": 252,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 78111,
+      "pssMiB": 389,
+      "rssMiB": 614,
+      "rendererPssMiB": 252,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 80113,
+      "pssMiB": 393,
+      "rssMiB": 618,
+      "rendererPssMiB": 256,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 82114,
+      "pssMiB": 392,
+      "rssMiB": 617,
+      "rendererPssMiB": 256,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 84118,
+      "pssMiB": 394,
+      "rssMiB": 619,
+      "rendererPssMiB": 258,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 86116,
+      "pssMiB": 400,
+      "rssMiB": 624,
+      "rendererPssMiB": 263,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 88118,
+      "pssMiB": 454,
+      "rssMiB": 679,
+      "rendererPssMiB": 317,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 90118,
+      "pssMiB": 466,
+      "rssMiB": 691,
+      "rendererPssMiB": 329,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 92121,
+      "pssMiB": 476,
+      "rssMiB": 701,
+      "rendererPssMiB": 338,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 94122,
+      "pssMiB": 502,
+      "rssMiB": 727,
+      "rendererPssMiB": 364,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 96119,
+      "pssMiB": 490,
+      "rssMiB": 715,
+      "rendererPssMiB": 353,
+      "gpuPssMiB": 35,
+      "processes": 6
+    },
+    {
+      "at": 98123,
+      "pssMiB": 533,
+      "rssMiB": 758,
+      "rendererPssMiB": 396,
+      "gpuPssMiB": 36,
+      "processes": 6
+    },
+    {
+      "at": 100126,
+      "pssMiB": 563,
+      "rssMiB": 798,
+      "rendererPssMiB": 419,
+      "gpuPssMiB": 40,
+      "processes": 6
+    }
+  ],
+  "heapSamples": [
+    {
+      "at": 7927,
+      "usedMiB": 11,
+      "totalMiB": 17
+    },
+    {
+      "at": 9579,
+      "usedMiB": 11,
+      "totalMiB": 21
+    },
+    {
+      "at": 11582,
+      "usedMiB": 13,
+      "totalMiB": 25
+    },
+    {
+      "at": 13583,
+      "usedMiB": 12,
+      "totalMiB": 29
+    },
+    {
+      "at": 15692,
+      "usedMiB": 12,
+      "totalMiB": 29
+    },
+    {
+      "at": 17580,
+      "usedMiB": 12,
+      "totalMiB": 29
+    },
+    {
+      "at": 19597,
+      "usedMiB": 20,
+      "totalMiB": 36
+    },
+    {
+      "at": 21585,
+      "usedMiB": 24,
+      "totalMiB": 48
+    },
+    {
+      "at": 23589,
+      "usedMiB": 20,
+      "totalMiB": 50
+    },
+    {
+      "at": 25600,
+      "usedMiB": 32,
+      "totalMiB": 51
+    },
+    {
+      "at": 27589,
+      "usedMiB": 29,
+      "totalMiB": 62
+    },
+    {
+      "at": 29599,
+      "usedMiB": 30,
+      "totalMiB": 73
+    },
+    {
+      "at": 31592,
+      "usedMiB": 30,
+      "totalMiB": 79
+    },
+    {
+      "at": 33592,
+      "usedMiB": 31,
+      "totalMiB": 85
+    },
+    {
+      "at": 35658,
+      "usedMiB": 32,
+      "totalMiB": 85
+    },
+    {
+      "at": 37590,
+      "usedMiB": 33,
+      "totalMiB": 85
+    },
+    {
+      "at": 39577,
+      "usedMiB": 32,
+      "totalMiB": 85
+    },
+    {
+      "at": 41596,
+      "usedMiB": 30,
+      "totalMiB": 86
+    },
+    {
+      "at": 43603,
+      "usedMiB": 30,
+      "totalMiB": 84
+    },
+    {
+      "at": 45601,
+      "usedMiB": 28,
+      "totalMiB": 84
+    },
+    {
+      "at": 47628,
+      "usedMiB": 32,
+      "totalMiB": 84
+    },
+    {
+      "at": 49643,
+      "usedMiB": 32,
+      "totalMiB": 81
+    },
+    {
+      "at": 51583,
+      "usedMiB": 31,
+      "totalMiB": 81
+    },
+    {
+      "at": 53578,
+      "usedMiB": 32,
+      "totalMiB": 81
+    },
+    {
+      "at": 55778,
+      "usedMiB": 24,
+      "totalMiB": 81
+    },
+    {
+      "at": 57605,
+      "usedMiB": 25,
+      "totalMiB": 81
+    },
+    {
+      "at": 59581,
+      "usedMiB": 28,
+      "totalMiB": 81
+    },
+    {
+      "at": 61584,
+      "usedMiB": 35,
+      "totalMiB": 82
+    },
+    {
+      "at": 63611,
+      "usedMiB": 45,
+      "totalMiB": 82
+    },
+    {
+      "at": 65579,
+      "usedMiB": 39,
+      "totalMiB": 81
+    },
+    {
+      "at": 67589,
+      "usedMiB": 16,
+      "totalMiB": 81
+    },
+    {
+      "at": 69582,
+      "usedMiB": 16,
+      "totalMiB": 81
+    },
+    {
+      "at": 71731,
+      "usedMiB": 20,
+      "totalMiB": 81
+    },
+    {
+      "at": 73584,
+      "usedMiB": 20,
+      "totalMiB": 81
+    },
+    {
+      "at": 75629,
+      "usedMiB": 19,
+      "totalMiB": 81
+    },
+    {
+      "at": 77589,
+      "usedMiB": 19,
+      "totalMiB": 82
+    },
+    {
+      "at": 79613,
+      "usedMiB": 19,
+      "totalMiB": 82
+    },
+    {
+      "at": 81591,
+      "usedMiB": 26,
+      "totalMiB": 83
+    },
+    {
+      "at": 83585,
+      "usedMiB": 29,
+      "totalMiB": 83
+    },
+    {
+      "at": 85594,
+      "usedMiB": 36,
+      "totalMiB": 83
+    },
+    {
+      "at": 87673,
+      "usedMiB": 64,
+      "totalMiB": 123
+    },
+    {
+      "at": 89602,
+      "usedMiB": 76,
+      "totalMiB": 127
+    },
+    {
+      "at": 91586,
+      "usedMiB": 70,
+      "totalMiB": 116
+    },
+    {
+      "at": 93630,
+      "usedMiB": 82,
+      "totalMiB": 142
+    },
+    {
+      "at": 95600,
+      "usedMiB": 103,
+      "totalMiB": 145
+    },
+    {
+      "at": 97753,
+      "usedMiB": 111,
+      "totalMiB": 153
+    }
+  ],
+  "slowestAnswers": [
+    {
+      "at": 6075,
+      "ms": 1848
+    },
+    {
+      "at": 98624,
+      "ms": 1153
+    },
+    {
+      "at": 92124,
+      "ms": 1047
+    },
+    {
+      "at": 86621,
+      "ms": 912
+    },
+    {
+      "at": 97124,
+      "ms": 629
+    },
+    {
+      "at": 60105,
+      "ms": 255
+    },
+    {
+      "at": 79115,
+      "ms": 235
+    },
+    {
+      "at": 31098,
+      "ms": 213
+    },
+    {
+      "at": 21095,
+      "ms": 193
+    },
+    {
+      "at": 18587,
+      "ms": 188
+    }
+  ],
+  "finishedAt": "2026-12-03T11:17:46.475Z",
+  "totalSeconds": 100.6
+}
