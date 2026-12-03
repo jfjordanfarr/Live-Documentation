@@ -4,11 +4,11 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/force-graph-update.spec.ts`
-- Generated At: 2026-11-19T21:10:21.438Z
+- Generated At: 2026-12-03T11:51:03.514Z
 
 ## Authored
 ### Purpose
-Holds the 3D Local Map's membership updates to their visible contract: placement alone moves no existing sphere and ticks nothing, full and gentle updates settle and stay still, newcomers begin beside their connections, and surviving lines keep their objects. Written for the membership-update work in [the change-over-time plan](../../../layer-3/change-over-time.mdmd.md#open-questions), 2026-10-18.
+Holds the 3D Local Map's membership updates to their visible contract: placement alone moves no existing sphere and ticks nothing, a Display switch settles and stays still while a switch back to an arrangement already found returns to it without motion (since 2026-12-03; until then a full and a gentle update each settled), newcomers begin beside their connections, and surviving lines keep their objects. Written for the membership-update work in [the change-over-time plan](../../../layer-3/change-over-time.mdmd.md#open-questions), 2026-10-18.
 
 ### Notes
 The first journey selects perspective nodes explicitly before deriving physical spring rest lengths from rendered radii. Zoom resistance changes their displayed size without changing those lengths. The second retains normal appearance defaults, and checks a tether increment against the slider's actual starting value and step. These distinctions were made explicit during the [October 24 visual tuning](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-24/2026-10-24.1.record.md#turn-12), which changed both sizing and the default tether.
@@ -46,6 +46,22 @@ Measured on 2026-11-13, 15:25 to 15:35 UTC, in a run of the case as built but fo
 
 The case took 552.8 s, and failed by the clock alone: the entry's 232.6 s and the return's 162.4 s against 150 s, and the case's 552.8 s against 240 s; every other expectation held. A loaded machine takes more frames to the same rest where spheres enter (the return took 372 frames against 220 idle), so each bound is at least twice the most frames measured idle or loaded: the repository's growth by a few dozen files adds a few percent (the entry went from 472 to 592 ticks as the repository grew toward 900 spheres in October), and a picture that never rests is caught within about six minutes at four frames a second, the longest bound being the entry's.
 
+**Restated on 2026-12-03** ([the day's record](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/2026-12-03.1.record.md)). The day's gate failed the second test at its last settle: the tether's change had not come to rest within 350 substeps. Read with that bound raised in a working copy only, each commit built with its own map of this repository, twice at each (the two agree to a substep or two):
+
+| Code | Enters | Tests hidden, full energy | Tests shown again | Tests hidden, half energy | A new tether |
+| --- | --- | --- | --- | --- | --- |
+| `main`, `23344675d` | 888, 886 | 257, 257 | 352, 352 | 118, 118 | 199, 199 |
+| December 1's pass, `e6c9c5a8e` | 742, 646 | 199, 197 | 0, 0 | 0, 0 | 345, 345 |
+| `6d810ab0c`, the night of December 2 | 676, 675 | 33, 35 | 0, 0 | 0, 0 | 303, 303 |
+| `1f1fd4b40`, December 3 | 656, 659 | 42, 33 | 0, 0 | 0, 0 | 398, 399 |
+| `1c543db40`, December 3, two copies of the case side by side at about 27 frames a second | 651, 753 | 38, 40 | 0, 0 | 0, 0 | 401, 399 |
+
+With this restatement's own documents in the map, the same code's tether settle read 428, three times alike. With one map held for every build, the code alone: `main`'s code gives 199 on `main`'s map and on December 3's; December 3's code gives 290 on `main`'s map; `e6c9c5a8e`'s gives 401 on December 3's. So December 1's pass lengthened the tether's settle, and under its code the settle follows the map, 303 to 399 between two days. The cause, read in the page: since that pass a Display switch holds the spheres it keeps with a stiff tether (`FILTER_STAYING_TETHER`) and rests there, short of where the forces rest them, and the tether's change lets them go. A sphere stood at most 12.2 px on the screen from where it came to rest after the tether's step on `main`, and 75 px on December 3, every one of some 900 moving; with the stiff tether taken out in a working copy, the settle took 223 substeps and the first switch 396. The settle's last third is the stillness rule's slow approach to rest, under a tenth of a pixel a frame.
+
+The bounds by the rule, from those readings: the tether's is 1,000, twice the most measured and some room for the map, which moved it a quarter in a day; the entry keeps 1,300 and the first hiding 450 (33 to 42 idle and beside load: what plays on screen there is what the motion running ahead of the drawing did not reach in its 150 ms, which a busier machine leaves larger). Showing the tests again and hiding them at half energy now return to an arrangement already found, a glide of sixteen steps that runs no substep of the motion, so a bound in substeps could not fail there: the case holds that no substep runs and that the page says still within four times the glide's frames. The update energy therefore plays no part in that second hiding; on a first switch, at 1, 0.5 and 0.25, the motion takes 49, 28 and 38 substeps and comes to the same arrangement, the largest move 6.1 px each time, so a person sees no difference there either. It still sets the strength of every other change of what is shown: a pin, the hops, a folder, a bubble.
+
+The fault the red found is held by a third test as a listed fault, in the manner of the selection case's list: after a Display switch has come to rest, a step of Tether moves the spheres the switch kept no farther than twice `main`'s 12.2 px, which fails on December 3's code by 75 px and is listed until the owner chooses what a kind switch does to the arrangement, their fork of 2026-11-27. The day the hold is mended the test fails until its line is taken out. What lets the hold go, measured that day (the record has the list): every change of the forces in Tuning, and Name At, Reveal Frames and Hops, which ride with the forces and unfold the picture though they change no force; a sphere dragged; a bubble popped; and every change of what is shown, where the picture's own rearrangement mostly hides it. Pressing a sphere, choosing a subject or opening a folder in the whole picture, where nothing joins or leaves, does not, nor does the energy or a switch back.
+
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
@@ -58,6 +74,7 @@ _No public symbols detected_
 - [`compressed-url-state.DEFAULT_SNAPSHOT`](../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-default_snapshot)
 - [`compressed-url-state.compressSnapshot`](../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-compresssnapshot)
 - [`local-storage.getDefaultTuning`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-getdefaulttuning)
+- [`forceGraphLayout.FILTER_RETURN_STEPS`](../../packages/explorer/src/client/views/forceGraphLayout.ts.mdmd.md#symbol-filter_return_steps)
 - [`forceGraphLayout.QUIET_TICKS`](../../packages/explorer/src/client/views/forceGraphLayout.ts.mdmd.md#symbol-quiet_ticks)
 - [`force-graph-observation.cameToRest`](./force-graph-observation.ts.mdmd.md#symbol-cametorest)
 - [`force-graph-observation.caseClock`](./force-graph-observation.ts.mdmd.md#symbol-caseclock)
