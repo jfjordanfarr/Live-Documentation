@@ -561,3 +561,105 @@ All 39 are gone. What remains, every one:
 - A `node -e` that ended with `cd ../../.. && git diff`: the harness could not verify where it ran `git`. I wrote the script to a file and ran it plainly.
 - A `git status` chained after `git log` and `npm ci`. Each was run alone.
 - A heredoc appending this section. It was written with the file tool.
+
+## 12. The by-name rule: a procedure's name as a plain string
+
+*Added in the night of 2026-12-03 by the same builder, at root's word, after the owner agreed to a line only for what the text literally holds ("Shallow but at least reliable") and asked that how detection works be something a colleague can intuit and write their code toward. No declaration in the configuration is built; section 11's description of one stays an idea.*
+
+**The rule, in one sentence:** *a C# file is joined to a stored procedure when the procedure's name stands as a plain string where a command's text is set, or is the whole value of a string constant.*
+
+It has two positions:
+- **The first** is section 11's literal design: a whole string literal as a command's text, in a member that writes `CommandType.StoredProcedure`.
+- **The second** is a `const string` field or local, or a `static readonly string` field, whose initializer is one whole string literal. Its line is drawn from the file that declares the constant, and no use is followed.
+
+Both bind as section 11 says. A procedure is one schema and name, `dbo` when none is written, however many scripts create it. A string naming no procedure, or several, draws nothing and keeps no name.
+
+**On paper, before the reader changed.**
+- [`literal-design.mts`](literal-design.mts) reads both positions over the checkouts. Its place forms say which: `constant NAME` for the second.
+- [`constant-position-score.mts`](constant-position-score.mts) holds them to the three oracles; the result is [`by-name-score.json`](by-name-score.json).
+
+| Repository | Calls | First position, from the calling file | Second position, the constant in the calling file | Second position, the constant in another file the calling file reaches by a C# line | Neither |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| BugNET | 59 | 0 | 0 | 59: `SqlDataProviderConstants.cs`, from `SqlDataProvider.cs` (51) and `SqlDataProviderIssues.cs` (8), each a peer of one partial class | 0 |
+| Appleseed | 55 | 47 | 0 | 0 | 8: the 6 wrapper places and 2 conditionals |
+| Subtext | 60 | 0 | 0 | 0 | 60 |
+| **All** | **174** | **47** | **0** | **59** | **68** |
+
+- **From the calling file itself, the two positions join 47 of the 174.** Through one more C# line, which the reader already draws, they join 106.
+  - I read root's rule as counting a call joined when its procedure's line stands in the file that declares the name the call passes, and the calling file reaches that file. On that reading the rule is met, and it was built. If root reads "join" as from the calling file alone, it is not met, and this section says so.
+- **Every constant whose value equals a procedure's name, across the ten repositories, read by hand: 174.**
+  - BugNET: 172, every one an `SP_…` field in `SqlDataProviderConstants.cs` under its comment "Stored Procedure Constants". Each is a procedure's name by intent.
+  - Appleseed: 2, `StringsGetModulesInPage` in `ModulesDB.cs` and `StringsRbGetPortals` in `PortalsDB.cs`. Each is used as a command's text in its own file.
+  - DNN, mojoPortal and Subtext hold no procedure a scan holds by a name a constant equals. The other four have no C# constants that bind.
+  - **Not by intent: none.** None of the morning's fifteen Appleseed strings (log text, resource, cookie and state keys) is a constant.
+- **A seeded sample of 60** of the 367 places either position would join ([`by-name-sample.mjs`](by-name-sample.mjs), seed `20261207`), each with its source line. 32 are BugNET's `SP_` constants and 28 are Appleseed's command texts. **All 60 are true of the text and procedures' names by intent.**
+- **On the oracles nothing joined is a non-call.**
+
+**Both reviews' cases, by the rule's claim** (the fixtures run through the reader).
+- *Lines false of the run and true of the text*, each said on its case as `byName`:
+  - the constants the folding cases declare (the first review's shadowing, `using static`, inherited and `static readonly` cases; the second review's `FieldHidesType`, `InheritedMemberHidesOuterConstant` and `ArityA`/`ArityB`);
+  - the command texts of the helper, command-type and set-back cases (`OwnSqlHelper`, `OwnCommandTypes`, `TwoPathCallee`, `SetBack`, `HelperField`, `CalleeRewritesText`, `OverwrittenText`, `ReplacedSelectCommand`, `OverriddenCallee`);
+  - `Binary/Site/Report.cs`.
+- *False even of the text*:
+  - **The guard's known fault:** a literal in a section no configuration compiles, which the guard does not see (`FormFeedProc`, `VerticalTabProc`, `NoBreakSpaceProc`, `UndefinedSymbolProc`, `SymbolOrTrueElse`).
+  - **One fault of the rule's own, in made code:** the first fixture's `Logger.Write(CommandType.StoredProcedure, "Saving")` gives `"Saving"` right after `CommandType.StoredProcedure`, the place the rule takes for a command's text, though a logger sets none. It is held as `knownFaults` and an expected failure.
+  - On the ten repositories the third place appears only as `SqlHelper`'s and BugNET's helpers', and no sampled place was of it.
+- Restated, no case dropped:
+  - the first fixture's joins and misses (`missedByTheByNameRule`: the conditional's two, `NameFirst` and the name kept with no wire);
+  - the first review's `today`, 16 cases changed;
+  - the second review's `today`, 14 cases changed.
+  - The three tests hold 45 plain cases and 40 expected failures.
+
+**Built** (`adapters/csharp.ts`, `procedureNamePlaces`). The rule's sentence is in the head comment and in `openings.mdmd.md`. A unit case holds both positions, a raw string, one procedure in two scripts, and what draws nothing.
+
+**The folding, ruled: back to what `main` folded before the rules.**
+- A one-part name is looked up in the enclosing types and a qualified one in the type it names, for a `const string` of literal value.
+- The one stop kept is a type that declares a member of that name which is no such constant; it ends the search with nothing.
+- Gone: constants made of constants, constants of a base type, and the depth guard.
+- No dependency line changed by it on the ten repositories.
+- **The reviews' three means of folding, tried through the November rule** (a string of SQL with a verb), each with `main`'s folding. **All three draw a false line,** and each is now an expected failure in `adapters/csharp.test.ts`, a known fault for root to weigh:
+  - a field of the enclosing type named as a type of its name (`"SELECT * FROM " + Procs.Load` with a field `Procs` beside a class `Procs`);
+  - a member a base outside the workspace declares (`Exception.Message`) hiding an outer type's constant;
+  - `Ledger` and `Ledger<T>` taken as one enclosing type.
+  - Each case names a table, so that no by-name line can stand in for the fold.
+
+**The `using` inside a namespace, mended** (`usingTarget`, called from `containersOf`). Its name is looked up from that namespace outward, one check of `namespacePrefixes` at each level, as C# does. The unit case came first and failed; it passes now.
+- Graded over the six corpora, it changes **one signature link**: Appleseed's `AppleseedDynamicModel : DynamicModel` now links to `DAL/DynamicModel.cs`. That is the file the compiler binds (section 10's grading lists it).
+- It changes **no dependency line** on the ten repositories. Against the compiler's default comparison on DNN, the reader's C# file pairs are 20,874 before and after, 20,533 of them the compiler's.
+
+**The oracle's default report on DNN and tSQLt**, rerun with the compiler program before and after its corrections of section 11:
+- **DNN.**
+  - The compiler's C# file pairs went from 24,837 to 25,160.
+  - The pairs both draw went from 20,376 to 20,533.
+  - The reader's own went from 498 to 341, and the compiler's own from 4,461 to 4,627.
+  - Simple names bound went from 409,254 to 412,125.
+  - Among documentation references, the class "the target's project is reached only through another project" (26) is gone, and "the compiler resolves the reference to nothing, and the reader links it" fell from 7 to 2.
+  - So 157 of the reader's pairs that the oracle called its own were true, through an SDK-style project's reach.
+- **tSQLt:** nothing moved (13 pairs, all both).
+
+**The standing run**, against the run of this branch before these changes (`edge-diff.mts`, all ten):
+- 947 lines are added and none removed: Appleseed 380, BugNET 563, tSQLt 4, each to a procedure.
+- No other line on any repository changed.
+- Against the rules as built (section 9's 940 lines):
+  - 372 stay: tSQLt 4 and Appleseed 368;
+  - BugNET's 560 now stand as 563 lines from `SqlDataProviderConstants.cs`, not from the calling files;
+  - Appleseed loses 8 to its conditionals and gains 12: the second `CREATE` of procedures one script creates twice, and its two constants;
+  - the 95 names kept with no wire stay gone.
+- The oracles' known misses are restated:
+  - BugNET's 59 now say their line stands one step away;
+  - Appleseed's by-name entry keeps only the conditional's 2.
+  - `rescore.mts`: Appleseed 47 joined, BugNET 0 and Subtext 0 joined, none broken.
+
+**Commands.**
+- The standing run three times into a scratch cache:
+  - the branch as merged;
+  - the rules as built, `adapters/csharp.ts` of `86dee6116` put in place for BugNET, Appleseed and tSQLt and then restored;
+  - after these changes.
+- `npx tsx literal-design.mts <cache> <runs> <out.json> <corpus>…`.
+- `npx tsx constant-position-score.mts <design.json> scripts/real-repositories/expectations <runs> <out.json>`.
+- `node by-name-sample.mjs <design.json> <cache> 20261207 60`.
+- `npm run oracle:csharp -- <folder> --write`, with each compiler program, for the default reports.
+- `edge-diff.mts`, `type-link-diff.mts` and `rescore.mts` as before.
+
+**Commands refused.**
+- One chain that swapped the compiler program, ran the oracle and called `git status`. It was written as a script file and run plainly.
