@@ -79,6 +79,44 @@ From 91 to 706 cards (7.8 times):
 - **The scanning page itself.** Its client is the same and minified without a map; the noon walk's 10.1 s and 35.5 s on it are of the same order as these.
 - **Run-to-run spread**, beyond the three runs of `Get-DbaDatabase.ps1` on the card.
 
+## Second section, the same evening: oracles, two plain mends, and the solver counted
+
+Historical too: a measurement of 2026-12-03, on a worktree reset to `eebbce83b`.
+
+### What the solver and the orderer are given
+
+These calls were written by a capture build of the page's own client, a working copy never committed, through `pin.mts --record`, card profile.
+
+| Pin | Solves in the first arrangement | Their time | Largest system | Pivots, sum and most | Orders, first arrangement | Their time |
+| --- | ---: | ---: | --- | --- | ---: | ---: |
+| 91 cards | 11 | 400 ms | 862 nodes, 1,937 constraints | 2,702; 296 | 10 | 365 ms |
+| 223 cards | 11 | 1,318 ms | 1,864 nodes, 4,276 constraints | 5,158; 525 | 10 | 1,080 ms |
+| 706 cards | 11 | 14,181 ms | 8,238 nodes, 19,617 constraints | 34,107; 3,757 | 10 | 5,554 ms |
+
+- **One arrangement** solves 11 systems and orders 10 times: two orders with no seed and 8 seeded, each with 4 sweeps.
+- **The continuing search** at 223 cards then solved 35 more systems (3,225 ms, 18,308 pivots) and ordered 23 more times (1,805 ms) before the picture stood.
+- **The largest system** grows from 1,864 nodes to 8,238 between 223 and 706 cards (4.4 times), and one solve's time by about 10 times.
+
+These recordings are the fixtures of `packages/explorer/src/client/views/localView/hub-pins.test.ts`.
+
+### Before and after `countCrossings` by inversions, the pin of 223 cards
+
+| | Stands still | Longest task | Long tasks, total | branch-order.ts | network-simplex.ts |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Card, before (three runs above) | 10.4 to 16.2 s | 4.0 to 6.6 s | 8.2 to 13.8 s | 1,553 to 2,560 ms | 2,478 to 4,170 ms |
+| Card, after | 10.7 s | 4.2 s | 8.6 s | 1,391 ms | 2,659 ms |
+| Weak, before | 61.9 s | 29.3 s | 57.5 s | 11,183 ms | 18,013 ms |
+| Weak, after | 38.0 s | 16.8 s | 34.7 s | 5,623 ms | 10,594 ms |
+
+- **What is the mend's.** It touches only the count, so the orderer's halving is the mend's own. The count is the same number, held to the pairwise comparison and to the recorded orders.
+- **What is not.** The solver did not change, and it too ran faster on the weak run after. That is the machine: the load average stood between 24 and 36 through this evening's runs, with other builders at work. Read the weak row's totals as the load's as much as the mend's.
+
+### The typed path on DNN
+
+- **The fault.** `DNN Platform/Library/Common/Globals.cs` typed whole, then Enter, pinned another file. The space split the path into the words "dnn" and "platform/library/common/globals.cs"; a file named `Dnn…` scored 50 for the first word, and `Globals.cs`, named by neither word, scored only for its path.
+- **The mend.** A query that holds a slash or a space is now read whole as well: a file or folder whose path, or its last whole segments, is what was typed stands first.
+- **What it uncovered.** Since the mend Enter reaches a hub of about 650 files. That pin froze the page for **246.8 s in one task** on the card, 201.6 s of it the placement's network simplex. It is the largest pin measured, and is not in the fixtures.
+
 ## The records
 
 - [pin.mts](pin.mts): the driver.
