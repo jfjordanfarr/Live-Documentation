@@ -1,0 +1,15 @@
+block-type-3	python-zlib-1.3.1	refused (Error -3 while decompressing data: invalid block type)
+distance-code-30	python-zlib-1.3.1	refused (Error -3 while decompressing data: invalid distance code)
+distance-code-31	python-zlib-1.3.1	refused (Error -3 while decompressing data: invalid distance code)
+distance-too-far	python-zlib-1.3.1	refused (Error -3 while decompressing data: invalid distance too far back)
+incomplete-distance-code	python-zlib-1.3.1	refused (Error -3 while decompressing data: invalid distances set)
+incomplete-literal-code	python-zlib-1.3.1	refused (Error -3 while decompressing data: invalid literal/lengths set)
+length-code-286	python-zlib-1.3.1	refused (Error -3 while decompressing data: invalid literal/length code)
+length-code-287	python-zlib-1.3.1	refused (Error -3 while decompressing data: invalid literal/length code)
+no-distance-codes	python-zlib-1.3.1	ok 61
+no-end-of-block	python-zlib-1.3.1	refused (no end of stream)
+one-distance-code	python-zlib-1.3.1	ok 61616161
+oversubscribed-literal-code	python-zlib-1.3.1	refused (Error -3 while decompressing data: invalid literal/lengths set)
+padding-bits-set	python-zlib-1.3.1	ok 61
+repeat-with-nothing-before	python-zlib-1.3.1	refused (Error -3 while decompressing data: invalid bit length repeat)
+unused-incomplete-distance	python-zlib-1.3.1	ok 61

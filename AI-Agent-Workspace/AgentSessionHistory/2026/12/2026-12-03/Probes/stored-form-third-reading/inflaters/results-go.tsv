@@ -1,0 +1,15 @@
+block-type-3	go-flate	refused (flate: corrupt input before offset 1)
+distance-code-30	go-flate	refused (flate: corrupt input before offset 4)
+distance-code-31	go-flate	refused (flate: corrupt input before offset 3)
+distance-too-far	go-flate	refused (flate: corrupt input before offset 3)
+incomplete-distance-code	go-flate	refused (flate: corrupt input before offset 140)
+incomplete-literal-code	go-flate	refused (flate: corrupt input before offset 139)
+length-code-286	go-flate	refused (flate: corrupt input before offset 3)
+length-code-287	go-flate	refused (flate: corrupt input before offset 3)
+no-distance-codes	go-flate	ok 61
+no-end-of-block	go-flate	refused (unexpected EOF)
+one-distance-code	go-flate	ok 61616161
+oversubscribed-literal-code	go-flate	refused (flate: corrupt input before offset 139)
+padding-bits-set	go-flate	ok 61
+repeat-with-nothing-before	go-flate	refused (flate: corrupt input before offset 10)
+unused-incomplete-distance	go-flate	ok 61
