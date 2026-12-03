@@ -125,6 +125,13 @@ test.describe("the scanning page lists a dropped folder", () => {
     await expect(willRead.locator('[data-kept-as="nothing"]', { hasText: ".png" })).toHaveClass(/scanner-faded/u);
     await expect(willRead.locator('[data-kept-as="notRead"]', { hasText: ".sqldataprovider" })).toHaveClass(/scanner-faded/u);
     await expect(willRead.locator('[data-kept-as="read"]', { hasText: ".cs" }).first()).not.toHaveClass(/scanner-faded/u);
+    // Under the pointer, the Explorer's own sentence for a file no reader reads: by its kind on the kind's row, and of
+    // every such kind at once on the totals.
+    await expect(willRead.locator('[data-kept-as="notRead"]', { hasText: ".sqldataprovider" }).locator(".scanner-quiet")).toHaveAttribute(
+      "title",
+      "Live Documentation cannot read .sqldataprovider files yet."
+    );
+    await expect(totals.locator(".scanner-faded", { hasText: "unsupported" })).toHaveAttribute("title", "Live Documentation cannot read these kinds of files yet.");
   });
 
   test("the page holds little a file at the leave-out screen", async ({ page }) => {
