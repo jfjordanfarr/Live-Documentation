@@ -2,7 +2,7 @@
  "repository": "appleseed",
  "knownMisses": [
   {
-   "why": "hasPermissions changes the name it is given before it runs it (procedureName = procedureName + \"Recycler\" when the module is in the recycler), so the call names one of two procedures at run time and the wrapper rule, which follows a parameter only unchanged, rightly leaves it; found in building the rule, the truth of these two places corrected on 2026-12-03",
+   "why": "hasPermissions changes the name it is given before it runs it (procedureName = procedureName + \"Recycler\" when the module is in the recycler, Security.cs:1053 and Security - No Corta Sesion.cs:149), so the call names one of two procedures at run time and the wrapper rule, which follows a parameter only unchanged, rightly leaves it; found in building the rule, the truth of these two places corrected on 2026-12-03",
    "ids": ["appleseed-028", "appleseed-033"]
   },
   {
@@ -1091,7 +1091,7 @@
       "inString": true
      }
     ],
-    "note": "corrected 2026-12-03: hasPermissions appends \"Recycler\" to the name when the module is in the recycler, so at run time the call names this procedure or rb_GetAuthPropertiesRolesRecycler"
+    "note": "corrected 2026-12-03 by the line that changes the name: Master/Appleseed/Projects/Appleseed.Framework.Core/Security/Security - No Corta Sesion.cs:149, procedureName = procedureName + \"Recycler\"; inside if (RecyclerDB.ModuleIsInRecycler(moduleID)), so at run time the call names this procedure or rb_GetAuthPropertiesRolesRecycler"
    }
   },
   {
@@ -1318,7 +1318,7 @@
       "inString": true
      }
     ],
-    "note": "corrected 2026-12-03: hasPermissions appends \"Recycler\" to the name when the module is in the recycler, so at run time the call names this procedure or rb_GetAuthViewRolesRecycler"
+    "note": "corrected 2026-12-03 by the line that changes the name: Master/Appleseed/Projects/Appleseed.Framework.Core/Security/Security.cs:1053, procedureName = procedureName + \"Recycler\"; inside if (RecyclerDB.ModuleIsInRecycler(moduleID)), so at run time the call names this procedure or rb_GetAuthViewRolesRecycler"
    }
   },
   {

@@ -8,10 +8,10 @@
 
 ## Authored
 ### Purpose
-_Pending authored purpose_
+Holds the standing run's scan of a corpus to that corpus's oracle of the places its C# names a stored procedure, each place read by hand: joined to a file that creates the procedure, rightly joined to nothing, a known miss said with why, or broken. The run's table reports the verdict per corpus, so that a change to the C# reader's procedure rules is judged on real code and an expectation is never trimmed to fit the reader.
 
 ### Notes
-_Pending notes_
+- Written on 2026-12-03 with the C# reader's procedure rules; the oracles were drawn and read in [the record](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/README.md), and moved here as the standing run's expectations that day.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->

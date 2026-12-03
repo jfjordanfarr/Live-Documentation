@@ -203,3 +203,34 @@ Two things would show on their screen besides:
 **The two things left open in section 5:**
 - **A procedure created twice in one file.** The symbol index registers it under its bare name (`buildWorkspaceIndexes` registers `symbol.name`). The "(procedure overload 2)" suffix is only the doc heading's and anchor's, so a call finds it. Not a fault.
 - **`dbo.sysobjects` kept as a name.** The SQL reader treats a name as the catalog's only when its schema is `sys` or `INFORMATION_SCHEMA`. SQL Server 2000's compatibility views (`sysobjects`, `syscolumns`, …) still resolve when written `dbo.sysobjects`, so they fall outside that rule. Mending it means choosing a list of compatibility views, a dialect question, so it was not mended.
+
+## 8. A finding of its own: the reader does not read a project's `Compile` list
+
+*Added on 2026-12-03, at root's word, while the rules were under independent review.*
+
+A classic `.csproj` (one without `Sdk=`) compiles only the files its `<Compile Include=…>` items name. The C# reader reads none of those lists: every `.cs` file under the project's folder counts as the project's.
+
+Most of the time that changes nothing. Where a file is left out of the list but still committed, the reader treats it as live code. Appleseed's `Security - No Corta Sesion.cs` is such a file. It declares `PortalSecurity` a second time beside the compiled `Security.cs`; the reader takes the two declarations as an ambiguity and resolves neither, so four oracle places through `GetPermissions` stay known misses.
+
+**Counted by [`compile-lists.mjs`](compile-lists.mjs)** over the ten pinned checkouts. A file is counted when every project in its nearest project folder is classic and none of them names it or matches it by a wildcard:
+
+| Corpus | `.csproj` (classic) | `.cs` files only classic projects hold | Left out of every Compile list |
+| --- | ---: | ---: | ---: |
+| dnn-platform | 82 (23) | 752 | 3 |
+| mojoportal | 25 (25) | 1,898 | 19 |
+| bugnet | 23 (23) | 809 | 13 |
+| appleseed | 32 (32) | 845 | 18 |
+| subtext | 11 (11) | 869 | 12 |
+| tsqlt | 4 (0) | 0 | 0 |
+| dbatools, azurestack-tools, al-go, utplsql | 0 | 0 | 0 |
+
+So **65 files in the ten repositories** are committed but compiled by no project. Examples:
+- Appleseed: `Security - No Corta Sesion.cs`, `DAL/Modules/MonitoringDB.cs`.
+- Subtext: `Subtext.Extensibility/Plugins/*.cs`; its `.csproj` names no `Plugins` file.
+- BugNET: `BugNET.MailboxReader/MailBoxReaderJob.cs`.
+
+The count is approximate:
+- `Remove` and `Link` items are not read.
+- Neither are conditions on the items, nor imported `.props` and `.targets` files.
+
+Not mended, and no design is proposed here.

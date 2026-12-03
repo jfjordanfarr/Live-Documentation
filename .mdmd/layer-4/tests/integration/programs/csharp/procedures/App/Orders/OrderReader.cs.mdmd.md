@@ -8,10 +8,10 @@
 
 ## Authored
 ### Purpose
-_Pending authored purpose_
+The forms the command rule joins, one method each: a command's constructor text, `CommandText` as a statement and in an initializer, a data adapter's select command set in a nested initializer, both branches of a conditional, a name held in a constant with its schema and in brackets, and a procedure no script creates, kept as a name.
 
 ### Notes
-_Pending notes_
+- Written on 2026-12-03 for the C# reader's rules that join code to a stored procedure named by a bare name; what the fixture holds and why is in [its README](../../../../../../../../../tests/integration/programs/csharp/procedures/README.md), and the measurement behind the rules in [the record](../../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/README.md).
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->

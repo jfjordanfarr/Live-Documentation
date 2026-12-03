@@ -9,10 +9,10 @@
 
 ## Authored
 ### Purpose
-_Pending authored purpose_
+A procedure (or table) of the made procedures fixture: the namesake in another schema, joined only by a name that writes `sales.`. It exists so that a C# file of the fixture has something real to join to, by the rule that file holds.
 
 ### Notes
-_Pending notes_
+- Written on 2026-12-03 for the C# reader's rules that join code to a stored procedure named by a bare name; what the fixture holds and why is in [its README](../../../../../../../../tests/integration/programs/csharp/procedures/README.md), and the measurement behind the rules in [the record](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/README.md).
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
