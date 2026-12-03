@@ -40,6 +40,8 @@ export interface LinkRequest {
   hops?: number;
   /** Directories whose 3D bubbles are popped open (`--pop`), in Connections layout. */
   popped?: readonly string[];
+  /** Directories whose files joined to the pins are shown, not the whole directory (`--open-connected`, the hub trial). */
+  openConnected?: readonly string[];
   /** The end of a path from the newest pin or opened directory: a file, `file#Symbol` or a directory. */
   to?: string;
   /** The Display switches; each not given is as a fresh page has it. */
@@ -76,6 +78,7 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
   const parsed: LinkArgs = { help: false, version: false, json: false, retained: [], popped: [], threeD: false, display: {} };
   const retained: Array<{ kind: "pin" | "open"; typed: string }> = [];
   const popped: string[] = [];
+  const openConnected: string[] = [];
   for (let index = 0; index < args.length; index += 1) {
     const current = args[index];
     switch (current) {
@@ -92,6 +95,7 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
       case "--pin": retained.push({ kind: "pin", typed: optionValue(args, ++index, current) }); break;
       case "--open": retained.push({ kind: "open", typed: optionValue(args, ++index, current) }); break;
       case "--pop": popped.push(optionValue(args, ++index, current)); break;
+      case "--open-connected": openConnected.push(optionValue(args, ++index, current)); break;
       case "--subject": parsed.subject = once(parsed.subject, current, optionValue(args, ++index, current)); break;
       case "--to": parsed.to = once(parsed.to, current, optionValue(args, ++index, current)); break;
       case "--base": parsed.base = once(parsed.base, current, optionValue(args, ++index, current)); break;
@@ -132,6 +136,7 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
   }
   parsed.retained = retained;
   parsed.popped = popped;
+  if (openConnected.length) parsed.openConnected = openConnected;
   return parsed;
 }
 
@@ -213,6 +218,14 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
     }
     poppedDirs.add(dir);
   }
+  // Open Connected is the hub trial's second act on a directory, the 2D map's alone.
+  const connectedDirs = new Set<string>();
+  for (const typed of request.openConnected ?? []) {
+    if (request.threeD) throw new UsageError("--open-connected shows a directory's connected files in the 2D map only; leave out --3d.");
+    const dir = directoryOf(typed, graph, workspaceRoot, config);
+    if (connectedDirs.has(dir)) throw new UsageError(`--open-connected ${typed} is named twice; name it once.`);
+    connectedDirs.add(dir);
+  }
 
   const subject = request.subject === undefined ? pins.at(-1)?.nodeId ?? null : subjectOf(request.subject, graph, workspaceRoot, config);
 
@@ -246,6 +259,7 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
     pinSet: { entries: pins },
     openDirectories: new Set(items.flatMap(item => item.kind === "directory" ? [item.directory] : [])),
     ...(poppedDirs.size > 0 ? { poppedDirectories: poppedDirs } : {}),
+    ...(connectedDirs.size > 0 ? { openConnected: connectedDirs } : {}),
     retentionOrder: items.map(retainedKey),
     // Every switch is written, so that the link opens with them as asked whatever the visitor's own say.
     filters: {
@@ -392,6 +406,8 @@ export interface LinkState {
   destination: { file: string; symbol?: string } | { directory: string } | null;
   /** The 3D bubbles popped open, in path order; omitted when none. */
   popped?: string[];
+  /** The directories whose connected files are shown (Open Connected, the hub trial), in path order; omitted when none. */
+  openConnected?: string[];
   /** The Display switches. */
   display: { tests: boolean; assets: boolean; unread: boolean; relatedDocs: boolean; citingDocs: boolean };
 }
@@ -416,6 +432,7 @@ export function stateOf(address: string): LinkState {
     pins,
     destination,
     ...(popped ? { popped } : {}),
+    ...(snapshot.openConnected?.size ? { openConnected: [...snapshot.openConnected].sort() } : {}),
     display: {
       tests: snapshot.filters.showTests,
       assets: snapshot.filters.showAssets,

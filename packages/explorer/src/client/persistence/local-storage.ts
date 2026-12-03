@@ -92,6 +92,7 @@ export const getDefaultTuning = (): TuningConfig => ({
     unconnected: UNCONNECTED_ROWS[0],
     backingMarks: BACKING_MARKS[0],
     overviewFiles: "files",
+    hubPins: "cards",
     descriptionsZoomedOut: DESCRIPTIONS_ZOOMED_OUT[0],
     slotLines: 2,
     textResistance: 1,

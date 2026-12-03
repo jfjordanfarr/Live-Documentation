@@ -190,7 +190,9 @@ function exploreWith(controller: LocalViewController, orders?: ReadonlyMap<strin
     path: moment ? undefined : controller.getActivePath() ?? undefined,
     directoryFlow: tuning.directoryLayout === "flow",
     flowAncestors: tuning.flowAncestors,
-    drawUnread: state.filters.showUnread !== false
+    drawUnread: state.filters.showUnread !== false,
+    // Tuning's Pin That Many Use, a trial (2026-12-03): past N joined files, the pin's path in the tree with its folders closed, counted.
+    ...(tuning.hubPins === "folders" ? { hub: { openConnected: controller.openConnected } } : {})
   });
 }
 
