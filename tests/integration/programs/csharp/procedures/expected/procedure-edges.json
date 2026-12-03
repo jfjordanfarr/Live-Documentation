@@ -5,7 +5,7 @@
       "joins": [
         { "to": "Database/dbo.GetOrder.sql", "why": "new SqlCommand(\"GetOrder\", connection), then command.CommandType = StoredProcedure; one part, so dbo's and not sales'" },
         { "to": "Database/dbo.SaveOrder.sql", "why": "command.CommandText = \"SaveOrder\"; command.CommandType = StoredProcedure" },
-        { "to": "Database/dbo.ListOrders.sql", "why": "new SqlCommand { CommandText = \"ListOrders\", CommandType = StoredProcedure }" },
+        { "to": "Database/dbo.ListParcels.sql", "why": "new SqlCommand { CommandText = \"ListParcels\", CommandType = StoredProcedure }" },
         { "to": "Database/dbo.CancelOrder.sql", "why": "new SqlDataAdapter(\"CancelOrder\", connection) { SelectCommand = { CommandType = StoredProcedure } }" },
         { "to": "Database/dbo.ArchiveOrder.sql", "why": "the first literal branch of archive ? \"ArchiveOrder\" : \"RestoreOrder\"" },
         { "to": "Database/dbo.RestoreOrder.sql", "why": "the second literal branch of the same conditional" },
@@ -38,7 +38,8 @@
     "App/Security/Permissions.cs": {
       "joins": [
         { "to": "Database/dbo.AuditOrder.sql", "why": "Has(orderId, \"AuditOrder\"), Has's body giving its parameter to new SqlCommand(procedure, …) set to StoredProcedure" }
-      ]
+      ],
+      "traps": ["HasArchived(orderId, \"Changed\"): the wrapper changes its parameter (procedure + \"Archive\") before it runs it"]
     },
     "App/Security/Permissions.Notes.cs": {
       "joins": [

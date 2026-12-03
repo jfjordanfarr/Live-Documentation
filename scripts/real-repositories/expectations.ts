@@ -33,8 +33,8 @@ export interface OraclePlace {
 export interface ProcedureOracle {
   repository: string;
   sample: OraclePlace[];
-  /** Places the reader is known not to join, and why; `all` for every call the oracle holds. */
-  knownMisses?: { why: string; ids: string[] | "all" };
+  /** Places the reader is known not to join, each list with why; `all` for every call the oracle holds. */
+  knownMisses?: Array<{ why: string; ids: string[] | "all" }>;
 }
 
 /** What the scan did at each place, held to the oracle. */
@@ -92,9 +92,9 @@ function lastPart(name: string): string {
 /** Holds a scan's stored form to a corpus's procedure oracle. */
 export function checkProcedures(oracle: ProcedureOracle, files: readonly StoredFile[]): ProcedureVerdict {
   const links = linksOf(files);
-  const misses = oracle.knownMisses;
-  const isKnownMiss = (id: string): boolean => misses !== undefined && (misses.ids === "all" || misses.ids.includes(id));
-  const verdict: ProcedureVerdict = { places: oracle.sample.length, joined: 0, leftAlone: 0, knownMisses: 0, knownMissesJoined: [], broken: [], ...(misses ? { knownMissWhy: misses.why } : {}) };
+  const misses = oracle.knownMisses ?? [];
+  const isKnownMiss = (id: string): boolean => misses.some((list) => list.ids === "all" || list.ids.includes(id));
+  const verdict: ProcedureVerdict = { places: oracle.sample.length, joined: 0, leftAlone: 0, knownMisses: 0, knownMissesJoined: [], broken: [], ...(misses.length > 0 ? { knownMissWhy: misses.map((list) => list.why).join("; ") } : {}) };
   for (const place of oracle.sample) {
     // The procedure a call names; for a string that names none, the string itself, which equals some procedure's name.
     const name = place.truth.procedure ?? place.expression.replace(/^"|"$/gu, "");

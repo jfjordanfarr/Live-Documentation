@@ -1,9 +1,11 @@
 {
  "repository": "subtext",
- "knownMisses": {
-  "why": "every call goes through GetReader, NonQueryBool or NonQueryInt, whose name reaches SqlHelper only through a lambda that ExecuteQueryAndLogError invokes, and every procedure's schema is written as Management Studio's template parameter [<dbUser,varchar,dbo>], to which a one-part name does not bind; following a delegate's flow and reading a template parameter are both held as designs (the record of 2026-12-03)",
-  "ids": "all"
- },
+ "knownMisses": [
+  {
+   "why": "every call goes through GetReader, NonQueryBool or NonQueryInt, whose name reaches SqlHelper only through a lambda that ExecuteQueryAndLogError invokes, and every procedure's schema is written as Management Studio's template parameter [<dbUser,varchar,dbo>], to which a one-part name does not bind; following a delegate's flow and reading a template parameter are both held as designs (the record of 2026-12-03)",
+   "ids": "all"
+  }
+ ],
  "seed": 20261203,
  "population": 108,
  "quota": {

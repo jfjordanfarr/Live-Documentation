@@ -1,4 +1,4 @@
 CREATE PROCEDURE dbo.NoteOrder
     @OrderId INT
 AS
-    SELECT OrderId FROM dbo.Orders WHERE OrderId = @OrderId;
+    SELECT OrderId FROM dbo.Parcels WHERE OrderId = @OrderId;

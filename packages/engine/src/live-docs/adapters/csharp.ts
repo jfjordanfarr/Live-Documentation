@@ -34,8 +34,9 @@
  * text of an ADO.NET command the same member sets to
  * `CommandType.StoredProcedure` (`procedureCommands`); the argument after
  * `CommandType.StoredProcedure` given to Microsoft's `SqlHelper`, or to a
- * workspace method whose own body assigns that parameter to `CommandText`
- * (`procedureCallNames`). It binds to a procedure and never to a table or
+ * workspace method whose own body assigns that parameter to `CommandText`;
+ * an argument at a parameter a workspace method's body, read once, hands
+ * unchanged to one of those places (`procedureCallNames`). It binds to a procedure and never to a table or
  * view of that name. Measured on 2026-12-03 against an oracle of 192 places
  * read by hand (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/
  * Probes/csharp-to-procedures/README.md).
@@ -618,6 +619,26 @@ function procedureCommands(member: SyntaxNode): CommandText[] {
   return keyed.filter((event) => event.kind === "text").map((event) => ({ expression: event.expression!, procedure: procedures.has(event.key) }));
 }
 
+/** The plain names a member gives a new value: assigned, incremented, or handed on by `ref` or `out`. */
+function changedNames(member: SyntaxNode): Set<string> {
+  const changed = new Set<string>();
+  const visit = (node: SyntaxNode): void => {
+    if (node.type === "assignment_expression") {
+      const left = node.childForFieldName("left");
+      if (left?.type === "identifier") changed.add(left.text);
+    } else if ((node.type === "prefix_unary_expression" || node.type === "postfix_unary_expression") && node.children.some((child) => child.type === "++" || child.type === "--")) {
+      const operand = node.namedChildren[0];
+      if (operand?.type === "identifier") changed.add(operand.text);
+    } else if (node.type === "argument" && node.children.some((child) => child.type === "ref" || child.type === "out" || (child.type === "modifier" && /^(?:ref|out)$/u.test(child.text)))) {
+      const value = node.namedChildren[node.namedChildren.length - 1];
+      if (value?.type === "identifier") changed.add(value.text);
+    }
+    for (const child of node.namedChildren) visit(child);
+  };
+  visit(member);
+  return changed;
+}
+
 /** The expressions a name may be: the expression itself, or each branch of a conditional, parentheses left off. */
 function nameBranches(node: SyntaxNode): SyntaxNode[] {
   if (node.type === "parenthesized_expression" && node.namedChildren.length === 1) return nameBranches(node.namedChildren[0]);
@@ -1124,8 +1145,13 @@ class FileExtractor {
    * parameters it uses in those places is returned, for its own callers.
    */
   private recordProcedures(member: SyntaxNode, parameters: WrittenParameter[], scope: Scope): ProcedureParameters {
-    const names    = parameters.map((parameter) => parameter.name);
+    // A parameter the body gives a new value, or hands on by `ref` or `out`, is not the caller's argument where it is
+    // used: it is no parameter of the caller's here, and its name is not read as one.
+    const changed  = changedNames(member);
+    const names    = parameters.map((parameter) => (parameter.name !== undefined && !changed.has(parameter.name) && !parameter.modifiers.some((modifier) => modifier === "ref" || modifier === "out") ? parameter.name : undefined));
     const own      = (node: SyntaxNode): number => (node.type === "identifier" ? names.indexOf(node.text) : -1);
+    // Any parameter, changed or not, is a value of the call's and never a constant's name.
+    const isParameter = (node: SyntaxNode): boolean => node.type === "identifier" && parameters.some((parameter) => parameter.name === node.text);
     const result: ProcedureParameters = {
       count:    parameters.some((parameter) => parameter.modifiers.includes("params")) ? Infinity : parameters.length,
       required: parameters.filter((parameter) => !parameter.modifiers.includes("params") && !parameter.optional).length,
@@ -1140,7 +1166,7 @@ class FileExtractor {
           if (!result.direct.includes(parameter)) result.direct.push(parameter);
           continue;
         }
-        const parts = stringParts(branch) ?? nameParts(branch);
+        const parts = stringParts(branch) ?? (isParameter(branch) ? null : nameParts(branch));
         if (parts && record) this.facts.procedureUses.push({ parts, scope });
       }
     };
@@ -1155,7 +1181,7 @@ class FileExtractor {
         if (call.procedureArgument === 1 && call.args[2]) asName(call.args[2], true);
         continue;
       }
-      const args = call.args.map((argument) => (argument && own(argument) < 0 ? stringParts(argument) ?? nameParts(argument) : null));
+      const args = call.args.map((argument) => (argument && !isParameter(argument) ? stringParts(argument) ?? nameParts(argument) : null));
       this.facts.procedureCalls.push({ method: call.method, args, ...(call.procedureArgument !== undefined ? { procedureArgument: call.procedureArgument } : {}), scope });
       call.args.forEach((argument, index) => {
         const parameter = argument ? own(argument) : -1;
@@ -2178,15 +2204,44 @@ function calledMethod(method: string, argCount: number, scope: Scope, table: Typ
 }
 
 /**
+ * The parameters of a method that are a stored procedure's name, by its own body and the bodies of the methods it
+ * hands them to: a parameter it uses directly as one (`ProcedureParameters.direct`), or hands unchanged to a method
+ * that does, or to a method that uses it as a command's text right after an argument of `CommandType.StoredProcedure`.
+ * A method that reaches itself again adds nothing on the way round.
+ */
+const procedureParametersCache = new WeakMap<DeclaredMember, number[]>();
+function procedureParametersOf(target: CalledMethod, table: TypeTable, visiting = new Set<DeclaredMember>()): number[] {
+  const cached = procedureParametersCache.get(target.member);
+  if (cached) return cached;
+  const facts = target.member.procedures;
+  if (!facts) return [];
+  if (visiting.has(target.member)) return facts.direct;
+  visiting.add(target.member);
+  const found = new Set(facts.direct);
+  const narrow = narrowFor(target.record.file, table.reach);
+  for (const forward of facts.forwards) {
+    const next = calledMethod(forward.method, forward.argCount, target.member.docScope, table, narrow);
+    if (!next) continue;
+    if (procedureParametersOf(next, table, visiting).includes(forward.argument)) found.add(forward.parameter);
+    else if (forward.afterProcedure && next.member.procedures?.text.includes(forward.argument)) found.add(forward.parameter);
+  }
+  visiting.delete(target.member);
+  const result = [...found].sort((a, b) => a - b);
+  procedureParametersCache.set(target.member, result);
+  return result;
+}
+
+/**
  * The names this file's calls hand a method of the workspace as a stored procedure's: an argument right after one of
- * `CommandType.StoredProcedure` where the method's own body uses that parameter, unchanged, as a command's text.
+ * `CommandType.StoredProcedure` where the method's own body uses that parameter, unchanged, as a command's text; and
+ * an argument at a parameter the method uses as a procedure's name (`procedureParametersOf`).
  */
 function procedureCallNames(facts: FileFacts, table: TypeTable, narrow: Narrow): StringUse[] {
   const uses: StringUse[] = [];
   for (const call of facts.procedureCalls) {
     const target = calledMethod(call.method, call.args.length, call.scope, table, narrow);
     if (!target?.member.procedures) continue;
-    const indexes = new Set<number>();
+    const indexes = new Set(procedureParametersOf(target, table));
     if (call.procedureArgument !== undefined && target.member.procedures.text.includes(call.procedureArgument + 1)) indexes.add(call.procedureArgument + 1);
     for (const index of indexes) {
       const parts = call.args[index];

@@ -1,4 +1,4 @@
-CREATE TABLE dbo.Orders
+CREATE TABLE dbo.Parcels
 (
     OrderId   INT           NOT NULL PRIMARY KEY,
     Status    NVARCHAR(16)  NOT NULL,

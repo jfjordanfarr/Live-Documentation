@@ -40,7 +40,7 @@ describe("checkProcedures", () => {
   });
 
   it("says a known miss as a miss, and says when a known miss is joined", () => {
-    const missed: ProcedureOracle = { ...oracle, sample: oracle.sample.slice(0, 2), knownMisses: { why: "through a lambda", ids: "all" } };
+    const missed: ProcedureOracle = { ...oracle, sample: oracle.sample.slice(0, 2), knownMisses: [{ why: "through a lambda", ids: "all" }] };
     const verdict = checkProcedures(missed, [file("App/Data.cs", [{ label: "x", link: "../Db/dbo.GetOrder.sql.md", symbols: ["GetOrder"] }])]);
     expect(verdict).toMatchObject({ joined: 1, knownMisses: 1, knownMissesJoined: ["made-001"], broken: [], knownMissWhy: "through a lambda" });
   });

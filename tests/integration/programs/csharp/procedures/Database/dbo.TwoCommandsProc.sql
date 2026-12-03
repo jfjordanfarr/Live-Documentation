@@ -1,3 +1,3 @@
 CREATE PROCEDURE dbo.TwoCommandsProc
 AS
-    SELECT COUNT(*) AS Orders FROM dbo.Orders;
+    SELECT COUNT(*) AS Orders FROM dbo.Parcels;

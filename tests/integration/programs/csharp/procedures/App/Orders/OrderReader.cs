@@ -35,7 +35,7 @@ namespace Procedures.App.Orders
         {
             var command = new SqlCommand
             {
-                CommandText = "ListOrders",
+                CommandText = "ListParcels",
                 CommandType = CommandType.StoredProcedure,
                 Connection = connection
             };

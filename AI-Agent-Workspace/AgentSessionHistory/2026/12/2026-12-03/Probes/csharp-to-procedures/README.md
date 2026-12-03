@@ -163,3 +163,43 @@ Two things would show on their screen besides:
 ## Commands refused
 
 - One `grep -rn` with a pattern holding `${` and backticks, a search of the engine for how a duplicate name is suffixed, was refused by the harness's removal check, though it removed nothing. It was not sent again in that form. A plainer search (`grep -rn "overload" … -l`) ran.
+
+## 7. Built, the same day: the oracle as tests, then R2, R1 and R3
+
+*Added later on 2026-12-03 by the same builder, at root's word that the hold on reader work was lifted for this piece alone.* Each rule is its own commit; the oracle's tests came first and were seen failing.
+
+**The tests.**
+- `tests/integration/programs/csharp/procedures/`: a made fixture, nothing copied from the three repositories. Every form the rules join, and every trap root listed, each written once: a state key, a log's text and a resource's key; a helper given the name before the type; a logger given the type and a string; a command of type text; the type set in another method; a second command put in the variable between; two commands in one method; a name built at run time; a procedure created nowhere; a name in two schemas. Building R3 added one more trap, below.
+- `Database/dbo.Traps.sql` creates a procedure for every trap's name, so a trap read shows as a line to that file.
+- `tests/integration/live-docs/procedures.test.ts` holds every C# file's lines to `.sql` files, and its kept names, to `expected/procedure-edges.json`. It failed before R2 on the two cases that need the rules.
+- **The standing run** now holds BugNET, Appleseed and Subtext to the oracles (`scripts/real-repositories/expectations.ts`), and its table says, per corpus: joined, rightly left alone, known misses with why, broken.
+
+**R3 meets its contract's word "unchanged".**
+- Appleseed's `hasPermissions` does `procedureName = procedureName + "Recycler"` before it runs the procedure. My hand reading of milestone 1 missed that line.
+- So the reader now follows a parameter only if the body never assigns it, increments it, or hands it on by `ref` or `out`. The fixture holds this as a trap (`HasArchived`); without the check, that trap's line to `dbo.Traps.sql` appears, and the test fails.
+- The two oracle places through `hasPermissions` keep their truth (a call, which names one of two procedures at run time). They are listed as known misses, with why.
+
+**Appleseed's other four wrapper places stay unjoined.**
+- `GetPermissions` and `getPermissions` belong to `PortalSecurity`, which two files declare in one project.
+- The project's `.csproj` compiles only one of them. The reader reads no `Compile` list, so it takes the two declarations as an ambiguity and resolves neither, as it does for a type name.
+- They are listed as known misses.
+
+**Scores as built** (`rescore.mts`, run on the standing run's own stored forms):
+
+| | BugNET | Appleseed | Subtext |
+| --- | --- | --- | --- |
+| Before | 0 of 59 | 0 of 55 | 0 of 60 |
+| R2 | 0 of 59 | 49 of 55 | 0 of 60 |
+| R1 | 59 of 59 | 49 of 55 | 0 of 60 |
+| R3 | 59 of 59 | 49 of 55; 6 known misses | 0 of 60; 60 known misses |
+| Joined wrongly, at any step | 0 | 0 (of 3 strings that name none, and 14 calls to procedures created nowhere) | 0 |
+
+**Lines added across the ten pinned repositories** (`edge-diff.mts`, every line of each corpus's stored form before and after):
+- **R2: 380 lines** (Appleseed 376, tSQLt 4), and 100 names kept with no wire, all Appleseed's. A seeded sample of 40 was read by hand, with the source line of each call and the procedure's file: no false wire. The 4 of tSQLt were all read: `TestDatabaseFacade.cs` sets `cmd.CommandText = "tSQLt.Fail"` and the type to `StoredProcedure`.
+- **R1: 560 lines, all BugNET's**, and 34 names kept. 40 were read by hand. All 560 were checked by a script: each names a procedure that some `SetCommandType(…, CommandType.StoredProcedure, constant)` call in those files names. Of the names kept, 32 are mojoPortal's `SqlHelper` calls, whose procedures live in `.config` files that no SQL reader reads. They are true names, with no wire.
+- **R3: none.**
+- No step removed a line.
+
+**The two things left open in section 5:**
+- **A procedure created twice in one file.** The symbol index registers it under its bare name (`buildWorkspaceIndexes` registers `symbol.name`). The "(procedure overload 2)" suffix is only the doc heading's and anchor's, so a call finds it. Not a fault.
+- **`dbo.sysobjects` kept as a name.** The SQL reader treats a name as the catalog's only when its schema is `sys` or `INFORMATION_SCHEMA`. SQL Server 2000's compatibility views (`sysobjects`, `syscolumns`, …) still resolve when written `dbo.sysobjects`, so they fall outside that rule. Mending it means choosing a list of compatibility views, a dialect question, so it was not mended.

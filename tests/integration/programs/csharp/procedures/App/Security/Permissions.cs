@@ -13,6 +13,22 @@ namespace Procedures.App.Security
             return Has(orderId, "AuditOrder");
         }
 
+        /// <summary>A wrapper that changes the name it is given before it runs it: the call names no procedure it can be sure of.</summary>
+        public bool CanArchive(int orderId)
+        {
+            return HasArchived(orderId, "Changed");
+        }
+
+        private bool HasArchived(int orderId, string procedure)
+        {
+            procedure = procedure + "Archive";
+            using (var command = new SqlCommand(procedure, connection))
+            {
+                command.CommandType = CommandType.StoredProcedure;
+                return command.ExecuteScalar() != null;
+            }
+        }
+
         private bool Has(int orderId, string procedure)
         {
             using (var command = new SqlCommand(procedure, connection))

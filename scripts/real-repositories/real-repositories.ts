@@ -20,6 +20,9 @@ import { SAMPLE_MILLISECONDS } from "./child";
 import { readCorpusList, type Corpus, type CorpusList } from "./corpora";
 import pinned from "./corpora.json";
 import type { ProcedureOracle } from "./expectations";
+import appleseedProcedures from "./expectations/appleseed.procedures.json";
+import bugnetProcedures from "./expectations/bugnet.procedures.json";
+import subtextProcedures from "./expectations/subtext.procedures.json";
 import { fetchCorpus, gitVersion, headOf, pathsChanged } from "./fetch";
 import { scanFolder, STRANGER_COMMANDS } from "./scan";
 import { cutMessage, renderTable, type CorpusResult, type RunReport } from "./table";
@@ -208,7 +211,7 @@ async function runCorpus(corpus: Corpus, list: CorpusList, cache: string, haveGi
   const workspace = corpus.path === undefined ? fetched.folder : path.join(fetched.folder, ...corpus.path.split("/"));
   console.log(`[real-repositories] ${corpus.name}: ${corpus.commit.slice(0, 12)} of ${corpus.url} ${fetched.fromCache ? "was in the cache unchanged" : `fetched in ${fetched.seconds.toFixed(1)} s`}; scanning ${workspace}`);
   try {
-    const procedures = await procedureOracle(corpus.name);
+    const procedures = procedureOracle(corpus.name);
     const facts = await scanFolder(workspace, { checkout: CHECKOUT, runFolder: path.join(cache, "runs", corpus.name), limits: list.limits, ...(procedures ? { procedures } : {}) });
     const changed = await pathsChanged(fetched.folder, cache);
     return {
@@ -223,17 +226,16 @@ async function runCorpus(corpus: Corpus, list: CorpusList, cache: string, haveGi
   }
 }
 
+/** Each corpus's oracle of the places its C# names a stored procedure, by the corpus's name, where it has one. */
+const PROCEDURE_ORACLES: Readonly<Record<string, ProcedureOracle>> = {
+  appleseed: appleseedProcedures as unknown as ProcedureOracle,
+  bugnet:    bugnetProcedures as unknown as ProcedureOracle,
+  subtext:   subtextProcedures as unknown as ProcedureOracle
+};
+
 /** The corpus's oracle of procedure places, `expectations/<name>.procedures.json`, when it has one. */
-async function procedureOracle(name: string): Promise<ProcedureOracle | undefined> {
-  const file = path.join(HERE, "expectations", `${name}.procedures.json`);
-  let text: string;
-  try {
-    text = await fs.readFile(file, "utf8");
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
-    throw error;
-  }
-  return JSON.parse(text) as ProcedureOracle;
+function procedureOracle(name: string): ProcedureOracle | undefined {
+  return Object.hasOwn(PROCEDURE_ORACLES, name) ? PROCEDURE_ORACLES[name] : undefined;
 }
 
 function summaryLine(corpus: CorpusResult): string {

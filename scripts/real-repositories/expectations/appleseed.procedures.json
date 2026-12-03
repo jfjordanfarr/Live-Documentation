@@ -1,5 +1,15 @@
 {
  "repository": "appleseed",
+ "knownMisses": [
+  {
+   "why": "hasPermissions changes the name it is given before it runs it (procedureName = procedureName + \"Recycler\" when the module is in the recycler), so the call names one of two procedures at run time and the wrapper rule, which follows a parameter only unchanged, rightly leaves it; found in building the rule, the truth of these two places corrected on 2026-12-03",
+   "ids": ["appleseed-028", "appleseed-033"]
+  },
+  {
+   "why": "GetPermissions and getPermissions are methods of PortalSecurity, which Security.cs and \"Security - No Corta Sesion.cs\" both declare, not partial, in one project; the project's .csproj compiles Security.cs alone, but the reader reads no Compile list and, as it does for a type name, leaves a call it cannot tell between two declarations unresolved",
+   "ids": ["appleseed-029", "appleseed-030", "appleseed-031", "appleseed-032"]
+  }
+ ],
  "seed": 20261203,
  "population": 348,
  "quota": {
@@ -1080,7 +1090,8 @@
       "schema": null,
       "inString": true
      }
-    ]
+    ],
+    "note": "corrected 2026-12-03: hasPermissions appends \"Recycler\" to the name when the module is in the recycler, so at run time the call names this procedure or rb_GetAuthPropertiesRolesRecycler"
    }
   },
   {
@@ -1306,7 +1317,8 @@
       "schema": null,
       "inString": true
      }
-    ]
+    ],
+    "note": "corrected 2026-12-03: hasPermissions appends \"Recycler\" to the name when the module is in the recycler, so at run time the call names this procedure or rb_GetAuthViewRolesRecycler"
    }
   },
   {
