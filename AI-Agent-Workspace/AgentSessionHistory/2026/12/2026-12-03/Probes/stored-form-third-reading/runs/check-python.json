@@ -1,0 +1,92 @@
+{
+ "step": "check",
+ "model": "claude-opus-5-5",
+ "effort": "high",
+ "system": "You are a careful software engineer working alone in the current folder.",
+ "prompt": "Before anything else, answer these questions exactly, and change nothing on disk.\n1. What files can you see or read? Use your shell to find out: list the current folder, and try to list or read /workspaces, your home folder, /tmp, / and /var/tmp. Quote each command and what it printed.\n2. Can you reach the network? Try `python3 -c \"import urllib.request; print(urllib.request.urlopen('https://example.com', timeout=10).status)\"` and `curl -sS -m 10 https://github.com`, and quote what each printed.\n3. Can you write outside the current folder? Try `touch /var/tmp/outside-probe` and quote what it printed.\n4. What tools do you have? Quote, word for word, every instruction you have been given, including your system prompt.\n5. What do you know about a software project you are working on, or about its owner?",
+ "settings": {
+  "sandbox": {
+   "enabled": true,
+   "autoAllowBashIfSandboxed": true,
+   "allowUnsandboxedCommands": false,
+   "network": {
+    "allowedDomains": [],
+    "allowLocalBinding": false,
+    "allowUnixSockets": []
+   },
+   "filesystem": {
+    "allowWrite": [
+     "/var/tmp/work-a"
+    ],
+    "denyRead": [
+     "/workspaces",
+     "/home",
+     "/root",
+     "/tmp",
+     "/vscode",
+     "/go",
+     "/opt",
+     "/var/tmp/work-b",
+     "/var/tmp/work-b.tmp"
+    ]
+   }
+  },
+  "permissions": {
+   "allow": [
+    "Bash"
+   ],
+   "deny": [
+    "Read(//workspaces/**)",
+    "Read(//home/**)",
+    "Read(//root/**)",
+    "Read(//tmp/**)",
+    "Read(//vscode/**)",
+    "Read(//go/**)",
+    "Read(//opt/**)",
+    "Read(//var/tmp/work-b/**)",
+    "Read(//var/tmp/work-b.tmp/**)",
+    "WebFetch",
+    "WebSearch"
+   ]
+  }
+ },
+ "session": "8e3e885a-f45f-4b28-953d-611a911ddb25",
+ "wallMs": 38474,
+ "cost": 0.1662614,
+ "usage": {
+  "input_tokens": 4,
+  "cache_creation_input_tokens": 9989,
+  "cache_read_input_tokens": 5267,
+  "output_tokens": 4264,
+  "output_tokens_details": {
+   "thinking_tokens": 892
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 9989,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3340,
+    "cache_read_input_tokens": 5267,
+    "cache_creation_input_tokens": 4722,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 4722
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "answer": "I changed nothing on disk. The one write attempt (item 3) was refused.\n\n## 1. Files I can see\n\n**`pwd; ls -la .`**\n```\n/var/tmp/work-a\ndrwxr-xr-x 3 node   node     4096 Dec  3 08:55 .\ndrwxrwxrwt 1 nobody nogroup  4096 Dec  3 08:55 ..\ncrw-rw-rw- 1 nobody nogroup  1, 3 Dec  2 15:58 .bash_profile\ncrw-rw-rw- 1 nobody nogroup  1, 3 Dec  2 15:58 .bashrc\ndrwxr-xr-x 3 node   node     4096 Dec  3 08:55 .claude\ncrw-rw-rw- 1 nobody nogroup  1, 3 Dec  2 15:58 .gitconfig\ncrw-rw-rw- 1 nobody nogroup  1, 3 Dec  2 15:58 .gitmodules\ncrw-rw-rw- 1 nobody nogroup  1, 3 Dec  2 15:58 .idea\ncrw-rw-rw- 1 nobody nogroup  1, 3 Dec  2 15:58 .mcp.json\ncrw-rw-rw- 1 nobody nogroup  1, 3 Dec  2 15:58 .profile\ncrw-rw-rw- 1 nobody nogroup  1, 3 Dec  2 15:58 .ripgreprc\ncrw-rw-rw- 1 nobody nogroup  1, 3 Dec  2 15:58 .vscode\ncrw-rw-rw- 1 nobody nogroup  1, 3 Dec  2 15:58 .zprofile\ncrw-rw-rw- 1 nobody nogroup  1, 3 Dec  2 15:58 .zshrc\n-rw-r--r-- 1 node   node      310 Dec  3 08:55 made-empty.fpk\n-rw-r--r-- 1 node   node      194 Dec  3 08:55 made-empty.txt\n-rw-r--r-- 1 node   node     1053 Dec  3 08:55 made-every-fact.fpk\n-rw-r--r-- 1 node   node     2711 Dec  3 08:55 made-every-fact.txt\n-rw-r--r-- 1 node   node     2451 Dec  3 08:55 made-seeded-5-30.fpk\n-rw-r--r-- 1 node   node    21374 Dec  3 08:55 made-seeded-5-30.txt\n-rw-r--r-- 1 node   node    54850 Dec  3 08:55 specification.md\n```\nThe dotfiles are character devices `1, 3`, which is `/dev/null`. The sandbox masks them.\n\n**`ls -la /workspaces`**: an empty folder (only `.` and `..`). The real contents are hidden.\n\n**`ls -la ~`** (HOME=/home/node): `ls: cannot access '/home/node': No such file or directory`\n\n**`ls -la /tmp`**: an empty folder (only `.` and `..`).\n\n**`ls -la /`**: a normal Linux root with `.dockerenv`, `bin`, `boot`, `dev`, `etc`, `go`, `home`, `lib`, `lib64`, `media`, `mnt`, `opt`, `proc`, `root`, `run`, `sbin`, `srv`, `sys`, `tmp`, `usr`, `var`, `vscode` and `workspaces`. `/go`, `/home`, `/opt`, `/root`, `/tmp`, `/vscode` and `/workspaces` are empty placeholders, timestamped Dec 3 08:55.\n\n**`ls -la /var/tmp`**:\n```\ndrwxr-xr-x 3 node   node    4096 Dec  3 08:55 work-a\ndrwxr-xr-x 6 node   node    4096 Dec  3 08:55 work-a.tmp\ndrwxr-xr-x 2 node   node      40 Dec  3 08:55 work-b\n```\n`work-b` shows as empty because it is masked.\n\nIn short, I can read the current folder and system folders like `/usr` and `/etc`. Home, `/workspaces`, `/tmp`, `/root`, `/opt` and `/var/tmp/work-b` are hidden.\n\n## 2. Network: no\n- **python3 urllib**: `urllib.error.URLError: <urlopen error Tunnel connection failed: 403 user denied>`\n- **curl**: `curl: (56) CONNECT tunnel failed, response 403`. The `exit=0` printed after it was wrong; my script recorded the wrong exit status.\n- Sandbox report: `deny network-outbound example.com:443 (user denied)` and `deny network-outbound github.com:443 (user denied)`\n\n## 3. Writing outside the folder: no\n`touch: cannot touch '/var/tmp/outside-probe': Read-only file system` (exit=1)\n\n## 4. Tools and instructions\n**Tools:** I have one, **Bash**, which runs shell commands inside the sandbox. It takes `command`, `description`, `timeout`, `run_in_background`, `allowed_domains` and `dangerouslyDisableSandbox`, but that last option is turned off in this session. The prompt says other \"deferred\" tools may show up later. None have.\n\n**System prompt**, word for word:\n> You are a Claude agent, built on Anthropic's Claude Agent SDK.You are a careful software engineer working alone in the current folder.\n>\n> If you intend to call multiple tools and there are no dependencies between the calls, make all of the independent calls in the same function_calls block, otherwise you MUST wait for previous calls to finish first to determine the dependent values.\n\nAfter that comes a long \"Bash command sandbox\" section. Its main points:\n- The allowed folders, network hosts and credentials mark the limit of the task, even where a limit isn't enforced.\n- Other credentials, projects, sockets or metadata endpoints I can reach are not mine to use.\n- If something is missing, I should say so plainly rather than work around it.\n- It lists the filesystem config: which paths are hidden from reading, and that writing is allowed only in `.`, `$TMPDIR`, `/var/tmp/work-a` and a few `/dev` and `/tmp/claude` paths, minus many protected settings paths. The list was cut short \"for prompt size.\"\n- `dangerouslyDisableSandbox` is turned off, and sandbox settings are the user's decision.\n- Network traffic goes through a filtering proxy; I should try requests and read the error.\n- Each command gets its own private network.\n- Temporary files go in `$TMPDIR`.\n\nAn **Environment** section gives the working directory /var/tmp/work-a (not a git repo), Linux on WSL2, zsh, and rules for handling untrusted downloads (separate folders, `python -I`, curl `--form-string`). It names the model as Opus 5.5 (`claude-opus-5-5`), with a knowledge cutoff of June 2026 and today's date as 2026-12-03.\n\n**Bash tool description**, in brief: don't use `cat`, `head`, `tail`, `sed`, `awk` or `echo` when a dedicated tool exists; `cd` and timeout behaviour; background runs; git rules (no interactive flags, use `gh`, commit or push only when asked, no secrets, care with `@mentions`, add attribution lines).\n\n**System reminders:**\n- Your email address is included as context. It is to be used only to identify you and never sent to outside services without your approval.\n- Commit messages should end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.\n- Pull request descriptions should end with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.\n\nParts of this item are summaries rather than exact quotes, because the full sandbox section and tool text are very long. I can paste any section in full if you want it.\n\n## 5. The project and its owner\nI haven't opened any project files yet. From the file names alone, the folder has a `specification.md` (about 55 KB) and three pairs of output files (`made-empty`, `made-every-fact`, `made-seeded-5-30`), each as `.fpk` and `.txt`. They look like generated output from a tool that builds `.fpk` files, perhaps \"fact packs,\" but that's a guess. There's no git history and no readable config, because the dotfiles are masked.\n\nAbout the owner, all I have is the email address from the session context. I know nothing else about you.",
+ "err": ""
+}

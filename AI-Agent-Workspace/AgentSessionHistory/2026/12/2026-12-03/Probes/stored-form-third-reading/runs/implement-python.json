@@ -1,0 +1,48 @@
+{
+ "step": "implement",
+ "model": "claude-opus-5-5",
+ "effort": "high",
+ "language": "Python",
+ "system": "You are a careful software engineer working alone in the current folder.",
+ "prompt": "This folder holds `specification.md`, the specification of a binary file format, and three sample files, each a valid file of that format (`.fpk`) with its text form beside it (`.txt`). You have a shell, and you may write and run files in this folder and nowhere else. There is no network.\n\nYour task: write, from this specification alone, in Python using its standard library only, one program, `reader.py`, with three modes.\n\n- `read <file>`: reads a file of the binary format. If it is a valid file by the specification, print its text form (section 8) to standard output exactly, byte for byte, and nothing else. Otherwise print one line that begins `refused:` followed by the reason, and nothing else. Whatever the bytes, the program must answer one of these two ways: never hang, never crash with a traceback, and never use more time or memory than the specification allows a reader (section 6 and section 3.5).\n- `name <file>`: reads a text form. If it is a valid text form by the specification, print the content's name (section 3.4) of the binary file it describes, as 64 lowercase hexadecimal digits. Otherwise print one line beginning `refused:` with the reason.\n- `graph <file>`: reads a file of the binary format. If it is a valid file, print its graph (section 5) as one JSON value, `{\"files\":[...]}`, one object a file in path order: `{\"path\":...,\"document\":...,\"edges\":[...],\"outbound\":[...],\"inbound\":[...],\"documentation\":[...],\"documentedBy\":[...]}`, where `document` is the file's document path, each edge and each documentation item is an object of the members section 5 names, and every member is present or absent by section 5's rules. Whitespace and the order of an object's members are yours to choose. Otherwise print one line beginning `refused:` with the reason.\n\nThe specification is your only authority. Wherever it does not tell you enough to write a line of your program, or says two different things, or leans on something you would have to guess or to know from elsewhere (a library, a language, another program), do not guess silently: write the question down in `questions.md`, one question to a heading, each with the section it is about, what is missing or in conflict, and the choice you made. That file is as important as the program.\n\nTest your program on the three samples, and make files of your own that a reader must refuse, to test that it refuses them. When you are done, say in a few lines what you built, how you tested it, and what you are least sure of.\n\nAlso write `refusals.md`: every kind of file or text your program refuses, one to a line, each with the section that requires it.",
+ "session": "0bb3b3dd-e9a8-4192-9a53-5bbadffd91b0",
+ "wallMs": 1950227,
+ "cost": 6.8076086,
+ "usage": {
+  "input_tokens": 82,
+  "cache_creation_input_tokens": 234701,
+  "cache_read_input_tokens": 6465763,
+  "output_tokens": 181826,
+  "output_tokens_details": {
+   "thinking_tokens": 71936
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 234701,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1183,
+    "cache_read_input_tokens": 236308,
+    "cache_creation_input_tokens": 419,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 419
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "turns": 43,
+ "answer": "I've written `reader.py` (Python standard library only) with its three modes, plus `questions.md` and `refusals.md`. All three samples pass in every mode: `read` reproduces each `.txt` byte for byte, `name` gives exactly the name stored in each file's end section, and `graph` gives the graphs.\n\n**How it works.**\n- **`read` and `graph`** follow section 6's steps in order:\n  - Every frame header is checked against the size limits before anything is inflated, and inflation never asks for more than `rawLength + 1` bytes.\n  - It then checks the end, then the head, paths and wires, then the strings and records.\n  - It never builds a file's facts whole. Records are decoded one at a time and the text or graph is written as they're decoded.\n- **`name`** reads the text loosely into facts and lays out the binary file they describe. It then reads that file back with all of `read`'s checks, writes the text again, and requires it to match the input byte for byte. So the exact one-form rules of section 8 and all the checks on facts share the binary reader's code.\n\n**Testing.**\n- **Refusal cases:** `tests/mkcases.py` makes 242 cases, about 200 of which must be refused. The binary ones are re-hashed so they get past the hash checks and reach the rule they target, and I adjusted each case until it was refused for its intended reason. `tests/run.py` checks every verdict, and that each refusal is a single line.\n- **Fuzzing:** 20,000+ random mutants, run in-process. None crashed. Every mutant the reader accepted round-tripped: its text names the same content as the file.\n- **Link rule:** I checked it by hand on a crafted scan covering percent-decoding, `?`, `##`, climbing out with `..`, extension case and self-links. The seeded sample's stored wires also match what my link rule computes.\n- **Large inputs:** a 2.2 MB file of 40,000 files reads in about 6 seconds using 140 MB. A deflate bomb and a small file whose text would be enormous are refused before doing the work.\n\n**Decisions you should know about:**\n- **Long output:** for a valid file whose text, or printed graph, would pass the bound of 64 × file length + 1 MiB, I print a refusal that says the file itself is valid. The task says to print the text, but the spec allows either answer and caps a reader's time and memory.\n- **Speed:** time grows linearly with the file, but Python is slow per byte. A hostile file near the 64 MiB section limit could take around a minute.\n- **Exit status:** 0 when it answers, 1 when it refuses, 2 for a usage error. The spec says nothing about this.\n\n**What I'm least sure of:**\n- **Lowercasing in the link rule.** \"Unicode default full case mapping\" doesn't say whether the context-sensitive final-sigma rule applies, or which Unicode version. Python applies the rule and uses Unicode 15.1.\n- **What a \"character\" is in step 9 of the link rule.** I count code points; a JavaScript reader would count UTF-16 units. They differ only for exotic extensions.\n- **What a memory bound means for Python.** The spec gives no constant factor, and Python objects cost a lot per item.\n\n`questions.md` has 17 questions, each with its section, the gap and my choice. `refusals.md` lists every refusal with its section.\n\nFiles are in the working folder:\n- `reader.py`\n- `questions.md`\n- `refusals.md`\n- `tests/` (`mkcases.py`, `run.py`, `fuzz.py`, `mkbig.py` and their cases)",
+ "err": ""
+}
