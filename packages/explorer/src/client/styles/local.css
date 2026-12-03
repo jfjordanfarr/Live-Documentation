@@ -486,13 +486,16 @@ span.local-disclosure { cursor: default; }
    name and the count leave); then the count, which goes whole to the hidden row, never cut; and the directory's own
    name last. More and the ancestry control never give way. A press on the button closes or opens the directory: its
    pressable area is the strip's whole height over its width, the membrane's padding above it included, laid over no
-   card, and the focus ring is drawn around the chevron and the name together. */
+   card, and the focus ring is drawn around the chevron and the name together. The line's other controls, the hidden
+   files' trigger, More and the ancestry control, are pressed over --dir-hit-h about the line: 24 px tall where the strip
+   holds that, less where it does not, laid out of flow so that no box of the line follows it (from 2026-12-01 to
+   2026-12-03 the handle's and the controls' own boxes took this height, and with it the label's held scale). */
 .local-directory-label { position: absolute; box-sizing: border-box; font-size: 13px; color: var(--text-panel-muted); pointer-events: none; --dir-scale: 1; --dir-hit-h: min(24px, calc(2 * min(var(--dir-inset, 12) + var(--dir-line, 15) * var(--dir-scale) / 2 - 1, var(--dir-strip, 60) - var(--dir-line, 15) * var(--dir-scale) / 2 - 1) * 1px / var(--dir-scale))); }
 .local-directory-row { display: flex; align-items: center; gap: 4px; box-sizing: border-box; width: calc(100% / var(--dir-scale)); height: calc(var(--dir-line, 15) * 1px); line-height: calc(var(--dir-line, 15) * 1px); white-space: nowrap; transform: scale(var(--dir-scale)); transform-origin: left top; }
 .local-directory-row > * { pointer-events: auto; }
 .local-directory-handle { display: inline-flex; flex: none; align-items: center; justify-content: center; margin: 0; padding: 0; border: 0; border-radius: 3px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
-.local-directory-row > .local-directory-handle { position: relative; flex: 0 1 auto; min-width: 0; height: var(--dir-hit-h); justify-content: flex-start; text-align: left; line-height: inherit; }
-.local-directory-row > .local-directory-handle::before { content: ""; position: absolute; left: calc(var(--dir-inset, 0) * -0.5px / var(--dir-scale)); right: -2px; top: calc((var(--dir-hit-h) - var(--dir-line, 15) * 1px) / 2 - var(--dir-inset, 0) * 1px / var(--dir-scale)); height: calc((var(--dir-inset, 0) + var(--dir-strip, 0)) * 1px / var(--dir-scale)); }
+.local-directory-row > .local-directory-handle { position: relative; flex: 0 1 auto; min-width: 0; height: 100%; justify-content: flex-start; text-align: left; line-height: inherit; }
+.local-directory-row > .local-directory-handle::before { content: ""; position: absolute; left: calc(var(--dir-inset, 0) * -0.5px / var(--dir-scale)); right: -2px; top: calc(var(--dir-inset, 0) * -1px / var(--dir-scale)); height: calc((var(--dir-inset, 0) + var(--dir-strip, 0)) * 1px / var(--dir-scale)); }
 .local-directory-chevron { flex: none; }
 /* Nothing of the line is clipped at the line's own height: under Segoe UI's metrics a 13 px name's content area is
    17.3 px, more than the 15 px line, and boxes that clipped at the line cut the name's descenders by a pixel on screen
@@ -571,13 +574,18 @@ span.local-disclosure { cursor: default; }
 .local-cells-picker__name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .local-cells-picker__meta { flex: none; font-size: 11px; color: var(--text-panel-muted); }
 .local-directory-controls { position: relative; z-index: 1; display: flex; flex: none; align-items: center; gap: 2px; }
-.local-directory-controls > button { display: inline-flex; flex: none; align-items: center; justify-content: center; box-sizing: border-box; width: 24px; height: var(--dir-hit-h); margin: 0; padding: 0; border: 1px solid transparent; border-radius: 3px; background: transparent; color: inherit; cursor: pointer; }
-.local-directory-controls > button svg { width: 14px; height: 14px; }
-:is([data-lod="far"], [data-lod="overview"]) .local-directory-controls > button { position: relative; }
-:is([data-lod="far"], [data-lod="overview"]) .local-directory-controls > button::after { content: ""; position: absolute; inset: -4px; }
+/* More and the ancestry control are 24 px across and the line's height down, at every look, and pressed over the line's
+   --dir-hit-h and their own width, laid out of flow: so each has 24 by 24 to press where the strip holds that. At 17 px
+   across (2026-11 to 2026-12-01) the two stood at a pitch of 19, where a 24 px circle about either met the other; from
+   2026-12-01 to 2026-12-03 their box was 24 across and --dir-hit-h down, a height that followed the label's held scale,
+   so the boxes changed with the zoom (24 to 18 px at the overview, tests/e2e/directory-boxes.spec.ts). */
+.local-directory-controls > button { display: inline-flex; flex: none; align-items: center; justify-content: center; box-sizing: border-box; width: 24px; height: 15px; margin: 0; padding: 0; border: 1px solid transparent; border-radius: 3px; background: transparent; color: inherit; cursor: pointer; }
+.local-directory-controls > button svg { width: 13px; height: 13px; }
+.local-directory-controls > button { position: relative; }
+.local-directory-controls > button::after { content: ""; position: absolute; left: 0; right: 0; top: calc(50% - var(--dir-hit-h) / 2); height: var(--dir-hit-h); }
 .local-directory-row > .local-directory-handle:hover, .local-directory-row > .local-directory-handle:hover .local-directory-leaf { color: var(--state-selected); }
 .local-directory-controls > button:hover { color: var(--state-selected); border-color: var(--state-selected); }
-.local-directory-actions { display: inline-flex; vertical-align: middle; align-items: center; justify-content: center; box-sizing: border-box; width: 24px; height: 24px; padding: 3px; color: var(--text-panel-muted); background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
+.local-directory-actions { display: inline-flex; vertical-align: middle; align-items: center; justify-content: center; padding: 2px; color: var(--text-panel-muted); background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
 .local-directory-actions:hover { color: var(--state-selected); border-color: var(--state-selected); }
 .local-directory-handle:focus-visible, .local-directory-controls > button:focus-visible, .local-directory-actions:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 2px; }
 /* A closed box's handle is its name: the ring of the keyboard's focus is drawn around the whole box, which is what a press opens. */
@@ -613,8 +621,11 @@ span.local-disclosure { cursor: default; }
 /* A closed directory's whole box opens it; its name, after a disclosure chevron pointing right, is the handle that says so. */
 .local-directory-closed { box-sizing: border-box; width: 100%; min-width: 160px; position: relative; padding: 10px 12px; border: 1px solid var(--line-border); border-radius: 12px; background: rgba(var(--ground-sheen-rgb), 0.019608); color: var(--text-panel-muted); cursor: pointer; box-shadow: 4px 4px 0 -1px var(--ground-deep), 4px 4px 0 0 var(--line-border); }
 .local-directory-closed:hover { border-color: var(--state-selected); color: var(--text-normal); }
-.local-directory-closed__name { display: flex; gap: 4px; align-items: flex-start; justify-content: flex-start; margin-right: 28px; padding-block: 5px; margin-block: -5px; font-size: 13px; font-weight: 600; text-align: left; color: var(--text-card-file-name); }
-:is([data-lod="far"], [data-lod="overview"]) .local-directory-closed__name { padding: 10px 12px 56px; margin: -10px -12px -56px; width: calc(100% + 24px); box-sizing: border-box; }
+/* The name needs no press area of its own: a press anywhere on the box opens the directory, as the name does. From
+   2026-12-01 to 2026-12-03 it was given one by a padding taken back by margins, 10 px about it at reading and down to
+   the box's foot from the far look out, and its box changed with the look (76×25 to 260×81 layout px on this
+   repository's `bootstrap`), its room across with it, and the line the card reading takes from its height. */
+.local-directory-closed__name { display: flex; gap: 4px; align-items: flex-start; justify-content: flex-start; margin-right: 24px; font-size: 13px; font-weight: 600; text-align: left; color: var(--text-card-file-name); }
 .local-directory-closed__name > .local-directory-chevron { margin-top: 1.5px; color: var(--text-panel-muted); }
 .local-directory-closed:hover .local-directory-closed__name > .local-directory-chevron { color: var(--state-selected); }
 .local-directory-closed__text { min-width: 0; overflow-wrap: break-word; }
@@ -622,8 +633,10 @@ span.local-disclosure { cursor: default; }
 /* More stands on the name's line at the box's right, as on a file card (the owner's rule of 2026-11-07: a row is never
    given to a lone control); the name leaves it its room. The row it had under the count keeps its height, so the box
    keeps its size: it holds nothing in the Box and Stack looks, and the skin's cells in the Cells look. */
-.local-directory-closed .local-directory-actions { position: absolute; top: 4px; right: 8px; z-index: 1; margin: 0; }
-:is([data-lod="far"], [data-lod="overview"]) .local-directory-closed .local-directory-actions::after { content: ""; position: absolute; inset: -5px; }
+.local-directory-closed .local-directory-actions { position: absolute; top: 7px; right: 9px; z-index: 1; margin: 0; }
+/* More is pressed over 24 px about its 20 px box, out of flow; it lies on the box, itself pressed anywhere, and 7 px
+   clear of the name's words. */
+.local-directory-closed .local-directory-actions::after { content: ""; position: absolute; inset: -3px; }
 .local-directory-closed__room { display: inline-flex; box-sizing: border-box; width: 20px; height: 20px; margin-top: 8px; vertical-align: middle; visibility: hidden; }
 /* A closed directory's looks, each drawn over the box's own layout, which none of them changes, so that every box and
    card stands where it stands with the plain box.

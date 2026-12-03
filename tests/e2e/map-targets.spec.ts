@@ -18,25 +18,30 @@ import { AT_READING_SIZE, localMapStill } from "./still-picture";
  * A control that holds this one, or that this one is laid on (a card's controls stand on the room its name's button
  * keeps for them), is not "another control" for the circle. A press area larger than its box must also take no drag
  * that begins on words a person can select. Controls are what the page makes pressable: buttons, links, the focusable,
- * and a closed directory's box, which a press anywhere on opens (card-factory.ts's createClosedDirectory).
+ * and a closed directory's box, which a press anywhere on opens (card-factory.ts's createClosedDirectory); the box's
+ * name, which opens it too, is pressed through the box.
  */
 test.use({ viewport: { width: 1440, height: 960 }, deviceScaleFactor: 1 });
 
 const MIN = 24;
 const payment = "PaymentService/PaymentService.cs";
 
-interface Picture { name: string; base: string; snapshot: Partial<UrlStateSnapshot> }
+interface Picture { name: string; base: string; snapshot: Partial<UrlStateSnapshot>; directories?: boolean }
 
 const PICTURES: Picture[] = [
-  // The December 1 audit's picture: this repository's client directory opened, its files as the directory draws them.
-  { name: "this repository, the client directory opened", base: "/", snapshot: { openDirectories: new Set(["packages/explorer/src/client"]) } },
+  // The December 1 audit's picture: this repository's client directory opened, its files as the directory draws them,
+  // its subdirectories closed boxes, and its label's line with More and the ancestry control.
+  { name: "this repository, the client directory opened", base: "/", snapshot: { openDirectories: new Set(["packages/explorer/src/client"]) }, directories: true },
   // A file pinned whole, every row drawn with its name, its badges, its Read, Pin and More.
-  { name: "the estate, a file pinned whole", base: "/samples/estate/", snapshot: { selectedNodeId: payment, pinSet: { entries: [{ nodeId: payment, symbol: "*" }] } } }
+  { name: "the estate, a file pinned whole", base: "/samples/estate/", snapshot: { selectedNodeId: payment, pinSet: { entries: [{ nodeId: payment, symbol: "*" }] } } },
+  // A directory opened on the estate, its label's controls and its subdirectory's closed box.
+  { name: "the estate, PaymentService opened", base: "/samples/estate/", snapshot: { openDirectories: new Set(["PaymentService"]) }, directories: true }
 ];
 
 /** One control that fails, as the hit test found it. */
 interface Failure { label: string; across: number; down: number; covered: boolean; meets: string | null }
-interface Census { targets: number; failures: Failure[]; boxesUnder: { 24: number; 16: number; 8: number } }
+/** `directories`: how many of the controls measured were a closed box or its More, or an opened directory's More or ancestry control. */
+interface Census { targets: number; directories: number; failures: Failure[]; boxesUnder: { 24: number; 16: number; 8: number } }
 
 /**
  * Measures every visible control in the map's frame. Also counts, page-wide, the controls whose drawn box is under 24,
@@ -64,7 +69,7 @@ async function census(page: Page): Promise<Census> {
     const owner = (x: number, y: number): Element | null => document.elementFromPoint(x, y)?.closest(TARGET) ?? null;
     const label = (element: Element): string => element.getAttribute("aria-label") ?? element.textContent?.trim().slice(0, 40) ?? element.className.toString();
     const failures: Array<{ label: string; across: number; down: number; covered: boolean; meets: string | null }> = [];
-    let targets = 0;
+    let targets = 0, directories = 0;
     for (const element of document.querySelectorAll("#map-container :is(" + TARGET + ")")) {
       if (!visible(element)) continue;
       const rect = element.getBoundingClientRect();
@@ -84,7 +89,12 @@ async function census(page: Page): Promise<Census> {
       // panned to; the map's own layer covering a control is the map's fault and counts.
       const hit = document.elementFromPoint(cx, cy);
       if (!hit?.closest("#map-viewport")) continue;
+      // A closed directory's name opens it as a press anywhere on its box does (one listener for both, card-factory.ts's
+      // createClosedDirectory): the box is measured as the control, and the name, its handle for the keyboard, is the
+      // same act through it, WCAG 2.5.8's equivalent.
+      if (element.matches(".local-directory-closed > .local-directory-closed__name")) continue;
       targets++;
+      if (element.matches(".local-directory-closed, .local-directory-actions, .local-directory-controls > button")) directories++;
       // A control laid inside a larger one that a press anywhere on works, as a closed directory's name in its box, is
       // pressed through that one where its own area ends.
       const atCentre = owner(cx, cy);
@@ -156,7 +166,7 @@ async function census(page: Page): Promise<Census> {
       }
       if (meets) failures.push({ label: label(element), across, down, covered: false, meets });
     }
-    return { targets, failures, boxesUnder };
+    return { targets, directories, failures, boxesUnder };
   }, MIN);
 }
 
@@ -181,8 +191,9 @@ for (const picture of PICTURES) {
     looks.connections = await census(page);
     await test.info().attach("census", { body: JSON.stringify(looks, null, 2), contentType: "application/json" });
     for (const [look, found] of Object.entries(looks)) {
-      test.info().annotations.push({ type: look, description: `${found.targets} controls in the frame, ${found.failures.length} that cannot be pressed; drawn boxes under 24/16/8 px page-wide: ${found.boxesUnder[24]}/${found.boxesUnder[16]}/${found.boxesUnder[8]}` });
+      test.info().annotations.push({ type: look, description: `${found.targets} controls in the frame (${found.directories} of directories), ${found.failures.length} that cannot be pressed; drawn boxes under 24/16/8 px page-wide: ${found.boxesUnder[24]}/${found.boxesUnder[16]}/${found.boxesUnder[8]}` });
       expect(found.targets, `${look}: controls were measured`).toBeGreaterThan(0);
+      if (picture.directories) expect(found.directories, `${look}: directories' controls were measured`).toBeGreaterThan(0);
     }
     for (const [look, found] of Object.entries(looks)) expect(found.failures, look).toEqual([]);
   });
