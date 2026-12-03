@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { explorerGraphOf } from "../../shared/graph";
-import { sourcesFacts as factsWithTotal, symbolCount, unreadReason, type SourcesFactsOptions } from "./sources-facts";
+import { leftOutWords, sourcesFacts as factsWithTotal, symbolCount, unreadReason, type SourcesFactsOptions } from "./sources-facts";
 
 type LiveDocGraph = Parameters<typeof factsWithTotal>[0];
 type GraphFile = LiveDocGraph["files"][string];
@@ -72,6 +72,18 @@ describe("the bundle's shape", () => {
     const { shape } = sourcesFacts(graph([file("a.ts", "implementation", [], [])]));
     expect(shape.generatedFrom).toBeUndefined();
     expect(shape.references).toBe(0);
+  });
+
+  it("counts the connections that lead to files left out, and the files they come from, by the lines that name nothing", () => {
+    const leftOut = { label: "a file left out", qualifiers: ["left out"] };
+    const a = file("a.ts", "implementation", [], []);
+    a.dependencies = [leftOut, { label: "a file left out", qualifiers: ["re-export", "left out"] }, { label: "react", qualifiers: [] }];
+    const b = file("b.ts", "implementation", [], []);
+    b.dependencies = [leftOut, { label: "b", link: "./c.ts.md", qualifiers: ["left out"] }];
+    expect(sourcesFacts(graph([a, b, file("c.ts", "implementation", [], [])])).shape.leftOut).toEqual({ connections: 3, files: 2 });
+    expect(sourcesFacts(SAMPLE).shape.leftOut).toEqual({ connections: 0, files: 0 });
+    expect(leftOutWords(1)).toBe("1 connection to a file left out");
+    expect(leftOutWords(1200)).toBe("1,200 connections to files left out");
   });
 });
 

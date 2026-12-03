@@ -348,7 +348,10 @@ export interface DependencyEntry {
   reExportAll?: boolean;
   /** How the dependency was observed, when not from source. */
   basis?: DependencyBasis;
-  /** True when the unresolved specifier points at a workspace path left out by the scan's active ignore, exclude or never-documented rules. */
+  /**
+   * True for a dependency put in place of one that might lead to a path the scan's rules leave out: its specifier is
+   * then the fixed label `leftOutPaths.ts` gives, never the path. Set by that one rule alone, after the reader.
+   */
   leftOut?: boolean;
 }
 

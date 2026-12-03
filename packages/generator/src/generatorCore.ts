@@ -58,6 +58,7 @@ import {
   type LiveDoc
 } from "@live-documentation/engine/live-docs/document";
 import { readLiveDocGraphWithHost, writeLiveDocGraphWithHost } from "@live-documentation/engine/live-docs/graphFilesCore";
+import { withholdLeftOutPaths } from "@live-documentation/engine/live-docs/leftOutPaths";
 import { markProcess } from "@live-documentation/engine/live-docs/processMark";
 import { citingDocuments, isMarkdownDocument, type DocumentText } from "@live-documentation/engine/live-docs/relatedDocs";
 import { analyzeSourceFile as defaultAnalyzeSourceFile } from "@live-documentation/engine/live-docs/sourceAnalysis";
@@ -304,12 +305,12 @@ export async function runLiveDocs(
   // the host (2026-11-22; before, each file was read three to five times).
   const gathered: { tests?: WorkspaceTestIndex } = {};
   // And it answers a reader's probes, what lies at a path and what a folder holds, from the listing of the kept files
-  // alone, so that no reader sees a file the scan leaves out (2026-11-22, `workspaceListing.ts`), and whether an
-  // unresolved path was deliberately left out by the scan's rules (`isLeftOut`, 2026-11-24).
+  // alone, so that no reader sees a file the scan leaves out (2026-11-22, `workspaceListing.ts`). Whether an unresolved
+  // path might be one the scan's rules leave out is asked once, after the reader, by `withholdLeftOutPaths` below.
   const keptPaths = allTargetFiles.map((absPath) => normalizeWorkspacePath(path.relative(workspaceRoot, absPath)));
   const fileIndex: WorkspaceFileIndex = Object.assign(
     new Set(keptPaths),
-    { archetypeOf: (file: string) => resolveArchetype(file, normalizedConfig, false, gathered.tests), isLeftOut },
+    { archetypeOf: (file: string) => resolveArchetype(file, normalizedConfig, false, gathered.tests) },
     reads,
     workspaceListing(workspaceRoot, keptPaths)
   );
@@ -403,7 +404,9 @@ export async function runLiveDocs(
       }
       const archetype = resolveArchetype(normalizedSourcePath, normalizedConfig, isBinaryContent(await reads.headOf(absoluteSourcePath, BINARY_SNIFF_BYTES)), tests);
 
-      const analysis = await analyzeSource(absoluteSourcePath, workspaceRoot, fileIndex, symbolIndex);
+      // The one place every reader's answer passes before anything is written: a path the scan's rules leave out is not
+      // named, only counted (the owner, 2026-12-03; `leftOutPaths.ts`).
+      const analysis = withholdLeftOutPaths(await analyzeSource(absoluteSourcePath, workspaceRoot, fileIndex, symbolIndex), normalizedSourcePath, isLeftOut);
       // What the reader says it left undrawn, counted a reason across files for the run's last lines; never written into the doc.
       for (const notice of analysis.notices ?? []) {
         const subjects = notices.get(notice.reason);

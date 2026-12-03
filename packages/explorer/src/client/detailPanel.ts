@@ -7,6 +7,7 @@
  */
 import { renderLiveDoc, type SymbolBlock, type TypeRef } from "@live-documentation/engine/live-docs/document";
 import type { GraphFile } from "@live-documentation/engine/live-docs/graph";
+import { connectionsToLeftOut } from "@live-documentation/engine/live-docs/leftOutPaths";
 import { GitHubSlugger } from "@live-documentation/engine/tooling/githubSlugger";
 import { readMarkdownLinks } from "@live-documentation/engine/tooling/markdownLinks";
 
@@ -15,6 +16,7 @@ import { requireElement, syncDetailDrawerState } from "./dom";
 import { escapeHtml } from "./graph-helpers";
 import type { HistoryMoment } from "./history/moment";
 import { renderMarkdown } from "./markdown";
+import { leftOutWords } from "./panels/sources-facts";
 import { createReaderLinkHandler, fileInspection, readerLink, resolveReaderTarget, type ReaderLinkContext } from "./reader-links";
 import { authoredSections, readerOrder, type AuthoredSection } from "./reader-sections";
 import type { InspectionTarget } from "./types";
@@ -422,7 +424,7 @@ function renderDocumentation(
   if (order.above.length > 0) parts.push(`<div class="doc-authored reader-prose">${order.above.map(section => rendered.get(section)).join("")}</div>`);
 
   if (node.publicSymbols.length > 0 || node.dependencies.length > 0 || node.dependents.length > 0) {
-    const generatedHtml = renderGeneratedContent(node, links, inspectedSymbol);
+    const generatedHtml = renderGeneratedContent(node, links, inspectedSymbol, connectionsToLeftOut(file.dependencies));
     parts.push(`<div class="doc-generated">${generatedHtml}</div>`);
   }
 
@@ -481,7 +483,8 @@ function renderCitedByItem(entry: { label: string; link: string }, fromDocPath: 
 function renderGeneratedContent(
   node: ExplorerNodePayload,
   links: ReaderLinkContext,
-  inspectedSymbol?: string
+  inspectedSymbol: string | undefined,
+  leftOut: number
 ): string {
   const parts: string[] = [];
   
@@ -497,12 +500,15 @@ function renderGeneratedContent(
   // them, the references its symbols' signatures make (a parameter's type, say), which the doc states under the symbol;
   // drawn without the symbol that makes them, a signature's reference to a type the file imports is the same row as the
   // import's, so a row is listed once (dom.ts listed types.ts / ViewName twice, the first-visit review of 2026-11-12).
+  // A file's connections to files the scan left out are counted beneath its named ones, never named: a person left them
+  // out, and their paths are not written anywhere (the owner, 2026-12-03; `leftOutPaths.ts`).
   const resolvedDeps = node.dependencies.filter(d => d.resolved);
-  if (resolvedDeps.length > 0) {
+  if (resolvedDeps.length > 0 || leftOut > 0) {
     const depItems = [...new Set(resolvedDeps.map(d => renderDependencyItem(d, links)))]
       .sort()
       .join("");
-    parts.push(sectionHtml("Dependencies", `<div class="dep-list">${depItems}</div>`, "dependencies"));
+    const leftOutItem = leftOut > 0 ? `<div class="dep-item dep-left-out">${escapeHtml(leftOutWords(leftOut))}</div>` : "";
+    parts.push(sectionHtml("Dependencies", `<div class="dep-list">${depItems}${leftOutItem}</div>`, "dependencies"));
   }
 
   // Dependents - render as clickable list items

@@ -42,8 +42,6 @@ import { sqlAdapter } from "./sql";
  */
 export type WorkspaceFileIndex = Set<string> & {
   archetypeOf?: (path: string) => LiveDocumentationArchetype;
-  /** True when the scan's active leave-out, exclude, gitignore, or never-documented rules left this workspace-relative path out. */
-  isLeftOut?: (relativePath: string) => boolean;
 } & Partial<WorkspaceReads> & Partial<WorkspaceListing>;
 
 /**

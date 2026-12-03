@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/workspaceFiles.ts`
-- Generated At: 2026-12-03T10:50:59.157Z
+- Generated At: 2026-12-03T18:02:54.566Z
 
 ## Authored
 ### Purpose
@@ -100,21 +100,21 @@ Git's word on what it ignores in a workspace, from one listing.
 
 #### `GitUnanswered` {#symbol-gitunanswered}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L123)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L127)
 
 ##### `GitUnanswered` — Summary
 Why git gave no listing of what it ignores in a folder that lies in a repository.
 
 #### `GitHost` {#symbol-githost}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L129)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L133)
 
 ##### `GitHost` — Summary
 Optional version-control port supplied by hosts that can run git (such as Node); omitted in browser pages.
 
 #### `OutputSink` {#symbol-outputsink}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L142)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L146)
 
 ##### `OutputSink` — Summary
 Host port for reading, listing, writing, and pruning generated Live Docs and the derived graph index
@@ -123,7 +123,7 @@ in a browser page, backed by an in-memory map without touching any `node:fs` sta
 
 #### `ScansAboveFn` {#symbol-scansabovefn}
 - Type: type
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L159)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L163)
 
 ##### `ScansAboveFn` — Summary
 Checks ancestor folders above `workspaceRoot` for outer scans. Returns the outer scan folders when the host can
@@ -131,7 +131,7 @@ inspect ancestors (Node), or `undefined` when the host cannot see above the work
 
 #### `FileHost` {#symbol-filehost}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L168)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L172)
 
 ##### `FileHost` — Summary
 What runs the engine gives it of a workspace: a file's bytes, its first bytes, a folder's entries, and optional
@@ -139,21 +139,21 @@ ports for grammars, git, ancestor scans, and generated-doc output. Paths are abs
 
 #### `WorkspaceReads (interface)` {#symbol-workspacereads-interface}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L195)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L199)
 
 ##### `WorkspaceReads (interface)` — Summary
 A run's reads: each file read once through the host, decoded once, and kept for the run.
 
 #### `ReadsWatch` {#symbol-readswatch}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L205)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L209)
 
 ##### `ReadsWatch` — Summary
 What a run's reads tell of themselves as they go.
 
 #### `workspaceReads (function)` {#symbol-workspacereads-function}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L223)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L227)
 - Returns: [`WorkspaceReads`](#symbol-workspacereads-interface)
 - Parameters: `watch`: [`ReadsWatch`](#symbol-readswatch)
 

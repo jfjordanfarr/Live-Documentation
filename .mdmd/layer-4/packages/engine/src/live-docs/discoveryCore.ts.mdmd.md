@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/discoveryCore.ts`
-- Generated At: 2026-11-25T06:09:15.182Z
+- Generated At: 2026-12-03T18:02:53.752Z
 
 ## Authored
 ### Purpose
@@ -93,14 +93,14 @@ the one in which files register their symbols, so it must not depend on the plat
 
 #### `WorkspaceIndexes` {#symbol-workspaceindexes}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L484)
+- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L485)
 
 ##### `WorkspaceIndexes` — Summary
 The indexes the first pass builds: the symbols every file publishes, the files manifests declare as entries, and what readers say exists for the tests.
 
 #### `buildWorkspaceIndexes` {#symbol-buildworkspaceindexes}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L530)
+- Source: [source](../../../../../../packages/engine/src/live-docs/discoveryCore.ts#L531)
 
 ##### `buildWorkspaceIndexes` — Summary
 Builds the workspace-wide indexes for cross-Live-Doc resolution in one pass

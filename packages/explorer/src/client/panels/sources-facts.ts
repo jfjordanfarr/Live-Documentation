@@ -21,6 +21,7 @@
 import { noReaderHandles } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { entryWords, type Entry } from "@live-documentation/engine/live-docs/document";
 import { fileAt, type GraphFile, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
+import { connectionsToLeftOut } from "@live-documentation/engine/live-docs/leftOutPaths";
 import { fileGroups, reachability, type FileGroups } from "@live-documentation/engine/live-docs/pathfind";
 
 /** A name and how many of something it has. */
@@ -44,6 +45,11 @@ export interface BundleShape {
   /** The earliest and latest `generatedAt` among the docs, when any carries one. */
   generatedFrom?: string;
   generatedTo?: string;
+  /**
+   * The connections of the files that lead to files the scan left out, counted and never named, and the files that
+   * have any (the owner, 2026-12-03; `leftOutPaths.ts`).
+   */
+  leftOut: { connections: number; files: number };
 }
 
 /** A file and the files that reference it. */
@@ -181,6 +187,7 @@ export function sourcesFacts(graph: LiveDocGraph, options: SourcesFactsOptions):
   }
 
   const generated = files.map(file => file.generatedAt).filter((value): value is string => typeof value === "string").sort();
+  const leftOutByFile = files.map(file => connectionsToLeftOut(file.dependencies)).filter(count => count > 0);
   const shape: BundleShape = {
     root: graph.root,
     baseLayer: graph.baseLayer,
@@ -189,7 +196,8 @@ export function sourcesFacts(graph: LiveDocGraph, options: SourcesFactsOptions):
     byArchetype: counts(files, archetypeOf),
     byDirectory: counts(files, directoryOf),
     byExtension: counts(files, extensionOf),
-    ...(generated.length ? { generatedFrom: generated[0], generatedTo: generated[generated.length - 1] } : {})
+    ...(generated.length ? { generatedFrom: generated[0], generatedTo: generated[generated.length - 1] } : {}),
+    leftOut: { connections: leftOutByFile.reduce((sum, count) => sum + count, 0), files: leftOutByFile.length }
   };
 
   const used: FileUse[] = files
@@ -271,6 +279,15 @@ export function unreadReason(codePath: string): string | null {
   const dot = name.lastIndexOf(".");
   const kind = dot > 0 ? `${name.slice(dot).toLowerCase()} files` : `files named ${name}`;
   return `No reader for ${kind} yet: what this file uses is unknown`;
+}
+
+/**
+ * The words for a count of connections to files the scan left out, which the file's reader and Knowledge Sources say
+ * alike: the number, never a name ("we could state that connections on included files might go to excluded files",
+ * the owner, 2026-12-03).
+ */
+export function leftOutWords(connections: number): string {
+  return connections === 1 ? "1 connection to a file left out" : `${connections.toLocaleString()} connections to files left out`;
 }
 
 /** How many symbols a list of files' classes holds in all. */
