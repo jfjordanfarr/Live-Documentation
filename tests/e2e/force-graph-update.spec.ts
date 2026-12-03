@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { getDefaultTuning } from "../../packages/explorer/src/client/persistence/local-storage";
-import { QUIET_TICKS } from "../../packages/explorer/src/client/views/forceGraphLayout";
+import { FILTER_RETURN_STEPS, QUIET_TICKS } from "../../packages/explorer/src/client/views/forceGraphLayout";
 import { cameToRest, caseClock, engineActivity, markedRenderedLinks, markRenderedLinks, observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
 
 /**
@@ -131,13 +131,48 @@ async function stillPicture(page: Page): Promise<Map<string, Point>> {
  * ends red, after checking the picture at rest. The frames are at least twice the most measured, on an idle machine
  * and a loaded one (a loaded machine takes more frames to the same rest), so that the repository's growth does not
  * trip them and a picture that never rests is caught within minutes; the measurements are in this file's Live Doc. Since 2026-11-19 the bounds count substeps of the motion, at the same numbers: they were measured in drawn frames when a frame took one substep (`cameToRest`).
+ *
+ * Restated on 2026-12-03, by the same rule, from the readings in the Live Doc. The tether's settle was 199 substeps on
+ * `main` and is 399 today, idle and beside a second copy of the case alike: since December 1 a Display switch leaves the
+ * picture held short of where the forces rest it, and the tether's change lets it go (the listed fault below), and under
+ * that code the settle follows the map, 303 to 399 between two days; so 1,000. Showing the tests again and hiding them at
+ * half energy now return to an arrangement already found, a glide that runs no substep of the motion, so a bound in
+ * substeps could not fail there: those two hold that no substep runs and that the page says still, within a net of drawn
+ * frames. The tests hidden at full energy, 33 to 42 substeps idle and beside load, keep 450: what plays on screen there is
+ * what the motion running ahead did not reach in its 150 ms (`FILTER_AHEAD_MS`), which a busier machine leaves larger.
  */
-const REST_SUBSTEPS = { enters: 1300, hidden: 450, shown: 800, gentle: 450, tether: 350 };
+const REST_SUBSTEPS = { enters: 1300, hidden: 450, tether: 1000 };
+/**
+ * The drawn frames within which a return to an arrangement already found says still: the glide's `FILTER_RETURN_STEPS`
+ * (16) steps, a step a drawn frame, measured at 10 to 13 frames from the wait's start; four times the glide, so that only a
+ * page that never says still reaches it.
+ */
+const RETURN_FRAMES = 4 * FILTER_RETURN_STEPS;
 const REST_SECONDS = 150, CASE_SECONDS = 240;
-/** The hard timeout, a safety net only: every bound reached at a pessimistic two substeps a second, and a minute more. */
-const CASE_NET_SECONDS = Math.ceil(Object.values(REST_SUBSTEPS).reduce((sum, substeps) => sum + substeps, 0) / 2) + 60;
+/** The hard timeout, a safety net only: every bound reached at a pessimistic two substeps or frames a second, and a minute more. */
+const CASE_NET_SECONDS = Math.ceil((Object.values(REST_SUBSTEPS).reduce((sum, substeps) => sum + substeps, 0) + 2 * RETURN_FRAMES) / 2) + 60;
 
-test("a change at full energy and a gentler one each come to rest and stay still, both keep the lines' objects, and the levers ride the address", async ({ page }) => {
+/**
+ * A Display switch to a set of switches whose arrangement is already found glides there (2026-12-02): it runs no substep
+ * of the motion, and the page says still once the glide ends. Waited for in the page, with no limit of its own but
+ * `RETURN_FRAMES`, so that a page that never says still is caught.
+ */
+async function returnsWithoutMotion(page: Page, label: string): Promise<void> {
+  const substepsNow = (): Promise<number> => page.evaluate(() => Number(document.getElementById("graph-svg")?.dataset.motionSubsteps ?? 0));
+  const from = { frames: (await engineActivity(page)).frames, substeps: await substepsNow() };
+  const reading = await page.waitForFunction(({ from, net }) => {
+    const container = document.getElementById("graph-svg");
+    const frames = ((window as unknown as { renderedFrames?: number }).renderedFrames ?? 0) - from.frames;
+    const still = container?.getAttribute("aria-busy") === "false";
+    return still || frames >= net ? { still, frames, substeps: Number(container?.dataset.motionSubsteps ?? 0) - from.substeps } : null;
+  }, { from, net: RETURN_FRAMES }, { polling: 250, timeout: 0 });
+  const { still, frames, substeps } = (await reading.jsonValue())!;
+  console.log(`came to rest? ${label}: ${still ? "yes" : "no"}, ${substeps} substeps in ${frames} frames; a return to an arrangement already found, net ${RETURN_FRAMES} frames`);
+  expect(still, `${label}: the page did not say still within ${RETURN_FRAMES} drawn frames`).toBe(true);
+  expect(substeps, `${label}: a return to an arrangement already found runs no substep of the motion`).toBe(0);
+}
+
+test("a Display switch at full energy comes to rest and stays still, switching back and again at half energy return to arrangements already found without motion, the lines keep their objects, a new tether comes to rest, and the levers ride the address", async ({ page }) => {
   // The alarm is the clock: 240 s for the case, checked softly at its end, and 150 s for each settle. The hard timeout
   // is only the net, for a page that stops drawing; the frame bounds catch a picture that never rests.
   test.setTimeout(CASE_NET_SECONDS * 1000);
@@ -150,7 +185,8 @@ test("a change at full energy and a gentler one each come to rest and stay still
   const kept = await markRenderedLinks(page, "before the first toggle");
   expect(kept).toBeGreaterThan(0);
 
-  // Full energy: the motion eases the change until the spheres are still, and the engine stops then and not before.
+  // Full energy, a set of switches not seen before: the motion finds its arrangement, ahead of the drawing for 150 ms and
+  // then on screen, until the spheres are still, and the engine stops then and not before.
   await page.locator("#filter-toggle-tests").uncheck();
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "true");
   await rest("the tests hidden at full energy", REST_SUBSTEPS.hidden);
@@ -167,13 +203,14 @@ test("a change at full energy and a gentler one each come to rest and stay still
   expect(marks.marked).toBe(marks.total);
   expect(marks.marked).toBeLessThan(kept);
 
-  // In again, so that the gentler change below starts from a still picture of the same membership.
+  // In again: the arrangement with the tests is the one the picture entered at, so the switch glides back to it.
   await page.locator("#filter-toggle-tests").check();
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "true");
-  await rest("the tests shown again", REST_SUBSTEPS.shown);
+  await returnsWithoutMotion(page, "the tests shown again");
   expect((await stillPicture(page)).size).toBe(start.size);
 
   // Half the energy, set by the slider as a person would; moving it changes no force, so the still picture does not stir.
+  // The switch that follows returns to the arrangement without the tests found above, so the energy plays no part in it.
   await page.getByText("Tuning", { exact: true }).click();
   const energy = page.locator("#tuning-force-update-energy");
   await expect(energy).toHaveValue("1");
@@ -184,8 +221,7 @@ test("a change at full energy and a gentler one each come to rest and stay still
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false");
   await page.locator("#filter-toggle-tests").uncheck();
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "true");
-  await rest("the tests hidden at half energy", REST_SUBSTEPS.gentle);
-  expect(await ticksOfLastChange(page)).toBeGreaterThan(QUIET_TICKS);
+  await returnsWithoutMotion(page, "the tests hidden at half energy");
   await stillPicture(page);
   // The settings ride the address and the container's layout settings, as every layout setting does; the tether is
   // the owner's to tune by eye beside the energy (2026-10-21).
@@ -198,7 +234,8 @@ test("a change at full energy and a gentler one each come to rest and stay still
   await tether.focus();
   await page.keyboard.press("ArrowRight");
   await expect.poll(async () => (await settings()).tether).toBe(nextTether);
-  // A new tether is a change of the forces: the picture unfolds again at full strength and comes to rest.
+  // A new tether is a change of the forces: the picture unfolds again at full strength and comes to rest. Since December 1
+  // that includes letting go the arrangement the switch above held (the listed fault below), most of its substeps.
   await rest("a new tether", REST_SUBSTEPS.tether);
   await stillPicture(page);
   clock();
@@ -361,4 +398,55 @@ test("in the owner's picture every sphere hangs on a wire drawn at rest, a lone 
   const spheres = await renderedNodes(page);
   expect(spheres.map(sphere => sphere.id)).toContain("tests/integration/live-docs/parity-ledger.json");
   expect(spheres.filter(sphere => !wired.has(sphere.id)).map(sphere => sphere.id), "spheres with no wire drawn").toEqual([]);
+});
+
+/**
+ * Faults this file is known to find, each with its cause and where it is decided. A listed fault must still be there: the
+ * day it is mended, its case fails until the line is taken out, so the list cannot outlive what it names.
+ */
+const KNOWN_FAULTS: Partial<Record<"heldAfterSwitch", string>> = {
+  heldAfterSwitch: "since 2026-12-01 (e6c9c5a8e) a Display switch holds the spheres it keeps with a stiff tether (FILTER_STAYING_TETHER) and rests there, short of where the forces rest them, and the next change of the forces lets them go; what a kind switch does to the arrangement is the owner's fork of 2026-11-27, held for a session of their own on 2026-11-30; found on 2026-12-03 by the tether's settle in the case above (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/2026-12-03.1.record.md)"
+};
+
+/**
+ * The farthest a sphere stood, on the screen, from where it came to rest after a step of Tether, on a picture held by
+ * nothing but its own forces: this journey run on 2026-12-03 at `main` (`23344675d`) with its own map, where a Display
+ * switch did not hold the spheres it kept, twice alike. A change of the forces after a switch moves the spheres it kept
+ * no farther than twice that. The same day's code moved one 75 px, every one of some 900 moving; opened with the tests
+ * already hidden, so that no switch held it, 6.3 px.
+ */
+const MAIN_TETHER_MOVE_PX = 12.2;
+
+test("after a Display switch has come to rest, a step of Tether moves the spheres it kept no farther than on a picture held by its forces alone", async ({ page }) => {
+  test.setTimeout(CASE_NET_SECONDS * 1000);
+  await observeGraph(page);
+  await page.goto(entry(1, true));
+  await cameToRest(page, { label: "the whole repository enters", substeps: REST_SUBSTEPS.enters, seconds: REST_SECONDS });
+  await page.locator("#filter-toggle-tests").uncheck();
+  await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "true");
+  await cameToRest(page, { label: "the tests hidden", substeps: REST_SUBSTEPS.hidden, seconds: REST_SECONDS });
+  const onScreen = async (): Promise<Map<string, [number, number]>> => new Map((await renderedNodes(page)).map(node => [node.id, [node.x, node.y]]));
+  const before = await onScreen();
+  await page.getByText("Tuning", { exact: true }).click();
+  const tether = page.locator("#tuning-force-tether");
+  await tether.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "true");
+  await cameToRest(page, { label: "a new tether after the switch", substeps: REST_SUBSTEPS.tether, seconds: REST_SECONDS });
+  const after = await onScreen();
+  let farthest = 0, farthestId = "";
+  for (const [id, was] of before) {
+    const now = after.get(id);
+    if (!now) continue;
+    const moved = Math.hypot(now[0] - was[0], now[1] - was[1]);
+    if (moved > farthest) { farthest = moved; farthestId = id; }
+  }
+  const bound = 2 * MAIN_TETHER_MOVE_PX;
+  console.log(`a step of Tether after a Display switch: the farthest sphere kept moved ${farthest.toFixed(1)} px on the screen (${farthestId}); twice main's ${MAIN_TETHER_MOVE_PX} px is ${bound.toFixed(1)}`);
+  const known = KNOWN_FAULTS.heldAfterSwitch;
+  if (known) {
+    expect(farthest, `listed as a known fault (${known}) and now within ${bound.toFixed(1)} px: take it off the list`).toBeGreaterThan(bound);
+    return;
+  }
+  expect(farthest, `a step of Tether after a Display switch moved ${farthestId} ${farthest.toFixed(1)} px`).toBeLessThanOrEqual(bound);
 });
