@@ -330,6 +330,18 @@ button.local-disclosure:not(.local-reveal-connections):hover::before { border-co
 button.local-disclosure:not(.local-reveal-connections):focus-visible { outline: none; }
 button.local-disclosure:not(.local-reveal-connections):focus-visible::before { inset: -3px -1px; border: 2px solid var(--state-selected); border-radius: 5px; }
 span.local-disclosure { cursor: default; }
+/* A file no reader read (2026-12-03): its card says "Not read" where a read file's that offers nothing says "No public
+   symbols" (card-factory.ts's notRead). Tuning's Unread Files chooses the look, a trial for the owner's eye, on the page's
+   root (dom.ts's applyUnreadFiles): Said, the default, the words alone; Faded, the card's parts drawn at half strength
+   and its border fainter, a sign (an eye struck through) in the words' place, the words on hover and to a screen
+   reader. The sign is laid out of flow and the words keep their box, so the choice moves no card and changes no box. */
+.local-unread { position: relative; }
+.local-unread-sign { position: absolute; left: 0; top: 50%; display: none; transform: translateY(-50%); }
+html[data-unread-files="faded"] .local-unread-sign { display: block; }
+html[data-unread-files="faded"] .local-unread-words { visibility: hidden; }
+/* By a filter, not opacity, which the looks' own fades and the hover's dimming write on these parts. */
+html[data-unread-files="faded"] .node-card.local-file-unread > :not(.symbol-anchor) { filter: opacity(0.5); }
+html[data-unread-files="faded"] .node-card.local-file-unread:not(.selected) { border-color: color-mix(in srgb, var(--line-border) 50%, transparent); }
 /* The connections outside the view, a control that pins the file to reveal them (2026-11-12): drawn as the directory's
    Open is, the card's own frame for "press me", in the colour of its text rather than the faint grey of the facts beside
    it, the frame's edge on the text column and as tall as Open's. It keeps the line's box, its margin and its one line of

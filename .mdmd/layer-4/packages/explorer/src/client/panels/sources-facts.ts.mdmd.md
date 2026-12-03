@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/sources-facts.ts`
-- Generated At: 2026-11-22T07:12:54.088Z
+- Generated At: 2026-12-03T12:57:39.611Z
 
 ## Authored
 ### Purpose
@@ -24,42 +24,42 @@ Computes everything the Knowledge Sources panel says from the graph index alone:
 ### Public Symbols
 #### `Count` {#symbol-count}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L26)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L27)
 
 ##### `Count` — Summary
 A name and how many of something it has.
 
 #### `BundleShape` {#symbol-bundleshape}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L32)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L33)
 
 ##### `BundleShape` — Summary
 The bundle's shape: where its docs are, how many files by kind, directory and extension, and when they were generated.
 
 #### `FileUse` {#symbol-fileuse}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L49)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L50)
 
 ##### `FileUse` — Summary
 A file and the files that reference it.
 
 #### `FileUsing` {#symbol-fileusing}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L61)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L62)
 
 ##### `FileUsing` — Summary
 A file and the files it references.
 
 #### `FileByArchetype` {#symbol-filebyarchetype}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L68)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L69)
 
 ##### `FileByArchetype` — Summary
 A file named in a class of the walk, with its archetype for grouping.
 
 #### `StartFile` {#symbol-startfile}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L74)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L75)
 - Extends: [`FileByArchetype`](#symbol-filebyarchetype)
 
 ##### `StartFile` — Summary
@@ -67,35 +67,35 @@ A file the walk starts from: an entry point of the docs, or a file the person as
 
 #### `Reach` {#symbol-reach}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L85)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L86)
 
 ##### `Reach` — Summary
 What a walk along dependencies reaches from the entry points, or from the files asked about.
 
 #### `SymbolsOfFile` {#symbol-symbolsoffile}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L100)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L101)
 
 ##### `SymbolsOfFile` — Summary
 A file's public symbols in one class.
 
 #### `SourcesFacts (interface)` {#symbol-sourcesfacts-interface}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L107)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L108)
 
 ##### `SourcesFacts (interface)` — Summary
 Everything the panel shows that the graph alone can say.
 
 #### `SourcesFactsOptions` {#symbol-sourcesfactsoptions}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L122)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L123)
 
 ##### `SourcesFactsOptions` — Summary
 What the facts are computed for.
 
 #### `sourcesFacts (function)` {#symbol-sourcesfacts-function}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L161)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L162)
 - Returns: [`SourcesFacts`](#symbol-sourcesfacts-interface)
 - Parameters: `graph`: [`LiveDocGraph`](../../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph); `options`: [`SourcesFactsOptions`](#symbol-sourcesfactsoptions)
 
@@ -104,9 +104,29 @@ The facts of a graph. The most-used and most-using lists are capped; the
 other lists are whole, since a cut list hides exactly what a person came to
 see.
 
+#### `NOT_READ` {#symbol-not_read}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L257)
+
+##### `NOT_READ` — Summary
+The panel's words for a file no reader read, which the 2D map's card and the search's row say of it too.
+
+#### `unreadReason` {#symbol-unreadreason}
+- Type: function
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L268)
+
+##### `unreadReason` — Summary
+Whether a file was read, and when it was not, why, in words: null for a file a reader read (or an image, a font or a
+recording, which hold nothing for one), otherwise the kind no reader handles yet, by its extension or, for a file
+without one, its name: "No reader for .yml files yet: what this file uses is unknown". The one answer for every
+surface that asks (the card, the search, and the walk above, whose "Not read" is the engine's same rule): the engine's
+`noReaderHandles`, by which the generator writes such a file's doc a note saying so, read from the file's path, which
+the docs carry. The archetype is no answer: a file no reader handles is "implementation" when it is neither a test
+nor an asset, which says nothing of whether it was read (2026-12-03).
+
 #### `symbolCount` {#symbol-symbolcount}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L256)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L277)
 
 ##### `symbolCount` — Summary
 How many symbols a list of files' classes holds in all.
@@ -114,6 +134,7 @@ How many symbols a list of files' classes holds in all.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`liveDocumentationConfig.noReaderHandles`](../../../../engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-noreaderhandles)
 - [`document.Entry`](../../../../engine/src/live-docs/document.ts.mdmd.md#symbol-entry) (type-only)
 - [`document.entryWords`](../../../../engine/src/live-docs/document.ts.mdmd.md#symbol-entrywords)
 - [`graph.GraphFile`](../../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-graphfile) (type-only)

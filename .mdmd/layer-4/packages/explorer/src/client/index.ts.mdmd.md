@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/index.ts`
 - Entry: declared
-- Generated At: 2026-12-02T19:19:44.856Z
+- Generated At: 2026-12-03T12:57:39.492Z
 
 ## Authored
 ### Purpose
@@ -92,6 +92,7 @@ Mounts the Explorer over an already-loaded bundle without fetching from the netw
 - [`dom.applyBackingMarks`](./dom.ts.mdmd.md#symbol-applybackingmarks)
 - [`dom.applyMarbles`](./dom.ts.mdmd.md#symbol-applymarbles)
 - [`dom.applyPalette`](./dom.ts.mdmd.md#symbol-applypalette)
+- [`dom.applyUnreadFiles`](./dom.ts.mdmd.md#symbol-applyunreadfiles)
 - [`dom.giveFocus`](./dom.ts.mdmd.md#symbol-givefocus)
 - [`dom.requireElement`](./dom.ts.mdmd.md#symbol-requireelement)
 - [`dom.setActiveView`](./dom.ts.mdmd.md#symbol-setactiveview)
