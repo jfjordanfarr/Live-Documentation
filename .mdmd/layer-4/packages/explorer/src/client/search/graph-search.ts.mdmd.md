@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/search/graph-search.ts`
-- Generated At: 2026-11-22T03:29:28.566Z
+- Generated At: 2026-12-03T18:30:50.478Z
 
 ## Authored
 ### Purpose
@@ -147,16 +147,26 @@ and so is matched by its start, unless a closing slash ends it. Exact scores as 
 prefix does, and the whole path typed, from the top, counts a little more than its end (2026-11-21: six blind
 testers asked what a folder held typed its path, and no row offered the folder).
 
+#### `wholePathScore` {#symbol-wholepathscore}
+- Type: function
+- Source: [source](../../../../../../../packages/explorer/src/client/search/graph-search.ts#L198)
+
+##### `wholePathScore` — Summary
+How well the query, read whole rather than word by word, names a path (lowercased): exactly, or as its last whole
+segments. Only a query that holds a slash or a space is read so, since a single word is already read whole. Found
+2026-12-03 on DNN Platform, whose top folder's name holds a space: "DNN Platform/Library/Common/Globals.cs" typed and
+Enter pressed chose a file named Dnn… over Globals.cs, because the words were "dnn" and "platform/library/common/globals.cs".
+
 #### `stemOf` {#symbol-stemof}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/search/graph-search.ts#L189)
+- Source: [source](../../../../../../../packages/explorer/src/client/search/graph-search.ts#L206)
 
 ##### `stemOf` — Summary
 A file's name without its extension: "generator" for generator.ts; the whole name when it has none or its only dot leads.
 
 #### `fileNameScore` {#symbol-filenamescore}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/search/graph-search.ts#L198)
+- Source: [source](../../../../../../../packages/explorer/src/client/search/graph-search.ts#L215)
 
 ##### `fileNameScore` — Summary
 How well a file's name answers the words: each word scored against the name with and without its extension and
@@ -164,7 +174,7 @@ the better taken, so that "generator" and "generator.ts" are both an exact match
 
 #### `searchGraph` {#symbol-searchgraph}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/search/graph-search.ts#L213)
+- Source: [source](../../../../../../../packages/explorer/src/client/search/graph-search.ts#L230)
 - Returns: [`SearchResult`](#symbol-searchresult)
 - Parameters: `index`: [`SearchIndex`](#symbol-searchindex); `options`: [`SearchOptions`](#symbol-searchoptions)
 
@@ -178,7 +188,7 @@ out is counted where it would stand: under its directory's group when one stands
 
 #### `searchRows` {#symbol-searchrows}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/search/graph-search.ts#L303)
+- Source: [source](../../../../../../../packages/explorer/src/client/search/graph-search.ts#L322)
 - Returns: [`SearchRow`](#symbol-searchrow)[]
 - Parameters: `result`: [`SearchResult`](#symbol-searchresult)
 
@@ -189,7 +199,7 @@ directories left out.
 
 #### `reachWords` {#symbol-reachwords}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/search/graph-search.ts#L324)
+- Source: [source](../../../../../../../packages/explorer/src/client/search/graph-search.ts#L343)
 - Parameters: `reach`: [`Reach`](../pathfind.ts.mdmd.md#symbol-reach)
 
 ##### `reachWords` — Summary
@@ -199,7 +209,7 @@ dependencies said "N files, the other way", foretelling a refusal.
 
 #### `destinationScope` {#symbol-destinationscope}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/search/graph-search.ts#L333)
+- Source: [source](../../../../../../../packages/explorer/src/client/search/graph-search.ts#L352)
 - Returns: [`SearchScope`](#symbol-searchscope)
 - Parameters: `index`: [`SearchIndex`](#symbol-searchindex); `reach`: [`Reach`](../pathfind.ts.mdmd.md#symbol-reach)
 

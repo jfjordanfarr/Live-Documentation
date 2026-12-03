@@ -322,8 +322,9 @@ describe("a file's whole path typed", () => {
 
   it("puts a folder whose path was typed whole first, and changes nothing for a name typed alone", () => {
     expect(firstRow("DNN Platform/Library")).toEqual({ kind: "directory", directory: "DNN Platform/Library" });
-    // Two files named Globals.cs: a name typed alone ranks them as it did, by path.
+    // Two files named Globals.cs: a name typed alone holds no slash or space and is read word by word as before, the
+    // groups in their directories' order.
     expect(searchGraph("Globals.cs", dnn).groups.flatMap(group => group.files.map(entry => entry.node.id)))
-      .toEqual(["Dnn.AdminExperience/Globals.cs", "DNN Platform/Library/Common/Globals.cs"]);
+      .toEqual(["DNN Platform/Library/Common/Globals.cs", "Dnn.AdminExperience/Globals.cs"]);
   });
 });

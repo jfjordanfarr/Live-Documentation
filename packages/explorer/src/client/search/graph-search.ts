@@ -185,6 +185,23 @@ export function directoryScore(directory: string, terms: readonly string[]): num
   return score;
 }
 
+/** What a path typed whole adds: exactly the path, or its last whole segments; above any sum of words. */
+const WHOLE_PATH = 10_000;
+const WHOLE_TAIL = 5_000;
+
+/**
+ * How well the query, read whole rather than word by word, names a path (lowercased): exactly, or as its last whole
+ * segments. Only a query that holds a slash or a space is read so, since a single word is already read whole. Found
+ * 2026-12-03 on DNN Platform, whose top folder's name holds a space: "DNN Platform/Library/Common/Globals.cs" typed and
+ * Enter pressed chose a file named Dnn… over Globals.cs, because the words were "dnn" and "platform/library/common/globals.cs".
+ */
+export function wholePathScore(path: string, query: string): number {
+  const whole = query.trim().toLowerCase().replace(/\/+$/u, "");
+  if (path === "" || whole === "" || !/[\s/]/u.test(whole)) return 0;
+  if (path === whole) return WHOLE_PATH;
+  return path.endsWith(`/${whole}`) ? WHOLE_TAIL : 0;
+}
+
 /** A file's name without its extension: "generator" for generator.ts; the whole name when it has none or its only dot leads. */
 export function stemOf(name: string): string {
   const dot = name.lastIndexOf(".");
@@ -228,18 +245,20 @@ export function searchGraph(query: string, index: SearchIndex, options: SearchOp
         return terms.some(term => lower.includes(term));
       });
       let score = fileNameScore(name, terms);
-      const matched = score > 0 || terms.some(term => path.includes(term));
+      const whole = wholePathScore(path, query);
+      const matched = score > 0 || whole > 0 || terms.some(term => path.includes(term));
       for (const term of terms) {
         if (path.includes(term)) score += 10;
         if (symbols.some(symbol => symbol.toLowerCase().includes(term))) score += 15;
       }
+      score += whole;
       return { node, score, matched, symbols };
     })
     .filter(entry => entry.score > 0)
     .sort((a, b) => b.score - a.score || a.node.id.localeCompare(b.node.id));
 
   const named = index.directories
-    .map(directory => ({ directory, score: directoryScore(directory, terms) }))
+    .map(directory => ({ directory, score: directoryScore(directory, terms) + wholePathScore(directory.toLowerCase(), query) }))
     .filter(entry => entry.score > 0)
     .sort((a, b) => b.score - a.score || a.directory.localeCompare(b.directory));
   const directories = named.slice(0, directoryLimit);
