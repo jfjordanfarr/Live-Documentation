@@ -4,11 +4,11 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/cut-signs.ts`
-- Generated At: 2026-11-22T07:12:55.812Z
+- Generated At: 2026-12-03T12:03:10.603Z
 
 ## Authored
 ### Purpose
-The controls of Tuning → 2D Layout → Cut Counted, a trial: after a step from inside the 2D map, at each edge of the view past which what the step opened goes on, an arrow and the count of its cards there, which a press pans to. They stand over the map's frame as [`edge-signs.ts`](edge-signs.ts.mdmd.md)'s fades do; their arithmetic is [`camera-intent.ts`](camera-intent.ts.mdmd.md)'s `cutByEdge` and `cutPan`, and [`controller.ts`](controller.ts.mdmd.md) says what they watch (the last step's opening, measured again at each settle) and moves them with the camera.
+The controls of Tuning → 2D Layout → Cut Counted, a trial: after a step from inside the 2D map, at each edge of the view past which what the step opened goes on, an arrow and the count of its cards there, which a press pans to. They stand over the map's frame as [`edge-signs.ts`](edge-signs.ts.mdmd.md)'s fades do; their arithmetic is [`camera-intent.ts`](camera-intent.ts.mdmd.md)'s `cutByEdge` and `cutPan`, and [`controller.ts`](controller.ts.mdmd.md) says what they watch (the last step's opening, or the top level on a first picture) and moves them with the camera. The cards they count are measured again from the picture as drawn whenever it has been laid out since they were last measured, and once more when a control is pressed, which hands back only its edge: on 2026-12-03 a first picture's count kept through a file chosen in the search counted and panned to boxes where the cards no longer stood, and blind testers met an empty map ([the stills](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Screenshots/edge-count-landing/README.md)).
 
 ### Notes
 - Made on November 21, 2026, from the root's brief after blind testers answered from a view that cut what a step had opened. It was first asked for as a fourth value of Step and made a lever of its own the same day, since it complements any value: the folder no frame holds at reading scale is where it is needed.
@@ -36,7 +36,7 @@ The controls' element and the one way to move them.
 
 #### `cutSignName` {#symbol-cutsignname}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/cut-signs.ts#L36)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/cut-signs.ts#L38)
 - Parameters: `edge`: [`ViewEdge`](./camera-intent.ts.mdmd.md#symbol-viewedge)
 
 ##### `cutSignName` — Summary
@@ -44,12 +44,13 @@ The words a control carries for a screen reader and a resting pointer: what it c
 
 #### `createCutSigns` {#symbol-createcutsigns}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/cut-signs.ts#L42)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/cut-signs.ts#L47)
 - Returns: [`CutSigns`](#symbol-cutsigns)
 - Parameters: `edge`: [`ViewEdge`](./camera-intent.ts.mdmd.md#symbol-viewedge)
 
 ##### `createCutSigns` — Summary
-Makes the controls inside the view, after its layers so that they paint above the map; a press calls `onPress`.
+Makes the controls inside the view, after its layers so that they paint above the map; a press calls `onPress` with
+its edge, and the caller reads what it counts from {@link CutSigns.cardsPast} once it has measured the picture again.
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
