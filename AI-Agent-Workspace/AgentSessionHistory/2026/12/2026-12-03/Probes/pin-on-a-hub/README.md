@@ -117,6 +117,70 @@ These recordings are the fixtures of `packages/explorer/src/client/views/localVi
 - **The mend.** A query that holds a slash or a space is now read whole as well: a file or folder whose path, or its last whole segments, is what was typed stands first.
 - **What it uncovered.** Since the mend Enter reaches a hub of about 650 files. That pin froze the page for **246.8 s in one task** on the card, 201.6 s of it the placement's network simplex. It is the largest pin measured, and is not in the fixtures.
 
+## Third section, later that evening: how good the picture is before the optimum
+
+Historical, a measurement of 2026-12-03 on `6a835fb33`.
+
+**How it was read.** In Node, on the fixtures of `hub-pins.test.ts`, with a copy of `network-simplex.ts` in the builder's scratch folder (not kept). The copy was the same solve, with the price written after the feasible tree and after every pivot. Every solve gave its recorded answer. The times are Node's, at a load average of about 6 to 36.
+
+### How much of the price is won, and when
+
+For each first-arrangement solve: the share of the way from the feasible tree's price to the optimum won by each tenth of its pivots, averaged over the eleven solves, with the summed time to reach that tenth.
+
+| Pin | Feasible tree's price against the optimum | 0 % | 10 % | 20 % | 30 % | 40 % | 50 % | 60 % | 70 % | 80 % | 90 % | 100 % |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 91 cards: won | 1.7 to 2.8 times | 0 % | 27 % | 40 % | 45 % | 56 % | 64 % | 79 % | 90 % | 95 % | 99 % | 100 % |
+| 91 cards: time | | 48 ms | 74 | 95 | 112 | 136 | 160 | 183 | 206 | 229 | 246 | 267 |
+| 223 cards: won | 2.3 to 2.4 times | 0 % | 4 % | 7 % | 13 % | 18 % | 34 % | 42 % | 57 % | 70 % | 84 % | 100 % |
+| 223 cards: time | | 84 ms | 144 | 214 | 295 | 372 | 448 | 556 | 673 | 799 | 881 | 931 |
+| 706 cards: won | 2.0 times | 0 % | 36 % | 46 % | 64 % | 71 % | 81 % | 84 % | 86 % | 89 % | 98 % | 100 % |
+| 706 cards: time | | 276 ms | 1,341 | 1,958 | 2,858 | 3,594 | 4,406 | 5,268 | 6,103 | 6,948 | 8,167 | 9,553 |
+
+**In one sentence:** the price is not won early. The feasible tree costs two to three times the optimum and is reached in 3 % (706 cards) to 18 % (91) of the solve's time; half of the pivots win a third (223 cards) to four fifths (706) of the way.
+
+### Work done twice
+
+**The same system is solved more than once in one arrangement.**
+- The first arrangement places ten candidate orders: two with no seed and eight seeded.
+- Where two orders come out the same, their placement systems are the same, and both are solved.
+- Of the ten large solves: the pin of 223 cards solves one system four times, the pin of 706 two systems three times each, and the pin of 91 two systems twice each.
+
+The loop over the candidates is in `branch-renderer.ts`, the cards builder's file, so the fix is not built here: place an order already placed only once.
+
+### What a stopped solve looks like
+
+**How the stills were made.** In a working copy, every solve after the pin stopped once a budget for the arrangement was spent, counted from its first solve. The pin of 223 cards was drawn on the card, and Fit was pressed once the first task ended:
+- [budget 0, every solve at its feasible tree](fit-223-feasible-tree.jpg);
+- [200 ms](fit-223-budget-200ms.jpg);
+- [the optimum, as today](fit-223-optimum.jpg).
+
+**What I see.**
+- The feasible tree is no heap. It is the same three columns, each card pressed to the top of its column, the wires bundled at the top.
+- The optimum spreads the right-hand columns down, so that each card stands nearer the cards it is wired to.
+- A person could start reading either.
+
+**What it saves at 223 cards on the card:** little.
+
+| Budget | First task | Solver's part of it |
+| --- | ---: | ---: |
+| none (today) | 4.7 s | 815 ms |
+| 0 | 4.9 s | 150 ms |
+| 200 ms | 4.0 s | 140 ms |
+
+The rest of the first task is making and measuring the cards. The solver dominates only the larger pins: 10.2 of 24.7 s at 706 cards, and 201.6 of 246.8 s on DNN's `Globals.cs`.
+
+### A warm start from the previous solve
+
+Each solve was started from the previous solve's optimum where the two systems have the same number of nodes, raised where it broke a constraint.
+
+| Pin | Re-solves of a different system tried | Pivots, cold to warm | Time, cold to warm | Same optimum's price | Same positions |
+| --- | ---: | --- | --- | ---: | ---: |
+| 91 cards | 5 | 1,345 to 1,424 | 289 to 358 ms | 5 of 5 | 2 of 5 |
+| 223 cards | 1 | 523 to 77 | 110 to 29 ms | 1 of 1 | 1 of 1 |
+| 706 cards | 0 (no two different systems of one size followed each other) | | | | |
+
+**Reading.** A warm start by node number saves nothing on the pin of 91 cards. Where the optimum ties, it changes the positions: three of five pictures were different. That breaks "the same positions as today". It is not proposed.
+
 ## The records
 
 - [pin.mts](pin.mts): the driver.
