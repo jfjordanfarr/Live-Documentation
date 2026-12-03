@@ -1,0 +1,6 @@
+CREATE PROCEDURE dbo.RealLoadByField
+AS
+BEGIN
+    SELECT 1 AS Ran;
+END
+GO

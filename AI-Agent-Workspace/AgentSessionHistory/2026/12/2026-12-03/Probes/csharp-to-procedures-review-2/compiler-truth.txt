@@ -1,0 +1,332 @@
+/workspaces/Live-Documentation/.claude/worktrees/agent-a98e2931bf54136f3/AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures-review-2/compiler-truth.cs(26,55): warning CS0618: 'SqlCommand' is obsolete: 'Use the Microsoft.Data.SqlClient package instead.'
+== App (no symbol): 0 errors
+-- App/Procedures/ArityA.cs
+   11: Run returns int [metadata: System.Private.CoreLib]
+   11: parameter type type System.Data.CommandType [metadata: System.Data.Common]
+   11: parameter text type string [metadata: System.Private.CoreLib]
+   13: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient]
+   15: command.CommandText = not constant: text is Parameter string text [App/Procedures/ArityA.cs] (on System.Data.SqlClient.SqlCommand.CommandText [metadata: System.Data.SqlClient])
+-- App/Procedures/ArityB.cs
+   9: Run returns int [metadata: System.Private.CoreLib]
+   9: parameter type type System.Data.CommandType [metadata: System.Data.Common]
+   9: parameter text type string [metadata: System.Private.CoreLib]
+   20: base Journal is Review2.Procedures.Journal [App/Procedures/ArityB.cs]
+   24: Read returns int [metadata: System.Private.CoreLib]
+   24: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   26: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text constant "LedgerGeneric"
+   27: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+   31: Log returns int [metadata: System.Private.CoreLib]
+   33: call Review2.Procedures.Journal.Run(System.Data.CommandType, string) [App/Procedures/ArityB.cs]; arguments constant "4", constant "LedgerLogNeverRun"
+   33: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/CalleeRewritesText.cs
+   14: Run returns int [metadata: System.Private.CoreLib]
+   14: parameter type type System.Data.CommandType [metadata: System.Data.Common]
+   14: parameter text type string [metadata: System.Private.CoreLib]
+   16: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient]
+   19: command.CommandText = not constant: text is Parameter string text [App/Procedures/CalleeRewritesText.cs] (on System.Data.SqlClient.SqlCommand.CommandText [metadata: System.Data.SqlClient])
+   20: command.CommandText = not constant: "archive." + text is Method string.operator +(string, string) [metadata: System.Private.CoreLib] (on System.Data.SqlClient.SqlCommand.CommandText [metadata: System.Data.SqlClient])
+   24: Save returns int [metadata: System.Private.CoreLib]
+   26: call Review2.Procedures.CalleeRewritesText.Run(System.Data.CommandType, string) [App/Procedures/CalleeRewritesText.cs]; arguments constant "4", constant "SaveViaArchive"
+   26: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/ConstantCondition.cs
+   11: Run returns int [metadata: System.Private.CoreLib]
+   11: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   13: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text constant "CurrentRun"
+   14: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/Control.cs
+   9: Run returns int [metadata: System.Private.CoreLib]
+   9: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   11: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text constant "ControlProc"
+   12: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/FieldHidesType.cs
+   26: Run returns int [metadata: System.Private.CoreLib]
+   26: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   28: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text not constant: Procs.Load is Field Review2.Procedures.Names.Load [App/Procedures/FieldHidesType.cs]
+   29: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/FormFeedDirective.cs
+   9: Run returns int [metadata: System.Private.CoreLib]
+   9: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   11: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text constant "FormFeedRun"
+   12: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/HelperField.cs
+   9: ExecuteReader returns System.Data.SqlClient.SqlDataReader [metadata: System.Data.SqlClient]
+   9: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   9: parameter commandType type System.Data.CommandType [metadata: System.Data.Common]
+   9: parameter commandText type string [metadata: System.Private.CoreLib]
+   11: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text constant "audit.Log"
+   26: Read returns System.Data.SqlClient.SqlDataReader [metadata: System.Data.SqlClient]
+   26: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   28: call Review2.Procedures.AuditHelper.ExecuteReader(System.Data.SqlClient.SqlConnection, System.Data.CommandType, string) [App/Procedures/HelperField.cs] receiver SqlHelper is Field Review2.Procedures.HelperField.SqlHelper [App/Procedures/HelperField.cs]; arguments not constant: connection is Parameter System.Data.SqlClient.SqlConnection connection [App/Procedures/HelperField.cs], constant "4", constant "HelperFieldNeverRun"
+   28: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/InheritedMemberHidesOuterConstant.cs
+   13: base Exception is System.Exception [metadata: System.Private.CoreLib]
+   17: Run returns int [metadata: System.Private.CoreLib]
+   17: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   19: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text not constant: Message is Property System.Exception.Message [metadata: System.Private.CoreLib]
+   19: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/InterpolationAlignment.cs
+   11: Run returns int [metadata: System.Private.CoreLib]
+   11: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   13: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text not constant: $"Review{Kind,8}"
+   14: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/LineSeparatorDirective.cs
+   9: Run returns int [metadata: System.Private.CoreLib]
+   9: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   11: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text constant "LineSeparatorRun"
+   12: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/NoBreakSpaceDirective.cs
+   9: Run returns int [metadata: System.Private.CoreLib]
+   9: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   11: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text constant "NoBreakSpaceRun"
+   12: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/OverriddenCallee.cs
+   12: Run returns int [metadata: System.Private.CoreLib]
+   12: parameter type type System.Data.CommandType [metadata: System.Data.Common]
+   12: parameter text type string [metadata: System.Private.CoreLib]
+   14: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient]
+   16: command.CommandText = not constant: text is Parameter string text [App/Procedures/OverriddenCallee.cs] (on System.Data.SqlClient.SqlCommand.CommandText [metadata: System.Data.SqlClient])
+   20: Save returns int [metadata: System.Private.CoreLib]
+   22: call Review2.Procedures.StoreBase.Run(System.Data.CommandType, string) [App/Procedures/OverriddenCallee.cs] overridden by Review2.Procedures.AuditedStore.Run(System.Data.CommandType, string) [App/Procedures/OverriddenCallee.cs]; arguments constant "4", constant "BaseRunNeverReached"
+   22: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+   26: base StoreBase is Review2.Procedures.StoreBase [App/Procedures/OverriddenCallee.cs]
+   28: Run returns int [metadata: System.Private.CoreLib]
+   28: parameter type type System.Data.CommandType [metadata: System.Data.Common]
+   28: parameter text type string [metadata: System.Private.CoreLib]
+   30: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text constant "AuditedRun"
+   31: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/OverwrittenText.cs
+   9: Run returns int [metadata: System.Private.CoreLib]
+   9: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   11: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text constant "FirstTextOverwritten"
+   12: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+   13: command.CommandText = constant "SecondTextRun" (on System.Data.SqlClient.SqlCommand.CommandText [metadata: System.Data.SqlClient])
+-- App/Procedures/PrivateNestedCommandType.cs
+   10: base RepositoryBase is Review2.Procedures.RepositoryBase [App/Procedures/RepositoryBase.cs]
+   12: Run returns int [metadata: System.Private.CoreLib]
+   12: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   12: parameter kind type System.Data.CommandType [metadata: System.Data.Common]
+   14: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text constant "PrivateNestedMiss"
+   15: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/ReplacedSelectCommand.cs
+   12: Fill returns int [metadata: System.Private.CoreLib]
+   12: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   12: parameter table type System.Data.DataTable [metadata: System.Data.Common]
+   14: new System.Data.SqlClient.SqlDataAdapter [metadata: System.Data.SqlClient] text constant "AdapterTextReplaced"
+   15: adapter.SelectCommand = not constant: new SqlCommand("AdapterNewCommand", connection) is Method System.Data.SqlClient.SqlCommand.SqlCommand(string, System.Data.SqlClient.SqlConnection) [metadata: System.Data.SqlClient] (on System.Data.SqlClient.SqlDataAdapter.SelectCommand [metadata: System.Data.SqlClient])
+   15: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text constant "AdapterNewCommand"
+   16: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/SymbolOrTrue.cs
+   9: Run returns int [metadata: System.Private.CoreLib]
+   9: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   12: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text constant "SymbolOrTrueIf"
+   16: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/UndefinedSymbol.cs
+   10: Run returns int [metadata: System.Private.CoreLib]
+   10: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   12: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text constant "UndefinedSymbolRun"
+   13: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/VerticalTabDirective.cs
+   9: Run returns int [metadata: System.Private.CoreLib]
+   9: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   11: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text constant "VerticalTabRun"
+   12: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Types/AliasBehindNearerType.cs
+   13: Draw returns void [metadata: System.Private.CoreLib]
+   13: parameter shape type Review2.Types.Drawing.Shape [App/Types/AliasBehindNearerType.cs]
+-- App/Types/AliasInAnotherNamespace.cs
+   8: Take returns void [metadata: System.Private.CoreLib]
+   8: parameter thing type Review2.Types.Geometry.Circle [App/Types/Circle.cs]
+   19: Take returns void [metadata: System.Private.CoreLib]
+   19: parameter thing type Review2.Types.Thing [App/Types/Entity.cs]
+-- App/Types/BookShelf.cs
+   4: base Shelf is Review2.Types.Shelf [App/Types/Shelf.cs]
+-- App/Types/GenericBase.cs
+   4: base Store<Entity> is Review2.Types.Store<Review2.Types.Entity> [App/Types/Stores.cs]
+-- App/Types/GlobalUser.cs
+   6: Use returns void [metadata: System.Private.CoreLib]
+   6: parameter model type Report.Model [App/Types/GlobalQualified.cs]
+-- App/Types/InheritedNestedType.cs
+   6: base Dictionary<string, int> is System.Collections.Generic.Dictionary<string, int> [metadata: System.Private.CoreLib]
+   8: AllKeys returns System.Collections.Generic.Dictionary<string, int>.KeyCollection [metadata: System.Private.CoreLib]
+-- App/Types/Library.cs
+   6: Put returns void [metadata: System.Private.CoreLib]
+   6: parameter slot type Review2.Types.Shelf.Slot [App/Types/Shelf.cs]
+-- App/Types/Payments.cs
+   4: base Batch<Entity> is Review2.Types.Batch<Review2.Types.Entity> [App/Types/BatchGeneric.cs]
+-- App/Types/QualifiedBase.cs
+   4: base Review2.Types.Core.Page is Review2.Types.Core.Page [App/Types/CorePage.cs]
+-- App/Types/TypeParameter.cs
+   6: Find returns Entity [App/Types/TypeParameter.cs]
+   6: parameter id type int [metadata: System.Private.CoreLib]
+== Lib (no symbol) built: True
+== Site (no symbol): 0 errors
+-- Binary/Site/Report.cs
+   12: Run returns int [metadata: System.Private.CoreLib]
+   14: new Lib.Data.SqlCommand [metadata: Lib] text constant "BinaryCommandProc"
+   14: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+== App (DEBUG): 0 errors
+-- App/Procedures/ArityA.cs
+   11: Run returns int [metadata: System.Private.CoreLib]
+   11: parameter type type System.Data.CommandType [metadata: System.Data.Common]
+   11: parameter text type string [metadata: System.Private.CoreLib]
+   13: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient]
+   15: command.CommandText = not constant: text is Parameter string text [App/Procedures/ArityA.cs] (on System.Data.SqlClient.SqlCommand.CommandText [metadata: System.Data.SqlClient])
+-- App/Procedures/ArityB.cs
+   9: Run returns int [metadata: System.Private.CoreLib]
+   9: parameter type type System.Data.CommandType [metadata: System.Data.Common]
+   9: parameter text type string [metadata: System.Private.CoreLib]
+   20: base Journal is Review2.Procedures.Journal [App/Procedures/ArityB.cs]
+   24: Read returns int [metadata: System.Private.CoreLib]
+   24: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   26: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text constant "LedgerGeneric"
+   27: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+   31: Log returns int [metadata: System.Private.CoreLib]
+   33: call Review2.Procedures.Journal.Run(System.Data.CommandType, string) [App/Procedures/ArityB.cs]; arguments constant "4", constant "LedgerLogNeverRun"
+   33: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/CalleeRewritesText.cs
+   14: Run returns int [metadata: System.Private.CoreLib]
+   14: parameter type type System.Data.CommandType [metadata: System.Data.Common]
+   14: parameter text type string [metadata: System.Private.CoreLib]
+   16: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient]
+   19: command.CommandText = not constant: text is Parameter string text [App/Procedures/CalleeRewritesText.cs] (on System.Data.SqlClient.SqlCommand.CommandText [metadata: System.Data.SqlClient])
+   20: command.CommandText = not constant: "archive." + text is Method string.operator +(string, string) [metadata: System.Private.CoreLib] (on System.Data.SqlClient.SqlCommand.CommandText [metadata: System.Data.SqlClient])
+   24: Save returns int [metadata: System.Private.CoreLib]
+   26: call Review2.Procedures.CalleeRewritesText.Run(System.Data.CommandType, string) [App/Procedures/CalleeRewritesText.cs]; arguments constant "4", constant "SaveViaArchive"
+   26: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/ConstantCondition.cs
+   11: Run returns int [metadata: System.Private.CoreLib]
+   11: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   13: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text constant "CurrentRun"
+   14: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/Control.cs
+   9: Run returns int [metadata: System.Private.CoreLib]
+   9: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   11: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text constant "ControlProc"
+   12: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/FieldHidesType.cs
+   26: Run returns int [metadata: System.Private.CoreLib]
+   26: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   28: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text not constant: Procs.Load is Field Review2.Procedures.Names.Load [App/Procedures/FieldHidesType.cs]
+   29: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/FormFeedDirective.cs
+   9: Run returns int [metadata: System.Private.CoreLib]
+   9: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   11: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text constant "FormFeedRun"
+   12: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/HelperField.cs
+   9: ExecuteReader returns System.Data.SqlClient.SqlDataReader [metadata: System.Data.SqlClient]
+   9: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   9: parameter commandType type System.Data.CommandType [metadata: System.Data.Common]
+   9: parameter commandText type string [metadata: System.Private.CoreLib]
+   11: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text constant "audit.Log"
+   26: Read returns System.Data.SqlClient.SqlDataReader [metadata: System.Data.SqlClient]
+   26: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   28: call Review2.Procedures.AuditHelper.ExecuteReader(System.Data.SqlClient.SqlConnection, System.Data.CommandType, string) [App/Procedures/HelperField.cs] receiver SqlHelper is Field Review2.Procedures.HelperField.SqlHelper [App/Procedures/HelperField.cs]; arguments not constant: connection is Parameter System.Data.SqlClient.SqlConnection connection [App/Procedures/HelperField.cs], constant "4", constant "HelperFieldNeverRun"
+   28: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/InheritedMemberHidesOuterConstant.cs
+   13: base Exception is System.Exception [metadata: System.Private.CoreLib]
+   17: Run returns int [metadata: System.Private.CoreLib]
+   17: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   19: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text not constant: Message is Property System.Exception.Message [metadata: System.Private.CoreLib]
+   19: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/InterpolationAlignment.cs
+   11: Run returns int [metadata: System.Private.CoreLib]
+   11: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   13: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text not constant: $"Review{Kind,8}"
+   14: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/LineSeparatorDirective.cs
+   9: Run returns int [metadata: System.Private.CoreLib]
+   9: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   11: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text constant "LineSeparatorRun"
+   12: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/NoBreakSpaceDirective.cs
+   9: Run returns int [metadata: System.Private.CoreLib]
+   9: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   11: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text constant "NoBreakSpaceRun"
+   12: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/OverriddenCallee.cs
+   12: Run returns int [metadata: System.Private.CoreLib]
+   12: parameter type type System.Data.CommandType [metadata: System.Data.Common]
+   12: parameter text type string [metadata: System.Private.CoreLib]
+   14: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient]
+   16: command.CommandText = not constant: text is Parameter string text [App/Procedures/OverriddenCallee.cs] (on System.Data.SqlClient.SqlCommand.CommandText [metadata: System.Data.SqlClient])
+   20: Save returns int [metadata: System.Private.CoreLib]
+   22: call Review2.Procedures.StoreBase.Run(System.Data.CommandType, string) [App/Procedures/OverriddenCallee.cs] overridden by Review2.Procedures.AuditedStore.Run(System.Data.CommandType, string) [App/Procedures/OverriddenCallee.cs]; arguments constant "4", constant "BaseRunNeverReached"
+   22: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+   26: base StoreBase is Review2.Procedures.StoreBase [App/Procedures/OverriddenCallee.cs]
+   28: Run returns int [metadata: System.Private.CoreLib]
+   28: parameter type type System.Data.CommandType [metadata: System.Data.Common]
+   28: parameter text type string [metadata: System.Private.CoreLib]
+   30: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text constant "AuditedRun"
+   31: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/OverwrittenText.cs
+   9: Run returns int [metadata: System.Private.CoreLib]
+   9: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   11: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text constant "FirstTextOverwritten"
+   12: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+   13: command.CommandText = constant "SecondTextRun" (on System.Data.SqlClient.SqlCommand.CommandText [metadata: System.Data.SqlClient])
+-- App/Procedures/PrivateNestedCommandType.cs
+   10: base RepositoryBase is Review2.Procedures.RepositoryBase [App/Procedures/RepositoryBase.cs]
+   12: Run returns int [metadata: System.Private.CoreLib]
+   12: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   12: parameter kind type System.Data.CommandType [metadata: System.Data.Common]
+   14: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text constant "PrivateNestedMiss"
+   15: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/ReplacedSelectCommand.cs
+   12: Fill returns int [metadata: System.Private.CoreLib]
+   12: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   12: parameter table type System.Data.DataTable [metadata: System.Data.Common]
+   14: new System.Data.SqlClient.SqlDataAdapter [metadata: System.Data.SqlClient] text constant "AdapterTextReplaced"
+   15: adapter.SelectCommand = not constant: new SqlCommand("AdapterNewCommand", connection) is Method System.Data.SqlClient.SqlCommand.SqlCommand(string, System.Data.SqlClient.SqlConnection) [metadata: System.Data.SqlClient] (on System.Data.SqlClient.SqlDataAdapter.SelectCommand [metadata: System.Data.SqlClient])
+   15: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text constant "AdapterNewCommand"
+   16: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/SymbolOrTrue.cs
+   9: Run returns int [metadata: System.Private.CoreLib]
+   9: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   12: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text constant "SymbolOrTrueIf"
+   16: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/UndefinedSymbol.cs
+   10: Run returns int [metadata: System.Private.CoreLib]
+   10: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   12: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text constant "UndefinedSymbolRun"
+   13: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Procedures/VerticalTabDirective.cs
+   9: Run returns int [metadata: System.Private.CoreLib]
+   9: parameter connection type System.Data.SqlClient.SqlConnection [metadata: System.Data.SqlClient]
+   11: new System.Data.SqlClient.SqlCommand [metadata: System.Data.SqlClient] text constant "VerticalTabRun"
+   12: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+-- App/Types/AliasBehindNearerType.cs
+   13: Draw returns void [metadata: System.Private.CoreLib]
+   13: parameter shape type Review2.Types.Drawing.Shape [App/Types/AliasBehindNearerType.cs]
+-- App/Types/AliasInAnotherNamespace.cs
+   8: Take returns void [metadata: System.Private.CoreLib]
+   8: parameter thing type Review2.Types.Geometry.Circle [App/Types/Circle.cs]
+   19: Take returns void [metadata: System.Private.CoreLib]
+   19: parameter thing type Review2.Types.Thing [App/Types/Entity.cs]
+-- App/Types/BookShelf.cs
+   4: base Shelf is Review2.Types.Shelf [App/Types/Shelf.cs]
+-- App/Types/GenericBase.cs
+   4: base Store<Entity> is Review2.Types.Store<Review2.Types.Entity> [App/Types/Stores.cs]
+-- App/Types/GlobalUser.cs
+   6: Use returns void [metadata: System.Private.CoreLib]
+   6: parameter model type Report.Model [App/Types/GlobalQualified.cs]
+-- App/Types/InheritedNestedType.cs
+   6: base Dictionary<string, int> is System.Collections.Generic.Dictionary<string, int> [metadata: System.Private.CoreLib]
+   8: AllKeys returns System.Collections.Generic.Dictionary<string, int>.KeyCollection [metadata: System.Private.CoreLib]
+-- App/Types/Library.cs
+   6: Put returns void [metadata: System.Private.CoreLib]
+   6: parameter slot type Review2.Types.Shelf.Slot [App/Types/Shelf.cs]
+-- App/Types/Payments.cs
+   4: base Batch<Entity> is Review2.Types.Batch<Review2.Types.Entity> [App/Types/BatchGeneric.cs]
+-- App/Types/QualifiedBase.cs
+   4: base Review2.Types.Core.Page is Review2.Types.Core.Page [App/Types/CorePage.cs]
+-- App/Types/TypeParameter.cs
+   6: Find returns Entity [App/Types/TypeParameter.cs]
+   6: parameter id type int [metadata: System.Private.CoreLib]
+== Lib (DEBUG) built: True
+== Site (DEBUG): 0 errors
+-- Binary/Site/Report.cs
+   12: Run returns int [metadata: System.Private.CoreLib]
+   14: new Lib.Data.SqlCommand [metadata: Lib] text constant "BinaryCommandProc"
+   14: CommandType is System.Data.CommandType [metadata: System.Data.Common]
+== $"Review{Kind,8}" with Kind = "Aligned" is "Review Aligned"
