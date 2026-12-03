@@ -872,13 +872,15 @@ export function linkNames(location: Location, codePath: string, link: string): {
   if (/^[a-z]+:\/\//iu.test(path)) return undefined;
   const slash = docPath.lastIndexOf("/");
   const resolved = path ? normalizedPath(`${slash === -1 ? "." : docPath.slice(0, slash)}/${path}`) : docPath;
-  if (resolved.startsWith("../") || resolved.startsWith("/")) return undefined;
+  if (resolved === ".." || resolved.startsWith("../")) return undefined;
   const folders = [normalizedPath(location.root), normalizedPath(location.baseLayer)].filter((segment) => segment !== "");
   const prefix = folders.length > 0 ? `${folders.join("/")}/` : "";
   if (!resolved.startsWith(prefix)) return undefined;
   const rest = resolved.slice(prefix.length);
   if (!rest.toLowerCase().endsWith(location.extension.toLowerCase())) return undefined;
-  const target = rest.slice(0, rest.length - location.extension.length);
+  // As many code points as the extension has, taken from the rest as written.
+  const codePoints = [...rest];
+  const target = codePoints.slice(0, codePoints.length - [...location.extension].length).join("");
   if (target === "") return undefined;
   return fragment ? { target, anchor: fragment } : { target };
 }
@@ -1842,7 +1844,7 @@ function parseText(text: string): Scan {
 }
 
 /**
- * Refuses facts whose layout would hold a section past {@link MAX_SECTION}: the strings first met in each group of
+ * Refuses facts whose layout would hold a section past {@link MAX_SECTION}: the head, the strings first met in each group of
  * files, the group's records, the paths and the wires, each sized as the writer sets it down. Their sizes depend on the
  * facts alone, not on any compressor, so a text holding such facts is no valid file's text.
  */
@@ -1852,6 +1854,7 @@ function checkSections(scan: Scan): void {
   const tooLarge = (what: string, size: number): void => {
     if (size > MAX_SECTION) refuse(`these facts would set down ${what} of ${size} bytes, past the layout's ${MAX_SECTION}`);
   };
+  tooLarge("the head", headBytes(scan.head).length);
   let fresh: string[] = [];
   let records = 0;
   let files = 0;

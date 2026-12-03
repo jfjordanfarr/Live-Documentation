@@ -429,8 +429,9 @@ describe("review 2: one set of facts, one text (section 8)", () => {
     });
   }
 
-  it.fails(
-    "a valid text is exactly the text of some valid file: a head past 64 MiB (one left-out detail of 64 MiB) is a valid text by section 8's list, which sizes the strings, records, paths and wires but not the head, and no file holds it",
+  // Mended on 2026-12-03: section 8's list now names the head, and `checkSections` sizes it.
+  it(
+    "a valid text is exactly the text of some valid file: a head past 64 MiB (one left-out detail of 64 MiB) is refused as text, as no file holds it",
     async () => {
       // The first review's eighth finding by a different means, and the blind Python reader's question 7.
       const text = textOfScan({ head: { ...smallHead, leftOut: [{ reason: "r", count: 1, detail: "d".repeat(64 * 1024 * 1024) }] }, files: [file("a")] });
