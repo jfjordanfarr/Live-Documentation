@@ -10,7 +10,7 @@ import { showCopied, writeClipboard } from "./copy/clipboard";
 import { installCopyByKeyboard } from "./copy/keyboard";
 import { copyCommands, type CopySubject } from "./copy/subject";
 import { createDetailPanel, type DetailPanelAction } from "./detailPanel";
-import { applyBackingMarks, applyUnreadFiles, applyMarbles, applyPalette, giveFocus, requireElement, setActiveView, settleViews, syncDetailDrawerState } from "./dom";
+import { applyBackingMarks, applyMarbles, applyPalette, giveFocus, requireElement, setActiveView, settleViews, syncDetailDrawerState } from "./dom";
 import { downloadDocs, downloadFactsJson, type DownloadBundleType, type DownloadFormat } from "./download";
 import { attachGlobalErrorHandler, ExplorerRefusal, OPENED_AS_FILE, reportFatalExplorerError } from "./errors";
 import { buildDocCoverageMap, buildTestCoverageMap, resolveLinkEndpoint, getInputById } from "./graph-helpers";
@@ -263,7 +263,6 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   applyPalette(state.tuning.appearance.palette);
   applyMarbles(state.tuning.appearance.marbles);
   applyBackingMarks(state.tuning.localMap.backingMarks);
-  applyUnreadFiles(state.tuning.localMap.unreadFiles);
 
   const currentNodesById = new Map(graphData.nodes.map(node => [node.id, node]));
   // Historical selection identities are a lookup alongside today's files, never additional nodes in today's graph.

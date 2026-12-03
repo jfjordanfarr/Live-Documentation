@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/branch-renderer.ts`
-- Generated At: 2026-12-01T16:33:58.464Z
+- Generated At: 2026-12-03T17:46:57.655Z
 
 ## Authored
 ### Purpose

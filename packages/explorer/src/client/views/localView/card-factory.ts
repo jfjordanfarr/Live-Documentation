@@ -110,7 +110,7 @@ export function createNodeCard(
   }
   // A whole-file pin, which the card itself says at the overview band, where its rows are silent (2026-11-06).
   card.classList.toggle("file-pinned", presentation.filePinned);
-  // A file no reader read, which the card says (`notRead`) and Tuning's Unread Files may also fade (local.css).
+  // A file no reader read, which the card says (`notRead`) and draws standing back (local.css).
   card.classList.toggle("local-file-unread", unreadReason(node.id) !== null);
 
   const registerAnchor = (key: string, element: HTMLElement) => context.registerAnchor(node.id, columnRole, key, element);
@@ -1149,8 +1149,7 @@ function unkeptSymbols(count: number): HTMLElement {
  * What a card of a file no reader read says where a card of a read file that offers nothing says "No public symbols",
  * which of an unread file would be false (2026-12-03: a stranger on the scanning page and two blind testers took such
  * files for read): Knowledge Sources' words, "Not read", a fact and not a control, with the kind no reader handles on
- * hover and to assistive technology. Beside the words stands a sign, drawn only where Tuning's Unread Files is Faded,
- * where it stands in their place (local.css); the words keep their box either way, so the choice moves nothing.
+ * hover and to assistive technology. The rest of the card stands back and these words do not (local.css).
  */
 function notRead(reason: string): HTMLElement {
   const note = document.createElement("div");
@@ -1158,13 +1157,7 @@ function notRead(reason: string): HTMLElement {
   note.setAttribute("role", "note");
   note.title = reason;
   note.setAttribute("aria-label", `${NOT_READ}. ${reason}`);
-  const words = document.createElement("span");
-  words.className = "local-unread-words";
-  words.textContent = NOT_READ;
-  // An eye with a stroke through it: nothing looked into this file.
-  const sign = '<svg class="local-unread-sign" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/><path d="M4 20 20 4"/></svg>';
-  note.innerHTML = sign;
-  note.append(words);
+  note.textContent = NOT_READ;
   return note;
 }
 

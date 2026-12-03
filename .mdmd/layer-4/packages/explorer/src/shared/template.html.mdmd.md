@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/template.html`
-- Generated At: 2026-12-03T12:57:41.899Z
+- Generated At: 2026-12-03T17:46:59.319Z
 
 ## Authored
 ### Purpose
@@ -616,9 +616,6 @@ Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../AI-Agent
 - Type: variable
 
 #### `tuning-unconnected` {#symbol-tuning-unconnected}
-- Type: variable
-
-#### `tuning-unread-files` {#symbol-tuning-unread-files}
 - Type: variable
 
 #### `tuning-vertical-offset` {#symbol-tuning-vertical-offset}

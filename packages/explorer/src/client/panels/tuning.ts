@@ -5,10 +5,10 @@
  * for bezier curves, click behavior, visual options, and Local Map settings.
  */
 
-import { applyBackingMarks, applyMarbles, applyPalette, applyUnreadFiles } from "../dom";
+import { applyBackingMarks, applyMarbles, applyPalette } from "../dom";
 import { layoutSettingsOf } from "../layout-presets";
 import { DEFAULT_PALETTE, isPaletteName } from "../palette";
-import { ARRIVAL_WAITS, ARRIVALS, BACKING_MARKS, UNREAD_FILES, CUT_COUNTED, MOVE_CLOCKS, DIRECTION_MARKS, FLOW_ANCESTORS, MIRROR_TURNS, STRUCTURE_LINES, STRUCTURE_MEMBERS, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, FRAMINGS, STEPS, CHANGE_EMPHASES, CLOSED_CELL_COLOURS, CLOSED_DIRECTORY_LOOKS, CLOSED_DIRECTORY_SHAPES, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, GROUP_WRAPPERS, BEYOND_HOPS, SCAN_GROWTHS, SCAN_PACES, FRAME_CHOICES, HIDDEN_FILES_LOOKS, MARBLE_CHOICES, OVERVIEW_FILES, type ExplorerState, type FrameChoice } from "../types";
+import { ARRIVAL_WAITS, ARRIVALS, BACKING_MARKS, CUT_COUNTED, MOVE_CLOCKS, DIRECTION_MARKS, FLOW_ANCESTORS, MIRROR_TURNS, STRUCTURE_LINES, STRUCTURE_MEMBERS, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, FRAMINGS, STEPS, CHANGE_EMPHASES, CLOSED_CELL_COLOURS, CLOSED_DIRECTORY_LOOKS, CLOSED_DIRECTORY_SHAPES, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, GROUP_WRAPPERS, BEYOND_HOPS, SCAN_GROWTHS, SCAN_PACES, FRAME_CHOICES, HIDDEN_FILES_LOOKS, MARBLE_CHOICES, OVERVIEW_FILES, type ExplorerState, type FrameChoice } from "../types";
 import { hopsDrawn, leastHopsDrawn } from "../views/forceGraphScope";
 import { TUNING_HELP, tuningHelpId, whyFewestHops } from "./tuning-levers";
 import { initTuningReset, type TuningReset } from "./tuning-reset";
@@ -118,7 +118,6 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
   const mirrorTurnSelect = document.getElementById("tuning-mirror-turn") as HTMLSelectElement | null;
   const unconnectedSelect = document.getElementById("tuning-unconnected") as HTMLSelectElement | null;
   const backingMarksSelect = document.getElementById("tuning-backing-marks") as HTMLSelectElement | null;
-  const unreadFilesSelect = document.getElementById("tuning-unread-files") as HTMLSelectElement | null;
   const paletteSelect = document.getElementById("tuning-palette") as HTMLSelectElement | null;
   const marblesSelect = document.getElementById("tuning-marbles") as HTMLSelectElement | null;
   const frameSelect = document.getElementById("tuning-frame") as HTMLSelectElement | null;
@@ -263,8 +262,6 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
     if (unconnectedSelect) unconnectedSelect.value = state.tuning.localMap.unconnected;
     if (backingMarksSelect) backingMarksSelect.value = state.tuning.localMap.backingMarks;
     applyBackingMarks(state.tuning.localMap.backingMarks);
-    if (unreadFilesSelect) unreadFilesSelect.value = state.tuning.localMap.unreadFiles;
-    applyUnreadFiles(state.tuning.localMap.unreadFiles);
     if (paletteSelect) paletteSelect.value = state.tuning.appearance.palette;
     if (marblesSelect) marblesSelect.value = state.tuning.appearance.marbles;
     if (frameSelect) frameSelect.value = state.tuning.appearance.frame;
@@ -457,14 +454,6 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
     backingMarksSelect.addEventListener("change", () => {
       state.tuning.localMap.backingMarks = BACKING_MARKS.find(choice => choice === backingMarksSelect.value) ?? BACKING_MARKS[0];
       applyBackingMarks(state.tuning.localMap.backingMarks);
-      onTuningChange();
-    });
-  }
-  // How a card of an unread file says so changes only how it is drawn, never a box: taken at once, nothing laid out.
-  if (unreadFilesSelect) {
-    unreadFilesSelect.addEventListener("change", () => {
-      state.tuning.localMap.unreadFiles = UNREAD_FILES.find(choice => choice === unreadFilesSelect.value) ?? UNREAD_FILES[0];
-      applyUnreadFiles(state.tuning.localMap.unreadFiles);
       onTuningChange();
     });
   }
