@@ -53,6 +53,9 @@ test("one folder scanned twice in the page gives the same stored form, byte for 
     const history = page.locator('#view-sources [data-row="history"]');
     await expect(history).toContainText("a scan made in this page reads the folder's files, not its version history");
     await expect(history.locator(".sources-command, .sources-copy")).toHaveCount(0);
+    // No file of a scan made in a page carries a time, so there is no Generated row, as the detail panel shows none
+    // (2026-12-03; until then it said "Generated: unknown" on every such scan).
+    await expect(page.locator('#view-sources [data-row="generated"]')).toHaveCount(0);
   } finally {
     fs.rmSync(copy, { recursive: true, force: true });
   }

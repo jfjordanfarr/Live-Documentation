@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/scanner-sample.ts`
-- Generated At: 2026-12-03T10:13:37.574Z
+- Generated At: 2026-12-03T15:23:51.026Z
 
 ## Authored
 ### Purpose
@@ -34,6 +34,20 @@ honest for that purpose because the readers read it as they read real code: ever
 with namespaces, `using` lines, base classes and calls across files, functions dot-sourced by a module and calling
 one another, so that each table is built from real declarations and every file is read twice, once by each pass. Its
 contents are not a fixture of what a reader finds; only the page's progress and its answering are asked of it.
+
+#### `makeScaleShapedSample` {#symbol-makescaleshapedsample}
+- Type: function
+- Source: [source](../../../../tests/e2e/scanner-sample.ts#L130)
+
+##### `makeScaleShapedSample` — Summary
+The made sample of {@link makeScannerSample}, small, with what makes the owner's folders large beside it: committed
+NuGet `packages` folders of `<Id>.<Version>` folders with a `repositories.config`, one at the top and one in each
+project; `bin` and `obj` beside every project file; images, and SQL Server scripts kept as `.SqlDataProvider` files,
+which no reader reads. The shape of the folder of 103,534 files the scanning page was walked on (2026-12-03,
+`make-scale-folder.mjs` in that day's `Probes/scanning-page-journey/`), at about a twentieth of its packages, so
+that a browser case can list it, count its listings and weigh what the page holds for it in seconds. Honest for
+that because listing, counting and holding depend on the folders and files a tree has and how they nest, which it
+keeps; what the files hold matters only to the scan, which the cases do not time.
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
