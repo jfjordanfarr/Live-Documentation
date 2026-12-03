@@ -1390,6 +1390,12 @@ body.force-graph-active .sidebar-checkbox.force-graph-only {
     display: flex;
 }
 
+/* A switch that only the 2D Local Map answers (Show Unread Files, 2026-12-03), hidden while the 3D one is shown,
+   until the 3D answers it too. */
+body.force-graph-active .sidebar-checkbox.local-map-only {
+    display: none;
+}
+
 /* ============================================
    THE BARE FRAME (a trial, 2026-11-19; frame.ts): no sidebar. The places are a breadcrumb at the left of the top bar,
    the legend and the display filters one key over the strip, and Tuning a sheet over the strip. The sidebar's own

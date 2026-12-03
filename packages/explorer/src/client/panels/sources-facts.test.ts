@@ -175,10 +175,10 @@ describe("whether a file was read", () => {
     expect(unreadReason("src/core.ts")).toBeNull();
     expect(unreadReason("Cargo.toml")).toBeNull();
     expect(unreadReason("assets/logo.png")).toBeNull();
-    expect(unreadReason(".github/workflows/ci.yml")).toBe("No reader for .yml files yet: what this file uses is unknown");
-    expect(unreadReason("Install/Scripts/01.00.00.SqlDataProvider")).toBe("No reader for .sqldataprovider files yet: what this file uses is unknown");
-    expect(unreadReason(".gitattributes")).toBe("No reader for files named .gitattributes yet: what this file uses is unknown");
-    expect(unreadReason("LICENSE")).toBe("No reader for files named LICENSE yet: what this file uses is unknown");
+    expect(unreadReason(".github/workflows/ci.yml")).toBe("Listed, not read: .yml files cannot be read yet.");
+    expect(unreadReason("Install/Scripts/01.00.00.SqlDataProvider")).toBe("Listed, not read: .sqldataprovider files cannot be read yet.");
+    expect(unreadReason(".gitattributes")).toBe("Listed, not read: files named .gitattributes cannot be read yet.");
+    expect(unreadReason("LICENSE")).toBe("Listed, not read: files named LICENSE cannot be read yet.");
   });
 
   it("answers as the walk of the panel lists a file not read", () => {

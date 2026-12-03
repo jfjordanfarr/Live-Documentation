@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/branches.test.ts`
-- Generated At: 2026-12-03T17:46:57.854Z
+- Generated At: 2026-12-03T18:38:47.689Z
 
 ## Authored
 ### Purpose
@@ -32,6 +32,7 @@ _No public symbols detected_
 - [`document.parseLiveDoc`](../../../../../engine/src/live-docs/document.ts.mdmd.md#symbol-parselivedoc)
 - [`document.renderLiveDoc`](../../../../../engine/src/live-docs/document.ts.mdmd.md#symbol-renderlivedoc)
 - [`graph.deriveLiveDocGraph`](../../../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-derivelivedocgraph)
+- [`branches.UNREAD_KIND`](./branches.ts.mdmd.md#symbol-unread_kind)
 - [`branches.arrangeExploration`](./branches.ts.mdmd.md#symbol-arrangeexploration)
 - [`branches.buildBranches`](./branches.ts.mdmd.md#symbol-buildbranches)
 - [`branches.commonDirectory`](./branches.ts.mdmd.md#symbol-commondirectory)
@@ -39,6 +40,7 @@ _No public symbols detected_
 - [`branches.edgeKey`](./branches.ts.mdmd.md#symbol-edgekey)
 - [`branches.exploreBranches`](./branches.ts.mdmd.md#symbol-explorebranches)
 - [`branches.isClosedDirectory`](./branches.ts.mdmd.md#symbol-iscloseddirectory)
+- [`branches.isRootUnread`](./branches.ts.mdmd.md#symbol-isrootunread)
 - [`branches.membraneDirectory`](./branches.ts.mdmd.md#symbol-membranedirectory)
 - [`branches.orderExploration`](./branches.ts.mdmd.md#symbol-orderexploration)
 - [`branches.placeMembers`](./branches.ts.mdmd.md#symbol-placemembers)

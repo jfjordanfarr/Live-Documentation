@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/sources-facts.ts`
-- Generated At: 2026-12-03T12:57:39.611Z
+- Generated At: 2026-12-03T18:38:46.047Z
 
 ## Authored
 ### Purpose
@@ -111,14 +111,30 @@ see.
 ##### `NOT_READ` — Summary
 The panel's words for a file no reader read, which the 2D map's card and the search's row say of it too.
 
+#### `UNREAD_WORDS` {#symbol-unread_words}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L263)
+
+##### `UNREAD_WORDS` — Summary
+The words that lead the reason under the pointer, for a person who never saw the scan (a colleague handed a saved
+copy): the scan listed the file, and nothing read it. Root's words on trial, 2026-12-03; the owner's to change.
+
+#### `SHOW_UNREAD_FILES` {#symbol-show_unread_files}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L269)
+
+##### `SHOW_UNREAD_FILES` — Summary
+The Display switch that draws or takes away, in the 2D map, the unread files no pin holds and no link joins; taken
+away, they are counted in their folder's cells. Root's label on trial, 2026-12-03; the owner's to change.
+
 #### `unreadReason` {#symbol-unreadreason}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L268)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L280)
 
 ##### `unreadReason` — Summary
 Whether a file was read, and when it was not, why, in words: null for a file a reader read (or an image, a font or a
 recording, which hold nothing for one), otherwise the kind no reader handles yet, by its extension or, for a file
-without one, its name: "No reader for .yml files yet: what this file uses is unknown". The one answer for every
+without one, its name: "Listed, not read: .yml files cannot be read yet." The one answer for every
 surface that asks (the card, the search, and the walk above, whose "Not read" is the engine's same rule): the engine's
 `noReaderHandles`, by which the generator writes such a file's doc a note saying so, read from the file's path, which
 the docs carry. The archetype is no answer: a file no reader handles is "implementation" when it is neither a test
@@ -126,7 +142,7 @@ nor an asset, which says nothing of whether it was read (2026-12-03).
 
 #### `symbolCount` {#symbol-symbolcount}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L277)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L289)
 
 ##### `symbolCount` — Summary
 How many symbols a list of files' classes holds in all.

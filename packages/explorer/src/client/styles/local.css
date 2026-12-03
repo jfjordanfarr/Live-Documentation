@@ -586,6 +586,18 @@ span.local-disclosure { cursor: default; }
 .local-cells-picker__swatch[data-kind="document"] { --swatch-colour: var(--kind-document); }
 .local-cells-picker__swatch[data-kind="directory"] { --swatch-colour: var(--kind-directory); }
 .local-cells-picker__swatch[data-kind="other"] { --swatch-colour: var(--kind-other); }
+.local-cells-picker__swatch[data-kind="unread"] { background: transparent; border-color: rgba(var(--ground-sheen-rgb), 0.4); }
+/* The scan root's place for its undrawn unread files (card-factory.ts's createRootUnread): the cells and their count on a
+   line of their own at the foot of the root's files, no box; or, where the page's root says `data-unread-root="chip"`,
+   a count alone in a card's disclosure manner. */
+.local-unread-place { padding: 6px 2px; }
+.local-unread-place__cells { display: flex; align-items: center; gap: 6px; }
+.local-unread-place .local-directory-cells { position: relative; display: block; flex: 0 1 auto; width: 100%; height: 15px; }
+.local-unread-place .local-directory-cells-trigger { top: -4.5px; height: 24px; }
+.local-unread-place__count { flex: none; font-size: 11px; color: var(--text-panel-muted); white-space: nowrap; }
+.local-unread-place__chip { display: none; margin-top: 0; }
+html[data-unread-root="chip"] .local-unread-place__cells { display: none; }
+html[data-unread-root="chip"] .local-unread-place__chip { display: block; }
 .local-cells-picker.local-closed-cells--grey .local-cells-picker__swatch { background: color-mix(in srgb, var(--kind-one-grey) 50%, transparent); border-color: var(--kind-one-grey-rim); }
 .local-cells-picker__name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .local-cells-picker__meta { flex: none; font-size: 11px; color: var(--text-panel-muted); }
@@ -698,6 +710,9 @@ span.local-disclosure { cursor: default; }
 .local-cell[data-kind="document"] { --cell-glass: var(--kind-document); fill: var(--cell-glass); stroke: var(--cell-glass); }
 .local-cell[data-kind="directory"] { --cell-glass: var(--kind-directory); fill: var(--cell-glass); stroke: var(--cell-glass); }
 .local-cell[data-kind="other"] { --cell-glass: var(--kind-other); fill: var(--cell-glass); stroke: var(--cell-glass); }
+/* A file no reader read is no kind (2026-12-03): its cell is sunk, a hollow ring in the ground's own rim, in every
+   palette and whatever the cells' colouring, so that no legend's kind is claimed for it. */
+:root .local-cell[data-kind="unread"] { fill: transparent; fill-opacity: 1; stroke: rgba(var(--ground-sheen-rgb), 0.4); stroke-opacity: 1; }
 /* With the marbles on (2026-11-17), a cell whose file has veins wears its marble's far tint, as its ball does in 3D: its
    kind's glass and the two roles mixed in linear light by the shares it carries, the using colour over the mix of the other two
    (`marbleTint` in views/forceGraphAppearance.ts mixes the same three at once). */

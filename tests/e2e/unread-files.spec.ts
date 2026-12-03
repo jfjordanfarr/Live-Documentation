@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
+import { SHOW_UNREAD_FILES } from "../../packages/explorer/src/client/panels/sources-facts";
+import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
 import { AT_READING_SIZE, localMapStill } from "./still-picture";
@@ -23,13 +24,16 @@ test.use({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
 const UNREAD = ".gitattributes";
 /** Read by the TypeScript parser. */
 const READ = "eslint.config.js";
+/** What the unread file says of itself on hover. */
+const REASON = `Listed, not read: files named ${UNREAD} cannot be read yet.`;
 
-/** This repository's top level at reading size. */
-async function landOnTheTopLevel(page: Page): Promise<void> {
+/** This repository's top level at reading size, with Show Unread Files as given (ticked unless said). */
+async function landOnTheTopLevel(page: Page, showUnread = true): Promise<void> {
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
     key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
   });
-  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", openDirectories: new Set([""]) })}`);
+  const filters = { ...DEFAULT_SNAPSHOT.filters, showUnread };
+  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", openDirectories: new Set([""]), filters })}`);
   await page.locator(`#map-container .node-card[data-id="${READ}"]`).waitFor();
   await localMapStill(page);
 }
@@ -92,8 +96,8 @@ test("an unread file's card says Not read where a read file's says what it offer
   await expect(said).toHaveText("Not read");
   await expect(said).toBeVisible();
   // Its explanation on hover and its name for assistive technology: which kind no reader handles yet.
-  expect(await said.getAttribute("title")).toBe(`No reader for files named ${UNREAD} yet: what this file uses is unknown`);
-  expect(await said.getAttribute("aria-label")).toBe(`Not read. No reader for files named ${UNREAD} yet: what this file uses is unknown`);
+  expect(await said.getAttribute("title")).toBe(REASON);
+  expect(await said.getAttribute("aria-label")).toBe(`Not read. ${REASON}`);
   // A file that was read says nothing of the kind.
   const read = page.locator(`#map-container .node-card[data-id="${READ}"]`);
   await expect(read).toBeVisible();
@@ -109,13 +113,76 @@ test("an unread file's search row says Not read where a read file's says its kin
   await expect(unreadRow).toHaveCount(1);
   const badge = unreadRow.locator(".search-row-badge");
   await expect(badge).toHaveText("Not read");
-  expect(await badge.getAttribute("title")).toBe(`No reader for files named ${UNREAD} yet: what this file uses is unknown`);
+  expect(await badge.getAttribute("title")).toBe(REASON);
   // The row's explanation for a screen reader, which reads the row the keyboard stands on.
-  expect(await unreadRow.getAttribute("aria-description")).toBe(`Not read. No reader for files named ${UNREAD} yet: what this file uses is unknown`);
+  expect(await unreadRow.getAttribute("aria-description")).toBe(`Not read. ${REASON}`);
   await page.fill("#search-subject", "");
   await page.keyboard.type(READ);
   const readRow = page.locator("#search-subject-results .search-row--file").filter({ has: page.locator(".search-row-context", { hasText: new RegExp(`^${READ.replace(".", "\\.")}$`, "u") }) });
   await expect(readRow).toHaveCount(1);
   await expect(readRow.locator(".search-row-badge")).toHaveText("implementation");
   expect(await readRow.getAttribute("aria-description")).toBeNull();
+});
+
+/** The top level's unread cards drawn now: their files, by path. */
+const topLevelUnreadCards = (page: Page) => page.locator("#map-container .node-card.local-file-unread").evaluateAll(cards =>
+  cards.map(card => card.getAttribute("data-id") ?? "").filter(id => !id.includes("/")).sort());
+
+/** Show Unread Files as the address carries it now. */
+const unreadInAddress = (page: Page) => {
+  const carried = new URL(page.url()).searchParams.get("s");
+  return carried ? decompressSnapshot(carried).filters.showUnread : undefined;
+};
+
+test("Show Unread Files unticked counts the top level's unread files at one place at the foot, never a box, and a pick draws one standing back", async ({ page }) => {
+  await landOnTheTopLevel(page);
+  const switched = page.locator("#filter-toggle-unread");
+  await expect(switched).toBeChecked();
+  await expect(page.locator("label", { has: switched })).toHaveText(SHOW_UNREAD_FILES);
+  await expect(page.locator(".local-unread-place")).toHaveCount(0);
+  const ticked = await topLevelUnreadCards(page);
+  expect(ticked).toContain(UNREAD);
+
+  await switched.uncheck();
+  await expect(page.locator(`#map-container .node-card[data-id="${UNREAD}"]`)).toHaveCount(0);
+  await expect.poll(() => unreadInAddress(page), "the address carries the switch unticked").toBe(false);
+  // What stays drawn is what a link joins to a file drawn; every other one is counted at the place, by its own cell.
+  const kept = await topLevelUnreadCards(page);
+  const counted = ticked.filter(file => !kept.includes(file));
+  const place = page.locator("#map-container .local-unread-place");
+  await expect(place).toHaveCount(1);
+  await expect(place).toBeVisible();
+  await expect(place.locator(".local-unread-place__count")).toHaveText(`${counted.length} not read`);
+  await expect(place.locator(".local-cell")).toHaveCount(counted.length);
+  await expect(place.locator(`.local-cell:not([data-kind="unread"])`)).toHaveCount(0);
+  // Not a folder: no box, no tab, no name of our making.
+  await expect(place.locator(".local-directory-closed, .local-directory-handle")).toHaveCount(0);
+  await expect(page.locator("#map-container .local-directory-closed__name").filter({ hasText: /unread|not read/iu })).toHaveCount(0);
+
+  // The one trigger opens the picker the folders' cells open; its rows say why on hover; a pick draws the file, standing back.
+  await place.locator(".local-directory-cells-trigger").click();
+  const picker = page.locator(".local-cells-picker");
+  await expect(picker).toBeVisible();
+  await expect(picker.locator(".local-cells-picker__item--file")).toHaveCount(counted.length);
+  const row = picker.locator(`.local-cells-picker__item--file[data-path="${UNREAD}"]`);
+  await expect(row).toHaveAttribute("title", REASON);
+  await row.click();
+  const drawn = page.locator(`#map-container .node-card[data-id="${UNREAD}"]`);
+  await expect(drawn).toBeVisible();
+  await expect(drawn).toHaveClass(/local-file-unread/u);
+  if (counted.length > 1) await expect(place.locator(".local-cell")).toHaveCount(counted.length - 1);
+  else await expect(place).toHaveCount(0);
+
+  // Ticked again: every one drawn, the place gone, the address back to its two entries.
+  await switched.check();
+  await expect(page.locator("#map-container .local-unread-place")).toHaveCount(0);
+  await expect.poll(() => topLevelUnreadCards(page)).toEqual(ticked);
+  await expect.poll(() => unreadInAddress(page)).toBe(true);
+});
+
+test("a link that carries Show Unread Files unticked lands with it unticked", async ({ page }) => {
+  await landOnTheTopLevel(page, false);
+  await expect(page.locator("#filter-toggle-unread")).not.toBeChecked();
+  await expect(page.locator(`#map-container .node-card[data-id="${UNREAD}"]`)).toHaveCount(0);
+  await expect(page.locator("#map-container .local-unread-place")).toBeVisible();
 });

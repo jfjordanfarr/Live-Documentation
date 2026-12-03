@@ -24,7 +24,7 @@ import type { CrumbSubject } from "./panels/frame-crumbs";
 import { iconButton } from "./panels/icon-button";
 import { createItemMenu, type ItemCommand } from "./panels/item-menu";
 import { createPinTray } from "./panels/pin-tray";
-import { sourcesFacts } from "./panels/sources-facts";
+import { SHOW_UNREAD_FILES, sourcesFacts } from "./panels/sources-facts";
 import { renderSourcesView } from "./panels/sources-view";
 import { watchLocalKinds } from "./panels/spatial-legend";
 import { statsLineOf } from "./panels/stats-line";
@@ -369,6 +369,9 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
 
   const filterToggleTests = getInputById("filter-toggle-tests");
   const filterToggleAssets = getInputById("filter-toggle-assets");
+  const filterToggleUnread = getInputById("filter-toggle-unread");
+  const filterToggleUnreadLabel = document.getElementById("filter-toggle-unread-label");
+  if (filterToggleUnreadLabel) filterToggleUnreadLabel.textContent = SHOW_UNREAD_FILES;
   const filterToggleRelatedDocs = getInputById("filter-toggle-related-docs");
   const filterToggleCitingDocs = getInputById("filter-toggle-citing-docs");
   const statsLine = requireElement("stats-line");
@@ -659,6 +662,18 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
         return;
       }
       state.filters.showAssets = event.target.checked;
+      schedulePersistUi();
+      persistExploration();
+      renderCurrentView();
+    });
+  }
+
+  if (filterToggleUnread) {
+    filterToggleUnread.addEventListener("change", event => {
+      if (!(event.target instanceof HTMLInputElement)) {
+        return;
+      }
+      state.filters.showUnread = event.target.checked;
       schedulePersistUi();
       persistExploration();
       renderCurrentView();
@@ -2517,6 +2532,9 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     }
     if (filterToggleAssets) {
       filterToggleAssets.checked = state.filters.showAssets;
+    }
+    if (filterToggleUnread) {
+      filterToggleUnread.checked = state.filters.showUnread !== false;
     }
     if (filterToggleRelatedDocs) {
       filterToggleRelatedDocs.checked = state.filters.showRelatedDocs;
