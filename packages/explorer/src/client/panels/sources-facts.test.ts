@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { explorerGraphOf } from "../../shared/graph";
-import { sourcesFacts as factsWithTotal, symbolCount, type SourcesFactsOptions } from "./sources-facts";
+import { sourcesFacts as factsWithTotal, symbolCount, unreadReason, type SourcesFactsOptions } from "./sources-facts";
 
 type LiveDocGraph = Parameters<typeof factsWithTotal>[0];
 type GraphFile = LiveDocGraph["files"][string];
@@ -167,5 +167,24 @@ describe("what nothing references", () => {
     const { symbolsUnreferenced } = sourcesFacts(SAMPLE);
     expect(symbolsUnreferenced.map(entry => entry.path)).not.toContain("src/core.test.ts");
     expect(symbolsUnreferenced.map(entry => entry.path)).not.toContain("assets/data.json");
+  });
+});
+
+describe("whether a file was read", () => {
+  it("is the engine's rule: no answer for a file a reader reads or an image, the kind no reader handles for the rest", () => {
+    expect(unreadReason("src/core.ts")).toBeNull();
+    expect(unreadReason("Cargo.toml")).toBeNull();
+    expect(unreadReason("assets/logo.png")).toBeNull();
+    expect(unreadReason(".github/workflows/ci.yml")).toBe("No reader for .yml files yet: what this file uses is unknown");
+    expect(unreadReason("Install/Scripts/01.00.00.SqlDataProvider")).toBe("No reader for .sqldataprovider files yet: what this file uses is unknown");
+    expect(unreadReason(".gitattributes")).toBe("No reader for files named .gitattributes yet: what this file uses is unknown");
+    expect(unreadReason("LICENSE")).toBe("No reader for files named LICENSE yet: what this file uses is unknown");
+  });
+
+  it("answers as the walk of the panel lists a file not read", () => {
+    const paths = ["src/core.ts", "ci.yml", "LICENSE", "logo.png"];
+    const graph = { ...SAMPLE, files: Object.fromEntries(paths.map(path => [path, file(path, "implementation", [], [])])) };
+    const { reach } = factsWithTotal(graph, { references: 0 });
+    expect(reach.unread.map(entry => entry.path).sort()).toEqual(paths.filter(path => unreadReason(path) !== null).sort());
   });
 });

@@ -57,7 +57,9 @@ test("every tuning control explains what changing it does, as its tooltip and it
   // already held since 2026-10-07; eight starts and a least gain of 0.1 became the owner's defaults that night. Neither
   // builder ran this case, and the gate's whole run found the count at 88.
   // Structure Members joined the 3D spacing on 2026-12-02 (where an open hub's members stand: around, a hand or a plate, a trial).
-  await expect(controls).toHaveCount(89);
+  // Unread Files joined the 2D layout group on 2026-12-03 (how a card of a file no reader read says so: the words, or
+  // the card faded with a sign, a trial that goes when the owner chooses).
+  await expect(controls).toHaveCount(90);
   const facts = await controls.evaluateAll(elements => elements.map(element => {
     const describedBy = element.getAttribute("aria-describedby") ?? "";
     const description = document.getElementById(describedBy);

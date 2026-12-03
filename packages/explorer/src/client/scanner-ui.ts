@@ -461,28 +461,40 @@ interface FolderAdapter {
   host: FileHost;
 }
 
-/** Wraps a `FileHost` so long synchronous/cached reads yield periodically for smooth browser progress repaints. */
-function withPeriodicYield(host: FileHost, everyMs = 36): FileHost {
-  let lastYield = performance.now();
-  const maybeYield = async (): Promise<void> => {
-    const now = performance.now();
-    if (now - lastYield >= everyMs) {
-      lastYield = now;
-      await yieldFrame();
-    }
+/** How long the page's work may hold its thread before it gives the page a turn to answer and draw, in milliseconds. */
+const TURN_MS = 36;
+
+/**
+ * The page's one way of giving its thread back while it works: a function to await between steps, which yields once
+ * {@link TURN_MS} have passed since the last turn and otherwise returns at once. The scan's host offers it to the engine
+ * as `FileHost.pause`, which the engine calls between files wherever it goes file by file, and calls it before each
+ * folder listing and each read; the listing of a chosen folder takes its turns from it too.
+ */
+function pageTurns(everyMs = TURN_MS): () => Promise<void> {
+  let lastTurn = performance.now();
+  return async (): Promise<void> => {
+    if (performance.now() - lastTurn < everyMs) return;
+    await yieldFrame();
+    lastTurn = performance.now();
   };
+}
+
+/** Gives a `FileHost` the page's turns: before each listing and read, and as the `pause` the engine calls between files. */
+function withPageTurns(host: FileHost): FileHost {
+  const turn = pageTurns();
   return {
     ...host,
+    pause: turn,
     async entries(folder: string): Promise<FolderEntries> {
-      await maybeYield();
+      await turn();
       return host.entries(folder);
     },
     async read(target: string): Promise<Uint8Array> {
-      await maybeYield();
+      await turn();
       return host.read(target);
     },
     async head(target: string, bytes: number): Promise<Uint8Array> {
-      await maybeYield();
+      await turn();
       return host.head(target, bytes);
     }
   };
@@ -582,7 +594,7 @@ function createDirectoryHandleAdapter(root: DirectoryHandleLike, grammars: Gramm
     }
   };
 
-  const host: FileHost = withPeriodicYield({
+  const host: FileHost = withPageTurns({
     async entries(absFolder: string): Promise<FolderEntries> {
       const rel = toWorkspaceRelative(absFolder, "scandir");
       return listDir(rel, absFolder);
@@ -714,7 +726,7 @@ function createWebkitDirectoryAdapter(rootEntry: WebkitDirectoryEntryLike, gramm
     }
   };
 
-  const host: FileHost = withPeriodicYield({
+  const host: FileHost = withPageTurns({
     async entries(absFolder: string): Promise<FolderEntries> {
       const rel = toWorkspaceRelative(absFolder, "scandir");
       return ensureListed(rel, absFolder);
@@ -744,7 +756,15 @@ function createWebkitDirectoryAdapter(rootEntry: WebkitDirectoryEntryLike, gramm
  * loading file bytes into memory; reads bytes lazily on `host.read()` / `host.head()` and reads `.gitignore`/`.tfignore`
  * lazily on `source.text()`.
  */
-function createFileListAdapter(fileList: FileList | readonly File[], grammars: GrammarHost): FolderAdapter {
+async function createFileListAdapter(
+  fileList: FileList | readonly File[],
+  grammars: GrammarHost,
+  onListed?: (listed: number) => void
+): Promise<FolderAdapter> {
+  // The chosen folder's every file is indexed here before the leave-out screen can show it: 10,940 files held the page
+  // still for 3.8 s, and 11 s slowed, on a welcome screen that said nothing (2026-12-03). It takes the page's turns and
+  // says how far it has got in the owner's words.
+  const turn = pageTurns();
   const fileMap = new Map<string, File>();
   const children = new Map<string, { files: Set<string>; folders: Set<string> }>([
     ["", { files: new Set(), folders: new Set() }]
@@ -763,7 +783,13 @@ function createFileListAdapter(fileList: FileList | readonly File[], grammars: G
   };
 
   let label = "folder";
-  for (const file of Array.from(fileList)) {
+  const count = fileList.length;
+  for (let index = 0; index < count; index++) {
+    if ((index & 255) === 0) {
+      onListed?.(index);
+      await turn();
+    }
+    const file = fileList[index];
     const rawRel = (file.webkitRelativePath || file.name).replace(/\\/gu, "/");
     const parts = rawRel.split("/").filter(Boolean);
     if (parts.length === 0) continue;
@@ -781,7 +807,10 @@ function createFileListAdapter(fileList: FileList | readonly File[], grammars: G
     ensureFolder(parent).files.add(name);
   }
 
+  onListed?.(count);
+  await turn();
   const allFiles = [...fileMap.keys()].sort(byCodeUnit);
+  await turn();
   const baseSource = createMemoryLeaveOutSource(allFiles, { label, lazy: false });
   const source: LeaveOutSource = {
     ...baseSource,
@@ -796,7 +825,7 @@ function createFileListAdapter(fileList: FileList | readonly File[], grammars: G
     }
   };
 
-  const host: FileHost = withPeriodicYield({
+  const host: FileHost = withPageTurns({
     async entries(absFolder: string): Promise<FolderEntries> {
       const rel = toWorkspaceRelative(absFolder, "scandir");
       if (fileMap.has(rel)) throw fsFailure("ENOTDIR", "scandir", absFolder);
@@ -831,35 +860,55 @@ function createFileListAdapter(fileList: FileList | readonly File[], grammars: G
 // Progress formatting (exact owner wording)
 // ============================================================================
 
-/** Formats a {@link ScanProgressEvent} in the owner's plain phrases. */
+const counted = (n: number): string => n.toLocaleString("en-US");
+
+/**
+ * The words the page says while it works, in one place. "Listing Files...", "Reading File Text..." and "Saving..." are
+ * the owner's (2026-11-21); "Connecting Files..." (the second pass, which reads each file's references against the
+ * tables the first pass built) and "Opening Map..." (the stored form read back and the Explorer drawn) are the root's
+ * words of 2026-12-03, the owner's to change. Each pass has words of its own, so that no count starts again under the
+ * same words, as the first pass's did under the second's until 2026-12-03.
+ */
+export const SCAN_WORDS = {
+  listing: (listed: number): string => `Listing Files... (${counted(listed)})`,
+  reading: (done: number, total: number): string => `Reading File Text... (${counted(done)}/${counted(total)})`,
+  connecting: (done: number, total: number): string => `Connecting Files... (${counted(done)}/${counted(total)})`,
+  saving: (percent: number | null): string => (percent === null ? "Saving..." : `Saving... (${percent}%)`),
+  opening: "Opening Map..."
+} as const;
+
+/**
+ * Where each stage of a scan starts and ends on the one bar, which runs once from empty to full across the whole scan.
+ * The shares are the stages' times on DNN Platform (10,776 files, .NET Framework, the nearest public code to the
+ * owner's) with the processor slowed four times, 2026-12-03: listing 0.8 s, reading 171 s, connecting 96 s, saving
+ * 5.3 s, opening 9.2 s, of 283 s.
+ */
+export const SCAN_BAR: Readonly<Record<"listing" | "reading" | "connecting" | "saving" | "opening", readonly [number, number]>> = {
+  listing: [0, 1],
+  reading: [1, 61],
+  connecting: [61, 95],
+  saving: [95, 97],
+  opening: [97, 100]
+};
+
+function along(stage: keyof typeof SCAN_BAR, done: number, total: number): number {
+  const [from, to] = SCAN_BAR[stage];
+  return total > 0 ? from + ((to - from) * Math.min(done, total)) / total : from;
+}
+
+/** Formats a {@link ScanProgressEvent} in the owner's plain phrases, with where the whole scan stands on the bar. */
 export function formatScanProgress(event: ScanProgressEvent): { heading: string; percent: number | null; detail: string } {
   if (event.phase === "listing") {
-    return {
-      heading: `Listing Files... (${event.listed.toLocaleString("en-US")})`,
-      percent: null,
-      detail: ""
-    };
+    return { heading: SCAN_WORDS.listing(event.listed), percent: SCAN_BAR.listing[0], detail: "" };
   }
   if (event.phase === "indexing") {
-    return {
-      heading: `Reading File Text... (${event.done.toLocaleString("en-US")}/${event.total.toLocaleString("en-US")})`,
-      percent: event.total > 0 ? Math.min(100, Math.round((event.done / event.total) * 100)) : null,
-      detail: "Indexing symbols..."
-    };
+    return { heading: SCAN_WORDS.reading(event.done, event.total), percent: along("reading", event.done, event.total), detail: event.currentFile ?? "" };
   }
   if (event.phase === "reading") {
-    return {
-      heading: `Reading File Text... (${event.done.toLocaleString("en-US")}/${event.total.toLocaleString("en-US")})`,
-      percent: event.total > 0 ? Math.min(100, Math.round((event.done / event.total) * 100)) : null,
-      detail: event.currentFile ?? ""
-    };
+    return { heading: SCAN_WORDS.connecting(event.done, event.total), percent: along("connecting", event.done, event.total), detail: event.currentFile ?? "" };
   }
-  const pct = event.total > 0 ? Math.min(100, Math.round((event.done / event.total) * 100)) : null;
-  return {
-    heading: pct !== null ? `Saving... (${pct}%)` : "Saving...",
-    percent: pct,
-    detail: ""
-  };
+  const own = event.total > 0 ? Math.min(100, Math.round((event.done / event.total) * 100)) : null;
+  return { heading: SCAN_WORDS.saving(own), percent: along("saving", event.done, event.total), detail: "" };
 }
 
 function summarizeLeftOut(evaluation: LeaveOutEvaluation | undefined): LeftOut[] {
@@ -931,9 +980,15 @@ export function createScannerController(options: ScannerControllerOptions): Scan
   folderInput.addEventListener("change", () => {
     const files = folderInput.files;
     if (files && files.length > 0) {
-      const adapter = createFileListAdapter(files, grammars);
+      const chosen = Array.from(files);
       folderInput.value = "";
-      enterLeaveOut(adapter);
+      setState("leave-out");
+      const listingUi = mountProgressView(SCAN_WORDS.listing(0));
+      void (async () => {
+        await yieldFrame();
+        const adapter = await createFileListAdapter(chosen, grammars, (listed) => listingUi.update(SCAN_WORDS.listing(listed), null));
+        enterLeaveOut(adapter);
+      })();
     }
   });
 
@@ -2257,9 +2312,9 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     };
   }
 
-  function showOpeningSavedScan(): void {
+  function showOpeningSavedScan(): ReturnType<typeof mountProgressView> {
     setState("opening");
-    mountProgressView(TRUST_OPENING_SAVED);
+    return mountProgressView(TRUST_OPENING_SAVED);
   }
 
   async function runScanWorkflow(
@@ -2272,7 +2327,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     activeSession = null;
     setState("scanning");
 
-    const progressUi = mountProgressView("Listing Files... (0)");
+    const progressUi = mountProgressView(SCAN_WORDS.listing(0));
     await yieldFrame();
 
     let lastPhase = "";
@@ -2308,10 +2363,17 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         throw new Error("The scan finished without producing stored-form facts.");
       }
 
-      progressUi.update("Saving... (100%)", 100);
+      progressUi.update(SCAN_WORDS.saving(100), SCAN_BAR.saving[1]);
       await yieldFrame();
-
-      const { data } = await hydrateStoredScan(result.storedFormBytes);
+      // The stored form read back and the Explorer drawn: said as work, in steps that each give the page a turn.
+      progressUi.update(SCAN_WORDS.opening, SCAN_BAR.opening[0]);
+      await yieldFrame();
+      const { data } = await hydrateStoredScan(result.storedFormBytes, {
+        step: async (done, total) => {
+          progressUi.update(SCAN_WORDS.opening, along("opening", done, total));
+          await yieldFrame();
+        }
+      });
       const meta: EmbeddedScanMeta = {
         folderName: adapter.label,
         scannedAt: new Date().toISOString(),
@@ -2342,9 +2404,14 @@ export function createScannerController(options: ScannerControllerOptions): Scan
   }
 
   async function openFromFpkBytes(bytes: Uint8Array, meta: EmbeddedScanMeta = {}): Promise<void> {
-    showOpeningSavedScan();
+    const openingUi = showOpeningSavedScan();
     await yieldFrame();
-    const { data, scan } = await hydrateStoredScan(bytes);
+    const { data, scan } = await hydrateStoredScan(bytes, {
+      step: async (done, total) => {
+        openingUi.update(TRUST_OPENING_SAVED, (100 * done) / total);
+        await yieldFrame();
+      }
+    });
     const mergedMeta: EmbeddedScanMeta = {
       source: "saved",
       scanner: scan.head.scanner,

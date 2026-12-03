@@ -296,8 +296,14 @@ describe("runLiveDocs with storedForm + live progress on the estate fixture", ()
       expect(listing[i].listed).toBeGreaterThanOrEqual(listing[i - 1].listed);
     }
 
-    expect(indexing.length).toBe(storedRun.processed);
-    expect(indexing[indexing.length - 1]).toEqual({ phase: "indexing", done: storedRun.processed, total: storedRun.processed });
+    // The first pass counts the files whose text has been taken in, from none, one more at each event, whichever asks
+    // for a file first (the index pass, or a reader's table built over every file of its language): 2026-12-03.
+    expect(indexing.length).toBe(storedRun.processed + 1);
+    expect(indexing[0]).toEqual({ phase: "indexing", done: 0, total: storedRun.processed });
+    for (let i = 1; i < indexing.length; i += 1) {
+      expect(indexing[i].done).toBe(indexing[i - 1].done + 1);
+      expect(indexing[i].total).toBe(storedRun.processed);
+    }
 
     expect(reading.length).toBe(storedRun.processed);
     expect(reading[0].done).toBe(1);

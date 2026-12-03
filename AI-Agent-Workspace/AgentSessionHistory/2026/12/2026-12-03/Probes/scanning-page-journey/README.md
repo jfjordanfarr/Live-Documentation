@@ -192,3 +192,171 @@ The search words used were `Login.ascx.cs` (DNN), `Get-DbaDatabase.ps1` (dbatool
 - [dnn-knowledge-sources.jpg](stills/dnn-knowledge-sources.jpg): Knowledge Sources on DNN, with its History row's command.
 - [dbatools-weak-pinned.jpg](stills/dbatools-weak-pinned.jpg): `Get-DbaDatabase.ps1` pinned, after its 35.5 s.
 - [dnn-weak-3d-pinned.jpg](stills/dnn-weak-3d-pinned.jpg): DNN in 3D, in software, 11 of 8,712 files.
+
+## Second milestone, the same day: the bytes, the oracle and the mend
+
+Historical, added later on 2026-12-03 by the same builder at the root's word. It starts from `47b722932`, where the walk above was merged. The oracle is `e73e523cd` and the mend is `fdaed934d`.
+
+### What a scan's bytes depend on
+
+The walk above left one difference open: the stored form came out larger on the slowed run than on the card. [compare-bytes.mts](compare-bytes.mts) reads each `.fpk` as the module's own text form (`textOf`) and compares the lines. The scans compared:
+
+- tSQLt and DNN, each scanned twice on the card and once slowed, all before the mend.
+- tSQLt, dbatools and DNN after the mend, against those.
+
+**The bytes differ every time, even between two scans on the card. With each file's `generatedAt` set aside, the text is identical line for line in every pair.**
+
+- DNN: 95,785 lines, 10,776 of them different only in `generatedAt`.
+- dbatools: 16,218 lines, 1,977 such.
+- tSQLt: 5,312 lines, 465 such.
+
+So the facts do not move with the machine's speed, and they do not move with the mend. What moves is a recorded time.
+
+- **Where it is set:** each file's `generatedAt` is the clock when that file's doc was built (`timestampNow` in `packages/generator/src/generatorCore.ts`, carried by `storedFormSink.ts`), to the millisecond.
+- **Why the slowed run is larger:** its times are further apart and compress less well.
+- **What the specification says:** section 8 names the field (`[path,"file",layer,archetype|null,generatedAt|null]`). It does not say that the field is a clock, nor that two scans of one folder therefore never give the same bytes. That bears on "one byte form for one set of facts", and the choice is the root's.
+
+### The oracle, before the mend
+
+The oracle is [`tests/e2e/scanner-progress.spec.ts`](../../../../../../../tests/e2e/scanner-progress.spec.ts), run on a made folder ([`scanner-sample.ts`](../../../../../../../tests/e2e/scanner-sample.ts)). The folder is eight C# projects of 50 files and a PowerShell module of 250 functions, scanned with the processor slowed four times.
+
+On the code before the mend all four cases failed:
+
+1. The count went from 617 back to 1 under "Reading File Text...".
+2. The progress stood still 15.8 s, from "Listing Files... (2)" to "Reading File Text... (1/662)".
+3. One task took 7.8 s.
+4. No "Listing Files..." appeared while the chosen folder was listed.
+
+On the mend all four pass, together with `scanner-page.spec.ts` and `no-network.spec.ts` (15 cases in all).
+
+- On the sample, the longest still stretch is 1.4 s and the longest task 1.4 s, both during "Opening Map...".
+- Each bound is 3 s, twice the measured value or more.
+
+### The mend
+
+- **The engine gives a page its turn between files.**
+  - `FileHost.pause` is optional and is the host's to offer. The engine calls it between one file and the next in four loops: the index pass (`buildWorkspaceIndexes`), the C# type table (`buildTypeTable`), the PowerShell workspace (`buildWorkspace`), and the mapping pass in `runLiveDocs`.
+  - The page offers one function, `pageTurns` in `scanner-ui.ts`, which yields after 36 ms. The same function serves before each listing and read. It replaced `withPeriodicYield`.
+  - The command line offers none, and the engine then awaits nothing.
+- **The first pass counts the files whose text has been taken in**, whoever asks first (`ReadsWatch.onFirstRead` on the run's reads). The count therefore moves while the C# and PowerShell tables read every file of their language. Each event names the file.
+- **The words live in one place, `SCAN_WORDS`:**
+  - "Listing Files... (n)", "Reading File Text... (n/N)" and "Saving... (n%)" are the owner's.
+  - "Connecting Files... (n/N)" for the second pass and "Opening Map..." for reading the stored form back and drawing the Explorer are the root's, and the owner's to change.
+- **One bar runs across the whole scan** (`SCAN_BAR`). Its shares are DNN's slowed stage times: listing 0–1, reading 1–61, connecting 61–95, saving 95–97, opening 97–100.
+- **A chosen folder is listed in turns under "Listing Files... (n)".**
+- **The stored form is read back in two steps,** each followed by a turn (`hydrateStoredScan`'s `step`). This applies both after a scan and when a saved copy opens.
+- **One unit test changed:** `storedFormSink.test.ts` now expects the first pass's count to start at 0 and rise one file at a time.
+
+### Before and after, slowed four times, in software
+
+The "before" runs are the walk above (`runs/dnn-weak.json`, `runs/dbatools-weak.json`). The "after" runs are in [after-mend/](after-mend/), and they stop at the first picture. Four other builders were using the machine throughout.
+
+The longest still stretch here is counted from Scan pressed to the first picture. The walk above counted from the folder's choice, and for these rows the two agree.
+
+| | DNN before | DNN after | dbatools before | dbatools after |
+| --- | ---: | ---: | ---: | ---: |
+| Longest still stretch of the progress line (s) | 119.7 | 7.3 | 102.8 | 1.9 |
+| Longest task in the scan (s) | 15.9 | 5.2 | 3.7 | 1.2 |
+| Long tasks in the scan, total (s) | 96.3 | 48.1 | 19.9 | 5.3 |
+| Probe answers slower than 1 s | 16 | 9 | 7 | 2 |
+| Scan pressed → first picture (s) | 283.0 | 285.9 | 125.3 | 81.4 |
+| Files mapped, stats line | 10,776 files, 38,600 references, 6,560 dependencies outside the scan | the same | 1,977 files, 7,577 references, 945 dependencies outside the scan | the same |
+| Stored form, `generatedAt` aside | — | identical to the card's before | — | identical to the card's before |
+
+- **DNN's longest still stretch after the mend (7.3 s)** is from "Opening Map..." to the first picture. Inside the scan the longest is 5.2 s.
+- **The longest task left is one file:** MonacoEditor's `editor.main.js`, 2.3 MB of bundled script, read in the "Connecting Files..." pass.
+  - A slowed scan before the mend, run during this milestone ([its record](after-mend/dnn-weak-before-bytes-run.json)), timed it at 8.2 s, and the 3.5 MB `tsWorker.js` at 6.9 s.
+  - Before the mend, those two and the files around them were one task of 21.4 s.
+- **The wait between the folder's choice and the first sign of work is still 11 s on DNN slowed.** That task runs before the page's own `change` handler: it is the browser making 10,940 `File` objects for the input. "Listing Files..." now covers what follows. The page cannot shorten the browser's own part on this path. The Pick Folder path walks the folder lazily through a directory handle and does not build a `FileList`; it was not walked.
+- **The command line on DNN,** with `npm run proof:real-repositories -- --only dnn-platform` on this shared machine: before the mend 70.3 s and 59.8 s; after it 95.9 s (beside the integration tests), 67.7 s and 71.5 s. Peaks were 1,202 to 1,441 MiB. That is within the machine's noise today. With no `pause` from Node the engine awaits nothing new; the only new cost is a set lookup per first read.
+
+## Third milestone, the same day: the same bytes, the drag road, and the owner's scale
+
+Historical, added later on 2026-12-03 by the same builder at the root's word, from `f5e16cfda`. The oracle is `0cce51656` and the mend is `0c07741d0`.
+
+### The same folder, the same bytes
+
+- **The oracle.** Two cases compare two stored forms byte for byte.
+  - [`tests/e2e/scanner-same-bytes.spec.ts`](../../../../../../../tests/e2e/scanner-same-bytes.spec.ts) scans the estate sample twice in the page. Before the mend it gave 5,605 and 5,604 bytes.
+  - [`tests/integration/live-docs/stored-form-same-bytes.test.ts`](../../../../../../../tests/integration/live-docs/stored-form-same-bytes.test.ts) runs `--stored-form-only` twice. Before the mend it gave 7,578 and 7,596 bytes.
+  - Both failed before the mend and pass after it.
+- **The mend.** Where no earlier doc gives a time (`generatorCore.ts`, the stored-form-only branch), a file now carries no `generatedAt`. The Markdown road is untouched: there a file's time is its earlier doc's, kept until the doc changes. Section 8 of [the specification](../../../../../../../.mdmd/layer-3/stored-form.mdmd.md) now says what the field is and when it is absent.
+- **What the two readers of the field show then:**
+  - The detail panel (`renderNodeMetadata`) shows no Generated row: no row, rather than an empty label.
+  - Knowledge Sources (`sources-facts.ts`, then `sources-view.ts`) shows "Generated: unknown".
+- **Where a time of the whole scan would go, if the format gains one after the showing.** A head line after `scanner` in section 8, which would be a field of `ScanHead`. It is not added.
+
+### The History row
+
+In an Explorer the scanning page filled, either by its own scan or by a copy it saved, Knowledge Sources' History row now reads: "none: a scan made in this page reads the folder's files, not its version history". It offers no command and no Copy button.
+
+- **Why that is true:** the page's host has no version-control port (`FileHost.git` is absent in a page), so the scan never reads history. And nobody at the page can run a command.
+- **What changed:** the panel takes `scannedInPage` from the Explorer's mount (`index.ts`: `mountOptions.scan` is present). This is a one-line change to a file not named as mine, since the panel cannot know otherwise.
+- **Its case** is in `scanner-same-bytes.spec.ts`.
+
+### The road the owner will take
+
+The protocol's own drag gives the page a real handle on a folder on disk. Three `Input.dispatchDragEvent` calls (enter, over, drop) whose `files` name the folder hand the page's drop a `FileSystemDirectoryHandle`:
+
+- the wrapped `getAsFileSystemHandle` answered `directory`;
+- the page reports "Walked lazily".
+
+That is the lazy walk Pick Folder also takes (`createDirectoryHandleAdapter`), on the disk's own folder, and no handle is made up in script. [drag-probe.mts](drag-probe.mts) is the first try, and the walk takes this road with `--road drag`.
+
+Seen on that road:
+
+- The leave-out screen is shown about 50 ms after the drop.
+- Its line counts from the first moment, though in folders, not files: "Listing Files... (1,146 folders)", "(2,143 folders)", and on.
+- The page answers throughout.
+
+### The folder of the owner's scale
+
+[make-scale-folder.mjs](make-scale-folder.mjs) has the shape of 2026-11-21's: DNN without `.git` and its `.gitignore` files; `bin` and `obj` beside all 82 projects; NuGet `packages` folders, 600 packages at the top and 80 in each of the first 45 projects; NuGet's `.tfignore` in 15 of them. 103,534 files.
+
+It differs in one way: the files hold content, since the scan reads them. Binaries are random bytes; XML docs, MSBuild files and transforms are as such files are; `install.ps1` and `init.ps1` are real PowerShell; one package in twenty carries a 1,200-function script. That adds 196 MB.
+
+The table ([table-scale.md](table-scale.md), from [table-scale.mjs](table-scale.mjs); records in [runs-scale/](runs-scale/)) is the following.
+
+All four rows came by the drag road. They are DNN on the card, and the scale folder three ways: on the card with "What these folders hold" taken; slowed with it taken; and slowed with the list untouched.
+
+| | DNN, card | Scale, card, suggestion taken | Scale, slowed, suggestion taken | Scale, slowed, untouched |
+| --- | ---: | ---: | ---: | ---: |
+| Files the screen says will be read | 10,940 | 103,534 | 103,534 | 103,534 |
+| Drop → leave-out screen shown (s) | 0.1 | 0.1 | 0.1 | 0.2 |
+| Drop → leave-out screen ready (s) | 2.9 | 56.9 | 164.9 | 424.1 |
+| — longest task meanwhile (s) | 0.2 | 0.4 | 1.7 | 3.2 |
+| Browser PSS / tab PSS before Scan (MiB) | 522 / 240 | 2,303 / 1,167 | 2,093 / 1,040 | 2,126 / 1,065 |
+| "What these folders hold" → answer (s) | 0.0 | 0.0 | 1.7 | — |
+| With it: will be read, left out | 10,939, 1 | 10,928, 92,606 | 10,928, 92,606 | — |
+| One typed line (`*.png`) → answer (s) | — | 0.6 | — | — |
+| Scan pressed → first picture (s) | 96.9 | 80.2 | 314.2 | not reached in 600 s |
+| Longest still stretch in the scan (s) | 2.8 | 2.4 | 7.5 | 291.8, "Listing Files... (0)" |
+| Longest task in the scan (s) | 1.5 | 1.4 | 5.2 | 3.2 |
+| Browser PSS / tab PSS in the scan (MiB) | 1,361 / 994 | 2,983 / 1,727 | 2,771 / 1,604 | 3,524 / 1,818 |
+| Peak JS heap (MiB) | 414 | 449 | 439 | 229 (to where it stopped) |
+| Stats line | 10,776 files, 38,600 references | 10,764 files, 38,600 references | 10,764 files, 38,600 references | — |
+
+Notes on the rows:
+
+- **The slowed scale run with the suggestion taken was meant to be untouched.** The walk pressed the page's Undo too soon: Undo stays disabled until the page has answered the offer, which on 103,534 files slowed takes seconds. So that scan ran with the offer taken. The walk's `--untouched` now presses no offer, and the last column was run with it.
+- **The untouched scan, slowed, in 600 s:**
+  - 450 s of "Listing Files...". For its first 292 s the count stood at "(0)"; then it ran to the end in about 160 s.
+  - 150 s of "Reading File Text..." reached 9,891 of 99,250 files, at a settled rate of 3,943 files a minute. Those were DNN's own `.cs` files; the packages' files come later in path order and were not reached.
+  - At that rate the first pass alone would need about 25 minutes more, and the second pass and saving follow it. This is an extrapolation from 150 s of the first pass, not a measurement to the end.
+  - At that point all the browser's processes held 3.5 GB by PSS.
+- **The two slowed runs of the same folder by the same road took 165 s and 424 s to the leave-out screen.** The machine was shared by six other builders throughout, and I did not find a cause in the page for the difference.
+- **Not measured:**
+  - the input road at this scale, on the card or slowed;
+  - DNN slowed by the drag road;
+  - the progress cases' bounds with the machine idle, which never happened today;
+  - the input road's comparison at scale. Its frozen choice was 3.8 s on the card and 11 s slowed at 10,940 files. At ten times the files that wait is in the browser itself, before any code of ours, and was not measured.
+- **The command line on DNN** (`npm run proof:real-repositories -- --only dnn-platform`) took 150.6 s and 86.6 s, the machine's load average between 8 and 15 on 20 threads. Earlier today it took between 59.8 s and 95.9 s.
+  - This milestone's mend cannot touch that run's road. It changes only the branch where no Markdown is read or written (`--stored-form-only` and the page); the run writes Markdown.
+
+### What would stop the showing at this size, in the order met
+
+1. **The input road (Choose Folder).** Each file of the folder becomes a `File` in the browser before any code of ours runs. At 10,940 files that was 3.8 s on the card and 11 s slowed, with nothing on the screen. At 103,534 it was not measured. The drag road and Pick Folder avoid it: the screen is up in 0.1 s.
+2. **The leave-out screen's listing.** It takes 57 s on the card, and 165 s or 424 s slowed. Its count moves from the first moment, but it counts folders ("Listing Files... (3,450 folders)", under the owner's words for files), and nothing says how many there will be.
+3. **Memory before anything is scanned.** The leave-out screen alone brings the browser to 2.1 to 2.3 GB by PSS on this folder. With an untouched list, the scan reached 3.5 GB in its first pass. That is 8 GB shared with Windows and everything else.
+4. **An untouched list.** The scan's own listing showed "Listing Files... (0)" for almost 5 minutes, slowed. Then it read at about 3,900 files a minute: by that rate, the better part of an hour before a picture. With the suggestion taken, the same folder was a picture in 80 s on the card and 314 s slowed. The suggestion answers in under 2 s even slowed.
+5. **One file's parse** is still up to 5 s slowed, as before.
