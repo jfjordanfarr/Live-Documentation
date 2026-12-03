@@ -214,14 +214,14 @@ export function computeFitTransform(
     )
   );
 
-  const availableScaleX = Math.max(
-    (viewportRect.width - horizontalPadding * 2) / effectiveWidth,
-    0.05
-  );
-  const availableScaleY = Math.max(
-    (viewportRect.height - verticalPadding * 2) / effectiveHeight,
-    0.05
-  );
+  // The scale at which the picture fills the room inside the padding, kept above nothing but zero: what the camera may
+  // not go past is the caller's `minScale`, and the farthest zoom's (zoom-limits.ts). A floor of 0.05 stood here, the
+  // number of the fixed floor the farthest zoom replaced on 2026-11-06; for a picture more than twenty frames tall it
+  // made the whole map's fit too close, and this repository's still picture, 21,213 px tall in an 840 px frame, then
+  // filled 97 % of the frame at the farthest zoom where four fifths were promised (found 2026-12-03).
+  const room = (length: number, padding: number): number => Math.max(length - padding * 2, 1);
+  const availableScaleX = room(viewportRect.width, horizontalPadding) / effectiveWidth;
+  const availableScaleY = room(viewportRect.height, verticalPadding) / effectiveHeight;
   const autoScale = Math.min(availableScaleX, availableScaleY);
   const scale = clamp(Math.min(autoScale * 0.96, 1), minScale, maxScale);
 
