@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/branch-order.test.ts`
-- Generated At: 2026-11-22T07:12:55.175Z
+- Generated At: 2026-12-03T18:35:25.269Z
 
 ## Authored
 ### Purpose
@@ -26,6 +26,7 @@ _No public symbols detected_
 - [`branch-order.ForwardReference`](./branch-order.ts.mdmd.md#symbol-forwardreference) (type-only)
 - [`branch-order.Lane`](./branch-order.ts.mdmd.md#symbol-lane) (type-only)
 - [`branch-order.OrderInput`](./branch-order.ts.mdmd.md#symbol-orderinput) (type-only)
+- [`branch-order.countCrossings`](./branch-order.ts.mdmd.md#symbol-countcrossings)
 - [`branch-order.crossingsOf`](./branch-order.ts.mdmd.md#symbol-crossingsof)
 - [`branch-order.orderBranches`](./branch-order.ts.mdmd.md#symbol-orderbranches)
 - [`branch-order.walkColumns`](./branch-order.ts.mdmd.md#symbol-walkcolumns)
