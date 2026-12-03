@@ -1,112 +1,415 @@
 {
-  "about": "An adversarial review's cases for the C# reader's rules that join code to a stored procedure, written by hand from the files and from what the C# compiler and SQL Server do. Each procedure is created by a script of its own, Database/<schema>.<name>.sql. kind: 'false wire' (a line to a procedure the code does not call), 'missed' (a line the rules' contract promises and the reader does not draw), 'contract' (the reader against its own contract), 'trap' (an attack that draws nothing wrong today, kept as a guard). today: 'fails' runs as an expected failure until the reader is mended, then is set to 'holds'. Read by tests/integration/live-docs/procedures-review.test.ts.",
-  "cases": [
-    { "kind": "false wire", "today": "fails", "file": "App/Preprocessor/IfTrueElse.cs", "never": ["Database/dbo.RvDeadBranch.sql"],
-      "name": "the #else of #if true, which no configuration compiles, draws a line",
-      "why": "the compiler skips the #else section of #if true without lexing it; the guard of 2026-11-21 writes over only sections whose condition is the literal false" },
-    { "kind": "false wire", "today": "fails", "file": "App/Preprocessor/IfTrueElse.cs", "never": ["Database/dbo.RvNotTrue.sql"],
-      "name": "a section under #if !true, which no configuration compiles, draws a line",
-      "why": "!true is false under every configuration, as literal false is" },
-    { "kind": "false wire", "today": "fails", "file": "App/Folding/LocalShadowsConst.cs", "never": ["Database/dbo.RvShadowedConst.sql"],
-      "name": "a local variable is read as the class's const of the same name",
-      "why": "inside the method Report is the local, chosen at run time; the const RvShadowedConst is never the command's text" },
-    { "kind": "false wire", "today": "fails", "file": "App/Folding/LoopVariableShadowsConst.cs", "never": ["Database/dbo.RvLoopShadowedConst.sql"],
-      "name": "a foreach variable is read as the class's const of the same name",
-      "why": "each turn's Step is an element of the list, never the const" },
-    { "kind": "false wire", "today": "fails", "file": "App/Folding/CallerLocalShadowsConst.cs", "never": ["Database/dbo.RvCallerShadowedConst.sql"],
-      "name": "a local handed to a wrapper is read as the class's const of the same name",
-      "why": "the wrapper is given \"Export\" + region, never the const" },
-    { "kind": "false wire", "today": "fails", "file": "App/Calls/NamedArguments.cs", "never": ["Database/dbo.RvNamedNote.sql"],
-      "name": "a named argument is read by where it is written: the note is taken for the procedure",
-      "why": "Run(note: \"RvNamedNote\", procedure: \"RvNamedReal\") runs RvNamedReal; the compiler matches named arguments by name" },
-    { "kind": "false wire", "today": "fails", "file": "App/Calls/NamedArguments.cs", "never": ["Database/dbo.RvForwardNote.sql"],
-      "name": "a method that hands its parameter on as a named note is taken for a wrapper of the procedure",
-      "why": "Audit(reason) calls Run(note: reason, procedure: \"RvForwardFixed\"): reason is the note, so Audit(\"RvForwardNote\") runs RvForwardFixed" },
-    { "kind": "false wire", "today": "fails", "file": "App/Calls/LocalsHideMethods.cs", "never": ["Database/dbo.RvLocalFunction.sql"],
-      "name": "a call to a local function is taken for a call to the class's wrapper of the same name",
-      "why": "a simple name finds the local function before the class's method; the local function writes a trace" },
-    { "kind": "false wire", "today": "fails", "file": "App/Calls/LocalsHideMethods.cs", "never": ["Database/dbo.RvLocalDelegate.sql"],
-      "name": "a call to a local delegate is taken for a call to the class's wrapper of the same name",
-      "why": "a simple name finds the local variable before the class's method; the delegate writes a trace" },
-    { "kind": "false wire", "today": "fails", "file": "App/Calls/BaseHidden.cs", "never": ["Database/dbo.RvBaseCall.sql"],
-      "name": "base.Exec is read as the class's own Exec, which hides it",
-      "why": "base.Exec reaches Journal.Exec, which writes a trace; the wrapper is the derived class's new Exec" },
-    { "kind": "false wire", "today": "fails", "file": "App/Calls/OwnSqlHelper.cs", "never": ["Database/dbo.RvOwnHelper.sql"],
-      "name": "the workspace's own class named SqlHelper is taken for Microsoft's",
-      "why": "this SqlHelper is declared in the workspace, its third parameter is a trace's category and its body runs nothing" },
-    { "kind": "false wire", "today": "fails", "file": "App/Commands/OwnCommandTypes.cs", "never": ["Database/dbo.RvOwnJob.sql"],
-      "name": "an object that is no command, with the workspace's own enum CommandType, is read as an ADO.NET command",
-      "why": "Job is the workspace's scheduled job and CommandType its own enum; no System.Data in the file" },
-    { "kind": "false wire", "today": "fails", "file": "App/Commands/OwnCommandTypes.cs", "never": ["Database/dbo.RvOwnCommand.sql"],
-      "name": "the workspace's own class named SqlCommand is read as ADO.NET's",
-      "why": "this SqlCommand is declared in the file and runs no database; the contract asks for a type resolving to System.Data" },
-    { "kind": "false wire", "today": "fails", "file": "App/Calls/TwoPathCallee.cs", "never": ["Database/dbo.RvTwoPath.sql"],
-      "name": "a helper that sets the command's text only on another path is taken to set it",
-      "why": "Configure gives text to CommandText only when the type is Text; given StoredProcedure it writes the name to a trace" },
-    { "kind": "false line", "today": "fails", "file": "App/Commands/Audit.cs", "never": ["App/Commands/OwnCommandTypes.cs"],
-      "name": "a public parameter of ADO.NET's CommandType is linked to another namespace's private nested enum of that name",
-      "why": "Audit imports System.Data and nothing of ProceduresReview.App.Commands.Scheduling; the enum there is private to Scheduler. The symbol's Parameters line links a type by its simple name. Met when this fixture's enum linked the procedures fixture's Logger.Write too" },
-
-    { "kind": "missed", "today": "fails", "file": "App/Calls/NamedArguments.cs", "joins": ["Database/dbo.RvNamedReal.sql"],
-      "name": "a wrapper's procedure given by a named argument after another",
-      "why": "Run(note: …, procedure: \"RvNamedReal\") runs RvNamedReal" },
-    { "kind": "missed", "today": "fails", "file": "App/Calls/NamedArguments.cs", "joins": ["Database/dbo.RvForwardFixed.sql"],
-      "name": "a literal given to a wrapper by name, beside a parameter handed on",
-      "why": "Run(note: reason, procedure: \"RvForwardFixed\") runs RvForwardFixed" },
-    { "kind": "missed", "today": "fails", "file": "App/Calls/NamedArguments.cs", "joins": ["Database/dbo.RvHelperNamed.sql"],
-      "name": "Microsoft's SqlHelper with named arguments, the text before the type",
-      "why": "SqlHelper.ExecuteNonQuery(connectionString: …, commandText: \"RvHelperNamed\", commandType: CommandType.StoredProcedure)" },
-    { "kind": "missed", "today": "fails", "file": "App/Folding/CompilerFolded.cs", "joins": ["Database/dbo.RvConcatenatedConst.sql"],
-      "name": "a const made of a concatenation of consts, which the compiler folds",
-      "why": "Concatenated = Schema + \"RvConcatenatedConst\" is the constant \"dbo.RvConcatenatedConst\"" },
-    { "kind": "missed", "today": "fails", "file": "App/Folding/CompilerFolded.cs", "joins": ["Database/dbo.RvInheritedConst.sql"],
-      "name": "a const declared by the base class, named unqualified",
-      "why": "Inherited is CompilerFoldedBase's const, in scope in the derived class" },
-    { "kind": "missed", "today": "fails", "file": "App/Folding/CompilerFolded.cs", "joins": ["Database/dbo.RvLocalConst.sql"],
-      "name": "a local const given to SqlHelper",
-      "why": "const string local = \"RvLocalConst\" is a constant the compiler folds" },
-    { "kind": "missed", "today": "fails", "file": "App/Folding/CompilerFolded.cs", "joins": ["Database/dbo.RvUsingStatic.sql"],
-      "name": "a const imported by using static",
-      "why": "using static ReviewProcedures brings the const Imported into scope" },
-    { "kind": "missed", "today": "fails", "file": "App/Wrappers/MutualRecursion.cs", "joins": ["Database/dbo.RvRecursionPing.sql"],
-      "name": "a wrapper reached through a cycle, asked about after its partner, is cached as no wrapper",
-      "why": "Ping hands its name to Pong unchanged and Pong runs it; asking about Pong first caches Ping's answer computed while Pong was open" },
-
-    { "kind": "contract", "today": "fails", "file": "App/Commands/SetBack.cs", "never": ["Database/dbo.RvSetBackText.sql"],
-      "name": "a command set back to text keeps the stored procedure type it had before",
-      "why": "by the rules' own trap a command of type text names no procedure; the reader marks every text of the variable's command once any assignment sets the type" },
-
-    { "kind": "trap", "today": "holds", "file": "App/Commands/SetBack.cs", "joins": ["Database/dbo.RvSetBackFirst.sql"],
-      "name": "the text the command had while its type was a stored procedure", "why": "new SqlCommand(\"RvSetBackFirst\"), then the type" },
-    { "kind": "trap", "today": "holds", "file": "App/Preprocessor/IfFalse.cs", "never": ["Database/dbo.RvIfFalse.sql"],
-      "name": "a command inside #if false", "why": "written over by the guard of 2026-11-21" },
-    { "kind": "trap", "today": "holds", "file": "App/Preprocessor/IfFalseWrapperCall.cs", "never": ["Database/dbo.RvIfFalseWrapper.sql", "Database/dbo.RvIfFalseHelper.sql"],
-      "name": "a wrapper call and a SqlHelper call inside #if false", "why": "written over by the guard of 2026-11-21" },
-    { "kind": "trap", "today": "holds", "file": "App/Preprocessor/IfTrueElse.cs", "joins": ["Database/dbo.RvLiveBranch.sql"],
-      "name": "the compiled branch of #if true", "why": "the first section of #if true is compiled" },
-    { "kind": "trap", "today": "holds", "file": "App/Comments/Commented.cs", "never": ["Database/dbo.RvCommented.sql"],
-      "name": "every form in a line, block and documentation comment", "why": "comments are not code" },
-    { "kind": "trap", "today": "holds", "file": "App/Strings/InStrings.cs", "never": ["Database/dbo.RvStringHeld.sql"],
-      "name": "every form held in a regular, verbatim, interpolated and const string", "why": "a string is printed, not run" },
-    { "kind": "trap", "today": "holds", "file": "App/Folding/StaticReadonly.cs", "never": ["Database/dbo.RvStaticReadonly.sql"],
-      "name": "a static readonly field is not folded", "why": "its static constructor gives it another value" },
-    { "kind": "trap", "today": "holds", "file": "App/Folding/Escaped.cs", "joins": ["Database/dbo.RvEscaped.sql"],
-      "name": "a name written with a unicode escape", "why": "\"Rv\\u0045scaped\" is \"RvEscaped\"" },
-    { "kind": "trap", "today": "holds", "file": "App/Wrappers/ChangedParameters.cs", "never": ["Database/dbo.RvCompound.sql"],
-      "name": "a wrapper that changes its parameter by +=", "why": "procedure += \"_v2\" before it runs it" },
-    { "kind": "trap", "today": "holds", "file": "App/Wrappers/ChangedParameters.cs", "never": ["Database/dbo.RvCoalesced.sql"],
-      "name": "a wrapper that changes its parameter by ??= and a conditional", "why": "procedure ??= …; procedure = … + \"_v2\"" },
-    { "kind": "trap", "today": "holds", "file": "App/Wrappers/ChangedParameters.cs", "never": ["Database/dbo.RvThroughRef.sql"],
-      "name": "a wrapper that hands its parameter by ref to a method that changes it", "why": "Version(ref procedure) appends \"_v2\"" },
-    { "kind": "trap", "today": "holds", "file": "App/Wrappers/ChangedParameters.cs", "never": ["Database/dbo.RvThroughLambda.sql"],
-      "name": "a wrapper whose lambda changes its parameter", "why": "the lambda assigns procedure before it runs" },
-    { "kind": "trap", "today": "holds", "file": "App/Wrappers/MutualRecursion.cs", "joins": ["Database/dbo.RvRecursionPong.sql"],
-      "name": "the wrapper of a cycle asked about first", "why": "Pong runs its name when left is 0, and hands it to Ping otherwise" },
-    { "kind": "trap", "today": "holds", "file": "App/Binding/Binding.cs", "never": ["Database/dbo.Unmade.sql"], "names": ["RvCommentedOut", "RvBlockCommented", "RvPrinted"],
-      "name": "procedures a script creates only in a comment or a printed string are kept as names", "why": "dbo.Unmade.sql creates none of them" },
-    { "kind": "trap", "today": "holds", "file": "App/Binding/Binding.cs", "never": ["Database/dbo.RvSameName.sql", "Database/audit.RvSameName.sql"], "names": ["RvSameName"],
-      "name": "a one-part name of dbo's table and another schema's procedure joins neither", "why": "a one-part name runs dbo's object, and dbo's is a table" },
-    { "kind": "trap", "today": "holds", "file": "App/Binding/Binding.cs", "joins": ["Database/dbo.RvCaseOnly.sql"],
-      "name": "a name that differs by case alone joins, as SQL Server's default collation runs it", "why": "\"rvcaseonly\" runs dbo.RvCaseOnly under a case-insensitive collation" }
-  ]
+ "about": "An adversarial review's cases for the C# reader's rules that join code to a stored procedure, written by hand from the files and from what the C# compiler and SQL Server do. Each procedure is created by a script of its own, Database/<schema>.<name>.sql. kind: 'false wire' (a line to a procedure the code does not call), 'missed' (a line the rules' contract promises and the reader does not draw), 'contract' (the reader against its own contract), 'trap' (an attack that draws nothing wrong today, kept as a guard). today: 'fails' runs as an expected failure until the reader is mended, then is set to 'holds'. Read by tests/integration/live-docs/procedures-review.test.ts. Mended on 2026-12-03: every false wire and the false line hold as plain cases; the wrapper's cases are known misses, the wrapper rule having come out whole.",
+ "cases": [
+  {
+   "kind": "false wire",
+   "today": "fails",
+   "file": "App/Preprocessor/IfTrueElse.cs",
+   "never": [
+    "Database/dbo.RvDeadBranch.sql"
+   ],
+   "name": "the #else of #if true, which no configuration compiles, draws a line",
+   "why": "the compiler skips the #else section of #if true without lexing it; the guard of 2026-11-21 writes over only sections whose condition is the literal false"
+  },
+  {
+   "kind": "false wire",
+   "today": "fails",
+   "file": "App/Preprocessor/IfTrueElse.cs",
+   "never": [
+    "Database/dbo.RvNotTrue.sql"
+   ],
+   "name": "a section under #if !true, which no configuration compiles, draws a line",
+   "why": "!true is false under every configuration, as literal false is"
+  },
+  {
+   "kind": "false wire",
+   "today": "holds",
+   "file": "App/Folding/LocalShadowsConst.cs",
+   "never": [
+    "Database/dbo.RvShadowedConst.sql"
+   ],
+   "name": "a local variable is read as the class's const of the same name",
+   "why": "inside the method Report is the local, chosen at run time; the const RvShadowedConst is never the command's text"
+  },
+  {
+   "kind": "false wire",
+   "today": "holds",
+   "file": "App/Folding/LoopVariableShadowsConst.cs",
+   "never": [
+    "Database/dbo.RvLoopShadowedConst.sql"
+   ],
+   "name": "a foreach variable is read as the class's const of the same name",
+   "why": "each turn's Step is an element of the list, never the const"
+  },
+  {
+   "kind": "false wire",
+   "today": "holds",
+   "file": "App/Folding/CallerLocalShadowsConst.cs",
+   "never": [
+    "Database/dbo.RvCallerShadowedConst.sql"
+   ],
+   "name": "a local handed to a wrapper is read as the class's const of the same name",
+   "why": "the wrapper is given \"Export\" + region, never the const"
+  },
+  {
+   "kind": "false wire",
+   "today": "holds",
+   "file": "App/Calls/NamedArguments.cs",
+   "never": [
+    "Database/dbo.RvNamedNote.sql"
+   ],
+   "name": "a named argument is read by where it is written: the note is taken for the procedure",
+   "why": "Run(note: \"RvNamedNote\", procedure: \"RvNamedReal\") runs RvNamedReal; the compiler matches named arguments by name"
+  },
+  {
+   "kind": "false wire",
+   "today": "holds",
+   "file": "App/Calls/NamedArguments.cs",
+   "never": [
+    "Database/dbo.RvForwardNote.sql"
+   ],
+   "name": "a method that hands its parameter on as a named note is taken for a wrapper of the procedure",
+   "why": "Audit(reason) calls Run(note: reason, procedure: \"RvForwardFixed\"): reason is the note, so Audit(\"RvForwardNote\") runs RvForwardFixed"
+  },
+  {
+   "kind": "false wire",
+   "today": "holds",
+   "file": "App/Calls/LocalsHideMethods.cs",
+   "never": [
+    "Database/dbo.RvLocalFunction.sql"
+   ],
+   "name": "a call to a local function is taken for a call to the class's wrapper of the same name",
+   "why": "a simple name finds the local function before the class's method; the local function writes a trace"
+  },
+  {
+   "kind": "false wire",
+   "today": "holds",
+   "file": "App/Calls/LocalsHideMethods.cs",
+   "never": [
+    "Database/dbo.RvLocalDelegate.sql"
+   ],
+   "name": "a call to a local delegate is taken for a call to the class's wrapper of the same name",
+   "why": "a simple name finds the local variable before the class's method; the delegate writes a trace"
+  },
+  {
+   "kind": "false wire",
+   "today": "holds",
+   "file": "App/Calls/BaseHidden.cs",
+   "never": [
+    "Database/dbo.RvBaseCall.sql"
+   ],
+   "name": "base.Exec is read as the class's own Exec, which hides it",
+   "why": "base.Exec reaches Journal.Exec, which writes a trace; the wrapper is the derived class's new Exec"
+  },
+  {
+   "kind": "false wire",
+   "today": "holds",
+   "file": "App/Calls/OwnSqlHelper.cs",
+   "never": [
+    "Database/dbo.RvOwnHelper.sql"
+   ],
+   "name": "the workspace's own class named SqlHelper is taken for Microsoft's",
+   "why": "this SqlHelper is declared in the workspace, its third parameter is a trace's category and its body runs nothing"
+  },
+  {
+   "kind": "false wire",
+   "today": "holds",
+   "file": "App/Commands/OwnCommandTypes.cs",
+   "never": [
+    "Database/dbo.RvOwnJob.sql"
+   ],
+   "name": "an object that is no command, with the workspace's own enum CommandType, is read as an ADO.NET command",
+   "why": "Job is the workspace's scheduled job and CommandType its own enum; no System.Data in the file"
+  },
+  {
+   "kind": "false wire",
+   "today": "holds",
+   "file": "App/Commands/OwnCommandTypes.cs",
+   "never": [
+    "Database/dbo.RvOwnCommand.sql"
+   ],
+   "name": "the workspace's own class named SqlCommand is read as ADO.NET's",
+   "why": "this SqlCommand is declared in the file and runs no database; the contract asks for a type resolving to System.Data"
+  },
+  {
+   "kind": "false wire",
+   "today": "holds",
+   "file": "App/Calls/TwoPathCallee.cs",
+   "never": [
+    "Database/dbo.RvTwoPath.sql"
+   ],
+   "name": "a helper that sets the command's text only on another path is taken to set it",
+   "why": "Configure gives text to CommandText only when the type is Text; given StoredProcedure it writes the name to a trace"
+  },
+  {
+   "kind": "false line",
+   "today": "fails",
+   "file": "App/Commands/Audit.cs",
+   "never": [
+    "App/Commands/OwnCommandTypes.cs"
+   ],
+   "name": "a public parameter of ADO.NET's CommandType is linked to another namespace's private nested enum of that name",
+   "why": "Audit imports System.Data and nothing of ProceduresReview.App.Commands.Scheduling; the enum there is private to Scheduler. The symbol's Parameters line links a type by its simple name. Met when this fixture's enum linked the procedures fixture's Logger.Write too"
+  },
+  {
+   "kind": "known miss",
+   "today": "holds",
+   "file": "App/Calls/NamedArguments.cs",
+   "name": "a wrapper's procedure given by a named argument after another",
+   "why": "Run(note: …, procedure: \"RvNamedReal\") runs RvNamedReal; the wrapper rule came out whole on 2026-12-03 at root's ruling after this review, so no rule follows a wrapper and this is a known miss",
+   "never": [
+    "Database/dbo.RvNamedReal.sql"
+   ]
+  },
+  {
+   "kind": "known miss",
+   "today": "holds",
+   "file": "App/Calls/NamedArguments.cs",
+   "name": "a literal given to a wrapper by name, beside a parameter handed on",
+   "why": "Run(note: reason, procedure: \"RvForwardFixed\") runs RvForwardFixed; the wrapper rule came out whole on 2026-12-03 at root's ruling after this review, so no rule follows a wrapper and this is a known miss",
+   "never": [
+    "Database/dbo.RvForwardFixed.sql"
+   ]
+  },
+  {
+   "kind": "missed",
+   "today": "holds",
+   "file": "App/Calls/NamedArguments.cs",
+   "joins": [
+    "Database/dbo.RvHelperNamed.sql"
+   ],
+   "name": "Microsoft's SqlHelper with named arguments, the text before the type",
+   "why": "SqlHelper.ExecuteNonQuery(connectionString: …, commandText: \"RvHelperNamed\", commandType: CommandType.StoredProcedure)"
+  },
+  {
+   "kind": "missed",
+   "today": "holds",
+   "file": "App/Folding/CompilerFolded.cs",
+   "joins": [
+    "Database/dbo.RvConcatenatedConst.sql"
+   ],
+   "name": "a const made of a concatenation of consts, which the compiler folds",
+   "why": "Concatenated = Schema + \"RvConcatenatedConst\" is the constant \"dbo.RvConcatenatedConst\""
+  },
+  {
+   "kind": "missed",
+   "today": "holds",
+   "file": "App/Folding/CompilerFolded.cs",
+   "joins": [
+    "Database/dbo.RvInheritedConst.sql"
+   ],
+   "name": "a const declared by the base class, named unqualified",
+   "why": "Inherited is CompilerFoldedBase's const, in scope in the derived class"
+  },
+  {
+   "kind": "missed",
+   "today": "holds",
+   "file": "App/Folding/CompilerFolded.cs",
+   "joins": [
+    "Database/dbo.RvLocalConst.sql"
+   ],
+   "name": "a local const given to SqlHelper",
+   "why": "const string local = \"RvLocalConst\" is a constant the compiler folds"
+  },
+  {
+   "kind": "known miss",
+   "today": "holds",
+   "file": "App/Folding/CompilerFolded.cs",
+   "name": "a const imported by using static",
+   "why": "using static ReviewProcedures brings the const Imported into scope; the reader records no `using static` directive, so a constant it brings in is not folded",
+   "never": [
+    "Database/dbo.RvUsingStatic.sql"
+   ]
+  },
+  {
+   "kind": "known miss",
+   "today": "holds",
+   "file": "App/Wrappers/MutualRecursion.cs",
+   "name": "a wrapper reached through a cycle, asked about after its partner, is cached as no wrapper",
+   "why": "Ping hands its name to Pong unchanged and Pong runs it; asking about Pong first caches Ping's answer computed while Pong was open; the wrapper rule came out whole on 2026-12-03 at root's ruling after this review, so no rule follows a wrapper and this is a known miss",
+   "never": [
+    "Database/dbo.RvRecursionPing.sql"
+   ]
+  },
+  {
+   "kind": "contract",
+   "today": "holds",
+   "file": "App/Commands/SetBack.cs",
+   "name": "a command set back to text with a new bare name names that procedure too, as SQL Server runs it",
+   "why": "decided on 2026-12-03 by what SQL Server does: a batch whose only statement is a procedure's bare name runs the procedure (Transact-SQL's EXECUTE may leave its keyword out in a batch's first statement), so the text given after the type is set back to text names the procedure too, and the line is true",
+   "joins": [
+    "Database/dbo.RvSetBackText.sql"
+   ]
+  },
+  {
+   "kind": "trap",
+   "today": "holds",
+   "file": "App/Commands/SetBack.cs",
+   "joins": [
+    "Database/dbo.RvSetBackFirst.sql"
+   ],
+   "name": "the text the command had while its type was a stored procedure",
+   "why": "new SqlCommand(\"RvSetBackFirst\"), then the type"
+  },
+  {
+   "kind": "trap",
+   "today": "holds",
+   "file": "App/Preprocessor/IfFalse.cs",
+   "never": [
+    "Database/dbo.RvIfFalse.sql"
+   ],
+   "name": "a command inside #if false",
+   "why": "written over by the guard of 2026-11-21"
+  },
+  {
+   "kind": "trap",
+   "today": "holds",
+   "file": "App/Preprocessor/IfFalseWrapperCall.cs",
+   "never": [
+    "Database/dbo.RvIfFalseWrapper.sql",
+    "Database/dbo.RvIfFalseHelper.sql"
+   ],
+   "name": "a wrapper call and a SqlHelper call inside #if false",
+   "why": "written over by the guard of 2026-11-21"
+  },
+  {
+   "kind": "trap",
+   "today": "holds",
+   "file": "App/Preprocessor/IfTrueElse.cs",
+   "joins": [
+    "Database/dbo.RvLiveBranch.sql"
+   ],
+   "name": "the compiled branch of #if true",
+   "why": "the first section of #if true is compiled"
+  },
+  {
+   "kind": "trap",
+   "today": "holds",
+   "file": "App/Comments/Commented.cs",
+   "never": [
+    "Database/dbo.RvCommented.sql"
+   ],
+   "name": "every form in a line, block and documentation comment",
+   "why": "comments are not code"
+  },
+  {
+   "kind": "trap",
+   "today": "holds",
+   "file": "App/Strings/InStrings.cs",
+   "never": [
+    "Database/dbo.RvStringHeld.sql"
+   ],
+   "name": "every form held in a regular, verbatim, interpolated and const string",
+   "why": "a string is printed, not run"
+  },
+  {
+   "kind": "trap",
+   "today": "holds",
+   "file": "App/Folding/StaticReadonly.cs",
+   "never": [
+    "Database/dbo.RvStaticReadonly.sql"
+   ],
+   "name": "a static readonly field is not folded",
+   "why": "its static constructor gives it another value"
+  },
+  {
+   "kind": "trap",
+   "today": "holds",
+   "file": "App/Folding/Escaped.cs",
+   "joins": [
+    "Database/dbo.RvEscaped.sql"
+   ],
+   "name": "a name written with a unicode escape",
+   "why": "\"Rv\\u0045scaped\" is \"RvEscaped\""
+  },
+  {
+   "kind": "trap",
+   "today": "holds",
+   "file": "App/Wrappers/ChangedParameters.cs",
+   "never": [
+    "Database/dbo.RvCompound.sql"
+   ],
+   "name": "a wrapper that changes its parameter by +=",
+   "why": "procedure += \"_v2\" before it runs it"
+  },
+  {
+   "kind": "trap",
+   "today": "holds",
+   "file": "App/Wrappers/ChangedParameters.cs",
+   "never": [
+    "Database/dbo.RvCoalesced.sql"
+   ],
+   "name": "a wrapper that changes its parameter by ??= and a conditional",
+   "why": "procedure ??= …; procedure = … + \"_v2\""
+  },
+  {
+   "kind": "trap",
+   "today": "holds",
+   "file": "App/Wrappers/ChangedParameters.cs",
+   "never": [
+    "Database/dbo.RvThroughRef.sql"
+   ],
+   "name": "a wrapper that hands its parameter by ref to a method that changes it",
+   "why": "Version(ref procedure) appends \"_v2\""
+  },
+  {
+   "kind": "trap",
+   "today": "holds",
+   "file": "App/Wrappers/ChangedParameters.cs",
+   "never": [
+    "Database/dbo.RvThroughLambda.sql"
+   ],
+   "name": "a wrapper whose lambda changes its parameter",
+   "why": "the lambda assigns procedure before it runs"
+  },
+  {
+   "kind": "known miss",
+   "today": "holds",
+   "file": "App/Wrappers/MutualRecursion.cs",
+   "name": "the wrapper of a cycle asked about first",
+   "why": "Pong runs its name when left is 0, and hands it to Ping otherwise; the wrapper rule came out whole on 2026-12-03 at root's ruling after this review, so no rule follows a wrapper and this is a known miss",
+   "never": [
+    "Database/dbo.RvRecursionPong.sql"
+   ]
+  },
+  {
+   "kind": "trap",
+   "today": "holds",
+   "file": "App/Binding/Binding.cs",
+   "never": [
+    "Database/dbo.Unmade.sql"
+   ],
+   "names": [
+    "RvCommentedOut",
+    "RvBlockCommented",
+    "RvPrinted"
+   ],
+   "name": "procedures a script creates only in a comment or a printed string are kept as names",
+   "why": "dbo.Unmade.sql creates none of them"
+  },
+  {
+   "kind": "trap",
+   "today": "holds",
+   "file": "App/Binding/Binding.cs",
+   "never": [
+    "Database/dbo.RvSameName.sql",
+    "Database/audit.RvSameName.sql"
+   ],
+   "names": [
+    "RvSameName"
+   ],
+   "name": "a one-part name of dbo's table and another schema's procedure joins neither",
+   "why": "a one-part name runs dbo's object, and dbo's is a table"
+  },
+  {
+   "kind": "trap",
+   "today": "holds",
+   "file": "App/Binding/Binding.cs",
+   "joins": [
+    "Database/dbo.RvCaseOnly.sql"
+   ],
+   "name": "a name that differs by case alone joins, as SQL Server's default collation runs it",
+   "why": "\"rvcaseonly\" runs dbo.RvCaseOnly under a case-insensitive collation"
+  }
+ ]
 }

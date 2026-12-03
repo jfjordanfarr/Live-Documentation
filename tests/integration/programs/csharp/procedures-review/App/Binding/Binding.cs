@@ -11,34 +11,35 @@ namespace ProceduresReview.App.Binding
         /// <summary>Created only in a comment, a block comment and a printed string of a script: no script creates them.</summary>
         public void CreatedNowhere()
         {
-            Run("RvCommentedOut");
-            Run("RvBlockCommented");
-            Run("RvPrinted");
+            Run(new SqlCommand("RvCommentedOut", connection) { CommandType = CommandType.StoredProcedure });
+            Run(new SqlCommand("RvBlockCommented", connection) { CommandType = CommandType.StoredProcedure });
+            Run(new SqlCommand("RvPrinted", connection) { CommandType = CommandType.StoredProcedure });
         }
 
         /// <summary>A table of this name in dbo, and a procedure of this name in another schema only.</summary>
         public void TableNotProcedure()
         {
-            Run("RvSameName");
+            Run(new SqlCommand("RvSameName", connection) { CommandType = CommandType.StoredProcedure });
         }
 
         /// <summary>A name that differs from a procedure's by case alone, which SQL Server's default collation runs.</summary>
         public void CaseOnly()
         {
-            Run("rvcaseonly");
+            Run(new SqlCommand("rvcaseonly", connection) { CommandType = CommandType.StoredProcedure });
         }
 
         /// <summary>SQL Server's own procedure, run as one.</summary>
         public void Builtin()
         {
-            Run("sp_helptext");
+            Run(new SqlCommand("sp_helptext", connection) { CommandType = CommandType.StoredProcedure });
         }
 
-        private void Run(string procedure)
+        // Each name is given to its command inline, not through a wrapper: since 2026-12-03 no rule follows a wrapper,
+        // and these cases are about how a name binds, not how it arrives.
+        private static void Run(SqlCommand command)
         {
-            using (var command = new SqlCommand(procedure, connection))
+            using (command)
             {
-                command.CommandType = CommandType.StoredProcedure;
                 command.ExecuteNonQuery();
             }
         }

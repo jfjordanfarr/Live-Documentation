@@ -28,27 +28,28 @@
     },
     "App/Orders/TaxProvider.cs": {
       "joins": [
-        { "to": "Database/dbo.TaxOrder.sql", "why": "SetCommandType(command, CommandType.StoredProcedure, TaxProcedure), the helper's body in a partial peer assigning its third parameter to CommandText; TaxProcedure = \"TaxOrder\"" }
+        { "to": "Database/dbo.TaxOrder.sql", "why": "SetCommandType(command, CommandType.StoredProcedure, TaxProcedure), the helper's body in a partial peer setting the command's type from its second parameter and its text from its third; TaxProcedure = \"TaxOrder\"" },
+        { "to": "Database/dbo.NameFirst.sql", "why": "Prepare(command, \"NameFirst\", CommandType.StoredProcedure): Prepare's body sets the command's text from its second parameter and its type from its third, so the call runs NameFirst" }
       ],
-      "traps": ["Prepare(command, \"NameFirst\", CommandType.StoredProcedure): the name before the type"]
+      "alsoJoins": "since the refusals of 2026-12-03 a helper is read by the pair of parameters its body sets a command's type and text from, in any order, so Prepare(command, \"NameFirst\", CommandType.StoredProcedure), the name before the type, joins dbo.NameFirst.sql"
     },
     "App/Orders/TaxProvider.Helpers.cs": {
       "traps": ["SetCommandType(command, CommandType.Text, \"HelperText\"): a type of text"]
     },
     "App/Security/Permissions.cs": {
-      "joins": [
-        { "to": "Database/dbo.AuditOrder.sql", "why": "Has(orderId, \"AuditOrder\"), Has's body giving its parameter to new SqlCommand(procedure, …) set to StoredProcedure" }
+      "knownMisses": [
+        { "to": "Database/dbo.AuditOrder.sql", "why": "Has(orderId, \"AuditOrder\"): a wrapper, which no rule follows since root's ruling of 2026-12-03 after the review (the wrapper rule came out whole)" }
       ],
       "traps": ["HasArchived(orderId, \"Changed\"): the wrapper changes its parameter (procedure + \"Archive\") before it runs it"]
     },
     "App/Security/Permissions.Notes.cs": {
-      "joins": [
-        { "to": "Database/dbo.NoteOrder.sql", "why": "Has(orderId, \"NoteOrder\") from a partial peer of the class that declares Has" }
+      "knownMisses": [
+        { "to": "Database/dbo.NoteOrder.sql", "why": "Has(orderId, \"NoteOrder\") from a partial peer: a wrapper, which no rule follows" }
       ]
     },
     "App/Security/RefundPermissions.cs": {
-      "joins": [
-        { "to": "Database/dbo.RefundOrder.sql", "why": "Run(connection, \"RefundOrder\"), Run declared by the base class, its body setting CommandText from the parameter and the type to StoredProcedure" }
+      "knownMisses": [
+        { "to": "Database/dbo.RefundOrder.sql", "why": "Run(connection, \"RefundOrder\"), the base class's wrapper, which no rule follows" }
       ]
     },
     "App/Traps/Traps.cs": {

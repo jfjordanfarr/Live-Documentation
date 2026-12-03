@@ -18,7 +18,7 @@ namespace Procedures.App.Orders
             }
         }
 
-        /// <summary>A helper given the name before the type: not the position the rule reads.</summary>
+        /// <summary>A helper given the name before the type: its body sets the command's text and type from the two, so the call runs the procedure.</summary>
         public void Run(SqlConnection connection)
         {
             using (var command = new SqlCommand())

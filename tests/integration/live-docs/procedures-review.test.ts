@@ -27,7 +27,7 @@ interface ReviewCase {
    * The rank of what it shows: a false wire to a procedure, a promised wire missed, the reader's word against its work,
    * a trap that holds, or a false line the fixture met outside the procedure rules.
    */
-  kind:    "false wire" | "missed" | "contract" | "trap" | "false line";
+  kind:    "false wire" | "missed" | "contract" | "trap" | "false line" | "known miss";
   /** The C# file the case is written in. */
   file:    string;
   /** Files, scripts as a rule, the file must draw a line to. */

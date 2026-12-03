@@ -137,6 +137,8 @@ interface DeclaredType {
   bases:           NameUse[];
   /** `const string` members, by name, for configuration keys held in constants. */
   constants:       Map<string, string>;
+  /** `const string` members made of literals and other constants, folded when they are read. */
+  constantParts:   Map<string, StringPart[]>;
   /** True for a controller: named so, or derived from one, or given a route prefix. */
   isController:    boolean;
   /** The template a `RoutePrefix` or class-level `Route` attribute puts before every action's route. */
@@ -192,7 +194,7 @@ interface FileFacts {
   /** String expressions that read like SQL: they may name procedures and tables. */
   sqlUses:        StringUse[];
   /** Names the syntax makes a stored procedure's: a command's own text on a command set to one (`procedureCommands`). */
-  procedureUses:  StringUse[];
+  procedureUses:  ProcedureUse[];
   /** Calls with no receiver but `this` or `base`, which may hand a procedure's name to a method of the workspace. */
   procedureCalls: ProcedureCall[];
   /** Tables named by `Table` attributes, schema first when given. */
@@ -480,13 +482,15 @@ function stringParts(node: SyntaxNode | null | undefined): StringPart[] | null {
 }
 
 // ---------------------------------------------------------------------------
-// A stored procedure named as a command's own text
+// A stored procedure named by a bare name, where nothing it leans on could be something else
 // ---------------------------------------------------------------------------
 
-/** ADO.NET's commands, whose `CommandText` is a stored procedure's name when their `CommandType` says so. */
-const COMMAND_TYPES: ReadonlySet<string> = new Set(["SqlCommand", "OleDbCommand", "OdbcCommand", "OracleCommand", "SqlCeCommand"]);
-/** ADO.NET's data adapters, whose constructor's text is their `SelectCommand`'s. */
-const ADAPTER_TYPES: ReadonlySet<string> = new Set(["SqlDataAdapter", "OleDbDataAdapter", "OdbcDataAdapter", "OracleDataAdapter", "SqlCeDataAdapter"]);
+/** The commands of the .NET Framework's data providers, whose `CommandText` is a stored procedure's name when their `CommandType` says so. */
+const COMMAND_TYPES: ReadonlySet<string> = new Set(["SqlCommand", "OleDbCommand", "OdbcCommand", "OracleCommand", "SqlCeCommand", "DbCommand", "IDbCommand"]);
+/** The data adapters, whose constructor's text is their `SelectCommand`'s. */
+const ADAPTER_TYPES: ReadonlySet<string> = new Set(["SqlDataAdapter", "OleDbDataAdapter", "OdbcDataAdapter", "OracleDataAdapter", "SqlCeDataAdapter", "DbDataAdapter", "IDbDataAdapter"]);
+/** The types that may be made with `new`: the interfaces and abstract classes above are only ever declared. */
+const CONSTRUCTED_TYPES: ReadonlySet<string> = new Set([...COMMAND_TYPES, ...ADAPTER_TYPES].filter((name) => !/^(?:I|Db)/u.test(name)));
 
 /** `CommandType.StoredProcedure`, written short or qualified. */
 function isStoredProcedureType(node: SyntaxNode | null | undefined): boolean {
@@ -516,31 +520,130 @@ function holderOf(creation: SyntaxNode): string | undefined {
   return undefined;
 }
 
-/** The last identifier of a constructed type's name: `SqlCommand` of `System.Data.SqlClient.SqlCommand`. */
-function constructedType(creation: SyntaxNode): string | undefined {
-  const chain = identifierChain(creation.childForFieldName("type"));
-  return chain?.[chain.length - 1];
+/** The last identifier of a type's name as written: `SqlCommand` of `System.Data.SqlClient.SqlCommand`; undefined for `var` and the like. */
+function lastTypeName(node: SyntaxNode | null | undefined): string | undefined {
+  const chain = identifierChain(node ?? null);
+  const last  = chain?.[chain.length - 1];
+  return last === "var" || last === "dynamic" ? undefined : last;
 }
 
-/** The expression a command's text is given, and whether the same command is set to a stored procedure in the same member. */
+/**
+ * Every name a member declares for itself: its parameters, its locals and local constants, a loop's variables, a
+ * lambda's and a local function's parameters, a local function's own name, a `catch`'s variable, an `out var` and a
+ * pattern's designation. Such a name, wherever in the member it is declared, may stand nearer than a constant or a
+ * method of the same name, so a rule never reads one as either. Each declared type is kept where it is written, and
+ * each local constant's literal where it has one.
+ */
+interface DeclaredNames {
+  names:     Set<string>;
+  /** A name's declared type, when the name is declared once in the member and its type is written. */
+  types:     Map<string, string>;
+  /** A local `const string` with one literal value, declared once and nothing else of its name. */
+  constants: Map<string, string>;
+}
+
+function declaredNames(member: SyntaxNode): DeclaredNames {
+  const counts = new Map<string, number>();
+  const types  = new Map<string, string>();
+  const constants = new Map<string, string>();
+  const declare = (name: string | undefined, type?: SyntaxNode | null): void => {
+    if (!name) return;
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+    const written = lastTypeName(type);
+    if (written) types.set(name, written);
+  };
+  const visit = (node: SyntaxNode): void => {
+    switch (node.type) {
+      case "parameter":
+        declare(node.childForFieldName("name")?.text, node.childForFieldName("type"));
+        break;
+      case "variable_declaration": {
+        const type = node.childForFieldName("type");
+        const isConst = node.parent?.type === "local_declaration_statement" && node.parent.children.some((child) => child.type === "const" || (child.type === "modifier" && child.text === "const"));
+        for (const declarator of node.namedChildren.filter((child) => child.type === "variable_declarator")) {
+          const name = declarator.childForFieldName("name")?.text ?? declarator.namedChildren.find((child) => child.type === "identifier")?.text;
+          declare(name, type);
+          if (isConst && name) {
+            const value = stringLiteralValue(declarator.namedChildren.find((child) => child.type !== "identifier") ?? null);
+            if (value !== undefined) constants.set(name, value);
+          }
+        }
+        break;
+      }
+      case "foreach_statement": {
+        const left = node.childForFieldName("left");
+        if (left?.type === "identifier") declare(left.text, node.childForFieldName("type"));
+        break;
+      }
+      case "lambda_expression": {
+        const parameters = node.childForFieldName("parameters");
+        if (parameters?.type === "identifier") declare(parameters.text);
+        break;
+      }
+      case "local_function_statement":
+        declare(node.childForFieldName("name")?.text);
+        break;
+      case "catch_declaration":
+        declare(node.childForFieldName("name")?.text, node.childForFieldName("type"));
+        break;
+      case "declaration_expression":
+        declare(node.childForFieldName("name")?.text, node.childForFieldName("type"));
+        break;
+      case "single_variable_designation":
+        if (node.parent?.type !== "declaration_expression") declare(node.text);
+        break;
+      default:
+        break;
+    }
+    for (const child of node.namedChildren) visit(child);
+  };
+  visit(member);
+  for (const [name, count] of counts) {
+    if (count !== 1) { types.delete(name); constants.delete(name); }
+  }
+  return { names: new Set(counts.keys()), types, constants };
+}
+
+/** The declared type of each field of the type a member belongs to, by name, where the field's type is written. */
+function fieldTypes(member: SyntaxNode): Map<string, string> {
+  const types = new Map<string, string>();
+  const list = member.parent?.type === "declaration_list" ? member.parent : null;
+  for (const field of list?.namedChildren.filter((child) => child.type === "field_declaration") ?? []) {
+    const declaration = field.namedChildren.find((child) => child.type === "variable_declaration");
+    const written = lastTypeName(declaration?.childForFieldName("type"));
+    for (const declarator of declaration?.namedChildren.filter((child) => child.type === "variable_declarator") ?? []) {
+      const name = declarator.childForFieldName("name")?.text;
+      if (name && written) types.set(name, written);
+    }
+  }
+  return types;
+}
+
+/** The expression a command's text is given, the command's type by name, and whether the member sets it to a stored procedure. */
 interface CommandText {
   expression: SyntaxNode;
+  /** The command's type as written where it is made or declared; undefined where it is not written. */
+  type:       string | undefined;
   procedure:  boolean;
 }
 
 /**
  * Every text a command of one member is given, each marked when the member sets the same command to
- * `CommandType.StoredProcedure`. The text is the first argument of an ADO.NET command's constructor (of a data
- * adapter's, its `SelectCommand`'s), `x.CommandText = …`, or `CommandText = …` in the command's initializer; the type is
+ * `CommandType.StoredProcedure`. The text is the first argument of a command's constructor (of a data adapter's, its
+ * `SelectCommand`'s), `x.CommandText = …`, or `CommandText = …` in the command's initializer; the type is
  * `x.CommandType = CommandType.StoredProcedure`, the same in the initializer, or, for an adapter, its `SelectCommand`'s,
  * a nested initializer's among them. A command is the same by the variable or member that holds it, within the member;
  * a new value put in that variable between the text and the type makes them two commands. A command put in nothing is
- * set only by its own initializer.
+ * set only by its own initializer. A command later set back to `CommandType.Text` with a new text keeps both texts:
+ * SQL Server runs a batch that is a procedure's bare name as a call of that procedure (Transact-SQL's `EXECUTE`, whose
+ * keyword may be left out in a batch's first statement), so the text given while the type is text names the procedure
+ * too. The command's type is the one written where it is made, else where its holder is declared in the member or as a
+ * field of the member's type; `var` and a holder declared nowhere give none.
  */
-function procedureCommands(member: SyntaxNode): CommandText[] {
-  type Event = { kind: "object" | "text" | "procedure"; holder: string; path: string; expression?: SyntaxNode };
+function procedureCommands(member: SyntaxNode, declared: DeclaredNames): CommandText[] {
+  type Event = { kind: "object" | "text" | "procedure"; holder: string; path: string; expression?: SyntaxNode; type?: string };
   const events: Event[] = [];
-  // `CommandText = …` and `CommandType = …` in an initializer, for the command or the select command at `path`.
+  const fields = fieldTypes(member);
   const initializer = (node: SyntaxNode, holder: string, path: string): void => {
     for (const assignment of node.namedChildren.filter((child) => child.type === "assignment_expression")) {
       const left  = assignment.childForFieldName("left");
@@ -552,15 +655,15 @@ function procedureCommands(member: SyntaxNode): CommandText[] {
   };
   const visit = (node: SyntaxNode): void => {
     if (node.type === "object_creation_expression") {
-      const type = constructedType(node);
+      const type = lastTypeName(node.childForFieldName("type"));
       const adapter = type !== undefined && ADAPTER_TYPES.has(type);
-      if (type !== undefined && (adapter || COMMAND_TYPES.has(type))) {
+      if (type !== undefined && CONSTRUCTED_TYPES.has(type)) {
         const holder = holderOf(node) ?? `@${node.startIndex}`;
         // An adapter's constructor text and the type set in its `SelectCommand = { … }` are both its select command's.
         const path = adapter ? "SelectCommand" : "";
-        events.push({ kind: "object", holder, path: "" });
+        events.push({ kind: "object", holder, path: "", type });
         const first = node.childForFieldName("arguments")?.namedChildren.find((child) => child.type === "argument");
-        if (first?.namedChildren[0]) events.push({ kind: "text", holder, path, expression: first.namedChildren[0] });
+        if (first?.namedChildren[0] && !first.childForFieldName("name")) events.push({ kind: "text", holder, path, expression: first.namedChildren[0] });
         const init = node.namedChildren.find((child) => child.type === "initializer_expression");
         if (init && adapter) {
           for (const assignment of init.namedChildren.filter((child) => child.type === "assignment_expression")) {
@@ -583,7 +686,7 @@ function procedureCommands(member: SyntaxNode): CommandText[] {
         const last = segments[segments.length - 1];
         if (segments.length === 1) {
           // A new value for a variable: a new command, unless it is a command made here, which says so itself.
-          const made = right.type === "object_creation_expression" && [...COMMAND_TYPES, ...ADAPTER_TYPES].includes(constructedType(right) ?? "");
+          const made = right.type === "object_creation_expression" && CONSTRUCTED_TYPES.has(lastTypeName(right.childForFieldName("type")) ?? "");
           if (!made) events.push({ kind: "object", holder: last, path: "" });
         } else if (last === "CommandText" || last === "CommandType") {
           let holderSegments = segments.slice(0, -1);
@@ -601,7 +704,7 @@ function procedureCommands(member: SyntaxNode): CommandText[] {
     if (node.type === "variable_declarator") {
       const value = node.namedChildren.find((child) => child.type !== "identifier" && child.type !== "bracketed_argument_list");
       const expression = value?.type === "equals_value_clause" ? value.namedChildren[0] : value;
-      const made = expression?.type === "object_creation_expression" && [...COMMAND_TYPES, ...ADAPTER_TYPES].includes(constructedType(expression) ?? "");
+      const made = expression?.type === "object_creation_expression" && CONSTRUCTED_TYPES.has(lastTypeName(expression.childForFieldName("type")) ?? "");
       const name = node.childForFieldName("name")?.text;
       if (name && !made) events.push({ kind: "object", holder: name, path: "" });
     }
@@ -609,14 +712,21 @@ function procedureCommands(member: SyntaxNode): CommandText[] {
   };
   visit(member);
 
-  // Which command each event is of: the holder's count of new values so far.
+  // Which command each event is of: the holder's count of new values so far, and the type the newest was made with.
   const counts = new Map<string, number>();
+  const made   = new Map<string, string | undefined>();
   const keyed = events.map((event) => {
-    if (event.kind === "object") counts.set(event.holder, (counts.get(event.holder) ?? 0) + 1);
-    return { ...event, key: `${event.holder}\u0000${counts.get(event.holder) ?? 0}\u0000${event.path}` };
+    if (event.kind === "object") {
+      counts.set(event.holder, (counts.get(event.holder) ?? 0) + 1);
+      made.set(event.holder, event.type);
+    }
+    const count = counts.get(event.holder) ?? 0;
+    // A holder no `new` made in this member: its declared type, in the member or as a field, where one is written.
+    const type = count > 0 ? made.get(event.holder) : (declared.types.get(event.holder) ?? (declared.names.has(event.holder) ? undefined : fields.get(event.holder)));
+    return { ...event, type, key: `${event.holder}\u0000${count}\u0000${event.path}` };
   });
   const procedures = new Set(keyed.filter((event) => event.kind === "procedure").map((event) => event.key));
-  return keyed.filter((event) => event.kind === "text").map((event) => ({ expression: event.expression!, procedure: procedures.has(event.key) }));
+  return keyed.filter((event) => event.kind === "text").map((event) => ({ expression: event.expression!, type: event.type, procedure: procedures.has(event.key) }));
 }
 
 /** The plain names a member gives a new value: assigned, incremented, or handed on by `ref` or `out`. */
@@ -650,37 +760,60 @@ function nameBranches(node: SyntaxNode): SyntaxNode[] {
   return [node];
 }
 
-/** A name that may fold to a constant, as a string expression of one part; null when the expression is not a name. */
-function nameParts(node: SyntaxNode): StringPart[] | null {
-  const chain = identifierChain(node);
-  return chain ? [{ chain }] : null;
+/**
+ * A name's string expression as a rule may read it: a literal or concatenation of literals and constants, a local
+ * constant's literal, or a name that may fold to a type's constant. Null where any name in it is one the member
+ * declares for itself (a parameter, a local, a loop's or a lambda's variable), which may stand nearer than a constant.
+ */
+function readableName(node: SyntaxNode, declared: DeclaredNames): StringPart[] | null {
+  const parts = stringParts(node) ?? (identifierChain(node) ? [{ chain: identifierChain(node)! }] : null);
+  if (!parts) return null;
+  const read: StringPart[] = [];
+  for (const part of parts) {
+    if ("literal" in part) { read.push(part); continue; }
+    const first = part.chain[0];
+    if (first === undefined) return null;
+    if (part.chain.length === 1 && declared.constants.has(first)) { read.push({ literal: declared.constants.get(first)! }); continue; }
+    if (declared.names.has(first)) return null;
+    read.push(part);
+  }
+  return read;
 }
 
 /** The methods of Microsoft's Data Access Application Block `SqlHelper` that take `(connection, commandType, commandText, …)`. */
 const SQL_HELPER_METHODS: ReadonlySet<string> = new Set(["ExecuteNonQuery", "ExecuteReader", "ExecuteScalar", "ExecuteDataset", "ExecuteXmlReader", "FillDataset"]);
+/** Those methods' first three parameters' names, by which a named argument is placed. */
+const SQL_HELPER_PARAMETERS: Readonly<Record<string, number>> = { connection: 0, connectionString: 0, transaction: 0, commandType: 1, commandText: 2 };
+
+/** One argument of a call as written: its expression, and its name when it is given by name. */
+interface WrittenArgument {
+  expression: SyntaxNode | null;
+  name?:      string;
+}
 
 /** An invocation in a member that may give a procedure's name: to `SqlHelper`, or to a method of the same object. */
 interface ProcedureInvocation {
-  method:             string;
-  args:               Array<SyntaxNode | null>;
-  /** The argument that is `CommandType.StoredProcedure`, when one is. */
-  procedureArgument?: number;
-  /** A call to Microsoft's `SqlHelper`, whose parameters are published. */
-  helper:             boolean;
+  method:  string;
+  args:    WrittenArgument[];
+  /** A call to a type named `SqlHelper`, which is Microsoft's only where the workspace declares no type of that name. */
+  helper:  boolean;
+  /** Called as `base.Method(…)`, which skips the type's own level. */
+  viaBase: boolean;
 }
 
 /**
  * The member's invocations of `SqlHelper.Execute…` and of methods called with no receiver but `this` or `base`: the
- * calls whose target the reader can know without inferring a variable's type. Each argument as written, a named or
- * `ref` argument as its expression.
+ * calls whose target the reader can know without inferring a variable's type. A call to a name the member itself
+ * declares (a local function, a delegate held in a local or a parameter) is not one of them: the local stands nearer.
  */
-function procedureInvocations(member: SyntaxNode): ProcedureInvocation[] {
+function procedureInvocations(member: SyntaxNode, declared: DeclaredNames): ProcedureInvocation[] {
   const found: ProcedureInvocation[] = [];
   const visit = (node: SyntaxNode): void => {
     if (node.type === "invocation_expression") {
       const callee = node.childForFieldName("function") ?? node.namedChildren[0];
       let method: string | undefined;
       let helper = false;
+      let viaBase = false;
       if (callee?.type === "identifier") {
         method = callee.text;
       } else if (callee?.type === "generic_name") {
@@ -689,20 +822,21 @@ function procedureInvocations(member: SyntaxNode): ProcedureInvocation[] {
         const receiver = callee.childForFieldName("expression");
         const name     = callee.childForFieldName("name");
         const chain    = identifierChain(receiver);
-        if (name?.type === "identifier" && chain?.[chain.length - 1] === "SqlHelper" && SQL_HELPER_METHODS.has(name.text)) {
+        if (name?.type === "identifier" && chain?.[chain.length - 1] === "SqlHelper" && SQL_HELPER_METHODS.has(name.text) && !declared.names.has(chain[0])) {
           method = name.text;
           helper = true;
         } else if (name && (isThis(receiver) || receiver?.type === "base")) {
           method = name.type === "generic_name" ? identifierChain(name)?.[0] : name.text;
+          viaBase = receiver?.type === "base";
         }
       }
-      if (method !== undefined) {
-        const args = (node.childForFieldName("arguments")?.namedChildren ?? []).filter((child) => child.type === "argument").map((argument) => {
+      if (method !== undefined && (helper || !declared.names.has(method))) {
+        const args = (node.childForFieldName("arguments")?.namedChildren ?? []).filter((child) => child.type === "argument").map((argument): WrittenArgument => {
           const named = argument.childForFieldName("name");
-          return argument.namedChildren.filter((child) => !(named && child.equals(named)) && child.type !== "modifier").pop() ?? null;
+          const expression = argument.namedChildren.filter((child) => !(named && child.equals(named)) && child.type !== "modifier").pop() ?? null;
+          return named ? { expression, name: named.text } : { expression };
         });
-        const procedureArgument = args.findIndex((argument) => isStoredProcedureType(argument));
-        found.push({ method, args, helper, ...(procedureArgument >= 0 ? { procedureArgument } : {}) });
+        found.push({ method, args, helper, viaBase });
       }
     }
     for (const child of node.namedChildren) visit(child);
@@ -712,27 +846,48 @@ function procedureInvocations(member: SyntaxNode): ProcedureInvocation[] {
 }
 
 /**
- * Which parameters of a method or constructor its own body uses for a stored procedure, as the reader can see it there:
- * `direct`, given unchanged as the text of a command the body sets to a stored procedure, or to `SqlHelper` after
- * `CommandType.StoredProcedure`; `text`, given unchanged as a command's text whatever its type; `forwards`, given
- * unchanged to a method the body calls with no receiver but `this` or `base`, which may use it so in turn.
+ * Where a call's arguments land among the callee's parameters: by position, then by name. Undefined where a name
+ * matches no parameter, or two arguments land on one: the call is then not read.
+ */
+function placedArguments<T>(args: readonly (T & { name?: string })[], parameters: readonly (string | undefined)[]): Map<number, T> | undefined {
+  const placed = new Map<number, T>();
+  let position = 0;
+  for (const argument of args) {
+    const index = argument.name === undefined ? position++ : parameters.indexOf(argument.name);
+    if (index < 0 || placed.has(index)) return undefined;
+    placed.set(index, argument);
+  }
+  return placed;
+}
+
+/**
+ * What a method's own body says of its parameters, for its callers: its parameters' names, how many arguments it
+ * takes, and each pair of parameters it gives, unchanged and under no condition, one to a command's `CommandType` and
+ * the other to the same command's `CommandText`, the command of a type the data providers declare.
  */
 interface ProcedureParameters {
   /** The most arguments a call may give, `Infinity` with a `params` parameter. */
-  count:    number;
+  count:     number;
   /** The fewest arguments a call may give. */
-  required: number;
-  direct:   number[];
-  text:     number[];
-  forwards: Array<{ method: string; argCount: number; argument: number; parameter: number; afterProcedure: boolean }>;
+  required:  number;
+  names:     Array<string | undefined>;
+  /** Pairs of parameter positions: the one given to `CommandType`, the one given to `CommandText`. */
+  typedText: Array<[number, number]>;
+  /** The data providers' type names the pairs lean on, which the workspace must not declare. */
+  leans:     string[];
 }
 
 /** A call with no receiver but `this` or `base`: the method's name, each argument as a string expression or name. */
 interface ProcedureCall {
-  method:             string;
-  args:               Array<StringPart[] | null>;
-  procedureArgument?: number;
-  scope:              Scope;
+  method:  string;
+  args:    Array<{ parts: StringPart[] | null; name?: string; procedureType: boolean }>;
+  viaBase: boolean;
+  scope:   Scope;
+}
+
+/** A name a rule reads as a procedure's, with the type names it leans on, which the workspace must not declare. */
+interface ProcedureUse extends StringUse {
+  leans: string[];
 }
 
 /** A stored procedure's name as written: one to four parts, each a plain or bracketed identifier, and nothing else. */
@@ -769,12 +924,19 @@ function isDeclaredName(node: SyntaxNode): boolean {
 }
 
 /** The simple names referenced by a type node, outermost first, with generic arguments and element types included. */
-function typeReferencesOf(node: SyntaxNode | null, role: TypeReference["role"], parameterName?: string): TypeReference[] {
+/** The name each type reference is written with, whole, and its type arguments' counts, for the reference to be resolved as the compiler would. */
+const writtenTypeNames = new WeakMap<TypeReference, { chain: string[]; arities?: number[] }>();
+
+function typeReferencesOf(node: SyntaxNode | null, role: TypeReference["role"], parameterName?: string, written?: SyntaxNode): TypeReference[] {
   if (!node) return [];
   const references: TypeReference[] = [];
   const add = (name: string | undefined) => {
     if (name && !FRAMEWORK_TYPES.has(name)) {
-      references.push(parameterName ? { name, role, parameterName } : { name, role });
+      const reference: TypeReference = parameterName ? { name, role, parameterName } : { name, role };
+      const whole = written ?? node;
+      const chain = identifierChain(whole);
+      if (chain) writtenTypeNames.set(reference, { chain, arities: arityChain(whole) ?? undefined });
+      references.push(reference);
     }
   };
   switch (node.type) {
@@ -791,7 +953,7 @@ function typeReferencesOf(node: SyntaxNode | null, role: TypeReference["role"], 
     }
     case "qualified_name":
     case "alias_qualified_name":
-      references.push(...typeReferencesOf(node.childForFieldName("name"), role, parameterName));
+      references.push(...typeReferencesOf(node.childForFieldName("name"), role, parameterName, written ?? node));
       break;
     case "nullable_type":
     case "array_type":
@@ -986,6 +1148,7 @@ class FileExtractor {
       members:        [],
       bases:          [],
       constants:      new Map(),
+      constantParts:  new Map(),
       isController:   /Controller$/u.test(nameNode.text),
       routes:         [],
       docScope:       scope
@@ -1081,6 +1244,11 @@ class FileExtractor {
             const initializer = declarator.namedChildren.find((child) => !child.equals(nameNode));
             const value       = stringLiteralValue(initializer);
             if (value !== undefined) owner.constants.set(nameNode.text, value);
+            else {
+              // A constant made of literals and other constants, `Schema + "Name"`, which the compiler folds.
+              const parts = constantExpression(initializer?.type === "equals_value_clause" ? initializer.namedChildren[0] : initializer);
+              if (parts) owner.constantParts.set(nameNode.text, parts);
+            }
           }
         }
         break;
@@ -1139,54 +1307,82 @@ class FileExtractor {
 
   /**
    * What a member says of stored procedures, by its syntax alone. A name its commands are given as their own text, on a
-   * command it sets to a stored procedure (`procedureCommands`), and a name it gives Microsoft's `SqlHelper` right after
-   * `CommandType.StoredProcedure`, are recorded as the member's. Its calls with no receiver but `this` or `base` are
-   * recorded, for the methods they reach to say whether an argument is a procedure's name. And which of its own
-   * parameters it uses in those places is returned, for its own callers.
+   * command it sets to a stored procedure (`procedureCommands`), and a name it gives a type named `SqlHelper` as
+   * `commandText` beside `commandType: CommandType.StoredProcedure`, are recorded as the member's, each with the type
+   * names it leans on. Its calls with no receiver but `this` or `base` are recorded, for the method each reaches to say
+   * whether it sets a command's type and text from two of its parameters. And which pairs of its own parameters it so
+   * sets is returned, for its own callers. Nothing a member hands on is followed further: no wrapper is read.
    */
   private recordProcedures(member: SyntaxNode, parameters: WrittenParameter[], scope: Scope): ProcedureParameters {
-    // A parameter the body gives a new value, or hands on by `ref` or `out`, is not the caller's argument where it is
-    // used: it is no parameter of the caller's here, and its name is not read as one.
+    const declared = declaredNames(member);
     const changed  = changedNames(member);
-    const names    = parameters.map((parameter) => (parameter.name !== undefined && !changed.has(parameter.name) && !parameter.modifiers.some((modifier) => modifier === "ref" || modifier === "out") ? parameter.name : undefined));
-    const own      = (node: SyntaxNode): number => (node.type === "identifier" ? names.indexOf(node.text) : -1);
-    // Any parameter, changed or not, is a value of the call's and never a constant's name.
-    const isParameter = (node: SyntaxNode): boolean => node.type === "identifier" && parameters.some((parameter) => parameter.name === node.text);
     const result: ProcedureParameters = {
-      count:    parameters.some((parameter) => parameter.modifiers.includes("params")) ? Infinity : parameters.length,
-      required: parameters.filter((parameter) => !parameter.modifiers.includes("params") && !parameter.optional).length,
-      direct:   [],
-      text:     [],
-      forwards: []
+      count:     parameters.some((parameter) => parameter.modifiers.includes("params")) ? Infinity : parameters.length,
+      required:  parameters.filter((parameter) => !parameter.modifiers.includes("params") && !parameter.optional).length,
+      names:     parameters.map((parameter) => parameter.name),
+      typedText: [],
+      leans:     []
     };
-    const asName = (expression: SyntaxNode, record: boolean): void => {
+    const record = (expression: SyntaxNode, leans: string[]): void => {
       for (const branch of nameBranches(expression)) {
-        const parameter = own(branch);
-        if (parameter >= 0) {
-          if (!result.direct.includes(parameter)) result.direct.push(parameter);
-          continue;
-        }
-        const parts = stringParts(branch) ?? (isParameter(branch) ? null : nameParts(branch));
-        if (parts && record) this.facts.procedureUses.push({ parts, scope });
+        const parts = readableName(branch, declared);
+        if (parts) this.facts.procedureUses.push({ parts, scope, leans });
       }
     };
-    for (const text of procedureCommands(member)) {
-      const parameter = own(text.expression);
-      if (parameter >= 0 && !result.text.includes(parameter)) result.text.push(parameter);
-      if (text.procedure) asName(text.expression, true);
+    for (const text of procedureCommands(member, declared)) {
+      // Only a command of a type the data providers declare, and as `CommandType` names, unless the workspace declares either.
+      if (text.procedure && text.type !== undefined && (COMMAND_TYPES.has(text.type) || ADAPTER_TYPES.has(text.type))) record(text.expression, [text.type, "CommandType"]);
     }
-    for (const call of procedureInvocations(member)) {
+    for (const call of procedureInvocations(member, declared)) {
       if (call.helper) {
-        // Microsoft's Data Access Application Block: `SqlHelper.Execute…(connection, commandType, commandText, …)`.
-        if (call.procedureArgument === 1 && call.args[2]) asName(call.args[2], true);
+        // Microsoft's Data Access Application Block: `SqlHelper.Execute…(connection, commandType, commandText, …)`, each
+        // argument placed by position or by its name; an argument named otherwise leaves the call unread.
+        const byName = (argument: WrittenArgument): number | undefined => (argument.name === undefined ? undefined : SQL_HELPER_PARAMETERS[argument.name]);
+        let type: SyntaxNode | null = null;
+        let text: SyntaxNode | null = null;
+        let position = 0;
+        let refused = false;
+        for (const argument of call.args) {
+          const index = argument.name === undefined ? position++ : byName(argument);
+          if (index === undefined) { refused = true; break; }
+          if (index === 1) type = argument.expression;
+          if (index === 2) text = argument.expression;
+        }
+        if (!refused && isStoredProcedureType(type) && text) record(text, ["SqlHelper", "CommandType"]);
         continue;
       }
-      const args = call.args.map((argument) => (argument && !isParameter(argument) ? stringParts(argument) ?? nameParts(argument) : null));
-      this.facts.procedureCalls.push({ method: call.method, args, ...(call.procedureArgument !== undefined ? { procedureArgument: call.procedureArgument } : {}), scope });
-      call.args.forEach((argument, index) => {
-        const parameter = argument ? own(argument) : -1;
-        if (parameter >= 0) result.forwards.push({ method: call.method, argCount: call.args.length, argument: index, parameter, afterProcedure: call.procedureArgument === index - 1 });
+      this.facts.procedureCalls.push({
+        method:  call.method,
+        args:    call.args.map((argument) => ({ parts: argument.expression ? readableName(argument.expression, declared) : null, ...(argument.name !== undefined ? { name: argument.name } : {}), procedureType: isStoredProcedureType(argument.expression) })),
+        viaBase: call.viaBase,
+        scope
       });
+    }
+    // The pairs this member's own body sets, unchanged and under no condition: `h.CommandType = t; h.CommandText = x;`
+    // as statements of its body block, on one holder declared as a type the data providers declare.
+    const body = member.childForFieldName("body");
+    const own = (node: SyntaxNode | null): number => {
+      if (node?.type !== "identifier" || changed.has(node.text)) return -1;
+      const index = parameters.findIndex((parameter) => parameter.name === node.text && !parameter.modifiers.some((modifier) => modifier === "ref" || modifier === "out"));
+      return index;
+    };
+    const set = new Map<string, { type?: number; text?: number }>();
+    for (const statement of body?.namedChildren.filter((child) => child.type === "expression_statement") ?? []) {
+      const assignment = statement.namedChildren[0];
+      if (assignment?.type !== "assignment_expression" || !assignment.children.some((child) => child.type === "=")) continue;
+      const segments = memberSegments(assignment.childForFieldName("left"));
+      if (!segments || segments.length !== 2 || (segments[1] !== "CommandType" && segments[1] !== "CommandText")) continue;
+      const index = own(assignment.childForFieldName("right"));
+      if (index < 0) continue;
+      const entry = set.get(segments[0]) ?? {};
+      if (segments[1] === "CommandType") entry.type = index; else entry.text = index;
+      set.set(segments[0], entry);
+    }
+    for (const [holder, entry] of set) {
+      const type = declared.types.get(holder);
+      if (entry.type === undefined || entry.text === undefined || type === undefined || !COMMAND_TYPES.has(type)) continue;
+      result.typedText.push([entry.type, entry.text]);
+      if (!result.leans.includes(type)) result.leans.push(type);
     }
     return result;
   }
@@ -1997,16 +2193,22 @@ function withTargets(documentation: SymbolDocumentation | undefined, scope: Scop
 // ---------------------------------------------------------------------------
 
 /** The file's symbols, each documentation's references given the declarations they name (`resolve`). */
-function toSymbols(facts: FileFacts, resolve: (documentation: SymbolDocumentation | undefined, scope: Scope) => SymbolDocumentation | undefined): PublicSymbolEntry[] {
+function toSymbols(
+  facts: FileFacts,
+  resolve: (documentation: SymbolDocumentation | undefined, scope: Scope) => SymbolDocumentation | undefined,
+  bind: (references: TypeReference[] | undefined, scope: Scope) => TypeReference[] | undefined
+): PublicSymbolEntry[] {
   const entries: PublicSymbolEntry[] = [];
   for (const type of facts.types) {
+    // A type's base list and constraints are read where the type stands, outside it.
+    const outside: Scope = { ...type.docScope, enclosingTypes: type.docScope.enclosingTypes.slice(1) };
     entries.push({
       name:           type.name,
       kind:           type.kind,
       qualifiedName:  type.qualifiedName !== type.name ? type.qualifiedName : undefined,
       location:       { line: type.line, character: type.character },
       documentation:  resolve(type.documentation, type.docScope),
-      typeReferences: type.typeReferences.length > 0 ? type.typeReferences : undefined
+      typeReferences: bind(type.typeReferences.length > 0 ? type.typeReferences : undefined, outside)
     });
     for (const member of type.members) {
       if (!member.published) continue;
@@ -2015,7 +2217,7 @@ function toSymbols(facts: FileFacts, resolve: (documentation: SymbolDocumentatio
         kind:           member.kind,
         location:       { line: member.line, character: member.character },
         documentation:  resolve(member.documentation, member.docScope),
-        typeReferences: member.typeReferences
+        typeReferences: bind(member.typeReferences, member.docScope)
       });
     }
     for (const route of type.routes) {
@@ -2029,19 +2231,66 @@ function toSymbols(facts: FileFacts, resolve: (documentation: SymbolDocumentatio
   );
 }
 
-function constantValue(chain: string[], scope: Scope, facts: FileFacts, table: TypeTable, narrow: Narrow): string | undefined {
+/** A constant's initializer as the compiler folds it: literals and names of constants joined by `+`; null otherwise. */
+function constantExpression(node: SyntaxNode | null | undefined): StringPart[] | null {
+  if (!node) return null;
+  const literal = stringLiteralValue(node);
+  if (literal !== undefined) return [{ literal }];
+  if (node.type === "parenthesized_expression") return constantExpression(node.namedChildren[0]);
+  if (node.type === "binary_expression" && node.children.some((child) => child.type === "+")) {
+    const left  = constantExpression(node.childForFieldName("left") ?? node.namedChildren[0]);
+    const right = constantExpression(node.childForFieldName("right") ?? node.namedChildren[1]);
+    return left && right ? [...left, ...right] : null;
+  }
+  const chain = identifierChain(node);
+  return chain ? [{ chain }] : null;
+}
+
+/** How deep a constant may be folded through others: a cycle, which the compiler refuses, ends here and folds to nothing. */
+const CONSTANT_DEPTH = 16;
+
+/**
+ * A constant's value as the compiler folds it. A one-part name is looked for in the enclosing types from the innermost
+ * out, each followed by the types it inherits from; the first type that declares any member of that name decides: its
+ * constant's value, or nothing when the member is no constant. A qualified name is looked for in the type it names.
+ */
+function constantValue(chain: string[], scope: Scope, facts: FileFacts, table: TypeTable, narrow: Narrow, depth = 0): string | undefined {
+  if (depth > CONSTANT_DEPTH) return undefined;
+  const fromType = (record: TypeRecord, name: string): string | null | undefined => {
+    const value = record.type.constants.get(name);
+    if (value !== undefined) return value;
+    const parts = record.type.constantParts.get(name);
+    if (parts) {
+      const owner = table.facts.get(record.file);
+      if (!owner) return null;
+      let text = "";
+      for (const part of parts) {
+        const folded = "literal" in part ? part.literal : constantValue(part.chain, record.type.docScope, owner, table, narrowFor(record.file, table.reach), depth + 1);
+        if (folded === undefined) return null;
+        text += folded;
+      }
+      return text;
+    }
+    return record.type.members.some((member) => member.name === name) ? null : undefined;
+  };
   if (chain.length === 1) {
     for (const qualified of scope.enclosingTypes) {
-      for (const record of narrow(table.byQualifiedName.get(qualified) ?? []) ?? []) {
-        const value = record.type.constants.get(chain[0]);
-        if (value !== undefined) return value;
+      const records = narrow(table.byQualifiedName.get(qualified) ?? []) ?? [];
+      const levels = [records, ...inheritedTypes(records, table).map((name) => narrow(table.byQualifiedName.get(name) ?? []) ?? [])];
+      for (const level of levels) {
+        for (const record of level) {
+          const value = fromType(record, chain[0]);
+          if (value === null) return undefined;
+          if (value !== undefined) return value;
+        }
       }
     }
     return undefined;
   }
   const member = chain[chain.length - 1];
   for (const record of resolveChain(chain.slice(0, -1), scope, facts, table, narrow)) {
-    const value = record.type.constants.get(member);
+    const value = fromType(record, member);
+    if (value === null) return undefined;
     if (value !== undefined) return value;
   }
   return undefined;
@@ -2181,6 +2430,16 @@ function toDependencies(
   return { dependencies, notices: Array.from(noticed.values()) };
 }
 
+/**
+ * True when a type name, read from where it is written, finds a workspace type, or several so that the compiler would
+ * refuse it: the name is then not the .NET Framework's of that name (`SqlCommand`, `CommandType`, `SqlHelper`), and a
+ * rule that leans on it draws nothing.
+ */
+function namesWorkspaceType(name: string, scope: Scope, facts: FileFacts, table: TypeTable, narrow: Narrow): boolean {
+  const outcome: SearchOutcome = {};
+  return resolveChain([name], scope, facts, table, narrow, undefined, outcome).length > 0 || outcome.ambiguous === true;
+}
+
 /** A method a call reaches, with the type record that declares it. */
 interface CalledMethod {
   record: TypeRecord;
@@ -2189,15 +2448,17 @@ interface CalledMethod {
 
 /**
  * The method a call with no receiver but `this` or `base` reaches, as the reader can know it without inferring any
- * variable's type: among the methods of that name its own type declares (every partial half its project sees),
- * else the nearest type it inherits from that declares one, the one that accepts that many arguments. Undefined when
- * there is none, or more than one, at that level: an overload the reader cannot tell apart is not guessed.
+ * variable's type: among the methods of that name its own type declares (every partial half its project sees), else
+ * the nearest type it inherits from that declares one, the one that takes that many arguments; with `base.`, the
+ * search starts above the type's own level. Undefined when there is none, or more than one, at that level: an
+ * overload the reader cannot tell apart is not guessed.
  */
-function calledMethod(method: string, argCount: number, scope: Scope, table: TypeTable, narrow: Narrow): CalledMethod | undefined {
+function calledMethod(method: string, argCount: number, viaBase: boolean, scope: Scope, table: TypeTable, narrow: Narrow): CalledMethod | undefined {
   const own = scope.enclosingTypes[0];
   if (own === undefined) return undefined;
   const records = narrow(table.byQualifiedName.get(own) ?? []) ?? [];
-  const levels: TypeRecord[][] = [records, ...inheritedTypes(records, table).map((name) => narrow(table.byQualifiedName.get(name) ?? []) ?? [])];
+  const inherited = inheritedTypes(records, table).map((name) => narrow(table.byQualifiedName.get(name) ?? []) ?? []);
+  const levels: TypeRecord[][] = viaBase ? inherited : [records, ...inherited];
   for (const level of levels) {
     const named = level.flatMap((record) => record.type.members.filter((member) => member.name === method && member.kind === "method").map((member) => ({ record, member })));
     if (named.length === 0) continue;
@@ -2208,48 +2469,26 @@ function calledMethod(method: string, argCount: number, scope: Scope, table: Typ
 }
 
 /**
- * The parameters of a method that are a stored procedure's name, by its own body and the bodies of the methods it
- * hands them to: a parameter it uses directly as one (`ProcedureParameters.direct`), or hands unchanged to a method
- * that does, or to a method that uses it as a command's text right after an argument of `CommandType.StoredProcedure`.
- * A method that reaches itself again adds nothing on the way round.
+ * The names this file's calls hand a method of the workspace as a stored procedure's: where the method's own body sets
+ * a command's type from one parameter and its text from another (`ProcedureParameters.typedText`), and the call gives
+ * `CommandType.StoredProcedure` at the first and a name at the second, each argument placed by position or by name.
  */
-const procedureParametersCache = new WeakMap<DeclaredMember, number[]>();
-function procedureParametersOf(target: CalledMethod, table: TypeTable, visiting = new Set<DeclaredMember>()): number[] {
-  const cached = procedureParametersCache.get(target.member);
-  if (cached) return cached;
-  const facts = target.member.procedures;
-  if (!facts) return [];
-  if (visiting.has(target.member)) return facts.direct;
-  visiting.add(target.member);
-  const found = new Set(facts.direct);
-  const narrow = narrowFor(target.record.file, table.reach);
-  for (const forward of facts.forwards) {
-    const next = calledMethod(forward.method, forward.argCount, target.member.docScope, table, narrow);
-    if (!next) continue;
-    if (procedureParametersOf(next, table, visiting).includes(forward.argument)) found.add(forward.parameter);
-    else if (forward.afterProcedure && next.member.procedures?.text.includes(forward.argument)) found.add(forward.parameter);
-  }
-  visiting.delete(target.member);
-  const result = [...found].sort((a, b) => a - b);
-  procedureParametersCache.set(target.member, result);
-  return result;
-}
-
-/**
- * The names this file's calls hand a method of the workspace as a stored procedure's: an argument right after one of
- * `CommandType.StoredProcedure` where the method's own body uses that parameter, unchanged, as a command's text; and
- * an argument at a parameter the method uses as a procedure's name (`procedureParametersOf`).
- */
-function procedureCallNames(facts: FileFacts, table: TypeTable, narrow: Narrow): StringUse[] {
-  const uses: StringUse[] = [];
+function procedureCallNames(facts: FileFacts, table: TypeTable, narrow: Narrow): ProcedureUse[] {
+  const uses: ProcedureUse[] = [];
   for (const call of facts.procedureCalls) {
-    const target = calledMethod(call.method, call.args.length, call.scope, table, narrow);
-    if (!target?.member.procedures) continue;
-    const indexes = new Set(procedureParametersOf(target, table));
-    if (call.procedureArgument !== undefined && target.member.procedures.text.includes(call.procedureArgument + 1)) indexes.add(call.procedureArgument + 1);
-    for (const index of indexes) {
-      const parts = call.args[index];
-      if (parts) uses.push({ parts, scope: call.scope });
+    const target = calledMethod(call.method, call.args.length, call.viaBase, call.scope, table, narrow);
+    const procedures = target?.member.procedures;
+    if (!procedures || procedures.typedText.length === 0) continue;
+    const placed = placedArguments(call.args, procedures.names);
+    if (!placed) continue;
+    // The helper's command type is read where the helper is written.
+    const helperFacts = table.facts.get(target.record.file);
+    if (!helperFacts) continue;
+    const seenThere = withProjectUsings(helperFacts, target.record.file, table, table.reach);
+    if (procedures.leans.some((name) => namesWorkspaceType(name, target.member.docScope, seenThere, table, narrowFor(target.record.file, table.reach)))) continue;
+    for (const [type, text] of procedures.typedText) {
+      const parts = placed.get(text)?.parts;
+      if (placed.get(type)?.procedureType && parts) uses.push({ parts, scope: call.scope, leans: ["CommandType"] });
     }
   }
   return uses;
@@ -2304,6 +2543,9 @@ function contractDependencies(
   }
   // A name the syntax makes a stored procedure's binds to a procedure alone, never to a table or view of that name.
   for (const use of [...facts.procedureUses, ...procedureCallNames(facts, table, narrow)]) {
+    // A type name the rule leans on that finds a workspace type from where it is written is the workspace's, not the
+    // data providers': nothing is drawn, not even a name.
+    if (use.leans.some((name) => namesWorkspaceType(name, use.scope, facts, table, narrow))) continue;
     const text = foldString(use, facts, table, narrow, undefined)?.trim();
     if (!text || !PROCEDURE_NAME.test(text)) continue;
     const name     = sqlObjectName(text);
@@ -2362,7 +2604,7 @@ export const csharpAdapter: LanguageAdapter = {
     const seen     = withProjectUsings(facts, thisFile, table, reach);
     const narrow   = narrowFor(thisFile, reach);
     const result: SourceAnalysisResult = {
-      symbols:      toSymbols(facts, (documentation, scope) => withTargets(documentation, scope, seen, table, narrow)),
+      symbols:      toSymbols(facts, (documentation, scope) => withTargets(documentation, scope, seen, table, narrow), (references) => references),
       dependencies: resolved.dependencies
     };
     if (facts.program) result.program = facts.program;
