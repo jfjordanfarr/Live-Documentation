@@ -1,0 +1,6 @@
+CREATE PROCEDURE dbo.LedgerPlain
+AS
+BEGIN
+    SELECT 1 AS Ran;
+END
+GO

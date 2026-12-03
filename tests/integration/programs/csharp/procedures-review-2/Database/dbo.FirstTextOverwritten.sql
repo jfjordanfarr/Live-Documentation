@@ -1,0 +1,6 @@
+CREATE PROCEDURE dbo.FirstTextOverwritten
+AS
+BEGIN
+    SELECT 1 AS Ran;
+END
+GO
