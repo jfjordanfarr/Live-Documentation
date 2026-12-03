@@ -99,6 +99,7 @@ test("a scan in the page never names what its list left out, in any view or anyt
     await page.keyboard.press("Escape");
 
     // Knowledge Sources: the connections to files left out, and what the scan left out, counted from its own record.
+    await page.locator("#detail-close").click();
     await page.locator('.nav-item[data-view="sources"]').click();
     const sources = page.locator("#view-sources");
     await expect(sources).toContainText("11 connections to files left out, from 4 files", { timeout: 15_000 });

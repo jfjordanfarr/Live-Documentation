@@ -546,3 +546,64 @@ DNN was scanned by the drag road on the card twice, back to back under the same 
 ### Not walked
 
 The scale folder untouched, on the card and slowed, and DNN slowed by the drag road, were stopped in the queue after an hour and a half. Their before is the third milestone's table.
+
+## Sixth milestone, the same evening: a scan in the page names nothing it left out
+
+Historical, added on 2026-12-03 by the same builder at the root's word, from `02fdfdc6b`. The oracle is `105248f8a` and the mend `4af063968`. The owner's decision (Turns 9 and 11): "if it was deliberately excluded, we shouldn't even include its name. We could include the _number_ of excluded files".
+
+### The oracle
+
+[`tests/e2e/scanner-left-out-names.spec.ts`](../../../../../../../tests/e2e/scanner-left-out-names.spec.ts) uses the engine builder's planted-names folder. The folder is dropped on the page by the browser's own drag, given the fixture's leave-out list, and scanned. Every planted name is then searched for, without regard to case:
+
+- **in every view:** the 2D map, with `App/main.ts` pinned; its reader; the search's rows for "CanaryAlpha"; Knowledge Sources; the 3D map;
+- **in what is saved:** the saved copy, the saved scan's bytes and its text form, and the saved copy opened again;
+- **the list's own lines** are searched for in those saved bytes.
+
+Before the mend it failed in two places:
+
+- The saved copy carried the list's text in its scan-meta block, and with it `zzleftout` and `zzcasefold`.
+- Knowledge Sources said nothing of what the scan left out.
+
+### The mend
+
+- **The list's text no longer goes into a saved copy.** `leaveOutList` is gone from `EmbeddedScanMeta` and `ScannerEmbeddedMeta`. The session that scanned holds the list in memory, and "Save Leave-Out List" is offered only there and on the leave-out screen. A copy saved before today opens as before; its old `leaveOutList` is ignored and never written again. Nothing else read the field: a saved copy's New Scan starts a blank page, and the remembered list is the browser's own storage.
+- **The scan's record (`ScanHead.leftOut`) holds counts only.**
+  - A fixed rule's detail is "3 folders" where it was their paths.
+  - Each rule gives the files it left out where they were counted. Folders left out whole without ever being listed get an entry of their own: "leave-out list, folders not looked inside".
+- **The record reaches Knowledge Sources** through `StaticExplorerData.leftOut`, from `hydrateStoredScan`, and one line of `index.ts`. It is shown as "Left out by the list · 17 files left out", beside the engine builder's "Left out · 11 connections to files left out, from 4 files". The words are `scanLeftOutWords` in `panels/sources-facts.ts`.
+- **A scan made on the command line passes no such record.** To build it: `scripts/live-docs/generate.ts` would hand `runLiveDocs` the counts that discovery's leave-out already knows, as the page hands it `storedForm.leftOut`. Not built.
+
+### Looked at
+
+- [m6-reader-main-ts.jpg](stills/m6-reader-main-ts.jpg): `App/main.ts` pinned with its reader open. Under Dependencies stand "zzsecret/Kept.ts · kept" and then "4 connections to files left out". No left-out path is shown.
+- [m6-knowledge-sources.jpg](stills/m6-knowledge-sources.jpg): "This bundle" with "Left out · 11 connections to files left out, from 4 files", then History, then "Left out by the list · 17 files left out". The two "Left out" rows are a row apart, with History between them; they might sit together.
+- [m6-dnn-leave-out-unsupported-kinds.jpg](stills/m6-dnn-leave-out-unsupported-kinds.jpg): DNN's kinds opened past the read ones. `.less`, `.sqldataprovider`, `.txt` and the rest are in the muted colour, each with "unsupported" before its count. The totals read "6,797 files will be read · 1,810 unsupported · 2,333 with nothing to read".
+- [m6-scan-pressed-while-listing.jpg](stills/m6-scan-pressed-while-listing.jpg): Scan pressed on DNN, slowed, one second after the drop, at "Listing Files... (1,190)".
+
+### Contrast after the mend
+
+Each faded word and count is now one colour, the muted one, with no opacity laid on it. The read count stands in the normal colour beside it. As the browser computes them, on DNN:
+
+| Words | Ratio |
+| --- | ---: |
+| "6,797 files will be read" | 16.4 : 1 |
+| "· 1,810 unsupported" | 5.35 : 1 (was 4.06) |
+| a folder's read count, "4,735" | 13.1 : 1 |
+| its "+3,101" | 5.43 : 1 (was 2.58) |
+| a faded folder's name (`.github`) | 5.43 : 1 |
+| a read kind (`.cs`) | 13.1 : 1 |
+| an unsupported kind (`.less`) and its label | 5.43 : 1 |
+| a kind with nothing to read (`.png`) | 5.43 : 1 |
+
+### Scan pressed while the folder is listed
+
+Scan stands enabled from the first moment. Pressed at "Listing Files... (1,190)" on DNN slowed, the page went straight to scanning:
+
+- It used the list as it stood, here empty, so nothing was left out.
+- Its own walk went on listing, "Listing Files... (0)" to "(3,378)", then reading.
+- The leave-out screen's walk was dropped unfinished. So the scan's record of what it left out would be empty even had the list held lines: Knowledge Sources would then say nothing was left out where something was.
+- Nothing was changed. What I would propose: Scan waits, disabled, until the listing has been read once, with "Listing Files... (n)" beside it. Or Scan pressed early waits for the listing and then scans, the screen saying so. The second keeps the person's press.
+
+### The foot's line
+
+"Walked lazily · 2,254 folder listings · 2923 ms" told a builder how the listing went: the road, the listings asked, the time. Nobody at the page needs it. It is now the leave-out screen's `data-timings` attribute, read by the walk, and the foot keeps only the page's two promises.

@@ -285,7 +285,8 @@ const CONTRAST = `(() => {
 async function leaveOutReading(page: Page): Promise<Record<string, unknown>> {
   const reading: Record<string, unknown> = {};
   reading.totals = await textOf(page, "#scanner-totals");
-  reading.timings = await textOf(page, "#scanner-timings");
+  // Since 2026-12-03 the listing's timings are kept off the screen, on the leave-out screen's data-timings.
+  reading.timings = await page.locator("#scanner-leave-out").getAttribute("data-timings").catch(() => null) ?? await textOf(page, "#scanner-timings");
   reading.found = (await page.locator("#scanner-found").isVisible()) ? await textOf(page, "#scanner-found-what") : null;
   reading.offers = await page.locator(".scanner-offer-card").allTextContents().then((all) => all.map((t) => t.replace(/\s+/gu, " ").trim()));
   reading.leftOutColumn = await textOf(page, "#scanner-left-out");
