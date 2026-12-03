@@ -79,7 +79,8 @@ describe("csharpAdapter", () => {
       expect(symbols[0].qualifiedName).toBe("Shop.Widgets.Widget");
       expect(symbols[0].documentation?.summary).toBe("A widget.");
       expect(symbols[0].typeReferences).toEqual([
-        { name: "BaseWidget", role: "extends" },
+        // A base the workspace does not declare is left as text; IWidget, declared here, links within the doc.
+        { name: "BaseWidget", role: "extends", binding: { kind: "bound" } },
         { name: "IWidget",    role: "implements" }
       ]);
       expect(symbols.find((symbol) => symbol.name === "Nested")?.qualifiedName).toBe("Shop.Widgets.Widget.Nested");
@@ -100,9 +101,10 @@ describe("csharpAdapter", () => {
 
       expect(symbols[0].qualifiedName).toBe("Shop.Service");
       expect(pay?.typeReferences).toEqual([
-        { name: "Receipt", role: "return" },
-        { name: "Order",   role: "parameter", parameterName: "order" },
-        { name: "Item",    role: "parameter", parameterName: "items" }
+        // None is declared in the workspace, so each is left as text rather than linked to a namesake.
+        { name: "Receipt", role: "return", binding: { kind: "bound" } },
+        { name: "Order",   role: "parameter", parameterName: "order", binding: { kind: "bound" } },
+        { name: "Item",    role: "parameter", parameterName: "items", binding: { kind: "bound" } }
       ]);
     });
 
@@ -119,12 +121,12 @@ describe("csharpAdapter", () => {
       const { symbols } = await analyze("Service.cs");
 
       expect(symbols.find((symbol) => symbol.name === "Pay")?.typeReferences).toEqual([
-        { name: "Order", role: "parameter", parameterName: "order" },
-        { name: "Item",  role: "parameter", parameterName: "items" }
+        { name: "Order", role: "parameter", parameterName: "order", binding: { kind: "bound" } },
+        { name: "Item",  role: "parameter", parameterName: "items", binding: { kind: "bound" } }
       ]);
       expect(symbols.find((symbol) => symbol.name === "Each")?.typeReferences).toEqual([
-        { name: "Order", role: "parameter", parameterName: "order" },
-        { name: "Item",  role: "parameter", parameterName: "lists" }
+        { name: "Order", role: "parameter", parameterName: "order", binding: { kind: "bound" } },
+        { name: "Item",  role: "parameter", parameterName: "lists", binding: { kind: "bound" } }
       ]);
     });
   });

@@ -2294,6 +2294,29 @@ function toSymbols(
   );
 }
 
+/**
+ * A signature's type references, each bound as the compiler would bind its name from where it is written: to the one
+ * type the file's project can see by that name, through the file's `using` directives, its namespaces and its
+ * enclosing types (`resolveChain`), linked to the file that declares it; or, where the name finds none or several,
+ * left as text. A link is never made by the simple name alone to whatever workspace type bears it: on 2026-12-03 a
+ * review found a public parameter of ADO.NET's `CommandType` linked to another namespace's private nested enum.
+ */
+function boundReferences(references: TypeReference[] | undefined, scope: Scope, facts: FileFacts, table: TypeTable, narrow: Narrow, thisFile: string): TypeReference[] | undefined {
+  if (!references) return undefined;
+  return references.map((reference) => {
+    if (reference.binding) return reference;
+    const written = writtenTypeNames.get(reference);
+    // A reference copied with a new role (a base list's `implements`) is read from its name as written.
+    const records = written ? resolveChain(written.chain, scope, facts, table, narrow, written.arities) : resolveChain(reference.name.split("."), scope, facts, table, narrow);
+    const types = new Set(records.map((record) => record.type.qualifiedName));
+    if (records.length === 0 || types.size !== 1) return { ...reference, binding: { kind: "bound" as const } };
+    // The file's own declaration links within its doc, by name, as the doc's own anchors read.
+    if (records.some((record) => record.file === thisFile)) return reference;
+    const file = records.map((record) => record.file).sort(compareText)[0];
+    return { ...reference, binding: { kind: "import" as const, specifier: file, exportedName: records[0].type.name } };
+  });
+}
+
 /** A constant's initializer as the compiler folds it: literals and names of constants joined by `+`; null otherwise. */
 function constantExpression(node: SyntaxNode | null | undefined): StringPart[] | null {
   if (!node) return null;
@@ -2667,7 +2690,7 @@ export const csharpAdapter: LanguageAdapter = {
     const seen     = withProjectUsings(facts, thisFile, table, reach);
     const narrow   = narrowFor(thisFile, reach);
     const result: SourceAnalysisResult = {
-      symbols:      toSymbols(facts, (documentation, scope) => withTargets(documentation, scope, seen, table, narrow), (references) => references),
+      symbols:      toSymbols(facts, (documentation, scope) => withTargets(documentation, scope, seen, table, narrow), (references, scope) => boundReferences(references, scope, seen, table, narrow, thisFile)),
       dependencies: resolved.dependencies
     };
     if (facts.program) result.program = facts.program;
