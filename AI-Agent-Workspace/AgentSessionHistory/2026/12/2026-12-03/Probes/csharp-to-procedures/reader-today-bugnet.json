@@ -1,0 +1,521 @@
+{
+ "tally": {
+  "defined nowhere": 1,
+  "not joined": 59
+ },
+ "results": [
+  {
+   "id": "bugnet-001",
+   "outcome": "defined nowhere",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-002",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-003",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-004",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-005",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-006",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-007",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-008",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-009",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-010",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-011",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-012",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-013",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-014",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-015",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-016",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-017",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-018",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-019",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-020",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-021",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-022",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-023",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-024",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-025",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-026",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-027",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-028",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-029",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-030",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-031",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-032",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-033",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-034",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-035",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-036",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-037",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-038",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-039",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-040",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-041",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-042",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-043",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-044",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-045",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-046",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-047",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-048",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-049",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-050",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-051",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-052",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-053",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-054",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-055",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-056",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-057",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/1.0.187.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-058",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/1.0.187.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-059",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/1.0.187.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "bugnet-060",
+   "outcome": "not joined",
+   "joinedTo": [
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+    "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql"
+   ],
+   "cut": 0
+  }
+ ]
+}

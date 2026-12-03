@@ -1,0 +1,21 @@
+{
+  "about": "What the builder read in the source at each sampled place, where it differs from the draft's default (the place names, as a call, the procedure the draft gives, and that procedure is created where the census found a CREATE outside a comment). Every sampled line and the CREATE line of its procedure were read in the draw's printout; the places named here were also read in their files. Read by make-oracle.mjs.",
+  "bugnet": {
+    "bugnet-001": { "kind": "call", "procedure": "sp_executesql", "note": "EXEC of SQL Server's own sp_executesql, built with string.Format; a system procedure no file creates", "formAsRead": "SQL text with EXEC" }
+  },
+  "subtext": {},
+  "appleseed": {
+    "appleseed-008": { "formAsRead": "name chosen by a conditional: new SqlCommand(useRecycler ? \"rb_DeleteModuleToRecycler\" : \"rb_DeleteModule\", c), CommandType set on it after", "note": "the place sampled is the second branch, rb_DeleteModule" },
+    "appleseed-025": { "formAsRead": "SqlDataAdapter's constructor, CommandType set in a nested initializer (SelectCommand = { CommandType = StoredProcedure })", "note": "the census did not see the nested initializer and put it among places with no command type" },
+    "appleseed-026": { "formAsRead": "name chosen by a conditional: cmd.CommandText = filter.Equals(string.Empty) ? \"rb_GetCountries\" : \"rb_GetCountriesFiltered\", CommandType set on cmd on the next statement", "note": "the place sampled is the first branch, rb_GetCountries" },
+    "appleseed-034": { "note": "created only inside EXEC dbo.sp_executesql @statement = N'CREATE PROCEDURE …', a string the install script runs" },
+    "appleseed-035": { "kind": "not-a-call", "note": "WriteToEventLog(e, \"DeleteUser\"): the name of the action in a log message; a procedure DeleteUser exists in an old upgrade script" },
+    "appleseed-036": { "note": "created only inside EXEC dbo.sp_executesql @statement = N'CREATE PROCEDURE …'" },
+    "appleseed-037": { "note": "created only inside EXEC dbo.sp_executesql @statement = N'CREATE PROCEDURE …'" },
+    "appleseed-041": { "note": "the name is written with its schema, dbo.aspnet_Applications_CreateApplication" },
+    "appleseed-042": { "note": "the name is written with its schema, dbo.aspnet_Users_CreateUser" },
+    "appleseed-070": { "kind": "not-a-call", "note": "ResourceManager.GetString(\"ADDTAB\"): a resource key; SQL Server's names ignore case, so it equals the procedure AddTab" },
+    "appleseed-071": { "kind": "call", "procedure": "sp_columns", "note": "EXEC of SQL Server's own sp_columns; a system procedure no file creates" },
+    "appleseed-072": { "kind": "not-a-call", "note": "ViewState[\"addModule\"]: a page's state key; equals the procedure AddModule by name alone" }
+  }
+}

@@ -1,0 +1,475 @@
+{
+ "tally": {
+  "not joined": 55,
+  "defined nowhere": 14,
+  "rightly not joined": 3
+ },
+ "results": [
+  {
+   "id": "appleseed-001",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-002",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-003",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-004",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-005",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-006",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-007",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-008",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-009",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-010",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-011",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-012",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-013",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-014",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-015",
+   "outcome": "not joined",
+   "joinedTo": [
+    "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+    "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-016",
+   "outcome": "not joined",
+   "joinedTo": [
+    "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+    "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-017",
+   "outcome": "not joined",
+   "joinedTo": [
+    "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+    "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-018",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-019",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-020",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-021",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-022",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-023",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-024",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-025",
+   "outcome": "not joined",
+   "joinedTo": [
+    "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/Monitoring/install.sql",
+    "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1732.sql",
+    "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-026",
+   "outcome": "not joined",
+   "joinedTo": [
+    "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111_Localization.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-027",
+   "outcome": "defined nowhere",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-028",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-029",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-030",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-031",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-032",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-033",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-034",
+   "outcome": "not joined",
+   "joinedTo": [
+    "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-035",
+   "outcome": "rightly not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-036",
+   "outcome": "not joined",
+   "joinedTo": [
+    "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-037",
+   "outcome": "not joined",
+   "joinedTo": [
+    "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-038",
+   "outcome": "not joined",
+   "joinedTo": [
+    "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-039",
+   "outcome": "not joined",
+   "joinedTo": [
+    "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-040",
+   "outcome": "not joined",
+   "joinedTo": [
+    "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-041",
+   "outcome": "not joined",
+   "joinedTo": [
+    "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-042",
+   "outcome": "not joined",
+   "joinedTo": [
+    "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-043",
+   "outcome": "defined nowhere",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-044",
+   "outcome": "defined nowhere",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-045",
+   "outcome": "defined nowhere",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-046",
+   "outcome": "defined nowhere",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-047",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-048",
+   "outcome": "defined nowhere",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-049",
+   "outcome": "defined nowhere",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-050",
+   "outcome": "defined nowhere",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-051",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-052",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-053",
+   "outcome": "defined nowhere",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-054",
+   "outcome": "defined nowhere",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-055",
+   "outcome": "defined nowhere",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-056",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-057",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-058",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-059",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-060",
+   "outcome": "defined nowhere",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-061",
+   "outcome": "defined nowhere",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-062",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-063",
+   "outcome": "not joined",
+   "joinedTo": [
+    "Master/Appleseed/WebSites/Appleseed/DesktopModules/CommunityModules/HTMLDocument/install.sql",
+    "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/HTMLDocument/install.sql"
+   ],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-064",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-065",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-066",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-067",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-068",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-069",
+   "outcome": "not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-070",
+   "outcome": "rightly not joined",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-071",
+   "outcome": "defined nowhere",
+   "joinedTo": [],
+   "cut": 0
+  },
+  {
+   "id": "appleseed-072",
+   "outcome": "rightly not joined",
+   "joinedTo": [],
+   "cut": 0
+  }
+ ]
+}

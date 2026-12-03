@@ -1,0 +1,1872 @@
+{
+ "repository": "subtext",
+ "seed": 20261203,
+ "population": 108,
+ "quota": {
+  "SqlHelper with CommandType.StoredProcedure": 1,
+  "a project's method given the name, its body not read through by the wrapper rule": 59
+ },
+ "sample": [
+  {
+   "id": "subtext-001",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 32,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"DNW_GetRecentImages\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "GetReader",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "DNW_GetRecentImages",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 5113,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-002",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 54,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"DNW_Stats\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "GetReader",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "DNW_Stats",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 3937,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-003",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 64,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"DNW_Total_Stats\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "GetReader",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "DNW_Total_Stats",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 3983,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-004",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 106,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_CreateDomainAlias\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "NonQueryInt",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_CreateDomainAlias",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 4924,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-005",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 117,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_DeleteBlogGroup\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "NonQueryBool",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_DeleteBlogGroup",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 5010,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-006",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 138,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_DeleteDomainAlias\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "NonQueryBool",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_DeleteDomainAlias",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 4962,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-007",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 148,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_DeleteEnclosure\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "NonQueryBool",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_DeleteEnclosure",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 5214,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-008",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 159,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_DeleteFeedback\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "NonQueryBool",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_DeleteFeedback",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 941,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-009",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 181,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_DeleteImage\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "NonQueryBool",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_DeleteImage",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 761,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-010",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 192,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_DeleteImageCategory\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "NonQueryBool",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_DeleteImageCategory",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 788,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-011",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 225,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_DeleteLinksByPostID\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "NonQueryBool",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_DeleteLinksByPostID",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 864,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-012",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 246,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_DeletePost\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "NonQueryBool",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_DeletePost",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 1010,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-013",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 255,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_GetActiveCategoriesWithLinkCollection\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "GetReader",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_GetActiveCategoriesWithLinkCollection",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 1045,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-014",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 266,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_GetBlogByDomainAlias\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "GetReader",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_GetBlogByDomainAlias",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 4865,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-015",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 294,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_GetBlogKeyWords\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "GetReader",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_GetBlogKeyWords",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 4531,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-016",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 303,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_GetBlogStats\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "GetReader",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_GetBlogStats",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 5230,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-017",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 316,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_GetCategory\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "GetReader",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_GetCategory",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 1108,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-018",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 350,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_GetConfig\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "GetReader",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_GetConfig",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 1310,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-019",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 372,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_GetEntries\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "GetReader",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_GetEntries",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 1671,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-020",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 397,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_GetEntriesForExport\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "GetReader",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_GetEntriesForExport",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 4345,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-021",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 409,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_GetEntry_PreviousNext\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "GetReader",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_GetEntry_PreviousNext",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 4209,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-022",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 427,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_GetFeedbackCollection\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "GetReader",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_GetFeedbackCollection",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 1412,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-023",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 453,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_GetHost\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 1,
+    "callee": "GetReader",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_GetHost",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 3804,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-024",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 464,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_GetImageCategory\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "GetReader",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_GetImageCategory",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 1508,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-025",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 474,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_GetKeyWord\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "GetReader",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_GetKeyWord",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 1549,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-026",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 484,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_GetLinkCollectionByPostID\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "GetReader",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_GetLinkCollectionByPostID",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 1588,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-027",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 566,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_GetPageableLinks\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "GetReader",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_GetPageableLinks",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 1982,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-028",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 580,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_GetPageableLinksByCategoryID\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "NonQueryBool",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_GetPageableLinksByCategoryID",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 2036,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-029",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 591,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_GetPageableLogEntries\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "GetReader",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_GetPageableLogEntries",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 1880,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-030",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 603,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_GetPageableReferrers\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "GetReader",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_GetPageableReferrers",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 2129,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-031",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 613,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_GetPopularPosts\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "GetReader",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_GetPopularPosts",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 5423,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-032",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 622,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_GetPostsByCategoriesArchive\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "GetReader",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_GetPostsByCategoriesArchive",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 4495,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-033",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 680,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_GetPostsByYearArchive\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "GetReader",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_GetPostsByYearArchive",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 2334,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-034",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 704,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_GetSingleEntry\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "GetReader",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_GetSingleEntry",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 2370,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-035",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 735,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_GetTopEntries\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "GetReader",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_GetTopEntries",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 4314,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-036",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 745,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_GetTopTags\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "GetReader",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_GetTopTags",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 4714,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-037",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 756,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_GetUrlID\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "NonQueryInt",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_GetUrlID",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 2505,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-038",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 787,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_InsertCategory\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "NonQueryInt",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_InsertCategory",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 2537,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-039",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 805,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_InsertEnclosure\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "NonQueryInt",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_InsertEnclosure",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 5153,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-040",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 852,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_InsertEntryViewCount\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "NonQueryBool",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_InsertEntryViewCount",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 2580,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-041",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 899,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_InsertImage\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "NonQueryInt",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_InsertImage",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 2640,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-042",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 919,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_InsertKeyWord\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "NonQueryInt",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_InsertKeyWord",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 2677,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-043",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 939,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_InsertLink\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "NonQueryInt",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_InsertLink",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 2715,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-044",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 1003,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_ListBlogGroups\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "GetReader",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_ListBlogGroups",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 5095,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-045",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 1013,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_LogClear\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "NonQueryBool",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_LogClear",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 4082,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-046",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 1046,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_TrackEntry\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "NonQueryBool",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_TrackEntry",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 2928,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-047",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 1071,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_UpdateBlogStats\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "NonQueryBool",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_UpdateBlogStats",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 658,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-048",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 1086,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_UpdateCategory\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "NonQueryBool",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_UpdateCategory",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 3051,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-049",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 1141,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_UpdateConfigUpdateTime\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "NonQueryBool",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_UpdateConfigUpdateTime",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 3177,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-050",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 1155,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_UpdateDomainAlias\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "NonQueryBool",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_UpdateDomainAlias",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 4974,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-051",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 1172,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_UpdateEnclosure\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "NonQueryBool",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_UpdateEnclosure",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 5183,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-052",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 1211,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_UpdateFeedback\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "NonQueryBool",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_UpdateFeedback",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 3621,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-053",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 1247,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_UpdateHost\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "NonQueryBool",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_UpdateHost",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 3837,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-054",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 1284,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_UpdateKeyWord\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "NonQueryBool",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_UpdateKeyWord",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 3306,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-055",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 1317,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_UpdateMetaTag\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "NonQueryBool",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_UpdateMetaTag",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 4775,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-056",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 1342,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_Utility_GetUnHashedPasswords\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 1,
+    "callee": "GetReader",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_Utility_GetUnHashedPasswords",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 3393,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-057",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 1353,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_Utility_UpdateToHashedPassword\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "NonQueryBool",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_Utility_UpdateToHashedPassword",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 3412,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-058",
+   "file": "src/Subtext.Framework/Data/CodeGen/StoredProcedures.cs",
+   "line": 1367,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_VersionAdd\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "NonQueryInt",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_VersionAdd",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 4049,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-059",
+   "file": "src/Subtext.Framework/Data/StoredProcedures.cs",
+   "line": 166,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"subtext_GetPageableBlogs\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "GetReader",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_GetPageableBlogs",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 3445,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  },
+  {
+   "id": "subtext-060",
+   "file": "src/UnitTests.Subtext/Framework/Data/PagedCollectionRetrievalTests.cs",
+   "line": 333,
+   "form": "SqlHelper with CommandType.StoredProcedure",
+   "held": "literal",
+   "expression": "\"subtext_AddLogEntry\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 2,
+    "argCount": 4,
+    "callee": "ExecuteNonQuery",
+    "qualifier": "SqlHelper",
+    "spArgIndex": 1,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "subtext_AddLogEntry",
+    "definedAt": [
+     {
+      "file": "src/Subtext.Framework/Infrastructure/Installation/Scripts/StoredProcedures.sql",
+      "line": 4109,
+      "schema": "<dbUser,varchar,dbo>"
+     }
+    ]
+   }
+  }
+ ]
+}

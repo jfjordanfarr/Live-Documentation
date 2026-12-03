@@ -1,0 +1,163 @@
+# From C# to its stored procedures: the forms, today's reader, and rules measured on paper
+
+Historical: a measurement of 2026-12-03, made by a builder (Claude Opus 5.5) for the root (Claude Fable 5.2), on a worktree reset to `9f33af2ad`. No reader and no product code changed. It answers the root's question after [the strangers' journey of the same day](../strangers-on-code-like-theirs/README.md), where every page chain on public code stopped at the database: in real .NET Framework code that keeps its procedures in SQL files, by which forms does the code name a procedure, how many does the reader join today, and what is the narrowest set of rules that would join the rest without one false wire?
+
+## In short
+
+- **Today the reader joins none of them.** 174 sampled calls name a procedure that a `.sql` file in the same repository creates; the scan joins **0** of them. It joins a C# string to SQL only when the string holds a verb (`EXEC`, `FROM`, …), and none of these 174 does.
+- **The SQL side is nearly whole.** The SQL reader finds **1,622 of 1,622** `CREATE PROCEDURE` statements in the three repositories' `.sql` files, including 231 created inside dynamic SQL (`EXEC sp_executesql N'CREATE PROCEDURE …'`). Every file that holds just one procedure uses at least one other file it names (219 of 219).
+- **Three rules, each fixed by syntax, join 114 of the 174 with no false wire on the oracle**: BugNET 59 of 59, Appleseed 55 of 55, Subtext 0 of 60. Subtext is lost twice over, for reasons the rules do not touch: its wrapper hands the name through a lambda, and its procedures' schema is written as a Management Studio template parameter (`[<dbUser,varchar,dbo>]`), to which a one-part name does not bind.
+- **A share of the calls name procedures no file creates.** In Appleseed 101 of the 296 calls the command rule would read (34 %) name a procedure that exists nowhere in the repository, because its script was commented out or never committed. Those stay names, as the reader keeps unmatched names today, and draw no wire.
+- **One procedure, several files.** BugNET's procedures are each created in about three files: the database project's own file, and the install and upgrade scripts. The binding the reader uses today wires a call to every one of them (3.2 wires a joined call in BugNET, 2.2 in Appleseed). That is a fact the code makes, but it is a question for the picture.
+
+## 1. The look-alikes, chosen by measurement
+
+Each was fetched by the standing run's own `fetchCorpus` (`scripts/real-repositories/fetch.ts`): anonymous, shallow, exactly the commit below, the head asked for with the same environment. A first count over each ([`census.mjs`](census.mjs), and a coarser survey before it) gave:
+
+| Repository | Files | `.cs` | `.aspx` / `.ascx` | Framework | `CREATE PROCEDURE` in `.sql` | Shape |
+| --- | ---: | ---: | ---: | --- | --- | --- |
+| **BugNET** (kept) | 2,706 | 810 | 39 / 62 | 4.5, 4.5.2, 4.0 | 751 in 196 files, 276 names | Web Forms; a SQL Server database project (`BugNET.Database.sqlproj`), one procedure a file; the same procedures again in install and upgrade scripts |
+| **Appleseed portal** (kept) | 6,693 | 845 | 73 / 107 | 4.6, 4.0 | 764 in 95 files, 432 names (and 174 written in comments) | Web Forms portal of the IBuySpy line; procedures in install and upgrade scripts; ADO.NET commands written out by hand |
+| **Subtext** (kept) | 2,894 | 871 | 57 / 544 | 4.0, 3.5 | 107 in 2 files | Web Forms blog; one generated class of calls through the project's own wrappers |
+| Elmah (rejected) | 182 | 134 | 3 / 0 | 4.5 | 0 | No `.sql` file at this commit: its procedures are no longer in the repository |
+| SolidCP (rejected) | 11,571 | 4,161 | 14 / 808 | 141 of 146 projects on `net10.0` | 7,048 in 498 files | Not .NET Framework at its head. Its form was counted and is worth knowing: `SqlHelper.ExecuteReader(…, CommandType.StoredProcedure, ObjectQualifier + "GetUserByIdInternally", …)`, a name built from a runtime prefix |
+
+Also tried and not fetched: `dubeaud/bugnet`, `websitepanel/websitepanel` and an AspDotNetStorefront repository, which the host would not serve anonymously.
+
+The entries, as `scripts/real-repositories/corpora.json` writes one (not added to that file):
+
+```json
+{ "name": "bugnet", "url": "https://github.com/rhessinger/bugnet", "commit": "cfab4aeacc7224425db86f0e1f94cf24e22acf2a", "licence": "MS-PL, in README.md", "standsFor": ".NET Framework 4.5 Web Forms with a SQL Server database project: one procedure a .sql file, called by constants through the data provider's own helper" },
+{ "name": "appleseed", "url": "https://github.com/Appleseed/portal", "commit": "d2d8e825d590b9aac19b32ab7fee390c338b3737", "licence": "Apache 2.0, in LICENSE", "standsFor": ".NET Framework 4.6 Web Forms portal: SqlCommand with CommandType.StoredProcedure written out by hand, procedures in install and upgrade .sql scripts" },
+{ "name": "subtext", "url": "https://github.com/haacked/Subtext", "commit": "87a2d90dae02022471cd52aa5f3004f778cc4c0b", "licence": "MIT, in LICENSE", "standsFor": ".NET Framework 4.0 Web Forms: procedures called by name through the project's own wrappers, created in .sql scripts whose schema is a Management Studio template parameter" }
+```
+
+## 2. The forms, counted
+
+A **place** is where C# names a procedure, or may. [`census.mjs`](census.mjs) takes a wider net than any rule below:
+- any string, or `const` string folded as the compiler folds it, whose value equals the name of a procedure some non-C# file creates (outside a comment; SQL Server's names ignore case);
+- any string holding `EXEC`;
+- the name given to every `CommandType.StoredProcedure` in the same call, or to the command it is set on in the same method, even when no file creates that procedure.
+
+It lexes C# with comments and preprocessor lines removed, and is an approximation: where it fell short of a form, the sample below says so. Places by form, whole repositories:
+
+| Form | BugNET | Appleseed | Subtext |
+| --- | ---: | ---: | ---: |
+| SQL text with `EXEC` | 1 (`sp_executesql`) | 1 (`sp_columns`) | 0 |
+| A bare name as the command's text, `CommandType.StoredProcedure` set on the same command in the method (constructor, `CommandText =`, initializer) | 0 | 296 (and 3 more the census put elsewhere: a nested initializer, and the two branches of a conditional) | 0 |
+| A helper given the name right after `CommandType.StoredProcedure` | 175 (the project's own `SetCommandType(cmd, CommandType.StoredProcedure, SP_…)`) | 0 | 1 (Microsoft's `SqlHelper`, in a test) |
+| A project's wrapper given the name, no command type at the call, whose own body sets it | 0 | 32 (`GetPermissions(id, "rb_GetAuthEditRoles", "@EditRoles")`) | 107 (`GetReader("subtext_GetConfig", p)`, through a lambda) |
+| Dapper `commandType:`; Entity Framework `SqlQuery`, `ExecuteSqlCommand`; Enterprise Library `GetStoredProcCommand`; typed DataSet `.xsd`; LINQ to SQL `[Function(Name = …)]` | 0 | 0 | 0 |
+| A string that equals a procedure's name and names none (log text, resource, cookie and state keys) | 0 | 15 | 0 |
+
+How the name is held, across all places: BugNET 175 in `const` strings and 1 literal; Appleseed 344 literals and 4 `const`; Subtext 108 literals. Names held only at run time, where `CommandType.StoredProcedure` stands beside a value no rule can read: Appleseed 3 (the conditional above; `BuildSiteMapQuery()`, a method that returns `"rb_GetPageTree"`; a wrapper's internal variable), plus the wrappers' own bodies (Appleseed 9, Subtext 4), which are not call sites. No name was found held in configuration or a resource, but the net would see one only where C# hands it to a command; that is not measured.
+
+## 3. The oracle
+
+For each repository, a sample drawn by [`draw.mjs`](draw.mjs) with the seed `20261203` (mulberry32), stratified by the census's form: every form at least one place, the rest in proportion. 60 places for BugNET and Subtext, 72 for Appleseed, whose forms are more varied. Every sampled line, and the `CREATE` line of every procedure it names, was printed and read by me; the places where the truth differs from the draft's default are written by hand in [`judgments.json`](judgments.json), each with what was read. [`make-oracle.mjs`](make-oracle.mjs) writes the result:
+
+- [`oracle-bugnet.json`](oracle-bugnet.json): 60 calls, 59 to procedures created in the repository (each in 1 to 5 files), 1 to SQL Server's own `sp_executesql`.
+- [`oracle-appleseed.json`](oracle-appleseed.json): 69 calls and 3 names that are no call (`WriteToEventLog(e, "DeleteUser")`, `GetString("ADDTAB")`, `ViewState["addModule"]`); of the calls, 55 to procedures created in the repository, 13 to procedures created nowhere (their scripts commented out or absent, checked by search) and 1 to SQL Server's `sp_columns`. Three procedures are created only inside `sp_executesql` strings.
+- [`oracle-subtext.json`](oracle-subtext.json): 60 calls, all to procedures created in `StoredProcedures.sql`.
+
+Each entry holds the file and line of the call, the form as read, how the name is held, the syntax the census recorded, and the truth: the procedure named and every file and line that creates it, or none. The rest of a census, unsampled, was not read by hand.
+
+## 4. Today's reader against the oracle
+
+Each repository was copied without `.git` and generated as the strangers' record did (`npm run live-docs:generate -- --workspace <copy> --leave-out <empty file>`). [`score-today.mjs`](score-today.mjs) read each sampled file's direct uses with `npm run live-docs:inspect -- --from <file> --json`, and counted a join only when a file that creates the procedure is among them and the file's Live Doc names it. Results in `reader-today-*.json`.
+
+| | Joined rightly | Joined wrongly | Not joined | Created nowhere | No call, rightly left alone |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| BugNET | 0 | 0 | 59 | 1 | 0 |
+| Appleseed | 0 | 0 | 55 | 14 | 3 |
+| Subtext | 0 | 0 | 60 | 0 | 0 |
+
+**The SQL reader** ([`sql-coverage.mjs`](sql-coverage.mjs), against each `.sql` file's Live Doc):
+- BugNET 751 of 751, Appleseed 764 of 764 (one at a different line than the census's), Subtext 107 of 107, including 146 and 85 created inside dynamic SQL strings, which the reader reads as SQL.
+- Every file holding one procedure uses another file it names: BugNET 183 of 183, Appleseed 35 of 35, Subtext 1 of 1. Files of many procedures are joined file to file, so which of their procedures reads which table is not separable from the facts; that is the reader's grain, not a miss.
+- What makes it stumble:
+  - **The same procedure created twice in one file** (upgrade scripts that drop and create again) is found, and written in the doc as `rb_GetSolutions (procedure overload 2)`. Whether the workspace's symbol index holds that suffix, so that no call could bind to it, was not checked.
+  - **Subtext's schema is a template parameter.** All 107 are recorded as `<dbUser,varchar,dbo>.subtext_…`. Inside the script one-part names bind (to the procedure's own schema), but a name written `dbo.subtext_Content` there is kept as an unmatched name, and a one-part name from C# binds to `dbo` and so to nothing.
+  - Seen beside: `dbo.sysobjects` is kept as an unmatched contract name in Subtext's procedures, though the SQL reader's head says the catalog is never kept. Not looked into.
+
+## 5. The rules, measured and not built
+
+Each rule only **proposes** a name. The name then binds as the C# reader binds one today (`matchSqlObject`, `bindSqlName` in `openings.ts`): a one-part name to procedures in `dbo` or with no schema, a two-part name to its schema's. Every rule below also binds **only to symbols of kind `procedure`**, a narrowing of today's binding, which matches tables and views too. A rule that wires a string to a procedure by its name wherever it stands is refused, and was not measured: Appleseed's 15 strings that equal a procedure's name and name none are what it would draw.
+
+**R1. The argument after `CommandType.StoredProcedure`, where the callee says it is command text.**
+- *Contract:* in an invocation whose argument *i* is the member access `CommandType.StoredProcedure` (`CommandType` resolving to `System.Data.CommandType`), argument *i + 1* names a procedure if:
+  - it is a string literal, or a `const` string expression the compiler folds; and
+  - the callee is either Microsoft's Data Access Application Block `SqlHelper` (its published `commandText` parameter), or a workspace method whose own body assigns that parameter to a command's `CommandText` (BugNET's `SetCommandType`: `sqlCmd.CommandText = cmdText`).
+- *Why the second condition:* the position is a convention, not syntax. Appleseed's own `DatabaseHelper` passes `ExecuteNonQuery(spName, CommandType.StoredProcedure, ConnectionState.CloseOnExit)`, the name *before* the type. Without the callee's word, `Log(CommandType.StoredProcedure, "Saving")` would wire to a procedure named `Saving`.
+- *Score on the oracle:* BugNET 59 right, 0 wrong, 0 missed; Subtext 1 proposed that binds to nothing (template schema); Appleseed nothing proposed. Over the whole census, BugNET 175 proposed, 174 bind, 1 names `BugNet_IssueRevision_DeleteIssueRevision`, which no file creates.
+
+**R2. The command's own text, on a command the same method sets to `StoredProcedure`.**
+- *Contract:* in one method body, an ADO.NET command or data adapter (a constructed type resolving to `System.Data.*` `…Command` or `…DataAdapter`) has its text named by a string literal or folded `const`, given either as:
+  - the first argument of its constructor;
+  - `x.CommandText = …`;
+  - `CommandText = …` in its initializer; or
+  - each branch of a conditional `c ? "a" : "b"` whose branches are both literals.
+
+  The same object is set `CommandType = CommandType.StoredProcedure`: by `x.CommandType =` or `x.SelectCommand.CommandType =` in that method, or in its initializer, nested initializers included. A variable is the same object by its name within the method; a reassignment between the two breaks it.
+- *Score:* Appleseed 49 right, 0 wrong, 6 missed (all six are R3's), 13 named and created nowhere; 2 of the 49 (a nested initializer, a conditional) are counted by hand, since the census's approximation did not see them. Over the whole census: 296 proposed, 195 bind to a created procedure.
+
+**R3. A wrapper whose body, read once, hands its parameter to R1 or R2.**
+- *Contract:* a workspace method with a `string` parameter *p* whose own body passes *p* unchanged to an R1 or R2 position, or to another such wrapper's name parameter, makes *p* a procedure's name parameter. A call names a procedure when:
+  - the call resolves to that method: no receiver or `this`, to a method its own type declares, a partial peer of it, or a base type, with one overload of that number of arguments; and
+  - its argument at *p* is a literal or folded `const`.
+- *What it needs to know:* which parameter of which method is a name. *Where that honestly comes from:* the wrapper's own body, read once. For a wrapper the workspace does not hold (a compiled `.dll`), from nothing, so no wire.
+- *Score:* Appleseed 6 right, 0 wrong. Over the census, 32 proposed, 32 bind, every one an unqualified call within the same class.
+- *Subtext's 60 are missed.* Its `GetReader(sql, p)` hands `sql` to `ExecuteQueryAndLogError(lambda, sql, p)`, whose body calls `query(sql, parameters)`, and only the lambda's body passes its own parameter to `SqlHelper` after `CommandType.StoredProcedure`.
+  - Following that is a flow through a delegate across two methods. I recommend against building it: it is a second, interprocedural reader for one house style.
+  - Even followed, every one would bind to nothing until the template schema is read (below).
+
+**Together (R1, R2 and R3, with today's `EXEC` rule):**
+
+| | Joined rightly | Joined wrongly | Missed | Created nowhere | Binds to nothing |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| BugNET | 59 | 0 | 0 | 1 | 0 |
+| Appleseed | 55 | 0 | 0 | 14 | 0 |
+| Subtext | 0 | 0 | 59 | 0 | 1 |
+
+[`score-rules.mjs`](score-rules.mjs) computes the table from the oracles; [`population.mjs`](population.mjs) applies R0 to R3 to each whole census, which is a count and not an oracle.
+
+**What they would still miss:**
+- names held at run time: Appleseed's method that returns its name (`BuildSiteMapQuery()`), and SolidCP's whole style of `ObjectQualifier + "Name"`;
+- names handed through a delegate (Subtext);
+- a call to a wrapper on another object, `helper.ExecuteReader("rb_X")`: none in these three, but the reader today infers no receiver's type through `var` or a return;
+- anything in a compiled helper.
+
+**The template schema, a question for the SQL reader and not the C# one:** `[<dbUser,varchar,dbo>]` is Management Studio's "specify values for template parameters" syntax, `<name, type, default>`. Reading it as its default would bind all 107 of Subtext's. It is a dialect of script, the held design's "a dialect and a database for each SQL script", and is not proposed here.
+
+## 6. What it would cost in `adapters/csharp.ts`
+
+- **R1:**
+  - in `visitExpression`'s `invocation_expression` case (beside `HTTP_CLIENT_METHODS`), record the argument after `CommandType.StoredProcedure` as a new `procedureUses` list in `FileFacts`, with the callee's name and arity;
+  - in `contractDependencies`, fold it with `foldString` (an unfoldable part drops it), read it as one name with `sqlObjectName` (not `sqlReferences`), and bind it with `matchSqlObject` narrowed to `location.kind === "procedure"`, then `bindSqlName`;
+  - the callee check needs one new member fact (a parameter that a body assigns to `CommandText`) and the table of types the reader already builds, which holds members but not their parameters' names.
+- **R2:** the visitor walks expressions flat with their scope. It would need, per method body, the commands constructed or assigned and the `CommandType` assignments on them: new state in the visit of a member's body. `stringParts` would take `conditional_expression`. Moderate.
+- **R3:** a member fact "parameter *i* is a procedure's name", computed when a file's facts are built and closed over the workspace's types (a wrapper may sit in a partial peer, as Subtext's do). Then call resolution for calls with no receiver, to the enclosing type, its partial peers and bases, which the reader already walks for type names. The largest of the three.
+- **The symbol index already holds what binding needs.** Each procedure is under the name the SQL reader records, with the schema when the script writes one: `dbo.BugNet_Issue_GetIssueById`, `rb_GetPortals`, `<dbUser,varchar,dbo>.subtext_GetConfig`. `matchSqlObject` matches by the last part and `bindSqlName` by schema, so no new index is needed. What is not checked: whether a name created twice in one file is indexed with its overload suffix.
+- **Nothing here reads what a comment or a string holds by name alone.** Each rule reads a string only in a position the syntax makes a stored procedure's command text, the same footing as the ruling of 2026-11-19 that "a SQL string executed whole is read as SQL" ([direction.md](../../../../../../Memory/direction.md)).
+
+## If the owner's code is like these
+
+If their C# names its procedures as BugNET and Appleseed do, the map they would show today draws **none** of the lines from code to a procedure: 0 of 114 sampled in those two. With R1, R2 and R3 it would draw **all 114**, and no false wire was found among the 132 places sampled there.
+
+If their code is like Subtext, it draws none either way: 0 of 60, until a wrapper's delegate is followed and the template schema read. Across all three, today **0 of 174**, with the rules **114 of 174 (66 %)**.
+
+Two things would show on their screen besides:
+- a call drawn to every script that creates the procedure, three on average in BugNET's shape, one if their procedures live only in a database project;
+- calls to procedures their repository does not hold, kept as names with no wire: a third of Appleseed's.
+
+## What could not be measured
+
+- **The owner's own house style.** Three public repositories stand for it. None uses Dapper, Entity Framework's procedure calls, Enterprise Library, typed DataSets or LINQ to SQL, so those forms have no score.
+- **Names held in configuration or resources.** The net would not see them.
+- **The rules as built.** They are scored by the census's syntax, which approximates the contracts above. Two Appleseed places the census missed are counted by hand (`STATED` in `score-rules.mjs`).
+- **The unsampled places.** A sample of 60 is a third of BugNET's 176 places and over half of Subtext's 108, each nearly all one form; Appleseed's 72 are a fifth of its 348. They were not read by hand.
+- **Whether a duplicate procedure's overload suffix reaches the symbol index**, and the reason for `dbo.sysobjects` being kept.
+
+## Commands refused
+
+- One `grep -rn` with a pattern holding `${` and backticks, a search of the engine for how a duplicate name is suffixed, was refused by the harness's removal check, though it removed nothing. It was not sent again in that form. A plainer search (`grep -rn "overload" … -l`) ran.
