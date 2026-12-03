@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/branch-order.ts`
-- Generated At: 2026-11-22T07:12:55.198Z
+- Generated At: 2026-12-03T18:35:25.299Z
 
 ## Authored
 ### Purpose
@@ -93,15 +93,20 @@ share.
 
 #### `countCrossings` {#symbol-countcrossings}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-order.ts#L552)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-order.ts#L559)
 - Parameters: `positions`: `ReadonlyMap`
 
 ##### `countCrossings` — Summary
-Crossings between the wires of each adjacent column pair, by endpoint order.
+Crossings between the wires of each adjacent column pair, by endpoint order: two wires cross where their left ends
+and their right ends stand in strictly opposite orders. Counted as the inversions of the right ends once the wires
+are sorted by their left ends (ties by the right end, so that wires sharing a left end never count), in n log n by a
+merge sort, after Barth, Jünger and Mutzel, "Simple and efficient bilayer cross counting" (2002). Until 2026-12-03
+every pair was compared, and a hub's fan of 700 wires cost 6 ms a call; the number is the same, `branch-order.test.ts`
+holding it to that comparison.
 
 #### `crossingsOf` {#symbol-crossingsof}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-order.ts#L571)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/branch-order.ts#L597)
 - Parameters: `rows`: `ReadonlyMap`
 
 ##### `crossingsOf` — Summary

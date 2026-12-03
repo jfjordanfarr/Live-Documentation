@@ -548,7 +548,14 @@ function positionsOf(merged: readonly (readonly string[])[]): Map<string, number
   return positions;
 }
 
-/** Crossings between the wires of each adjacent column pair, by endpoint order. */
+/**
+ * Crossings between the wires of each adjacent column pair, by endpoint order: two wires cross where their left ends
+ * and their right ends stand in strictly opposite orders. Counted as the inversions of the right ends once the wires
+ * are sorted by their left ends (ties by the right end, so that wires sharing a left end never count), in n log n by a
+ * merge sort, after Barth, Jünger and Mutzel, "Simple and efficient bilayer cross counting" (2002). Until 2026-12-03
+ * every pair was compared, and a hub's fan of 700 wires cost 6 ms a call; the number is the same, `branch-order.test.ts`
+ * holding it to that comparison.
+ */
 export function countCrossings(segments: readonly Segment[], positions: ReadonlyMap<string, number>): number {
   const byColumn = new Map<number, Array<[number, number]>>();
   for (const segment of segments) {
@@ -558,13 +565,32 @@ export function countCrossings(segments: readonly Segment[], positions: Readonly
   }
   let crossings = 0;
   for (const wires of byColumn.values()) {
-    for (let i = 0; i < wires.length; i++) {
-      for (let j = i + 1; j < wires.length; j++) {
-        if ((wires[i][0] - wires[j][0]) * (wires[i][1] - wires[j][1]) < 0) crossings++;
-      }
-    }
+    wires.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+    crossings += strictInversions(wires.map(wire => wire[1]));
   }
   return crossings;
+}
+
+/** The pairs i < j with values[i] > values[j], strictly, by a merge sort that sorts `values` in place. */
+function strictInversions(values: number[]): number {
+  if (values.length < 2) return 0;
+  const scratch = new Array<number>(values.length);
+  let inversions = 0;
+  for (let width = 1; width < values.length; width *= 2) {
+    for (let low = 0; low < values.length - width; low += 2 * width) {
+      const middle = low + width, high = Math.min(low + 2 * width, values.length);
+      let left = low, right = middle, out = low;
+      while (left < middle && right < high) {
+        // An equal pair is not an inversion: the left one goes first.
+        if (values[right] < values[left]) { inversions += middle - left; scratch[out++] = values[right++]; }
+        else scratch[out++] = values[left++];
+      }
+      while (left < middle) scratch[out++] = values[left++];
+      while (right < high) scratch[out++] = values[right++];
+      for (let index = low; index < high; index++) values[index] = scratch[index];
+    }
+  }
+  return inversions;
 }
 
 /** The crossings among the wires between adjacent columns of an order, at the given rows, for a scope whose wires skip no column. */
