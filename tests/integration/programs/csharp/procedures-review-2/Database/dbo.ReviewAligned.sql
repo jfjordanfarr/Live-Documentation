@@ -1,4 +1,4 @@
-CREATE PROCEDURE dbo.GetOrder
+CREATE PROCEDURE dbo.ReviewAligned
 AS
 BEGIN
     SELECT 1 AS Ran;
