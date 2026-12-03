@@ -69,6 +69,13 @@ describe("snapshotToPayload", () => {
     expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, filters: { showTests: true, showAssets: true } }).f).toEqual([1, 1]);
   });
 
+  it("carries the directories shown for their connected files under a letter of their own, and none when there are none", () => {
+    expect(snapshotToPayload(DEFAULT_SNAPSHOT).m).toBeUndefined();
+    expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, openConnected: new Set(["b", "a/c"]) }).m).toEqual(["a/c", "b"]);
+    expect([...decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, openConnected: new Set(["lib"]) })).openConnected ?? []]).toEqual(["lib"]);
+    expect(payloadToSnapshot({ v: 3 }).openConnected).toBeUndefined();
+  });
+
   it("writes Show Unread Files as a third entry only when it is unticked, and reads two entries as ticked", () => {
     expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, filters: { showTests: true, showAssets: false, showUnread: false } }).f).toEqual([1, 0, 0]);
     expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, filters: { showTests: true, showAssets: true, showUnread: true } }).f).toEqual([1, 1]);

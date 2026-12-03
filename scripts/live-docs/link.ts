@@ -61,7 +61,9 @@ function usage(): string {
     `                           more; in the order given, the last is the newest, where a path starts.\n` +
     `  --open <directory>       Open a directory (. for the scan root); counted among the pins, as the page counts it.\n` +
     `                           Repeat for more, in order with the pins.\n` +
-    `  --subject <path>         The map's subject (default: the newest pinned file). A subject alone is not pinned.\n` +
+    `  --open-connected <directory>  Show a directory's files connected to the pins, not the whole directory, as a\n` +
+    `                           press on its connected count does (with the Pin That Many Use trial). Repeat for more.\n` +
+    `  --subject <path>       The map's subject (default: the newest pinned file). A subject alone is not pinned.\n` +
     `  --to <path>[#Symbol]     The end of a path from the newest pin or opened directory: a file, a symbol or a\n` +
     `                           directory.\n` +
     `How it is drawn:\n` +

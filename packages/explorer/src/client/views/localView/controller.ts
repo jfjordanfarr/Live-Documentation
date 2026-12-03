@@ -218,6 +218,7 @@ export class LocalViewController implements LocalViewApi {
     closeNode: nodeId => this.options.onCloseNode(nodeId),
     unpinNode: nodeId => this.options.onUnpinNode(nodeId),
     openDirectory: directory => this.options.onOpenDirectory(directory),
+    toggleOpenConnected: directory => this.options.onToggleOpenConnected(directory),
     recenterNode: node => this.recenterNode(node),
     togglePinnedSymbol: (nodeId, symbol) => this.options.onPressPin(nodeId, symbol),
     inspectNode: (node, symbol) => this.focusSidebar(node, symbol),
@@ -387,6 +388,11 @@ export class LocalViewController implements LocalViewApi {
       this.momentDirectories = { from: directories, moment, directories: new Set([...directories].map(directory => moment.directoryAt(directory))) };
     }
     return this.momentDirectories.directories;
+  }
+  /** The directories whose files joined to a pin the person asked to see (the hub trial); at a moment, by their names then. */
+  get openConnected(): OpenDirectories {
+    const directories = this.options.state.openConnected ?? NO_OPEN_DIRECTORIES, moment = this.moment;
+    return moment ? new Set([...directories].map(directory => moment.directoryAt(directory))) : directories;
   }
   /** Whether a moment of the history is shown, when the cards carry no rows, descriptions or test backing of that day. */
   get showsMoment(): boolean { return this.moment !== null; }

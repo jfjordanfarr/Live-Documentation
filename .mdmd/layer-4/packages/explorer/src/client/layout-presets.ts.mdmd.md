@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/layout-presets.ts`
-- Generated At: 2026-12-03T17:46:55.814Z
+- Generated At: 2026-12-03T20:33:44.060Z
 
 ## Authored
 ### Purpose
@@ -137,7 +137,7 @@ absence reads as Edge and Ring.
 
 #### `layoutSettingsOf` {#symbol-layoutsettingsof}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L160)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L162)
 - Returns: [`LayoutSettings`](#symbol-layoutsettings)
 - Parameters: `tuning`: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig)
 
@@ -146,7 +146,7 @@ Snapshot the controls that affect packing and spatial encodings, independent of 
 
 #### `applyLayoutSettings` {#symbol-applylayoutsettings}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L175)
+- Source: [source](../../../../../../packages/explorer/src/client/layout-presets.ts#L177)
 - Returns: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig)
 - Parameters: `tuning`: [`TuningConfig`](./types.ts.mdmd.md#symbol-tuningconfig); `settings`: [`LayoutSettings`](#symbol-layoutsettings)
 
@@ -180,6 +180,7 @@ picture). So a link made with the defaults shows them in a browser whose own tun
 - [`types.ForceGraphTuning`](./types.ts.mdmd.md#symbol-forcegraphtuning) (type-only)
 - [`types.GROUP_WRAPPERS`](./types.ts.mdmd.md#symbol-group_wrappers)
 - [`types.HIDDEN_FILES_LOOKS`](./types.ts.mdmd.md#symbol-hidden_files_looks)
+- [`types.HUB_PINS`](./types.ts.mdmd.md#symbol-hub_pins)
 - [`types.LocalMapTuning`](./types.ts.mdmd.md#symbol-localmaptuning) (type-only)
 - [`types.MIRROR_TURNS`](./types.ts.mdmd.md#symbol-mirror_turns)
 - [`types.MOVE_CLOCKS`](./types.ts.mdmd.md#symbol-move_clocks)

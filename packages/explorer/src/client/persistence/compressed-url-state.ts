@@ -96,6 +96,8 @@ export interface CompressedPayload {
   u?: ReadingChoice[];
   /** Directories whose 3D bubbles are popped open (2026-12-01); omitted when none. */
   k?: string[];
+  /** Directories whose files joined to a pin the person asked to see, a closed directory's counts pressed (the hub trial, 2026-12-03); omitted when none. */
+  m?: string[];
 }
 
 // ─── Snapshot (typed application-level state) ──────────────────────
@@ -133,6 +135,8 @@ export interface UrlStateSnapshot {
   reading?: readonly ReadingChoice[];
   /** Directories whose 3D bubbles are popped open; absent when none. */
   poppedDirectories?: ReadonlySet<string>;
+  /** Directories whose joined files are shown, not the whole directory (the hub trial's Open Connected); absent when none. */
+  openConnected?: ReadonlySet<string>;
 }
 
 const COLD_FILTERS = getDefaultFilters();
@@ -218,6 +222,7 @@ export function snapshotToPayload(snapshot: UrlStateSnapshot): CompressedPayload
   if (snapshot.poppedDirectories && snapshot.poppedDirectories.size > 0) {
     payload.k = [...snapshot.poppedDirectories].sort();
   }
+  if (snapshot.openConnected && snapshot.openConnected.size > 0) payload.m = [...snapshot.openConnected].sort();
 
   return payload;
 }
@@ -262,7 +267,9 @@ export function payloadToSnapshot(payload: CompressedPayload): UrlStateSnapshot 
   const poppedList = Array.isArray(payload.k)
     ? payload.k.filter((entry): entry is string => typeof entry === "string") : [];
   const poppedDirectories = poppedList.length > 0 ? new Set(poppedList) : undefined;
+  const connectedList = Array.isArray(payload.m) ? payload.m.filter((entry): entry is string => typeof entry === "string") : [];
   return {
+    ...(connectedList.length > 0 ? { openConnected: new Set(connectedList) } : {}),
     view, perspective, spatialLayout, selectedNodeId, inspection: readInspection(payload.i), pinSet, openDirectories, filters,
     ...(retentionOrder ? { retentionOrder } : {}),
     ...(layout ? { layout } : {}),
@@ -394,9 +401,13 @@ export function scrubSnapshot(
   const reachFrom = snapshot.reachFrom && lives(snapshot.reachFrom) ? snapshot.reachFrom : null;
   const discovery = snapshot.discovery && lives(snapshot.discovery) ? snapshot.discovery : null;
 
-  const { poppedDirectories: _droppedPopped, ...restSnapshot } = snapshot;
+  // Directories shown for their joined files: keep only those with a live node under them.
+  const openConnected = new Set([...snapshot.openConnected ?? []].filter(dir => nodeIds.some(id => id.startsWith(dir === "" ? "" : `${dir}/`))));
+  const { poppedDirectories: _droppedPopped, openConnected: _droppedConnected, ...restSnapshot } = snapshot;
   void _droppedPopped;
+  void _droppedConnected;
   return {
+    ...(openConnected.size ? { openConnected } : {}),
     ...restSnapshot,
     openDirectories,
     pinSet,
