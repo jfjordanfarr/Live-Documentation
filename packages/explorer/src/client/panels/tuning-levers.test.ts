@@ -37,8 +37,9 @@ describe("tuning help", () => {
     // Move Clock (2D Layout) joined on 2026-11-30, a trial of whose clock a move keeps where frames are slow.
     // Least Gain (2D Layout, beside the search's other dials) joined the same day, a trial of the owner's threshold on a gain.
     // Structure Members (3D Layout -> Spacing) joined on 2026-12-02, a trial of where an open hub's members stand: around, a hand or a plate.
-    // Unread Files (2D Layout) joined on 2026-12-03, a trial of how a card of a file no reader read says so.
-    expect(ids.length).toBe(90);
+    // Unread Files (2D Layout) joined on 2026-12-03, a trial of how a card of a file no reader read says so, and left the
+    // same evening when the owner chose its receding card as the one look.
+    expect(ids.length).toBe(89);
     expect(Object.keys(TUNING_HELP).sort()).toEqual([...ids].sort());
   });
 
@@ -108,7 +109,7 @@ describe("the template's initial tuning values", () => {
   it("equal the defaults in getDefaultTuning for every control", () => {
     const defaults = getDefaultTuning();
     const ids = templateControlIds();
-    expect(ids.length).toBe(90);
+    expect(ids.length).toBe(89);
     for (const id of ids) {
       const { group, key } = settingOf(id, defaults);
       const expected = (defaults[group] as unknown as Record<string, unknown>)[key];

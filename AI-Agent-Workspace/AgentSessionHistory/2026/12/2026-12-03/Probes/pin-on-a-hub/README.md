@@ -1,0 +1,85 @@
+# A pin on a file that hundreds of others use: where the time goes
+
+Historical: a measurement of 2026-12-03, made by a builder (Claude Opus 5.5) for the root (Claude Fable 5.2). The worktree was reset to `10ea92c6a`. It mends nothing.
+
+## How it was read
+
+**The site.** [pin.mts](pin.mts) works on a static Explorer, which `scripts/live-docs/visualize-sample.ts` built over dbatools at `067b215bf843`: 1,883 files, against the scanning page's 1,977, because the sample's copy honours the folder's own leave-out. It is the scanning page's client, minified, with its source map.
+
+**The road.** The 2D map's first picture (`?view=local`) with the product's own settings, the continuing search as it ships, at 1,280 by 800:
+1. Click the search, type the file's path.
+2. Wait 1 s on the card or 3 s on the weak machine, then press Enter, which pins the first row.
+
+**What is read:**
+- **Typing.** It was in the profile too, and caused no long task worth the name: the longest was 0 ms on the card and 113 ms on the weak machine. Everything below is after Enter.
+- **Long tasks.** The main thread's long tasks, from the page's own observer.
+- **Where the time goes.** The CPU profile (DevTools protocol, 1 ms sampling), each sample given to the client source file nearest it on its stack, through the source map. The first long task after Enter is also given apart.
+- **Standing still.** The first moment after which, for 2 s, no card's box changed, no long task ran and the camera did not move.
+- **Stills.** On the weak run, a screenshot every 3 s.
+
+**The weak machine.** As in [the scanning page's walk](../scanning-page-journey/README.md): `LIVE_DOCS_BROWSER_RENDERER=software` and the processor slowed four times. Each run was one hold of the lane, under five minutes.
+
+## The table
+
+Milliseconds after Enter. "Cards" is the cards drawn once the picture stands. The stage columns are profile time over the whole run, with the part inside the first long task in brackets.
+
+| Pin (dbatools) | Cards | Stands still | Longest task | Long tasks, total | network-simplex.ts | branch-order.ts | branch-renderer.ts | card-reading.ts | card-factory.ts | connections.ts | branch-placement.ts |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `Get-DbaCredential.ps1` | 22 | 3,917 | 912 | 1,461 | 130 (77) | 144 (104) | 412 (241) | 118 (114) | 147 (86) | 285 | 34 |
+| `Get-DbaProcess.ps1` | 52 | 4,055 | 1,444 | 2,097 | 242 (133) | 183 (131) | 464 (337) | 330 (330) | 239 (176) | 148 | 32 |
+| `Get-DbatoolsConfigValue.ps1` | 91 | 7,673 | 3,808 | 5,177 | 1,149 (558) | 740 (482) | 1,387 (1,181) | 569 (569) | 416 (378) | 182 | 144 |
+| `Get-DbaDatabase.ps1` | 223 | 16,155 | 6,645 | 13,843 | 4,170 (1,199) | 2,560 (916) | 1,890 (1,825) | 1,135 (1,135) | 577 (506) | 463 | 433 |
+| `Select-DefaultView.ps1` | 283 | 10,056 | 5,642 | 7,811 | 1,051 (583) | 1,109 (661) | 1,840 (1,813) | 1,265 (1,265) | 604 (591) | 256 | 173 |
+| `Connect-DbaInstance.ps1` | 706 | 75,480 | 24,677 | 72,356 | 48,408 (10,165) | 7,707 (4,167) | 4,483 (4,366) | 2,861 (2,861) | 1,017 (987) | 827 | 1,479 |
+| `Get-DbaDatabase.ps1`, weak | 223 | 61,929 | 29,328 | 57,478 | 18,013 (4,513) | 11,183 (3,937) | 8,876 (8,642) | 5,296 (5,296) | 2,654 (2,511) | 1,516 | 2,049 |
+
+**Where `Get-DbaDatabase.ps1`'s time goes on the card, by function** (profile time):
+- `network-simplex.ts` 3,976 ms (its functions' names do not survive the map).
+- `branch-order.ts#countCrossings` 874 ms.
+- `branch-renderer.ts#rowOffsets` 567 ms and `#naturalWidthOf` 283 ms.
+- `card-factory.ts#drawClosedSkin` 387 ms.
+- `card-reading.ts#node` 383 ms and `#measureRooms` 221 ms.
+- Natives at the leaf: `getBoundingClientRect` 1,620 ms (layout forced from script), the browser's own work (program) 1,226 ms.
+
+**After the first long task** the continuing search runs as about 40 further long tasks of 56 to 752 ms each, for another 9.5 s. Over the whole run, 2,971 of `network-simplex.ts`'s 4,170 ms fall after the first task, and 1,644 of `branch-order.ts`'s 2,560 ms.
+
+The same pin measured twice on the card gave its longest task as 6,587 and 6,645 ms, and once as 3,999 ms, and its standing-still time as 16.4, 16.2 and 10.4 s. Read one run's numbers as about ±40 %.
+
+## How it grows
+
+From 91 to 706 cards (7.8 times):
+
+| Stage | Grows by | Against the cards |
+| --- | ---: | --- |
+| `network-simplex.ts` | 42 times | far faster |
+| `branch-order.ts` | 10 times | faster |
+| `branch-placement.ts` | 10 times | faster |
+| Standing still | 9.8 times | faster |
+| The longest task | 6.5 times | about with them |
+| `branch-renderer.ts` | 3.2 times | slower |
+| `card-reading.ts` | 5.0 times | slower |
+| `card-factory.ts` | 2.4 times | slower |
+
+**What grows faster than the cards is the solver: the placement's network simplex, and the order's sweeps.** It runs both inside the first task and again for every candidate the continuing search prices. The making and measuring of the cards grows more slowly than the cards do.
+
+- `countCrossings` (`branch-order.ts`) compares every pair of wires between two columns. Called alone with one hub's users wired to it, one call costs 0.64 ms at 220 wires and 5.95 ms at 700: 9.4 times for 3.2 times the wires. Measured in Node with a scratch benchmark, not kept.
+- `placeBranches` (`branch-placement.ts`) adds a constraint for every pair of bands that share a column. That is quadratic in the bands, and is read from the code, not measured.
+
+## What a person sees meanwhile
+
+- **During the first long task:** nothing, because nothing is drawn. On the card that is 4.0 to 6.6 s for 223 cards and 24.7 s for 706; on the weak machine, 29.3 s for 223. A screenshot asked for in that time waits for the task to end, so what was on screen cannot be captured. It is the picture from before Enter, frozen.
+- **The first still after it.** On the card, an earlier run of the same pin was taken at 7.9 s. Its picture was not kept, but it was looked at: an empty frame with one green line and the edge counts "^ 90", "˅ 95", "› 37", "‹ 1". The subject's card stood elsewhere, and came into view a moment later.
+- **On the weak machine** the first still is at 31.8 s: [the pinned card at reading size](dbatools-222-weak-first-still-31.8s.jpg), the edge counts round it.
+- **From then to 62 s** every still is the same picture. The continuing search moves cards beyond the frame and nothing in view changes. Nothing on the page says that it is working, at any point.
+
+## Not measured
+
+- **DNN Platform's largest pin**, `Globals.cs`, 629 users. A site was built (10,754 files), but the search's first row for the typed path was not the file: Enter left one card. That run is not kept.
+- **The detail panel.** It did not open on this road, a pin from the search.
+- **The scanning page itself.** Its client is the same and minified without a map; the noon walk's 10.1 s and 35.5 s on it are of the same order as these.
+- **Run-to-run spread**, beyond the three runs of `Get-DbaDatabase.ps1` on the card.
+
+## The records
+
+- [pin.mts](pin.mts): the driver.
+- [runs/](runs/): each run's `pin.json`, with its long tasks, its profile grouped by file and by function, and its timeline of cards.

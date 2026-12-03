@@ -58,8 +58,9 @@ test("every tuning control explains what changing it does, as its tooltip and it
   // builder ran this case, and the gate's whole run found the count at 88.
   // Structure Members joined the 3D spacing on 2026-12-02 (where an open hub's members stand: around, a hand or a plate, a trial).
   // Unread Files joined the 2D layout group on 2026-12-03 (how a card of a file no reader read says so: the words, or
-  // the card faded with a sign, a trial that goes when the owner chooses).
-  await expect(controls).toHaveCount(90);
+  // the card faded with a sign, a trial that goes when the owner chooses; Faded gave way to Receding and Gathered the same
+  // afternoon, in the one control). It left that evening, when the owner chose the receding card as the one look.
+  await expect(controls).toHaveCount(89);
   const facts = await controls.evaluateAll(elements => elements.map(element => {
     const describedBy = element.getAttribute("aria-describedby") ?? "";
     const description = document.getElementById(describedBy);

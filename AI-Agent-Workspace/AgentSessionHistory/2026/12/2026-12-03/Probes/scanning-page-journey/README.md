@@ -360,3 +360,98 @@ Notes on the rows:
 3. **Memory before anything is scanned.** The leave-out screen alone brings the browser to 2.1 to 2.3 GB by PSS on this folder. With an untouched list, the scan reached 3.5 GB in its first pass. That is 8 GB shared with Windows and everything else.
 4. **An untouched list.** The scan's own listing showed "Listing Files... (0)" for almost 5 minutes, slowed. Then it read at about 3,900 files a minute: by that rate, the better part of an hour before a picture. With the suggestion taken, the same folder was a picture in 80 s on the card and 314 s slowed. The suggestion answers in under 2 s even slowed.
 5. **One file's parse** is still up to 5 s slowed, as before.
+
+## Fourth milestone, the same day: the folder listed once, counted in files, faster and lighter
+
+Historical, added later on 2026-12-03 by the same builder at the root's word, from `d02023e0e`. The oracle is `7452f1700` and the mend `b53cc5d17`.
+
+### The oracle
+
+[`tests/e2e/scanner-listing.spec.ts`](../../../../../../../tests/e2e/scanner-listing.spec.ts) drops a folder by the browser's own drag. The folder is made by `makeScaleShapedSample` in [`scanner-sample.ts`](../../../../../../../tests/e2e/scanner-sample.ts): C# and PowerShell beside committed NuGet `packages` folders, `bin` and `obj`, images, and `.SqlDataProvider` scripts. It has the scale folder's shape at about a twentieth of its packages, which is honest because listing, counting and holding depend on how folders and files nest, and that is kept.
+
+Before the mend:
+
+- **One listing.** It failed: 2,188 listings were asked of the handles for 547 folders. The leave-out screen listed the folder once, and the scan's own walks listed it again several times.
+- **Words.** It failed: the line said "Listing Files... (n folders)".
+- **Three things apart.** It failed: images and unread kinds were counted as "will be read".
+- **Generated row.** It failed: "Generated: unknown" was shown.
+- **Weight.** This case was rewritten after its first run. Its first form, the JS heap, passed before the mend: 439 bytes a file on 20,000 files. The heap holds little of what costs, so it now reads the PSS of all the browser's processes. That form was run only on the mend. The evidence of the cost before is the heap reading below.
+
+### Where the 2 GB was
+
+[heap-at-leave-out.mjs](heap-at-leave-out.mjs) drops the scale folder, waits for the leave-out screen, collects garbage, and reads each of the browser's processes' PSS and a heap snapshot by kind. All on the card:
+
+| At the leave-out screen, 103,534 files, nothing left out | Before | No handle a file | And a folder's handle only until it is listed |
+| --- | ---: | ---: | ---: |
+| Browser process PSS (MiB) | 959 | 623 | 84 |
+| Tab (renderer) PSS (MiB) | 1,004 | 702 | 263 |
+| JS heap (MiB) | 81 | 78 | 76 |
+| `FileSystemFileHandle` objects in the heap | 103,534 | 0 | 0 |
+| `FileSystemDirectoryHandle` objects in the heap | 64,504 | 64,504 | 0 |
+
+The cost was the handles: about 3 KB each in the browser's own process and about 3 KB each in the tab, outside the JS heap, where the snapshot's own count of them shows only about 100 bytes each. A handle was kept for every file and every folder.
+
+Now:
+
+- No file keeps a handle; a file is found from the top by its folders' names when it is read.
+- A folder keeps its handle only until it is listed, and the last 64 folders found are kept for the next file.
+- Nothing else changed in what the screen holds: the leave-out model's per-file records and the path strings are the rest of the 76 MiB of heap.
+
+### Faster
+
+[listing-at-once.mjs](listing-at-once.mjs) is a page of its own, with nothing of the product in it. It walks a dropped folder with 1, 4, 8 or 16 folders asked at once:
+
+| Folder | Machine | 1 | 4 | 8 | 16 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| DNN, 2,254 folders | card (two rounds) | 2.4 / 2.5 s | 0.82 / 0.85 s | 0.65 / 0.64 s | 0.57 / 0.60 s |
+| DNN | CPU ×4 | 3.7 s | 1.6 s | 1.7 s | 1.6 s |
+| Scale, 64,504 folders | card | 66.9 s | 19.5 s | 13.9 s | 14.0 s |
+
+- **The page asks 8 at once.** That is `LISTING_AT_ONCE` in `scanner-ui.ts`. It asks one level ahead, for the subfolders of a folder a walk asked for.
+- **The scale folder slowed was not measured by this probe.**
+- **The order of what is listed does not change what a scan writes.** Each folder's names are sorted, and the walks ask in their own order. The same-bytes cases hold it.
+
+### What the mend is
+
+All in `scanner-ui.ts`, plus one line of `sources-view.ts` and the stylesheet:
+
+- **One listing.** The directory-handle adapter keeps each folder's listing, and the leave-out screen's walk and the scan's walks are answered from it.
+  - What a single listing gets wrong: a file added after the listing is not scanned, and one deleted since fails as a file the scan could not map. The scan is of the folder the person saw on the leave-out screen, which I take to be right.
+- **The count.** Each adapter counts the files its listing has found. The screen's line says `SCAN_WORDS.listing(n)` from the first moment, on every road.
+- **Three things apart** on the leave-out screen:
+  - The totals read, for example, "15,696 files will be read · 85,505 not read · 2,333 with nothing to read · 0 files left out". The last two are faded, and each has its reason as a title.
+  - Folders count what will be read, with the rest faded beside it.
+  - Kinds come read first, then not read, then nothing to read, the last two faded and labelled.
+  - Bold for read kinds is gone; the irrelevant is faded instead.
+  - The words are `KEPT_WORDS`, one place, so the owner's "Not Scanned" or "Scan Skipped" is one edit.
+- **Knowledge Sources** shows no Generated row where no file carries a time.
+
+### Said, not built
+
+**Could the leave-out screen be used before the listing ends?** Yes, and it would buy more than any speed of listing.
+
+- **Why it works.** "What these folders hold" is decided folder by folder. A `packages` folder is known by its own listing (a `repositories.config`, or NuGet's `<Id>.<Version>` folders), and `bin` and `obj` by the project file beside them. So the suggestions can be offered from the folders seen so far, and grow as the listing goes.
+- **What it buys.** A person who takes the suggestion while the listing runs stops the walk from entering what it leaves out. On the scale folder, 92,606 of the 103,534 files lie in such folders, and most of its 64,504 folders with them.
+- **What it costs.** The screen's counts change while the person reads them, with "so far" said beside each. An Undo then has to put back what the walk skipped. The model's walk (`evaluateLeaveOut` in `leaveOutModel.ts`, not one of my files) would have to yield its partial result and take a list change mid-walk.
+
+**What the worker's day would buy now.** The listing is the browser's work behind `await`, not the page's thread, so a worker would not make it faster and would not hold less: the handles and the listing are held wherever the walk runs. What it would still buy is what it bought before: the scan's longest single file's parse off the page's thread, 5.2 s slowed on DNN (MonacoEditor's `editor.main.js`). The two costs the owner meets first at their scale, the listing and the memory, are this milestone's and not the worker's.
+
+### Verified, and not
+
+**Passed on the mend:**
+
+| Check | Result |
+| --- | --- |
+| `npm run lint` | clean |
+| `npm run build` | passes |
+| `npx tsc -p tests/tsconfig.json` | clean |
+| Unit tests | 4,252 passed, 9 expected to fail, on this worktree's own `npm ci` |
+| Integration tests | 592 of 592 |
+| Scanner's browser cases | 19 of 20, then the listing cases alone 4 of 4 |
+
+The browser cases were the listing, same-bytes, scanner-page, no-network and progress cases. The one that failed asked for a kind the list had not yet shown, on its second page; the case now opens the later pages.
+
+**Not run:**
+
+- **The before-and-after walks at scale and DNN slowed by the drag road.** One builder's hold of 2,700 s stood ahead of them, and I stopped them rather than leave them waiting after this hand-back. The listing's time on the card at scale is the probe's 13.9 s, not the product's walk.
+- **`tests/page-scan`.** It builds the engine's own page and does not load `scanner-ui.ts`, the only product code changed here besides `sources-view.ts` and the stylesheet.

@@ -105,9 +105,11 @@ function historyRow(history: BundledHistory | undefined, scannedInPage = false):
 function renderShape(facts: SourcesFacts, perspective: LocalMapPerspective, history: BundledHistory | undefined, scannedInPage = false): string {
   const { shape } = facts;
   const archetypes = shape.byArchetype.map(entry => `${entry.name} ${entry.count.toLocaleString()}`).join(", ");
+  // No row where no file carries a time, as the detail panel shows none: a scan made in a page writes no per-file time
+  // (2026-12-03), and "Generated: unknown" on every such scan said nothing.
   const generated = shape.generatedFrom && shape.generatedTo
     ? (dateOf(shape.generatedFrom) === dateOf(shape.generatedTo) ? dateOf(shape.generatedTo) : `${dateOf(shape.generatedFrom)} to ${dateOf(shape.generatedTo)}`)
-    : "unknown";
+    : undefined;
   const directories = shape.byDirectory.map(entry => entry.name
     ? `<li><a class="sources-directory" href="?view=local&amp;mode=${perspective}&amp;dir=${encodeURIComponent(entry.name)}">${escapeHtml(entry.name)}</a><span class="sources-count">${entry.count.toLocaleString()}</span></li>`
     : `<li><span class="sources-directory">at the root</span><span class="sources-count">${entry.count.toLocaleString()}</span></li>`).join("");
@@ -119,7 +121,7 @@ function renderShape(facts: SourcesFacts, perspective: LocalMapPerspective, hist
       <div class="sources-row" data-row="scope"><span class="sources-row-label">Counts</span><span class="sources-row-value">${SCOPE_WORDS}</span></div>
       <div class="sources-row" data-row="files"><span class="sources-row-label">Files</span><span class="sources-row-value">${shape.files.toLocaleString()}: ${escapeHtml(archetypes)}</span></div>
       <div class="sources-row" data-row="references"><span class="sources-row-label">References between files</span><span class="sources-row-value">${shape.references.toLocaleString()}</span></div>
-      <div class="sources-row" data-row="generated"><span class="sources-row-label">Generated</span><span class="sources-row-value">${escapeHtml(generated)}</span></div>
+      ${generated === undefined ? "" : `<div class="sources-row" data-row="generated"><span class="sources-row-label">Generated</span><span class="sources-row-value">${escapeHtml(generated)}</span></div>`}
       ${historyRow(history, scannedInPage)}
       <h3><span class="sources-title">By directory</span></h3>
       <ul class="sources-counts">${directories}</ul>

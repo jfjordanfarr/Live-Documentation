@@ -19,15 +19,15 @@ value: none            # a date, crossing all six
 ## Tasks
 
 ### The journey, walked by strangers on code like yours
-- state: open
-- holds: the playtest instrument is on `main`; no task of this kind is written
-- evidence:
+- state: active
+- holds: the playtest instrument is on `main`; six tasks of this kind are written since 2026-12-03 (`AI-Agent-Workspace/scripts/playtest/tasks.json`)
+- evidence: [the first measurement, 2026-12-03](../AgentSessionHistory/2026/12/2026-12-03/Probes/strangers-on-code-like-theirs/README.md): the chains' truth read by hand in the source and in the facts first, then twelve blind runs. Nine arrived at every file the facts hold and three partly, from pages to code-behind to data access on DNN and from scripts to what they load on dbatools and AL-Go; five used all forty of their actions. Every chain ended at the database, where the facts held no line from C# to the stored procedure it names; [that was measured the same day](../AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/README.md) and rules for it are built and under review, unmerged.
 
 On the public look-alikes: from a page to its code-behind to the stored procedure it names to the table; from a script to the functions it loads. Blind testers with a visitor's task, never a leading question; where they stall is mended before you see it.
 
 ### Your dry run at home, on Windows, on a public repository
 - state: open
-- holds: needs [the packaged tool](tool-arrives-on-windows.md)
+- holds: needs [the packaged tool](tool-arrives-on-windows.md), which since 2026-11-25 is one page, `dist/scanner/live-documentation-scanner.html`; walked on real code and at 100,000 files on 2026-12-03 in this container's browser, never yet on Windows
 - evidence:
 
 The same archive and command you will use at work, on your own Windows machine, on one of the public repositories. It is the first time the tool runs on real Windows in a person's hands, and it costs you no risk at work.

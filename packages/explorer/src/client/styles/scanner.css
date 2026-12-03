@@ -744,9 +744,12 @@ body[data-scanner-mode="explorer"] #scanner-shell {
     color: var(--text-normal);
 }
 
-.scanner-code-path--read {
-    font-weight: 700;
-    color: var(--text-strong);
+/*
+ * What a reader will not read is faded, not what it will read boosted (the design system's rule: fade the irrelevant).
+ * Until 2026-12-03 the read kinds were set in bold.
+ */
+.scanner-faded {
+    opacity: 0.55;
 }
 
 .scanner-block-title {
@@ -760,10 +763,6 @@ body[data-scanner-mode="explorer"] #scanner-shell {
     color: var(--text-muted);
 }
 
-.scanner-kinds-code {
-    font-weight: 700;
-    color: var(--text-normal);
-}
 
 .scanner-counts {
     color: var(--text-muted);

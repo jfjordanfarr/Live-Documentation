@@ -16,7 +16,7 @@
  * @module scanner-ui
  */
 
-import { hasReader } from "@live-documentation/engine/config/liveDocumentationConfig";
+import { hasReader, isMediaAsset } from "@live-documentation/engine/config/liveDocumentationConfig";
 import enginePath from "@live-documentation/engine/tooling/enginePath";
 import {
   actingLineCount,
@@ -319,6 +319,25 @@ const countLabel = (n: number, one: string, many = `${one}s`): string =>
 
 const isCodeKind = (kind: string): boolean => kind.startsWith(".") && hasReader(`file${kind}`);
 
+/** What becomes of a kept file: a reader reads it; no reader handles its kind yet; or it has nothing in it to read. */
+type KeptAs = "read" | "notRead" | "nothing";
+const keptAs = (path: string): KeptAs => (hasReader(path) ? "read" : isMediaAsset(path) ? "nothing" : "notRead");
+
+/**
+ * The leave-out screen's words for what becomes of the files it keeps, in one place: the owner is weighing words for
+ * the files no reader handles ("Not Scanned", "Scan Skipped", 2026-12-03), and their choice is one edit here. "Not
+ * read" is the product's word elsewhere today (Knowledge Sources, the 2D card).
+ */
+export const KEPT_WORDS = {
+  read: (n: number): string => `${countLabel(n, "file")} will be read`,
+  notRead: (n: number): string => `${n.toLocaleString("en-US")} not read`,
+  notReadShort: "not read",
+  notReadWhy: "no reader for this kind of file yet",
+  nothing: (n: number): string => `${n.toLocaleString("en-US")} with nothing to read`,
+  nothingShort: "nothing to read",
+  nothingWhy: "images, fonts and recordings: nothing in them for a reader"
+} as const;
+
 function codeInKinds(kinds: ReadonlyMap<string, number>): number {
   let total = 0;
   for (const [kind, n] of kinds) {
@@ -459,6 +478,8 @@ interface FolderAdapter {
   label: string;
   source: LeaveOutSource;
   host: FileHost;
+  /** How many files the folder's listing has found so far: what "Listing Files... (n)" says. */
+  filesListed: () => number;
 }
 
 /** How long the page's work may hold its thread before it gives the page a turn to answer and draw, in milliseconds. */
@@ -501,30 +522,62 @@ function withPageTurns(host: FileHost): FileHost {
 }
 
 /**
+ * How many folders of a picked or dropped folder the page asks the browser to list at once. Measured 2026-12-03 by
+ * dropping DNN Platform (2,254 folders) and a folder of the owner's scale (64,504 folders) on a page that lists them
+ * with 1, 4, 8 and 16 at once, on the card and slowed four times
+ * (`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/scanning-page-journey/README.md`).
+ */
+const LISTING_AT_ONCE = 8;
+
+/**
  * Lazy `FileSystemDirectoryHandle` adapter (File System Access API `showDirectoryPicker` & modern drag-and-drop).
- * Pruned directories are never opened or listed.
+ *
+ * @remarks
+ * Each folder is listed once, and the listing is kept: the leave-out screen's walk and the scan's own walk are both
+ * answered from it (until 2026-12-03 the scan listed the whole folder again, 450 s slowed on 103,534 files, 292 of them
+ * at "Listing Files... (0)"). What a single listing gets wrong: a file added to the folder after it was listed is not
+ * scanned, and one deleted since is read and fails as a file the scan could not map; the scan is of the folder the
+ * person saw on the leave-out screen. When a folder is listed, its subfolders are listed ahead, a few at once
+ * ({@link LISTING_AT_ONCE}), since the walk that asked will almost always enter them; a folder the list leaves out is so
+ * listed at most once and its own subfolders never. Only folders not yet listed keep a handle: a file is found from the
+ * top by its folders' names and its own when it is read, where a handle was kept for every file and every folder
+ * (103,534 and 64,504 of them, 2026-12-03). The count of
+ * files listed so far is what "Listing Files... (n)" says.
  */
 function createDirectoryHandleAdapter(root: DirectoryHandleLike, grammars: GrammarHost): FolderAdapter {
+  // A folder's handle is kept only until the folder is listed: after that a file in it is found from the top, folder by
+  // folder, the last few folders so found kept for the next file. Each handle held costs the browser a few kilobytes
+  // in its own process and in the tab (measured 2026-12-03 at the leave-out screen of 103,534 files and 64,504
+  // folders); a handle a file had cost 0.66 GB there in all.
   const dirs = new Map<string, DirectoryHandleLike>([["", root]]);
-  const files = new Map<string, FileHandleLike>();
+  const recent = new Map<string, DirectoryHandleLike>();
+  const RECENT_FOLDERS = 64;
+  const remember = (folder: string, handle: DirectoryHandleLike): void => {
+    recent.delete(folder);
+    recent.set(folder, handle);
+    if (recent.size > RECENT_FOLDERS) recent.delete(recent.keys().next().value!);
+  };
+  const listings = new Map<string, Promise<FolderEntries>>();
+  let filesListed = 0;
+  let inFlight = 0;
+  const ahead: string[] = [];
 
   const resolveDir = async (relFolder: string, rawTarget: string): Promise<DirectoryHandleLike> => {
-    const cached = dirs.get(relFolder);
+    const cached = dirs.get(relFolder) ?? recent.get(relFolder);
     if (cached) return cached;
-    if (files.has(relFolder)) throw fsFailure("ENOTDIR", "scandir", rawTarget);
     const parts = relFolder.split("/").filter(Boolean);
     let current = root;
     let prefix = "";
     for (const part of parts) {
       prefix = prefix ? `${prefix}/${part}` : part;
-      const hit = dirs.get(prefix);
+      const hit = dirs.get(prefix) ?? recent.get(prefix);
       if (hit) {
         current = hit;
         continue;
       }
       try {
         current = await current.getDirectoryHandle(part);
-        dirs.set(prefix, current);
+        remember(prefix, current);
       } catch (error) {
         const name = error instanceof Error ? error.name : "";
         if (name === "TypeMismatchError") throw fsFailure("ENOTDIR", "scandir", rawTarget);
@@ -535,17 +588,13 @@ function createDirectoryHandleAdapter(root: DirectoryHandleLike, grammars: Gramm
   };
 
   const resolveFile = async (relFile: string, rawTarget: string): Promise<FileHandleLike> => {
-    const cached = files.get(relFile);
-    if (cached) return cached;
-    if (dirs.has(relFile)) throw fsFailure("EISDIR", "read", rawTarget);
+    if (listings.has(relFile) || dirs.has(relFile)) throw fsFailure("EISDIR", "read", rawTarget);
     const slash = relFile.lastIndexOf("/");
     const parentRel = slash === -1 ? "" : relFile.slice(0, slash);
     const fileName = slash === -1 ? relFile : relFile.slice(slash + 1);
     const parent = await resolveDir(parentRel, rawTarget);
     try {
-      const handle = await parent.getFileHandle(fileName);
-      files.set(relFile, handle);
-      return handle;
+      return await parent.getFileHandle(fileName);
     } catch (error) {
       const name = error instanceof Error ? error.name : "";
       if (name === "TypeMismatchError") throw fsFailure("EISDIR", "read", rawTarget);
@@ -553,23 +602,68 @@ function createDirectoryHandleAdapter(root: DirectoryHandleLike, grammars: Gramm
     }
   };
 
-  const listDir = async (relFolder: string, rawTarget: string): Promise<FolderEntries> => {
+  const listNow = async (relFolder: string, rawTarget: string): Promise<FolderEntries> => {
     const dir = await resolveDir(relFolder, rawTarget);
     const fileNames: string[] = [];
     const folderNames: string[] = [];
     for await (const [name, handle] of dir.entries()) {
-      const childPath = relFolder ? `${relFolder}/${name}` : name;
       if (handle.kind === "directory") {
-        dirs.set(childPath, handle);
+        dirs.set(relFolder ? `${relFolder}/${name}` : name, handle);
         folderNames.push(name);
       } else {
-        files.set(childPath, handle);
         fileNames.push(name);
       }
     }
     fileNames.sort(byCodeUnit);
     folderNames.sort(byCodeUnit);
+    filesListed += fileNames.length;
+    // Listed: its handle is no longer needed to list it, and a file in it is found from the top when read.
+    if (relFolder !== "") dirs.delete(relFolder);
     return { files: fileNames, folders: folderNames };
+  };
+
+  const pump = (): void => {
+    while (inFlight < LISTING_AT_ONCE && ahead.length > 0) {
+      const next = ahead.shift()!;
+      if (listings.has(next)) continue;
+      inFlight += 1;
+      const listing = listNow(next, `${WORKSPACE_ROOT}/${next}`);
+      listings.set(next, listing);
+      void listing.then(
+        () => {
+          inFlight -= 1;
+          pump();
+        },
+        () => {
+          inFlight -= 1;
+          if (listings.get(next) === listing) listings.delete(next);
+          pump();
+        }
+      );
+    }
+  };
+
+  const asked = new Set<string>();
+  const listDir = (relFolder: string, rawTarget: string): Promise<FolderEntries> => {
+    let listing = listings.get(relFolder);
+    if (listing === undefined) {
+      const mine = listNow(relFolder, rawTarget);
+      listing = mine;
+      listings.set(relFolder, mine);
+      // A failure is the asker's; the next to ask lists again.
+      void mine.then(undefined, () => {
+        if (listings.get(relFolder) === mine) listings.delete(relFolder);
+      });
+    }
+    if (!asked.has(relFolder)) {
+      asked.add(relFolder);
+      // The folders of a folder a walk asked for are listed ahead, one level: the walk will almost always enter them.
+      void listing.then((entries) => {
+        for (const folder of entries.folders) ahead.push(relFolder ? `${relFolder}/${folder}` : folder);
+        pump();
+      }, () => asked.delete(relFolder));
+    }
+    return listing;
   };
 
   const source: LeaveOutSource = {
@@ -616,7 +710,7 @@ function createDirectoryHandleAdapter(root: DirectoryHandleLike, grammars: Gramm
     grammars
   });
 
-  return { label: root.name || "folder", source, host };
+  return { label: root.name || "folder", source, host, filesListed: () => filesListed };
 }
 
 /**
@@ -627,6 +721,7 @@ function createWebkitDirectoryAdapter(rootEntry: WebkitDirectoryEntryLike, gramm
   const dirs = new Map<string, WebkitDirectoryEntryLike>([["", rootEntry]]);
   const files = new Map<string, WebkitFileEntryLike>();
   const listedCache = new Map<string, FolderEntries>();
+  let filesListed = 0;
 
   const readAllEntries = (dir: WebkitDirectoryEntryLike): Promise<WebkitEntryLike[]> =>
     new Promise((resolve, reject) => {
@@ -685,6 +780,7 @@ function createWebkitDirectoryAdapter(rootEntry: WebkitDirectoryEntryLike, gramm
     }
     fileNames.sort(byCodeUnit);
     folderNames.sort(byCodeUnit);
+    filesListed += fileNames.length;
     const result: FolderEntries = { files: fileNames, folders: folderNames };
     listedCache.set(relFolder, result);
     return result;
@@ -748,7 +844,7 @@ function createWebkitDirectoryAdapter(rootEntry: WebkitDirectoryEntryLike, gramm
     grammars
   });
 
-  return { label: rootEntry.name || "folder", source, host };
+  return { label: rootEntry.name || "folder", source, host, filesListed: () => filesListed };
 }
 
 /**
@@ -853,7 +949,7 @@ async function createFileListAdapter(
     grammars
   });
 
-  return { label, source, host };
+  return { label, source, host, filesListed: () => fileMap.size };
 }
 
 // ============================================================================
@@ -1254,7 +1350,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       class: "scanner-leave-folder",
       text: adapter.label
     });
-    const totalsEl = el("p", { id: "scanner-totals", class: "scanner-totals", role: "status" }, "Listing folders...");
+    const totalsEl = el("p", { id: "scanner-totals", class: "scanner-totals", role: "status" }, SCAN_WORDS.listing(adapter.filesListed()));
     const scanBtn = el(
       "button",
       { id: "scanner-start-scan", type: "button", class: "scanner-btn scanner-btn--primary" },
@@ -1428,10 +1524,10 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       const snap = session.getState();
       saveRememberedList(snap.list, snap.ignoreCase);
       const evaluation = await session.evaluate({
-        onProgress: ({ foldersListed }) => {
-          if (!latestResult) {
-            totalsEl.textContent = `Listing Files... (${foldersListed.toLocaleString("en-US")} folders)`;
-          }
+        onProgress: () => {
+          // The owner's words count files, from the first moment, on every road (until 2026-12-03 the handle's road said
+          // "(1,146 folders)").
+          if (!latestResult) totalsEl.textContent = SCAN_WORDS.listing(adapter.filesListed());
         }
       });
       if (evaluation.superseded) return;
@@ -1470,7 +1566,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       const span = el("span", { class: "scanner-kinds" });
       top.forEach(([kind, n], index) => {
         if (index > 0) span.append(" \u00b7 ");
-        span.append(el("span", { class: isCodeKind(kind) ? "scanner-kinds-code" : undefined, text: `${kind} ${n.toLocaleString("en-US")}` }));
+        span.append(el("span", { class: isCodeKind(kind) ? undefined : "scanner-faded", text: `${kind} ${n.toLocaleString("en-US")}` }));
       });
       return span;
     };
@@ -1952,6 +2048,26 @@ export function createScannerController(options: ScannerControllerOptions): Scan
 
     const renderWillReadColumn = (result: LeaveOutEvaluation): void => {
       const redraw = (): void => renderWillReadColumn(result);
+      // Each kept folder's files a reader will read, and the rest (not read, or nothing to read), told apart.
+      const readIn = new Map<string, number>();
+      const restIn = new Map<string, number>();
+      for (const path of result.kept) {
+        const into = keptAs(path) === "read" ? readIn : restIn;
+        for (let slash = path.indexOf("/"); slash !== -1; slash = path.indexOf("/", slash + 1)) {
+          const folder = path.slice(0, slash);
+          into.set(folder, (into.get(folder) ?? 0) + 1);
+        }
+      }
+      const folderCounts = (path: string): HTMLElement => {
+        const read = readIn.get(path) ?? 0;
+        const rest = restIn.get(path) ?? 0;
+        return el(
+          "span",
+          { class: "scanner-counts" },
+          read.toLocaleString("en-US"),
+          rest > 0 ? el("span", { class: "scanner-faded", title: `${rest.toLocaleString("en-US")} more kept: ${KEPT_WORDS.notReadShort} or ${KEPT_WORDS.nothingShort}`, text: ` +${rest.toLocaleString("en-US")}` }) : null
+        );
+      };
       const folderRows = (node: KeptFolderNode, depth: number): HTMLLIElement[] =>
         node.folders
           .filter((child) => child.filesKept > 0)
@@ -1988,8 +2104,8 @@ export function createScannerController(options: ScannerControllerOptions): Scan
                       redraw();
                     })
                   : el("span", { class: "scanner-twisty-space" }),
-                breakableText("span", "scanner-row-grow", depth === 0 ? child.name : `${child.name}/`),
-                el("span", { class: "scanner-counts", text: child.filesKept.toLocaleString("en-US") }),
+                breakableText("span", `scanner-row-grow${(readIn.get(child.path) ?? 0) === 0 ? " scanner-faded" : ""}`, depth === 0 ? child.name : `${child.name}/`),
+                folderCounts(child.path),
                 leaveBtn
               )
             );
@@ -2017,7 +2133,11 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       renderPaged(foldersUl, "read-root", topRows, redraw);
 
       const kindsUl = el("ul", { class: "scanner-tree-list" });
-      const kindRows = byKind(result.kept).map(([kind, n]) => {
+      const kindOrder: Record<KeptAs, number> = { read: 0, notRead: 1, nothing: 2 };
+      const kinds = byKind(result.kept)
+        .map(([kind, n]) => ({ kind, n, as: keptAs(kind.startsWith(".") ? `file${kind}` : kind) }))
+        .sort((a, b) => kindOrder[a.as] - kindOrder[b.as] || b.n - a.n);
+      const kindRows = kinds.map(({ kind, n, as }) => {
         const leaveKindBtn = kind.startsWith(".")
           ? el(
               "button",
@@ -2039,11 +2159,9 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         }
         return el(
           "li",
-          { class: "scanner-row" },
-          el("span", {
-            class: `scanner-row-grow scanner-code-path${isCodeKind(kind) ? " scanner-code-path--read" : ""}`,
-            text: kind
-          }),
+          { class: `scanner-row${as === "read" ? "" : " scanner-faded"}`, "data-kept-as": as },
+          el("span", { class: "scanner-row-grow scanner-code-path", text: kind }),
+          as === "read" ? null : el("span", { class: "scanner-quiet", title: as === "notRead" ? KEPT_WORDS.notReadWhy : KEPT_WORDS.nothingWhy, text: as === "notRead" ? KEPT_WORDS.notReadShort : KEPT_WORDS.nothingShort }),
           el("span", { class: "scanner-counts", text: n.toLocaleString("en-US") }),
           leaveKindBtn
         );
@@ -2062,8 +2180,20 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       const snap = session.getState();
       const t = result.totals;
 
+      let readCount = 0;
+      let notReadCount = 0;
+      for (const path of result.kept) {
+        const as = keptAs(path);
+        if (as === "read") readCount += 1;
+        else if (as === "notRead") notReadCount += 1;
+      }
+      const nothingCount = t.read - readCount - notReadCount;
+      // What the screen keeps, said apart: what a reader will read; what is kept and not read, no reader handling its
+      // kind; and what is kept with nothing in it to read (until 2026-12-03 all three were counted as "will be read").
       const totalParts: Array<string | Node | null> = [
-        el("span", { class: "scanner-totals-strong", text: `${countLabel(t.read, "file")} will be read` }),
+        el("span", { class: "scanner-totals-strong", text: KEPT_WORDS.read(readCount) }),
+        notReadCount > 0 ? el("span", { class: "scanner-faded", title: KEPT_WORDS.notReadWhy, text: ` \u00b7 ${KEPT_WORDS.notRead(notReadCount)}` }) : null,
+        nothingCount > 0 ? el("span", { class: "scanner-faded", title: KEPT_WORDS.nothingWhy, text: ` \u00b7 ${KEPT_WORDS.nothing(nothingCount)}` }) : null,
         ` \u00b7 ${countLabel(t.leftOutFiles, "file")} left out`,
         adapter.source.lazy && t.notLookedInside > 0
           ? ` \u00b7 ${countLabel(t.notLookedInside, "folder")} not looked inside`

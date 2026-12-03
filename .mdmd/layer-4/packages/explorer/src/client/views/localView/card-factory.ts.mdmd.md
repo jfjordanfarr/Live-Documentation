@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/card-factory.ts`
-- Generated At: 2026-12-03T12:57:40.912Z
+- Generated At: 2026-12-03T17:46:58.017Z
 
 ## Authored
 ### Purpose
