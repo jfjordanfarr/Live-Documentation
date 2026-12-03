@@ -346,6 +346,9 @@ const isIgnoreFile = (name: string): boolean => name === ".gitignore" || name.to
 
 const pause = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
+/** How many times a part's cost the walk goes on before the next part: parts take at most a fifth of the walk. */
+const PART_COST_SHARE = 4;
+
 /** A path naming one folder from the top, by git's rules, with wildcard/comment characters escaped. */
 export function folderPattern(folderPath: string): string {
   return `/${folderPath.replace(/[\\*?[\]!#]/gu, (character) => `\\${character}`)}/`;
@@ -1070,6 +1073,7 @@ async function runEvaluation(args: {
 
   let lastYield = performance.now();
   let lastPartial = performance.now();
+  let lastPartialCost = 0;
   const stack: StackFrame[] = [{ node: root, parent: undefined, phase: "enter" }];
 
   while (stack.length > 0) {
@@ -1177,9 +1181,15 @@ async function runEvaluation(args: {
       stack.push(nextFrames[i]);
     }
 
-    if (onPartial !== undefined && stack.length > 0 && performance.now() - lastPartial >= partialEveryMs) {
+    // A part costs the walk its own answer and what the screen does with it, both growing with the folder; the next
+    // waits at least four times as long as the last cost, so that parts never take more than a fifth of the walk's
+    // time. At the owner's scale, parts every 400 ms whatever they cost made the walk 1.5 times as long on the card
+    // and 1.7 times slowed four times (2026-12-03, the seventh milestone's walks).
+    if (onPartial !== undefined && stack.length > 0 && performance.now() - lastPartial >= Math.max(partialEveryMs, PART_COST_SHARE * lastPartialCost)) {
+      const partStarted = performance.now();
       onPartial(answer(false));
       lastPartial = performance.now();
+      lastPartialCost = lastPartial - partStarted;
     }
   }
 

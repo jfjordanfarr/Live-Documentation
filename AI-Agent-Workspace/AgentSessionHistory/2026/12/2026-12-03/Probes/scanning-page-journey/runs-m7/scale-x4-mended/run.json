@@ -1,0 +1,1050 @@
+{
+  "name": "scale",
+  "folder": "/tmp/claude-1000/builder-road-1203/copies/scale",
+  "renderer": "card",
+  "throttle": 4,
+  "startedAt": "2026-12-03T23:43:42.467Z",
+  "marks": {
+    "welcome": 7139,
+    "folderChosen": 7254,
+    "setInputFilesReturned": 7351,
+    "leaveOutReadySeenHere": 114931,
+    "leaveOutShown": 7471,
+    "leaveOutReady": 114917,
+    "leaveOutFirstPart": 8001
+  },
+  "notes": [],
+  "console": [],
+  "launch": {
+    "args": [
+      "--use-angle=gl-egl",
+      "--disable-gpu-compositing"
+    ],
+    "gallium": "d3d12"
+  },
+  "webglRenderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 3090), OpenGL ES 3.1)",
+  "browserVersion": "149.0.7827.55",
+  "dragDispatchMs": [
+    5,
+    4,
+    12
+  ],
+  "walkTimings": "lazy 64504 104914",
+  "dropHandle": "directory",
+  "totalsChanges": [
+    [
+      7471,
+      "Listing Files... (0)"
+    ],
+    [
+      7520,
+      "Listing Files... (62)"
+    ],
+    [
+      7591,
+      "Listing Files... (143)"
+    ],
+    [
+      7617,
+      "Listing Files... (179)"
+    ],
+    [
+      7644,
+      "Listing Files... (205)"
+    ],
+    [
+      7677,
+      "Listing Files... (241)"
+    ],
+    [
+      7709,
+      "Listing Files... (282)"
+    ],
+    [
+      7735,
+      "Listing Files... (324)"
+    ],
+    [
+      7756,
+      "Listing Files... (359)"
+    ],
+    [
+      7780,
+      "Listing Files... (393)"
+    ],
+    [
+      7802,
+      "Listing Files... (426)"
+    ],
+    [
+      7825,
+      "Listing Files... (450)"
+    ],
+    [
+      7848,
+      "Listing Files... (477)"
+    ],
+    [
+      7872,
+      "Listing Files... (516)"
+    ],
+    [
+      7893,
+      "Listing Files... (552)"
+    ],
+    [
+      8001,
+      "Listing Files... (552) · 106 files will be read · 362 unsupported · 3 with nothing to read · 0 files left out"
+    ],
+    [
+      8488,
+      "Listing Files... (1,077) · 156 files will be read · 854 unsupported · 3 with nothing to read · 0 files left out"
+    ],
+    [
+      8964,
+      "Listing Files... (1,669) · 218 files will be read · 1,426 unsupported · 3 with nothing to read · 0 files left out"
+    ],
+    [
+      9505,
+      "Listing Files... (2,342) · 273 files will be read · 1,809 unsupported · 4 with nothing to read · 0 files left out"
+    ],
+    [
+      10193,
+      "Listing Files... (3,079) · 343 files will be read · 2,511 unsupported · 4 with nothing to read · 0 files left out"
+    ],
+    [
+      10842,
+      "Listing Files... (3,909) · 425 files will be read · 3,296 unsupported · 4 with nothing to read · 0 files left out"
+    ],
+    [
+      11527,
+      "Listing Files... (4,655) · 495 files will be read · 3,883 unsupported · 6 with nothing to read · 0 files left out"
+    ],
+    [
+      12275,
+      "Listing Files... (5,552) · 583 files will be read · 4,723 unsupported · 6 with nothing to read · 0 files left out"
+    ],
+    [
+      13221,
+      "Listing Files... (6,347) · 661 files will be read · 5,407 unsupported · 7 with nothing to read · 0 files left out"
+    ],
+    [
+      14489,
+      "Listing Files... (7,598) · 795 files will be read · 6,598 unsupported · 8 with nothing to read · 0 files left out"
+    ],
+    [
+      16154,
+      "Listing Files... (8,888) · 914 files will be read · 7,746 unsupported · 8 with nothing to read · 0 files left out"
+    ],
+    [
+      18158,
+      "Listing Files... (10,370) · 1,063 files will be read · 9,080 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      20801,
+      "Listing Files... (12,366) · 1,255 files will be read · 10,873 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      23529,
+      "Listing Files... (12,415) · 1,263 files will be read · 10,919 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      25985,
+      "Listing Files... (14,064) · 1,435 files will be read · 12,398 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      28639,
+      "Listing Files... (16,513) · 1,746 files will be read · 14,571 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      32130,
+      "Listing Files... (19,222) · 2,025 files will be read · 16,989 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      36065,
+      "Listing Files... (22,597) · 2,572 files will be read · 19,825 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      40846,
+      "Listing Files... (28,089) · 3,370 files will be read · 24,524 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      45232,
+      "Listing Files... (32,144) · 3,795 files will be read · 28,190 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      49478,
+      "Listing Files... (33,830) · 4,032 files will be read · 29,649 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      53873,
+      "Listing Files... (40,425) · 5,998 files will be read · 34,291 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      59680,
+      "Listing Files... (47,348) · 6,756 files will be read · 40,330 unsupported · 23 with nothing to read · 0 files left out"
+    ],
+    [
+      67768,
+      "Listing Files... (55,785) · 7,714 files will be read · 47,861 unsupported · 45 with nothing to read · 0 files left out"
+    ],
+    [
+      78225,
+      "Listing Files... (68,810) · 9,147 files will be read · 59,478 unsupported · 92 with nothing to read · 0 files left out"
+    ],
+    [
+      88614,
+      "Listing Files... (76,853) · 9,958 files will be read · 66,726 unsupported · 98 with nothing to read · 0 files left out"
+    ],
+    [
+      98703,
+      "Listing Files... (87,436) · 12,530 files will be read · 72,906 unsupported · 1,840 with nothing to read · 0 files left out"
+    ],
+    [
+      111904,
+      "Listing Files... (102,909) · 15,636 files will be read · 84,906 unsupported · 2,333 with nothing to read · 0 files left out"
+    ],
+    [
+      114916,
+      "15,696 files will be read · 85,505 unsupported · 2,333 with nothing to read · 0 files left out"
+    ]
+  ],
+  "leaveOut": {
+    "totals": "15,696 files will be read · 85,505 unsupported · 2,333 with nothing to read · 0 files left out",
+    "timings": "lazy 64504 104914",
+    "found": "Found 15 .tfignore files in this folder",
+    "offers": [
+      "What these folders hold48 lines · 92,606 files left out",
+      "GitHub's Visual Studio list85 lines · 92,676 files left out"
+    ],
+    "leftOutColumn": "Nothing is left out.",
+    "contrast": {
+      "totalsRead": {
+        "text": "15,696 files will be read",
+        "color": "rgb(255, 255, 255)",
+        "opacity": 1,
+        "background": "rgb(31, 31, 34)",
+        "seen": "rgb(255, 255, 255)",
+        "ratio": 16.44,
+        "fontSize": "13px"
+      },
+      "totalsFaded": {
+        "text": "· 85,505 unsupported",
+        "color": "rgb(147, 147, 147)",
+        "opacity": 1,
+        "background": "rgb(31, 31, 34)",
+        "seen": "rgb(147, 147, 147)",
+        "ratio": 5.35,
+        "fontSize": "13px"
+      },
+      "folderFaded": {
+        "text": "+72,987",
+        "color": "rgb(147, 147, 147)",
+        "opacity": 1,
+        "background": "rgb(30, 30, 30)",
+        "seen": "rgb(147, 147, 147)",
+        "ratio": 5.43,
+        "fontSize": "12px"
+      },
+      "kindRead": {
+        "text": ".ps1",
+        "color": "rgb(228, 228, 228)",
+        "opacity": 1,
+        "background": "rgb(30, 30, 30)",
+        "seen": "rgb(228, 228, 228)",
+        "ratio": 13.11,
+        "fontSize": "12px"
+      },
+      "kindFaded": null,
+      "kindFadedLabel": null
+    },
+    "byKind": [
+      ".ps18,244",
+      ".cs4,136",
+      ".js1,536",
+      ".jsx482",
+      ".config261",
+      ".css202",
+      ".html175",
+      ".ascx161",
+      ".json156",
+      ".ts89",
+      ".csproj82",
+      ".tsx71",
+      "62 more not shown — show 50"
+    ],
+    "listAfterTakingBack": "",
+    "totalsAfterTakingBack": "15,696 files will be read · 85,505 unsupported · 2,333 with nothing to read · 0 files left out"
+  },
+  "leaveOutStretch": {
+    "longTasks": 30,
+    "longTaskMsTotal": 26057,
+    "longestTaskMs": 3103,
+    "longestTaskAt": 108801,
+    "longestFrameGapMs": 3107,
+    "longestFrameGapAt": 108798,
+    "slowestAnswerMs": 2738,
+    "answersOver1s": 8
+  },
+  "memoryPeak": {
+    "pss": {
+      "value": 1328,
+      "at": 83130
+    },
+    "rss": {
+      "value": 1592,
+      "at": 82647
+    },
+    "rendererPss": {
+      "value": 713,
+      "at": 82647
+    },
+    "gpuPss": {
+      "value": 126,
+      "at": 115167
+    },
+    "heapUsed": {
+      "value": 135,
+      "at": 114930
+    },
+    "heapTotal": {
+      "value": 179,
+      "at": 114930
+    }
+  },
+  "memorySamples": [
+    {
+      "at": 7554,
+      "pssMiB": 354,
+      "rssMiB": 608,
+      "rendererPssMiB": 144,
+      "gpuPssMiB": 117,
+      "processes": 6
+    },
+    {
+      "at": 9564,
+      "pssMiB": 396,
+      "rssMiB": 654,
+      "rendererPssMiB": 167,
+      "gpuPssMiB": 119,
+      "processes": 6
+    },
+    {
+      "at": 11561,
+      "pssMiB": 447,
+      "rssMiB": 704,
+      "rendererPssMiB": 196,
+      "gpuPssMiB": 119,
+      "processes": 6
+    },
+    {
+      "at": 13568,
+      "pssMiB": 498,
+      "rssMiB": 756,
+      "rendererPssMiB": 228,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 15580,
+      "pssMiB": 543,
+      "rssMiB": 801,
+      "rendererPssMiB": 256,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 17581,
+      "pssMiB": 579,
+      "rssMiB": 837,
+      "rendererPssMiB": 276,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 19575,
+      "pssMiB": 612,
+      "rssMiB": 870,
+      "rendererPssMiB": 295,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 21575,
+      "pssMiB": 572,
+      "rssMiB": 831,
+      "rendererPssMiB": 277,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 23571,
+      "pssMiB": 491,
+      "rssMiB": 749,
+      "rendererPssMiB": 239,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 25573,
+      "pssMiB": 470,
+      "rssMiB": 728,
+      "rendererPssMiB": 232,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 27577,
+      "pssMiB": 491,
+      "rssMiB": 749,
+      "rendererPssMiB": 241,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 29584,
+      "pssMiB": 528,
+      "rssMiB": 786,
+      "rendererPssMiB": 265,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 31579,
+      "pssMiB": 562,
+      "rssMiB": 821,
+      "rendererPssMiB": 283,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 33593,
+      "pssMiB": 603,
+      "rssMiB": 862,
+      "rendererPssMiB": 310,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 35585,
+      "pssMiB": 638,
+      "rssMiB": 897,
+      "rendererPssMiB": 329,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 37591,
+      "pssMiB": 676,
+      "rssMiB": 935,
+      "rendererPssMiB": 349,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 39601,
+      "pssMiB": 731,
+      "rssMiB": 991,
+      "rendererPssMiB": 380,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 41593,
+      "pssMiB": 777,
+      "rssMiB": 1036,
+      "rendererPssMiB": 407,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 43593,
+      "pssMiB": 828,
+      "rssMiB": 1088,
+      "rendererPssMiB": 432,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 45597,
+      "pssMiB": 761,
+      "rssMiB": 1021,
+      "rendererPssMiB": 401,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 47588,
+      "pssMiB": 579,
+      "rssMiB": 839,
+      "rendererPssMiB": 319,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 49588,
+      "pssMiB": 560,
+      "rssMiB": 820,
+      "rendererPssMiB": 310,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 51592,
+      "pssMiB": 595,
+      "rssMiB": 856,
+      "rendererPssMiB": 326,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 53592,
+      "pssMiB": 634,
+      "rssMiB": 895,
+      "rendererPssMiB": 343,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 55598,
+      "pssMiB": 684,
+      "rssMiB": 945,
+      "rendererPssMiB": 368,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 57602,
+      "pssMiB": 737,
+      "rssMiB": 998,
+      "rendererPssMiB": 394,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 59617,
+      "pssMiB": 759,
+      "rssMiB": 1018,
+      "rendererPssMiB": 407,
+      "gpuPssMiB": 120,
+      "processes": 6
+    },
+    {
+      "at": 61603,
+      "pssMiB": 799,
+      "rssMiB": 1060,
+      "rendererPssMiB": 426,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 63614,
+      "pssMiB": 850,
+      "rssMiB": 1113,
+      "rendererPssMiB": 453,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 65614,
+      "pssMiB": 910,
+      "rssMiB": 1169,
+      "rendererPssMiB": 483,
+      "gpuPssMiB": 120,
+      "processes": 6
+    },
+    {
+      "at": 67610,
+      "pssMiB": 917,
+      "rssMiB": 1176,
+      "rendererPssMiB": 492,
+      "gpuPssMiB": 116,
+      "processes": 6
+    },
+    {
+      "at": 69620,
+      "pssMiB": 980,
+      "rssMiB": 1243,
+      "rendererPssMiB": 525,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 71619,
+      "pssMiB": 1046,
+      "rssMiB": 1310,
+      "rendererPssMiB": 560,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 73626,
+      "pssMiB": 1115,
+      "rssMiB": 1376,
+      "rendererPssMiB": 594,
+      "gpuPssMiB": 120,
+      "processes": 6
+    },
+    {
+      "at": 75666,
+      "pssMiB": 1169,
+      "rssMiB": 1429,
+      "rendererPssMiB": 625,
+      "gpuPssMiB": 116,
+      "processes": 6
+    },
+    {
+      "at": 77633,
+      "pssMiB": 1187,
+      "rssMiB": 1447,
+      "rendererPssMiB": 640,
+      "gpuPssMiB": 116,
+      "processes": 6
+    },
+    {
+      "at": 79631,
+      "pssMiB": 1228,
+      "rssMiB": 1492,
+      "rendererPssMiB": 661,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 81638,
+      "pssMiB": 1296,
+      "rssMiB": 1560,
+      "rendererPssMiB": 697,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 83632,
+      "pssMiB": 1326,
+      "rssMiB": 1587,
+      "rendererPssMiB": 707,
+      "gpuPssMiB": 120,
+      "processes": 6
+    },
+    {
+      "at": 85629,
+      "pssMiB": 1188,
+      "rssMiB": 1449,
+      "rendererPssMiB": 640,
+      "gpuPssMiB": 116,
+      "processes": 6
+    },
+    {
+      "at": 87626,
+      "pssMiB": 1083,
+      "rssMiB": 1344,
+      "rendererPssMiB": 587,
+      "gpuPssMiB": 116,
+      "processes": 6
+    },
+    {
+      "at": 89625,
+      "pssMiB": 977,
+      "rssMiB": 1241,
+      "rendererPssMiB": 540,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 91619,
+      "pssMiB": 754,
+      "rssMiB": 1019,
+      "rendererPssMiB": 440,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 93621,
+      "pssMiB": 707,
+      "rssMiB": 972,
+      "rendererPssMiB": 420,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 95622,
+      "pssMiB": 743,
+      "rssMiB": 1005,
+      "rendererPssMiB": 437,
+      "gpuPssMiB": 116,
+      "processes": 6
+    },
+    {
+      "at": 97624,
+      "pssMiB": 763,
+      "rssMiB": 1026,
+      "rendererPssMiB": 447,
+      "gpuPssMiB": 116,
+      "processes": 6
+    },
+    {
+      "at": 99631,
+      "pssMiB": 791,
+      "rssMiB": 1057,
+      "rendererPssMiB": 460,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 101666,
+      "pssMiB": 842,
+      "rssMiB": 1108,
+      "rendererPssMiB": 482,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 103649,
+      "pssMiB": 878,
+      "rssMiB": 1144,
+      "rendererPssMiB": 499,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 105645,
+      "pssMiB": 922,
+      "rssMiB": 1186,
+      "rendererPssMiB": 520,
+      "gpuPssMiB": 116,
+      "processes": 6
+    },
+    {
+      "at": 107643,
+      "pssMiB": 973,
+      "rssMiB": 1236,
+      "rendererPssMiB": 544,
+      "gpuPssMiB": 116,
+      "processes": 6
+    },
+    {
+      "at": 109643,
+      "pssMiB": 1006,
+      "rssMiB": 1270,
+      "rendererPssMiB": 565,
+      "gpuPssMiB": 116,
+      "processes": 6
+    },
+    {
+      "at": 111642,
+      "pssMiB": 1011,
+      "rssMiB": 1275,
+      "rendererPssMiB": 570,
+      "gpuPssMiB": 116,
+      "processes": 6
+    },
+    {
+      "at": 113645,
+      "pssMiB": 1024,
+      "rssMiB": 1291,
+      "rendererPssMiB": 576,
+      "gpuPssMiB": 118,
+      "processes": 6
+    }
+  ],
+  "heapSamples": [
+    {
+      "at": 8065,
+      "usedMiB": 13,
+      "totalMiB": 22
+    },
+    {
+      "at": 10216,
+      "usedMiB": 17,
+      "totalMiB": 33
+    },
+    {
+      "at": 12067,
+      "usedMiB": 23,
+      "totalMiB": 35
+    },
+    {
+      "at": 14080,
+      "usedMiB": 28,
+      "totalMiB": 46
+    },
+    {
+      "at": 16182,
+      "usedMiB": 26,
+      "totalMiB": 58
+    },
+    {
+      "at": 18184,
+      "usedMiB": 31,
+      "totalMiB": 60
+    },
+    {
+      "at": 20140,
+      "usedMiB": 19,
+      "totalMiB": 61
+    },
+    {
+      "at": 22107,
+      "usedMiB": 32,
+      "totalMiB": 61
+    },
+    {
+      "at": 24086,
+      "usedMiB": 28,
+      "totalMiB": 62
+    },
+    {
+      "at": 26077,
+      "usedMiB": 39,
+      "totalMiB": 63
+    },
+    {
+      "at": 28667,
+      "usedMiB": 53,
+      "totalMiB": 75
+    },
+    {
+      "at": 30098,
+      "usedMiB": 38,
+      "totalMiB": 75
+    },
+    {
+      "at": 32153,
+      "usedMiB": 61,
+      "totalMiB": 92
+    },
+    {
+      "at": 34053,
+      "usedMiB": 45,
+      "totalMiB": 93
+    },
+    {
+      "at": 36107,
+      "usedMiB": 44,
+      "totalMiB": 103
+    },
+    {
+      "at": 38054,
+      "usedMiB": 60,
+      "totalMiB": 105
+    },
+    {
+      "at": 40867,
+      "usedMiB": 53,
+      "totalMiB": 114
+    },
+    {
+      "at": 42093,
+      "usedMiB": 63,
+      "totalMiB": 114
+    },
+    {
+      "at": 44243,
+      "usedMiB": 34,
+      "totalMiB": 112
+    },
+    {
+      "at": 46092,
+      "usedMiB": 65,
+      "totalMiB": 112
+    },
+    {
+      "at": 48061,
+      "usedMiB": 39,
+      "totalMiB": 112
+    },
+    {
+      "at": 50064,
+      "usedMiB": 52,
+      "totalMiB": 114
+    },
+    {
+      "at": 52062,
+      "usedMiB": 48,
+      "totalMiB": 114
+    },
+    {
+      "at": 54067,
+      "usedMiB": 74,
+      "totalMiB": 115
+    },
+    {
+      "at": 56098,
+      "usedMiB": 66,
+      "totalMiB": 117
+    },
+    {
+      "at": 58067,
+      "usedMiB": 60,
+      "totalMiB": 120
+    },
+    {
+      "at": 60070,
+      "usedMiB": 82,
+      "totalMiB": 127
+    },
+    {
+      "at": 62064,
+      "usedMiB": 72,
+      "totalMiB": 128
+    },
+    {
+      "at": 64073,
+      "usedMiB": 90,
+      "totalMiB": 133
+    },
+    {
+      "at": 67787,
+      "usedMiB": 79,
+      "totalMiB": 145
+    },
+    {
+      "at": 69069,
+      "usedMiB": 90,
+      "totalMiB": 145
+    },
+    {
+      "at": 71068,
+      "usedMiB": 105,
+      "totalMiB": 146
+    },
+    {
+      "at": 73069,
+      "usedMiB": 102,
+      "totalMiB": 148
+    },
+    {
+      "at": 75076,
+      "usedMiB": 101,
+      "totalMiB": 154
+    },
+    {
+      "at": 78244,
+      "usedMiB": 117,
+      "totalMiB": 166
+    },
+    {
+      "at": 80078,
+      "usedMiB": 107,
+      "totalMiB": 165
+    },
+    {
+      "at": 82073,
+      "usedMiB": 127,
+      "totalMiB": 167
+    },
+    {
+      "at": 84207,
+      "usedMiB": 67,
+      "totalMiB": 159
+    },
+    {
+      "at": 86084,
+      "usedMiB": 68,
+      "totalMiB": 159
+    },
+    {
+      "at": 89137,
+      "usedMiB": 81,
+      "totalMiB": 163
+    },
+    {
+      "at": 91195,
+      "usedMiB": 81,
+      "totalMiB": 163
+    },
+    {
+      "at": 93079,
+      "usedMiB": 93,
+      "totalMiB": 163
+    },
+    {
+      "at": 95074,
+      "usedMiB": 92,
+      "totalMiB": 164
+    },
+    {
+      "at": 98722,
+      "usedMiB": 89,
+      "totalMiB": 165
+    },
+    {
+      "at": 100170,
+      "usedMiB": 99,
+      "totalMiB": 165
+    },
+    {
+      "at": 102081,
+      "usedMiB": 110,
+      "totalMiB": 165
+    },
+    {
+      "at": 104087,
+      "usedMiB": 100,
+      "totalMiB": 165
+    },
+    {
+      "at": 106087,
+      "usedMiB": 116,
+      "totalMiB": 165
+    },
+    {
+      "at": 108087,
+      "usedMiB": 112,
+      "totalMiB": 165
+    },
+    {
+      "at": 112087,
+      "usedMiB": 117,
+      "totalMiB": 177
+    },
+    {
+      "at": 115090,
+      "usedMiB": 135,
+      "totalMiB": 179
+    }
+  ],
+  "slowestAnswers": [
+    {
+      "at": 109181,
+      "ms": 2738
+    },
+    {
+      "at": 96175,
+      "ms": 2547
+    },
+    {
+      "at": 112681,
+      "ms": 2249
+    },
+    {
+      "at": 76167,
+      "ms": 2076
+    },
+    {
+      "at": 66129,
+      "ms": 1659
+    },
+    {
+      "at": 87173,
+      "ms": 1459
+    },
+    {
+      "at": 58628,
+      "ms": 1093
+    },
+    {
+      "at": 35102,
+      "ms": 1005
+    },
+    {
+      "at": 53126,
+      "ms": 764
+    },
+    {
+      "at": 40105,
+      "ms": 763
+    }
+  ],
+  "finishedAt": "2026-12-03T23:45:37.708Z",
+  "totalSeconds": 115.2
+}

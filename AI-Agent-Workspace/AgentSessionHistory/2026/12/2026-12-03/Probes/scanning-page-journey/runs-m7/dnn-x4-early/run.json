@@ -1,0 +1,587 @@
+{
+  "name": "dnn",
+  "folder": "/tmp/claude-1000/builder-road-1203/copies/dnn-platform",
+  "renderer": "card",
+  "throttle": 4,
+  "startedAt": "2026-12-03T23:09:33.093Z",
+  "marks": {
+    "welcome": 6691,
+    "folderChosen": 6806,
+    "setInputFilesReturned": 6906,
+    "takenEarly": 14787,
+    "leaveOutReadySeenHere": 36957,
+    "leaveOutShown": 7024,
+    "leaveOutReady": 14548,
+    "leaveOutFirstPart": 7629
+  },
+  "notes": [],
+  "console": [],
+  "launch": {
+    "args": [
+      "--use-angle=gl-egl",
+      "--disable-gpu-compositing"
+    ],
+    "gallium": "d3d12"
+  },
+  "webglRenderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 3090), OpenGL ES 3.1)",
+  "browserVersion": "149.0.7827.55",
+  "dragDispatchMs": [
+    5,
+    3,
+    9
+  ],
+  "takenEarly": {
+    "text": "What these folders hold1 line · 1 file left out",
+    "walkWhenTaken": "ended",
+    "listedWhenTaken": "6,797 files will be read · 1,810 unsupported · 2,333 with nothing to read · 0 files left out"
+  },
+  "strip": [
+    {
+      "at": 8053,
+      "text": "Listing Files... (1,265) · 947 files will be read · 247 unsupported · 9 with nothing to read · 0 files left out",
+      "walk": "going",
+      "file": "strip-01s.jpg"
+    },
+    {
+      "at": 9924,
+      "text": "Listing Files... (5,152) · 3,875 files will be read · 834 unsupported · 433 with nothing to read · 0 files left out",
+      "walk": "going",
+      "file": "strip-03s.jpg"
+    },
+    {
+      "at": 16875,
+      "text": "6,796 files will be read · 1,810 unsupported · 2,333 with nothing to read · 1 file left out",
+      "walk": "ended",
+      "file": "strip-10s.jpg"
+    },
+    {
+      "at": 36873,
+      "text": "6,796 files will be read · 1,810 unsupported · 2,333 with nothing to read · 1 file left out",
+      "walk": "ended",
+      "file": "strip-30s.jpg"
+    },
+    {
+      "at": 36950,
+      "text": "6,796 files will be read · 1,810 unsupported · 2,333 with nothing to read · 1 file left out",
+      "walk": "ended",
+      "file": "strip-end.jpg"
+    }
+  ],
+  "walkTimings": "lazy 0 310",
+  "dropHandle": "directory",
+  "totalsChanges": [
+    [
+      7025,
+      "Listing Files... (0)"
+    ],
+    [
+      7087,
+      "Listing Files... (84)"
+    ],
+    [
+      7115,
+      "Listing Files... (156)"
+    ],
+    [
+      7156,
+      "Listing Files... (314)"
+    ],
+    [
+      7183,
+      "Listing Files... (357)"
+    ],
+    [
+      7211,
+      "Listing Files... (430)"
+    ],
+    [
+      7237,
+      "Listing Files... (518)"
+    ],
+    [
+      7260,
+      "Listing Files... (535)"
+    ],
+    [
+      7290,
+      "Listing Files... (574)"
+    ],
+    [
+      7318,
+      "Listing Files... (643)"
+    ],
+    [
+      7343,
+      "Listing Files... (704)"
+    ],
+    [
+      7369,
+      "Listing Files... (877)"
+    ],
+    [
+      7396,
+      "Listing Files... (1,029)"
+    ],
+    [
+      7428,
+      "Listing Files... (1,150)"
+    ],
+    [
+      7456,
+      "Listing Files... (1,250)"
+    ],
+    [
+      7629,
+      "Listing Files... (1,265) · 947 files will be read · 247 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      8291,
+      "Listing Files... (2,355) · 1,838 files will be read · 312 unsupported · 9 with nothing to read · 0 files left out"
+    ],
+    [
+      8950,
+      "Listing Files... (3,933) · 3,045 files will be read · 576 unsupported · 108 with nothing to read · 0 files left out"
+    ],
+    [
+      9690,
+      "Listing Files... (5,152) · 3,875 files will be read · 834 unsupported · 433 with nothing to read · 0 files left out"
+    ],
+    [
+      10540,
+      "Listing Files... (7,183) · 4,318 files will be read · 1,270 unsupported · 1,118 with nothing to read · 0 files left out"
+    ],
+    [
+      11513,
+      "Listing Files... (8,709) · 5,014 files will be read · 1,440 unsupported · 2,128 with nothing to read · 0 files left out"
+    ],
+    [
+      12501,
+      "Listing Files... (9,575) · 5,668 files will be read · 1,629 unsupported · 2,204 with nothing to read · 0 files left out"
+    ],
+    [
+      13549,
+      "Listing Files... (10,476) · 6,451 files will be read · 1,755 unsupported · 2,250 with nothing to read · 0 files left out"
+    ],
+    [
+      14548,
+      "6,797 files will be read · 1,810 unsupported · 2,333 with nothing to read · 0 files left out"
+    ],
+    [
+      15633,
+      "6,796 files will be read · 1,810 unsupported · 2,333 with nothing to read · 1 file left out"
+    ]
+  ],
+  "leaveOut": {
+    "totals": "6,796 files will be read · 1,810 unsupported · 2,333 with nothing to read · 1 file left out",
+    "timings": "lazy 0 310",
+    "found": "Found 26 .gitignore files in this folder",
+    "offers": [
+      "What these folders holdIn your list",
+      "GitHub's Visual Studio list85 lines · 71 files left out"
+    ],
+    "leftOutColumn": "What the folders hold.config 11 folder · 1 file3/Packages/.config 11 folder · 1 file",
+    "contrast": {
+      "totalsRead": {
+        "text": "6,796 files will be read",
+        "color": "rgb(255, 255, 255)",
+        "opacity": 1,
+        "background": "rgb(31, 31, 34)",
+        "seen": "rgb(255, 255, 255)",
+        "ratio": 16.44,
+        "fontSize": "13px"
+      },
+      "totalsFaded": {
+        "text": "· 1,810 unsupported",
+        "color": "rgb(147, 147, 147)",
+        "opacity": 1,
+        "background": "rgb(31, 31, 34)",
+        "seen": "rgb(147, 147, 147)",
+        "ratio": 5.35,
+        "fontSize": "13px"
+      },
+      "folderFaded": {
+        "text": "+3,101",
+        "color": "rgb(147, 147, 147)",
+        "opacity": 1,
+        "background": "rgb(30, 30, 30)",
+        "seen": "rgb(147, 147, 147)",
+        "ratio": 5.43,
+        "fontSize": "12px"
+      },
+      "kindRead": {
+        "text": ".cs",
+        "color": "rgb(228, 228, 228)",
+        "opacity": 1,
+        "background": "rgb(30, 30, 30)",
+        "seen": "rgb(228, 228, 228)",
+        "ratio": 13.11,
+        "fontSize": "12px"
+      },
+      "kindFaded": null,
+      "kindFadedLabel": null
+    },
+    "byKind": [
+      ".cs3,973",
+      ".js1,330",
+      ".jsx482",
+      ".css202",
+      ".html175",
+      ".ascx161",
+      ".ts89",
+      ".csproj82",
+      ".json75",
+      ".tsx71",
+      ".config51",
+      ".cshtml30",
+      "60 more not shown — show 50"
+    ],
+    "totalsWithVisualStudio": "6,734 files will be read · 1,802 unsupported · 2,333 with nothing to read · 71 files left out62 look like your own code",
+    "totalsUsingFound": "6,789 files will be read · 1,795 unsupported · 2,330 with nothing to read · 26 files left out7 look like your own code",
+    "listAfterTakingBack": "### What the folders hold\n# packages/ holding NuGet's <Id>.<Version> folders or a repositories.config\n/Packages/\n",
+    "totalsAfterTakingBack": "6,796 files will be read · 1,810 unsupported · 2,333 with nothing to read · 1 file left out"
+  },
+  "leaveOutStretch": {
+    "longTasks": 10,
+    "longTaskMsTotal": 4074,
+    "longestTaskMs": 741,
+    "longestTaskAt": 13806,
+    "longestFrameGapMs": 754,
+    "longestFrameGapAt": 13795,
+    "slowestAnswerMs": 504,
+    "answersOver1s": 0
+  },
+  "memoryPeak": {
+    "pss": {
+      "value": 505,
+      "at": 21612
+    },
+    "rss": {
+      "value": 764,
+      "at": 17111
+    },
+    "rendererPss": {
+      "value": 234,
+      "at": 17111
+    },
+    "gpuPss": {
+      "value": 128,
+      "at": 8106
+    },
+    "heapUsed": {
+      "value": 31,
+      "at": 14608
+    },
+    "heapTotal": {
+      "value": 54,
+      "at": 13612
+    }
+  },
+  "memorySamples": [
+    {
+      "at": 7107,
+      "pssMiB": 349,
+      "rssMiB": 605,
+      "rendererPssMiB": 140,
+      "gpuPssMiB": 119,
+      "processes": 6
+    },
+    {
+      "at": 9106,
+      "pssMiB": 387,
+      "rssMiB": 645,
+      "rendererPssMiB": 162,
+      "gpuPssMiB": 120,
+      "processes": 6
+    },
+    {
+      "at": 11105,
+      "pssMiB": 443,
+      "rssMiB": 702,
+      "rendererPssMiB": 191,
+      "gpuPssMiB": 120,
+      "processes": 6
+    },
+    {
+      "at": 13104,
+      "pssMiB": 490,
+      "rssMiB": 748,
+      "rendererPssMiB": 224,
+      "gpuPssMiB": 120,
+      "processes": 6
+    },
+    {
+      "at": 15108,
+      "pssMiB": 500,
+      "rssMiB": 759,
+      "rendererPssMiB": 232,
+      "gpuPssMiB": 120,
+      "processes": 6
+    },
+    {
+      "at": 17111,
+      "pssMiB": 504,
+      "rssMiB": 764,
+      "rendererPssMiB": 234,
+      "gpuPssMiB": 120,
+      "processes": 6
+    },
+    {
+      "at": 19110,
+      "pssMiB": 504,
+      "rssMiB": 764,
+      "rendererPssMiB": 234,
+      "gpuPssMiB": 120,
+      "processes": 6
+    },
+    {
+      "at": 21109,
+      "pssMiB": 504,
+      "rssMiB": 761,
+      "rendererPssMiB": 232,
+      "gpuPssMiB": 122,
+      "processes": 6
+    },
+    {
+      "at": 23119,
+      "pssMiB": 500,
+      "rssMiB": 756,
+      "rendererPssMiB": 232,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 25113,
+      "pssMiB": 500,
+      "rssMiB": 756,
+      "rendererPssMiB": 232,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 27120,
+      "pssMiB": 501,
+      "rssMiB": 756,
+      "rendererPssMiB": 232,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 29120,
+      "pssMiB": 501,
+      "rssMiB": 756,
+      "rendererPssMiB": 232,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 31120,
+      "pssMiB": 413,
+      "rssMiB": 669,
+      "rendererPssMiB": 175,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 33121,
+      "pssMiB": 375,
+      "rssMiB": 631,
+      "rendererPssMiB": 152,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 35120,
+      "pssMiB": 375,
+      "rssMiB": 631,
+      "rendererPssMiB": 152,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 37121,
+      "pssMiB": 377,
+      "rssMiB": 633,
+      "rendererPssMiB": 153,
+      "gpuPssMiB": 118,
+      "processes": 6
+    },
+    {
+      "at": 39123,
+      "pssMiB": 390,
+      "rssMiB": 650,
+      "rendererPssMiB": 165,
+      "gpuPssMiB": 120,
+      "processes": 6
+    },
+    {
+      "at": 41124,
+      "pssMiB": 394,
+      "rssMiB": 654,
+      "rendererPssMiB": 170,
+      "gpuPssMiB": 120,
+      "processes": 6
+    },
+    {
+      "at": 43129,
+      "pssMiB": 396,
+      "rssMiB": 656,
+      "rendererPssMiB": 171,
+      "gpuPssMiB": 120,
+      "processes": 6
+    },
+    {
+      "at": 45126,
+      "pssMiB": 405,
+      "rssMiB": 665,
+      "rendererPssMiB": 181,
+      "gpuPssMiB": 120,
+      "processes": 6
+    }
+  ],
+  "heapSamples": [
+    {
+      "at": 7663,
+      "usedMiB": 18,
+      "totalMiB": 23
+    },
+    {
+      "at": 9722,
+      "usedMiB": 21,
+      "totalMiB": 32
+    },
+    {
+      "at": 11607,
+      "usedMiB": 22,
+      "totalMiB": 35
+    },
+    {
+      "at": 13612,
+      "usedMiB": 27,
+      "totalMiB": 54
+    },
+    {
+      "at": 15657,
+      "usedMiB": 30,
+      "totalMiB": 54
+    },
+    {
+      "at": 17610,
+      "usedMiB": 30,
+      "totalMiB": 54
+    },
+    {
+      "at": 19611,
+      "usedMiB": 30,
+      "totalMiB": 54
+    },
+    {
+      "at": 21613,
+      "usedMiB": 30,
+      "totalMiB": 54
+    },
+    {
+      "at": 23611,
+      "usedMiB": 30,
+      "totalMiB": 54
+    },
+    {
+      "at": 25593,
+      "usedMiB": 30,
+      "totalMiB": 54
+    },
+    {
+      "at": 27594,
+      "usedMiB": 30,
+      "totalMiB": 54
+    },
+    {
+      "at": 29595,
+      "usedMiB": 30,
+      "totalMiB": 54
+    },
+    {
+      "at": 31598,
+      "usedMiB": 14,
+      "totalMiB": 16
+    },
+    {
+      "at": 33600,
+      "usedMiB": 14,
+      "totalMiB": 16
+    },
+    {
+      "at": 35601,
+      "usedMiB": 14,
+      "totalMiB": 16
+    },
+    {
+      "at": 37623,
+      "usedMiB": 16,
+      "totalMiB": 19
+    },
+    {
+      "at": 39601,
+      "usedMiB": 17,
+      "totalMiB": 23
+    },
+    {
+      "at": 42053,
+      "usedMiB": 22,
+      "totalMiB": 28
+    },
+    {
+      "at": 44055,
+      "usedMiB": 23,
+      "totalMiB": 36
+    },
+    {
+      "at": 45868,
+      "usedMiB": 18,
+      "totalMiB": 35
+    }
+  ],
+  "slowestAnswers": [
+    {
+      "at": 37623,
+      "ms": 703
+    },
+    {
+      "at": 38623,
+      "ms": 560
+    },
+    {
+      "at": 15113,
+      "ms": 544
+    },
+    {
+      "at": 13108,
+      "ms": 504
+    },
+    {
+      "at": 10106,
+      "ms": 459
+    },
+    {
+      "at": 14112,
+      "ms": 455
+    },
+    {
+      "at": 11107,
+      "ms": 428
+    },
+    {
+      "at": 41633,
+      "ms": 422
+    },
+    {
+      "at": 43634,
+      "ms": 422
+    },
+    {
+      "at": 12107,
+      "ms": 419
+    }
+  ],
+  "finishedAt": "2026-12-03T23:10:19.729Z",
+  "totalSeconds": 46.6
+}

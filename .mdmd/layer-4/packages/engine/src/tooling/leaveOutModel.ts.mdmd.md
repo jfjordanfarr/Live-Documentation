@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/leaveOutModel.ts`
-- Generated At: 2026-12-03T22:53:42.128Z
+- Generated At: 2026-12-03T23:50:04.462Z
 
 ## Authored
 ### Purpose
@@ -212,35 +212,35 @@ Options for {@link formatLeaveOutSummary}.
 
 #### `folderPattern` {#symbol-folderpattern}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L350)
+- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L353)
 
 ##### `folderPattern` — Summary
 A path naming one folder from the top, by git's rules, with wildcard/comment characters escaped.
 
 #### `filePattern` {#symbol-filepattern}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L355)
+- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L358)
 
 ##### `filePattern` — Summary
 A path naming one file from the top, by git's rules, with wildcard/comment characters escaped.
 
 #### `kindOf` {#symbol-kindof}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L360)
+- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L363)
 
 ##### `kindOf` — Summary
 The kind of a file: its lower-cased extension, or `"(no extension)"`.
 
 #### `actingLineCount` {#symbol-actinglinecount}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L371)
+- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L374)
 
 ##### `actingLineCount` — Summary
 Counts lines in the list that act: neither blank nor comments.
 
 #### `blocksOf` {#symbol-blocksof}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L381)
+- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L384)
 - Returns: [`ListBlock`](#symbol-listblock)[]
 
 ##### `blocksOf` — Summary
@@ -248,14 +248,14 @@ Splits the list into `###` heading blocks (lines above the first heading form th
 
 #### `byKind` {#symbol-bykind}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L395)
+- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L398)
 
 ##### `byKind` — Summary
 What will be read, grouped by file kind, largest first.
 
 #### `totals` {#symbol-totals}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L405)
+- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L408)
 - Returns: [`LeaveOutTotals`](#symbol-leaveouttotals)
 
 ##### `totals` — Summary
@@ -263,7 +263,7 @@ Computes top-level totals from an evaluation result's `kept`, `lines`, and `fixe
 
 #### `asWalkedWhole` {#symbol-aswalkedwhole}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L425)
+- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L428)
 
 ##### `asWalkedWhole` — Summary
 What one rule left out, as the whole walk with the list as it stands would say it: the files it left out and the
@@ -277,7 +277,7 @@ happens to know.
 
 #### `createFileHostLeaveOutSource` {#symbol-createfilehostleaveoutsource}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L439)
+- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L442)
 - Returns: [`LeaveOutSource`](#symbol-leaveoutsource)
 
 ##### `createFileHostLeaveOutSource` — Summary
@@ -287,7 +287,7 @@ Uses `enginePath` only (zero Node imports), so it works over both `NODE_FILE_HOS
 
 #### `createMemoryLeaveOutSource` {#symbol-creatememoryleaveoutsource}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L474)
+- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L477)
 - Returns: [`LeaveOutSource`](#symbol-leaveoutsource)
 
 ##### `createMemoryLeaveOutSource` — Summary
@@ -297,7 +297,7 @@ Useful for `<input webkitdirectory>` listings, unit tests, and synthetic large-t
 
 #### `createLeaveOutSession` {#symbol-createleaveoutsession}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L1207)
+- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L1217)
 - Returns: [`LeaveOutSession`](#symbol-leaveoutsession)
 - Parameters: `options`: [`LeaveOutSessionOptions`](#symbol-leaveoutsessionoptions)
 
@@ -308,7 +308,7 @@ superseding cancellation, and path explanations.
 
 #### `formatLeaveOutSummary` {#symbol-formatleaveoutsummary}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L1563)
+- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L1573)
 - Parameters: `result`: [`LeaveOutEvaluation`](#symbol-leaveoutevaluation); `options`: [`FormatLeaveOutSummaryOptions`](#symbol-formatleaveoutsummaryoptions)
 
 ##### `formatLeaveOutSummary` — Summary
