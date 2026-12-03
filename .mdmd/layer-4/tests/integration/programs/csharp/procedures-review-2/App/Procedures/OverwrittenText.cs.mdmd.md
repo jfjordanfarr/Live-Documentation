@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Procedures/OverwrittenText.cs`
-- Generated At: 2026-12-03T19:04:17.255Z
+- Generated At: 2026-12-03T20:09:45.191Z
 
 ## Authored
 ### Purpose
@@ -31,5 +31,6 @@ A command's text given and then given again before the command runs: only the se
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-_No dependencies documented yet_
+- [`dbo.FirstTextOverwritten`](../../Database/dbo.FirstTextOverwritten.sql.mdmd.md#symbol-dbofirsttextoverwritten) (contract)
+- [`dbo.SecondTextRun`](../../Database/dbo.SecondTextRun.sql.mdmd.md#symbol-dbosecondtextrun) (contract)
 <!-- LIVE-DOC:END Dependencies -->

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/App/Calls/OwnSqlHelper.cs`
-- Generated At: 2026-12-03T15:28:15.823Z
+- Generated At: 2026-12-03T20:09:45.300Z
 
 ## Authored
 ### Purpose
@@ -43,5 +43,5 @@ Calls the workspace's own `SqlHelper`, as it would Microsoft's.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-_No dependencies documented yet_
+- [`dbo.RvOwnHelper`](../../Database/dbo.RvOwnHelper.sql.mdmd.md#symbol-dborvownhelper) (contract)
 <!-- LIVE-DOC:END Dependencies -->

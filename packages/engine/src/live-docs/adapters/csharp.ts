@@ -27,18 +27,22 @@
  * SQL string or a `Table` attribute, and a data context's connection name are
  * matched, through the workspace symbol index, to the file that serves them;
  * those edges are observed from a contract, and the ones nothing serves stay
- * as the opening's name. String expressions are folded through the `const`
- * members the compiler would fold them through. A procedure's bare name, with
- * no SQL verb in its string, draws nothing: rules that proved a call from the
- * syntax (a command's own text, a helper's arguments) were built and measured
- * on 2026-12-03 and taken out the same day, after two independent reviews
- * broke "no false line" by means that each borrowed the compiler's work; a
- * design that reads only a literal where a command's text is set joined 47
- * of 174 hand-read calls and was not built (AI-Agent-Workspace/
- * AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/
- * README.md, section 11). A signature's type, a base's among them, links only
- * to the one type its name as written finds from where it is written, else
- * stays text.
+ * as the opening's name. A name in a SQL string is folded through a
+ * `const string` of literal value that the enclosing types, or a type the name
+ * qualifies with, declare; nothing more is folded.
+ *
+ * The by-name rule, in one sentence a colleague can write their code toward:
+ * a C# file is joined to a stored procedure when the procedure's name stands
+ * as a plain string where a command's text is set, or is the whole value of a
+ * string constant (`procedureNamePlaces`). Its claim is of the text, not of
+ * the run: "this file holds that procedure's name there". No constant is
+ * folded into it, no use followed, no name resolved; a string that names no
+ * procedure, or several, draws nothing and keeps no name. Rules that proved a
+ * call from the syntax were taken out on 2026-12-03 after two independent
+ * reviews (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/
+ * csharp-to-procedures/README.md, sections 11 and 12). A signature's type, a
+ * base's among them, links only to the one type its name as written finds
+ * from where it is written, else stays text.
  *
  * The program's entry point is reported too: a static `Main`, or the file's
  * top-level statements.
@@ -134,8 +138,6 @@ interface DeclaredType {
   bases:           NameUse[];
   /** `const string` members, by name, for configuration keys held in constants. */
   constants:       Map<string, string>;
-  /** `const string` members made of literals and other constants, folded when they are read. */
-  constantParts:   Map<string, StringPart[]>;
   /** True for a controller: named so, or derived from one, or given a route prefix. */
   isController:    boolean;
   /** The template a `RoutePrefix` or class-level `Route` attribute puts before every action's route. */
@@ -196,6 +198,8 @@ interface FileFacts {
   program?:       ProgramEntry;
   /** Where the file's comments lie (`rangesOf`), so that the patterns of `csharp.dependencies` read the text with them written over. */
   comments:       number[];
+  /** The plain strings that may be a stored procedure's name, by the by-name rule (`procedureNamePlaces`). */
+  procedureNames: string[];
 }
 
 const HTTP_VERB_ATTRIBUTES: Record<string, string> = {
@@ -474,6 +478,93 @@ function stringParts(node: SyntaxNode | null | undefined): StringPart[] | null {
   }
 }
 
+// ---------------------------------------------------------------------------
+// The by-name rule: a stored procedure's name standing as a plain string
+// ---------------------------------------------------------------------------
+
+/** A stored procedure's name as written: one or two parts, each a plain or bracketed identifier, and nothing else. */
+const PROCEDURE_NAME = /^(?:\[[^\]]+\]|[A-Za-z_@#][\w@#$]*)(?:\s*\.\s*(?:\[[^\]]+\]|[A-Za-z_@#][\w@#$]*))?$/u;
+/** `CommandType.StoredProcedure`, written short or qualified. */
+const STORED_PROCEDURE_TYPE = /^(?:global::)?(?:System\.Data\.)?CommandType\.StoredProcedure$/u;
+/** A type member, whose body is where a command's text and type are read together. */
+const TYPE_MEMBERS: ReadonlySet<string> = new Set(["method_declaration", "constructor_declaration", "destructor_declaration", "operator_declaration", "conversion_operator_declaration", "property_declaration", "indexer_declaration", "event_declaration"]);
+
+/** A string literal's value, whole: regular, verbatim or raw; undefined for anything else, an interpolation among them. */
+function wholeLiteral(node: SyntaxNode | null | undefined): string | undefined {
+  if (node?.type !== "raw_string_literal") return stringLiteralValue(node);
+  const match = /^("{3,})([\s\S]*?)\1$/u.exec(node.text);
+  if (!match) return undefined;
+  if (!match[2].includes("\n")) return match[2];
+  // A raw string over several lines drops its first and last line breaks and the closing line's indentation from each line.
+  const lines  = match[2].split(/\r?\n/u);
+  const indent = lines[lines.length - 1];
+  return lines.slice(1, -1).map((line) => (line.startsWith(indent) ? line.slice(indent.length) : line)).join("\n");
+}
+
+/** The value an argument gives, its name (`name: value`) and modifiers left off. */
+function argumentValue(argument: SyntaxNode): SyntaxNode | null {
+  const named = argument.childForFieldName("name");
+  return argument.namedChildren.filter((child) => !(named && child.equals(named)) && child.type !== "modifier").pop() ?? null;
+}
+
+/**
+ * The strings a file holds that may be a stored procedure's name, by what the text literally holds and nothing else:
+ * no constant folded, no use followed, no name resolved. A string literal, whole, standing where a command's text is set
+ * (the first argument of `new …Command(…)` or `new …DataAdapter(…)`, the value given to `CommandText`, or the argument
+ * written right after `CommandType.StoredProcedure`) in a member whose body writes `CommandType.StoredProcedure`; or the
+ * whole literal value of a string constant (`const string`, a field or a local, or a `static readonly string` field),
+ * wherever it is declared. Whether a string is a procedure's name is the scan's to say (`contractDependencies`).
+ */
+function procedureNamePlaces(root: SyntaxNode): string[] {
+  const names: string[] = [];
+  const take = (node: SyntaxNode | null | undefined): void => {
+    const value = wholeLiteral(node);
+    if (value !== undefined) names.push(value);
+  };
+  const writesStoredProcedure = (node: SyntaxNode): boolean =>
+    (node.type === "member_access_expression" && STORED_PROCEDURE_TYPE.test(node.text.replace(/\s+/gu, ""))) || node.namedChildren.some(writesStoredProcedure);
+  const commandTexts = (node: SyntaxNode): void => {
+    if (node.type === "object_creation_expression") {
+      const type = identifierChain(node.childForFieldName("type"))?.at(-1);
+      const first = node.childForFieldName("arguments")?.namedChildren.find((child) => child.type === "argument");
+      if (type && /(?:Command|DataAdapter)$/u.test(type) && first) take(argumentValue(first));
+    } else if (node.type === "assignment_expression" && node.children.some((child) => child.type === "=")) {
+      const left = node.childForFieldName("left");
+      const name = left?.type === "identifier" ? left.text : left?.type === "member_access_expression" ? left.childForFieldName("name")?.text : undefined;
+      if (name === "CommandText") take(node.childForFieldName("right"));
+    } else if (node.type === "argument_list") {
+      const values = node.namedChildren.filter((child) => child.type === "argument").map(argumentValue);
+      values.forEach((value, index) => {
+        if (value && STORED_PROCEDURE_TYPE.test(value.text.replace(/\s+/gu, ""))) take(values[index + 1]);
+      });
+    }
+    for (const child of node.namedChildren) commandTexts(child);
+  };
+  const visit = (node: SyntaxNode): void => {
+    if (TYPE_MEMBERS.has(node.type) && writesStoredProcedure(node)) commandTexts(node);
+    if (node.type === "field_declaration" || node.type === "local_declaration_statement") {
+      const modifiers = node.children.filter((child) => child.type === "modifier" || child.type === "const").map((child) => child.text);
+      const constant  = modifiers.includes("const") || (node.type === "field_declaration" && modifiers.includes("static") && modifiers.includes("readonly"));
+      const declaration = node.namedChildren.find((child) => child.type === "variable_declaration");
+      const type = declaration?.childForFieldName("type")?.text.replace(/\s+/gu, "");
+      if (constant && (type === "string" || type === "String" || type === "System.String")) {
+        for (const declarator of declaration?.namedChildren.filter((child) => child.type === "variable_declarator") ?? []) {
+          const value = declarator.namedChildren.find((child) => child.type !== "identifier");
+          take(value?.type === "equals_value_clause" ? value.namedChildren[0] : value);
+        }
+      }
+    }
+    // Inside a member only its local constants are read further: its command texts were read above, once.
+    for (const child of node.namedChildren) (TYPE_MEMBERS.has(node.type) ? localConstants : visit)(child);
+  };
+  const localConstants = (node: SyntaxNode): void => {
+    if (node.type === "local_declaration_statement") visit(node);
+    else for (const child of node.namedChildren) localConstants(child);
+  };
+  visit(root);
+  return names;
+}
+
 /** The single string literal an attribute argument holds, if that is what it is. */
 function literalOf(node: SyntaxNode | undefined): string | undefined {
   return node ? stringLiteralValue(node) : undefined;
@@ -649,7 +740,8 @@ class FileExtractor {
     routeUses:      [],
     sqlUses:        [],
     tableUses:      [],
-    comments:       []
+    comments:       [],
+    procedureNames: []
   };
 
   extract(root: SyntaxNode): FileFacts {
@@ -729,7 +821,6 @@ class FileExtractor {
       members:        [],
       bases:          [],
       constants:      new Map(),
-      constantParts:  new Map(),
       isController:   /Controller$/u.test(nameNode.text),
       routes:         [],
       docScope:       scope
@@ -825,11 +916,6 @@ class FileExtractor {
             const initializer = declarator.namedChildren.find((child) => !child.equals(nameNode));
             const value       = stringLiteralValue(initializer);
             if (value !== undefined) owner.constants.set(nameNode.text, value);
-            else {
-              // A constant made of literals and other constants, `Schema + "Name"`, which the compiler folds.
-              const parts = constantExpression(initializer?.type === "equals_value_clause" ? initializer.namedChildren[0] : initializer);
-              if (parts) owner.constantParts.set(nameNode.text, parts);
-            }
           }
         }
         break;
@@ -1251,7 +1337,7 @@ async function fileFacts(absolutePath: string, reads: SourceReads | undefined): 
     return cached;
   }
   const content = withoutFalseSections(await readSourceText(absolutePath, reads));
-  const facts   = await readTree("c-sharp", content, (root) => ({ ...new FileExtractor().extract(root), comments: rangesOf(root) }));
+  const facts   = await readTree("c-sharp", content, (root) => ({ ...new FileExtractor().extract(root), comments: rangesOf(root), procedureNames: procedureNamePlaces(root) }));
   factsCache.set(absolutePath, facts);
   return facts;
 }
@@ -1474,6 +1560,20 @@ function inheritedTypes(records: TypeRecord[], table: TypeTable): string[] {
  * it); last the global namespace with the compilation unit's own `using`
  * directives and the `global using` directives of the file's project.
  */
+/**
+ * The namespace a `using` written inside a namespace opens: C# looks its name up from that namespace outward, so
+ * `using Massive;` in `namespace Appleseed.Framework.DAL` opens `Appleseed.Framework.DAL.Massive`, else
+ * `Appleseed.Framework.Massive`, and so on out to the global `Massive`: the first of these the workspace declares.
+ * A name the workspace does not declare at any of them is taken as written, a namespace outside it.
+ */
+function usingTarget(opened: string, namespace: string, table: TypeTable): string {
+  for (const outer of namespaceChain(namespace)) {
+    const candidate = outer ? `${outer}.${opened}` : opened;
+    if (table.namespacePrefixes.has(candidate)) return candidate;
+  }
+  return opened;
+}
+
 const containersCache = new WeakMap<Scope, { projectUsings: string[] | undefined; table: TypeTable; containers: string[] }>();
 function containersOf(scope: Scope, facts: FileFacts, table: TypeTable, narrow: Narrow): string[] {
   let cached = containersCache.get(scope);
@@ -1486,7 +1586,7 @@ function containersOf(scope: Scope, facts: FileFacts, table: TypeTable, narrow: 
       }
     }
     for (const namespace of namespaceChain(scope.namespace).filter(Boolean)) {
-      containers.push(namespace, ...(facts.usingsIn.get(namespace) ?? []));
+      containers.push(namespace, ...(facts.usingsIn.get(namespace) ?? []).map((opened) => usingTarget(opened, namespace, table)));
     }
     containers.push("", ...(facts.usingsIn.get("") ?? []), ...(facts.projectUsings ?? []));
     cached = { projectUsings: facts.projectUsings, table, containers };
@@ -1813,65 +1913,20 @@ function boundReferences(references: TypeReference[] | undefined, scope: Scope, 
   });
 }
 
-/** A constant's initializer as the compiler folds it: literals and names of constants joined by `+`; null otherwise. */
-function constantExpression(node: SyntaxNode | null | undefined): StringPart[] | null {
-  if (!node) return null;
-  const literal = stringLiteralValue(node);
-  if (literal !== undefined) return [{ literal }];
-  if (node.type === "parenthesized_expression") return constantExpression(node.namedChildren[0]);
-  if (node.type === "binary_expression" && node.children.some((child) => child.type === "+")) {
-    const left  = constantExpression(node.childForFieldName("left") ?? node.namedChildren[0]);
-    const right = constantExpression(node.childForFieldName("right") ?? node.namedChildren[1]);
-    return left && right ? [...left, ...right] : null;
-  }
-  const chain = identifierChain(node);
-  return chain ? [{ chain }] : null;
-}
-
-/** How deep a constant may be folded through others: a cycle, which the compiler refuses, ends here and folds to nothing. */
-const CONSTANT_DEPTH = 16;
-
 /**
- * A constant's value as the compiler folds it. A one-part name is looked for in the enclosing types from the innermost
- * out, each followed by the types it inherits from; the first type that declares any member of that name decides: its
- * constant's value, or nothing when the member is no constant. A qualified name is looked for in the type it names.
+ * A `const string`'s literal value, as the November rule, routes and configuration keys read it: a one-part name in the
+ * enclosing types from the innermost out, a qualified name in the type it names. A type that declares a member of that
+ * name which is no such constant stops the search and folds nothing, since that member stands nearer. Nothing more is
+ * folded: no constant made of others, none a base type declares (the record of 2026-12-03, section 12).
  */
-function constantValue(chain: string[], scope: Scope, facts: FileFacts, table: TypeTable, narrow: Narrow, depth = 0): string | undefined {
-  if (depth > CONSTANT_DEPTH) return undefined;
-  const fromType = (record: TypeRecord, name: string): string | null | undefined => {
-    const value = record.type.constants.get(name);
-    if (value !== undefined) return value;
-    const parts = record.type.constantParts.get(name);
-    if (parts) {
-      const owner = table.facts.get(record.file);
-      if (!owner) return null;
-      let text = "";
-      for (const part of parts) {
-        const folded = "literal" in part ? part.literal : constantValue(part.chain, record.type.docScope, owner, table, narrowFor(record.file, table.reach), depth + 1);
-        if (folded === undefined) return null;
-        text += folded;
-      }
-      return text;
-    }
-    return record.type.members.some((member) => member.name === name) ? null : undefined;
-  };
-  if (chain.length === 1) {
-    for (const qualified of scope.enclosingTypes) {
-      const records = narrow(table.byQualifiedName.get(qualified) ?? []) ?? [];
-      const levels = [records, ...inheritedTypes(records, table).map((name) => narrow(table.byQualifiedName.get(name) ?? []) ?? [])];
-      for (const level of levels) {
-        for (const record of level) {
-          const value = fromType(record, chain[0]);
-          if (value === null) return undefined;
-          if (value !== undefined) return value;
-        }
-      }
-    }
-    return undefined;
-  }
-  const member = chain[chain.length - 1];
-  for (const record of resolveChain(chain.slice(0, -1), scope, facts, table, narrow)) {
-    const value = fromType(record, member);
+function constantValue(chain: string[], scope: Scope, facts: FileFacts, table: TypeTable, narrow: Narrow): string | undefined {
+  const fromType = (record: TypeRecord, name: string): string | null | undefined =>
+    record.type.constants.get(name) ?? (record.type.members.some((member) => member.name === name) ? null : undefined);
+  const records = chain.length === 1
+    ? scope.enclosingTypes.flatMap((qualified) => narrow(table.byQualifiedName.get(qualified) ?? []) ?? [])
+    : resolveChain(chain.slice(0, -1), scope, facts, table, narrow);
+  for (const record of records) {
+    const value = fromType(record, chain[chain.length - 1]);
     if (value === null) return undefined;
     if (value !== undefined) return value;
   }
@@ -2058,6 +2113,17 @@ function contractDependencies(
   for (const use of facts.tableUses) {
     const text = foldString(use, facts, table, narrow, undefined);
     if (text) objects.push({ name: sqlObjectName(text), raw: text });
+  }
+  // The by-name rule: a plain string that is, whole, the name of exactly one procedure the scan holds, bound as a name in
+  // a C# string is. Each script that creates that procedure is joined. A string that names none, or several, draws
+  // nothing and keeps no name: most such strings are no procedure's.
+  for (const text of new Set(facts.procedureNames)) {
+    if (!PROCEDURE_NAME.test(text)) continue;
+    const name     = sqlObjectName(text);
+    const declared = bindSqlName({ name }, symbolIndex ? matchSqlObject(name, symbolIndex).filter((object) => object.location.kind === "procedure") : []);
+    // One procedure, however many scripts create it: its schema (`dbo` when none is written) and its name.
+    if (new Set(declared.map((object) => (object.parts.length >= 2 ? object.parts.slice(-2) : ["dbo", ...object.parts]).join(".").toLowerCase())).size !== 1) continue;
+    for (const target of declared) link(target.location.sourcePath, target.name);
   }
   for (const object of objects) {
     // A name in a C# string is no module's, so a one-part name binds as a loose script's does: to `dbo`'s object.

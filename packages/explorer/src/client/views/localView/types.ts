@@ -29,6 +29,8 @@ export interface LocalViewOptions {
   onCloseNode: (nodeId: string) => void;
   onOpenDirectory: (directory: string) => void;
   onCloseDirectory: (directory: string) => void;
+  /** A closed directory's joined counts pressed (the hub trial): show its files joined to the pins, or stop showing them. */
+  onToggleOpenConnected: (directory: string) => void;
   graphData: ExplorerGraphPayload;
   resolveLinkEndpoint: (endpoint: ExplorerLinkPayload["source"]) => string;
   onSelectNode: (node: ExplorerNodePayload) => void | Promise<void>;

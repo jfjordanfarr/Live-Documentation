@@ -287,6 +287,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   };
   state.pins = initialExploration.pinSet;
   state.openDirectories = initialExploration.openDirectories;
+  state.openConnected = initialExploration.openConnected ?? new Set();
   state.retentionOrder = initialExploration.retentionOrder;
   state.destination = initialExploration.destination;
   state.reachFrom = initialExploration.reachFrom;
@@ -432,6 +433,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     onCloseNode: nodeId => closePinnedNode(todayFile(nodeId)),
     onOpenDirectory: directory => openRetainedDirectory(shownMoment?.directoryToday(directory) ?? directory),
     onCloseDirectory: directory => closeRetainedDirectory(shownMoment?.directoryToday(directory) ?? directory),
+    onToggleOpenConnected: directory => toggleOpenConnected(shownMoment?.directoryToday(directory) ?? directory),
     graphData,
     resolveLinkEndpoint,
     onSelectNode: node => handleNodeClick(todayNode(node)),
@@ -2061,6 +2063,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     syncFilterControls();
     state.pins = exploration.pinSet;
     state.openDirectories = exploration.openDirectories;
+    state.openConnected = exploration.openConnected ?? new Set();
     state.retentionOrder = exploration.retentionOrder;
     forceGraphView.setPoppedGroups(exploration.poppedDirectories ?? new Set());
     setActiveView(view, state.perspective);
@@ -2367,6 +2370,15 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     }];
   }
 
+  /** A closed directory's joined counts pressed (the hub trial, 2026-12-03): its files joined to the pins shown, or no longer. */
+  function toggleOpenConnected(directory: string): void {
+    const next = new Set(state.openConnected ?? []);
+    if (!next.delete(directory)) next.add(directory);
+    state.openConnected = next;
+    renderCurrentView();
+    persistExploration();
+  }
+
   function centreOnDirectory(directory: string): void {
     state.discovery = null;
     closeInspection(false);
@@ -2419,6 +2431,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       pinSet: state.pins ?? EMPTY_PIN_SET,
       openDirectories: state.openDirectories ?? new Set(),
       ...(poppedDirectories && poppedDirectories.size > 0 ? { poppedDirectories } : {}),
+      ...(state.openConnected?.size ? { openConnected: state.openConnected } : {}),
       retentionOrder: state.retentionOrder,
       filters: state.filters,
       layout: layoutSettingsOf(state.tuning),

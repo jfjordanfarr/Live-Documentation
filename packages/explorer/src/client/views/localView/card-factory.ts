@@ -50,6 +50,8 @@ export interface CardContext {
   /** The pressed file Pin pressed again: its pins go, the subject and the card stay. */
   unpinNode(nodeId: string): void;
   openDirectory(directory: string): void;
+  /** A closed directory's joined counts pressed: show its files joined to the pins, or stop (the hub trial). */
+  toggleOpenConnected?(directory: string): void;
   recenterNode(node: ExplorerNodePayload): void | Promise<void>;
   togglePinnedSymbol(nodeId: string, symbol: string): void;
   inspectNode(node: ExplorerNodePayload, symbol?: string): void | Promise<void>;
@@ -360,6 +362,7 @@ export function createClosedDirectory(context: CardContext, closed: ClosedDirect
   room.className = "local-directory-closed__room";
   room.setAttribute("aria-hidden", "true");
   box.append(name, count, room, more, held);
+  if (closed.joined) box.append(joinedCounts(context, closed));
   // One listener for the box and its handle: the handle's own click, a pointer's or the keyboard's, arrives here too.
   box.addEventListener("click", event => { event.stopPropagation(); context.openDirectory(closed.path); });
   box.addEventListener("keydown", event => {
@@ -369,6 +372,33 @@ export function createClosedDirectory(context: CardContext, closed: ClosedDirect
   });
   drawClosedLook(box, closed, context.closedStyle?.() ?? { look: "cells", shape: "tab", cells: "kind" });
   return box;
+}
+
+/**
+ * Under the hub trial (2026-12-03), a closed directory's counts of its files joined to the pins, one for each side, in
+ * the key's two colours: the files that use a pinned file in the using colour, the files a pinned file uses in the
+ * offering colour, so that the picture answers "what is this used by" before anything is pressed. A count pressed is the
+ * second act on a directory, the owner's rough edge made visible (Turn 14): it shows the part of the directory that
+ * connects, its own joined files as cards while they are few and its subdirectories holding joined files closed and
+ * counted; the directory's own handle still opens it whole. Drawn in the form of a card's reveal of its connections.
+ */
+function joinedCounts(context: CardContext, closed: ClosedDirectory): HTMLElement {
+  const row = document.createElement("div");
+  row.className = "local-directory-joined";
+  for (const [side, count, words] of [["users", closed.joined!.users, "that use the pinned files"], ["used", closed.joined!.used, "that the pinned files use"]] as const) {
+    if (!count) continue;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `local-disclosure local-reveal-connections local-directory-joined__${side}`;
+    button.textContent = `+${count.toLocaleString()}`;
+    const said = `Open connected: the ${count.toLocaleString()} ${count === 1 ? "file" : "files"} in ${closed.path} ${words}`;
+    button.setAttribute("aria-label", said);
+    button.title = said;
+    button.addEventListener("click", event => { event.stopPropagation(); context.toggleOpenConnected?.(closed.path); });
+    button.addEventListener("keydown", event => event.stopPropagation());
+    row.append(button);
+  }
+  return row;
 }
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -594,12 +624,14 @@ const cellKind = (kind: string | undefined): string => kind === UNREAD_KIND ? UN
  * that it reads as the whole picture's and not as the card above: root, 2026-12-03), with their count, and the same one
  * trigger opens the same fan-out picker, from which a pin draws a file in its own place, standing back. Never a box: no
  * tab, no outline, no name of our making where a folder's name would stand, since a folder the product made up is a lie
- * about the disk (the owner, 2026-12-03). Two forms are drawn for the owner's eye, the cells with their count, and a
- * count alone in the manner of a card's "+4 unconnected"; the page's root chooses which shows (`data-unread-root`,
- * local.css), cells by default.
+ * about the disk (the owner, 2026-12-03). A count alone in the manner of a card's "+4 unconnected" was drawn beside it
+ * for the owner's eye and taken out: it read as the card's control above it, and the cells' line already fades past its
+ * width and keeps its count, however many files it holds.
  */
 export function createRootUnread(context: CardContext, hidden: HiddenContents): HTMLElement {
-  const said = NOT_READ_COUNT(hidden.files.length);
+  // Unsupported files alone are counted in their word; with a hub's undrawn joined files among them, the count alone.
+  const count = hidden.files.length;
+  const said = hidden.files.every(file => unreadReason(file) !== null) ? NOT_READ_COUNT(count) : count.toLocaleString();
   const why = `${said} at the top level`;
   const place = document.createElement("div");
   place.className = "local-unread-place";
@@ -615,18 +647,7 @@ export function createRootUnread(context: CardContext, hidden: HiddenContents): 
   words.className = "local-unread-place__count";
   words.textContent = said;
   line.append(cells, words);
-  const chip = document.createElement("button");
-  chip.type = "button";
-  chip.className = "local-disclosure local-unread-place__chip";
-  chip.textContent = `+${said}`;
-  chip.title = why;
-  chip.setAttribute("aria-haspopup", "dialog");
-  chip.setAttribute("aria-expanded", "false");
-  chip.addEventListener("click", event => {
-    event.stopPropagation();
-    openCellsPicker(chip, "", hidden, style, actions, () => undefined);
-  });
-  place.append(line, chip);
+  place.append(line);
   return place;
 }
 

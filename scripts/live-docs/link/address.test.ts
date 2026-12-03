@@ -164,6 +164,13 @@ describe("snapshotOf", () => {
       .toEqual({ tests: false, assets: true, unread: true, relatedDocs: true, citingDocs: true });
   });
 
+  it("carries Open Connected, the hub trial's second act on a directory: the 2D map's alone, each directory once", () => {
+    expect(state("--pin", "src/a.ts", "--open-connected", "lib").openConnected).toEqual(["lib"]);
+    expect(state("--pin", "src/a.ts").openConnected).toBeUndefined();
+    expect(refusal("--pin", "src/a.ts", "--3d", "--open-connected", "lib")).toBe("--open-connected shows a directory's connected files in the 2D map only; leave out --3d.");
+    expect(refusal("--pin", "src/a.ts", "--open-connected", "lib", "--open-connected", "lib")).toBe("--open-connected lib is named twice; name it once.");
+  });
+
   it("carries Show Unread Files, the 2D map's alone: hidden as asked, shown by default, and refused hidden with --3d", () => {
     expect(state("--pin", "src/a.ts", "--unread", "hidden").display.unread).toBe(false);
     expect(state("--pin", "src/a.ts", "--unread", "shown").display.unread).toBe(true);

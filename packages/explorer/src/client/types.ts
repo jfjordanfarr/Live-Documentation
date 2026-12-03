@@ -243,6 +243,8 @@ export interface LocalMapTuning {
    * those sizes and moved to.
    */
   overviewFiles: OverviewFiles;
+  /** What a pin on a file that many use draws: every joined file a card, or folders past a measured number (a trial). */
+  hubPins: HubPins;
   /**
    * With fixed slots and the three looks, what a described row keeps of its description in the connections look,
    * alternatives for the owner's eye (2026-11-13 and 2026-11-15): "hidden", the default, nothing; "first-line", its
@@ -675,6 +677,16 @@ export type OverviewFiles = "keep" | "files";
 export const OVERVIEW_FILES: readonly OverviewFiles[] = ["files", "keep"];
 
 /**
+ * What a pin on a file that many use draws (the hub trial, 2026-12-03): every file joined to it a card, as before, or,
+ * past a measured number of them, the pin's own path in the tree with every directory beside it that holds joined files
+ * standing closed and counted (`foldHub` in branches.ts).
+ */
+export type HubPins = "cards" | "folders";
+
+/** Every Pin That Many Use choice, in the order the control offers them, the default first. */
+export const HUB_PINS: readonly HubPins[] = ["cards", "folders"];
+
+/**
  * What a described row keeps of its description in the connections look: nothing; its first line where its name leaves
  * room, taking one line (the 2026-11-13 trial); or its first line on every described row, the name held to one line
  * and cut with an ellipsis at its end, or in its middle at a seam, where it does not fit (2026-11-15, after the owner's
@@ -849,6 +861,8 @@ export interface ExplorerState {
   showAuthors?: boolean;
   /** The directories opened in the Local Map, retained with the pins (2026-10-08). */
   openDirectories?: ReadonlySet<string>;
+  /** The directories whose files joined to a pin are shown, not the whole directory (the hub trial's Open Connected, 2026-12-03). */
+  openConnected?: ReadonlySet<string>;
   /** Oldest-first identities of retained selections, including directory openings. */
   retentionOrder?: readonly string[];
   view: ViewName;

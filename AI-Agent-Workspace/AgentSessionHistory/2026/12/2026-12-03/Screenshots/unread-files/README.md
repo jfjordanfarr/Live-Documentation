@@ -57,33 +57,36 @@ The owner's eye decides.
 
 These stills show the Display switch the owner proposed after refusing Gathered. It is ticked by default and shown in the 2D map only. They are drawn in the owner's word, chosen at Turn 14: a file no reader reads is **unsupported**. The switch reads "Show Unsupported Files", the card says "Not supported yet", the legend and the search say "Unsupported", and the count says "14 unsupported". The files the person leaves out are another kind altogether: they are never named and never on the map. This switch is only about files that are on the map by name.
 
-Unticked, an opened folder's unsupported files are not drawn as cards when no pin holds them and no link joins them to a drawn file. They are counted among that folder's cells instead. The scan root has no line for cells, so its unsupported files get one place of their own, with no box, tab or name. Root asked that this place belong to the whole picture rather than to one card. A first drawing stood it directly under `cake.config`, at a chip's distance, where it read as that card's. Now it stands beneath everything, at the picture's left edge, with twice a band's room above it. The stills show the place in two forms:
-- **Cells**, the default: a row of hollow cells with their count.
-- **Chip**: a count alone, like a card's "+4 unconnected". These stills were made by setting `data-unread-root="chip"` on the page. That attribute exists only so the owner can compare the two forms, and goes once one is chosen.
+Unticked, an opened folder's unsupported files are not drawn as cards when no pin holds them and no link joins them to a drawn file. They are counted among that folder's cells instead. The scan root has no line for cells, so its unsupported files get one place of their own, with no box, tab or name. Root asked that this place belong to the whole picture rather than to one card. A first drawing stood it directly under `cake.config`, at a chip's distance, where it read as that card's. Now it stands beneath everything, at the picture's left edge, with twice a band's room above it. The place is a row of hollow cells with their count. A second form, a count alone like a card's "+4 unconnected", was drawn beside it for the owner's eye. Root took it out the same evening: it read as the card's control above it, as a stranger shown it also read it, and the row of cells already fades past its width while keeping its count. Its stills went with it.
 
-Both forms open the same picker, and a pick draws the file in its own place, standing back. The legend gains a hollow mark, "Unsupported", beside the kinds, whenever such a cell is on screen. Each still is 1280 by 800, JPEG at quality 90, and the DNN scan is the one used above. The `-whole` stills are the same picture after Fit, which shows more of it.
+The place opens the same picker as a folder's cells, and a pick draws the file in its own place, standing back. The legend gains a hollow mark, "Unsupported", beside the kinds, whenever such a cell is on screen. Each still is 1280 by 800, JPEG at quality 90, and the DNN scan is the one used above. The `-whole` stills are the same picture after Fit, which shows more of it.
 
 | Still | What is seen |
 | --- | --- |
 | [dnn-top-level-ticked.jpg](dnn-top-level-ticked.jpg) | DNN Platform's first picture with the switch ticked, as Receding draws it. Three folders, then six cards saying "Not supported yet" standing back among six read ones. The switch is in Display, under Show Assets, and the legend shows the hollow "Unsupported" mark, since the folders' cells hold such files. |
 | [dnn-top-level-unticked-cells.jpg](dnn-top-level-unticked-cells.jpg) | Unticked. No unsupported card is left. Two more folders come into the frame, `DotNetNuke.BulkInstall` and `DotNetNuke.Internal.SourceGenerators`, and the read files `build.ps1`, `cake.config`, `package.json`, `DNN_Platform.sln` and `global.json` are drawn. Below them all, at the left edge, stands a quiet row of hollow cells and "14 unsupported", apart from every card. |
 | [dnn-top-level-unticked-cells-whole.jpg](dnn-top-level-unticked-cells-whole.jpg) | The same after Fit: four columns, and the place still at the foot of the first. |
-| [dnn-top-level-unticked-chip.jpg](dnn-top-level-unticked-chip.jpg) | The same, with the chip form: "+14 unsupported" in the place of the cells. |
-| [dnn-top-level-unticked-chip-whole.jpg](dnn-top-level-unticked-chip-whole.jpg) | The chip form after Fit. |
 | [repository-top-level-ticked.jpg](repository-top-level-ticked.jpg) | This repository's top level with the switch ticked. `.nvmrc` and `.gitattributes` stand back, saying "Not supported yet". `eslint.config.js` and `tsconfig.json` are read. |
 | [repository-top-level-unticked-cells.jpg](repository-top-level-unticked-cells.jpg) | Unticked. `.nvmrc` and `.gitattributes` are gone, and the cards re-flow: `package.json` and `vitest.config.ts` come in, and `eslint.config.js` moves past the frame's edge. At the foot, at the left edge, three hollow cells and "3 unsupported". |
 | [repository-top-level-unticked-cells-whole.jpg](repository-top-level-unticked-cells-whole.jpg) | The same after Fit, with `packages` and `eslint.config.js` in view. The place stands beneath `vitest.config.ts`, the lowest card of the first column, well below it. |
-| [repository-top-level-unticked-chip.jpg](repository-top-level-unticked-chip.jpg) | The same, with "+3 unsupported". |
-| [repository-top-level-unticked-chip-whole.jpg](repository-top-level-unticked-chip-whole.jpg) | The chip form after Fit. |
 
 What the builder sees:
 - **Unticked changes the first picture as Gathered did, without the lie.** There are fewer cards and more folders, and no folder is invented.
 - **The place now reads as the picture's, not as a card's.** It is apart from every card by more than any gap between cards. In the first column it still sits nearest that column's lowest card, here `package.json` and `vitest.config.ts`. Its distance and its lack of any frame are what set it apart.
-- **The place is quiet in both forms.** It is easy to pass over, which is right for what it holds, and it says its number.
-- **The cells say a little more than the chip:** one mark per file, which a person can count, the same mark a folder uses for a file it does not draw, and the mark the legend now explains.
-- **The chip reads faster,** but it looks like the controls on the cards, which is what made the first drawing read as a card's.
+- **The place is quiet.** It is easy to pass over, which is right for what it holds, and it says its number.
 
 The owner's eye decides.
+
+## A stranger reads the unticked stills
+
+A subagent (Claude Opus 5.5) was shown only the four unticked stills, cells and chip, of DNN Platform and this repository, before the chip was taken out. It was asked: "List everything on this screen that is a folder on the person's disk, and everything that is a file." It was then asked what it took the small item at the foot to be, and whose it was.
+
+- **Folders and files:** it named every folder by its box, with the scan root as the place being looked at, and every file by its card. It took the small marks inside a folder's box as files and folders inside it. It read the legend: filled blue is Implementation, green is Test, hollow is Unsupported.
+- **The cells at the foot:** it read them as files: "14 files this tool can't read", one circle each, matching the legend's hollow mark. Whose they are, it could not tell. "They sit loose under the left column with no box around them, right below the package.json card, so my first glance tied them to package.json. On reflection I'd guess they belong to Scan root itself, as loose top-level files, but nothing on screen says so." On this repository it said the same of `vitest.config.ts`.
+- **The chip at the foot:** it read it as the card's: "It looks exactly like the '+1 unconnected' tag on the package.json card just above it, so I read it as a tag belonging to package.json".
+- **Across both:** "the row of circles reads more clearly as 'files' than the boxed label ... Neither version tells me plainly which folder those files are in."
+
+What it means: no folder was invented in its reading, and the cells read as files. But the place does not yet say that it is the scan root's. Standing in the first column, it is still taken first for the card above it.
 
 ## Added by root at Turn 3, the same day
 

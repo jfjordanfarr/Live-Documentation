@@ -8,7 +8,7 @@
 import { applyBackingMarks, applyMarbles, applyPalette } from "../dom";
 import { layoutSettingsOf } from "../layout-presets";
 import { DEFAULT_PALETTE, isPaletteName } from "../palette";
-import { ARRIVAL_WAITS, ARRIVALS, BACKING_MARKS, CUT_COUNTED, MOVE_CLOCKS, DIRECTION_MARKS, FLOW_ANCESTORS, MIRROR_TURNS, STRUCTURE_LINES, STRUCTURE_MEMBERS, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, FRAMINGS, STEPS, CHANGE_EMPHASES, CLOSED_CELL_COLOURS, CLOSED_DIRECTORY_LOOKS, CLOSED_DIRECTORY_SHAPES, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, GROUP_WRAPPERS, BEYOND_HOPS, SCAN_GROWTHS, SCAN_PACES, FRAME_CHOICES, HIDDEN_FILES_LOOKS, MARBLE_CHOICES, OVERVIEW_FILES, type ExplorerState, type FrameChoice } from "../types";
+import { ARRIVAL_WAITS, ARRIVALS, BACKING_MARKS, CUT_COUNTED, MOVE_CLOCKS, DIRECTION_MARKS, FLOW_ANCESTORS, MIRROR_TURNS, STRUCTURE_LINES, STRUCTURE_MEMBERS, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, FRAMINGS, STEPS, CHANGE_EMPHASES, CLOSED_CELL_COLOURS, CLOSED_DIRECTORY_LOOKS, CLOSED_DIRECTORY_SHAPES, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, GROUP_WRAPPERS, BEYOND_HOPS, SCAN_GROWTHS, SCAN_PACES, FRAME_CHOICES, HIDDEN_FILES_LOOKS, MARBLE_CHOICES, OVERVIEW_FILES, HUB_PINS, type ExplorerState, type FrameChoice } from "../types";
 import { hopsDrawn, leastHopsDrawn } from "../views/forceGraphScope";
 import { TUNING_HELP, tuningHelpId, whyFewestHops } from "./tuning-levers";
 import { initTuningReset, type TuningReset } from "./tuning-reset";
@@ -130,6 +130,7 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
     for (const row of document.querySelectorAll<HTMLElement>("[data-closed-cells-only]")) row.hidden = closedDirectory !== "cells" && hiddenFiles === "count";
   };
   const overviewFilesSelect = document.getElementById("tuning-overview-files") as HTMLSelectElement | null;
+  const hubPinsSelect = document.getElementById("tuning-hub-pins") as HTMLSelectElement | null;
   const descriptionsZoomedOutSelect = document.getElementById("tuning-descriptions-zoomed-out") as HTMLSelectElement | null;
   const slotLinesInput = document.getElementById("tuning-slot-lines") as HTMLInputElement | null;
   const textResistanceInput = document.getElementById("tuning-text-resistance") as HTMLInputElement | null;
@@ -267,6 +268,7 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
     if (frameSelect) frameSelect.value = state.tuning.appearance.frame;
     syncClosedChoices();
     if (overviewFilesSelect) overviewFilesSelect.value = state.tuning.localMap.overviewFiles;
+    if (hubPinsSelect) hubPinsSelect.value = state.tuning.localMap.hubPins;
     if (descriptionsZoomedOutSelect) descriptionsZoomedOutSelect.value = state.tuning.localMap.descriptionsZoomedOut;
     state.tuning.localMap.slotLines = setSlider(slotLinesInput, "tuning-slot-lines-value", state.tuning.localMap.slotLines, v => String(v));
     state.tuning.localMap.textResistance = setSlider(textResistanceInput, "tuning-text-resistance-value", state.tuning.localMap.textResistance, v => String(v));
@@ -537,6 +539,14 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
   if (overviewFilesSelect) {
     overviewFilesSelect.addEventListener("change", () => {
       state.tuning.localMap.overviewFiles = OVERVIEW_FILES.find(choice => choice === overviewFilesSelect.value) ?? OVERVIEW_FILES[0];
+      onTuningChange();
+      if (state.view === "map" && state.perspective === "2d") onRender();
+    });
+  }
+  // What a pin on a file that many use draws changes which cards and closed directories the picture holds: it re-renders.
+  if (hubPinsSelect) {
+    hubPinsSelect.addEventListener("change", () => {
+      state.tuning.localMap.hubPins = HUB_PINS.find(choice => choice === hubPinsSelect.value) ?? HUB_PINS[0];
       onTuningChange();
       if (state.view === "map" && state.perspective === "2d") onRender();
     });

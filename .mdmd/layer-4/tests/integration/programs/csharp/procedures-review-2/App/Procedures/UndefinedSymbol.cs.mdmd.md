@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Procedures/UndefinedSymbol.cs`
-- Generated At: 2026-12-03T19:04:17.265Z
+- Generated At: 2026-12-03T20:09:45.207Z
 
 ## Authored
 ### Purpose
@@ -31,5 +31,6 @@ The file undefines `DEBUG` before its first token, so no configuration compiles 
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-_No dependencies documented yet_
+- [`dbo.UndefinedSymbolProc`](../../Database/dbo.UndefinedSymbolProc.sql.mdmd.md#symbol-dboundefinedsymbolproc) (contract)
+- [`dbo.UndefinedSymbolRun`](../../Database/dbo.UndefinedSymbolRun.sql.mdmd.md#symbol-dboundefinedsymbolrun) (contract)
 <!-- LIVE-DOC:END Dependencies -->

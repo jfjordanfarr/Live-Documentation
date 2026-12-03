@@ -551,7 +551,7 @@ The scale folder untouched, on the card and slowed, and DNN slowed by the drag r
 
 Historical, added on 2026-12-03 by the same builder at the root's word, from `02fdfdc6b`. The oracle is `105248f8a` and the mend `4af063968`. The owner's decision (Turns 9 and 11): "if it was deliberately excluded, we shouldn't even include its name. We could include the _number_ of excluded files".
 
-### The oracle
+### The sixth milestone's oracle
 
 [`tests/e2e/scanner-left-out-names.spec.ts`](../../../../../../../tests/e2e/scanner-left-out-names.spec.ts) uses the engine builder's planted-names folder. The folder is dropped on the page by the browser's own drag, given the fixture's leave-out list, and scanned. Every planted name is then searched for, without regard to case:
 
@@ -564,7 +564,7 @@ Before the mend it failed in two places:
 - The saved copy carried the list's text in its scan-meta block, and with it `zzleftout` and `zzcasefold`.
 - Knowledge Sources said nothing of what the scan left out.
 
-### The mend
+### The sixth milestone's mend
 
 - **The list's text no longer goes into a saved copy.** `leaveOutList` is gone from `EmbeddedScanMeta` and `ScannerEmbeddedMeta`. The session that scanned holds the list in memory, and "Save Leave-Out List" is offered only there and on the leave-out screen. A copy saved before today opens as before; its old `leaveOutList` is ignored and never written again. Nothing else read the field: a saved copy's New Scan starts a blank page, and the remembered list is the browser's own storage.
 - **The scan's record (`ScanHead.leftOut`) holds counts only.**

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/template.html`
-- Generated At: 2026-12-03T18:38:49.093Z
+- Generated At: 2026-12-03T20:33:48.029Z
 
 ## Authored
 ### Purpose
@@ -475,6 +475,9 @@ Since 2026-11-19 ([Turn 14 of the November 18 record](../../../../../../AI-Agent
 - Type: variable
 
 #### `tuning-hover-dim-symbols-value` {#symbol-tuning-hover-dim-symbols-value}
+- Type: variable
+
+#### `tuning-hub-pins` {#symbol-tuning-hub-pins}
 - Type: variable
 
 #### `tuning-item-gap` {#symbol-tuning-item-gap}
