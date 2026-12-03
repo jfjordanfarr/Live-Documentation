@@ -1,5 +1,7 @@
-import type { LaunchOptions } from "@playwright/test";
-import { existsSync } from "node:fs";
+import { chromium, type LaunchOptions } from "@playwright/test";
+import { chmodSync, existsSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
 /** WSL2's door to the Windows graphics driver, as a container sees it when the host passed the door in. */
 const CARD_DEVICE = "/dev/dxg";
@@ -30,11 +32,41 @@ export const CARD_RENDERER = /D3D12/;
  * beside it that the 2D map's continuing search, which runs in the page's idle moments, took 74 s where it takes 61
  * in software, which three browser cases could not wait out. With compositing on the processor the search takes
  * 56 s and the 3D picture still draws at 49 frames a second, against 51 with everything on the card.
+ *
+ * Asked to by `CORES_VARIABLE`, the browser so chosen is held to a number of cores.
  */
 export function browserLaunchOptions(
   environment: NodeJS.ProcessEnv = process.env,
-  exists: (path: string) => boolean = existsSync
+  exists: (path: string) => boolean = existsSync,
+  holdToCores: (cores: number) => string = coresScript
 ): LaunchOptions {
+  const options = rendererOptions(environment, exists);
+  const cores = Number(environment[CORES_VARIABLE]);
+  return Number.isInteger(cores) && cores >= 1 ? { ...options, executablePath: holdToCores(cores) } : options;
+}
+
+/**
+ * Set to a number of processors to hold the browser, and every process it starts, to that many (2026-12-03), so that a
+ * run imitates a machine of few cores. WebGL drawn in software (SwiftShader) spreads its work over every core it is
+ * given, twenty on this machine, and slowing the processor through the browser's own throttling slows only the page's
+ * script, not those threads; held by `taskset`, the browser draws as on a machine of that many cores. Unset, the
+ * browser takes every core, as before.
+ */
+export const CORES_VARIABLE = "LIVE_DOCS_BROWSER_CORES";
+
+/**
+ * A script that runs the browser Playwright would launch, held to the first `cores` processors, written to the system's
+ * temporary folder at each launch; its path is the launch's `executablePath`.
+ */
+export function coresScript(cores: number): string {
+  const script = path.join(os.tmpdir(), `live-docs-browser-${cores}-cores.sh`);
+  writeFileSync(script, `#!/bin/sh\nexec taskset -c 0-${cores - 1} "${chromium.executablePath()}" "$@"\n`);
+  chmodSync(script, 0o755);
+  return script;
+}
+
+/** How the browser draws: on the host's graphics card where one was passed in and not refused, else as Playwright launches it. */
+function rendererOptions(environment: NodeJS.ProcessEnv, exists: (path: string) => boolean): LaunchOptions {
   if (environment[RENDERER_VARIABLE] === "software") return {};
   if (!exists(CARD_DEVICE) || !exists(`${CARD_LIBRARIES}/libd3d12.so`)) return {};
   const inherited = Object.fromEntries(Object.entries(environment).filter((entry): entry is [string, string] => entry[1] !== undefined));
