@@ -1,0 +1,835 @@
+{
+  "name": "dbatools-222-card",
+  "file": "public/Get-DbaDatabase.ps1",
+  "throttle": 1,
+  "renderer": "card",
+  "site": "/tmp/claude-1000/builder-stranger-1203/explorer-dbatools",
+  "cardsBefore": 223,
+  "cardsAfter": 223,
+  "firstCardsChangeMs": null,
+  "standingMs": 16154.700000047684,
+  "slowestAnswerMs": 540,
+  "cardsBeforeTyping": 7,
+  "typedForMs": 440,
+  "typing": {
+    "longest": 0,
+    "totalMs": 0,
+    "byFile": [
+      {
+        "key": "(no client code) (idle)",
+        "ms": 822
+      },
+      {
+        "key": "(no client code) (program)",
+        "ms": 418
+      },
+      {
+        "key": "packages/explorer/src/client/search/graph-search.ts",
+        "ms": 92
+      },
+      {
+        "key": "packages/explorer/src/client/search/search-field.ts",
+        "ms": 73
+      },
+      {
+        "key": "(no client code) (garbage collector)",
+        "ms": 17
+      },
+      {
+        "key": "(no client code) (anonymous)",
+        "ms": 3
+      },
+      {
+        "key": "(no client code) query",
+        "ms": 3
+      },
+      {
+        "key": "(no client code) evaluate",
+        "ms": 3
+      },
+      {
+        "key": "(no client code) previewNode",
+        "ms": 2
+      },
+      {
+        "key": "(no client code) checkElementStates",
+        "ms": 2
+      }
+    ]
+  },
+  "longTasks": {
+    "count": 41,
+    "totalMs": 13843,
+    "longestMs": 6645,
+    "list": [
+      {
+        "startMs": 0,
+        "durationMs": 6645
+      },
+      {
+        "startMs": 6645,
+        "durationMs": 752
+      },
+      {
+        "startMs": 7398,
+        "durationMs": 528
+      },
+      {
+        "startMs": 7938,
+        "durationMs": 125
+      },
+      {
+        "startMs": 8064,
+        "durationMs": 56
+      },
+      {
+        "startMs": 8146,
+        "durationMs": 130
+      },
+      {
+        "startMs": 8471,
+        "durationMs": 105
+      },
+      {
+        "startMs": 8582,
+        "durationMs": 212
+      },
+      {
+        "startMs": 8796,
+        "durationMs": 100
+      },
+      {
+        "startMs": 8903,
+        "durationMs": 175
+      },
+      {
+        "startMs": 9078,
+        "durationMs": 86
+      },
+      {
+        "startMs": 9176,
+        "durationMs": 243
+      },
+      {
+        "startMs": 9420,
+        "durationMs": 147
+      },
+      {
+        "startMs": 9579,
+        "durationMs": 254
+      },
+      {
+        "startMs": 9839,
+        "durationMs": 81
+      },
+      {
+        "startMs": 9920,
+        "durationMs": 184
+      },
+      {
+        "startMs": 10112,
+        "durationMs": 81
+      },
+      {
+        "startMs": 10193,
+        "durationMs": 287
+      },
+      {
+        "startMs": 10487,
+        "durationMs": 71
+      },
+      {
+        "startMs": 10559,
+        "durationMs": 163
+      },
+      {
+        "startMs": 10724,
+        "durationMs": 75
+      },
+      {
+        "startMs": 10809,
+        "durationMs": 183
+      },
+      {
+        "startMs": 10995,
+        "durationMs": 96
+      },
+      {
+        "startMs": 11100,
+        "durationMs": 229
+      },
+      {
+        "startMs": 11331,
+        "durationMs": 79
+      },
+      {
+        "startMs": 11423,
+        "durationMs": 194
+      },
+      {
+        "startMs": 11619,
+        "durationMs": 110
+      },
+      {
+        "startMs": 11736,
+        "durationMs": 158
+      },
+      {
+        "startMs": 11896,
+        "durationMs": 95
+      },
+      {
+        "startMs": 11999,
+        "durationMs": 174
+      },
+      {
+        "startMs": 12235,
+        "durationMs": 182
+      },
+      {
+        "startMs": 12427,
+        "durationMs": 201
+      },
+      {
+        "startMs": 12628,
+        "durationMs": 145
+      },
+      {
+        "startMs": 12781,
+        "durationMs": 155
+      },
+      {
+        "startMs": 12936,
+        "durationMs": 141
+      },
+      {
+        "startMs": 13084,
+        "durationMs": 142
+      },
+      {
+        "startMs": 13227,
+        "durationMs": 156
+      },
+      {
+        "startMs": 13391,
+        "durationMs": 186
+      },
+      {
+        "startMs": 13578,
+        "durationMs": 270
+      },
+      {
+        "startMs": 13863,
+        "durationMs": 232
+      },
+      {
+        "startMs": 14096,
+        "durationMs": 215
+      }
+    ]
+  },
+  "profile": {
+    "totalMs": 19979,
+    "firstTaskMs": 6645,
+    "firstTaskByFile": [
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-renderer.ts",
+        "ms": 1825
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/network-simplex.ts",
+        "ms": 1199
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/card-reading.ts",
+        "ms": 1135
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-order.ts",
+        "ms": 916
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/card-factory.ts",
+        "ms": 506
+      },
+      {
+        "key": "(no client code) (idle)",
+        "ms": 287
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/connections.ts",
+        "ms": 116
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-placement.ts",
+        "ms": 112
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branches.ts",
+        "ms": 93
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-scene.ts",
+        "ms": 92
+      },
+      {
+        "key": "(no client code) (garbage collector)",
+        "ms": 72
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/held-lines.ts",
+        "ms": 59
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/word-seams.ts",
+        "ms": 44
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-search.ts",
+        "ms": 25
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/cycle-trials.ts",
+        "ms": 19
+      }
+    ],
+    "byFile": [
+      {
+        "key": "packages/explorer/src/client/views/localView/network-simplex.ts",
+        "ms": 4170
+      },
+      {
+        "key": "(no client code) (idle)",
+        "ms": 4123
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-order.ts",
+        "ms": 2560
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-renderer.ts",
+        "ms": 1890
+      },
+      {
+        "key": "(no client code) (program)",
+        "ms": 1226
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/card-reading.ts",
+        "ms": 1135
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/card-factory.ts",
+        "ms": 577
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/connections.ts",
+        "ms": 463
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-placement.ts",
+        "ms": 433
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branches.ts",
+        "ms": 331
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-scene.ts",
+        "ms": 278
+      },
+      {
+        "key": "(no client code) (garbage collector)",
+        "ms": 200
+      },
+      {
+        "key": "(no client code) querySelector",
+        "ms": 173
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/controller.ts",
+        "ms": 107
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-search.ts",
+        "ms": 100
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/cycle-trials.ts",
+        "ms": 94
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/layout-measure.ts",
+        "ms": 93
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/held-lines.ts",
+        "ms": 59
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/word-seams.ts",
+        "ms": 44
+      },
+      {
+        "key": "packages/explorer/src/client/panels/spatial-legend.ts",
+        "ms": 44
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/runtime.ts",
+        "ms": 43
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/wire-words.ts",
+        "ms": 37
+      },
+      {
+        "key": "(no client code) (anonymous)",
+        "ms": 36
+      },
+      {
+        "key": "(no client code) getBoundingClientRect",
+        "ms": 36
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-restarts.ts",
+        "ms": 33
+      }
+    ],
+    "byFunction": [
+      {
+        "key": "packages/explorer/src/client/views/localView/network-simplex.ts",
+        "ms": 3976
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-order.ts#countCrossings",
+        "ms": 874
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-renderer.ts#rowOffsets",
+        "ms": 567
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-order.ts",
+        "ms": 527
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/card-factory.ts#drawClosedSkin",
+        "ms": 387
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/card-reading.ts#node",
+        "ms": 383
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-renderer.ts",
+        "ms": 365
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-renderer.ts#naturalWidthOf",
+        "ms": 283
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branches.ts#edgeKey",
+        "ms": 274
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-renderer.ts#rowsOf",
+        "ms": 246
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-order.ts#id",
+        "ms": 243
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/card-reading.ts#measureRooms",
+        "ms": 221
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-order.ts#barycenters",
+        "ms": 213
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-placement.ts#key",
+        "ms": 184
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/card-reading.ts#text",
+        "ms": 165
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-scene.ts#layoutScene",
+        "ms": 154
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-order.ts#band",
+        "ms": 130
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/card-reading.ts#applyRoomWrite",
+        "ms": 117
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-scene.ts",
+        "ms": 107
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/controller.ts",
+        "ms": 99
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/connections.ts",
+        "ms": 94
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-renderer.ts#orderRows",
+        "ms": 85
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/connections.ts#gradientFor",
+        "ms": 84
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/card-reading.ts",
+        "ms": 84
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-order.ts#neighbourMeans",
+        "ms": 81
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-order.ts#sweepColumns",
+        "ms": 74
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-placement.ts#placeBranches",
+        "ms": 72
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-order.ts#bundleWires",
+        "ms": 72
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-renderer.ts#laidOutBox",
+        "ms": 66
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/layout-measure.ts#withTransformReset",
+        "ms": 65
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-placement.ts",
+        "ms": 63
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/card-factory.ts#createNodeCard",
+        "ms": 59
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-order.ts#orderBranches",
+        "ms": 58
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-renderer.ts#showScene",
+        "ms": 56
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/branch-placement.ts#bands",
+        "ms": 55
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/connections.ts#drawWire",
+        "ms": 55
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/cycle-trials.ts#horizontalWire",
+        "ms": 51
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/connections.ts#anchor",
+        "ms": 51
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/network-simplex.ts#rankByNetworkSimplex",
+        "ms": 49
+      },
+      {
+        "key": "packages/explorer/src/client/views/localView/connections.ts#attendWire",
+        "ms": 48
+      }
+    ],
+    "byLeaf": [
+      {
+        "key": "(script)",
+        "ms": 10379
+      },
+      {
+        "key": "(idle)",
+        "ms": 4123
+      },
+      {
+        "key": "getBoundingClientRect",
+        "ms": 1620
+      },
+      {
+        "key": "(program)",
+        "ms": 1226
+      },
+      {
+        "key": "(garbage collector)",
+        "ms": 200
+      },
+      {
+        "key": "querySelector",
+        "ms": 187
+      },
+      {
+        "key": "querySelectorAll",
+        "ms": 126
+      },
+      {
+        "key": "append",
+        "ms": 126
+      },
+      {
+        "key": "setAttribute",
+        "ms": 102
+      },
+      {
+        "key": "setProperty",
+        "ms": 79
+      },
+      {
+        "key": "measureText",
+        "ms": 78
+      },
+      {
+        "key": "checkVisibility",
+        "ms": 38
+      },
+      {
+        "key": "(anonymous)",
+        "ms": 36
+      },
+      {
+        "key": "DOMMatrix",
+        "ms": 24
+      },
+      {
+        "key": "createElementNS",
+        "ms": 22
+      }
+    ]
+  },
+  "timeline": [
+    {
+      "at": 7940,
+      "cards": 223,
+      "camera": "moving",
+      "answeredMs": 540
+    },
+    {
+      "at": 8297,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 105
+    },
+    {
+      "at": 8584,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 36
+    },
+    {
+      "at": 8905,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 70
+    },
+    {
+      "at": 9178,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 22
+    },
+    {
+      "at": 9580,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 151
+    },
+    {
+      "at": 9840,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 9
+    },
+    {
+      "at": 10113,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 21
+    },
+    {
+      "at": 10488,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 123
+    },
+    {
+      "at": 10811,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 71
+    },
+    {
+      "at": 11101,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 39
+    },
+    {
+      "at": 11425,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 71
+    },
+    {
+      "at": 11737,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 61
+    },
+    {
+      "at": 12000,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 12
+    },
+    {
+      "at": 12429,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 178
+    },
+    {
+      "at": 12781,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 101
+    },
+    {
+      "at": 13085,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 53
+    },
+    {
+      "at": 13392,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 56
+    },
+    {
+      "at": 13863,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 220
+    },
+    {
+      "at": 14321,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 206
+    },
+    {
+      "at": 14580,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 8
+    },
+    {
+      "at": 14842,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 11
+    },
+    {
+      "at": 15110,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 17
+    },
+    {
+      "at": 15371,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 10
+    },
+    {
+      "at": 15632,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 10
+    },
+    {
+      "at": 15894,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 11
+    },
+    {
+      "at": 16154,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 9
+    },
+    {
+      "at": 16414,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 9
+    },
+    {
+      "at": 16676,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 11
+    },
+    {
+      "at": 16942,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 14
+    },
+    {
+      "at": 17202,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 9
+    },
+    {
+      "at": 17466,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 12
+    },
+    {
+      "at": 17727,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 9
+    },
+    {
+      "at": 17988,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 9
+    },
+    {
+      "at": 18249,
+      "cards": 223,
+      "camera": "",
+      "answeredMs": 10
+    }
+  ]
+}
