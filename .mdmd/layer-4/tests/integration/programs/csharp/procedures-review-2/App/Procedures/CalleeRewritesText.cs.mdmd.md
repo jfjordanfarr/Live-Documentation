@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Procedures/CalleeRewritesText.cs`
-- Generated At: 2026-12-03T18:11:49.801Z
+- Generated At: 2026-12-03T19:04:17.225Z
 
 ## Authored
 ### Purpose
@@ -36,5 +36,5 @@ name runs as `archive.SaveViaArchive`, never as `dbo.SaveViaArchive`.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`dbo.SaveViaArchive`](../../Database/dbo.SaveViaArchive.sql.mdmd.md#symbol-dbosaveviaarchive) (contract)
+_No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->

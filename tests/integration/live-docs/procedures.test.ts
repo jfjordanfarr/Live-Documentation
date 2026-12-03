@@ -1,9 +1,10 @@
 /**
  * C# to the stored procedures it names by a bare name: the made fixture `programs/csharp/procedures` generated, and
  * every C# file's lines to a `.sql` file, and the names it keeps with no wire, held to `expected/procedure-edges.json`,
- * which was written by hand from the files. Each form the reader's rules join is there, and each trap that must draw
- * nothing; `Database/dbo.Traps.sql` creates a procedure for every trap's name, so that a trap read would show as a
- * line to it. The rules and their measurement: AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/README.md.
+ * which was written by hand from the files. Each form the procedure rules joined is there, a known miss since the rules
+ * were taken out on 2026-12-03 (an expected failure), and each trap that must draw nothing; `Database/dbo.Traps.sql`
+ * creates a procedure for every trap's name, so that a trap read would show as a line to it. The rules, their
+ * measurement and why they went out: AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/README.md.
  */
 import * as fs from "node:fs";
 import path from "node:path";
@@ -19,7 +20,13 @@ import { copyFixture } from "../../../scripts/oracle/fixture";
 const FIXTURE = path.resolve(__dirname, "../programs/csharp/procedures");
 
 interface Expected {
-  files: Record<string, { joins?: Array<{ to: string; why: string }>; names?: Array<{ name: string; why: string }>; traps?: string[] }>;
+  files: Record<string, {
+    joins?: Array<{ to: string; why: string }>;
+    names?: Array<{ name: string; why: string }>;
+    traps?: string[];
+    /** What the procedure rules joined, or kept as a name, before they were taken out on 2026-12-03: each a known miss. */
+    missedSinceTheRulesWentOut?: Array<{ to?: string; name?: string; why: string }>;
+  }>;
 }
 
 const quiet = { info: () => undefined, warn: () => undefined, error: (message: string) => console.error(message) };
@@ -62,6 +69,18 @@ describe("C# to the stored procedures it names", () => {
     const toTraps = Object.values(graph.files).filter((file) => file.edges.some((edge) => edge.to === "Database/dbo.Traps.sql")).map((file) => file.codePath);
     expect(toTraps).toEqual([]);
   });
+
+  // Each line the taken-out rules drew is an expected failure, so that the run fails on the day a design draws it again
+  // and the case is moved back to `joins` or `names`.
+  for (const [file, entry] of Object.entries(expected.files)) {
+    for (const miss of entry.missedSinceTheRulesWentOut ?? []) {
+      it.fails(`a known miss: ${file} ${miss.to ? `to ${miss.to}` : `keeps ${miss.name}`} (${miss.why})`, () => {
+        const edges = graph.files[file].edges;
+        if (miss.to) expect(edges.some((edge) => edge.to === miss.to)).toBe(true);
+        else expect(edges.some((edge) => edge.basis === "contract" && edge.to === undefined && edge.label === miss.name)).toBe(true);
+      });
+    }
+  }
 
   it("marks each procedure a C# file joins as the contract's, observed and not read from source", () => {
     for (const file of csharpFiles()) {

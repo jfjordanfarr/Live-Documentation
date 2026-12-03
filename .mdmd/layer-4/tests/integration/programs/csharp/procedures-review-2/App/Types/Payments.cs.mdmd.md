@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Types/Payments.cs`
-- Generated At: 2026-12-03T18:11:49.973Z
+- Generated At: 2026-12-03T19:04:17.284Z
 
 ## Authored
 ### Purpose
@@ -19,7 +19,7 @@ Broken at 4fd9fd166: a miss: a generic base whose non-generic namesake lives in 
 #### `Payments` {#symbol-payments}
 - Type: class
 - Source: [source](../../../../../../../../../tests/integration/programs/csharp/procedures-review-2/App/Types/Payments.cs#L4)
-- Extends: `Batch`
+- Extends: [`Batch`](./BatchGeneric.cs.mdmd.md#symbol-batch)
 
 ##### `Payments` — Summary
 Its base writes one type argument, so it is `Batch<T>` of `BatchGeneric.cs`, never the `Batch` of `Batch.cs`.

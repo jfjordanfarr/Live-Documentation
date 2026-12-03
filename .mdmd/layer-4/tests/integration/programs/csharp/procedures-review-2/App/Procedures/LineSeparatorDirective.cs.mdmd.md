@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Procedures/LineSeparatorDirective.cs`
-- Generated At: 2026-12-03T18:11:49.844Z
+- Generated At: 2026-12-03T19:04:17.248Z
 
 ## Authored
 ### Purpose
@@ -31,5 +31,5 @@ The directives stand after a line separator (U+2028), which C# counts as a line'
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`dbo.LineSeparatorRun`](../../Database/dbo.LineSeparatorRun.sql.mdmd.md#symbol-dbolineseparatorrun) (contract)
+_No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/App/Orders/TaxProvider.cs`
-- Generated At: 2026-12-03T15:28:15.921Z
+- Generated At: 2026-12-03T19:04:17.431Z
 
 ## Authored
 ### Purpose
@@ -40,6 +40,4 @@ A helper given the name before the type: its body sets the command's text and ty
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - [`TaxProvider.Helpers`](./TaxProvider.Helpers.cs.mdmd.md)
-- [`dbo.NameFirst`](../../Database/dbo.NameFirst.sql.mdmd.md#symbol-dbonamefirst) (contract)
-- [`dbo.TaxOrder`](../../Database/dbo.TaxOrder.sql.mdmd.md#symbol-dbotaxorder) (contract)
 <!-- LIVE-DOC:END Dependencies -->

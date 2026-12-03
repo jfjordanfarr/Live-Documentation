@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Procedures/ArityB.cs`
-- Generated At: 2026-12-03T18:11:49.794Z
+- Generated At: 2026-12-03T19:04:17.220Z
 
 ## Authored
 ### Purpose
@@ -53,6 +53,5 @@ one it inherits from `Journal`.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`dbo.LedgerLogNeverRun`](../../Database/dbo.LedgerLogNeverRun.sql.mdmd.md#symbol-dboledgerlogneverrun) (contract)
-- [`dbo.LedgerPlain`](../../Database/dbo.LedgerPlain.sql.mdmd.md#symbol-dboledgerplain) (contract)
+_No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->

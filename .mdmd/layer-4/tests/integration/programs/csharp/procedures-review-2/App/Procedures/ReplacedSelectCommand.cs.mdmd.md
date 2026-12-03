@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Procedures/ReplacedSelectCommand.cs`
-- Generated At: 2026-12-03T18:11:49.872Z
+- Generated At: 2026-12-03T19:04:17.259Z
 
 ## Authored
 ### Purpose
@@ -32,5 +32,5 @@ is the new command's, and the first text is never run.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`dbo.AdapterTextReplaced`](../../Database/dbo.AdapterTextReplaced.sql.mdmd.md#symbol-dboadaptertextreplaced) (contract)
+_No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->

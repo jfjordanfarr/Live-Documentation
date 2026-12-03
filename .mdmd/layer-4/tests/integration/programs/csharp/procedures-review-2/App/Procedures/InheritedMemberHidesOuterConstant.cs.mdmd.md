@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Procedures/InheritedMemberHidesOuterConstant.cs`
-- Generated At: 2026-12-03T18:11:49.831Z
+- Generated At: 2026-12-03T19:04:17.243Z
 
 ## Authored
 ### Purpose
@@ -49,5 +49,5 @@ An outer type's constant, hidden in a nested type by a member that type inherits
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`dbo.OuterConstant`](../../Database/dbo.OuterConstant.sql.mdmd.md#symbol-dboouterconstant) (contract)
+_No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->

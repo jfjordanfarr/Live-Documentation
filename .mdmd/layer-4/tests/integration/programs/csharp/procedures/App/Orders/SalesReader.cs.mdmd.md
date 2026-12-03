@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/App/Orders/SalesReader.cs`
-- Generated At: 2026-12-03T12:02:39.914Z
+- Generated At: 2026-12-03T19:04:17.427Z
 
 ## Authored
 ### Purpose
@@ -31,5 +31,5 @@ A name written with its schema binds to that schema's procedure, not to dbo's na
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`sales.GetOrder`](../../Database/sales.GetOrder.sql.mdmd.md#symbol-salesgetorder) (contract)
+_No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->

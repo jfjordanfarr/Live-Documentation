@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/expectations/bugnet.procedures.json`
-- Generated At: 2026-12-03T12:02:37.290Z
+- Generated At: 2026-12-03T19:04:13.686Z
 
 ## Authored
 ### Purpose
@@ -17,6 +17,9 @@ The oracle the standing run holds BugNET to: 60 places where its C# names a stor
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `repository` {#symbol-repository}
+- Type: key
+
+#### `knownMisses` {#symbol-knownmisses}
 - Type: key
 
 #### `seed` {#symbol-seed}

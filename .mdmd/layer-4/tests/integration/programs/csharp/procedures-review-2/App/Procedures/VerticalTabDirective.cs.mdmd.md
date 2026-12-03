@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Procedures/VerticalTabDirective.cs`
-- Generated At: 2026-12-03T18:11:49.900Z
+- Generated At: 2026-12-03T19:04:17.267Z
 
 ## Authored
 ### Purpose
@@ -31,6 +31,5 @@ A vertical tab before the directive's hash: C# counts it as whitespace, so the s
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`dbo.VerticalTabProc`](../../Database/dbo.VerticalTabProc.sql.mdmd.md#symbol-dboverticaltabproc) (contract)
-- [`dbo.VerticalTabRun`](../../Database/dbo.VerticalTabRun.sql.mdmd.md#symbol-dboverticaltabrun) (contract)
+_No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->

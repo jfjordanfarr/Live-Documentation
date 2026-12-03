@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Types/QualifiedBase.cs`
-- Generated At: 2026-12-03T18:11:49.982Z
+- Generated At: 2026-12-03T19:04:17.287Z
 
 ## Authored
 ### Purpose
@@ -19,7 +19,7 @@ Broken at 4fd9fd166: a miss: a base written with its full name draws no link. Th
 #### `Home` {#symbol-home}
 - Type: class
 - Source: [source](../../../../../../../../../tests/integration/programs/csharp/procedures-review-2/App/Types/QualifiedBase.cs#L4)
-- Extends: `Page`
+- Extends: [`Page`](./CorePage.cs.mdmd.md#symbol-page)
 
 ##### `Home` — Summary
 Its base is written in full, `Review2.Types.Core.Page`, and is that type: not the nearer `Review2.Types.Web.Page`.

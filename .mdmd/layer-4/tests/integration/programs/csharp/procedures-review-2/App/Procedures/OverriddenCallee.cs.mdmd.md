@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Procedures/OverriddenCallee.cs`
-- Generated At: 2026-12-03T18:11:49.857Z
+- Generated At: 2026-12-03T19:04:17.252Z
 
 ## Authored
 ### Purpose
@@ -46,6 +46,5 @@ would run the name `Save` passes, is never reached.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`dbo.AuditedRun`](../../Database/dbo.AuditedRun.sql.mdmd.md#symbol-dboauditedrun) (contract)
-- [`dbo.BaseRunNeverReached`](../../Database/dbo.BaseRunNeverReached.sql.mdmd.md#symbol-dbobaserunneverreached) (contract)
+_No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->

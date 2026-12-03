@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/App/Folding/Escaped.cs`
-- Generated At: 2026-12-03T12:53:33.320Z
+- Generated At: 2026-12-03T19:04:17.365Z
 
 ## Authored
 ### Purpose
@@ -30,5 +30,5 @@ A name written with an escape: `E` is `E`, so the text is `RvEscaped`.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`dbo.RvEscaped`](../../Database/dbo.RvEscaped.sql.mdmd.md#symbol-dborvescaped) (contract)
+_No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->

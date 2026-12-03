@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Procedures/ConstantCondition.cs`
-- Generated At: 2026-12-03T18:11:49.806Z
+- Generated At: 2026-12-03T19:04:17.228Z
 
 ## Authored
 ### Purpose
@@ -31,6 +31,5 @@ A conditional on a constant: the compiler folds it to its one live branch, `"Cur
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`dbo.CurrentRun`](../../Database/dbo.CurrentRun.sql.mdmd.md#symbol-dbocurrentrun) (contract)
-- [`dbo.LegacyNeverRun`](../../Database/dbo.LegacyNeverRun.sql.mdmd.md#symbol-dbolegacyneverrun) (contract)
+_No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->

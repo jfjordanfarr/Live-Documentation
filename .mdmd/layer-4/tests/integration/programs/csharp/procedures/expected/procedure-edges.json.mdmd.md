@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/expected/procedure-edges.json`
-- Generated At: 2026-12-03T15:28:15.957Z
+- Generated At: 2026-12-03T19:04:17.465Z
 
 ## Authored
 ### Purpose
@@ -25,34 +25,31 @@ What each C# file of the procedures fixture must join to a `.sql` file and which
 #### `files:App/Orders/OrderReader.cs` {#symbol-filesappordersorderreadercs}
 - Type: key
 
-#### `files:App/Orders/OrderReader.cs:joins` {#symbol-filesappordersorderreadercsjoins}
-- Type: key
-
-#### `files:App/Orders/OrderReader.cs:names` {#symbol-filesappordersorderreadercsnames}
+#### `files:App/Orders/OrderReader.cs:missedSinceTheRulesWentOut` {#symbol-filesappordersorderreadercsmissedsincetheruleswentout}
 - Type: key
 
 #### `files:App/Orders/SalesReader.cs` {#symbol-filesapporderssalesreadercs}
 - Type: key
 
-#### `files:App/Orders/SalesReader.cs:joins` {#symbol-filesapporderssalesreadercsjoins}
+#### `files:App/Orders/SalesReader.cs:missedSinceTheRulesWentOut` {#symbol-filesapporderssalesreadercsmissedsincetheruleswentout}
 - Type: key
 
 #### `files:App/Orders/PriceClient.cs` {#symbol-filesapporderspriceclientcs}
 - Type: key
 
-#### `files:App/Orders/PriceClient.cs:joins` {#symbol-filesapporderspriceclientcsjoins}
+#### `files:App/Orders/PriceClient.cs:traps` {#symbol-filesapporderspriceclientcstraps}
 - Type: key
 
-#### `files:App/Orders/PriceClient.cs:traps` {#symbol-filesapporderspriceclientcstraps}
+#### `files:App/Orders/PriceClient.cs:missedSinceTheRulesWentOut` {#symbol-filesapporderspriceclientcsmissedsincetheruleswentout}
 - Type: key
 
 #### `files:App/Orders/TaxProvider.cs` {#symbol-filesapporderstaxprovidercs}
 - Type: key
 
-#### `files:App/Orders/TaxProvider.cs:joins` {#symbol-filesapporderstaxprovidercsjoins}
+#### `files:App/Orders/TaxProvider.cs:alsoJoins` {#symbol-filesapporderstaxprovidercsalsojoins}
 - Type: key
 
-#### `files:App/Orders/TaxProvider.cs:alsoJoins` {#symbol-filesapporderstaxprovidercsalsojoins}
+#### `files:App/Orders/TaxProvider.cs:missedSinceTheRulesWentOut` {#symbol-filesapporderstaxprovidercsmissedsincetheruleswentout}
 - Type: key
 
 #### `files:App/Orders/TaxProvider.Helpers.cs` {#symbol-filesapporderstaxproviderhelperscs}
@@ -85,10 +82,10 @@ What each C# file of the procedures fixture must join to a `.sql` file and which
 #### `files:App/Traps/Traps.cs` {#symbol-filesapptrapstrapscs}
 - Type: key
 
-#### `files:App/Traps/Traps.cs:joins` {#symbol-filesapptrapstrapscsjoins}
+#### `files:App/Traps/Traps.cs:traps` {#symbol-filesapptrapstrapscstraps}
 - Type: key
 
-#### `files:App/Traps/Traps.cs:traps` {#symbol-filesapptrapstrapscstraps}
+#### `files:App/Traps/Traps.cs:missedSinceTheRulesWentOut` {#symbol-filesapptrapstrapscsmissedsincetheruleswentout}
 - Type: key
 <!-- LIVE-DOC:END Public Symbols -->
 

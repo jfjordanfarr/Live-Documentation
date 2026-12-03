@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/App/Traps/Traps.cs`
-- Generated At: 2026-12-03T12:02:39.927Z
+- Generated At: 2026-12-03T19:04:17.439Z
 
 ## Authored
 ### Purpose
@@ -73,5 +73,4 @@ A name built at run time.
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - [`Logger`](../Logging/Logger.cs.mdmd.md#symbol-logger)
-- [`dbo.TwoCommandsProc`](../../Database/dbo.TwoCommandsProc.sql.mdmd.md#symbol-dbotwocommandsproc) (contract)
 <!-- LIVE-DOC:END Dependencies -->

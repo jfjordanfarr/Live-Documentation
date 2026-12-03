@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Procedures/HelperField.cs`
-- Generated At: 2026-12-03T18:11:49.825Z
+- Generated At: 2026-12-03T19:04:17.240Z
 
 ## Authored
 ### Purpose
@@ -46,5 +46,5 @@ type: a member of the enclosing type is found before any type of that name.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`dbo.HelperFieldNeverRun`](../../Database/dbo.HelperFieldNeverRun.sql.mdmd.md#symbol-dbohelperfieldneverrun) (contract)
+_No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->

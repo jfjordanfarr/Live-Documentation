@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Procedures/InterpolationAlignment.cs`
-- Generated At: 2026-12-03T18:13:34.605Z
+- Generated At: 2026-12-03T19:04:17.246Z
 
 ## Authored
 ### Purpose
@@ -31,5 +31,5 @@ An interpolation with an alignment pads its value: the text is `"Review Aligned"
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`dbo.ReviewAligned`](../../Database/dbo.ReviewAligned.sql.mdmd.md#symbol-dboreviewaligned) (contract)
+_No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/App/Preprocessor/IfTrueElse.cs`
-- Generated At: 2026-12-03T15:28:15.857Z
+- Generated At: 2026-12-03T19:04:17.374Z
 
 ## Authored
 ### Purpose
@@ -35,5 +35,5 @@ Sections that no configuration compiles, though their condition is not written `
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`dbo.RvLiveBranch`](../../Database/dbo.RvLiveBranch.sql.mdmd.md#symbol-dborvlivebranch) (contract)
+_No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->

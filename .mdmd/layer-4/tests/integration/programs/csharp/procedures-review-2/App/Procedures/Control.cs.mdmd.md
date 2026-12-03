@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Procedures/Control.cs`
-- Generated At: 2026-12-03T18:11:49.810Z
+- Generated At: 2026-12-03T19:04:17.231Z
 
 ## Authored
 ### Purpose
@@ -31,5 +31,5 @@ The control: a command's own text on a command set to a stored procedure, which 
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`dbo.ControlProc`](../../Database/dbo.ControlProc.sql.mdmd.md#symbol-dbocontrolproc) (contract)
+_No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->

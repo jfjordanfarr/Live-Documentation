@@ -173,7 +173,7 @@
   },
   {
    "kind": "missed",
-   "today": "holds",
+   "today": "fails",
    "file": "App/Calls/NamedArguments.cs",
    "joins": [
     "Database/dbo.RvHelperNamed.sql"
@@ -183,7 +183,7 @@
   },
   {
    "kind": "missed",
-   "today": "holds",
+   "today": "fails",
    "file": "App/Folding/CompilerFolded.cs",
    "joins": [
     "Database/dbo.RvConcatenatedConst.sql"
@@ -193,7 +193,7 @@
   },
   {
    "kind": "missed",
-   "today": "holds",
+   "today": "fails",
    "file": "App/Folding/CompilerFolded.cs",
    "joins": [
     "Database/dbo.RvInheritedConst.sql"
@@ -203,7 +203,7 @@
   },
   {
    "kind": "missed",
-   "today": "holds",
+   "today": "fails",
    "file": "App/Folding/CompilerFolded.cs",
    "joins": [
     "Database/dbo.RvLocalConst.sql"
@@ -233,7 +233,7 @@
   },
   {
    "kind": "contract",
-   "today": "holds",
+   "today": "fails",
    "file": "App/Commands/SetBack.cs",
    "name": "a command set back to text with a new bare name names that procedure too, as SQL Server runs it",
    "why": "decided on 2026-12-03 by what SQL Server does: a batch whose only statement is a procedure's bare name runs the procedure (Transact-SQL's EXECUTE may leave its keyword out in a batch's first statement), so the text given after the type is set back to text names the procedure too, and the line is true",
@@ -243,7 +243,7 @@
   },
   {
    "kind": "trap",
-   "today": "holds",
+   "today": "fails",
    "file": "App/Commands/SetBack.cs",
    "joins": [
     "Database/dbo.RvSetBackFirst.sql"
@@ -274,7 +274,7 @@
   },
   {
    "kind": "trap",
-   "today": "holds",
+   "today": "fails",
    "file": "App/Preprocessor/IfTrueElse.cs",
    "joins": [
     "Database/dbo.RvLiveBranch.sql"
@@ -314,7 +314,7 @@
   },
   {
    "kind": "trap",
-   "today": "holds",
+   "today": "fails",
    "file": "App/Folding/Escaped.cs",
    "joins": [
     "Database/dbo.RvEscaped.sql"
@@ -374,7 +374,7 @@
   },
   {
    "kind": "trap",
-   "today": "holds",
+   "today": "fails",
    "file": "App/Binding/Binding.cs",
    "never": [
     "Database/dbo.Unmade.sql"
@@ -389,7 +389,7 @@
   },
   {
    "kind": "trap",
-   "today": "holds",
+   "today": "fails",
    "file": "App/Binding/Binding.cs",
    "never": [
     "Database/dbo.RvSameName.sql",
@@ -403,7 +403,7 @@
   },
   {
    "kind": "trap",
-   "today": "holds",
+   "today": "fails",
    "file": "App/Binding/Binding.cs",
    "joins": [
     "Database/dbo.RvCaseOnly.sql"
