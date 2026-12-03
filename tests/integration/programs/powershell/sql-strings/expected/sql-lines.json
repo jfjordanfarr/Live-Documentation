@@ -1,0 +1,22 @@
+{
+  "about": "What each script of this fixture must join to a .sql file, written by hand from the files: a script is joined to a procedure, table or view when a string of its own holds SQL with a verb naming it. A script not listed joins no .sql file. A known fault is held as an expected failure. Read by tests/integration/live-docs/powershell-sql.test.ts.",
+  "files": {
+    "scripts/Run.ps1": {
+      "joins": [
+        { "to": "Database/Ops.Reset.sql", "why": "a hashtable's Query = \"EXEC Ops.Reset;\", splatted into Invoke-Sqlcmd" },
+        { "to": "Database/Ops.XmlFormatter.sql", "why": "a function's argument in single quotes, 'EXEC [Ops].[XmlFormatter]'" },
+        { "to": "Database/Ops.SetVerbose.sql", "why": "the first of two statements a variable is given" },
+        { "to": "Database/Ops.RunNew.sql", "why": "the second of the same two" },
+        { "to": "Database/Audit.server_role_members.sql", "why": "the first FROM of a here-string of a UNION" },
+        { "to": "Database/Audit.server_permissions.sql", "why": "the second FROM of the same here-string" }
+      ]
+    },
+    "scripts/BareNames.ps1": { "joins": [], "why": "a name alone in its string: an allowed value, -in, -contains, -eq, Should -Be, a hashtable's value, a .Replace argument" },
+    "scripts/Variable.ps1": { "joins": [], "why": "the object's name only as a variable PowerShell fills in, $Secrets and $($Secrets)" },
+    "scripts/Comment.ps1": { "joins": [], "why": "SQL only in a line comment and a block comment" },
+    "scripts/English.ps1": { "joins": [], "why": "English beginning with a verb SQL has; SQL would read \"the\" as the object, which the scan does not hold" }
+  },
+  "knownFaults": {
+    "scripts/EnglishNamed.ps1": { "mustNotJoin": "Database/dbo.Orders.sql", "why": "\"Update Orders from the old list\" is English whose words read as SQL updating a table the scan holds; the text alone does not tell the two apart" }
+  }
+}

@@ -1,0 +1,6 @@
+CREATE PROCEDURE Ops.Reset
+AS
+BEGIN
+    SELECT 1;
+END;
+GO

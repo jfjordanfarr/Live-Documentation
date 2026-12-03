@@ -1,0 +1,6 @@
+CREATE PROCEDURE Ops.XmlFormatter
+AS
+BEGIN
+    SELECT 1;
+END;
+GO
