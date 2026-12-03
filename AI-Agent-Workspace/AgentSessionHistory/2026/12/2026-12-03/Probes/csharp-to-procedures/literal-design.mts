@@ -98,6 +98,27 @@ function places(root: SyntaxNode): Place[] {
     };
     visit(member);
   }
+  // The second position (milestone 7): a string constant whose whole value is a literal, wherever it is declared: a
+  // `const string` field or local, or a `static readonly string` field. Its form names it, as `constant NAME`.
+  const constants = (node: SyntaxNode): void => {
+    if (node.type === "field_declaration" || node.type === "local_declaration_statement") {
+      const modifiers = node.children.filter((child) => child.type === "modifier" || child.type === "const").map((child) => child.text);
+      const isConst = modifiers.includes("const");
+      const isStaticReadonly = node.type === "field_declaration" && modifiers.includes("static") && modifiers.includes("readonly");
+      const declaration = node.namedChildren.find((child) => child.type === "variable_declaration");
+      const type = declaration?.childForFieldName("type")?.text.replace(/\s+/gu, "");
+      if ((isConst || isStaticReadonly) && (type === "string" || type === "String" || type === "System.String")) {
+        for (const declarator of declaration?.namedChildren.filter((child) => child.type === "variable_declarator") ?? []) {
+          const name = declarator.childForFieldName("name")?.text ?? declarator.namedChildren.find((child) => child.type === "identifier")?.text;
+          const valueNode = declarator.namedChildren.find((child) => child.type !== "identifier");
+          const value = literal(valueNode?.type === "equals_value_clause" ? valueNode.namedChildren[0] : valueNode);
+          if (value !== undefined && name) found.push({ line: declarator.startPosition.row + 1, form: `constant ${name}${node.type === "local_declaration_statement" ? " (local)" : isConst ? "" : " (static readonly)"}`, name: value });
+        }
+      }
+    }
+    for (const child of node.namedChildren) constants(child);
+  };
+  constants(root);
   return found;
 }
 

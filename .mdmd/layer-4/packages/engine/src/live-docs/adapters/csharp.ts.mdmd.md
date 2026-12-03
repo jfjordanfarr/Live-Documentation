@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.ts`
-- Generated At: 2026-12-03T19:04:05.978Z
+- Generated At: 2026-12-03T20:09:33.576Z
 
 ## Authored
 ### Purpose
@@ -23,20 +23,22 @@ Harvests public symbols, XML doc comments, and dependency edges from C# sources,
 - Since 2026-11-21 ([the comment guard](./commentGuard.test.ts.mdmd.md), [its record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/readers-batch/README.md)) the facts of a file carry where its comments lie, found by the grammar, and the patterns of `csharp.dependencies.ts` run over the text with them written over in spaces. A string's text is what the program holds: a regular string's escapes are the characters they stand for, so `"-- note\nSELECT …"` holds a line break that ends SQL's line comment; a verbatim string's doubled quote is one quote. No string in DNN's, mojoPortal's or the Core repositories' C# holds SQL so; one string of nopCommerce's prose, `… delete \"browscap.crawlersonly.xml\" …`, is now read as SQL naming `browscap.crawlersonly.xml`, since a string that holds `from` is read as SQL.
 - Since the evening of 2026-11-21 a section an `#if false` or `#elif false` skips is written over before the syntax tree is read, a nested conditional counted, since C# lexes none: on DNN, six such sections, one the whole of `DotNetNuke.Web/Common/DotNetNukeSecurity.cs`, whose 11 C# pairs and 2 symbols are gone, none a pair the compiler binds. A condition on a symbol is read in every branch, as before. An interpolated string's escapes, nodes of their own in the grammar, are decoded too, and a test holds each form decoded ([the record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/readers-batch/README.md#the-second-round-after-an-independent-review)).
 - On 2026-12-03 rules were built here to draw a line to a stored procedure named by its bare name, where the syntax made the name a procedure's (a command's own text, `SqlHelper`'s and a workspace helper's arguments). They were taken out the same evening, after two independent reviews each broke "no false line" in made code by new means, each borrowing the compiler's work: folding a constant, following a helper, judging a type. A design that reads only a whole literal where a command's text is set joined 47 of 174 hand-read calls and was not built. The same evening a base type came to be bound by its name as written, whole and with its arity, as every other signature type is ([the record, sections 10 and 11](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/README.md#11-the-procedure-rules-taken-out-and-the-literal-design-measured)).
+- Later that night the owner agreed to a line only for what the text literally holds ("Shallow but at least reliable"), a rule a colleague can be told in one sentence and write their code toward. The by-name rule was built (`procedureNamePlaces`): *a C# file is joined to a stored procedure when the procedure's name stands as a plain string where a command's text is set, or is the whole value of a string constant.* The constant's line stands in the file that declares it, so BugNET's tidy `SqlDataProviderConstants.cs` is joined, and inlining a name pays nothing more.
+- The same night the constant folding went back to what it was before the rules, keeping only the stop at a same-named member that is no constant. A `using` inside a namespace came to name its namespace from there outward, as C# looks it up ([section 12](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/README.md#12-the-by-name-rule-a-procedures-name-as-a-plain-string)).
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `TYPE_NAME_REASONS` {#symbol-type_name_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L1364)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L1450)
 
 ##### `TYPE_NAME_REASONS` — Summary
 Why a type name has no link although the workspace declares it.
 
 #### `resolveWorkspaceTypes` {#symbol-resolveworkspacetypes}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2082)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2148)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex)
 
 ##### `resolveWorkspaceTypes` — Summary
@@ -44,7 +46,7 @@ The workspace files that declare a qualified type name, for adapters of other fi
 
 #### `csharpAdapter` {#symbol-csharpadapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2093)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2159)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `csharpAdapter` — Summary

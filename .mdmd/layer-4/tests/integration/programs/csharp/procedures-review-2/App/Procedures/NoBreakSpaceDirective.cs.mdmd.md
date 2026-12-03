@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Procedures/NoBreakSpaceDirective.cs`
-- Generated At: 2026-12-03T19:04:17.250Z
+- Generated At: 2026-12-03T20:09:45.183Z
 
 ## Authored
 ### Purpose
@@ -31,5 +31,6 @@ A no-break space (Unicode class Zs) before the directive's hash: C# counts it as
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-_No dependencies documented yet_
+- [`dbo.NoBreakSpaceProc`](../../Database/dbo.NoBreakSpaceProc.sql.mdmd.md#symbol-dbonobreakspaceproc) (contract)
+- [`dbo.NoBreakSpaceRun`](../../Database/dbo.NoBreakSpaceRun.sql.mdmd.md#symbol-dbonobreakspacerun) (contract)
 <!-- LIVE-DOC:END Dependencies -->

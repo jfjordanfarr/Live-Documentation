@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Procedures/FormFeedDirective.cs`
-- Generated At: 2026-12-03T19:04:17.237Z
+- Generated At: 2026-12-03T20:09:45.163Z
 
 ## Authored
 ### Purpose
@@ -31,5 +31,6 @@ A form feed before the directive's hash: C# counts it as whitespace, so the sect
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-_No dependencies documented yet_
+- [`dbo.FormFeedProc`](../../Database/dbo.FormFeedProc.sql.mdmd.md#symbol-dboformfeedproc) (contract)
+- [`dbo.FormFeedRun`](../../Database/dbo.FormFeedRun.sql.mdmd.md#symbol-dboformfeedrun) (contract)
 <!-- LIVE-DOC:END Dependencies -->

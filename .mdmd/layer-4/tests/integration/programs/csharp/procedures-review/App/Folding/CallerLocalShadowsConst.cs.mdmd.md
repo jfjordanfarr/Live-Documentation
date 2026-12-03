@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/App/Folding/CallerLocalShadowsConst.cs`
-- Generated At: 2026-12-03T15:28:15.839Z
+- Generated At: 2026-12-03T20:09:45.314Z
 
 ## Authored
 ### Purpose
@@ -30,5 +30,5 @@ A wrapper's caller hands it a local variable that has the name of a `const` of t
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-_No dependencies documented yet_
+- [`dbo.RvCallerShadowedConst`](../../Database/dbo.RvCallerShadowedConst.sql.mdmd.md#symbol-dborvcallershadowedconst) (contract)
 <!-- LIVE-DOC:END Dependencies -->

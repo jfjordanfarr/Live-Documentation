@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/App/Commands/SetBack.cs`
-- Generated At: 2026-12-03T19:04:17.356Z
+- Generated At: 2026-12-03T20:09:45.310Z
 
 ## Authored
 ### Purpose
@@ -31,5 +31,6 @@ command of type text names no procedure.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-_No dependencies documented yet_
+- [`dbo.RvSetBackFirst`](../../Database/dbo.RvSetBackFirst.sql.mdmd.md#symbol-dborvsetbackfirst) (contract)
+- [`dbo.RvSetBackText`](../../Database/dbo.RvSetBackText.sql.mdmd.md#symbol-dborvsetbacktext) (contract)
 <!-- LIVE-DOC:END Dependencies -->

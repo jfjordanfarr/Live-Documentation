@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Procedures/SymbolOrTrue.cs`
-- Generated At: 2026-12-03T19:04:17.263Z
+- Generated At: 2026-12-03T20:09:45.203Z
 
 ## Authored
 ### Purpose
@@ -31,5 +31,6 @@ Broken at 4fd9fd166: the #else of a condition that names a symbol and is true wh
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-_No dependencies documented yet_
+- [`dbo.SymbolOrTrueElse`](../../Database/dbo.SymbolOrTrueElse.sql.mdmd.md#symbol-dbosymbolortrueelse) (contract)
+- [`dbo.SymbolOrTrueIf`](../../Database/dbo.SymbolOrTrueIf.sql.mdmd.md#symbol-dbosymbolortrueif) (contract)
 <!-- LIVE-DOC:END Dependencies -->

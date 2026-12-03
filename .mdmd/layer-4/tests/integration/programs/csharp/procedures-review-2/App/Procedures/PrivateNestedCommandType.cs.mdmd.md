@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Procedures/PrivateNestedCommandType.cs`
-- Generated At: 2026-12-03T18:11:49.867Z
+- Generated At: 2026-12-03T20:09:45.194Z
 
 ## Authored
 ### Purpose
@@ -35,4 +35,5 @@ by. The command is a stored procedure's, and the parameter's type is ADO.NET's.
 ### Dependencies
 - [`RepositoryBase.CommandType`](./RepositoryBase.cs.mdmd.md#symbol-commandtype)
 - [`RepositoryBase`](./RepositoryBase.cs.mdmd.md#symbol-repositorybase)
+- [`dbo.PrivateNestedMiss`](../../Database/dbo.PrivateNestedMiss.sql.mdmd.md#symbol-dboprivatenestedmiss) (contract)
 <!-- LIVE-DOC:END Dependencies -->

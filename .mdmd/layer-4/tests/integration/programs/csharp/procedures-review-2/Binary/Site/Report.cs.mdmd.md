@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/Binary/Site/Report.cs`
-- Generated At: 2026-12-03T19:04:17.297Z
+- Generated At: 2026-12-03T20:09:45.248Z
 
 ## Authored
 ### Purpose
@@ -31,5 +31,5 @@ built `Lib.dll` its project file names by a hint path rather than by a project r
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-_No dependencies documented yet_
+- [`dbo.BinaryCommandProc`](../../Database/dbo.BinaryCommandProc.sql.mdmd.md#symbol-dbobinarycommandproc) (contract)
 <!-- LIVE-DOC:END Dependencies -->

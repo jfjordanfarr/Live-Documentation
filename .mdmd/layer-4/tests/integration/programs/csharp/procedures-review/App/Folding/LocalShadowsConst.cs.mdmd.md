@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/App/Folding/LocalShadowsConst.cs`
-- Generated At: 2026-12-03T15:28:15.848Z
+- Generated At: 2026-12-03T20:09:45.322Z
 
 ## Authored
 ### Purpose
@@ -31,5 +31,5 @@ is known only at run time, and never the constant's.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-_No dependencies documented yet_
+- [`dbo.RvShadowedConst`](../../Database/dbo.RvShadowedConst.sql.mdmd.md#symbol-dborvshadowedconst) (contract)
 <!-- LIVE-DOC:END Dependencies -->
