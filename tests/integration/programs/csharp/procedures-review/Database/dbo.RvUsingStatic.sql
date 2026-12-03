@@ -1,0 +1,3 @@
+CREATE PROCEDURE dbo.RvUsingStatic
+AS
+    SELECT 1;

@@ -1,0 +1,3 @@
+CREATE PROCEDURE dbo.RvNotTrue
+AS
+    SELECT 1;

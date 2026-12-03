@@ -1,0 +1,3 @@
+CREATE PROCEDURE dbo.RvForwardNote
+AS
+    SELECT 1;

@@ -1,0 +1,3 @@
+CREATE PROCEDURE dbo.RvOwnHelper
+AS
+    SELECT 1;

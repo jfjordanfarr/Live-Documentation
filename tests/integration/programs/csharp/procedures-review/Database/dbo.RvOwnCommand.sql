@@ -1,0 +1,3 @@
+CREATE PROCEDURE dbo.RvOwnCommand
+AS
+    SELECT 1;

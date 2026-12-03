@@ -1,0 +1,3 @@
+CREATE PROCEDURE dbo.RvCommented
+AS
+    SELECT 1;

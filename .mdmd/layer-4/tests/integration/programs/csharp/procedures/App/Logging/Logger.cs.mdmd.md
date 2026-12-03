@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/App/Logging/Logger.cs`
-- Generated At: 2026-12-03T12:02:39.906Z
+- Generated At: 2026-12-03T12:53:33.388Z
 
 ## Authored
 ### Purpose
@@ -26,7 +26,7 @@ Writes a line about a command; it runs nothing.
 #### `Write` {#symbol-write}
 - Type: method
 - Source: [source](../../../../../../../../../tests/integration/programs/csharp/procedures/App/Logging/Logger.cs#L9)
-- Parameters: `type`: `CommandType`
+- Parameters: `type`: [`CommandType`](../../../procedures-review/App/Commands/OwnCommandTypes.cs.mdmd.md#symbol-commandtype-enum)
 
 #### `Info` {#symbol-info}
 - Type: method
