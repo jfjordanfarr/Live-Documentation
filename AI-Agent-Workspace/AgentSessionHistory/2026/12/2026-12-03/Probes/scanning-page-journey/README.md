@@ -455,3 +455,94 @@ The browser cases were the listing, same-bytes, scanner-page, no-network and pro
 
 - **The before-and-after walks at scale and DNN slowed by the drag road.** One builder's hold of 2,700 s stood ahead of them, and I stopped them rather than leave them waiting after this hand-back. The listing's time on the card at scale is the probe's 13.9 s, not the product's walk.
 - **`tests/page-scan`.** It builds the engine's own page and does not load `scanner-ui.ts`, the only product code changed here besides `sources-view.ts` and the stylesheet.
+
+## Fifth milestone, the same evening: the walks after the mend, and the leave-out screen looked at
+
+Historical, added on 2026-12-03 by the same builder at the root's word, from `10ea92c6a`. Nothing in the product changed in this milestone. The walk gained `--strip <files>` (four stills while a folder is listed) and a reading of the leave-out screen's contrast. [count-early-suggestion.mjs](count-early-suggestion.mjs) counts what an early suggestion would spare.
+
+The machine was shared with five other builders throughout. Its load average reached 21 on 20 threads during the slowed walk.
+
+### The walks, beside the third milestone's
+
+All by the drag road; the "before" column is the third milestone's walk at `0c07741d0`.
+
+| | Before | After |
+| --- | ---: | ---: |
+| DNN, card: drop → leave-out ready | 2.9 s | 3.5 s |
+| DNN, card: scan → first picture, suggestion taken | 96.9 s | 176.2 s |
+| Scale, card: drop → leave-out ready | 56.9 s | 29.9 s |
+| Scale, card: suggestion → answer; one typed line → answer | 0.0 s; 0.6 s | 0.0 s; 0.6 s |
+| Scale, card: scan → first picture, suggestion taken | 80.2 s | 118.5 s |
+| Scale, slowed: drop → leave-out ready | 164.9 s and 424.1 s | 110.6 s |
+| Scale, slowed: suggestion → answer | 1.7 s | 1.7 s |
+| Scale, slowed: scan → first picture, suggestion taken | 314.2 s | not reached in 700 s: 10,723 of 10,764 through the first pass |
+
+The scans took longer after the mend in every walk. See the comparison below.
+
+### The leave-out screen looked at
+
+The stills, at 1280×800, JPEG at quality 90:
+
+- [m5-dnn-leave-out.jpg](stills/m5-dnn-leave-out.jpg): DNN as the screen opens.
+  - The totals read "6,797 files will be read · 1,810 not read · 2,333 with nothing to read · 0 files left out". The first is bold white; the middle two are grey and plainly softer, still readable.
+  - "By folder" puts "+3,101" beside "4,735" in a dim grey I read with effort.
+  - `.github`, which has nothing read, is faded in name and count.
+  - "By kind" shows only read kinds on its first page (.cs, .js, .jsx, .css, .html, .ascx, .ts, .csproj, .json). The faded kinds are on later pages, below the column's fold, so none is in this picture.
+- [m5-dnn-leave-out-suggestion-taken.jpg](stills/m5-dnn-leave-out-suggestion-taken.jpg): the same after "What these folders hold": `/Packages/`, one file left out.
+- [m5-scale-leave-out.jpg](stills/m5-scale-leave-out.jpg): the scale folder as the screen opens.
+  - "15,696 files will be read · 85,505 not read · 2,333 with nothing to read".
+  - "packages 1,231 +12,000": the 1,231 read are the packages' `install.ps1`, `init.ps1` and scripts.
+- [m5-scale-leave-out-suggestion-taken.jpg](stills/m5-scale-leave-out-suggestion-taken.jpg): with the suggestion taken.
+  - "6,796 files will be read · 1,799 not read · 2,333 with nothing to read · 92,606 files left out".
+  - The Left Out column's kinds end in a faded ".dll 37,812".
+
+The contrast, as the browser computes the colours: the text's colour, its alpha times every opacity up to the page, laid over the first background colour behind it, then WCAG's ratio.
+
+| Words | Seen as, over | Ratio | Size |
+| --- | --- | ---: | ---: |
+| "6,797 files will be read" | white over `rgb(31, 31, 34)` | 16.4 | 13 px |
+| "· 1,810 not read" (opacity 0.55) | `rgb(126, 126, 128)` over `rgb(31, 31, 34)` | 4.06 | 13 px |
+| "+3,101" in By folder (opacity 0.55 on the muted grey) | `rgb(94, 94, 94)` over `rgb(30, 30, 30)` | 2.58 | 12 px |
+| ".cs" in By kind, read | `rgb(228, 228, 228)` | 13.1 | 12 px |
+
+- **The totals' faded words** are at 4.06:1, just under WCAG AA's 4.5:1 for text of that size. They are readable, with a little effort.
+- **The folders' "+n"** is at 2.58:1. That is a faded word a person reads with effort: the fade is applied on top of a grey that was already the muted one.
+- **The faded kinds** were not measured. None was on the first page of the kinds in any walk.
+- **At a glance**, which kinds will be read is plain, since the first page holds only read kinds. That a list of not-read kinds exists further down is not.
+
+### What a person sees while the folder is listed (scale, slowed)
+
+- [m5-scale-listing-1-first.jpg](stills/m5-scale-listing-1-first.jpg), 0.8 s after the drop: "Listing Files... (40)". The three columns stand empty, and Scan is already offered.
+- [m5-scale-listing-2-quarter.jpg](stills/m5-scale-listing-2-quarter.jpg), 37.9 s: "Listing Files... (25,955)".
+- [m5-scale-listing-3-half.jpg](stills/m5-scale-listing-3-half.jpg), 64.1 s: about half.
+- [m5-scale-listing-4-ready.jpg](stills/m5-scale-listing-4-ready.jpg), 110.6 s: the screen ready.
+
+The only sign of work is that one grey line at the top, in the totals' size. There is no bar, and nothing says how many files there will be, so "a quarter" is known only to the walk. Whether Scan pressed during the listing does what a person would expect was not tried.
+
+### The leave-out screen before the listing ends: its size
+
+[count-early-suggestion.mjs](count-early-suggestion.mjs) reads the scale folder by the evidence rules of `proposeLines`.
+
+- **What the suggestion would spare.** A walk that had "What these folders hold" taken would never enter 62,043 of its 64,504 folders (96.2 %), holding 92,606 of its 103,534 files. On DNN it would spare nothing (one file).
+- **What that is worth.** Drop to ready is 29.9 s on the card and 110.6 s slowed. If the listing's time goes with the folders listed, the suggestion taken early would bring the slowed wait towards a few seconds once the packages folders are seen. That holds only if the suggestion is offered as soon as the first `packages` and `bin` folders are listed, which in path order comes early.
+- **Against the bar.** 110.6 s is over the minute root set, so by that rule it does not wait until after the showing. It is root's to weigh, with the costs said in the fourth milestone.
+
+### Is the slower scan the mend's, or the machine's?
+
+DNN was scanned by the drag road on the card twice, back to back under the same load: once with the page as it was before the fourth milestone (built from `d02023e0e`'s `scanner-ui.ts`) and once with the page at `10ea92c6a`.
+
+| | Before the fourth milestone | At `10ea92c6a` |
+| --- | ---: | ---: |
+| Drop → leave-out ready | 4.7 s | 1.8 s |
+| Scan: listing again, to "Reading File Text..." | 10.7 s | 0.3 s |
+| "Reading File Text..." pass | 87.1 s | 82.5 s |
+| "Connecting Files..." pass | 39.8 s | 52.0 s |
+| Scan → first picture | 141.9 s | 139.9 s |
+
+- **The scan as a whole is not slower.** The day's slow walks were the machine's load.
+- **The mend did shift where time goes.** The listing no longer done twice saves about 10 s. The "Connecting Files..." pass is about 12 s slower, which I take to be asking the browser for a file's handle each time a file's first bytes or text are read, now that no handle is kept a file. That is the price of the 0.66 GB the file handles cost. It could be won back for the files a reader will read, which are a sixth of the scale folder, if it is worth a measure.
+- **One pair only.** The second pair was stopped to free the lane.
+
+### Not walked
+
+The scale folder untouched, on the card and slowed, and DNN slowed by the drag road, were stopped in the queue after an hour and a half. Their before is the third milestone's table.
