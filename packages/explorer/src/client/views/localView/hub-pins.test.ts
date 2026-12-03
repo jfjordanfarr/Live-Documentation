@@ -4,7 +4,7 @@ import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
 import { orderBranches, type ForwardReference, type OrderInput } from "./branch-order";
-import { rankByNetworkSimplex, type Constraint } from "./network-simplex";
+import { NetworkSimplexSolve, rankByNetworkSimplex, type Constraint } from "./network-simplex";
 
 /**
  * Three pins on a file that many others use, recorded from the page on 2026-12-03 (the pin-on-a-hub record of that
@@ -84,6 +84,31 @@ describe("pins on a hub, recorded from the page", () => {
       console.log(`${name} (${fixture.cards} cards): first arrangement ${fixture.simplex.filter(s => s.phase === "first").length} solves ${times.first.simplex.toFixed(0)} ms, `
         + `${fixture.order.filter(o => o.phase === "first").length} orders ${times.first.order.toFixed(0)} ms; search trials recorded `
         + `${fixture.simplex.filter(s => s.phase === "search").length} solves ${times.search.simplex.toFixed(0)} ms, ${fixture.order.filter(o => o.phase === "search").length} orders ${times.search.order.toFixed(0)} ms`);
+    }, 300_000);
+
+    it(`${name}: a solve taken in slices keeps every constraint at every stop and ends on the recorded answer`, () => {
+      const fixture = load(name);
+      // The first arrangement's distinct systems, each read at its feasible tree and after every 7th pivot.
+      const seen = new Set<string>();
+      for (const system of fixture.simplex.filter(s => s.phase === "first")) {
+        const key = JSON.stringify(system.flat);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const constraints = constraintsOf(system.flat);
+        const solve = new NetworkSimplexSolve(system.count, constraints);
+        let stops = 0;
+        for (;;) {
+          const stood = solve.ranking();
+          expect(constraints.every(c => c.tail === c.head || stood.position[c.head] - stood.position[c.tail] >= c.delta), `${name}: valid at stop ${stops}`).toBe(true);
+          if (solve.pivot(Number.POSITIVE_INFINITY, 7)) break;
+          stops++;
+        }
+        const end = solve.ranking();
+        expect(end.cost).toBe(system.cost);
+        expect(end.optimal).toBe(system.optimal);
+        expect(end.position).toEqual(system.position);
+        expect(stops).toBeGreaterThan(0);
+      }
     }, 300_000);
   }
 });

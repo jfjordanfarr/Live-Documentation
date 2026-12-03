@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/network-simplex.ts`
-- Generated At: 2026-11-19T21:10:16.967Z
+- Generated At: 2026-12-03T20:08:57.989Z
 
 ## Authored
 ### Purpose
@@ -51,6 +51,18 @@ The solution: a position for every node, the objective's value, and whether the 
 Minimizes Σ ω·(λ(head) − λ(tail)) subject to λ(head) − λ(tail) ≥ δ for every
 constraint, over `count` nodes numbered from zero, and returns positions
 normalized so the least is zero. Nodes no constraint touches stay at zero.
+
+#### `NetworkSimplexSolve` {#symbol-networksimplexsolve}
+- Type: class
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/network-simplex.ts#L52)
+
+##### `NetworkSimplexSolve` — Summary
+One network simplex solve that can be taken in parts (2026-12-03, the owner, of drawing the valid picture after a
+short budget and moving it to the best one in the background: "Sounds fine to me, yep!"). Made, it holds the
+feasible tree: a valid placement, every constraint kept. Each call of {@link pivot} goes on from where the last
+stopped, until the optimum or a deadline, and {@link ranking} reads the placement as it stands. The pivots are the
+same ones, in the same order, however the solve is cut, so a solve run to its end gives exactly what
+{@link rankByNetworkSimplex} gives, which is this solve run without a deadline.
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->

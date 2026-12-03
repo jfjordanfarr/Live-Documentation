@@ -36,30 +36,77 @@ export interface Ranking {
  * normalized so the least is zero. Nodes no constraint touches stay at zero.
  */
 export function rankByNetworkSimplex(count: number, constraints: readonly Constraint[]): Ranking {
-  const edges = constraints.filter(edge => edge.tail !== edge.head);
-  const position = initialPositions(count, edges);
-  const inTree = new Array<boolean>(edges.length).fill(false);
-  feasibleTree(count, edges, position, inTree);
+  const solve = new NetworkSimplexSolve(count, constraints);
+  solve.pivot(Number.POSITIVE_INFINITY);
+  return solve.ranking();
+}
 
-  const tree = new TreeIndex(count, edges, inTree);
-  let optimal = false;
-  const limit = Math.max(50, edges.length * 8);
-  let searchFrom = 0;
-  tree.rebuild();
-  const cut = tree.cutValues();
-  for (let iteration = 0; iteration < limit; iteration++) {
-    const leaving = tree.leavingEdge(cut, searchFrom);
-    if (leaving < 0) { optimal = true; break; }
-    searchFrom = leaving + 1;
-    const entering = tree.enteringEdge(leaving, position);
-    if (entering < 0) { optimal = true; break; }
-    // Raising the leaving edge's head side by the entering edge's slack makes the entering edge tight and lowers the cost.
-    tree.raiseHeadSide(leaving, slack(edges[entering], position), position);
-    tree.exchange(leaving, entering);
+/**
+ * One network simplex solve that can be taken in parts (2026-12-03, the owner, of drawing the valid picture after a
+ * short budget and moving it to the best one in the background: "Sounds fine to me, yep!"). Made, it holds the
+ * feasible tree: a valid placement, every constraint kept. Each call of {@link pivot} goes on from where the last
+ * stopped, until the optimum or a deadline, and {@link ranking} reads the placement as it stands. The pivots are the
+ * same ones, in the same order, however the solve is cut, so a solve run to its end gives exactly what
+ * {@link rankByNetworkSimplex} gives, which is this solve run without a deadline.
+ */
+export class NetworkSimplexSolve {
+  private readonly edges: Constraint[];
+  private readonly position: number[];
+  private readonly tree: TreeIndex;
+  private readonly cut: readonly number[];
+  private readonly limit: number;
+  private iteration = 0;
+  private searchFrom = 0;
+  /** Whether the solve has ended: on an optimum, or at the iteration limit. */
+  done = false;
+  /** Whether it ended on an optimum. */
+  optimal = false;
+  /** The pivots made so far. */
+  pivots = 0;
+
+  constructor(count: number, constraints: readonly Constraint[]) {
+    this.edges = constraints.filter(edge => edge.tail !== edge.head);
+    this.position = initialPositions(count, this.edges);
+    const inTree = new Array<boolean>(this.edges.length).fill(false);
+    feasibleTree(count, this.edges, this.position, inTree);
+    this.tree = new TreeIndex(count, this.edges, inTree);
+    this.limit = Math.max(50, this.edges.length * 8);
+    this.tree.rebuild();
+    this.cut = this.tree.cutValues();
   }
-  const least = Math.min(...position);
-  for (let v = 0; v < count; v++) position[v] -= least;
-  return { position, cost: costOf(edges, position), optimal };
+
+  /**
+   * Pivots until the optimum, the iteration limit, the deadline (`performance.now()`) or `most` pivots of this call,
+   * whichever is first; true when done. At least one pivot is made whatever the deadline, so that a solve taken in
+   * slices always goes on.
+   */
+  pivot(deadline: number, most = Number.POSITIVE_INFINITY): boolean {
+    const { tree, cut, edges, position } = this;
+    let made = 0;
+    while (!this.done) {
+      if (this.iteration >= this.limit) { this.done = true; break; }
+      if (made >= most || (made > 0 && deadline !== Number.POSITIVE_INFINITY && performance.now() >= deadline)) return false;
+      made++;
+      this.iteration++;
+      const leaving = tree.leavingEdge(cut, this.searchFrom);
+      if (leaving < 0) { this.optimal = this.done = true; break; }
+      this.searchFrom = leaving + 1;
+      const entering = tree.enteringEdge(leaving, position);
+      if (entering < 0) { this.optimal = this.done = true; break; }
+      // Raising the leaving edge's head side by the entering edge's slack makes the entering edge tight and lowers the cost.
+      tree.raiseHeadSide(leaving, slack(edges[entering], position), position);
+      tree.exchange(leaving, entering);
+      this.pivots++;
+    }
+    return true;
+  }
+
+  /** The placement as it stands, normalized so the least position is zero: the optimum once done, else a valid one. */
+  ranking(): Ranking {
+    const least = Math.min(...this.position);
+    const position = this.position.map(value => value - least);
+    return { position, cost: costOf(this.edges, position), optimal: this.optimal };
+  }
 }
 
 const slack = (edge: Constraint, position: readonly number[]): number => position[edge.head] - position[edge.tail] - edge.delta;

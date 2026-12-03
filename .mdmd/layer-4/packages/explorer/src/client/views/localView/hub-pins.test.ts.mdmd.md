@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/hub-pins.test.ts`
-- Generated At: 2026-12-03T18:46:46.237Z
+- Generated At: 2026-12-03T20:08:57.847Z
 
 ## Authored
 ### Purpose
@@ -28,6 +28,7 @@ _No public symbols detected_
 - [`branch-order.OrderInput`](./branch-order.ts.mdmd.md#symbol-orderinput) (type-only)
 - [`branch-order.orderBranches`](./branch-order.ts.mdmd.md#symbol-orderbranches)
 - [`network-simplex.Constraint`](./network-simplex.ts.mdmd.md#symbol-constraint) (type-only)
+- [`network-simplex.NetworkSimplexSolve`](./network-simplex.ts.mdmd.md#symbol-networksimplexsolve)
 - [`network-simplex.rankByNetworkSimplex`](./network-simplex.ts.mdmd.md#symbol-rankbynetworksimplex)
 - `vitest` - `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->
