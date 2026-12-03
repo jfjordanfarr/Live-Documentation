@@ -24,11 +24,17 @@
  *
  * Openings are the file's business too. A controller's route attributes become
  * route symbols. An HTTP client call, a stored procedure or table named in a
- * SQL string or a `Table` attribute, and a data context's connection name are
- * matched, through the workspace symbol index, to the file that serves them;
- * those edges are observed from a contract, and the ones nothing serves stay
- * as the opening's name. String expressions are folded through the `const`
- * members the compiler would fold them through.
+ * SQL string or a `Table` attribute, a stored procedure named by a bare name
+ * where the syntax makes it one (`procedureCommands`), and a data context's
+ * connection name are matched, through the workspace symbol index, to the file
+ * that serves them; those edges are observed from a contract, and the ones
+ * nothing serves stay as the opening's name. String expressions are folded
+ * through the `const` members the compiler would fold them through. A bare
+ * name is never read by its value alone: only as the text of an ADO.NET
+ * command the same member sets to `CommandType.StoredProcedure`, and it binds
+ * to a procedure and never to a table or view of that name (measured on
+ * 2026-12-03 against an oracle of 192 places read by hand, AI-Agent-Workspace/
+ * AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/README.md).
  *
  * The program's entry point is reported too: a static `Main`, or the file's
  * top-level statements.
@@ -178,6 +184,8 @@ interface FileFacts {
   routeUses:      RouteUse[];
   /** String expressions that read like SQL: they may name procedures and tables. */
   sqlUses:        StringUse[];
+  /** Names the syntax makes a stored procedure's: a command's own text on a command set to one (`procedureCommands`). */
+  procedureUses:  StringUse[];
   /** Tables named by `Table` attributes, schema first when given. */
   tableUses:      StringUse[];
   /** The program's entry point: top-level statements, or a static `Main`. Top-level statements are the entry even beside a `Main`, as they are to the compiler. */
@@ -462,6 +470,166 @@ function stringParts(node: SyntaxNode | null | undefined): StringPart[] | null {
   }
 }
 
+// ---------------------------------------------------------------------------
+// A stored procedure named as a command's own text
+// ---------------------------------------------------------------------------
+
+/** ADO.NET's commands, whose `CommandText` is a stored procedure's name when their `CommandType` says so. */
+const COMMAND_TYPES: ReadonlySet<string> = new Set(["SqlCommand", "OleDbCommand", "OdbcCommand", "OracleCommand", "SqlCeCommand"]);
+/** ADO.NET's data adapters, whose constructor's text is their `SelectCommand`'s. */
+const ADAPTER_TYPES: ReadonlySet<string> = new Set(["SqlDataAdapter", "OleDbDataAdapter", "OdbcDataAdapter", "OracleDataAdapter", "SqlCeDataAdapter"]);
+
+/** `CommandType.StoredProcedure`, written short or qualified. */
+function isStoredProcedureType(node: SyntaxNode | null | undefined): boolean {
+  return /^(?:global::)?(?:System\.Data\.)?CommandType\.StoredProcedure$/u.test(node?.text.replace(/\s+/gu, "") ?? "");
+}
+
+/** The parts of a name written as a chain of identifiers, `this.` left off: `command`, `this.command`, `adapter.SelectCommand`. */
+function memberSegments(node: SyntaxNode | null | undefined): string[] | null {
+  if (!node) return null;
+  if (node.type === "identifier") return [node.text];
+  if (node.type === "parenthesized_expression") return node.namedChildren.length === 1 ? memberSegments(node.namedChildren[0]) : null;
+  if (node.type !== "member_access_expression") return null;
+  const expression = node.childForFieldName("expression");
+  const name       = node.childForFieldName("name");
+  if (name?.type !== "identifier") return null;
+  if (isThis(expression)) return [name.text];
+  const before = memberSegments(expression);
+  return before ? [...before, name.text] : null;
+}
+
+/** The variable or member a new command is put in: `var x = new …`, `x = new …`; undefined when it is put in none. */
+function holderOf(creation: SyntaxNode): string | undefined {
+  let parent = creation.parent;
+  if (parent?.type === "equals_value_clause") parent = parent.parent;
+  if (parent?.type === "variable_declarator") return parent.childForFieldName("name")?.text ?? parent.namedChildren.find((child) => child.type === "identifier")?.text;
+  if (parent?.type === "assignment_expression" && parent.childForFieldName("right")?.equals(creation)) return memberSegments(parent.childForFieldName("left"))?.join(".");
+  return undefined;
+}
+
+/** The last identifier of a constructed type's name: `SqlCommand` of `System.Data.SqlClient.SqlCommand`. */
+function constructedType(creation: SyntaxNode): string | undefined {
+  const chain = identifierChain(creation.childForFieldName("type"));
+  return chain?.[chain.length - 1];
+}
+
+/** The expression a command's text is given, and whether the same command is set to a stored procedure in the same member. */
+interface CommandText {
+  expression: SyntaxNode;
+  procedure:  boolean;
+}
+
+/**
+ * Every text a command of one member is given, each marked when the member sets the same command to
+ * `CommandType.StoredProcedure`. The text is the first argument of an ADO.NET command's constructor (of a data
+ * adapter's, its `SelectCommand`'s), `x.CommandText = …`, or `CommandText = …` in the command's initializer; the type is
+ * `x.CommandType = CommandType.StoredProcedure`, the same in the initializer, or, for an adapter, its `SelectCommand`'s,
+ * a nested initializer's among them. A command is the same by the variable or member that holds it, within the member;
+ * a new value put in that variable between the text and the type makes them two commands. A command put in nothing is
+ * set only by its own initializer.
+ */
+function procedureCommands(member: SyntaxNode): CommandText[] {
+  type Event = { kind: "object" | "text" | "procedure"; holder: string; path: string; expression?: SyntaxNode };
+  const events: Event[] = [];
+  // `CommandText = …` and `CommandType = …` in an initializer, for the command or the select command at `path`.
+  const initializer = (node: SyntaxNode, holder: string, path: string): void => {
+    for (const assignment of node.namedChildren.filter((child) => child.type === "assignment_expression")) {
+      const left  = assignment.childForFieldName("left");
+      const right = assignment.childForFieldName("right");
+      if (left?.type !== "identifier" || !right) continue;
+      if (left.text === "CommandText") events.push({ kind: "text", holder, path, expression: right });
+      else if (left.text === "CommandType" && isStoredProcedureType(right)) events.push({ kind: "procedure", holder, path });
+    }
+  };
+  const visit = (node: SyntaxNode): void => {
+    if (node.type === "object_creation_expression") {
+      const type = constructedType(node);
+      const adapter = type !== undefined && ADAPTER_TYPES.has(type);
+      if (type !== undefined && (adapter || COMMAND_TYPES.has(type))) {
+        const holder = holderOf(node) ?? `@${node.startIndex}`;
+        // An adapter's constructor text and the type set in its `SelectCommand = { … }` are both its select command's.
+        const path = adapter ? "SelectCommand" : "";
+        events.push({ kind: "object", holder, path: "" });
+        const first = node.childForFieldName("arguments")?.namedChildren.find((child) => child.type === "argument");
+        if (first?.namedChildren[0]) events.push({ kind: "text", holder, path, expression: first.namedChildren[0] });
+        const init = node.namedChildren.find((child) => child.type === "initializer_expression");
+        if (init && adapter) {
+          for (const assignment of init.namedChildren.filter((child) => child.type === "assignment_expression")) {
+            const left  = assignment.childForFieldName("left");
+            const right = assignment.childForFieldName("right");
+            if (left?.type === "identifier" && left.text === "SelectCommand" && right?.type === "initializer_expression") initializer(right, holder, path);
+          }
+        } else if (init) {
+          initializer(init, holder, path);
+        }
+        for (const child of node.namedChildren) visit(child);
+        return;
+      }
+    }
+    // An initializer's assignments are its object's, read with the object above.
+    if (node.type === "assignment_expression" && node.parent?.type !== "initializer_expression" && node.children.some((child) => child.type === "=")) {
+      const segments = memberSegments(node.childForFieldName("left"));
+      const right    = node.childForFieldName("right");
+      if (segments && right) {
+        const last = segments[segments.length - 1];
+        if (segments.length === 1) {
+          // A new value for a variable: a new command, unless it is a command made here, which says so itself.
+          const made = right.type === "object_creation_expression" && [...COMMAND_TYPES, ...ADAPTER_TYPES].includes(constructedType(right) ?? "");
+          if (!made) events.push({ kind: "object", holder: last, path: "" });
+        } else if (last === "CommandText" || last === "CommandType") {
+          let holderSegments = segments.slice(0, -1);
+          let path = "";
+          if (holderSegments.length > 1 && holderSegments[holderSegments.length - 1] === "SelectCommand") {
+            holderSegments = holderSegments.slice(0, -1);
+            path = "SelectCommand";
+          }
+          const holder = holderSegments.join(".");
+          if (last === "CommandText") events.push({ kind: "text", holder, path, expression: right });
+          else if (isStoredProcedureType(right)) events.push({ kind: "procedure", holder, path });
+        }
+      }
+    }
+    if (node.type === "variable_declarator") {
+      const value = node.namedChildren.find((child) => child.type !== "identifier" && child.type !== "bracketed_argument_list");
+      const expression = value?.type === "equals_value_clause" ? value.namedChildren[0] : value;
+      const made = expression?.type === "object_creation_expression" && [...COMMAND_TYPES, ...ADAPTER_TYPES].includes(constructedType(expression) ?? "");
+      const name = node.childForFieldName("name")?.text;
+      if (name && !made) events.push({ kind: "object", holder: name, path: "" });
+    }
+    for (const child of node.namedChildren) visit(child);
+  };
+  visit(member);
+
+  // Which command each event is of: the holder's count of new values so far.
+  const counts = new Map<string, number>();
+  const keyed = events.map((event) => {
+    if (event.kind === "object") counts.set(event.holder, (counts.get(event.holder) ?? 0) + 1);
+    return { ...event, key: `${event.holder}\u0000${counts.get(event.holder) ?? 0}\u0000${event.path}` };
+  });
+  const procedures = new Set(keyed.filter((event) => event.kind === "procedure").map((event) => event.key));
+  return keyed.filter((event) => event.kind === "text").map((event) => ({ expression: event.expression!, procedure: procedures.has(event.key) }));
+}
+
+/** The expressions a name may be: the expression itself, or each branch of a conditional, parentheses left off. */
+function nameBranches(node: SyntaxNode): SyntaxNode[] {
+  if (node.type === "parenthesized_expression" && node.namedChildren.length === 1) return nameBranches(node.namedChildren[0]);
+  if (node.type === "conditional_expression") {
+    const consequence = node.childForFieldName("consequence");
+    const alternative = node.childForFieldName("alternative");
+    return consequence && alternative ? [...nameBranches(consequence), ...nameBranches(alternative)] : [];
+  }
+  return [node];
+}
+
+/** A name that may fold to a constant, as a string expression of one part; null when the expression is not a name. */
+function nameParts(node: SyntaxNode): StringPart[] | null {
+  const chain = identifierChain(node);
+  return chain ? [{ chain }] : null;
+}
+
+/** A stored procedure's name as written: one to four parts, each a plain or bracketed identifier, and nothing else. */
+const PROCEDURE_NAME = /^(?:\[[^\]]+\]|[A-Za-z_@#][\w@#$]*)(?:\s*\.\s*(?:\[[^\]]+\]|[A-Za-z_@#][\w@#$]*)?){0,3}$/u;
+
 /** The single string literal an attribute argument holds, if that is what it is. */
 function literalOf(node: SyntaxNode | undefined): string | undefined {
   return node ? stringLiteralValue(node) : undefined;
@@ -620,6 +788,7 @@ class FileExtractor {
     configUses:     [],
     routeUses:      [],
     sqlUses:        [],
+    procedureUses:  [],
     tableUses:      [],
     comments:       []
   };
@@ -846,6 +1015,18 @@ class FileExtractor {
     for (const child of node.namedChildren) {
       if (child.type === "modifier") continue;
       this.visitExpression(child, scope);
+    }
+    this.recordProcedureCommands(node, scope);
+  }
+
+  /** Each name a command of this member is given as its own text, on a command the member sets to a stored procedure. */
+  private recordProcedureCommands(member: SyntaxNode, scope: Scope): void {
+    for (const text of procedureCommands(member)) {
+      if (!text.procedure) continue;
+      for (const expression of nameBranches(text.expression)) {
+        const parts = stringParts(expression) ?? nameParts(expression);
+        if (parts) this.facts.procedureUses.push({ parts, scope });
+      }
     }
   }
 
@@ -1881,6 +2062,18 @@ function contractDependencies(
   for (const use of facts.tableUses) {
     const text = foldString(use, facts, table, narrow, undefined);
     if (text) objects.push({ name: sqlObjectName(text), raw: text });
+  }
+  // A name the syntax makes a stored procedure's binds to a procedure alone, never to a table or view of that name.
+  for (const use of facts.procedureUses) {
+    const text = foldString(use, facts, table, narrow, undefined)?.trim();
+    if (!text || !PROCEDURE_NAME.test(text)) continue;
+    const name     = sqlObjectName(text);
+    const declared = bindSqlName({ name }, symbolIndex ? matchSqlObject(name, symbolIndex).filter((object) => object.location.kind === "procedure") : []);
+    if (declared.length === 0) {
+      unresolved.add(text);
+      continue;
+    }
+    for (const target of declared) link(target.location.sourcePath, target.name);
   }
   for (const object of objects) {
     // A name in a C# string is no module's, so a one-part name binds as a loose script's does: to `dbo`'s object.

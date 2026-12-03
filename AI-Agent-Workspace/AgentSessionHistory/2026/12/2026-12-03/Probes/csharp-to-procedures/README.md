@@ -56,9 +56,11 @@ How the name is held, across all places: BugNET 175 in `const` strings and 1 lit
 
 For each repository, a sample drawn by [`draw.mjs`](draw.mjs) with the seed `20261203` (mulberry32), stratified by the census's form: every form at least one place, the rest in proportion. 60 places for BugNET and Subtext, 72 for Appleseed, whose forms are more varied. Every sampled line, and the `CREATE` line of every procedure it names, was printed and read by me; the places where the truth differs from the draft's default are written by hand in [`judgments.json`](judgments.json), each with what was read. [`make-oracle.mjs`](make-oracle.mjs) writes the result:
 
-- [`oracle-bugnet.json`](oracle-bugnet.json): 60 calls, 59 to procedures created in the repository (each in 1 to 5 files), 1 to SQL Server's own `sp_executesql`.
-- [`oracle-appleseed.json`](oracle-appleseed.json): 69 calls and 3 names that are no call (`WriteToEventLog(e, "DeleteUser")`, `GetString("ADDTAB")`, `ViewState["addModule"]`); of the calls, 55 to procedures created in the repository, 13 to procedures created nowhere (their scripts commented out or absent, checked by search) and 1 to SQL Server's `sp_columns`. Three procedures are created only inside `sp_executesql` strings.
-- [`oracle-subtext.json`](oracle-subtext.json): 60 calls, all to procedures created in `StoredProcedures.sql`.
+*Moved the same day, at root's word:* the three oracles are now the standing run's expectations for these corpora, `scripts/real-repositories/expectations/<name>.procedures.json`, held by `scripts/real-repositories/expectations.ts`; Subtext's gained the list of its known misses and why. The links below point there.
+
+- [`oracle-bugnet.json`](../../../../../../../scripts/real-repositories/expectations/bugnet.procedures.json): 60 calls, 59 to procedures created in the repository (each in 1 to 5 files), 1 to SQL Server's own `sp_executesql`.
+- [`oracle-appleseed.json`](../../../../../../../scripts/real-repositories/expectations/appleseed.procedures.json): 69 calls and 3 names that are no call (`WriteToEventLog(e, "DeleteUser")`, `GetString("ADDTAB")`, `ViewState["addModule"]`); of the calls, 55 to procedures created in the repository, 13 to procedures created nowhere (their scripts commented out or absent, checked by search) and 1 to SQL Server's `sp_columns`. Three procedures are created only inside `sp_executesql` strings.
+- [`oracle-subtext.json`](../../../../../../../scripts/real-repositories/expectations/subtext.procedures.json): 60 calls, all to procedures created in `StoredProcedures.sql`.
 
 Each entry holds the file and line of the call, the form as read, how the name is held, the syntax the census recorded, and the truth: the procedure named and every file and line that creates it, or none. The rest of a census, unsampled, was not read by hand.
 

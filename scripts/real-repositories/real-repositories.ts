@@ -19,6 +19,7 @@ import { optionValue, runCommand, typedPath, UsageError } from "../live-docs/cli
 import { SAMPLE_MILLISECONDS } from "./child";
 import { readCorpusList, type Corpus, type CorpusList } from "./corpora";
 import pinned from "./corpora.json";
+import type { ProcedureOracle } from "./expectations";
 import { fetchCorpus, gitVersion, headOf, pathsChanged } from "./fetch";
 import { scanFolder, STRANGER_COMMANDS } from "./scan";
 import { cutMessage, renderTable, type CorpusResult, type RunReport } from "./table";
@@ -76,7 +77,9 @@ function usage(): string {
     "Fetches each public repository of the pinned list at its commit, scans it cold with this checkout's",
     "command line, writing nothing into it, and writes one table of what happened as Markdown and JSON.",
     "No score is given: whether each scan finished, its time and peak memory under the list's limits,",
-    "what was left out, what could not be mapped and why, and counts by kind of file.",
+    "what was left out, what could not be mapped and why, and counts by kind of file. A corpus with an",
+    "oracle in expectations/<name>.procedures.json is held to it: each place its C# names a stored",
+    "procedure, read by hand, joined or not as the oracle says.",
     "",
     "Options:",
     "  --list <file>     The pinned list (default: corpora.json beside this command).",
@@ -205,7 +208,8 @@ async function runCorpus(corpus: Corpus, list: CorpusList, cache: string, haveGi
   const workspace = corpus.path === undefined ? fetched.folder : path.join(fetched.folder, ...corpus.path.split("/"));
   console.log(`[real-repositories] ${corpus.name}: ${corpus.commit.slice(0, 12)} of ${corpus.url} ${fetched.fromCache ? "was in the cache unchanged" : `fetched in ${fetched.seconds.toFixed(1)} s`}; scanning ${workspace}`);
   try {
-    const facts = await scanFolder(workspace, { checkout: CHECKOUT, runFolder: path.join(cache, "runs", corpus.name), limits: list.limits });
+    const procedures = await procedureOracle(corpus.name);
+    const facts = await scanFolder(workspace, { checkout: CHECKOUT, runFolder: path.join(cache, "runs", corpus.name), limits: list.limits, ...(procedures ? { procedures } : {}) });
     const changed = await pathsChanged(fetched.folder, cache);
     return {
       ...row,
@@ -219,6 +223,19 @@ async function runCorpus(corpus: Corpus, list: CorpusList, cache: string, haveGi
   }
 }
 
+/** The corpus's oracle of procedure places, `expectations/<name>.procedures.json`, when it has one. */
+async function procedureOracle(name: string): Promise<ProcedureOracle | undefined> {
+  const file = path.join(HERE, "expectations", `${name}.procedures.json`);
+  let text: string;
+  try {
+    text = await fs.readFile(file, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+    throw error;
+  }
+  return JSON.parse(text) as ProcedureOracle;
+}
+
 function summaryLine(corpus: CorpusResult): string {
   const parts = [`${corpus.name}: ${corpus.ending}`];
   if (corpus.wallSeconds !== undefined) parts.push(`${corpus.wallSeconds.toFixed(1)} s`);
@@ -228,6 +245,7 @@ function summaryLine(corpus: CorpusResult): string {
   if (notMapped > 0) parts.push(`${notMapped} not mapped`);
   if ("failed" in corpus.fetch) parts.push(`the fetch failed: ${corpus.fetch.failed.text}`);
   if (corpus.error !== undefined) parts.push(corpus.error.text);
+  if (corpus.procedures !== undefined) parts.push(`procedures: ${corpus.procedures.joined} joined, ${corpus.procedures.knownMisses} known misses, ${corpus.procedures.broken.length} broken`);
   return parts.join(", ");
 }
 

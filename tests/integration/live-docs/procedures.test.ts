@@ -47,19 +47,15 @@ describe("C# to the stored procedures it names", () => {
   });
 
   it("joins each C# file to the procedures it names, and to no other .sql file", () => {
-    for (const file of csharpFiles()) {
-      const joined = [...new Set(graph.files[file].edges.filter((edge) => edge.to?.endsWith(".sql")).map((edge) => edge.to))].sort();
-      const wanted = (expected.files[file]?.joins ?? []).map((join) => join.to).sort();
-      expect(joined, file).toEqual(wanted);
-    }
+    const joined = Object.fromEntries(csharpFiles().map((file) => [file, [...new Set(graph.files[file].edges.filter((edge) => edge.to?.endsWith(".sql")).map((edge) => edge.to))].sort()]));
+    const wanted = Object.fromEntries(csharpFiles().map((file) => [file, (expected.files[file]?.joins ?? []).map((join) => join.to).sort()]));
+    expect(joined).toEqual(wanted);
   });
 
   it("keeps a procedure no script creates as a name with no wire, and keeps no other name", () => {
-    for (const file of csharpFiles()) {
-      const names = graph.files[file].edges.filter((edge) => edge.basis === "contract" && edge.to === undefined).map((edge) => edge.label).sort();
-      const wanted = (expected.files[file]?.names ?? []).map((entry) => entry.name).sort();
-      expect(names, file).toEqual(wanted);
-    }
+    const names = Object.fromEntries(csharpFiles().map((file) => [file, graph.files[file].edges.filter((edge) => edge.basis === "contract" && edge.to === undefined).map((edge) => edge.label).sort()]));
+    const wanted = Object.fromEntries(csharpFiles().map((file) => [file, (expected.files[file]?.names ?? []).map((entry) => entry.name).sort()]));
+    expect(names).toEqual(wanted);
   });
 
   it("draws no line to the procedures only a trap names", () => {
