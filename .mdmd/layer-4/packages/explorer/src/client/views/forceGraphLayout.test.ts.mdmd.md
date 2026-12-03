@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphLayout.test.ts`
-- Generated At: 2026-12-03T18:59:10.919Z
+- Generated At: 2026-12-03T20:13:51.388Z
 
 ## Authored
 ### Purpose
@@ -56,6 +56,7 @@ _No public symbols detected_
 - [`forceGraphLayout.easeSpatialLayout`](./forceGraphLayout.ts.mdmd.md#symbol-easespatiallayout)
 - [`forceGraphLayout.linkPulls`](./forceGraphLayout.ts.mdmd.md#symbol-linkpulls)
 - [`forceGraphLayout.motionForce`](./forceGraphLayout.ts.mdmd.md#symbol-motionforce-function)
+- [`forceGraphLayout.motionFrameBudget`](./forceGraphLayout.ts.mdmd.md#symbol-motionframebudget)
 - [`forceGraphLayout.placeNewSpheres`](./forceGraphLayout.ts.mdmd.md#symbol-placenewspheres)
 - [`forceGraphLayout.seededDirection`](./forceGraphLayout.ts.mdmd.md#symbol-seededdirection)
 - [`forceGraphLayout.shellMass`](./forceGraphLayout.ts.mdmd.md#symbol-shellmass)

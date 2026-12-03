@@ -76,7 +76,7 @@ import { directoryNodeId, labelNamesOf, spatialGraphOf, type SpatialGraphData, t
 import { documentsBesideAsked } from "./forceGraphDocuments";
 import { bodyChanges, deletionHomes, emphasizedSkin, emphasizedSphere, emphasizedUnits, emphasizedWireAlpha, glows, pairKey, rimmed } from "./forceGraphEmphasis";
 import { fallbackSpatialLabelBox, pickNearestProjectedNode, placeSpatialLabels, spatialLabelAttention, type ProjectedHitCandidate, type SpatialLabel, type SpatialLabelBody, type LabelBox } from "./forceGraphLabels";
-import { ARRIVED_PACE, arrivingBudget, FILTER_RETURN_STEPS, FilterPoseCache, linkPulls, motionForce, placeNewSpheres, spatialNodeRadius, symbolCountOf, type MemberLift, type MotionForce, type MotionStart, type Placed } from "./forceGraphLayout";
+import { ARRIVED_PACE, FILTER_RETURN_STEPS, FilterPoseCache, linkPulls, motionForce, motionFrameBudget, placeNewSpheres, spatialNodeRadius, symbolCountOf, type MemberLift, type MotionForce, type MotionStart, type Placed } from "./forceGraphLayout";
 import { SPATIAL_DRAG_SLOP, SpatialRenderer } from "./forceGraphRenderer";
 import { nextRevealCount, REVEAL, revealCorresponding, revealLayers } from "./forceGraphReveal";
 import { componentLandmarks, connectedNeighbours, directoryHubOf, directoryMembersWithinHops, hopsDrawn, isConnectionsReferenceVisibleAtRest, pinnedDirectories, spatialScope, startHops, startOf, structureSeeds, wiresFromAsked, withoutUnreachedSeeds } from "./forceGraphScope";
@@ -2243,7 +2243,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           },
           onNodes: () => { pictureChanged(); },
           // A whole tick at a call until the first picture has warmed up hidden; a part within the frame's budget after.
-          budget: () => !ready ? undefined : afterAct && !draggingNode ? arrivingBudget(drawingMs, FRAME_BUDGET) : FRAME_BUDGET
+          budget: () => !ready ? undefined : motionFrameBudget(afterAct, draggingNode || draggingCamera, drawingMs, FRAME_BUDGET)
         });
         simulation.force("motion", motion);
       } else motion.invalidate();

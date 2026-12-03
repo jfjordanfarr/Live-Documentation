@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { applyLayoutPreset } from "../layout-presets";
 import { getDefaultTuning } from "../persistence/local-storage";
 import type { ForceGraphTuning } from "../types";
-import { ARRIVED_PACE, ARRIVING_CEILING, ARRIVING_FRAMES, arrivingBudget, COLLISION_STIFFNESS, dampingDrag, easeSpatialLayout, FILTER_AHEAD_MS, FILTER_RETURN_STEPS, FILTER_STAYING_DAMPING, FILTER_STAYING_TETHER, FilterPoseCache, HAND_TICKS, linkPulls, MOTION, motionForce, placeNewSpheres, QUIET_TICKS, seededDirection, shellMass, SHELL_SOFTNESS, spatialFieldOf, spatialLinkDistance, spatialNodeRadius, spatialNodeValue, springStrength, symbolCountOf, type PlaceableNode, type SpatialLink, type SpatialNode } from "./forceGraphLayout";
+import { ARRIVED_PACE, ARRIVING_CEILING, ARRIVING_FRAMES, arrivingBudget, motionFrameBudget, COLLISION_STIFFNESS, dampingDrag, easeSpatialLayout, FILTER_AHEAD_MS, FILTER_RETURN_STEPS, FILTER_STAYING_DAMPING, FILTER_STAYING_TETHER, FilterPoseCache, HAND_TICKS, linkPulls, MOTION, motionForce, placeNewSpheres, QUIET_TICKS, seededDirection, shellMass, SHELL_SOFTNESS, spatialFieldOf, spatialLinkDistance, spatialNodeRadius, spatialNodeValue, springStrength, symbolCountOf, type PlaceableNode, type SpatialLink, type SpatialNode } from "./forceGraphLayout";
 import { diagonalOf, SpatialMotion } from "./forceGraphPhysics";
 
 const node = (id: string, symbols: number): SpatialNode => ({ id, publicSymbols: Array.from({ length: symbols }, (_, index) => `symbol${index}`) });
@@ -1257,6 +1257,13 @@ describe("the motion's part of a frame while the picture arrives", () => {
       // The frames a second never fall below half of what the drawing alone would allow, or the arriving rate.
       expect(1000 / (drawing + budget)).toBeGreaterThanOrEqual(Math.min(ARRIVING_FRAMES, 1000 / drawing / 2) - 1e-9);
     }
+  });
+
+  it("gives a hand on the picture, a sphere held or the camera turned, the frame budget even while the picture arrives", () => {
+    expect(motionFrameBudget(true, false, 18, FRAME)).toBe(arrivingBudget(18, FRAME));
+    expect(motionFrameBudget(true, true, 18, FRAME)).toBe(FRAME);
+    expect(motionFrameBudget(false, false, 18, FRAME)).toBe(FRAME);
+    expect(motionFrameBudget(false, true, 660, FRAME)).toBe(FRAME);
   });
 
   it("falls back to the frame budget when the drawing has not been measured", () => {
