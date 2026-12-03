@@ -594,9 +594,9 @@ const cellKind = (kind: string | undefined): string => kind === UNREAD_KIND ? UN
  * that it reads as the whole picture's and not as the card above: root, 2026-12-03), with their count, and the same one
  * trigger opens the same fan-out picker, from which a pin draws a file in its own place, standing back. Never a box: no
  * tab, no outline, no name of our making where a folder's name would stand, since a folder the product made up is a lie
- * about the disk (the owner, 2026-12-03). Two forms are drawn for the owner's eye, the cells with their count, and a
- * count alone in the manner of a card's "+4 unconnected"; the page's root chooses which shows (`data-unread-root`,
- * local.css), cells by default.
+ * about the disk (the owner, 2026-12-03). A count alone in the manner of a card's "+4 unconnected" was drawn beside it
+ * for the owner's eye and taken out: it read as the card's control above it, and the cells' line already fades past its
+ * width and keeps its count, however many files it holds.
  */
 export function createRootUnread(context: CardContext, hidden: HiddenContents): HTMLElement {
   const said = NOT_READ_COUNT(hidden.files.length);
@@ -615,18 +615,7 @@ export function createRootUnread(context: CardContext, hidden: HiddenContents): 
   words.className = "local-unread-place__count";
   words.textContent = said;
   line.append(cells, words);
-  const chip = document.createElement("button");
-  chip.type = "button";
-  chip.className = "local-disclosure local-unread-place__chip";
-  chip.textContent = `+${said}`;
-  chip.title = why;
-  chip.setAttribute("aria-haspopup", "dialog");
-  chip.setAttribute("aria-expanded", "false");
-  chip.addEventListener("click", event => {
-    event.stopPropagation();
-    openCellsPicker(chip, "", hidden, style, actions, () => undefined);
-  });
-  place.append(line, chip);
+  place.append(line);
   return place;
 }
 

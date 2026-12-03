@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/card-factory.ts`
-- Generated At: 2026-12-03T19:49:39.325Z
+- Generated At: 2026-12-03T20:06:44.672Z
 
 ## Authored
 ### Purpose
@@ -174,13 +174,13 @@ stand here, at the picture's own foot (beneath everything, at its left edge, a b
 that it reads as the whole picture's and not as the card above: root, 2026-12-03), with their count, and the same one
 trigger opens the same fan-out picker, from which a pin draws a file in its own place, standing back. Never a box: no
 tab, no outline, no name of our making where a folder's name would stand, since a folder the product made up is a lie
-about the disk (the owner, 2026-12-03). Two forms are drawn for the owner's eye, the cells with their count, and a
-count alone in the manner of a card's "+4 unconnected"; the page's root chooses which shows (`data-unread-root`,
-local.css), cells by default.
+about the disk (the owner, 2026-12-03). A count alone in the manner of a card's "+4 unconnected" was drawn beside it
+for the owner's eye and taken out: it read as the card's control above it, and the cells' line already fades past its
+width and keeps its count, however many files it holds.
 
 #### `createHiddenCells` {#symbol-createhiddencells}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L642)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L631)
 - Parameters: `hidden`: [`HiddenContents`](./branches.ts.mdmd.md#symbol-hiddencontents); `style`: [`ClosedStyle`](#symbol-closedstyle); `actions`: [`HiddenCellActions`](#symbol-hiddencellactions)
 
 ##### `createHiddenCells` — Summary
@@ -194,7 +194,7 @@ whole line is held at the file names' size. What the marks are and do is {@link 
 
 #### `createHiddenField` {#symbol-createhiddenfield}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L679)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L668)
 - Parameters: `hidden`: [`HiddenContents`](./branches.ts.mdmd.md#symbol-hiddencontents); `style`: [`ClosedStyle`](#symbol-closedstyle); `actions`: [`HiddenCellActions`](#symbol-hiddencellactions)
 
 ##### `createHiddenField` — Summary
@@ -206,7 +206,7 @@ while keeping open air outside the cluster free for the directory handle beneath
 
 #### `countsOf` {#symbol-countsof}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L998)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L987)
 
 ##### `countsOf` — Summary
 "3 files, 2 directories", either part left out at zero; "empty" when both are.
