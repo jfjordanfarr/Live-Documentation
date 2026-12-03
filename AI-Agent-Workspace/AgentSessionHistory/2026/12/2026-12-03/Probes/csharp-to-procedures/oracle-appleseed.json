@@ -1,0 +1,2507 @@
+{
+ "repository": "appleseed",
+ "seed": 20261203,
+ "population": 348,
+ "quota": {
+  "CommandText, CommandType set on it in the method": 7,
+  "SQL text with EXEC": 1,
+  "a name in some other place": 2,
+  "a project's method given the name, its body not read through by the wrapper rule": 2,
+  "a project's wrapper (no command type at the call)": 6,
+  "command's constructor or CommandText, no CommandType on it in the method": 1,
+  "command's constructor, CommandType set on it in the method": 53
+ },
+ "sample": [
+  {
+   "id": "appleseed-001",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/Configuration/Settings/ModuleSettings.cs",
+   "line": 312,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_GetModuleDefinitionByID\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "command",
+    "initializerSp": true,
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetModuleDefinitionByID",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+      "line": 1297,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 2408,
+      "schema": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-002",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/Configuration/Settings/ModuleSettingsCustom.cs",
+   "line": 194,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_UpdateModuleUserSetting\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "command",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_UpdateModuleUserSetting",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.4.0.1802.sql",
+      "line": 39,
+      "schema": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-003",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/Configuration/Settings/PageSettings.cs",
+   "line": 366,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_UpdateTabCustomSettings\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "command",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_UpdateTabCustomSettings",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+      "line": 3082,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 5174,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.4.0.1764.sql",
+      "line": 104,
+      "schema": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-004",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/Configuration/Settings/PageSettings.cs",
+   "line": 431,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_GetTabCustomSettings\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "command",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetTabCustomSettings",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+      "line": 1920,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 3669,
+      "schema": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-005",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/Configuration/Settings/PortalSettings.cs",
+   "line": 2582,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_GetPortalCustomSettings\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "command",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetPortalCustomSettings",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+      "line": 1487,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 2700,
+      "schema": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-006",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/Configuration/Settings/PortalSettings.cs",
+   "line": 3062,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_GetPortalSetting\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "command",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetPortalSetting",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1887.sql",
+      "line": 9,
+      "schema": "dbo"
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-007",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/ModulesDB.cs",
+   "line": 252,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_AddGeneralModuleDefinitions\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "command",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_AddGeneralModuleDefinitions",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+      "line": 359,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 775,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1613.sql",
+      "line": 248,
+      "schema": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-008",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/ModulesDB.cs",
+   "line": 528,
+   "form": "name chosen by a conditional: new SqlCommand(useRecycler ? \"rb_DeleteModuleToRecycler\" : \"rb_DeleteModule\", c), CommandType set on it after",
+   "held": "literal",
+   "expression": "\"rb_DeleteModule\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "command",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_DeleteModule",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+      "line": 504,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 1485,
+      "schema": null
+     }
+    ],
+    "note": "the place sampled is the second branch, rb_DeleteModule"
+   }
+  },
+  {
+   "id": "appleseed-009",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/ModulesDB.cs",
+   "line": 729,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_FindModulesByGuid\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "command",
+    "initializerSp": true,
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_FindModulesByGuid",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111Z.sql",
+      "line": 899,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.4.0.1785.sql",
+      "line": 12,
+      "schema": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-010",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/ModulesDB.cs",
+   "line": 758,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_GetCurrentModuleDefinitions\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "command",
+    "initializerSp": true,
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetCurrentModuleDefinitions",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+      "line": 1179,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+      "line": 3717,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 2050,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.4.0.1771.sql",
+      "line": 29,
+      "schema": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-011",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/ModulesDB.cs",
+   "line": 860,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_GetGeneralModuleDefinitionByName\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "command",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetGeneralModuleDefinitionByName",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+      "line": 1250,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 2241,
+      "schema": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-012",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/ModulesDB.cs",
+   "line": 1235,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_GetModulesByName\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "command",
+    "initializerSp": true,
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetModulesByName",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+      "line": 1432,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 2533,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881.sql",
+      "line": 503,
+      "schema": null,
+      "inString": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-013",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/ModulesDB.cs",
+   "line": 1374,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_GetSingleModuleDefinition\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 1,
+    "type": "SqlCommand",
+    "variable": "sqlCommand",
+    "initializerSp": true,
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetSingleModuleDefinition",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+      "line": 1777,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 3450,
+      "schema": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-014",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/ModulesDB.cs",
+   "line": 1988,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_GetModulesSettingsInPage\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "command",
+    "initializerSp": true,
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetModulesSettingsInPage",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/Projects/PortableAreas/Appleseed.Core/DBScripts/20110829/01.GetModulesSettingsInPage.sql",
+      "line": 10,
+      "schema": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-015",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/PagesDB.cs",
+   "line": 188,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_AddTab\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "command",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_AddTab",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+      "line": 648,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111Z.sql",
+      "line": 930,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 1100,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.4.0.1788.sql",
+      "line": 6,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881.sql",
+      "line": 178,
+      "schema": null,
+      "inString": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-016",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/PagesDB.cs",
+   "line": 566,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_GetTabsParent\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "sqlCommand",
+    "initializerSp": true,
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetTabsParent",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/Pages/install.sql",
+      "line": 172,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+      "line": 2078,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111Z.sql",
+      "line": 989,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 3804,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.4.0.1789.sql",
+      "line": 5,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881.sql",
+      "line": 1066,
+      "schema": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-017",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/PagesDB.cs",
+   "line": 617,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_GetTabsinTab\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "sqlCommand",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetTabsinTab",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+      "line": 2062,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 3893,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881.sql",
+      "line": 1051,
+      "schema": null,
+      "inString": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-018",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/PagesDB.cs",
+   "line": 901,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_UpdateFriendlyURL\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "sqlCommand",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_UpdateFriendlyURL",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/PageFriendlyURL/install.sql",
+      "line": 26,
+      "schema": "dbo"
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1896.sql",
+      "line": 7,
+      "schema": "dbo"
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-019",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/PortalsDB.cs",
+   "line": 169,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_AddPortal\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "command",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_AddPortal",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+      "line": 592,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 1040,
+      "schema": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-020",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/PortalsDB.cs",
+   "line": 654,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_UpdatePortalInfo\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "command",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_UpdatePortalInfo",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+      "line": 2839,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 4962,
+      "schema": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-021",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/RecyclerDB.cs",
+   "line": 174,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_GetModulesInRecycler\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlDataAdapter",
+    "variable": "command",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetModulesInRecycler",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/Recycler/Install.sql",
+      "line": 111,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.4.0.1803.sql",
+      "line": 110,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1892.sql",
+      "line": 1,
+      "schema": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-022",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/WorkFlowDB.cs",
+   "line": 66,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_GetLastModified\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "command",
+    "initializerSp": true,
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetLastModified",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+      "line": 1269,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 2299,
+      "schema": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-023",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/WorkFlowDB.cs",
+   "line": 167,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_RequestApproval\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "command",
+    "initializerSp": true,
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_RequestApproval",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+      "line": 2427,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 4314,
+      "schema": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-024",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/XMLImportExportDB.cs",
+   "line": 66,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_XMLImportData\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "myCommand",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_XMLImportData",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1902.sql",
+      "line": 16,
+      "schema": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-025",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/Monitoring/Utility.cs",
+   "line": 177,
+   "form": "SqlDataAdapter's constructor, CommandType set in a nested initializer (SelectCommand = { CommandType = StoredProcedure })",
+   "held": "literal",
+   "expression": "\"rb_GetMonitoringEntries\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlDataAdapter",
+    "variable": "command",
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetMonitoringEntries",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/Monitoring/install.sql",
+      "line": 93,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1732.sql",
+      "line": 118,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881.sql",
+      "line": 561,
+      "schema": null,
+      "inString": true
+     }
+    ],
+    "note": "the census did not see the nested initializer and put it among places with no command type"
+   }
+  },
+  {
+   "id": "appleseed-026",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/Provider/Geographic/SqlGeographicProvider.cs",
+   "line": 381,
+   "form": "name chosen by a conditional: cmd.CommandText = filter.Equals(string.Empty) ? \"rb_GetCountries\" : \"rb_GetCountriesFiltered\", CommandType set on cmd on the next statement",
+   "held": "literal",
+   "expression": "\"rb_GetCountries\"",
+   "syntax": {
+    "kind": "other",
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetCountries",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111_Localization.sql",
+      "line": 970,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 1966,
+      "schema": null
+     }
+    ],
+    "note": "the place sampled is the first branch, rb_GetCountries"
+   }
+  },
+  {
+   "id": "appleseed-027",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/Scheduler/SchedulerDB.cs",
+   "line": 214,
+   "form": "CommandText, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_SchedulerGetTasksByOwner\"",
+   "syntax": {
+    "kind": "commandtext",
+    "variable": "cmd",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_SchedulerGetTasksByOwner",
+    "definedAt": []
+   }
+  },
+  {
+   "id": "appleseed-028",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/Security/Security - No Corta Sesion.cs",
+   "line": 273,
+   "form": "a project's wrapper (no command type at the call)",
+   "held": "literal",
+   "expression": "\"rb_GetAuthPropertiesRoles\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 1,
+    "argCount": 3,
+    "callee": "hasPermissions",
+    "qualifier": null,
+    "spOnVariable": false,
+    "wrapper": [
+     "Master/Appleseed/Projects/Appleseed.Framework.Core/Security/Security - No Corta Sesion.cs:145",
+     "Master/Appleseed/Projects/Appleseed.Framework.Core/Security/Security.cs:1044"
+    ],
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetAuthPropertiesRoles",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+      "line": 1086,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 1800,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881.sql",
+      "line": 405,
+      "schema": null,
+      "inString": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-029",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/Security/Security - No Corta Sesion.cs",
+   "line": 403,
+   "form": "a project's wrapper (no command type at the call)",
+   "held": "literal",
+   "expression": "\"rb_GetAuthDeleteRoles\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 1,
+    "argCount": 3,
+    "callee": "getPermissions",
+    "qualifier": null,
+    "spOnVariable": false,
+    "wrapper": [
+     "Master/Appleseed/Projects/Appleseed.Framework.Core/Security/Security - No Corta Sesion.cs:307"
+    ],
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetAuthDeleteRoles",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+      "line": 1032,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 1744,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881.sql",
+      "line": 324,
+      "schema": null,
+      "inString": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-030",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/Security/Security - No Corta Sesion.cs",
+   "line": 451,
+   "form": "a project's wrapper (no command type at the call)",
+   "held": "literal",
+   "expression": "\"rb_GetAuthApproveRoles\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 1,
+    "argCount": 3,
+    "callee": "getPermissions",
+    "qualifier": null,
+    "spOnVariable": false,
+    "wrapper": [
+     "Master/Appleseed/Projects/Appleseed.Framework.Core/Security/Security - No Corta Sesion.cs:307"
+    ],
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetAuthApproveRoles",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+      "line": 1005,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 1716,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881.sql",
+      "line": 272,
+      "schema": null,
+      "inString": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-031",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/Security/Security.cs",
+   "line": 226,
+   "form": "a project's wrapper (no command type at the call)",
+   "held": "literal",
+   "expression": "\"rb_GetAuthEditRoles\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 1,
+    "argCount": 3,
+    "callee": "GetPermissions",
+    "qualifier": null,
+    "spOnVariable": false,
+    "wrapper": [
+     "Master/Appleseed/Projects/Appleseed.Framework.Core/Security/Security.cs:976"
+    ],
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetAuthEditRoles",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+      "line": 1059,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 1772,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881.sql",
+      "line": 353,
+      "schema": null,
+      "inString": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-032",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/Security/Security.cs",
+   "line": 243,
+   "form": "a project's wrapper (no command type at the call)",
+   "held": "literal",
+   "expression": "\"rb_GetAuthMoveModuleRoles\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 1,
+    "argCount": 3,
+    "callee": "GetPermissions",
+    "qualifier": null,
+    "spOnVariable": false,
+    "wrapper": [
+     "Master/Appleseed/Projects/Appleseed.Framework.Core/Security/Security.cs:976"
+    ],
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetAuthMoveModuleRoles",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+      "line": 3812,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.4.0.1772.sql",
+      "line": 182,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881.sql",
+      "line": 379,
+      "schema": null,
+      "inString": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-033",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Core/Security/Security.cs",
+   "line": 511,
+   "form": "a project's wrapper (no command type at the call)",
+   "held": "literal",
+   "expression": "\"rb_GetAuthViewRoles\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 1,
+    "argCount": 3,
+    "callee": "hasPermissions",
+    "qualifier": null,
+    "spOnVariable": false,
+    "wrapper": [
+     "Master/Appleseed/Projects/Appleseed.Framework.Core/Security/Security - No Corta Sesion.cs:145",
+     "Master/Appleseed/Projects/Appleseed.Framework.Core/Security/Security.cs:1044"
+    ],
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetAuthViewRoles",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+      "line": 1140,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 1885,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881.sql",
+      "line": 457,
+      "schema": null,
+      "inString": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-034",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Providers.AppleseedSqlMembershipProvider/AppleseedSqlMembershipProvider.cs",
+   "line": 767,
+   "form": "CommandText, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"aspnet_Users_DeleteUser\"",
+   "syntax": {
+    "kind": "commandtext",
+    "variable": "(initializer)",
+    "initializerSp": true,
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "aspnet_Users_DeleteUser",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql",
+      "line": 2311,
+      "schema": null,
+      "inString": true
+     }
+    ],
+    "note": "created only inside EXEC dbo.sp_executesql @statement = N'CREATE PROCEDURE …', a string the install script runs"
+   }
+  },
+  {
+   "id": "appleseed-035",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Providers.AppleseedSqlMembershipProvider/AppleseedSqlMembershipProvider.cs",
+   "line": 793,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"DeleteUser\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 1,
+    "argCount": 2,
+    "callee": "WriteToEventLog",
+    "qualifier": null,
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "not-a-call",
+    "procedure": null,
+    "definedAt": [],
+    "note": "WriteToEventLog(e, \"DeleteUser\"): the name of the action in a log message; a procedure DeleteUser exists in an old upgrade script"
+   }
+  },
+  {
+   "id": "appleseed-036",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Providers.AppleseedSqlMembershipProvider/AppleseedSqlMembershipProvider.cs",
+   "line": 1234,
+   "form": "CommandText, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"aspnet_Membership_GetNumberOfUsersOnline\"",
+   "syntax": {
+    "kind": "commandtext",
+    "variable": "(initializer)",
+    "initializerSp": true,
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "aspnet_Membership_GetNumberOfUsersOnline",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql",
+      "line": 1161,
+      "schema": null,
+      "inString": true
+     }
+    ],
+    "note": "created only inside EXEC dbo.sp_executesql @statement = N'CREATE PROCEDURE …'"
+   }
+  },
+  {
+   "id": "appleseed-037",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Providers.AppleseedSqlMembershipProvider/AppleseedSqlMembershipProvider.cs",
+   "line": 2091,
+   "form": "CommandText, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"aspnet_Membership_UnlockUser\"",
+   "syntax": {
+    "kind": "commandtext",
+    "variable": "(initializer)",
+    "initializerSp": true,
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "aspnet_Membership_UnlockUser",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql",
+      "line": 1004,
+      "schema": null,
+      "inString": true
+     }
+    ],
+    "note": "created only inside EXEC dbo.sp_executesql @statement = N'CREATE PROCEDURE …'"
+   }
+  },
+  {
+   "id": "appleseed-038",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Providers.AppleseedSqlRoleProvider/AppleseedSqlRoleProvider.cs",
+   "line": 630,
+   "form": "CommandText, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"aspnet_Roles_GetRoleByName\"",
+   "syntax": {
+    "kind": "commandtext",
+    "variable": "(initializer)",
+    "initializerSp": true,
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "aspnet_Roles_GetRoleByName",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql",
+      "line": 1864,
+      "schema": null,
+      "inString": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-039",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Providers.AppleseedSqlRoleProvider/AppleseedSqlRoleProvider.cs",
+   "line": 1003,
+   "form": "CommandText, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"aspnet_UsersInRoles_IsUserInRole\"",
+   "syntax": {
+    "kind": "commandtext",
+    "variable": "(initializer)",
+    "initializerSp": true,
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "aspnet_UsersInRoles_IsUserInRole",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql",
+      "line": 1824,
+      "schema": null,
+      "inString": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-040",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Providers.AppleseedSqlRoleProvider/AppleseedSqlRoleProvider.cs",
+   "line": 1303,
+   "form": "CommandText, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"aspnet_Roles_RoleExists\"",
+   "syntax": {
+    "kind": "commandtext",
+    "variable": "(initializer)",
+    "initializerSp": true,
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "aspnet_Roles_RoleExists",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql",
+      "line": 1778,
+      "schema": null,
+      "inString": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-041",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Providers.AppleseedSqlTableProfileProvider/SqlTableProfileProvider.cs",
+   "line": 166,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"dbo.aspnet_Applications_CreateApplication\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "cmd",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "aspnet_Applications_CreateApplication",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql",
+      "line": 2001,
+      "schema": null,
+      "inString": true
+     }
+    ],
+    "note": "the name is written with its schema, dbo.aspnet_Applications_CreateApplication"
+   }
+  },
+  {
+   "id": "appleseed-042",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework.Providers.AppleseedSqlTableProfileProvider/SqlTableProfileProvider.cs",
+   "line": 425,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"dbo.aspnet_Users_CreateUser\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "cmd",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "aspnet_Users_CreateUser",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql",
+      "line": 2552,
+      "schema": null,
+      "inString": true
+     }
+    ],
+    "note": "the name is written with its schema, dbo.aspnet_Users_CreateUser"
+   }
+  },
+  {
+   "id": "appleseed-043",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework/Content/Data/SurveyDB.cs",
+   "line": 516,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_GetSurveyAnswersNum\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "command",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetSurveyAnswersNum",
+    "definedAt": []
+   }
+  },
+  {
+   "id": "appleseed-044",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework/Content/Data/SurveyDB.cs",
+   "line": 669,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_GetSurveyOptions\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "command",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetSurveyOptions",
+    "definedAt": []
+   }
+  },
+  {
+   "id": "appleseed-045",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework/Content/Data/SurveyDB.cs",
+   "line": 731,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_GetSurveyQuestions\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "command",
+    "initializerSp": true,
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetSurveyQuestions",
+    "definedAt": []
+   }
+  },
+  {
+   "id": "appleseed-046",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework/Content/Data/SurveyDB.cs",
+   "line": 850,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_UpdateSurveyQuestionOrder\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "command",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_UpdateSurveyQuestionOrder",
+    "definedAt": []
+   }
+  },
+  {
+   "id": "appleseed-047",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/BlacklistDB.cs",
+   "line": 75,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_DeleteFromBlackList\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "myCommand",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_DeleteFromBlackList",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/Newsletter/Blacklist_Install.sql",
+      "line": 60,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 1427,
+      "schema": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-048",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/BlogDB.cs",
+   "line": 63,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_BlogStatsGet\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "myCommand",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_BlogStatsGet",
+    "definedAt": []
+   }
+  },
+  {
+   "id": "appleseed-049",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/BlogDB.cs",
+   "line": 466,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_BlogCommentDelete\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "myCommand",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_BlogCommentDelete",
+    "definedAt": []
+   }
+  },
+  {
+   "id": "appleseed-050",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/BooksDB.cs",
+   "line": 21,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_GetSingleBook\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "myCommand",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetSingleBook",
+    "definedAt": []
+   }
+  },
+  {
+   "id": "appleseed-051",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/ContactsDB.cs",
+   "line": 73,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_GetSingleContact\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "myCommand",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetSingleContact",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 3179,
+      "schema": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-052",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/ContactsDB.cs",
+   "line": 235,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_UpdateContact\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "myCommand",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_UpdateContact",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 4470,
+      "schema": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-053",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/ContentManagerDB.cs",
+   "line": 125,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_ContentMgr_GetSourceModuleData\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "myCommand",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_ContentMgr_GetSourceModuleData",
+    "definedAt": []
+   }
+  },
+  {
+   "id": "appleseed-054",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/ContentManagerDB.cs",
+   "line": 180,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_ContentMgr_MoveItemLeft\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "myCommand",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_ContentMgr_MoveItemLeft",
+    "definedAt": []
+   }
+  },
+  {
+   "id": "appleseed-055",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/ContentManagerDB.cs",
+   "line": 326,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_ContentMgr_DeleteItemRight\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "myCommand",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_ContentMgr_DeleteItemRight",
+    "definedAt": []
+   }
+  },
+  {
+   "id": "appleseed-056",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/DiscussionDB.cs",
+   "line": 61,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_DiscussionGetThreadMessages\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "myCommand",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_DiscussionGetThreadMessages",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1630.sql",
+      "line": 181,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1706.sql",
+      "line": 256,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1727.sql",
+      "line": 366,
+      "schema": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-057",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/DiscussionDB.cs",
+   "line": 118,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_DiscussionIncrementViewCount\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "myCommand",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_DiscussionIncrementViewCount",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1727.sql",
+      "line": 486,
+      "schema": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-058",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/DiscussionEnhancedDB.cs",
+   "line": 163,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_DiscussionIncrementViewCount\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "myCommand",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_DiscussionIncrementViewCount",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1727.sql",
+      "line": 486,
+      "schema": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-059",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/DocumentDB.cs",
+   "line": 229,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_UpdateDocument\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "myCommand",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_UpdateDocument",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 4498,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1604.sql",
+      "line": 245,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1608.sql",
+      "line": 1751,
+      "schema": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-060",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/EnhancedHtmlDB.cs",
+   "line": 87,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_GetSingleEnhancedHtml\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "myCommand",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetSingleEnhancedHtml",
+    "definedAt": []
+   }
+  },
+  {
+   "id": "appleseed-061",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/EnhancedLinksDB.cs",
+   "line": 131,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_AddEnhancedLink\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "myCommand",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_AddEnhancedLink",
+    "definedAt": []
+   }
+  },
+  {
+   "id": "appleseed-062",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/HtmlTextDB.cs",
+   "line": 108,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_GetPublishedVersionHtmlText\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "command",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetPublishedVersionHtmlText",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CommunityModules/HTMLDocument/Appleseed.HtmlDoc.Versioning.DBChanges.SQLScript.sql",
+      "line": 44,
+      "schema": "dbo"
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1895.sql",
+      "line": 44,
+      "schema": "dbo"
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-063",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/HtmlTextDB.cs",
+   "line": 179,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_GetHtmlText\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "command",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetHtmlText",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CommunityModules/HTMLDocument/install.sql",
+      "line": 85,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/HTMLDocument/install.sql",
+      "line": 85,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 2267,
+      "schema": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-064",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/LinksDB.cs",
+   "line": 95,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_DeleteLink\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "myCommand",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_DeleteLink",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 1447,
+      "schema": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-065",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/LinksDB.cs",
+   "line": 218,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_UpdateLink\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "myCommand",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_UpdateLink",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 4731,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1737.sql",
+      "line": 17,
+      "schema": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-066",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/MilestonesDB.cs",
+   "line": 160,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_GetMilestones\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "command",
+    "initializerSp": true,
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetMilestones",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 2387,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1613.sql",
+      "line": 58,
+      "schema": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-067",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/NewsletterHtmlTextDB.cs",
+   "line": 28,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_GetHtmlText\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "myCommand",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetHtmlText",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CommunityModules/HTMLDocument/install.sql",
+      "line": 85,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/HTMLDocument/install.sql",
+      "line": 85,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 2267,
+      "schema": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-068",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/NewsletterHtmlTextDB.cs",
+   "line": 97,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_GetHtmlText\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlCommand",
+    "variable": "myCommand",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetHtmlText",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CommunityModules/HTMLDocument/install.sql",
+      "line": 85,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/HTMLDocument/install.sql",
+      "line": 85,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 2267,
+      "schema": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-069",
+   "file": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/PicturesDB.cs",
+   "line": 92,
+   "form": "command's constructor, CommandType set on it in the method",
+   "held": "literal",
+   "expression": "\"rb_GetPicturesPaged\"",
+   "syntax": {
+    "kind": "ctor",
+    "argIndex": 0,
+    "argCount": 2,
+    "type": "SqlDataAdapter",
+    "variable": "myCommand",
+    "spOnVariable": true,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "rb_GetPicturesPaged",
+    "definedAt": [
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "line": 2639,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1610.sql",
+      "line": 171,
+      "schema": null
+     },
+     {
+      "file": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1888.sql",
+      "line": 12,
+      "schema": "dbo"
+     }
+    ]
+   }
+  },
+  {
+   "id": "appleseed-070",
+   "file": "Master/Appleseed/WebSites/Appleseed/App_GlobalResources/Appleseed.designer.cs",
+   "line": 167,
+   "form": "a project's method given the name, its body not read through by the wrapper rule",
+   "held": "literal",
+   "expression": "\"ADDTAB\"",
+   "syntax": {
+    "kind": "call",
+    "argIndex": 0,
+    "argCount": 2,
+    "callee": "GetString",
+    "qualifier": "ResourceManager",
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "not-a-call",
+    "procedure": null,
+    "definedAt": [],
+    "note": "ResourceManager.GetString(\"ADDTAB\"): a resource key; SQL Server's names ignore case, so it equals the procedure AddTab"
+   }
+  },
+  {
+   "id": "appleseed-071",
+   "file": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/DatabaseTool/DatabaseTool.ascx.cs",
+   "line": 272,
+   "form": "SQL text with EXEC",
+   "held": "literal",
+   "expression": "\"EXEC sp_columns\"",
+   "syntax": {
+    "kind": "other",
+    "spOnVariable": false,
+    "execNames": [
+     "sp_columns"
+    ],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "call",
+    "procedure": "sp_columns",
+    "definedAt": [],
+    "note": "EXEC of SQL Server's own sp_columns; a system procedure no file creates"
+   }
+  },
+  {
+   "id": "appleseed-072",
+   "file": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/ModuleDefinitions_OFM/ModuleDefinitions.aspx.cs",
+   "line": 210,
+   "form": "a name in some other place",
+   "held": "literal",
+   "expression": "\"addModule\"",
+   "syntax": {
+    "kind": "other",
+    "spOnVariable": false,
+    "execNames": [],
+    "parts": [
+     "literal"
+    ]
+   },
+   "truth": {
+    "kind": "not-a-call",
+    "procedure": null,
+    "definedAt": [],
+    "note": "ViewState[\"addModule\"]: a page's state key; equals the procedure AddModule by name alone"
+   }
+  }
+ ]
+}
