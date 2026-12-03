@@ -69,6 +69,28 @@ describe("the Local Map's scene", () => {
     expect(hostOf(plan.items.get("a/x.ts")!.box).directory).toBe("a");
   });
 
+  it("stands the scan root's place for its unread files beneath everything, at the left edge, a band's room twice over above it", () => {
+    // The top level holds two read files and two unread ones, and a folder; Show Unread Files unticked.
+    const top = [node("index.ts"), node("main.ts"), node(".gitattributes", []), node("LICENSE", []), node("src/app.ts")];
+    const topGraph: ExplorerGraphPayload = { nodes: top, links: [{ source: "main.ts", target: "index.ts", sourceSymbol: "value", targetSymbol: "value", kind: "import" }],
+      stats: { nodes: 5, links: 1, references: 1, dependenciesOutsideScan: 0 } };
+    const unticked = buildBranches(null, topGraph, EMPTY_PIN_SET, () => true, { openDirectories: new Set([""]), drawUnread: false });
+    const plan = planBranches(unticked);
+    expect(plan.foot).toBe("⁣unread");
+    const foot = plan.items.get(plan.foot!)!;
+    expect(foot.column).toBe(0);
+    expect(foot.box).toBe(plan.root);
+    expect(plan.columns[0].at(-1)).toBe(plan.foot);
+    const scene = layoutScene(plan, unticked, measurer(Object.fromEntries([...plan.items.keys()].map(id => [id, 200])), { widths: [], cards: [], labels: [] }), DEFAULT_SCENE_TUNING);
+    const lowest = Math.max(...[...scene.tops].filter(([id]) => id !== plan.foot).map(([id, top]) => top + scene.heights.get(id)!),
+      ...scene.boxes.filter(box => box.kind === "directory").map(box => box.bottom));
+    expect(scene.tops.get(plan.foot!)).toBe(lowest + 2 * DEFAULT_SCENE_TUNING.bandGap);
+    expect(scene.lefts[foot.column] + foot.inset).toBe(0);
+    expect(scene.pictureHeight).toBe(lowest + 2 * DEFAULT_SCENE_TUNING.bandGap + 100);
+    // Ticked, there is no foot.
+    expect(planBranches(buildBranches(null, topGraph, EMPTY_PIN_SET, () => true, { openDirectories: new Set([""]) })).foot).toBeNull();
+  });
+
   it("lays the columns across by the widest card with its insets, asks the page at those widths, and places down", () => {
     const plan = planBranches(branches);
     const seen: Seen = { widths: [], cards: [], labels: [] };

@@ -1,22 +1,21 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { SHOW_UNREAD_FILES } from "../../packages/explorer/src/client/panels/sources-facts";
 import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
 import { AT_READING_SIZE, localMapStill } from "./still-picture";
 
 /**
- * A file no reader read is said to be unread wherever the 2D map and the search show it ("The map does not lie ... what
- * was unread, left out or hidden is said"). The engine's one rule answers it (`noReaderHandles`, the rule the generator
- * writes such a doc's note by and the walk of Knowledge Sources lists it as "Not read" by): a file whose kind no reader
- * handles and that is not an image, a font or a recording. Its card says "Not read", Knowledge Sources' own words,
- * where a card of a file read that offers nothing says "No public symbols"; its search row says the same where a file
- * read says its kind; each says on hover and to assistive technology which kind no reader handles yet. A file that was
- * read says neither.
+ * A file no reader reads is said to be unsupported wherever the 2D map and the search show it ("The map does not lie
+ * ... what was unread, left out or hidden is said"), in the owner's word of 2026-12-03 (Turn 14), which keeps it apart
+ * from a file left out. The engine's one rule answers it (`noReaderHandles`, the rule the generator writes such a doc's
+ * note by and the walk of Knowledge Sources lists it as "Unsupported" by): a file whose kind no reader handles and that
+ * is not an image, a font or a recording. Its card says "Not supported yet" where a card of a file read that offers
+ * nothing says "No public symbols"; its search row says "Unsupported" where a file read says its kind; each says on
+ * hover and to assistive technology which kind no reader handles yet. A file that was read says neither.
  *
  * Beyond its words the card stands back whole (the owner's choice of 2026-12-03 among three forms on trial that day):
- * its backing's edges and rims with it, its name and "Not read" still read at 4.5 to 1.
+ * its backing's edges and rims with it, its name and "Not supported yet" still read at 4.5 to 1.
  */
 test.use({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
 
@@ -25,7 +24,7 @@ const UNREAD = ".gitattributes";
 /** Read by the TypeScript parser. */
 const READ = "eslint.config.js";
 /** What the unread file says of itself on hover. */
-const REASON = `Listed, not read: files named ${UNREAD} cannot be read yet.`;
+const REASON = `Live Documentation cannot read files named ${UNREAD} yet.`;
 
 /** This repository's top level at reading size, with Show Unread Files as given (ticked unless said). */
 async function landOnTheTopLevel(page: Page, showUnread = true): Promise<void> {
@@ -54,7 +53,7 @@ const strength = (page: Page, selector: string, pseudo?: "::before" | "::after")
   return product;
 }, { selector, pseudo });
 
-test("an unread card stands back whole, its documentation's edge with it, and its name and Not read stay readable", async ({ page }) => {
+test("an unread card stands back whole, its documentation's edge with it, and its name and Not supported yet stay readable", async ({ page }) => {
   await landOnTheTopLevel(page);
   const card = `#map-container .node-card[data-id="${UNREAD}"]`, read = `#map-container .node-card[data-id="${READ}"]`;
   // The unread card is documented, as the read one beside it is: its edge recedes with it, and the read card's does not.
@@ -67,7 +66,7 @@ test("an unread card stands back whole, its documentation's edge with it, and it
     if (drawn !== null) expect(drawn, part).toBeLessThanOrEqual(0.5);
     expect(await strength(page, `${read} ${part}`) ?? 1, `the read card's ${part}`).toBe(1);
   }
-  // The name recedes less, so that it is still read at 4.5 to 1 against the card; Not read is drawn whole.
+  // The name recedes less, so that it is still read at 4.5 to 1 against the card; Not supported yet is drawn whole.
   const name = await strength(page, `${card} .local-file-name-text`);
   expect(name).toBeLessThan(1);
   const said = await page.locator(`${card} .local-unread`).evaluate(element => {
@@ -85,37 +84,37 @@ test("an unread card stands back whole, its documentation's edge with it, and it
   const behind = backdrop(said.layers);
   const nameColour = parseColour(said.name);
   expect(contrastRatio([nameColour[0], nameColour[1], nameColour[2], nameColour[3] * name!], behind), "the name").toBeGreaterThanOrEqual(AA_SMALL_TEXT);
-  expect(contrastRatio(parseColour(said.colour), behind), "Not read").toBeGreaterThanOrEqual(AA_SMALL_TEXT);
+  expect(contrastRatio(parseColour(said.colour), behind), "Not supported yet").toBeGreaterThanOrEqual(AA_SMALL_TEXT);
 });
 
-test("an unread file's card says Not read where a read file's says what it offers, and names the kind no reader handles", async ({ page }) => {
+test("an unread file's card says Not supported yet where a read file's says what it offers, and names the kind no reader handles", async ({ page }) => {
   await landOnTheTopLevel(page);
   const unread = page.locator(`#map-container .node-card[data-id="${UNREAD}"]`);
   await expect(unread).not.toContainText("No public symbols");
   const said = unread.locator(".local-unread");
-  await expect(said).toHaveText("Not read");
+  await expect(said).toHaveText("Not supported yet");
   await expect(said).toBeVisible();
   // Its explanation on hover and its name for assistive technology: which kind no reader handles yet.
   expect(await said.getAttribute("title")).toBe(REASON);
-  expect(await said.getAttribute("aria-label")).toBe(`Not read. ${REASON}`);
+  expect(await said.getAttribute("aria-label")).toBe(`Not supported yet. ${REASON}`);
   // A file that was read says nothing of the kind.
   const read = page.locator(`#map-container .node-card[data-id="${READ}"]`);
   await expect(read).toBeVisible();
   await expect(read.locator(".local-unread")).toHaveCount(0);
-  await expect(read).not.toContainText("Not read");
+  await expect(read).not.toContainText("Not supported yet");
 });
 
-test("an unread file's search row says Not read where a read file's says its kind", async ({ page }) => {
+test("an unread file's search row says Unsupported where a read file's says its kind", async ({ page }) => {
   await landOnTheTopLevel(page);
   await page.click("#search-subject");
   await page.keyboard.type(UNREAD);
   const unreadRow = page.locator("#search-subject-results .search-row--file").filter({ has: page.locator(".search-row-context", { hasText: new RegExp(`^${UNREAD.replace(".", "\\.")}$`, "u") }) });
   await expect(unreadRow).toHaveCount(1);
   const badge = unreadRow.locator(".search-row-badge");
-  await expect(badge).toHaveText("Not read");
+  await expect(badge).toHaveText("Unsupported");
   expect(await badge.getAttribute("title")).toBe(REASON);
   // The row's explanation for a screen reader, which reads the row the keyboard stands on.
-  expect(await unreadRow.getAttribute("aria-description")).toBe(`Not read. ${REASON}`);
+  expect(await unreadRow.getAttribute("aria-description")).toBe(REASON);
   await page.fill("#search-subject", "");
   await page.keyboard.type(READ);
   const readRow = page.locator("#search-subject-results .search-row--file").filter({ has: page.locator(".search-row-context", { hasText: new RegExp(`^${READ.replace(".", "\\.")}$`, "u") }) });
@@ -134,11 +133,11 @@ const unreadInAddress = (page: Page) => {
   return carried ? decompressSnapshot(carried).filters.showUnread : undefined;
 };
 
-test("Show Unread Files unticked counts the top level's unread files at one place at the foot, never a box, and a pick draws one standing back", async ({ page }) => {
+test("Show Unsupported Files unticked counts the top level's unsupported files at one place at the foot, never a box, and a pick draws one standing back", async ({ page }) => {
   await landOnTheTopLevel(page);
   const switched = page.locator("#filter-toggle-unread");
   await expect(switched).toBeChecked();
-  await expect(page.locator("label", { has: switched })).toHaveText(SHOW_UNREAD_FILES);
+  await expect(page.locator("label", { has: switched })).toHaveText("Show Unsupported Files");
   await expect(page.locator(".local-unread-place")).toHaveCount(0);
   const ticked = await topLevelUnreadCards(page);
   expect(ticked).toContain(UNREAD);
@@ -152,12 +151,25 @@ test("Show Unread Files unticked counts the top level's unread files at one plac
   const place = page.locator("#map-container .local-unread-place");
   await expect(place).toHaveCount(1);
   await expect(place).toBeVisible();
-  await expect(place.locator(".local-unread-place__count")).toHaveText(`${counted.length} not read`);
+  await expect(place.locator(".local-unread-place__count")).toHaveText(`${counted.length} unsupported`);
   await expect(place.locator(".local-cell")).toHaveCount(counted.length);
   await expect(place.locator(`.local-cell:not([data-kind="unread"])`)).toHaveCount(0);
+  // The whole picture's, not any card's: beneath every card and folder, at the picture's left edge, with room above it.
+  const where = await page.evaluate(() => {
+    const place = document.querySelector("#map-container .local-unread-place")!.getBoundingClientRect();
+    const others = [...document.querySelectorAll("#map-container .node-card, #map-container .local-membrane, #map-container .local-directory-closed")]
+      .map(element => element.getBoundingClientRect()).filter(rect => rect.width > 0);
+    return { top: place.top, left: place.left, lowest: Math.max(...others.map(rect => rect.bottom)), leftmost: Math.min(...others.map(rect => rect.left)) };
+  });
+  expect(where.top - where.lowest, "room above the place").toBeGreaterThanOrEqual(24);
+  expect(Math.abs(where.left - where.leftmost), "the place at the picture's left edge").toBeLessThanOrEqual(2);
+  // The key explains the hollow mark, in the card's own word.
+  const keyed = page.locator("#local-legend-kinds .legend-mark", { has: page.locator(".spatial-legend-sample--unread") });
+  await expect(keyed).toHaveText("Unsupported");
+  await expect(keyed).toBeVisible();
   // Not a folder: no box, no tab, no name of our making.
   await expect(place.locator(".local-directory-closed, .local-directory-handle")).toHaveCount(0);
-  await expect(page.locator("#map-container .local-directory-closed__name").filter({ hasText: /unread|not read/iu })).toHaveCount(0);
+  await expect(page.locator("#map-container .local-directory-closed__name").filter({ hasText: /unread|not read|unsupported/iu })).toHaveCount(0);
 
   // The one trigger opens the picker the folders' cells open; its rows say why on hover; a pick draws the file, standing back.
   await place.locator(".local-directory-cells-trigger").click();
@@ -180,7 +192,7 @@ test("Show Unread Files unticked counts the top level's unread files at one plac
   await expect.poll(() => unreadInAddress(page)).toBe(true);
 });
 
-test("a link that carries Show Unread Files unticked lands with it unticked", async ({ page }) => {
+test("a link that carries Show Unsupported Files unticked lands with it unticked", async ({ page }) => {
   await landOnTheTopLevel(page, false);
   await expect(page.locator("#filter-toggle-unread")).not.toBeChecked();
   await expect(page.locator(`#map-container .node-card[data-id="${UNREAD}"]`)).toHaveCount(0);
