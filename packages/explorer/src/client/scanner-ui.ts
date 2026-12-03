@@ -41,6 +41,7 @@ import type { LeftOut } from "@live-documentation/stored-form";
 
 import type { StaticExplorerData } from "../shared/staticExplorerData";
 import { writeClipboard } from "./copy/clipboard";
+import { NOT_READ_COUNT, UNREAD_SENTENCE, UNSUPPORTED } from "./panels/sources-facts";
 import {
   base64ToBytes,
   hydrateStoredScan,
@@ -331,14 +332,17 @@ const keptAs = (path: string): KeptAs => (hasReader(path) ? "read" : isMediaAsse
 /**
  * The leave-out screen's words for what becomes of the files it keeps, in one place. A kind of file no reader handles
  * yet is "unsupported": the owner took "not read" for "left out" three times on 2026-12-03 and said of "unsupported"
- * "Yes! That helps so much!" (Turn 14). The Explorer's own sentence for one such file is `unreadReason` in
- * `panels/sources-facts.ts`; the two are to come from one constant once both are merged.
+ * "Yes! That helps so much!" (Turn 14). The count and the sentence under the pointer are the Explorer's own
+ * (`NOT_READ_COUNT` and `UNREAD_SENTENCE` in `panels/sources-facts.ts`), so the page that makes a scan and the Explorer
+ * that shows it say the same thing: one kind's row names it as the Explorer's card does ("Live Documentation cannot
+ * read .yml files yet."), and the totals, which gather every such kind, say "these kinds of files".
  */
 export const KEPT_WORDS = {
   read: (n: number): string => `${countLabel(n, "file")} will be read`,
-  notRead: (n: number): string => `${n.toLocaleString("en-US")} unsupported`,
-  notReadShort: "unsupported",
-  notReadWhy: "Unsupported: this kind of file cannot be read yet.",
+  notRead: NOT_READ_COUNT,
+  notReadShort: UNSUPPORTED.toLowerCase(),
+  notReadWhy: (kind?: string): string =>
+    UNREAD_SENTENCE(kind === undefined ? "these kinds of files" : kind.startsWith(".") ? `${kind} files` : `files named ${kind}`),
   nothing: (n: number): string => `${n.toLocaleString("en-US")} with nothing to read`,
   nothingShort: "nothing to read",
   nothingWhy: "images, fonts and recordings: nothing in them for a reader"
@@ -2165,7 +2169,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
           "li",
           { class: `scanner-row${as === "read" ? "" : " scanner-faded"}`, "data-kept-as": as },
           el("span", { class: "scanner-row-grow scanner-code-path", text: kind }),
-          as === "read" ? null : el("span", { class: "scanner-quiet", title: as === "notRead" ? KEPT_WORDS.notReadWhy : KEPT_WORDS.nothingWhy, text: as === "notRead" ? KEPT_WORDS.notReadShort : KEPT_WORDS.nothingShort }),
+          as === "read" ? null : el("span", { class: "scanner-quiet", title: as === "notRead" ? KEPT_WORDS.notReadWhy(kind) : KEPT_WORDS.nothingWhy, text: as === "notRead" ? KEPT_WORDS.notReadShort : KEPT_WORDS.nothingShort }),
           el("span", { class: "scanner-counts", text: n.toLocaleString("en-US") }),
           leaveKindBtn
         );
@@ -2196,7 +2200,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       // kind; and what is kept with nothing in it to read (until 2026-12-03 all three were counted as "will be read").
       const totalParts: Array<string | Node | null> = [
         el("span", { class: "scanner-totals-strong", text: KEPT_WORDS.read(readCount) }),
-        notReadCount > 0 ? el("span", { class: "scanner-faded", title: KEPT_WORDS.notReadWhy, text: ` \u00b7 ${KEPT_WORDS.notRead(notReadCount)}` }) : null,
+        notReadCount > 0 ? el("span", { class: "scanner-faded", title: KEPT_WORDS.notReadWhy(), text: ` \u00b7 ${KEPT_WORDS.notRead(notReadCount)}` }) : null,
         nothingCount > 0 ? el("span", { class: "scanner-faded", title: KEPT_WORDS.nothingWhy, text: ` \u00b7 ${KEPT_WORDS.nothing(nothingCount)}` }) : null,
         ` \u00b7 ${countLabel(t.leftOutFiles, "file")} left out`,
         adapter.source.lazy && t.notLookedInside > 0

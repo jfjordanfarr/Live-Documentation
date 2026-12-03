@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.ts`
-- Generated At: 2026-12-03T10:50:57.288Z
+- Generated At: 2026-12-03T19:04:05.978Z
 
 ## Authored
 ### Purpose
@@ -22,20 +22,21 @@ Harvests public symbols, XML doc comments, and dependency edges from C# sources,
 - Known and not mended (2026-11-21): a member hides a type of its name where an expression is read, and the reader does not tell where an expression is read from where a type is, for a type's own members or its inherited ones. So `Gadget * 2` inside `MemberOverUsing : Base`, `Base`'s property, is taken for the class a `using` brings in (the `names` sample's `MemberOverUsing.cs`, listed in both oracle tests as a known miss). On mojoPortal it is 3 edges, three pages drawn to `Controls/SkinSetting.ascx.designer.cs` by a control field `SkinSetting` their own designer half declares; the 2 namesake edges on DNN are of other causes, a member name in an anonymous object's initializer (`BrowserTypes = …`) read as a type, and an interface two projects declare.
 - Since 2026-11-21 ([the comment guard](./commentGuard.test.ts.mdmd.md), [its record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/readers-batch/README.md)) the facts of a file carry where its comments lie, found by the grammar, and the patterns of `csharp.dependencies.ts` run over the text with them written over in spaces. A string's text is what the program holds: a regular string's escapes are the characters they stand for, so `"-- note\nSELECT …"` holds a line break that ends SQL's line comment; a verbatim string's doubled quote is one quote. No string in DNN's, mojoPortal's or the Core repositories' C# holds SQL so; one string of nopCommerce's prose, `… delete \"browscap.crawlersonly.xml\" …`, is now read as SQL naming `browscap.crawlersonly.xml`, since a string that holds `from` is read as SQL.
 - Since the evening of 2026-11-21 a section an `#if false` or `#elif false` skips is written over before the syntax tree is read, a nested conditional counted, since C# lexes none: on DNN, six such sections, one the whole of `DotNetNuke.Web/Common/DotNetNukeSecurity.cs`, whose 11 C# pairs and 2 symbols are gone, none a pair the compiler binds. A condition on a symbol is read in every branch, as before. An interpolated string's escapes, nodes of their own in the grammar, are decoded too, and a test holds each form decoded ([the record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/readers-batch/README.md#the-second-round-after-an-independent-review)).
+- On 2026-12-03 rules were built here to draw a line to a stored procedure named by its bare name, where the syntax made the name a procedure's (a command's own text, `SqlHelper`'s and a workspace helper's arguments). They were taken out the same evening, after two independent reviews each broke "no false line" in made code by new means, each borrowing the compiler's work: folding a constant, following a helper, judging a type. A design that reads only a whole literal where a command's text is set joined 47 of 174 hand-read calls and was not built. The same evening a base type came to be bound by its name as written, whole and with its arity, as every other signature type is ([the record, sections 10 and 11](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/README.md#11-the-procedure-rules-taken-out-and-the-literal-design-measured)).
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `TYPE_NAME_REASONS` {#symbol-type_name_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L1267)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L1364)
 
 ##### `TYPE_NAME_REASONS` — Summary
 Why a type name has no link although the workspace declares it.
 
 #### `resolveWorkspaceTypes` {#symbol-resolveworkspacetypes}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L1909)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2082)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex)
 
 ##### `resolveWorkspaceTypes` — Summary
@@ -43,7 +44,7 @@ The workspace files that declare a qualified type name, for adapters of other fi
 
 #### `csharpAdapter` {#symbol-csharpadapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L1920)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2093)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `csharpAdapter` — Summary

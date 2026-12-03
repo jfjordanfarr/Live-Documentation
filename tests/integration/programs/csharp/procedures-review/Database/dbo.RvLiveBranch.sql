@@ -1,0 +1,3 @@
+CREATE PROCEDURE dbo.RvLiveBranch
+AS
+    SELECT 1;

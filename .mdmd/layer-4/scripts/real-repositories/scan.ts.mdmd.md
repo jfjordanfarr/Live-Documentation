@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/scan.ts`
-- Generated At: 2026-11-27T15:15:40.434Z
+- Generated At: 2026-12-03T12:02:37.324Z
 
 ## Authored
 ### Purpose
@@ -21,21 +21,21 @@ Scans one folder for the standing run as a stranger would, from this checkout's 
 ### Public Symbols
 #### `ScanFacts` {#symbol-scanfacts}
 - Type: type
-- Source: [source](../../../../scripts/real-repositories/scan.ts#L25)
+- Source: [source](../../../../scripts/real-repositories/scan.ts#L27)
 
 ##### `ScanFacts` — Summary
 The facts of one scan: a corpus's result from the leave-out preview on.
 
 #### `STRANGER_COMMANDS` {#symbol-stranger_commands}
 - Type: const
-- Source: [source](../../../../scripts/real-repositories/scan.ts#L30)
+- Source: [source](../../../../scripts/real-repositories/scan.ts#L32)
 
 ##### `STRANGER_COMMANDS` — Summary
 The two command lines of a scan, as a stranger types them, with the folders named in angle brackets.
 
 #### `scanFolder` {#symbol-scanfolder}
 - Type: function
-- Source: [source](../../../../scripts/real-repositories/scan.ts#L42)
+- Source: [source](../../../../scripts/real-repositories/scan.ts#L44)
 
 ##### `scanFolder` — Summary
 Scans `workspace` with the tool of `checkout`, keeping its lists, its output and its stored form in `runFolder`,
@@ -43,7 +43,7 @@ which is emptied first. Every outcome of the tool's is a result; this throws onl
 
 #### `kindsOf` {#symbol-kindsof}
 - Type: function
-- Source: [source](../../../../scripts/real-repositories/scan.ts#L123)
+- Source: [source](../../../../scripts/real-repositories/scan.ts#L128)
 - Returns: [`KindCount`](./table.ts.mdmd.md#symbol-kindcount)[]
 
 ##### `kindsOf` — Summary
@@ -61,6 +61,9 @@ as the tool's own count of what no reader reads names a kind. Most files first.
 - [`child.ChildOutcome`](./child.ts.mdmd.md#symbol-childoutcome) (type-only)
 - [`child.runChild`](./child.ts.mdmd.md#symbol-runchild)
 - [`corpora.RunLimits`](./corpora.ts.mdmd.md#symbol-runlimits) (type-only)
+- [`expectations.ProcedureOracle`](./expectations.ts.mdmd.md#symbol-procedureoracle) (type-only)
+- [`expectations.ProcedureVerdict`](./expectations.ts.mdmd.md#symbol-procedureverdict) (type-only)
+- [`expectations.checkProcedures`](./expectations.ts.mdmd.md#symbol-checkprocedures)
 - [`table.CorpusResult`](./table.ts.mdmd.md#symbol-corpusresult) (type-only)
 - [`table.KindCount`](./table.ts.mdmd.md#symbol-kindcount) (type-only)
 - [`table.cutMessage`](./table.ts.mdmd.md#symbol-cutmessage)

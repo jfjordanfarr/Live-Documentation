@@ -27,7 +27,7 @@ describe("the pinned list", () => {
     const reading = readCorpusList(committed);
     expect(reading.ok ? [] : reading.problems).toEqual([]);
     if (!reading.ok) return;
-    expect(reading.list.corpora.map((corpus) => corpus.name)).toEqual(["dbatools", "azurestack-tools", "al-go", "tsqlt", "dnn-platform", "mojoportal", "utplsql"]);
+    expect(reading.list.corpora.map((corpus) => corpus.name)).toEqual(["dbatools", "azurestack-tools", "al-go", "tsqlt", "dnn-platform", "mojoportal", "utplsql", "bugnet", "appleseed", "subtext"]);
     for (const corpus of reading.list.corpora) {
       expect(corpus.commit).toMatch(/^[0-9a-f]{40}$/u);
     }

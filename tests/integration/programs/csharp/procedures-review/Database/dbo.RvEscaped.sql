@@ -1,0 +1,3 @@
+CREATE PROCEDURE dbo.RvEscaped
+AS
+    SELECT 1;

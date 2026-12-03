@@ -28,7 +28,17 @@
  * matched, through the workspace symbol index, to the file that serves them;
  * those edges are observed from a contract, and the ones nothing serves stay
  * as the opening's name. String expressions are folded through the `const`
- * members the compiler would fold them through.
+ * members the compiler would fold them through. A procedure's bare name, with
+ * no SQL verb in its string, draws nothing: rules that proved a call from the
+ * syntax (a command's own text, a helper's arguments) were built and measured
+ * on 2026-12-03 and taken out the same day, after two independent reviews
+ * broke "no false line" by means that each borrowed the compiler's work; a
+ * design that reads only a literal where a command's text is set joined 47
+ * of 174 hand-read calls and was not built (AI-Agent-Workspace/
+ * AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/
+ * README.md, section 11). A signature's type, a base's among them, links only
+ * to the one type its name as written finds from where it is written, else
+ * stays text.
  *
  * The program's entry point is reported too: a static `Main`, or the file's
  * top-level statements.
@@ -124,6 +134,8 @@ interface DeclaredType {
   bases:           NameUse[];
   /** `const string` members, by name, for configuration keys held in constants. */
   constants:       Map<string, string>;
+  /** `const string` members made of literals and other constants, folded when they are read. */
+  constantParts:   Map<string, StringPart[]>;
   /** True for a controller: named so, or derived from one, or given a route prefix. */
   isController:    boolean;
   /** The template a `RoutePrefix` or class-level `Route` attribute puts before every action's route. */
@@ -493,12 +505,19 @@ function isDeclaredName(node: SyntaxNode): boolean {
 }
 
 /** The simple names referenced by a type node, outermost first, with generic arguments and element types included. */
-function typeReferencesOf(node: SyntaxNode | null, role: TypeReference["role"], parameterName?: string): TypeReference[] {
+/** The name each type reference is written with, whole, and its type arguments' counts, for the reference to be resolved as the compiler would. */
+const writtenTypeNames = new WeakMap<TypeReference, { chain: string[]; arities?: number[] }>();
+
+function typeReferencesOf(node: SyntaxNode | null, role: TypeReference["role"], parameterName?: string, written?: SyntaxNode): TypeReference[] {
   if (!node) return [];
   const references: TypeReference[] = [];
   const add = (name: string | undefined) => {
     if (name && !FRAMEWORK_TYPES.has(name)) {
-      references.push(parameterName ? { name, role, parameterName } : { name, role });
+      const reference: TypeReference = parameterName ? { name, role, parameterName } : { name, role };
+      const whole = written ?? node;
+      const chain = identifierChain(whole);
+      if (chain) writtenTypeNames.set(reference, { chain, arities: arityChain(whole) ?? undefined });
+      references.push(reference);
     }
   };
   switch (node.type) {
@@ -515,7 +534,7 @@ function typeReferencesOf(node: SyntaxNode | null, role: TypeReference["role"], 
     }
     case "qualified_name":
     case "alias_qualified_name":
-      references.push(...typeReferencesOf(node.childForFieldName("name"), role, parameterName));
+      references.push(...typeReferencesOf(node.childForFieldName("name"), role, parameterName, written ?? node));
       break;
     case "nullable_type":
     case "array_type":
@@ -554,7 +573,11 @@ function writtenParameters(parameterList: SyntaxNode | null): WrittenParameter[]
     if (!child) continue;
     if (child.type === "params") pending = { modifiers: ["params"], type: null, name: undefined };
     else if (child.type === "parameter") {
-      parameters.push({ modifiers: child.namedChildren.filter((part) => part.type === "modifier").map((part) => part.text), type: child.childForFieldName("type"), name: child.childForFieldName("name")?.text });
+      parameters.push({
+        modifiers: child.namedChildren.filter((part) => part.type === "modifier").map((part) => part.text),
+        type:      child.childForFieldName("type"),
+        name:      child.childForFieldName("name")?.text
+      });
     } else if (pending && child.isNamed) {
       if (pending.type === null) {
         pending.type = child;
@@ -592,7 +615,12 @@ function baseListReferences(baseList: SyntaxNode, kind: string): TypeReference[]
     const looksLikeInterface = /^I[A-Z]/u.test(outer.name);
     const role: TypeReference["role"] =
       kind === "interface" ? "extends" : index === 0 && !looksLikeInterface ? "extends" : "implements";
-    references.push({ name: outer.name, role });
+    // The base keeps the name as written, whole and with its type arguments' count, so that it is bound as a parameter
+    // written with the same words is: `Other.Ns.A` by its qualifier, `V<T>` apart from a non-generic `V`.
+    const reference: TypeReference = { name: outer.name, role };
+    const written = writtenTypeNames.get(outer);
+    if (written) writtenTypeNames.set(reference, written);
+    references.push(reference);
   });
   return references;
 }
@@ -701,6 +729,7 @@ class FileExtractor {
       members:        [],
       bases:          [],
       constants:      new Map(),
+      constantParts:  new Map(),
       isController:   /Controller$/u.test(nameNode.text),
       routes:         [],
       docScope:       scope
@@ -796,6 +825,11 @@ class FileExtractor {
             const initializer = declarator.namedChildren.find((child) => !child.equals(nameNode));
             const value       = stringLiteralValue(initializer);
             if (value !== undefined) owner.constants.set(nameNode.text, value);
+            else {
+              // A constant made of literals and other constants, `Schema + "Name"`, which the compiler folds.
+              const parts = constantExpression(initializer?.type === "equals_value_clause" ? initializer.namedChildren[0] : initializer);
+              if (parts) owner.constantParts.set(nameNode.text, parts);
+            }
           }
         }
         break;
@@ -1109,22 +1143,76 @@ function beginRun(fileIndex: WorkspaceFileIndex | undefined): void {
 /** A line that is a conditional directive, `#if`, `#elif`, `#else` or `#endif`, with what follows its name. */
 const CONDITIONAL_DIRECTIVE = /^[ \t]*#[ \t]*(if|elif|else|endif)\b(.*)$/u;
 
-/** A condition that is the literal `false`, which no configuration makes true; a directive may end in a comment. */
-const LITERAL_FALSE = /^[ \t]*\(?[ \t]*false[ \t]*\)?[ \t]*(?:\/\/.*)?$/u;
+/**
+ * The value of a directive's condition when it names no symbol: one made only of `true`, `false`, `!`, `&&`, `||`,
+ * `==`, `!=` and brackets, which every configuration decides alike. Undefined when it names a symbol (`DEBUG`), which
+ * a build may define or not, or when it is not read whole. A trailing `//` comment is no part of it.
+ */
+function constantCondition(written: string): boolean | undefined {
+  const text = written.replace(/\/\/.*$/u, "").trim();
+  if (text === "") return undefined;
+  const tokens = text.match(/true|false|&&|\|\||==|!=|!|\(|\)|\S+/gu) ?? [];
+  let at = 0;
+  const peek = (): string | undefined => tokens[at];
+  // C#'s order: `!` binds tightest, then `==` and `!=`, then `&&`, then `||`.
+  const primary = (): boolean | undefined => {
+    const token = tokens[at++];
+    if (token === "true") return true;
+    if (token === "false") return false;
+    if (token === "!") { const value = primary(); return value === undefined ? undefined : !value; }
+    if (token === "(") { const value = or(); if (tokens[at++] !== ")") return undefined; return value; }
+    return undefined;
+  };
+  const equality = (): boolean | undefined => {
+    let value = primary();
+    while (peek() === "==" || peek() === "!=") {
+      const operator = tokens[at++];
+      const right = primary();
+      if (value === undefined || right === undefined) return undefined;
+      value = operator === "==" ? value === right : value !== right;
+    }
+    return value;
+  };
+  const and = (): boolean | undefined => {
+    let value = equality();
+    while (peek() === "&&") {
+      at++;
+      const right = equality();
+      if (value === undefined || right === undefined) return undefined;
+      value = value && right;
+    }
+    return value;
+  };
+  const or = (): boolean | undefined => {
+    let value = and();
+    while (peek() === "||") {
+      at++;
+      const right = and();
+      if (value === undefined || right === undefined) return undefined;
+      value = value || right;
+    }
+    return value;
+  };
+  const value = or();
+  return at === tokens.length ? value : undefined;
+}
 
 /**
- * The file's text with each section a conditional directive whose condition is the literal `false` skips written over
- * in spaces ({@link inSpaces}), its lines kept: an `#if false` or `#elif false` to the `#elif`, `#else` or `#endif` that
- * ends it, a conditional nested in it counted. C# lexes no such section ("Conditional compilation directives":
- * "skipped source code is not subject to lexical analysis"), and no configuration compiles it, so the syntax tree, which
- * parses every branch, must not see it. A condition on a symbol (`#if DEBUG`) is read in every branch, as before: which
- * symbols a build defines is the open question of a declaration in any branch of `#if`. A line inside a verbatim or raw
- * string that looks like a directive is taken for one. The comment guard of 2026-11-21 (`commentGuard.test.ts`).
+ * The file's text with each section no configuration compiles written over in spaces ({@link inSpaces}), its lines
+ * kept: a section whose condition is constant and false (`#if false`, `#if !true`, `#elif false && x` where `x` is
+ * constant), and every section after a branch whose condition is constant and true (the `#elif` and `#else` of
+ * `#if true`). C# lexes no such section ("Conditional compilation directives": "skipped source code is not subject
+ * to lexical analysis"), and no configuration compiles it, so the syntax tree, which parses every branch, must not see
+ * it. A condition that names a symbol (`#if DEBUG`) is read in every branch, as before: which symbols a build defines
+ * is the open question of a declaration in any branch of `#if`; and a branch after such a one is read too, unless a
+ * constant true branch stands before it. A line inside a verbatim or raw string that looks like a directive is taken
+ * for one. The comment guard of 2026-11-21 (`commentGuard.test.ts`), read whole on 2026-12-03 after a review found
+ * the `#else` of `#if true` and `#if !true` read.
  */
 function withoutFalseSections(text: string): string {
   const pieces = text.split(/(\r\n|\n|\r)/u);
-  /** For each open conditional: whether a section around it skips, and whether its own current section does. */
-  const open: Array<{ outer: boolean; skipping: boolean }> = [];
+  /** For each open conditional: whether a section around it skips, whether its current section does, and whether a constant true branch has been met. */
+  const open: Array<{ outer: boolean; skipping: boolean; taken: boolean }> = [];
   let changed = false;
   for (let index = 0; index < pieces.length; index += 2) {
     const line = pieces[index];
@@ -1132,11 +1220,20 @@ function withoutFalseSections(text: string): string {
     const skipping = open.length > 0 && open[open.length - 1].skipping;
     if (directive) {
       const [, name, rest] = directive;
-      if (name === "if") open.push({ outer: skipping, skipping: skipping || LITERAL_FALSE.test(rest) });
-      else if (name === "endif") open.pop();
-      else if (open.length > 0) {
+      if (name === "if") {
+        const value = constantCondition(rest);
+        open.push({ outer: skipping, skipping: skipping || value === false, taken: value === true });
+      } else if (name === "endif") {
+        open.pop();
+      } else if (open.length > 0) {
         const top = open[open.length - 1];
-        top.skipping = top.outer || (name === "elif" && LITERAL_FALSE.test(rest));
+        if (name === "elif") {
+          const value = constantCondition(rest);
+          top.skipping = top.outer || top.taken || value === false;
+          if (value === true) top.taken = true;
+        } else {
+          top.skipping = top.outer || top.taken;
+        }
       }
       continue;
     }
@@ -1655,16 +1752,22 @@ function withTargets(documentation: SymbolDocumentation | undefined, scope: Scop
 // ---------------------------------------------------------------------------
 
 /** The file's symbols, each documentation's references given the declarations they name (`resolve`). */
-function toSymbols(facts: FileFacts, resolve: (documentation: SymbolDocumentation | undefined, scope: Scope) => SymbolDocumentation | undefined): PublicSymbolEntry[] {
+function toSymbols(
+  facts: FileFacts,
+  resolve: (documentation: SymbolDocumentation | undefined, scope: Scope) => SymbolDocumentation | undefined,
+  bind: (references: TypeReference[] | undefined, scope: Scope) => TypeReference[] | undefined
+): PublicSymbolEntry[] {
   const entries: PublicSymbolEntry[] = [];
   for (const type of facts.types) {
+    // A type's base list and constraints are read where the type stands, outside it.
+    const outside: Scope = { ...type.docScope, enclosingTypes: type.docScope.enclosingTypes.slice(1) };
     entries.push({
       name:           type.name,
       kind:           type.kind,
       qualifiedName:  type.qualifiedName !== type.name ? type.qualifiedName : undefined,
       location:       { line: type.line, character: type.character },
       documentation:  resolve(type.documentation, type.docScope),
-      typeReferences: type.typeReferences.length > 0 ? type.typeReferences : undefined
+      typeReferences: bind(type.typeReferences.length > 0 ? type.typeReferences : undefined, outside)
     });
     for (const member of type.members) {
       if (!member.published) continue;
@@ -1673,7 +1776,7 @@ function toSymbols(facts: FileFacts, resolve: (documentation: SymbolDocumentatio
         kind:           member.kind,
         location:       { line: member.line, character: member.character },
         documentation:  resolve(member.documentation, member.docScope),
-        typeReferences: member.typeReferences
+        typeReferences: bind(member.typeReferences, member.docScope)
       });
     }
     for (const route of type.routes) {
@@ -1687,19 +1790,89 @@ function toSymbols(facts: FileFacts, resolve: (documentation: SymbolDocumentatio
   );
 }
 
-function constantValue(chain: string[], scope: Scope, facts: FileFacts, table: TypeTable, narrow: Narrow): string | undefined {
+/**
+ * A signature's type references, each bound as the compiler would bind its name from where it is written: to the one
+ * type the file's project can see by that name, through the file's `using` directives, its namespaces and its
+ * enclosing types (`resolveChain`), linked to the file that declares it; or, where the name finds none or several,
+ * left as text. A link is never made by the simple name alone to whatever workspace type bears it: on 2026-12-03 a
+ * review found a public parameter of ADO.NET's `CommandType` linked to another namespace's private nested enum.
+ */
+function boundReferences(references: TypeReference[] | undefined, scope: Scope, facts: FileFacts, table: TypeTable, narrow: Narrow, thisFile: string): TypeReference[] | undefined {
+  if (!references) return undefined;
+  return references.map((reference) => {
+    if (reference.binding) return reference;
+    const written = writtenTypeNames.get(reference);
+    // A reference whose written name could not be read as a chain of identifiers is read from its simple name.
+    const records = written ? resolveChain(written.chain, scope, facts, table, narrow, written.arities) : resolveChain(reference.name.split("."), scope, facts, table, narrow);
+    const types = new Set(records.map((record) => record.type.qualifiedName));
+    if (records.length === 0 || types.size !== 1) return { ...reference, binding: { kind: "bound" as const } };
+    // The file's own declaration links within its doc, by name, as the doc's own anchors read.
+    if (records.some((record) => record.file === thisFile)) return reference;
+    const file = records.map((record) => record.file).sort(compareText)[0];
+    return { ...reference, binding: { kind: "import" as const, specifier: file, exportedName: records[0].type.name } };
+  });
+}
+
+/** A constant's initializer as the compiler folds it: literals and names of constants joined by `+`; null otherwise. */
+function constantExpression(node: SyntaxNode | null | undefined): StringPart[] | null {
+  if (!node) return null;
+  const literal = stringLiteralValue(node);
+  if (literal !== undefined) return [{ literal }];
+  if (node.type === "parenthesized_expression") return constantExpression(node.namedChildren[0]);
+  if (node.type === "binary_expression" && node.children.some((child) => child.type === "+")) {
+    const left  = constantExpression(node.childForFieldName("left") ?? node.namedChildren[0]);
+    const right = constantExpression(node.childForFieldName("right") ?? node.namedChildren[1]);
+    return left && right ? [...left, ...right] : null;
+  }
+  const chain = identifierChain(node);
+  return chain ? [{ chain }] : null;
+}
+
+/** How deep a constant may be folded through others: a cycle, which the compiler refuses, ends here and folds to nothing. */
+const CONSTANT_DEPTH = 16;
+
+/**
+ * A constant's value as the compiler folds it. A one-part name is looked for in the enclosing types from the innermost
+ * out, each followed by the types it inherits from; the first type that declares any member of that name decides: its
+ * constant's value, or nothing when the member is no constant. A qualified name is looked for in the type it names.
+ */
+function constantValue(chain: string[], scope: Scope, facts: FileFacts, table: TypeTable, narrow: Narrow, depth = 0): string | undefined {
+  if (depth > CONSTANT_DEPTH) return undefined;
+  const fromType = (record: TypeRecord, name: string): string | null | undefined => {
+    const value = record.type.constants.get(name);
+    if (value !== undefined) return value;
+    const parts = record.type.constantParts.get(name);
+    if (parts) {
+      const owner = table.facts.get(record.file);
+      if (!owner) return null;
+      let text = "";
+      for (const part of parts) {
+        const folded = "literal" in part ? part.literal : constantValue(part.chain, record.type.docScope, owner, table, narrowFor(record.file, table.reach), depth + 1);
+        if (folded === undefined) return null;
+        text += folded;
+      }
+      return text;
+    }
+    return record.type.members.some((member) => member.name === name) ? null : undefined;
+  };
   if (chain.length === 1) {
     for (const qualified of scope.enclosingTypes) {
-      for (const record of narrow(table.byQualifiedName.get(qualified) ?? []) ?? []) {
-        const value = record.type.constants.get(chain[0]);
-        if (value !== undefined) return value;
+      const records = narrow(table.byQualifiedName.get(qualified) ?? []) ?? [];
+      const levels = [records, ...inheritedTypes(records, table).map((name) => narrow(table.byQualifiedName.get(name) ?? []) ?? [])];
+      for (const level of levels) {
+        for (const record of level) {
+          const value = fromType(record, chain[0]);
+          if (value === null) return undefined;
+          if (value !== undefined) return value;
+        }
       }
     }
     return undefined;
   }
   const member = chain[chain.length - 1];
   for (const record of resolveChain(chain.slice(0, -1), scope, facts, table, narrow)) {
-    const value = record.type.constants.get(member);
+    const value = fromType(record, member);
+    if (value === null) return undefined;
     if (value !== undefined) return value;
   }
   return undefined;
@@ -1934,7 +2107,7 @@ export const csharpAdapter: LanguageAdapter = {
     const seen     = withProjectUsings(facts, thisFile, table, reach);
     const narrow   = narrowFor(thisFile, reach);
     const result: SourceAnalysisResult = {
-      symbols:      toSymbols(facts, (documentation, scope) => withTargets(documentation, scope, seen, table, narrow)),
+      symbols:      toSymbols(facts, (documentation, scope) => withTargets(documentation, scope, seen, table, narrow), (references, scope) => boundReferences(references, scope, seen, table, narrow, thisFile)),
       dependencies: resolved.dependencies
     };
     if (facts.program) result.program = facts.program;

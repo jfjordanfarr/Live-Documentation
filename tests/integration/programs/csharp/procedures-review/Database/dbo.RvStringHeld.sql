@@ -1,0 +1,3 @@
+CREATE PROCEDURE dbo.RvStringHeld
+AS
+    SELECT 1;

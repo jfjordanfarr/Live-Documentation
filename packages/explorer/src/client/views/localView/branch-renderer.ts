@@ -8,8 +8,8 @@ import type { BoundaryAlignment } from "./branch-placement";
 import { candidateStarts, layoutStarts, pictureScore, scoreOf, signalsOf, startName, startOrder, type Start, type StartCosts, type StartSignals } from "./branch-restarts";
 import { BAND_BORDER, hostOf, layoutScene, planBranches, sceneDifferences, type Scene, type SceneBox, type SceneMeasurer, type ScenePlan, type SceneTuning } from "./branch-scene";
 import { beginSearch, endpointKey, judgeAlignment, judgeStart, nextTrialKind, pinFor, rowBounds, type CardRows, type ResolvedPin, type RowMeasure, type SearchState } from "./branch-search";
-import { arrangeExploration, edgeKey, exploreBranches, isClosedDirectory, orderExploration, type BranchGraph, type DirectoryDisclosure, type Exploration } from "./branches";
-import { countsOf, createClosedDirectory, createHiddenCells, createHiddenField, createNodeCard, hasCloseAction, PIN_GLYPH } from "./card-factory";
+import { arrangeExploration, edgeKey, exploreBranches, isClosedDirectory, isRootUnread, orderExploration, type BranchGraph, type DirectoryDisclosure, type Exploration } from "./branches";
+import { countsOf, createClosedDirectory, createHiddenCells, createHiddenField, createNodeCard, createRootUnread, hasCloseAction, PIN_GLYPH } from "./card-factory";
 import { markFirstPin, textMeasure } from "./card-reading";
 import { drawsReference } from "./connections";
 import type { LocalViewController } from "./controller";
@@ -189,7 +189,8 @@ function exploreWith(controller: LocalViewController, orders?: ReadonlyMap<strin
     reading: moment ? [] : state.reading,
     path: moment ? undefined : controller.getActivePath() ?? undefined,
     directoryFlow: tuning.directoryLayout === "flow",
-    flowAncestors: tuning.flowAncestors
+    flowAncestors: tuning.flowAncestors,
+    drawUnread: state.filters.showUnread !== false
   });
 }
 
@@ -439,7 +440,9 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
       stage.wrappers.set(node.id, wrapper);
       if (previous) entering.push(wrapper);
     }
-    if (isClosedDirectory(node)) {
+    if (isRootUnread(node)) {
+      wrapper.replaceChildren(createRootUnread(controller.cardContext, explored.rootUnread!));
+    } else if (isClosedDirectory(node)) {
       // A render builds the box anew; the keyboard's focus on its handle or its More passes to the new one, so that a
       // render the person did not ask for (the continuing search's, a look's) does not take the handle from under them.
       const focused = wrapper.contains(document.activeElement) ? document.activeElement : null;
@@ -493,7 +496,7 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
   delete root.dataset.flowShapes;
   delete root.dataset.flowShapeMs;
   if (explored.arrangement) {
-    const key = JSON.stringify([[...controller.openDirectories].sort(), state.filters.showTests, state.filters.showAssets, tuning]);
+    const key = JSON.stringify([[...controller.openDirectories].sort(), state.filters.showTests, state.filters.showAssets, state.filters.showUnread, tuning]);
     let chosenShape = stage.flowShapes.get(key);
     if (!chosenShape) {
       const shaping = performance.now();
@@ -632,7 +635,7 @@ function shapeOfDirectories(controller: LocalViewController, sceneTuning: SceneT
   };
   const own = exploreBranches(null, graphData, EMPTY_PIN_SET, filtered, {
     symbolOrder: tuning.symbolOrder, ranking: { pull: tuning.rankingPull, tie: tuning.rankingTie }, membraneDepth: tuning.membraneDepth,
-    openDirectories: controller.openDirectories, directoryFlow: true, flowAncestors: tuning.flowAncestors
+    openDirectories: controller.openDirectories, directoryFlow: true, flowAncestors: tuning.flowAncestors, drawUnread: state.filters.showUnread !== false
   });
   const input = own.arrangement;
   const boxes = new Set(own.closed.keys());

@@ -64,8 +64,12 @@ export interface CompressedPayload {
   e?: string[];
   /** Version 1 camera; no longer written. */
   t?: [number, number, number];
-  /** Filters: [showTests, showAssets]. Stored as 0/1 for compactness; omitted when they are the default's (both shown before version 3). */
-  f?: [number, number];
+  /**
+   * Filters: [showTests, showAssets, showUnread?]. Stored as 0/1 for compactness; omitted when they are the default's
+   * (both shown before version 3). The third, Show Unread Files (2026-12-03), is written only when unticked, its default
+   * being ticked, so that every link written before it reads as it did.
+   */
+  f?: [number, number] | [number, number, number];
   /** Whether related documentation participates in the spatial graph; omitted by older links. */
   r?: boolean;
   /** Whether the documents citing the files participate in the spatial graph (2026-10-22); omitted by older links. */
@@ -114,7 +118,7 @@ export interface UrlStateSnapshot {
   /** The directories opened in the Local Map; folder navigation is a history step, while pin edits remain within it. */
   openDirectories: ReadonlySet<string>;
   retentionOrder?: readonly string[];
-  filters: { showTests: boolean; showAssets: boolean; showRelatedDocs?: boolean; showCitingDocs?: boolean };
+  filters: { showTests: boolean; showAssets: boolean; showUnread?: boolean; showRelatedDocs?: boolean; showCitingDocs?: boolean };
   /** Absent on older links; those retain the viewer's existing preferences. */
   layout?: LayoutSettings;
   /** The end of the path asked for, drawn from the newest pin; null when no path is asked. */
@@ -146,7 +150,7 @@ export const DEFAULT_SNAPSHOT: UrlStateSnapshot = {
   inspection: null,
   pinSet: EMPTY_PIN_SET,
   openDirectories: new Set(),
-  filters: { showTests: COLD_FILTERS.showTests, showAssets: COLD_FILTERS.showAssets },
+  filters: { showTests: COLD_FILTERS.showTests, showAssets: COLD_FILTERS.showAssets, showUnread: COLD_FILTERS.showUnread ?? true },
   destination: null,
   reachFrom: null,
   commit: null,
@@ -197,11 +201,12 @@ export function snapshotToPayload(snapshot: UrlStateSnapshot): CompressedPayload
   if (snapshot.openDirectories.size > 0) {
     payload.d = [...snapshot.openDirectories].sort();
   }
-  if (snapshot.filters.showTests !== DEFAULT_SNAPSHOT.filters.showTests || snapshot.filters.showAssets !== DEFAULT_SNAPSHOT.filters.showAssets) {
-    payload.f = [
-      snapshot.filters.showTests ? 1 : 0,
-      snapshot.filters.showAssets ? 1 : 0,
-    ];
+  const unreadUnticked = snapshot.filters.showUnread === false;
+  if (snapshot.filters.showTests !== DEFAULT_SNAPSHOT.filters.showTests || snapshot.filters.showAssets !== DEFAULT_SNAPSHOT.filters.showAssets || unreadUnticked) {
+    // The third entry only when unticked: a link with two reads as ticked, as every link written before it does.
+    payload.f = unreadUnticked
+      ? [snapshot.filters.showTests ? 1 : 0, snapshot.filters.showAssets ? 1 : 0, 0]
+      : [snapshot.filters.showTests ? 1 : 0, snapshot.filters.showAssets ? 1 : 0];
   }
   const destination = writeDestination(snapshot.destination);
   if (destination) payload.x = destination;
@@ -243,8 +248,8 @@ export function payloadToSnapshot(payload: CompressedPayload): UrlStateSnapshot 
     ? (payload.e ?? []).filter((dir, _, all) => !all.some(other => other !== dir && other.startsWith(`${dir}/`))) : [];
   const openDirectories = new Set([...(payload.d ?? []), ...legacyDirectories].filter((entry): entry is string => typeof entry === "string"));
   const filters: UrlStateSnapshot["filters"] = payload.f
-    ? { showTests: payload.f[0] === 1, showAssets: payload.f[1] === 1 }
-    : payload.v < 3 ? { showTests: true, showAssets: true } : { ...DEFAULT_SNAPSHOT.filters };
+    ? { showTests: payload.f[0] === 1, showAssets: payload.f[1] === 1, showUnread: payload.f[2] !== 0 }
+    : payload.v < 3 ? { showTests: true, showAssets: true, showUnread: true } : { ...DEFAULT_SNAPSHOT.filters };
   if (typeof payload.r === "boolean") filters.showRelatedDocs = payload.r;
   if (typeof payload.j === "boolean") filters.showCitingDocs = payload.j;
   const retentionOrder = Array.isArray(payload.o)

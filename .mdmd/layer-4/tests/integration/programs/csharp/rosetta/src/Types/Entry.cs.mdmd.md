@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/rosetta/src/Types/Entry.cs`
-- Generated At: 2026-11-19T21:10:26.989Z
+- Generated At: 2026-12-03T15:28:15.987Z
 
 ## Authored
 ### Purpose
@@ -38,7 +38,7 @@ A timestamped entry in the data pipeline.
 #### `Entry (constructor)` {#symbol-entry-constructor}
 - Type: constructor
 - Source: [source](../../../../../../../../../tests/integration/programs/csharp/rosetta/src/Types/Entry.cs#L12)
-- Parameters: `status`: [`Status`](#symbol-status)
+- Parameters: `status`: [`Status`](./Status.cs.mdmd.md#symbol-status)
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->

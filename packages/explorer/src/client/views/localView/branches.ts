@@ -1,4 +1,5 @@
 import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../../shared/types";
+import { unreadReason } from "../../panels/sources-facts";
 import { readingFiles, type ReadingChoice } from "../../reading-state";
 import type { FlowAncestors, SymbolOrder } from "../../types";
 import { fileShares, marbleCounts } from "../forceGraphAppearance";
@@ -123,6 +124,11 @@ export interface BranchOptions {
   directoryFlow?: boolean;
   /** Whether Flow propagates to ancestor folders ("whole-tree", default) or stays local to direct ranked files ("local"). */
   flowAncestors?: FlowAncestors;
+  /**
+   * Display's Show Unread Files: false leaves an opened directory's unread files that no pin holds and no link joins to
+   * a drawn file among its cells rather than drawn as cards (`rootUnread` at the scan root). Omitted or true, all drawn.
+   */
+  drawUnread?: boolean;
 }
 
 /** A closed directory drawn as a box: a pseudo-node with no symbols, standing in for everything under it. */
@@ -178,6 +184,12 @@ export interface Exploration {
   members: Set<string>;
   /** The closed directories drawn as boxes, by path. */
   closed: Map<string, ClosedDirectory>;
+  /**
+   * With Show Unread Files unticked, the scan root's own unread files not drawn as cards, as a directory's handle lists
+   * what it does not draw; null when there are none. The picture draws them at the foot of the root's files
+   * ({@link rootUnreadNode}), as cells or a count, never as a box.
+   */
+  rootUnread: HiddenContents | null;
   /** Whether the picture's opened directories stand in flow order, with pair lines (the directory flow trial, 2026-11-12). */
   flow: boolean;
   /** Distinct inter-file pair connections among shown file cards not currently drawn (2D Structure / grid availability cue). */
@@ -206,6 +218,26 @@ export function closedDirectoryNode(closed: ClosedDirectory): ExplorerNodePayloa
 
 /** Whether a node of the picture is a closed directory's box rather than a file's card. */
 export const isClosedDirectory = (node: ExplorerNodePayload): boolean => node.archetype === DIRECTORY_ARCHETYPE;
+
+/** The kind a file no reader read takes as a cell: no kind's colour, sunk (local.css). */
+export const UNREAD_KIND = "unread";
+
+/** The archetype of the scan root's place for its undrawn unread files, which no file has. */
+const ROOT_UNREAD_ARCHETYPE = "root-unread";
+
+/**
+ * The scan root's place for its own unread files that Show Unread Files unticked leaves undrawn: a node of the picture
+ * so that the layout stands it at the foot of the root's files, drawn as cells or a count and never as a box. Its id is
+ * no path a scan can hold: the character it begins with is an invisible separator, which no file name begins with.
+ */
+export function rootUnreadNode(): ExplorerNodePayload {
+  const id = "⁣unread";
+  return { id, name: id, codePath: id, codeRelativePath: id, docPath: "", docRelativePath: "",
+    archetype: ROOT_UNREAD_ARCHETYPE, dependencies: [], dependents: [], missingDependencies: [], publicSymbols: [] };
+}
+
+/** Whether a node of the picture is the scan root's place for its undrawn unread files. */
+export const isRootUnread = (node: ExplorerNodePayload): boolean => node.archetype === ROOT_UNREAD_ARCHETYPE;
 
 /** What every directory holds, from the graph's files: the files directly in it and its immediate subdirectories, each by path. */
 export function directoryIndex(nodes: readonly ExplorerNodePayload[]): Map<string, { files: string[]; subdirectories: string[] }> {
@@ -304,7 +336,7 @@ export function exploreBranches(
   graph: ExplorerGraphPayload,
   pins: PinSet,
   include: (node: ExplorerNodePayload) => boolean,
-  options: Pick<BranchOptions, "symbolOrder" | "ranking" | "membraneDepth" | "openDirectories" | "path" | "reading" | "directoryFlow" | "flowAncestors"> = {}
+  options: Pick<BranchOptions, "symbolOrder" | "ranking" | "membraneDepth" | "openDirectories" | "path" | "reading" | "directoryFlow" | "flowAncestors" | "drawUnread"> = {}
 ): Exploration {
   const symbolOrder = options.symbolOrder ?? "layout";
   const id = (endpoint: string | { id: string }): string => typeof endpoint === "string" ? endpoint : endpoint.id;
@@ -344,7 +376,10 @@ export function exploreBranches(
   const kinds = new Map(graph.nodes.map(node => [node.id, (node.archetype ?? "").toLowerCase()]));
   const counts = marbleCounts(graph);
   // A file as its cell stands for it: its own name, which the cell says on hover, its kind, and its marble's shares.
+  // A file no reader read is no kind's cell: its archetype ("implementation" for anything neither a test nor an asset)
+  // says nothing of what it is, so its cell is sunk, in no kind's colour (2026-12-03).
   const cellOf = (file: string): ClosedFile => {
+    if (unreadReason(file) !== null) return { name: file.slice(file.lastIndexOf("/") + 1), kind: UNREAD_KIND };
     const kind = kinds.get(file) ?? "", marble = fileShares(file, kind, counts);
     return { name: file.slice(file.lastIndexOf("/") + 1), kind, ...(marble.offers || marble.uses ? { marble } : null) };
   };
@@ -361,10 +396,42 @@ export function exploreBranches(
       if (directoryState(subdirectory, opened, retained) === "closed") closed.set(subdirectory, closedDirectory(subdirectory, index, cellOf));
     }
   }
+  // Display's Show Unread Files unticked (2026-12-03): an opened directory's own files that no reader read, that no pin
+  // holds and that no link joins to a file drawn are not drawn as cards; they stand among that directory's cells, as a
+  // file it holds and does not draw does, counted and picked from the same fan-out. No file leaves its own directory and
+  // no subdirectory is gathered. A directory that would then draw nothing of its own keeps them drawn, since a directory
+  // drawing nothing has no line for its cells; the scan's root, which has no line either, gets its own place at the
+  // picture's foot (`rootUnread`, stood there by the scene's plan: `planBranches`), and keeps them drawn as any directory
+  // does when nothing else would be drawn.
+  const rootUnread: string[] = [];
+  if (options.drawUnread === false && !path) {
+    const drawnFiles = new Set([...retained, ...members]);
+    const joined = new Set<string>();
+    for (const link of graph.links) {
+      const sourceId = id(link.source), targetId = id(link.target);
+      if (sourceId === targetId) continue;
+      if (drawnFiles.has(targetId)) joined.add(sourceId);
+      if (drawnFiles.has(sourceId)) joined.add(targetId);
+    }
+    const undrawn = new Map<string, string[]>();
+    for (const file of members) {
+      if (joined.has(file) || unreadReason(file) === null) continue;
+      const directory = parentDirectory(byId.get(file)?.codeRelativePath ?? file);
+      (undrawn.get(directory) ?? undrawn.set(directory, []).get(directory)!).push(file);
+    }
+    for (const [directory, unread] of undrawn) {
+      const keeps = [...members, ...retained].some(file => !unread.includes(file) && under(file, directory))
+        || [...closed.keys()].some(box => parentDirectory(box) === directory);
+      if (!keeps) continue;
+      for (const file of unread) members.delete(file);
+      if (directory === "") rootUnread.push(...unread);
+    }
+  }
   const files = [...retained, ...members].flatMap(key => byId.get(key) ?? []);
   const boxes = [...closed.values()].map(closedDirectoryNode);
-  const nodes = [...files, ...boxes];
-  for (const box of boxes) byId.set(box.id, box);
+  const rootPlace = rootUnread.length ? [rootUnreadNode()] : [];
+  const nodes = [...files, ...boxes, ...rootPlace];
+  for (const box of [...boxes, ...rootPlace]) byId.set(box.id, box);
   const shown = new Set(nodes.map(node => node.id));
   // The directory flow trial stands wherever a directory is open, the scan root's landing among them; a path opens none.
   const flow = opened.size > 0 && options.directoryFlow === true;
@@ -451,7 +518,7 @@ export function exploreBranches(
     shownRows.set(choice.nodeId, rows);
   }
   const rows = visibleRows(files, path ? null : center?.id ?? null, shownRows, symbolOrder);
-  for (const box of boxes) rows.set(box.id, []);
+  for (const box of [...boxes, ...rootPlace]) rows.set(box.id, []);
   // Every directory the picture may draw as a membrane: an ancestor of something shown, the scan root aside.
   const directories = new Map<string, DirectoryDisclosure>();
   for (const node of nodes) {
@@ -487,6 +554,7 @@ export function exploreBranches(
     relevantSymbols,
     members,
     closed,
+    rootUnread: rootUnread.length ? { files: rootUnread, directories: [], contents: { files: rootUnread.map(cellOf), subdirectories: [] } } : null,
     flow,
     unshownConnections,
     unshownPairs,

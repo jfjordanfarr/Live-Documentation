@@ -79,7 +79,8 @@ describe("csharpAdapter", () => {
       expect(symbols[0].qualifiedName).toBe("Shop.Widgets.Widget");
       expect(symbols[0].documentation?.summary).toBe("A widget.");
       expect(symbols[0].typeReferences).toEqual([
-        { name: "BaseWidget", role: "extends" },
+        // A base the workspace does not declare is left as text; IWidget, declared here, links within the doc.
+        { name: "BaseWidget", role: "extends", binding: { kind: "bound" } },
         { name: "IWidget",    role: "implements" }
       ]);
       expect(symbols.find((symbol) => symbol.name === "Nested")?.qualifiedName).toBe("Shop.Widgets.Widget.Nested");
@@ -100,9 +101,10 @@ describe("csharpAdapter", () => {
 
       expect(symbols[0].qualifiedName).toBe("Shop.Service");
       expect(pay?.typeReferences).toEqual([
-        { name: "Receipt", role: "return" },
-        { name: "Order",   role: "parameter", parameterName: "order" },
-        { name: "Item",    role: "parameter", parameterName: "items" }
+        // None is declared in the workspace, so each is left as text rather than linked to a namesake.
+        { name: "Receipt", role: "return", binding: { kind: "bound" } },
+        { name: "Order",   role: "parameter", parameterName: "order", binding: { kind: "bound" } },
+        { name: "Item",    role: "parameter", parameterName: "items", binding: { kind: "bound" } }
       ]);
     });
 
@@ -119,13 +121,68 @@ describe("csharpAdapter", () => {
       const { symbols } = await analyze("Service.cs");
 
       expect(symbols.find((symbol) => symbol.name === "Pay")?.typeReferences).toEqual([
-        { name: "Order", role: "parameter", parameterName: "order" },
-        { name: "Item",  role: "parameter", parameterName: "items" }
+        { name: "Order", role: "parameter", parameterName: "order", binding: { kind: "bound" } },
+        { name: "Item",  role: "parameter", parameterName: "items", binding: { kind: "bound" } }
       ]);
       expect(symbols.find((symbol) => symbol.name === "Each")?.typeReferences).toEqual([
-        { name: "Order", role: "parameter", parameterName: "order" },
-        { name: "Item",  role: "parameter", parameterName: "lists" }
+        { name: "Order", role: "parameter", parameterName: "order", binding: { kind: "bound" } },
+        { name: "Item",  role: "parameter", parameterName: "lists", binding: { kind: "bound" } }
       ]);
+    });
+
+    // A base is bound as a parameter written with the same words is: whole, with its type arguments' count. The cases
+    // are the smallest forms of the one cause the compiler's grading of 2026-12-03 found behind 39 of 43 wrong links.
+    describe("a base type, bound by the name as written", () => {
+      const typeReferencesOf = async (file: string, name: string) =>
+        (await analyze(file)).symbols.find((symbol) => symbol.name === name)?.typeReferences;
+
+      it("links a qualified base to the type its whole name finds, as a parameter of the same words is linked", async () => {
+        await write("A.cs", ["namespace Other.Ns { public class A { } }"]);
+        await write("B.cs", ["namespace Mine { public class B : Other.Ns.A { } }"]);
+        await write("P.cs", ["namespace Mine { public class P { public Other.Ns.A Make(Other.Ns.A a) { return a; } } }"]);
+
+        expect(await typeReferencesOf("B.cs", "B")).toEqual([{ name: "A", role: "extends", binding: { kind: "import", specifier: "A.cs", exportedName: "A" } }]);
+        expect(await typeReferencesOf("P.cs", "Make")).toEqual([
+          { name: "A", role: "return", binding: { kind: "import", specifier: "A.cs", exportedName: "A" } },
+          { name: "A", role: "parameter", parameterName: "a", binding: { kind: "import", specifier: "A.cs", exportedName: "A" } }
+        ]);
+      });
+
+      it("links a generic type's non-generic base to the non-generic type, not to itself", async () => {
+        await write("V0.cs", ["namespace Mine { public class V { } }"]);
+        await write("V1.cs", ["namespace Mine { public class V<T> : V { } }"]);
+
+        expect(await typeReferencesOf("V1.cs", "V")).toEqual([{ name: "V", role: "extends", binding: { kind: "import", specifier: "V0.cs", exportedName: "V" } }]);
+      });
+
+      it("links a generic base to the generic type, not to its non-generic namesake", async () => {
+        await write("V0.cs", ["namespace Mine { public class V { } }"]);
+        await write("V1.cs", ["namespace Mine { public class V<T> : V { } }"]);
+        await write("W.cs", ["namespace Mine { public class W<T> : V<T> { } }"]);
+
+        expect(await typeReferencesOf("W.cs", "W")).toEqual([{ name: "V", role: "extends", binding: { kind: "import", specifier: "V1.cs", exportedName: "V" } }]);
+      });
+
+      it("leaves a base qualified to a type outside the workspace as text, though the class bears its name", async () => {
+        await write("Button.cs", ["namespace Mine.Controls { public class Button : System.Web.UI.WebControls.Button { } }"]);
+
+        expect(await typeReferencesOf("Button.cs", "Button")).toEqual([{ name: "Button", role: "extends", binding: { kind: "bound" } }]);
+      });
+
+      // Known misses the compiler's grading found, each once in the six corpora; expected failures until mended.
+      it.fails("a known miss: a `using` inside a namespace names its namespace from there, as C# looks it up", async () => {
+        await write("M.cs", ["namespace Other.Massive { public class M { } }"]);
+        await write("E.cs", ["namespace Other.Dal { using Massive; public class E : M { } }"]);
+
+        expect(await typeReferencesOf("E.cs", "E")).toEqual([{ name: "M", role: "extends", binding: { kind: "import", specifier: "M.cs", exportedName: "M" } }]);
+      });
+
+      it.fails("a known miss: a type brought in by `using static` from the type that nests it", async () => {
+        await write("F.cs", ["namespace Other.Ns { public class Holder { public enum Mode { On } } }"]);
+        await write("H.cs", ["using static Other.Ns.Holder;", "namespace Mine { public class H { public static Mode Get() { return default; } } }"]);
+
+        expect(await typeReferencesOf("H.cs", "Get")).toEqual([{ name: "Mode", role: "return", binding: { kind: "import", specifier: "F.cs", exportedName: "Mode" } }]);
+      });
     });
   });
 

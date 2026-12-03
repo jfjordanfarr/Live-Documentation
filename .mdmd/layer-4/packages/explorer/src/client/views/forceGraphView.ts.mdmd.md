@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphView.ts`
-- Generated At: 2026-12-02T21:13:39.710Z
+- Generated At: 2026-12-03T18:59:11.380Z
 
 ## Authored
 ### Purpose
@@ -101,14 +101,14 @@ Since 2026-11-27 ([Turn 10 of that day's record](../../../../../../../AI-Agent-W
 ### Public Symbols
 #### `ForceGraphLink` {#symbol-forcegraphlink}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L132)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L131)
 
 ##### `ForceGraphLink` — Summary
 A link in the Force Graph between two nodes.
 
 #### `ForceGraphNode` {#symbol-forcegraphnode}
 - Type: type
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L145)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L144)
 - Returns: [`SpatialGraphNode`](./forceGraphData.ts.mdmd.md#symbol-spatialgraphnode)
 
 ##### `ForceGraphNode` — Summary
@@ -116,28 +116,28 @@ A node in the Force Graph, extending the payload with optional archetype.
 
 #### `ForceGraphData` {#symbol-forcegraphdata}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L154)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L153)
 
 ##### `ForceGraphData` — Summary
 Complete data structure for the Force Graph view.
 
 #### `ForceGraphViewOptions` {#symbol-forcegraphviewoptions}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L165)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L164)
 
 ##### `ForceGraphViewOptions` — Summary
 Options passed to the Force Graph view factory.
 
 #### `ForceGraphViewApi` {#symbol-forcegraphviewapi}
 - Type: interface
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L208)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L207)
 
 ##### `ForceGraphViewApi` — Summary
 Public API surface of the Force Graph view.
 
 #### `createForceGraphView` {#symbol-createforcegraphview}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L256)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphView.ts#L255)
 - Returns: [`ForceGraphViewApi`](#symbol-forcegraphviewapi)
 - Parameters: `options`: [`ForceGraphViewOptions`](#symbol-forcegraphviewoptions)
 
@@ -220,12 +220,14 @@ Creates the Force Graph (3D) view for the Live Docs Explorer.
 - [`forceGraphLabels.pickNearestProjectedNode`](./forceGraphLabels.ts.mdmd.md#symbol-picknearestprojectednode)
 - [`forceGraphLabels.placeSpatialLabels`](./forceGraphLabels.ts.mdmd.md#symbol-placespatiallabels)
 - [`forceGraphLabels.spatialLabelAttention`](./forceGraphLabels.ts.mdmd.md#symbol-spatiallabelattention)
+- [`forceGraphLayout.ARRIVED_PACE`](./forceGraphLayout.ts.mdmd.md#symbol-arrived_pace)
 - [`forceGraphLayout.FILTER_RETURN_STEPS`](./forceGraphLayout.ts.mdmd.md#symbol-filter_return_steps)
 - [`forceGraphLayout.FilterPoseCache`](./forceGraphLayout.ts.mdmd.md#symbol-filterposecache)
 - [`forceGraphLayout.MemberLift`](./forceGraphLayout.ts.mdmd.md#symbol-memberlift) (type-only)
 - [`forceGraphLayout.MotionForce`](./forceGraphLayout.ts.mdmd.md#symbol-motionforce-interface) (type-only)
 - [`forceGraphLayout.MotionStart`](./forceGraphLayout.ts.mdmd.md#symbol-motionstart) (type-only)
 - [`forceGraphLayout.Placed`](./forceGraphLayout.ts.mdmd.md#symbol-placed) (type-only)
+- [`forceGraphLayout.arrivingBudget`](./forceGraphLayout.ts.mdmd.md#symbol-arrivingbudget)
 - [`forceGraphLayout.linkPulls`](./forceGraphLayout.ts.mdmd.md#symbol-linkpulls)
 - [`forceGraphLayout.motionForce`](./forceGraphLayout.ts.mdmd.md#symbol-motionforce-function)
 - [`forceGraphLayout.placeNewSpheres`](./forceGraphLayout.ts.mdmd.md#symbol-placenewspheres)

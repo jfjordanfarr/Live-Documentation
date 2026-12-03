@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/sources-view.ts`
-- Generated At: 2026-12-03T19:37:04.243Z
+- Generated At: 2026-12-03T19:49:37.631Z
 
 ## Authored
 ### Purpose
@@ -69,6 +69,7 @@ Render the panel into its container and wire its buttons and its field.
 - [`sources-facts.SourcesFacts`](./sources-facts.ts.mdmd.md#symbol-sourcesfacts-interface) (type-only)
 - [`sources-facts.StartFile`](./sources-facts.ts.mdmd.md#symbol-startfile) (type-only)
 - [`sources-facts.SymbolsOfFile`](./sources-facts.ts.mdmd.md#symbol-symbolsoffile) (type-only)
+- [`sources-facts.UNSUPPORTED`](./sources-facts.ts.mdmd.md#symbol-unsupported)
 - [`sources-facts.leftOutWords`](./sources-facts.ts.mdmd.md#symbol-leftoutwords)
 - [`sources-facts.scanLeftOutWords`](./sources-facts.ts.mdmd.md#symbol-scanleftoutwords)
 - [`sources-facts.symbolCount`](./sources-facts.ts.mdmd.md#symbol-symbolcount)

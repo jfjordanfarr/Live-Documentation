@@ -1,0 +1,3 @@
+CREATE PROCEDURE dbo.RvBaseCall
+AS
+    SELECT 1;

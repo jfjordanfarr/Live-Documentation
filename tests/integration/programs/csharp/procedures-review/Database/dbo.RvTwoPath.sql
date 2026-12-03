@@ -1,0 +1,3 @@
+CREATE PROCEDURE dbo.RvTwoPath
+AS
+    SELECT 1;

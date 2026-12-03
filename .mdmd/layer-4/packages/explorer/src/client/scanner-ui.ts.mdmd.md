@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/scanner-ui.ts`
-- Generated At: 2026-12-03T19:37:04.716Z
+- Generated At: 2026-12-03T20:04:10.503Z
 
 ## Authored
 ### Purpose
@@ -18,52 +18,54 @@ Created on `day/2026-11-25` (Turn 4, Track 4; see `2026-11-25.1.record.md`). Use
 ### Public Symbols
 #### `ScannerUiState` {#symbol-scanneruistate}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L56)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L57)
 
 ##### `ScannerUiState` — Summary
 High-level UI phase of the single-file scanning page.
 
 #### `OpenExplorerPayload` {#symbol-openexplorerpayload}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L59)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L60)
 
 ##### `OpenExplorerPayload` — Summary
 Result passed when the scanning page hands off a verified scan to the Explorer.
 
 #### `LiveDocsScannerHandle` {#symbol-livedocsscannerhandle}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L74)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L75)
 
 ##### `LiveDocsScannerHandle` — Summary
 Diagnostic handle exposed on `window.__liveDocsScanner` for browser verification.
 
 #### `ScannerControllerOptions` {#symbol-scannercontrolleroptions}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L90)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L91)
 
 ##### `ScannerControllerOptions` — Summary
 Configuration for {@link createScannerController}.
 
 #### `ScannerController` {#symbol-scannercontroller}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L102)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L103)
 
 ##### `ScannerController` — Summary
 Controller returned by {@link createScannerController}.
 
 #### `KEPT_WORDS` {#symbol-kept_words}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L337)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L340)
 
 ##### `KEPT_WORDS` — Summary
 The leave-out screen's words for what becomes of the files it keeps, in one place. A kind of file no reader handles
 yet is "unsupported": the owner took "not read" for "left out" three times on 2026-12-03 and said of "unsupported"
-"Yes! That helps so much!" (Turn 14). The Explorer's own sentence for one such file is `unreadReason` in
-`panels/sources-facts.ts`; the two are to come from one constant once both are merged.
+"Yes! That helps so much!" (Turn 14). The count and the sentence under the pointer are the Explorer's own
+(`NOT_READ_COUNT` and `UNREAD_SENTENCE` in `panels/sources-facts.ts`), so the page that makes a scan and the Explorer
+that shows it say the same thing: one kind's row names it as the Explorer's card does ("Live Documentation cannot
+read .yml files yet."), and the totals, which gather every such kind, say "these kinds of files".
 
 #### `createPageGrammars` {#symbol-createpagegrammars}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L454)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L458)
 - Returns: [`GrammarHost`](../../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-grammarhost)
 
 ##### `createPageGrammars` — Summary
@@ -71,7 +73,7 @@ Lazily inflates gzipped base64 tree-sitter `.wasm` payloads embedded in `<script
 
 #### `SCAN_WORDS` {#symbol-scan_words}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L974)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L978)
 
 ##### `SCAN_WORDS` — Summary
 The words the page says while it works, in one place. "Listing Files...", "Reading File Text..." and "Saving..." are
@@ -82,7 +84,7 @@ same words, as the first pass's did under the second's until 2026-12-03.
 
 #### `SCAN_BAR` {#symbol-scan_bar}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L988)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L992)
 
 ##### `SCAN_BAR` — Summary
 Where each stage of a scan starts and ends on the one bar, which runs once from empty to full across the whole scan.
@@ -92,7 +94,7 @@ owner's) with the processor slowed four times, 2026-12-03: listing 0.8 s, readin
 
 #### `formatScanProgress` {#symbol-formatscanprogress}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1002)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1006)
 - Parameters: `event`: [`ScanProgressEvent`](../../../generator/src/generatorCore.ts.mdmd.md#symbol-scanprogressevent)
 
 ##### `formatScanProgress` — Summary
@@ -100,14 +102,14 @@ Formats a {@link ScanProgressEvent} in the owner's plain phrases, with where the
 
 #### `NOT_LOOKED_INSIDE` {#symbol-not_looked_inside}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1017)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1021)
 
 ##### `NOT_LOOKED_INSIDE` — Summary
 The reason a scan's record gives for folders it left out whole without ever listing them, after the rule's own.
 
 #### `createScannerController` {#symbol-createscannercontroller}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1049)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1053)
 - Returns: [`ScannerController`](#symbol-scannercontroller)
 - Parameters: `options`: [`ScannerControllerOptions`](#symbol-scannercontrolleroptions)
 
@@ -141,6 +143,9 @@ editor, live Scanning Progress, the Explorer sidebar Scan Bar, and the Save Copy
 - [`workspaceFiles.FolderEntries`](../../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-folderentries) (type-only)
 - [`workspaceFiles.GrammarHost`](../../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-grammarhost) (type-only)
 - [`clipboard.writeClipboard`](./copy/clipboard.ts.mdmd.md#symbol-writeclipboard)
+- [`sources-facts.NOT_READ_COUNT`](./panels/sources-facts.ts.mdmd.md#symbol-not_read_count)
+- [`sources-facts.UNREAD_SENTENCE`](./panels/sources-facts.ts.mdmd.md#symbol-unread_sentence)
+- [`sources-facts.UNSUPPORTED`](./panels/sources-facts.ts.mdmd.md#symbol-unsupported)
 - [`stored-scan.EmbeddedScanMeta`](./stored-scan.ts.mdmd.md#symbol-embeddedscanmeta) (type-only)
 - [`stored-scan.base64ToBytes`](./stored-scan.ts.mdmd.md#symbol-base64tobytes)
 - [`stored-scan.hydrateStoredScan`](./stored-scan.ts.mdmd.md#symbol-hydratestoredscan)

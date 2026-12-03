@@ -1,0 +1,2662 @@
+{
+  "seed": 20261204,
+  "size": 60,
+  "procedureLines": 940,
+  "typeLinks": 1786,
+  "procedureSample": [
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "to": "src/BugNET.Database/Stored Procedures/BugNet_IssueWorkReport_CreateNewIssueWorkReport.sql",
+      "procedure": "dbo.BugNet_IssueWorkReport_CreateNewIssueWorkReport",
+      "source": []
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/ArticlesDB.cs",
+      "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "procedure": "rb_DeleteArticle",
+      "source": [
+        "156:         {\n157:             // Create Instance of Connection and Command Object\n158:             var connection = Config.SqlConnectionString;\n159:             var command = new SqlCommand(\"rb_DeleteArticle\", connection)\n160:                 {\n161:                     // Mark the Command as a SPROC\n162:                     CommandType = CommandType.StoredProcedure\n163:                 };\n164: \n165:             // Add Parameters to SPROC\n166:             var parameterItemId = new SqlParameter(\"@ItemID\", SqlDbType.Int, 4) { Value = itemId };\n167:             command.Parameters.Add(parameterItemId);"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "to": "src/BugNET.Database/Stored Procedures/BugNet_IssueVote_HasUserVoted.sql",
+      "procedure": "dbo.BugNet_IssueVote_HasUserVoted",
+      "source": []
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+      "procedure": "dbo.BugNet_ProjectCustomFieldSelection_DeleteCustomFieldSelection",
+      "source": []
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProviderIssues.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/1.0.187.0.SqlDataProvider.sql",
+      "procedure": "dbo.BugNet_Issue_GetMonitoredIssuesByUserName",
+      "source": []
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProviderIssues.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql",
+      "procedure": "dbo.BugNet_Issue_GetIssueUnassignedCountByProject",
+      "source": []
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+      "procedure": "dbo.BugNet_ProjectNotification_CreateNewProjectNotification",
+      "source": []
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql",
+      "procedure": "dbo.BugNet_ProjectPriorities_CanDeletePriority",
+      "source": []
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/PagesDB.cs",
+      "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1906.sql",
+      "procedure": "dbo.rb_DeleteTabToRecycler",
+      "source": [
+        "289:         {\n290:             // Create Instance of Connection and Command Object\n291:             using (var connection = Config.SqlConnectionString)\n292:             using (var sqlCommand = new SqlCommand(\"rb_DeleteTabToRecycler\", connection))\n293:             {\n294:                 // Mark the Command as a SPROC\n295:                 sqlCommand.CommandType = CommandType.StoredProcedure;\n296: \n297:                 // Add Parameters to SPROC\n298:                 var parameterPageId = new SqlParameter(StrPageId, SqlDbType.Int, 4) { Value = pageId };\n299:                 sqlCommand.Parameters.Add(parameterPageId);\n300: "
+      ]
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/ModulesDB.cs",
+      "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "procedure": "rb_GetSolutions",
+      "source": [
+        "1498:         {\n1499:             // Create Instance of Connection and Command Object\n1500:             var connection = Config.SqlConnectionString;\n1501:             var command = new SqlCommand(\"rb_GetSolutions\", connection)\n1502:             {\n1503:                 // Mark the Command as a SPROC\n1504:                 CommandType = CommandType.StoredProcedure\n1505:             };\n1506: \n1507:             // Open the database connection and execute the command\n1508:             connection.Open();\n1509:             var dr = command.ExecuteReader(CommandBehavior.CloseConnection);"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql",
+      "procedure": "dbo.BugNet_ProjectIssueTypes_DeleteIssueType",
+      "source": []
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/PicturesDB.cs",
+      "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1610.sql",
+      "procedure": "rb_GetPicturesPaged",
+      "source": [
+        "89:         {\n90:             //  Create Instance of Connection and Command Object\n91:             SqlConnection myConnection = Config.SqlConnectionString;\n92:             SqlDataAdapter myCommand = new SqlDataAdapter(\"rb_GetPicturesPaged\", myConnection);\n93:             myCommand.SelectCommand.CommandType = CommandType.StoredProcedure;\n94: \n95:             //  Add Parameters to SPROC\n96:             SqlParameter parameterModuleID = new SqlParameter(\"@ModuleID\", SqlDbType.Int, 4);\n97:             parameterModuleID.Value = moduleID;\n98:             myCommand.SelectCommand.Parameters.Add(parameterModuleID);\n99: \n100:             SqlParameter parameterPage = new SqlParameter(\"@Page\", SqlDbType.Int, 4);"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProviderIssues.cs",
+      "to": "src/BugNET.Database/Stored Procedures/BugNet_Issue_GetIssueUnscheduledMilestoneCountByProject.sql",
+      "procedure": "dbo.BugNet_Issue_GetIssueUnscheduledMilestoneCountByProject",
+      "source": []
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/DocumentDB.cs",
+      "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "procedure": "rb_GetSingleDocument",
+      "source": [
+        "91:         {\n92:             // Create Instance of Connection and Command Object\n93:             SqlConnection myConnection = Config.SqlConnectionString;\n94:             SqlCommand myCommand = new SqlCommand(\"rb_GetSingleDocument\", myConnection);\n95: \n96:             // Mark the Command as a SPROC\n97:             myCommand.CommandType = CommandType.StoredProcedure;\n98: \n99:             // Add Parameters to SPROC\n100:             SqlParameter parameterItemID = new SqlParameter(\"@ItemID\", SqlDbType.Int, 4);\n101:             parameterItemID.Value = itemID;\n102:             myCommand.Parameters.Add(parameterItemID);"
+      ]
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/PicturesDB.cs",
+      "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1888.sql",
+      "procedure": "dbo.rb_GetPicturesPaged",
+      "source": [
+        "89:         {\n90:             //  Create Instance of Connection and Command Object\n91:             SqlConnection myConnection = Config.SqlConnectionString;\n92:             SqlDataAdapter myCommand = new SqlDataAdapter(\"rb_GetPicturesPaged\", myConnection);\n93:             myCommand.SelectCommand.CommandType = CommandType.StoredProcedure;\n94: \n95:             //  Add Parameters to SPROC\n96:             SqlParameter parameterModuleID = new SqlParameter(\"@ModuleID\", SqlDbType.Int, 4);\n97:             parameterModuleID.Value = moduleID;\n98:             myCommand.SelectCommand.Parameters.Add(parameterModuleID);\n99: \n100:             SqlParameter parameterPage = new SqlParameter(\"@Page\", SqlDbType.Int, 4);"
+      ]
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/Configuration/Settings/PageSettings.cs",
+      "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.4.0.1764.sql",
+      "procedure": "rb_UpdateTabCustomSettings",
+      "source": [
+        "363:         {\n364:             // Create Instance of Connection and Command Object\n365:             using (var connection = Config.SqlConnectionString)\n366:             using (var command = new SqlCommand(\"rb_UpdateTabCustomSettings\", connection))\n367:             {\n368:                 // Mark the Command as a SPROC\n369:                 command.CommandType = CommandType.StoredProcedure;\n370: \n371:                 // Add Parameters to SPROC            \n372:                 var parameterPageId = new SqlParameter(\"@TabID\", SqlDbType.Int, 4) { Value = pageId };\n373:                 command.Parameters.Add(parameterPageId);\n374:                 var parameterKey = new SqlParameter(\"@SettingName\", SqlDbType.NVarChar, 50) { Value = key };"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql",
+      "procedure": "dbo.BugNet_Role_GetRolesByUser",
+      "source": []
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "to": "src/BugNET.Database/Stored Procedures/BugNet_ProjectNotification_GetProjectNotificationsByProjectId.sql",
+      "procedure": "dbo.BugNet_ProjectNotification_GetProjectNotificationsByProjectId",
+      "source": []
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.66.SqlDataProvider.sql",
+      "procedure": "BugNet_Project_AddUserToProject",
+      "source": []
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+      "procedure": "dbo.BugNet_ProjectMilestones_GetMilestonesByProjectId",
+      "source": []
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProviderIssues.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql",
+      "procedure": "dbo.BugNet_Issue_GetIssueCategoryCountByProject",
+      "source": []
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/Configuration/Settings/PortalSettings.cs",
+      "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "procedure": "rb_UpdatePortalSetting",
+      "source": [
+        "2801:         {\n2802:             // Create Instance of Connection and Command Object\n2803:             using (var connection = Config.SqlConnectionString)\n2804:             using (var command = new SqlCommand(\"rb_UpdatePortalSetting\", connection))\n2805:             {\n2806:                 // Mark the Command as a SPROC\n2807:                 command.CommandType = CommandType.StoredProcedure;\n2808: \n2809:                 // Add Parameters to SPROC\n2810:                 var parameterportalId = new SqlParameter(StringsAtPortalId, SqlDbType.Int, 4) { Value = portalId };\n2811:                 command.Parameters.Add(parameterportalId);\n2812:                 var parameterKey = new SqlParameter(\"@SettingName\", SqlDbType.NVarChar, 50) { Value = key };"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql",
+      "procedure": "dbo.BugNet_ProjectIssueTypes_CanDeleteIssueType",
+      "source": []
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql",
+      "procedure": "dbo.BugNet_Role_GetAllRoles",
+      "source": []
+    },
+    {
+      "corpus": "tsqlt",
+      "from": "tSQLtCLR/tSQLtCLR/TestDatabaseFacade.cs",
+      "to": "Source/tSQLt.Fail.ssp.sql",
+      "procedure": "tSQLt.Fail",
+      "source": [
+        "97: \n98:         public void failTestCaseAndThrowException(String failureMessage)\n99:         {\n100:             // tSQLt.Fail throws an exception which is uncaught and passed upwards\n101:             SqlCommand cmd = new SqlCommand();\n102:             cmd.Connection = connection;\n103:             cmd.CommandText = \"tSQLt.Fail\";\n104:             cmd.Parameters.AddWithValue(\"Message0\", failureMessage);\n105:             cmd.CommandType = CommandType.StoredProcedure;\n106:             cmd.ExecuteNonQuery();\n107:         }\n108: ",
+        "100:             // tSQLt.Fail throws an exception which is uncaught and passed upwards\n101:             SqlCommand cmd = new SqlCommand();\n102:             cmd.Connection = connection;\n103:             cmd.CommandText = \"tSQLt.Fail\";\n104:             cmd.Parameters.AddWithValue(\"Message0\", failureMessage);\n105:             cmd.CommandType = CommandType.StoredProcedure;\n106:             cmd.ExecuteNonQuery();\n107:         }\n108: \n109:         public void logCapturedOutput(SqlString text)\n110:         {\n111:             SqlCommand cmd = new SqlCommand();"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql",
+      "procedure": "dbo.BugNet_Project_GetMemberRolesByProjectId",
+      "source": []
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.9.126.0.SqlDataProvider.sql",
+      "procedure": "dbo.BugNet_ProjectMailbox_GetProjectByMailbox (procedure overload 1)",
+      "source": []
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql",
+      "procedure": "dbo.BugNet_ProjectPriorities_GetPrioritiesByProjectId",
+      "source": []
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework.Providers.AppleseedSqlMembershipProvider/AppleseedSqlMembershipProvider.cs",
+      "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql",
+      "procedure": "aspnet_Membership_FindUsersByName",
+      "source": [
+        "986:         {\n987:             var cmd = new SqlCommand\n988:             {\n989:                 CommandText = \"aspnet_Membership_FindUsersByName\",\n990:                 CommandType = CommandType.StoredProcedure,\n991:                 Connection = new SqlConnection(this.ConnectionString)\n992:             };\n993: \n994:             cmd.Parameters.Add(\"@ApplicationName\", SqlDbType.NVarChar, 256).Value = portalAlias;\n995:             cmd.Parameters.Add(\"@UserNameToMatch\", SqlDbType.NVarChar, 256).Value = usernameToMatch;\n996:             cmd.Parameters.Add(\"@PageIndex\", SqlDbType.Int).Value = pageIndex;\n997:             cmd.Parameters.Add(\"@PageSize\", SqlDbType.Int).Value = pageSize;",
+        "1028:                 }\n1029: \n1030:                 throw new AppleseedMembershipProviderException(\n1031:                     \"Error executing aspnet_Membership_FindUsersByName stored proc\", e);\n1032:             }\n1033:             finally\n1034:             {\n1035:                 if (reader != null)\n1036:                 {\n1037:                     reader.Close();\n1038:                 }\n1039: "
+      ]
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/DiscussionEnhancedDB.cs",
+      "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1706.sql",
+      "procedure": "rb_DiscussionGetThreadMessages",
+      "source": [
+        "102:         {\n103:             // Create Instance of Connection and Command Object\n104:             SqlConnection myConnection = Config.SqlConnectionString;\n105:             SqlCommand myCommand = new SqlCommand(\"rb_DiscussionGetThreadMessages\", myConnection);\n106: \n107:             // Mark the Command as a SPROC\n108:             myCommand.CommandType = CommandType.StoredProcedure;\n109: \n110:             // Add Parameters to SPROC\n111:             SqlParameter parameterParent = new SqlParameter(\"@ItemID\", SqlDbType.NVarChar, 750);\n112:             parameterParent.Value = itemID;\n113:             myCommand.Parameters.Add(parameterParent);"
+      ]
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/Configuration/Settings/PortalSettings.cs",
+      "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1601_01_Procedures.sql",
+      "procedure": "rb_GetPortalSettingsPortalID",
+      "source": [
+        "490: \n491:             // Create Instance of Connection and Command Object\n492:             using (var connection = Config.SqlConnectionString)\n493:             using (var command = new SqlCommand(\"rb_GetPortalSettingsPortalID\", connection))\n494:             {\n495:                 // Mark the Command as a SPROC\n496:                 command.CommandType = CommandType.StoredProcedure;\n497: \n498:                 // Add Parameters to SPROC\n499:                 var parameterPortalId = new SqlParameter(StringsAtPortalId, SqlDbType.Int) { Value = portalId };\n500:                 command.Parameters.Add(parameterPortalId);\n501: "
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql",
+      "procedure": "dbo.BugNet_Project_GetPublicProjects",
+      "source": []
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+      "procedure": "dbo.BugNet_ApplicationLog_ClearLog",
+      "source": []
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+      "procedure": "dbo.BugNet_ProjectResolutions_CreateNewResolution",
+      "source": []
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/XMLImportExportDB.cs",
+      "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1902.sql",
+      "procedure": "rb_XMLImportData",
+      "source": [
+        "63:         public SqlDataReader ImportXmlFile(string importXML)\n64:         {\n65:             SqlConnection myConnection = Config.SqlConnectionString;\n66:             SqlCommand myCommand = new SqlCommand(\"rb_XMLImportData\", myConnection);\n67:             myCommand.Parameters.Add(new SqlParameter() { ParameterName = \"@XMLString\", Value = importXML, SqlDbType = SqlDbType.Xml });\n68:             myCommand.CommandType = CommandType.StoredProcedure;\n69:             myConnection.Open();\n70:             myCommand.ExecuteNonQuery();\n71:             return myCommand.ExecuteReader(CommandBehavior.CloseConnection);\n72:         }\n73:     }\n74: }"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql",
+      "procedure": "dbo.BugNet_ProjectStatus_UpdateStatus",
+      "source": []
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProviderIssues.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql",
+      "procedure": "dbo.BugNet_Issue_GetIssueStatusCountByProject",
+      "source": []
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/EventsDB.cs",
+      "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1737.sql",
+      "procedure": "rb_GetEvents",
+      "source": [
+        "25:         {\n26:             // Create Instance of Connection and Command Object\n27:             SqlConnection myConnection = Config.SqlConnectionString;\n28:             SqlDataAdapter myCommand = new SqlDataAdapter(\"rb_GetEvents\", myConnection);\n29: \n30:             // Mark the Command as a SPROC\n31:             myCommand.SelectCommand.CommandType = CommandType.StoredProcedure;\n32: \n33:             // Add Parameters to SPROC\n34:             SqlParameter parameterModuleID = new SqlParameter(\"@ModuleID\", SqlDbType.Int, 4);\n35:             parameterModuleID.Value = moduleID;\n36:             myCommand.SelectCommand.Parameters.Add(parameterModuleID);"
+      ]
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/Configuration/Settings/PortalSettings.cs",
+      "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1744.sql",
+      "procedure": "rb_GetPortalSettings",
+      "source": [
+        "162: \n163:             // Create Instance of Connection and Command Object\n164:             using (var connection = Config.SqlConnectionString)\n165:             using (var command = new SqlCommand(\"rb_GetPortalSettings\", connection))\n166:             {\n167:                 // Mark the Command as a SPROC\n168:                 command.CommandType = CommandType.StoredProcedure;\n169: \n170:                 // Add Parameters to SPROC\n171:                 var parameterPortalAlias = new SqlParameter(\"@PortalAlias\", SqlDbType.NVarChar, 128)\n172:                 {\n173:                     Value = portalAlias // Specify the Portal Alias Dynamically ",
+        "401:                     // }\n402:                     // catch (Exception ex)\n403:                     // {\n404:                     // HttpContext.Current.Response.Write(\"Failed rb_GetPortalSettings for \" + pageID.ToString() + \", \" + portalAlias + \":<br/>\"+ex.Message);\n405:                     // HttpContext.Current.Response.End();\n406:                     // //Response.Redirect(\"~/app_support/ErrorNoPortal.aspx\",true);\n407:                     // }\n408:                 }\n409:                 catch (SqlException sqex)\n410:                 {\n411:                     var requestUri = HttpContext.Current.Request.Url;\n412: "
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/1.5.258.0.SqlDataProvider.sql",
+      "procedure": "dbo.BugNet_User_GetUserNameByPasswordResetToken",
+      "source": []
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/RecyclerDB.cs",
+      "to": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/Recycler/Install.sql",
+      "procedure": "rb_GetModulesInRecycler",
+      "source": [
+        "171:         {\n172:             // Create Instance of Connection and Command Object\n173:             using (var connection = Config.SqlConnectionString)\n174:             using (var command = new SqlDataAdapter(\"rb_GetModulesInRecycler\", connection))\n175:             {\n176:                 // Mark the Command as a SPROC\n177:                 command.SelectCommand.CommandType = CommandType.StoredProcedure;\n178: \n179:                 // Add Parameters to SPROC\n180:                 var parameterModuleId = new SqlParameter(\"@PortalID\", SqlDbType.Int, 4) { Value = portalId };\n181:                 command.SelectCommand.Parameters.Add(parameterModuleId);\n182: "
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql",
+      "procedure": "dbo.BugNet_Role_RemoveUserFromRole",
+      "source": []
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework.Providers.AppleseedSqlRoleProvider/AppleseedSqlRoleProvider.cs",
+      "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/2.0.0.1881_MembershipRoleProviders.sql",
+      "procedure": "aspnet_Roles_RoleExists",
+      "source": [
+        "1300:         {\n1301:             var cmd = new SqlCommand\n1302:                 {\n1303:                     CommandText = \"aspnet_Roles_RoleExists\",\n1304:                     CommandType = CommandType.StoredProcedure,\n1305:                     Connection = new SqlConnection(this.connectionString)\n1306:                 };\n1307: \n1308:             cmd.Parameters.Add(\"@ApplicationName\", SqlDbType.NVarChar, 256).Value = portalAlias;\n1309:             cmd.Parameters.Add(\"@RoleId\", SqlDbType.UniqueIdentifier).Value = roleId;\n1310: \n1311:             var returnCodeParam = cmd.Parameters.Add(\"@ReturnCode\", SqlDbType.Int);",
+        "1327:                     this.WriteToEventLog(e, \"RoleExists\");\n1328:                 }\n1329: \n1330:                 throw new AppleseedRoleProviderException(\"Error executing aspnet_Roles_RoleExists stored proc\", e);\n1331:             }\n1332:             finally\n1333:             {\n1334:                 cmd.Connection.Close();\n1335:             }\n1336:         }\n1337: \n1338:         #endregion"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql",
+      "procedure": "dbo.BugNet_ProjectStatus_CreateNewStatus",
+      "source": []
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+      "procedure": "dbo.BugNet_IssueComment_CreateNewIssueComment",
+      "source": []
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "to": "src/BugNET.Database/Stored Procedures/BugNet_RelatedIssue_CreateNewRelatedIssue.sql",
+      "procedure": "dbo.BugNet_RelatedIssue_CreateNewRelatedIssue",
+      "source": []
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProviderIssues.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+      "procedure": "dbo.BugNet_Issue_GetIssueTypeCountByProject",
+      "source": []
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql",
+      "procedure": "dbo.BugNet_ProjectCustomFieldSelection_Update",
+      "source": []
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "to": "src/BugNET.Database/Stored Procedures/BugNet_ProjectStatus_GetStatusByProjectId.sql",
+      "procedure": "dbo.BugNet_ProjectStatus_GetStatusByProjectId",
+      "source": []
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/DiscussionEnhancedDB.cs",
+      "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.2.8.1727.sql",
+      "procedure": "rb_DiscussionGetMessage",
+      "source": [
+        "220:         {\n221:             // Create Instance of Connection and Command Object\n222:             SqlConnection myConnection = Config.SqlConnectionString;\n223:             SqlCommand myCommand = new SqlCommand(\"rb_DiscussionGetMessage\", myConnection);\n224: \n225:             // Mark the Command as a SPROC\n226:             myCommand.CommandType = CommandType.StoredProcedure;\n227: \n228:             // Add Parameters to SPROC\n229:             SqlParameter parameterItemID = new SqlParameter(\"@ItemID\", SqlDbType.Int, 4);\n230:             parameterItemID.Value = itemID;\n231:             myCommand.Parameters.Add(parameterItemID);"
+      ]
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/EvolutilityModuleDB.cs",
+      "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/ANANT.Evolutility.Advanced.DBScript.sql",
+      "procedure": "dbo.EvolitityAdved_GetModelData",
+      "source": [
+        "66:         public SqlDataReader EvolitityAdvedGetModelData(int moduleID)\n67:         {\n68:             SqlConnection myConnection = Config.EvolutilitySqlConnectionString;\n69:             SqlCommand myCommand = new SqlCommand(\"EvolitityAdved_GetModelData\", myConnection);\n70:             myCommand.Parameters.Add(new SqlParameter() { ParameterName = \"@ModuleID\", Value = moduleID, SqlDbType = SqlDbType.Int });\n71:             myCommand.CommandType = CommandType.StoredProcedure;\n72:             myConnection.Open();\n73:             return myCommand.ExecuteReader(CommandBehavior.CloseConnection);\n74:         }\n75: \n76:         /// <summary>\n77:         /// This method is used to Save and Update data for Evolutility Advanced Model."
+      ]
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/Configuration/Settings/ModuleSettingsCustom.cs",
+      "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.4.0.1802.sql",
+      "procedure": "rb_GetModuleUserSettings",
+      "source": [
+        "116: \n117:             // Create Instance of Connection and Command Object\n118:             using (var connection = Config.SqlConnectionString)\n119:             using (var command = new SqlCommand(\"rb_GetModuleUserSettings\", connection))\n120:             {\n121:                 // Mark the Command as a SPROC\n122:                 command.CommandType = CommandType.StoredProcedure;\n123: \n124:                 // Add Parameters to SPROC\n125:                 var parameterModuleId = new SqlParameter(\"@ModuleID\", SqlDbType.Int, 4) { Value = moduleId };\n126:                 command.Parameters.Add(parameterModuleId);\n127: "
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.8.140.0.SqlDataProvider.sql",
+      "procedure": "dbo.BugNet_RelatedIssue_DeleteParentIssue",
+      "source": []
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProviderIssues.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql",
+      "procedure": "dbo.BugNet_Issue_CreateNewIssue",
+      "source": []
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql",
+      "procedure": "dbo.BugNet_IssueWorkReport_CreateNewIssueWorkReport",
+      "source": []
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/0.7.719.0.SqlDataProvider.sql",
+      "procedure": "dbo.BugNet_Project_UpdateProject",
+      "source": []
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "to": "src/BugNET.Database/Stored Procedures/BugNet_ProjectResolutions_GetResolutionById.sql",
+      "procedure": "dbo.BugNet_ProjectResolutions_GetResolutionById",
+      "source": []
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/PortalsDB.cs",
+      "to": "Master/Appleseed/WebSites/Appleseed/Setup/Scripts/1.1.7.1111.sql",
+      "procedure": "rb_DeletePortal",
+      "source": [
+        "512:         {\n513:             // Create Instance of Connection and Command Object\n514:             using (var connection = Config.SqlConnectionString)\n515:             using (var command = new SqlCommand(\"rb_DeletePortal\", connection))\n516:             {\n517:                 // Mark the Command as a SPROC\n518:                 command.CommandType = CommandType.StoredProcedure;\n519: \n520:                 // Add Parameters to SPROC\n521:                 var parameterPortalId = new SqlParameter(StrAtPortalId, SqlDbType.Int, 4) { Value = portalId };\n522:                 command.Parameters.Add(parameterPortalId);\n523: "
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql",
+      "procedure": "dbo.BugNet_ProjectCustomFieldSelection_CreateNewCustomFieldSelection",
+      "source": []
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProviderIssues.cs",
+      "to": "src/BugNET_WAP/Providers/DataProviders/SqlDataProvider/BugNet.Schema.SqlDataProvider.sql",
+      "procedure": "dbo.BugNet_Issue_GetIssuesByCreatorUserName",
+      "source": []
+    }
+  ],
+  "typeSample": [
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/ContentAPI/Appleseed.Console.Tests/samplethreading.cs",
+      "symbol": "MyThread (class)",
+      "role": "Implements",
+      "name": "IThreadClass",
+      "to": "Master/Appleseed/Projects/ContentAPI/Appleseed.Framework/Threading/IThreadClass.cs",
+      "usings": [
+        "using System;",
+        "using System.Threading;",
+        "using Appleseed.Framework.Threading;",
+        "namespace Appleseed.Console.Tests"
+      ],
+      "declaration": [],
+      "declaredIn": [
+        "6: \t/// IThreadClass...\n7: \t/// </summary>\n8: \tpublic abstract class IThreadClass"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/LumiSoft.Net/IMAP/Client/IMAP_Client.cs",
+      "symbol": "StoreMessageFlags (method overload 1)",
+      "role": "parameter setType",
+      "name": "IMAP_Flags_SetType",
+      "to": "src/LumiSoft.Net/IMAP/IMAP_Flags_SetType.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.IO;",
+        "using System.Collections.Generic;",
+        "using System.Text;",
+        "using System.Security.Principal;",
+        "using System.Threading;",
+        "using System.Net.Security;",
+        "using LumiSoft.Net.IO;",
+        "using LumiSoft.Net.TCP;",
+        "using LumiSoft.Net.AUTH;",
+        "using LumiSoft.Net.IMAP;",
+        "using LumiSoft.Net.MIME;",
+        "namespace LumiSoft.Net.IMAP.Client",
+        "            using(StartTlsAsyncOP op = new StartTlsAsyncOP(null,null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(LoginAsyncOP op = new LoginAsyncOP(user,password,null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(AuthenticateAsyncOP op = new AuthenticateAsyncOP(sasl)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(GetNamespacesAsyncOP op = new GetNamespacesAsyncOP(callback)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(GetFoldersAsyncOP op = new GetFoldersAsyncOP(filter,callback)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(CreateFolderAsyncOP op = new CreateFolderAsyncOP(folder,null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(DeleteFolderAsyncOP op = new DeleteFolderAsyncOP(folder,null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(RenameFolderAsyncOP op = new RenameFolderAsyncOP(folder,newFolder,null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(GetSubscribedFoldersAsyncOP op = new GetSubscribedFoldersAsyncOP(filter,callback)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(SubscribeFolderAsyncOP op = new SubscribeFolderAsyncOP(folder,null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(UnsubscribeFolderAsyncOP op = new UnsubscribeFolderAsyncOP(folder,null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(FolderStatusAsyncOP op = new FolderStatusAsyncOP(folder,callback)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(SelectFolderAsyncOP op = new SelectFolderAsyncOP(folder,null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(ExamineFolderAsyncOP op = new ExamineFolderAsyncOP(folder,null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(GetFolderQuotaRootsAsyncOP op = new GetFolderQuotaRootsAsyncOP(folder,callback)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(GetQuotaAsyncOP op = new GetQuotaAsyncOP(quotaRootName,callback)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(GetFolderAclAsyncOP op = new GetFolderAclAsyncOP(folder,callback)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(SetFolderAclAsyncOP op = new SetFolderAclAsyncOP(folder,user,setType,permissions,null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(DeleteFolderAclAsyncOP op = new DeleteFolderAclAsyncOP(folder,user,null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(GetFolderRightsAsyncOP op = new GetFolderRightsAsyncOP(folder,identifier,callback)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(GetFolderMyRightsAsyncOP op = new GetFolderMyRightsAsyncOP(folder,callback)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(StoreMessageAsyncOP op = new StoreMessageAsyncOP(folder,flags,internalDate,message,count,null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(EnableAsyncOP op = new EnableAsyncOP(capabilities,callback)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(CloseFolderAsyncOP op = new CloseFolderAsyncOP(null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(FetchAsyncOP op = new FetchAsyncOP(uid,seqSet,items,callback)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(SearchAsyncOP op = new SearchAsyncOP(uid,charset,criteria,callback)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(StoreMessageFlagsAsyncOP op = new StoreMessageFlagsAsyncOP(uid,seqSet,true,setType,flags,null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(CopyMessagesAsyncOP op = new CopyMessagesAsyncOP(uid,seqSet,targetFolder,null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(ExpungeAsyncOP op = new ExpungeAsyncOP(null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(CapabilityAsyncOP op = new CapabilityAsyncOP(callback)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(NoopAsyncOP op = new NoopAsyncOP(null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(GetQuotaAsyncOP op = new GetQuotaAsyncOP(quotaRootName,callback)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(ReadFinalResponseAsyncOP op = new ReadFinalResponseAsyncOP(callback)){"
+      ],
+      "declaration": [],
+      "declaredIn": [
+        "6: \t/// IMAP flags store type.\n7: \t/// </summary>\n8: \tpublic enum IMAP_Flags_SetType"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/LumiSoft.Net/TCP/TCP_SessionCollection.cs",
+      "symbol": "TCP_SessionCollection (class)",
+      "role": "Constraints",
+      "name": "TCP_Session",
+      "to": "src/LumiSoft.Net/TCP/TCP_Session.cs",
+      "usings": [
+        "using System;",
+        "using System.Collections.Generic;",
+        "using System.Text;",
+        "using System.Net;",
+        "namespace LumiSoft.Net.TCP"
+      ],
+      "declaration": [],
+      "declaredIn": [
+        "12:     /// This is base class for TCP_Client and TCP_ServerSession.\n13:     /// </summary>\n14:     public abstract class TCP_Session : IDisposable"
+      ]
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/Configuration/Settings/ModuleSettings.cs",
+      "symbol": "GetModuleSettings (method overload 2)",
+      "role": "parameter baseSettings",
+      "name": "ISettingItem",
+      "to": "Master/Appleseed/Projects/Appleseed.Framework.Core/Configuration/Items/ISettingItem.cs",
+      "usings": [
+        "namespace Appleseed.Framework.Site.Configuration",
+        "    using System;",
+        "    using System.Collections;",
+        "    using System.Collections.Generic;",
+        "    using System.Data;",
+        "    using System.Data.SqlClient;",
+        "    using System.Linq;",
+        "    using System.Web.UI;",
+        "    using Appleseed.Framework.Configuration.Settings;",
+        "    using Appleseed.Framework.Settings;",
+        "    using Appleseed.Framework.Settings.Cache;",
+        "    using Appleseed.Framework.Web.UI.WebControls;",
+        "            using (var reader = GetModuleDefinitionByID(moduleId))",
+        "                using (var connection = Config.SqlConnectionString)",
+        "                using (var command = new SqlCommand(\"rb_GetModuleSettings\", connection))",
+        "                    using (var reader = command.ExecuteReader(CommandBehavior.CloseConnection))",
+        "            using (var reader = GetModuleDefinitionByID(moduleId))",
+        "            using (var connection = Config.SqlConnectionString)",
+        "            using (var command = new SqlCommand(\"rb_UpdateModuleSetting\", connection))"
+      ],
+      "declaration": [],
+      "declaredIn": [
+        "18:     /// <remarks>\n19:     /// </remarks>\n20:     public interface ISettingItem : IComparable, IConvertible",
+        "131:     /// <remarks>\n132:     /// </remarks>\n133:     public interface ISettingItem<T> : ISettingItem"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/BugNET.DAL/DataProvider.cs",
+      "symbol": "GetCustomFieldById",
+      "role": "Returns",
+      "name": "CustomField",
+      "to": "src/BugNET.Entities/CustomField.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.Collections.Generic;",
+        "using System.Configuration.Provider;",
+        "using BugNET.Common;",
+        "using BugNET.Entities;",
+        "using Permission = BugNET.Entities.Permission;",
+        "namespace BugNET.DAL"
+      ],
+      "declaration": [
+        "244:         public abstract CustomField GetCustomFieldById(int customFieldId);"
+      ],
+      "declaredIn": [
+        "8:     /// Custom Fields Class\n9:     /// </summary>\n10:     public class CustomField"
+      ]
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/PortableAreas/FileManager.Test/Base/PageBase.cs",
+      "symbol": "PageBase",
+      "role": "Extends",
+      "name": "CommonBase",
+      "to": "Master/Appleseed/Projects/PortableAreas/FileManager.Test/Base/CommonBase.cs",
+      "usings": [
+        "﻿using System;",
+        "using FileManager.Test.Pages;",
+        "using NUnit.Framework;",
+        "using OpenQA.Selenium;",
+        "using OpenQA.Selenium.Remote;",
+        "using OpenQA.Selenium.Support.PageObjects;",
+        "namespace FileManager.Test.Base {"
+      ],
+      "declaration": [
+        "9:     public abstract class PageBase : CommonBase {",
+        "13:         protected TPage GetInstance<TPage>(RemoteWebDriver driver = null, string expectedTitle = \"\") where TPage : PageBase, new() {",
+        "17:         protected static TPage GetInstance<TPage>(RemoteWebDriver driver, string baseUrl, string expectedTitle = \"\") where TPage : PageBase, new() {"
+      ],
+      "declaredIn": [
+        "6: \n7: namespace FileManager.Test.Base {\n8:     public abstract class CommonBase {"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/LumiSoft.Net/IMAP/IMAP_r_u_Quota.cs",
+      "symbol": "IMAP_r_u_Quota (constructor)",
+      "role": "parameter entries",
+      "name": "IMAP_Quota_Entry",
+      "to": "src/LumiSoft.Net/IMAP/IMAP_Quota_Entry.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.Collections.Generic;",
+        "using System.Text;",
+        "namespace LumiSoft.Net.IMAP"
+      ],
+      "declaration": [],
+      "declaredIn": [
+        "8:     /// This class represents IMAP QUOTA entry. Defined in RFC 2087 5.1.\n9:     /// </summary>\n10:     public class IMAP_Quota_Entry"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/LumiSoft.Net/MIME/MIME_b_MultipartReport.cs",
+      "symbol": "Parse",
+      "role": "Returns",
+      "name": "MIME_b",
+      "to": "src/LumiSoft.Net/MIME/MIME_b.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.Collections.Generic;",
+        "using System.Text;",
+        "using LumiSoft.Net.IO;",
+        "namespace LumiSoft.Net.MIME"
+      ],
+      "declaration": [
+        "34:         #region static method Parse",
+        "45:         protected static new MIME_b Parse(MIME_Entity owner,MIME_h_ContentType defaultContentType,SmartStream stream)"
+      ],
+      "declaredIn": [
+        "11:     /// This class is base class for MIME entity bodies.\n12:     /// </summary>\n13:     public abstract class MIME_b"
+      ]
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/ContentAPI/Appleseed.Framework.Content/Appleseed.Framework.Content/Items/ItemCollection.cs",
+      "symbol": "ItemCollection (class overload 1)",
+      "role": "Extends",
+      "name": "Item",
+      "to": "Master/Appleseed/Projects/ContentAPI/Appleseed.Framework.Content/Appleseed.Framework.Content/Items/Item.cs",
+      "usings": [
+        "using System;",
+        "using System.ComponentModel;",
+        "using System.Collections.Generic;",
+        "using System.Text;",
+        "namespace Content.API"
+      ],
+      "declaration": [],
+      "declaredIn": [
+        "27: {\n28:     [Serializable]\n29:     public partial class Item : IFormattable"
+      ]
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/ContentAPI/Appleseed.Framework/Items/PageItem.cs",
+      "symbol": "PageItem (class)",
+      "role": "Extends",
+      "name": "AppleseedItem",
+      "to": "Master/Appleseed/Projects/ContentAPI/Appleseed.Framework/Items/AppleseedItem.cs",
+      "usings": [
+        "using System;",
+        "using System.Collections.Generic;",
+        "using System.Text;",
+        "using Content.API;",
+        "namespace Appleseed.Framework.Content.Items"
+      ],
+      "declaration": [],
+      "declaredIn": [
+        "7: {\n8:     [Serializable]\n9:     public class AppleseedItem : Item"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/LumiSoft.Net/IMAP/Server/IMAP_Server.cs",
+      "symbol": "OnMaxConnectionsPerIPExceeded",
+      "role": "parameter session",
+      "name": "IMAP_Session",
+      "to": "src/LumiSoft.Net/IMAP/Server/IMAP_Session.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.Collections.Generic;",
+        "using System.Text;",
+        "using LumiSoft.Net.TCP;",
+        "using LumiSoft.Net.AUTH;",
+        "namespace LumiSoft.Net.IMAP.Server"
+      ],
+      "declaration": [
+        "42:         #region override method OnMaxConnectionsPerIPExceeded",
+        "51:         protected override void OnMaxConnectionsPerIPExceeded(IMAP_Session session)"
+      ],
+      "declaredIn": [
+        "17:     /// This class implements IMAP server session. Defined RFC 3501.\n18:     /// </summary>\n19:     public class IMAP_Session : TCP_ServerSession"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/BugNET.BLL/PriorityManager.cs",
+      "symbol": "GetById",
+      "role": "Returns",
+      "name": "Priority",
+      "to": "src/BugNET.Entities/Priority.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.Collections.Generic;",
+        "using BugNET.Common;",
+        "using BugNET.DAL;",
+        "using BugNET.Entities;",
+        "using log4net;",
+        "namespace BugNET.BLL"
+      ],
+      "declaration": [
+        "40:         public static Priority GetById(int priorityId)",
+        "57:             var entity = GetById(id);"
+      ],
+      "declaredIn": [
+        "4:     /// Summary description for Priority.\n5:     /// </summary>\n6:     public class Priority"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/LumiSoft.Net/IO/SmartStream.cs",
+      "symbol": "BufferReadAsyncOP (class)",
+      "role": "Extends",
+      "name": "AsyncOP",
+      "to": "src/LumiSoft.Net/AsyncOP.cs",
+      "usings": [
+        "using System;",
+        "using System.IO;",
+        "using System.Collections.Generic;",
+        "using System.Text;",
+        "using System.Threading;",
+        "using LumiSoft.Net.Log;",
+        "namespace LumiSoft.Net.IO"
+      ],
+      "declaration": [],
+      "declaredIn": [
+        "8:     /// This is base class for asynchronous operation.\n9:     /// </summary>\n10:     public abstract class AsyncOP"
+      ]
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/Service/ServiceHelper.cs",
+      "symbol": "GetPortalIDViaAlias",
+      "role": "parameter AppleseedPage",
+      "name": "Page",
+      "to": "Master/Appleseed/Projects/Appleseed.Framework.Core/UI/Page.cs",
+      "usings": [
+        "namespace Appleseed.Framework.Services",
+        "    using System;",
+        "    using System.Collections.Generic;",
+        "    using System.Collections.Specialized;",
+        "    using System.Net;",
+        "    using System.Text;",
+        "    using System.Text.RegularExpressions;",
+        "    using System.Web;",
+        "    using Appleseed.Framework.Data;",
+        "    using Appleseed.Framework.Helpers;",
+        "    using Appleseed.Framework.Services.Client;",
+        "    using Appleseed.Framework.Settings;",
+        "    using Appleseed.Framework.Web.UI;",
+        "            using (var objService = new communityService())",
+        "                    using (var receiveStream = result.GetResponseStream())"
+      ],
+      "declaration": [
+        "136:                     if (!GetPortalIDViaAlias(requestInfo.PortalAlias, ref portalId, appleseedPage))",
+        "863:         public static bool GetPortalIDViaAlias(string portalAlias, ref int portalID, Page AppleseedPage)"
+      ],
+      "declaredIn": [
+        "64:     [History(\"Jes1111\", \"2003/03/04\",\n65:         \"Smoothed out page event inheritance hierarchy - placed security checks and cache flushing\")]\n66:     public class Page : ViewPage"
+      ]
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/UI/DataTypes/HtmlEditorDataType.cs",
+      "symbol": "GetEditor",
+      "role": "parameter PortalSettings",
+      "name": "PortalSettings",
+      "to": "Master/Appleseed/Projects/Appleseed.Framework.Core/Configuration/Settings/PortalSettings.cs",
+      "usings": [
+        "namespace Appleseed.Framework.DataTypes",
+        "    using System.Collections;",
+        "    using System.Collections.Generic;",
+        "    using System.Globalization;",
+        "    using System.Web;",
+        "    using System.Web.UI;",
+        "    using System.Web.UI.WebControls;",
+        "    using Appleseed.Framework.Settings;",
+        "    using Appleseed.Framework.Site.Configuration;",
+        "    using Appleseed.Framework.UI.WebControls.CodeMirror;",
+        "    using Appleseed.Framework.Web.UI.WebControls;",
+        "    using Syrinx.Gui.AspNet;",
+        "    using Appleseed.Framework.UI.WebControls;"
+      ],
+      "declaration": [
+        "240:         public IHtmlEditor GetEditor("
+      ],
+      "declaredIn": [
+        "65:     [History(\"Jes1111\", \"2003/04/23\", \"Corrected string comparison case problem in language settings\")]\n66:     [History(\"cisakson@yahoo.com\", \"2003/04/28\", \"Added a custom setting for Windows users to assign a portal Admin\")]\n67:     public class PortalSettings : ISettingHolder"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/BugNET.BLL/UserCustomFieldManager.cs",
+      "symbol": "GetAll",
+      "role": "Returns",
+      "name": "UserCustomField",
+      "to": "src/BugNET.Entities/UserCustomField.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.Collections.Generic;",
+        "using System.Text;",
+        "using BugNET.Common;",
+        "using BugNET.DAL;",
+        "using BugNET.Entities;",
+        "using log4net;",
+        "namespace BugNET.BLL"
+      ],
+      "declaration": [
+        "91:         public static List<UserCustomField> GetAll()"
+      ],
+      "declaredIn": [
+        "8:     /// Custom Fields Class\n9:     /// </summary>\n10:     public class UserCustomField"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/BugNET_WAP/Webservices/BugNetServices.asmx.cs",
+      "symbol": "BugNetServices",
+      "role": "Extends",
+      "name": "LogInWebService",
+      "to": "src/BugNET_WAP/Webservices/LogInWebService.cs",
+      "usings": [
+        "using System;",
+        "using System.Collections.Generic;",
+        "using System.Data;",
+        "using System.Security.Permissions;",
+        "using System.Threading;",
+        "using System.Web.Script.Serialization;",
+        "using System.Web.Script.Services;",
+        "using System.Web.Services;",
+        "using BugNET.BLL;",
+        "using BugNET.Common;",
+        "using BugNET.Entities;",
+        "using BugNET;",
+        "namespace BugNET.Webservices"
+      ],
+      "declaration": [
+        "17:     /// Summary description for BugNetServices",
+        "22:     public class BugNetServices : LogInWebService"
+      ],
+      "declaredIn": [
+        "10:     /// Base abstract class for webservices to handle user authentication.\n11:     /// </summary>\n12:     public abstract class LogInWebService : WebService"
+      ]
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/Localization/LanguageCultureCollection.cs",
+      "symbol": "Contains",
+      "role": "parameter item",
+      "name": "LanguageCultureItem",
+      "to": "Master/Appleseed/Projects/Appleseed.Framework.Core/Localization/LanguageCultureItem.cs",
+      "usings": [
+        "namespace Appleseed.Framework.Web.UI.WebControls",
+        "    using System;",
+        "    using System.Collections;",
+        "    using System.ComponentModel;",
+        "    using System.Globalization;",
+        "    using System.Linq;",
+        "    using System.Text;"
+      ],
+      "declaration": [
+        "143:         public virtual bool Contains(LanguageCultureItem item)",
+        "145:             return this.InnerList.Contains(item);"
+      ],
+      "declaredIn": [
+        "32:     ///   Emmanuele De Andreis (manu-dea@hotmail dot it)\n33:     /// </remarks>\n34:     public class LanguageCultureItem"
+      ]
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/SignIn/SigninLink.ascx.cs",
+      "symbol": "SigninLink (class)",
+      "role": "Extends",
+      "name": "PortalModuleControl",
+      "to": "Master/Appleseed/Projects/Appleseed.Framework.Core/UI/WebControls/PortalModuleControl.cs",
+      "usings": [
+        "using System;",
+        "using Appleseed.Framework;",
+        "using Appleseed.Framework.Web.UI.WebControls;",
+        "namespace Appleseed.Content.Web.Modules"
+      ],
+      "declaration": [],
+      "declaredIn": [
+        "76:     [History(\"Hongwei Shen\", \"2005/09/8\", \"Fix the publishing problem and RevertToProduction button problem\")]\n77:     [History(\"Hongwei Shen\", \"2005/09/12\", \"Fix topic setting order problem(add module specific settings group base)\")]\n78:     public class PortalModuleControl : ViewUserControl, ISearchable, IInstaller, ISettingHolder"
+      ]
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/Security/Security.cs",
+      "symbol": "ExtendCookie (method overload 2)",
+      "role": "parameter PortalSettings",
+      "name": "PortalSettings",
+      "to": "Master/Appleseed/Projects/Appleseed.Framework.Core/Configuration/Settings/PortalSettings.cs",
+      "usings": [
+        "namespace Appleseed.Framework.Security",
+        "    using System;",
+        "    using System.Collections.Generic;",
+        "    using System.Data;",
+        "    using System.Data.SqlClient;",
+        "    using System.Diagnostics;",
+        "    using System.Linq;",
+        "    using System.Security.Principal;",
+        "    using System.Text;",
+        "    using System.Web;",
+        "    using System.Web.Security;",
+        "    using Appleseed.Framework.Providers.AppleseedRoleProvider;",
+        "    using Appleseed.Framework.Settings;",
+        "    using Appleseed.Framework.Site.Configuration;",
+        "    using Appleseed.Framework.Site.Data;",
+        "    using Appleseed.Framework.Users.Data;",
+        "            using (var myConnection = Config.SqlConnectionString)",
+        "            using (var myCommand = new SqlCommand(procedureName, myConnection))",
+        "            using (var myConnection = Config.SqlConnectionString)",
+        "                using (var myCommand = new SqlCommand(procedureName, myConnection))"
+      ],
+      "declaration": [],
+      "declaredIn": [
+        "65:     [History(\"Jes1111\", \"2003/04/23\", \"Corrected string comparison case problem in language settings\")]\n66:     [History(\"cisakson@yahoo.com\", \"2003/04/28\", \"Added a custom setting for Windows users to assign a portal Admin\")]\n67:     public class PortalSettings : ISettingHolder"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "symbol": "GetRolePermissions",
+      "role": "Returns",
+      "name": "RolePermission",
+      "to": "src/BugNET.Entities/RolePermission.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.Collections.Generic;",
+        "using System.Collections.Specialized;",
+        "using System.Configuration;",
+        "using System.Configuration.Provider;",
+        "using System.Data;",
+        "using System.Data.SqlClient;",
+        "using BugNET.Common;",
+        "using BugNET.DAL;",
+        "using BugNET.Entities;",
+        "using log4net;",
+        "using Permission = BugNET.Entities.Permission;",
+        "namespace BugNET.Providers.DataProviders",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                    using (var cn = new SqlConnection(_connectionString))",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                    using (var cn = new SqlConnection(_connectionString))",
+        "                        using (var dtr = sqlCmd.ExecuteReader())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                    using (var cn = new SqlConnection(_connectionString))",
+        "                        using(var returnData = sqlCmd.ExecuteReader())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                    using (var cn = new SqlConnection(_connectionString))",
+        "                        using (var rdr = sqlCmd.ExecuteReader())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())"
+      ],
+      "declaration": [
+        "772:         public override List<RolePermission> GetRolePermissions()"
+      ],
+      "declaredIn": [
+        "4:     /// Summary description for Permission.\n5:     /// </summary>\n6:     public class RolePermission"
+      ]
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/Configuration/Log4NetLogProvider.cs",
+      "symbol": "Log (method overload 4)",
+      "role": "parameter level",
+      "name": "LogLevel",
+      "to": "Master/Appleseed/Projects/Appleseed.Framework.Core/Configuration/LogLevel.cs",
+      "usings": [
+        "namespace Appleseed.Framework.Logging",
+        "    using System;",
+        "    using System.Collections.Specialized;",
+        "    using System.IO;",
+        "    using log4net;",
+        "    using log4net.Appender;",
+        "    using log4net.Config;",
+        "    using log4net.Layout;",
+        "    using log4net.Repository.Hierarchy;"
+      ],
+      "declaration": [],
+      "declaredIn": [
+        "18:     /// </summary>\n19:     [Flags]\n20:     public enum LogLevel"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/LumiSoft.Net/IMAP/IMAP_Search_Key_Not.cs",
+      "symbol": "IMAP_Search_Key_Not (class)",
+      "role": "Implements",
+      "name": "IMAP_Search_Key",
+      "to": "src/LumiSoft.Net/IMAP/IMAP_Search_Key.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.IO;",
+        "using System.Collections.Generic;",
+        "using System.Text;",
+        "using LumiSoft.Net.IMAP.Client;",
+        "namespace LumiSoft.Net.IMAP"
+      ],
+      "declaration": [],
+      "declaredIn": [
+        "10:     /// This class is base class for IMAP SEARCH search-key. Defined in RFC 3501 6.4.4.\n11:     /// </summary>\n12:     public abstract class IMAP_Search_Key"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/BugNET.BLL/IssueManager.cs",
+      "symbol": "StripPrivateIssuesForRequestor",
+      "role": "Returns",
+      "name": "Issue",
+      "to": "src/BugNET.Entities/Issue.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.Collections.Generic;",
+        "using System.Globalization;",
+        "using System.Linq;",
+        "using System.Web;",
+        "using BugNET.Common;",
+        "using BugNET.DAL;",
+        "using BugNET.Entities;",
+        "using log4net;",
+        "namespace BugNET.BLL"
+      ],
+      "declaration": [
+        "680:         public static IEnumerable<Issue> StripPrivateIssuesForRequestor(IEnumerable<Issue> issues, string requestingUserName)"
+      ],
+      "declaredIn": [
+        "6: namespace BugNET.Entities\n7: {\n8:     public class Issue"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "symbol": "GetQueryClausesByQueryId",
+      "role": "Returns",
+      "name": "QueryClause",
+      "to": "src/BugNET.Entities/QueryClause.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.Collections.Generic;",
+        "using System.Collections.Specialized;",
+        "using System.Configuration;",
+        "using System.Configuration.Provider;",
+        "using System.Data;",
+        "using System.Data.SqlClient;",
+        "using BugNET.Common;",
+        "using BugNET.DAL;",
+        "using BugNET.Entities;",
+        "using log4net;",
+        "using Permission = BugNET.Entities.Permission;",
+        "namespace BugNET.Providers.DataProviders",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                    using (var cn = new SqlConnection(_connectionString))",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                    using (var cn = new SqlConnection(_connectionString))",
+        "                        using (var dtr = sqlCmd.ExecuteReader())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                    using (var cn = new SqlConnection(_connectionString))",
+        "                        using(var returnData = sqlCmd.ExecuteReader())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                    using (var cn = new SqlConnection(_connectionString))",
+        "                        using (var rdr = sqlCmd.ExecuteReader())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())"
+      ],
+      "declaration": [
+        "2330:         public override List<QueryClause> GetQueryClausesByQueryId(int queryId)"
+      ],
+      "declaredIn": [
+        "9:     /// Entity object for a custom issue query clause\n10:     /// </summary>\n11:     public class QueryClause"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/LumiSoft.Net/IMAP/IMAP_t_Fetch_i_Rfc822Header.cs",
+      "symbol": "IMAP_t_Fetch_i_Rfc822Header (class)",
+      "role": "Implements",
+      "name": "IMAP_t_Fetch_i",
+      "to": "src/LumiSoft.Net/IMAP/IMAP_t_Fetch_i.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.Collections.Generic;",
+        "using System.Text;",
+        "namespace LumiSoft.Net.IMAP"
+      ],
+      "declaration": [],
+      "declaredIn": [
+        "8:     /// This class is base class for IMAP FETCH request arguments(data-items). For more info see RFC 3501. 6.4.5.\n9:     /// </summary>\n10:     public abstract class IMAP_t_Fetch_i"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "symbol": "GetResolutionsByProjectId",
+      "role": "Returns",
+      "name": "Resolution",
+      "to": "src/BugNET.Entities/Resolution.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.Collections.Generic;",
+        "using System.Collections.Specialized;",
+        "using System.Configuration;",
+        "using System.Configuration.Provider;",
+        "using System.Data;",
+        "using System.Data.SqlClient;",
+        "using BugNET.Common;",
+        "using BugNET.DAL;",
+        "using BugNET.Entities;",
+        "using log4net;",
+        "using Permission = BugNET.Entities.Permission;",
+        "namespace BugNET.Providers.DataProviders",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                    using (var cn = new SqlConnection(_connectionString))",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                    using (var cn = new SqlConnection(_connectionString))",
+        "                        using (var dtr = sqlCmd.ExecuteReader())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                    using (var cn = new SqlConnection(_connectionString))",
+        "                        using(var returnData = sqlCmd.ExecuteReader())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                    using (var cn = new SqlConnection(_connectionString))",
+        "                        using (var rdr = sqlCmd.ExecuteReader())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())"
+      ],
+      "declaration": [
+        "3955:         public override List<Resolution> GetResolutionsByProjectId(int projectId)"
+      ],
+      "declaredIn": [
+        "7:     /// Summary description for Resolution.\n8:     /// </summary>\n9:     public class Resolution"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProvider.cs",
+      "symbol": "GetChildCategoriesByCategoryId",
+      "role": "Returns",
+      "name": "Category",
+      "to": "src/BugNET.Entities/Category.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.Collections.Generic;",
+        "using System.Collections.Specialized;",
+        "using System.Configuration;",
+        "using System.Configuration.Provider;",
+        "using System.Data;",
+        "using System.Data.SqlClient;",
+        "using BugNET.Common;",
+        "using BugNET.DAL;",
+        "using BugNET.Entities;",
+        "using log4net;",
+        "using Permission = BugNET.Entities.Permission;",
+        "namespace BugNET.Providers.DataProviders",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                    using (var cn = new SqlConnection(_connectionString))",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                    using (var cn = new SqlConnection(_connectionString))",
+        "                        using (var dtr = sqlCmd.ExecuteReader())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                    using (var cn = new SqlConnection(_connectionString))",
+        "                        using(var returnData = sqlCmd.ExecuteReader())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                    using (var cn = new SqlConnection(_connectionString))",
+        "                        using (var rdr = sqlCmd.ExecuteReader())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "            using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())",
+        "                using (var sqlCmd = new SqlCommand())"
+      ],
+      "declaration": [
+        "1866:         public override List<Category> GetChildCategoriesByCategoryId(int categoryId)"
+      ],
+      "declaredIn": [
+        "7:     /// Summary description for Category.\n8:     /// </summary>\n9:     public class Category"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/LumiSoft.Net/IMAP/Server/IMAP_Server.cs",
+      "symbol": "OnMaxConnectionsExceeded",
+      "role": "parameter session",
+      "name": "IMAP_Session",
+      "to": "src/LumiSoft.Net/IMAP/Server/IMAP_Session.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.Collections.Generic;",
+        "using System.Text;",
+        "using LumiSoft.Net.TCP;",
+        "using LumiSoft.Net.AUTH;",
+        "namespace LumiSoft.Net.IMAP.Server"
+      ],
+      "declaration": [
+        "26:         #region override method OnMaxConnectionsExceeded",
+        "35:         protected override void OnMaxConnectionsExceeded(IMAP_Session session)"
+      ],
+      "declaredIn": [
+        "17:     /// This class implements IMAP server session. Defined RFC 3501.\n18:     /// </summary>\n19:     public class IMAP_Session : TCP_ServerSession"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/LumiSoft.Net/MIME/MIME_b_MessageDeliveryStatus.cs",
+      "symbol": "MIME_b_MessageDeliveryStatus (class)",
+      "role": "Extends",
+      "name": "MIME_b",
+      "to": "src/LumiSoft.Net/MIME/MIME_b.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.IO;",
+        "using System.Collections.Generic;",
+        "using System.Text;",
+        "using LumiSoft.Net.IO;",
+        "using LumiSoft.Net.Mail;",
+        "namespace LumiSoft.Net.MIME"
+      ],
+      "declaration": [],
+      "declaredIn": [
+        "11:     /// This class is base class for MIME entity bodies.\n12:     /// </summary>\n13:     public abstract class MIME_b"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/LumiSoft.Net/IMAP/IMAP_t_Fetch_r_i_X_GM_THRID.cs",
+      "symbol": "IMAP_t_Fetch_r_i_X_GM_THRID (class)",
+      "role": "Implements",
+      "name": "IMAP_t_Fetch_r_i",
+      "to": "src/LumiSoft.Net/IMAP/IMAP_t_Fetch_r_i.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.Collections.Generic;",
+        "using System.Text;",
+        "namespace LumiSoft.Net.IMAP"
+      ],
+      "declaration": [],
+      "declaredIn": [
+        "8:     /// This class is base class for IMAP FETCH response data-items. Defined in RFC 3501 7.4.2.\n9:     /// </summary>\n10:     public abstract class IMAP_t_Fetch_r_i"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/LumiSoft.Net/MIME/MIME_b_MultipartRelated.cs",
+      "symbol": "Parse",
+      "role": "parameter stream",
+      "name": "SmartStream",
+      "to": "src/LumiSoft.Net/IO/SmartStream.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.Collections.Generic;",
+        "using System.Text;",
+        "using LumiSoft.Net.IO;",
+        "namespace LumiSoft.Net.MIME"
+      ],
+      "declaration": [
+        "31:         #region static method Parse",
+        "42:         protected static new MIME_b Parse(MIME_Entity owner,MIME_h_ContentType defaultContentType,SmartStream stream)"
+      ],
+      "declaredIn": [
+        "12:     /// This class is wrapper to normal stream, provides most needed stream methods which are missing from normal stream.\n13:     /// </summary>\n14:     public class SmartStream : Stream"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/LumiSoft.Net/Mail/Mail_Message.cs",
+      "symbol": "Mail_Message (class)",
+      "role": "Extends",
+      "name": "MIME_Message",
+      "to": "src/LumiSoft.Net/MIME/MIME_Message.cs",
+      "usings": [
+        "using System;",
+        "using System.IO;",
+        "using System.Collections.Generic;",
+        "using System.Text;",
+        "using LumiSoft.Net.IO;",
+        "using LumiSoft.Net.MIME;",
+        "using System.Threading;",
+        "namespace LumiSoft.Net.Mail",
+        "            using(FileStream fs = File.OpenRead(file)){",
+        "            using(FileStream fs = File.OpenRead(file)){"
+      ],
+      "declaration": [],
+      "declaredIn": [
+        "11:     /// Represents a MIME message. Defined in RFC 2045 2.3.\n12:     /// </summary>\n13:     public class MIME_Message : MIME_Entity"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/LumiSoft.Net/IMAP/IMAP_t_Fetch_i_Rfc822.cs",
+      "symbol": "IMAP_t_Fetch_i_Rfc822 (class)",
+      "role": "Implements",
+      "name": "IMAP_t_Fetch_i",
+      "to": "src/LumiSoft.Net/IMAP/IMAP_t_Fetch_i.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.Collections.Generic;",
+        "using System.Text;",
+        "namespace LumiSoft.Net.IMAP"
+      ],
+      "declaration": [],
+      "declaredIn": [
+        "8:     /// This class is base class for IMAP FETCH request arguments(data-items). For more info see RFC 3501. 6.4.5.\n9:     /// </summary>\n10:     public abstract class IMAP_t_Fetch_i"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/LumiSoft.Net/IMAP/Server/IMAP_Session.cs",
+      "symbol": "SendResponseAsync (method overload 2)",
+      "role": "parameter response",
+      "name": "IMAP_r",
+      "to": "src/LumiSoft.Net/IMAP/IMAP_r.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.Collections.Generic;",
+        "using System.Text;",
+        "using System.IO;",
+        "using System.Net.Sockets;",
+        "using System.Security.Principal;",
+        "using LumiSoft.Net.IO;",
+        "using LumiSoft.Net.TCP;",
+        "using LumiSoft.Net.AUTH;",
+        "using LumiSoft.Net.MIME;",
+        "using LumiSoft.Net.Mail;",
+        "namespace LumiSoft.Net.IMAP.Server",
+        "                        using(MemoryStreamEx tmpFs = new MemoryStreamEx(32000)){",
+        "                        using(MemoryStreamEx tmpFs = new MemoryStreamEx(32000)){",
+        "                        using(MemoryStreamEx tmpFs = new MemoryStreamEx(32000)){"
+      ],
+      "declaration": [],
+      "declaredIn": [
+        "11:     /// This is base class for any IMAP server response.\n12:     /// </summary>\n13:     public abstract class IMAP_r"
+      ]
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/Scheduler/ISchedulable.cs",
+      "symbol": "ScheduleRollback",
+      "role": "parameter task",
+      "name": "SchedulerTask",
+      "to": "Master/Appleseed/Projects/Appleseed.Framework.Core/Scheduler/SchedulerTask.cs",
+      "usings": [
+        "namespace Appleseed.Framework.Scheduler"
+      ],
+      "declaration": [
+        "43:         void ScheduleRollback(SchedulerTask task);"
+      ],
+      "declaredIn": [
+        "24:     /// <remarks>\n25:     /// </remarks>\n26:     public class SchedulerTask"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/BugNET.BLL/UserCustomFieldManager.cs",
+      "symbol": "GetByUserId",
+      "role": "Returns",
+      "name": "UserCustomField",
+      "to": "src/BugNET.Entities/UserCustomField.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.Collections.Generic;",
+        "using System.Text;",
+        "using BugNET.Common;",
+        "using BugNET.DAL;",
+        "using BugNET.Entities;",
+        "using log4net;",
+        "namespace BugNET.BLL"
+      ],
+      "declaration": [
+        "113:         public static List<UserCustomField> GetByUserId(Guid userId)"
+      ],
+      "declaredIn": [
+        "8:     /// Custom Fields Class\n9:     /// </summary>\n10:     public class UserCustomField"
+      ]
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/LinksDB.cs",
+      "symbol": "GetSingleLink",
+      "role": "parameter version",
+      "name": "WorkFlowVersion",
+      "to": "Master/Appleseed/Projects/Appleseed.Framework.Core/GlobalEnums.cs",
+      "usings": [
+        "using System.Data;",
+        "using System.Data.SqlClient;",
+        "using Appleseed.Framework.Settings;",
+        "namespace Appleseed.Framework.Content.Data"
+      ],
+      "declaration": [
+        "51:         /// The GetSingleLink method returns a SqlDataReader containing details",
+        "57:         public SqlDataReader GetSingleLink(int itemID, WorkFlowVersion version)"
+      ],
+      "declaredIn": [
+        "6:     /// Date: 6/2/2003\n7:     /// </summary>\n8:     public enum WorkFlowVersion",
+        "54: \t/// Date: 6/2/2003\n55: \t/// </summary>\n56: \tpublic enum WorkFlowVersion"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/LumiSoft.Net/IMAP/IMAP_Search_Key_Deleted.cs",
+      "symbol": "Parse",
+      "role": "parameter r",
+      "name": "StringReader",
+      "to": "src/LumiSoft.Net/StringReader.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.IO;",
+        "using System.Collections.Generic;",
+        "using System.Text;",
+        "using LumiSoft.Net.IMAP.Client;",
+        "namespace LumiSoft.Net.IMAP"
+      ],
+      "declaration": [
+        "23:         #region static method Parse",
+        "32:         internal static IMAP_Search_Key_Deleted Parse(StringReader r)",
+        "40:                 throw new ParseException(\"Parse error: Not a SEARCH 'DELETED' key.\");"
+      ],
+      "declaredIn": [
+        "7: \t/// String reader.\n8: \t/// </summary>\n9: \tpublic class StringReader"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/LumiSoft.Net/IMAP/Client/IMAP_Client.cs",
+      "symbol": "OnFetchGetStoreStream",
+      "role": "parameter e",
+      "name": "IMAP_Client_e_FetchGetStoreStream",
+      "to": "src/LumiSoft.Net/IMAP/Client/IMAP_Client_e_FetchGetStoreStream.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.IO;",
+        "using System.Collections.Generic;",
+        "using System.Text;",
+        "using System.Security.Principal;",
+        "using System.Threading;",
+        "using System.Net.Security;",
+        "using LumiSoft.Net.IO;",
+        "using LumiSoft.Net.TCP;",
+        "using LumiSoft.Net.AUTH;",
+        "using LumiSoft.Net.IMAP;",
+        "using LumiSoft.Net.MIME;",
+        "namespace LumiSoft.Net.IMAP.Client",
+        "            using(StartTlsAsyncOP op = new StartTlsAsyncOP(null,null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(LoginAsyncOP op = new LoginAsyncOP(user,password,null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(AuthenticateAsyncOP op = new AuthenticateAsyncOP(sasl)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(GetNamespacesAsyncOP op = new GetNamespacesAsyncOP(callback)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(GetFoldersAsyncOP op = new GetFoldersAsyncOP(filter,callback)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(CreateFolderAsyncOP op = new CreateFolderAsyncOP(folder,null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(DeleteFolderAsyncOP op = new DeleteFolderAsyncOP(folder,null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(RenameFolderAsyncOP op = new RenameFolderAsyncOP(folder,newFolder,null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(GetSubscribedFoldersAsyncOP op = new GetSubscribedFoldersAsyncOP(filter,callback)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(SubscribeFolderAsyncOP op = new SubscribeFolderAsyncOP(folder,null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(UnsubscribeFolderAsyncOP op = new UnsubscribeFolderAsyncOP(folder,null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(FolderStatusAsyncOP op = new FolderStatusAsyncOP(folder,callback)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(SelectFolderAsyncOP op = new SelectFolderAsyncOP(folder,null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(ExamineFolderAsyncOP op = new ExamineFolderAsyncOP(folder,null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(GetFolderQuotaRootsAsyncOP op = new GetFolderQuotaRootsAsyncOP(folder,callback)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(GetQuotaAsyncOP op = new GetQuotaAsyncOP(quotaRootName,callback)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(GetFolderAclAsyncOP op = new GetFolderAclAsyncOP(folder,callback)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(SetFolderAclAsyncOP op = new SetFolderAclAsyncOP(folder,user,setType,permissions,null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(DeleteFolderAclAsyncOP op = new DeleteFolderAclAsyncOP(folder,user,null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(GetFolderRightsAsyncOP op = new GetFolderRightsAsyncOP(folder,identifier,callback)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(GetFolderMyRightsAsyncOP op = new GetFolderMyRightsAsyncOP(folder,callback)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(StoreMessageAsyncOP op = new StoreMessageAsyncOP(folder,flags,internalDate,message,count,null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(EnableAsyncOP op = new EnableAsyncOP(capabilities,callback)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(CloseFolderAsyncOP op = new CloseFolderAsyncOP(null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(FetchAsyncOP op = new FetchAsyncOP(uid,seqSet,items,callback)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(SearchAsyncOP op = new SearchAsyncOP(uid,charset,criteria,callback)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(StoreMessageFlagsAsyncOP op = new StoreMessageFlagsAsyncOP(uid,seqSet,true,setType,flags,null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(CopyMessagesAsyncOP op = new CopyMessagesAsyncOP(uid,seqSet,targetFolder,null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(ExpungeAsyncOP op = new ExpungeAsyncOP(null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(CapabilityAsyncOP op = new CapabilityAsyncOP(callback)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(NoopAsyncOP op = new NoopAsyncOP(null)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(GetQuotaAsyncOP op = new GetQuotaAsyncOP(quotaRootName,callback)){",
+        "                using(ManualResetEvent wait = new ManualResetEvent(false)){",
+        "            using(ReadFinalResponseAsyncOP op = new ReadFinalResponseAsyncOP(callback)){"
+      ],
+      "declaration": [
+        "9983:         #region method OnFetchGetStoreStream",
+        "9989:         internal void OnFetchGetStoreStream(IMAP_Client_e_FetchGetStoreStream e)"
+      ],
+      "declaredIn": [
+        "9:     /// This class provides data for <b cref=\"IMAP_Client.FetchGetStoreStream\">IMAP_Client.FetchGetStoreStream</b> event.\n10:     /// </summary>\n11:     public class IMAP_Client_e_FetchGetStoreStream : EventArgs"
+      ]
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/Configuration/LogProvider.cs",
+      "symbol": "Log (method overload 1)",
+      "role": "parameter level",
+      "name": "LogLevel",
+      "to": "Master/Appleseed/Projects/Appleseed.Framework.Core/Configuration/LogLevel.cs",
+      "usings": [
+        "namespace Appleseed.Framework.Logging",
+        "    using System;",
+        "    using System.Configuration;",
+        "    using System.Configuration.Provider;",
+        "    using System.IO;",
+        "    using System.Web;",
+        "    using System.Xml;",
+        "    using Appleseed.Framework.Provider;"
+      ],
+      "declaration": [],
+      "declaredIn": [
+        "18:     /// </summary>\n19:     [Flags]\n20:     public enum LogLevel"
+      ]
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework/DesktopModules/Articles/Articles.ascx.cs",
+      "symbol": "Articles (class)",
+      "role": "Extends",
+      "name": "PortalModuleControl",
+      "to": "Master/Appleseed/Projects/Appleseed.Framework.Core/UI/WebControls/PortalModuleControl.cs",
+      "usings": [
+        "namespace Appleseed.Content.Web.Modules",
+        "    using System;",
+        "    using System.Collections;",
+        "    using System.IO;",
+        "    using System.Web.UI.WebControls;",
+        "    using Appleseed.Framework;",
+        "    using Appleseed.Framework.Content.Data;",
+        "    using Appleseed.Framework.Data;",
+        "    using Appleseed.Framework.DataTypes;",
+        "    using Appleseed.Framework.Helpers;",
+        "    using Appleseed.Framework.Security;",
+        "    using Appleseed.Framework.Users.Data;",
+        "    using Appleseed.Framework.Web.UI.WebControls;"
+      ],
+      "declaration": [],
+      "declaredIn": [
+        "76:     [History(\"Hongwei Shen\", \"2005/09/8\", \"Fix the publishing problem and RevertToProduction button problem\")]\n77:     [History(\"Hongwei Shen\", \"2005/09/12\", \"Fix topic setting order problem(add module specific settings group base)\")]\n78:     public class PortalModuleControl : ViewUserControl, ISearchable, IInstaller, ISettingHolder"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/LumiSoft.Net/IMAP/IMAP_Search_Key_Since.cs",
+      "symbol": "Parse",
+      "role": "parameter r",
+      "name": "StringReader",
+      "to": "src/LumiSoft.Net/StringReader.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.IO;",
+        "using System.Collections.Generic;",
+        "using System.Text;",
+        "using LumiSoft.Net.IMAP.Client;",
+        "namespace LumiSoft.Net.IMAP"
+      ],
+      "declaration": [
+        "28:         #region static method Parse",
+        "37:         internal static IMAP_Search_Key_Since Parse(StringReader r)",
+        "45:                 throw new ParseException(\"Parse error: Not a SEARCH 'SINCE' key.\");"
+      ],
+      "declaredIn": [
+        "7: \t/// String reader.\n8: \t/// </summary>\n9: \tpublic class StringReader"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/LumiSoft.Net/MIME/MIME_b_Multipart.cs",
+      "symbol": "ParseInternal",
+      "role": "parameter stream",
+      "name": "SmartStream",
+      "to": "src/LumiSoft.Net/IO/SmartStream.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.IO;",
+        "using System.Collections.Generic;",
+        "using System.Text;",
+        "using LumiSoft.Net.IO;",
+        "namespace LumiSoft.Net.MIME"
+      ],
+      "declaration": [
+        "612:             ParseInternal(owner,owner.ContentType.TypeWithSubtype,stream,retVal);",
+        "619:         #region static method ParseInternal",
+        "630:         protected static void ParseInternal(MIME_Entity owner,string mediaType,SmartStream stream,MIME_b_Multipart body)"
+      ],
+      "declaredIn": [
+        "12:     /// This class is wrapper to normal stream, provides most needed stream methods which are missing from normal stream.\n13:     /// </summary>\n14:     public class SmartStream : Stream"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/BugNET.MailboxReader/MailboxReaderResult.cs",
+      "symbol": "MailboxReaderResult (constructor overload 2)",
+      "role": "parameter status",
+      "name": "ResultStatuses",
+      "to": "src/BugNET.Common/ResultStatuses.cs",
+      "usings": [
+        "using System;",
+        "using System.Collections.Generic;",
+        "using BugNET.Common;",
+        "using BugNET.Entities;",
+        "namespace BugNET.MailboxReader"
+      ],
+      "declaration": [],
+      "declaredIn": [
+        "1: ﻿namespace BugNET.Common\n2: {\n3:     public enum ResultStatuses"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/LumiSoft.Net/IMAP/IMAP_Search_Key_Cc.cs",
+      "symbol": "IMAP_Search_Key_Cc (class)",
+      "role": "Implements",
+      "name": "IMAP_Search_Key",
+      "to": "src/LumiSoft.Net/IMAP/IMAP_Search_Key.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.IO;",
+        "using System.Collections.Generic;",
+        "using System.Text;",
+        "using LumiSoft.Net.IMAP.Client;",
+        "namespace LumiSoft.Net.IMAP"
+      ],
+      "declaration": [],
+      "declaredIn": [
+        "10:     /// This class is base class for IMAP SEARCH search-key. Defined in RFC 3501 6.4.4.\n11:     /// </summary>\n12:     public abstract class IMAP_Search_Key"
+      ]
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/ContentAPI/Appleseed.Framework/Threading/Delegates.cs",
+      "symbol": "HandlerForOnTerminate",
+      "role": "parameter arg",
+      "name": "ThreadHandlerEventArgs",
+      "to": "Master/Appleseed/Projects/ContentAPI/Appleseed.Framework/Threading/EventArgs.cs",
+      "usings": [
+        "using System;",
+        "namespace Appleseed.Framework.Threading"
+      ],
+      "declaration": [
+        "24: \tpublic delegate void HandlerForOnTerminate(ThreadHandlerEventArgs arg);"
+      ],
+      "declaredIn": [
+        "7: \t/// So controlling the thread, that invoked the event is possible.\n8: \t/// </summary>\n9: \tpublic class ThreadHandlerEventArgs : EventArgs"
+      ]
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.PortalTemplate/Translate.cs",
+      "symbol": "TranslatePortalSettingsDTOIntoRb_PortalSettings",
+      "role": "Returns",
+      "name": "rb_PortalSettings",
+      "to": "Master/Appleseed/Projects/Appleseed.PortalTemplate/PortalTemplate.designer.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.Collections.Generic;",
+        "using System.Linq;",
+        "using System.Text;",
+        "using Appleseed.PortalTemplate.DTOs;",
+        "using System.Collections;",
+        "using System.Data.Linq;",
+        "using Appleseed.Framework.Web.UI.WebControls;",
+        "using Appleseed.Framework.Settings;",
+        "using System.Xml;",
+        "using System.IO;",
+        "using System.Xml.Serialization;",
+        "using System.Web.UI;",
+        "using Appleseed.Framework;",
+        "using Appleseed.Framework.DataTypes;",
+        "using System.Data.SqlClient;",
+        "using System.Data;",
+        "namespace Appleseed.PortalTemplate",
+        "            using (var connection = Config.SqlConnectionString)",
+        "                using (var command = new SqlCommand(\"rb_GetHtmlText\", connection))",
+        "                    using (var result = command.ExecuteReader(CommandBehavior.CloseConnection))"
+      ],
+      "declaration": [
+        "211:                 _portal.rb_PortalSettings.Add(TranslatePortalSettingsDTOIntoRb_PortalSettings(p));",
+        "217:         public rb_PortalSettings TranslatePortalSettingsDTOIntoRb_PortalSettings(PortalSettingsDTO portalSettings)"
+      ],
+      "declaredIn": [
+        "1756: \t\n1757: \t[global::System.Data.Linq.Mapping.TableAttribute(Name=\"dbo.rb_PortalSettings\")]\n1758: \tpublic partial class rb_PortalSettings : INotifyPropertyChanging, INotifyPropertyChanged"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/LumiSoft.Net/MIME/MIME_b_Message.cs",
+      "symbol": "MIME_b_Message (class)",
+      "role": "Extends",
+      "name": "MIME_b_SinglepartBase",
+      "to": "src/LumiSoft.Net/MIME/MIME_b_SinglepartBase.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.Collections.Generic;",
+        "using System.Text;",
+        "using LumiSoft.Net.IO;",
+        "namespace LumiSoft.Net.MIME"
+      ],
+      "declaration": [],
+      "declaredIn": [
+        "11:     /// This class is base class for singlepart media bodies like: text,video,audio,image.\n12:     /// </summary>\n13:     public abstract class MIME_b_SinglepartBase : MIME_b"
+      ]
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework/DAL/Modules/SecureDocumentDB.cs",
+      "symbol": "GetSingleDocument (method overload 2)",
+      "role": "parameter version",
+      "name": "WorkFlowVersion",
+      "to": "Master/Appleseed/Projects/Appleseed.Framework.Core/GlobalEnums.cs",
+      "usings": [
+        "using System;",
+        "using System.Data;",
+        "using System.Data.SqlClient;",
+        "using System.IO;",
+        "using Appleseed.Framework;",
+        "using Appleseed.Framework.Data;",
+        "using Appleseed.Framework.Security;",
+        "using Appleseed.Framework.Settings;",
+        "namespace Appleseed.Framework.Content.Data"
+      ],
+      "declaration": [],
+      "declaredIn": [
+        "6:     /// Date: 6/2/2003\n7:     /// </summary>\n8:     public enum WorkFlowVersion",
+        "54: \t/// Date: 6/2/2003\n55: \t/// </summary>\n56: \tpublic enum WorkFlowVersion"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/BugNET.DAL/DataProvider.cs",
+      "symbol": "PerformSavedQuery",
+      "role": "Returns",
+      "name": "Issue",
+      "to": "src/BugNET.Entities/Issue.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.Collections.Generic;",
+        "using System.Configuration.Provider;",
+        "using BugNET.Common;",
+        "using BugNET.Entities;",
+        "using Permission = BugNET.Entities.Permission;",
+        "namespace BugNET.DAL"
+      ],
+      "declaration": [
+        "91:         public abstract List<Issue> PerformSavedQuery(int projectId, int queryId, ICollection<KeyValuePair<string, string>> sortFields);"
+      ],
+      "declaredIn": [
+        "6: namespace BugNET.Entities\n7: {\n8:     public class Issue"
+      ]
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/ContentAPI/Appleseed.Framework.Content/Appleseed.Framework.Content/Items/ItemCollection.cs",
+      "symbol": "Remove",
+      "role": "parameter item",
+      "name": "Item",
+      "to": "Master/Appleseed/Projects/ContentAPI/Appleseed.Framework.Content/Appleseed.Framework.Content/Items/Item.cs",
+      "usings": [
+        "using System;",
+        "using System.ComponentModel;",
+        "using System.Collections.Generic;",
+        "using System.Text;",
+        "namespace Content.API"
+      ],
+      "declaration": [
+        "59:                 _collection.Remove(id);",
+        "185:         public bool Remove(Item item)",
+        "191:                 _collection.Remove(id);"
+      ],
+      "declaredIn": [
+        "27: {\n28:     [Serializable]\n29:     public partial class Item : IFormattable"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/LumiSoft.Net/IMAP/IMAP_Search_Key_Unanswered.cs",
+      "symbol": "ToCmdParts",
+      "role": "parameter list",
+      "name": "IMAP_Client_CmdPart",
+      "to": "src/LumiSoft.Net/IMAP/Client/IMAP_Client_CmdPart.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.IO;",
+        "using System.Collections.Generic;",
+        "using System.Text;",
+        "using LumiSoft.Net.IMAP.Client;",
+        "namespace LumiSoft.Net.IMAP"
+      ],
+      "declaration": [
+        "63:         #region internal override method ToCmdParts",
+        "70:         internal override void ToCmdParts(List<IMAP_Client_CmdPart> list)"
+      ],
+      "declaredIn": [
+        "11:     /// Complete command consits of multiple parts.\n12:     /// </remarks>\n13:     internal class IMAP_Client_CmdPart"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/LumiSoft.Net/MIME/MIME_b_MultipartParallel.cs",
+      "symbol": "Parse",
+      "role": "parameter owner",
+      "name": "MIME_Entity",
+      "to": "src/LumiSoft.Net/MIME/MIME_Entity.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.Collections.Generic;",
+        "using System.Text;",
+        "using LumiSoft.Net.IO;",
+        "namespace LumiSoft.Net.MIME"
+      ],
+      "declaration": [
+        "31:         #region static method Parse",
+        "42:         protected static new MIME_b Parse(MIME_Entity owner,MIME_h_ContentType defaultContentType,SmartStream stream)"
+      ],
+      "declaredIn": [
+        "12:     /// Represents a MIME entity. Defined in RFC 2045 2.4.\n13:     /// </summary>\n14:     public class MIME_Entity : IDisposable"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/BugNET.BLL/IssueNotificationManager.cs",
+      "symbol": "SendIssueNotifications (method overload 2)",
+      "role": "parameter issueChanges",
+      "name": "IssueHistory",
+      "to": "src/BugNET.Entities/IssueHistory.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.Collections.Generic;",
+        "using System.Linq;",
+        "using System.Net.Mail;",
+        "using System.Web;",
+        "using BugNET.BLL.Notifications;",
+        "using BugNET.Common;",
+        "using BugNET.DAL;",
+        "using BugNET.Entities;",
+        "using log4net;",
+        "namespace BugNET.BLL",
+        "            using (System.Xml.XmlWriter xml = new System.Xml.XmlTextWriter(writer))"
+      ],
+      "declaration": [],
+      "declaredIn": [
+        "3: namespace BugNET.Entities\n4: {\n5:     public class IssueHistory"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/LumiSoft.Net/MIME/MIME_b_MultipartDigest.cs",
+      "symbol": "Parse",
+      "role": "parameter owner",
+      "name": "MIME_Entity",
+      "to": "src/LumiSoft.Net/MIME/MIME_Entity.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.Collections.Generic;",
+        "using System.Text;",
+        "using LumiSoft.Net.IO;",
+        "namespace LumiSoft.Net.MIME"
+      ],
+      "declaration": [
+        "30:         #region static method Parse",
+        "41:         protected static new MIME_b Parse(MIME_Entity owner,MIME_h_ContentType defaultContentType,SmartStream stream)"
+      ],
+      "declaredIn": [
+        "12:     /// Represents a MIME entity. Defined in RFC 2045 2.4.\n13:     /// </summary>\n14:     public class MIME_Entity : IDisposable"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/LumiSoft.Net/IMAP/IMAP_r_u_MyRights.cs",
+      "symbol": "ToString (method overload 2)",
+      "role": "parameter encoding",
+      "name": "IMAP_Mailbox_Encoding",
+      "to": "src/LumiSoft.Net/IMAP/IMAP_Mailbox_Encoding.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.Collections.Generic;",
+        "using System.Text;",
+        "namespace LumiSoft.Net.IMAP"
+      ],
+      "declaration": [],
+      "declaredIn": [
+        "8:     /// This class specifies IMAP mailbox name encoding.\n9:     /// </summary>\n10:     public enum IMAP_Mailbox_Encoding"
+      ]
+    },
+    {
+      "corpus": "bugnet",
+      "from": "src/BugNET.BLL/IssueCommentManager.cs",
+      "symbol": "GetByIssueId",
+      "role": "Returns",
+      "name": "IssueComment",
+      "to": "src/BugNET.Entities/IssueComment.cs",
+      "usings": [
+        "﻿using System;",
+        "using System.Collections.Generic;",
+        "using System.Data;",
+        "using BugNET.Common;",
+        "using BugNET.DAL;",
+        "using BugNET.Entities;",
+        "using log4net;",
+        "namespace BugNET.BLL"
+      ],
+      "declaration": [
+        "96:         public static List<IssueComment> GetByIssueId(int issueId)"
+      ],
+      "declaredIn": [
+        "7:     /// IssueComment Class\n8:     /// </summary>\n9:     public class IssueComment "
+      ]
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/Service/ServiceHelper.cs",
+      "symbol": "GetResponseModuleList",
+      "role": "Returns",
+      "name": "ServiceResponseInfoItem",
+      "to": "Master/Appleseed/Projects/Appleseed.Framework.Core/Service/ServiceClasses.cs",
+      "usings": [
+        "namespace Appleseed.Framework.Services",
+        "    using System;",
+        "    using System.Collections.Generic;",
+        "    using System.Collections.Specialized;",
+        "    using System.Net;",
+        "    using System.Text;",
+        "    using System.Text.RegularExpressions;",
+        "    using System.Web;",
+        "    using Appleseed.Framework.Data;",
+        "    using Appleseed.Framework.Helpers;",
+        "    using Appleseed.Framework.Services.Client;",
+        "    using Appleseed.Framework.Settings;",
+        "    using Appleseed.Framework.Web.UI;",
+        "            using (var objService = new communityService())",
+        "                    using (var receiveStream = result.GetResponseStream())"
+      ],
+      "declaration": [
+        "225:                                     responseInfo.Items = GetResponseModuleList(",
+        "1099:         public static List<ServiceResponseInfoItem> GetResponseModuleList("
+      ],
+      "declaredIn": [
+        "345:     /// This class represents a particular content item returned by a service.\n346:     /// </summary>\n347:     public class ServiceResponseInfoItem"
+      ]
+    },
+    {
+      "corpus": "appleseed",
+      "from": "Master/Appleseed/Projects/Appleseed.Framework.Core/Configuration/Items/SettingItem.cs",
+      "symbol": "SettingItem (constructor overload 2)",
+      "role": "parameter dataType",
+      "name": "BaseDataType",
+      "to": "Master/Appleseed/Projects/Appleseed.Framework.Core/UI/DataTypes/BaseDataType.cs",
+      "usings": [
+        "namespace Appleseed.Framework",
+        "    using System;",
+        "    using System.Web.UI;",
+        "    using Appleseed.Framework.DataTypes;"
+      ],
+      "declaration": [],
+      "declaredIn": [
+        "23:     /// The edit control for the data type.\n24:     /// </typeparam>\n25:     public class BaseDataType<T, TEditControl>"
+      ]
+    }
+  ]
+}

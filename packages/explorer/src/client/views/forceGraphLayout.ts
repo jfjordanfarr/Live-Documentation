@@ -421,6 +421,34 @@ export const STILL_FRACTION = 3e-5;
 export const QUIET_TICKS = 10;
 
 /**
+ * While the 3D picture arrives after an act a person asked for (a change of what is shown, or of the forces), the motion
+ * takes a larger part of each frame (2026-12-03), which `arrivingBudget` gives: at least what the drawing itself takes,
+ * so that the picture draws at least half the frames a second it would; at least what keeps it drawing
+ * `ARRIVING_FRAMES` frames a second where the drawing is quick; never more than `ARRIVING_CEILING`. Rationed to a fixed
+ * ten milliseconds, the whole repository's picture after Whole (1,446 spheres, some 440 substeps of some 20 ms each to
+ * reach its places) arrived in 21 to 44 s on a graphics card and would have taken some 11 minutes where WebGL is drawn
+ * in software, at a frame and a half a second; the owner, of that press: "it takes a while for things to properly move
+ * into their places". The motion is the same motion, substep for substep, and turns back no more often; only more of
+ * it is taken in each frame. Arrived (`ARRIVED_PACE`), the motion goes back to its ten milliseconds, so that the last
+ * approach to rest is as calm as before.
+ */
+export const ARRIVING_FRAMES = 15;
+/** The most milliseconds of a frame the motion takes while the picture arrives, however slow the drawing. */
+export const ARRIVING_CEILING = 500;
+/**
+ * The pace under which a picture has arrived: the last tick's largest move as a share of the picture's diagonal
+ * (`MotionForce.pace`). Measured on Whole over the owner's picture, it ends the larger share within ten substeps of every
+ * sphere standing within 3 px of where it comes to rest (2026-12-03).
+ */
+export const ARRIVED_PACE = 2e-4;
+
+/** The milliseconds of a frame the motion takes while the picture arrives, from the drawing's own milliseconds a frame. */
+export function arrivingBudget(drawingMs: number, frameBudget: number): number {
+  if (!(Number.isFinite(drawingMs) && drawingMs >= 0)) return frameBudget;
+  return Math.min(ARRIVING_CEILING, Math.max(frameBudget, drawingMs, 1000 / ARRIVING_FRAMES - drawingMs));
+}
+
+/**
  * The largest move of a tick, as a share of the picture's diagonal, under which a picture unfolding from nothing has
  * calmed and the tether takes hold where it stands, after the requested membership has entered. A tenth of a percent:
  * the original repository pictures passed it after about
@@ -629,6 +657,11 @@ export interface MotionForce<N extends SpatialNode> extends Force<N> {
    * took one.
    */
   readonly evaluations: number;
+  /**
+   * The largest move of the last tick, as a share of the picture's diagonal (2026-12-03): how fast the picture is still
+   * travelling, which says when it has arrived after a change; infinite before the first tick.
+   */
+  readonly pace: number;
 }
 
 /** What the motion force reads at every tick. */
@@ -696,7 +729,7 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
   let builtFor: readonly string[] = [];
   /** `settled`: whether the Settle Hold has taken hold since the last wake or membership change; `settledHold`: its added tether strength. */
   let quiet = 0, still = false, holding = false, settled = false, settledHold = 0;
-  let revision = 0, evaluations = 0;
+  let revision = 0, evaluations = 0, pace = Infinity;
   /** The spheres of a part held to one evaluation, sized as every part was before 2026-11-19; and of a part that may reach further. */
   let part = Infinity, reach = Infinity;
   /** Whether a piece has been applied since the last call: its first call is one evaluation at most, as it always was. */
@@ -953,6 +986,7 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
   function settle(tick: MotionTick, fixed: ReadonlySet<number>): void {
     const x = motion!.positions;
     const diagonal = diagonalOf(x, motion!.field.radii);
+    pace = diagonal > 0 ? tick.moveMax / diagonal : 0;
     const entered = source.readyToAnchor?.() ?? true, calm = tick.moveMax <= UNFOLDED_FRACTION * diagonal;
     if (!holding && entered && calm) {
       motion!.anchorHere();
@@ -1021,8 +1055,8 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
     source.onStill?.();
   }
   Object.assign(force, {
-    initialize: (next: N[]): void => { keep(); motion = null; nodes = next; arrived = true; settled = false; settledHold = 0; returnGlide = null; restartAhead(); source.onNodes?.(next); },
-    wake: (start: MotionStart = "hold"): void => { still = false; quiet = 0; begin = start; settled = false; settledHold = 0; filterTether = null; ahead = null; pendingReturn = null; returnGlide = null; },
+    initialize: (next: N[]): void => { keep(); motion = null; nodes = next; pace = Infinity; arrived = true; settled = false; settledHold = 0; returnGlide = null; restartAhead(); source.onNodes?.(next); },
+    wake: (start: MotionStart = "hold"): void => { pace = Infinity; still = false; quiet = 0; begin = start; settled = false; settledHold = 0; filterTether = null; ahead = null; pendingReturn = null; returnGlide = null; },
     wakeFilterToggle: (stayingIds: ReadonlySet<string>, { stayingTether = FILTER_STAYING_TETHER, steps = FILTER_RETURN_STEPS }: { stayingTether?: number; steps?: number } = {}): void => {
       still = false; quiet = 0; begin = "hold"; settled = false; settledHold = 0;
       filterTether = { stayingIds: new Set(stayingIds), stayingTether };
@@ -1040,6 +1074,7 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
   Object.defineProperty(force, "still", { get: () => still });
   Object.defineProperty(force, "revision", { get: () => revision });
   Object.defineProperty(force, "evaluations", { get: () => evaluations });
+  Object.defineProperty(force, "pace", { get: () => pace });
   return force;
 }
 

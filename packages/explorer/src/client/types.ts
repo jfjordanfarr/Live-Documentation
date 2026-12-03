@@ -19,6 +19,12 @@ export type SpatialLayout = "connections" | "structure";
 export interface ExplorerFilters {
   showTests: boolean;
   showAssets: boolean;
+  /**
+   * Whether the 2D Local Map draws as cards an opened directory's files that no reader read (2026-12-03, on trial,
+   * ticked by default): unticked, those no pin holds and no link joins to a drawn file stand among their directory's
+   * cells, and the scan root's at the foot of its files. Optional for the filters written before it, which read as ticked.
+   */
+  showUnread?: boolean;
   /** Whether the 3D Local Map draws the documents the files' authored words cite. */
   showRelatedDocs: boolean;
   /** Whether the 3D Local Map draws the documents whose own links cite the files, their `Cited By` sections (2026-10-22). */

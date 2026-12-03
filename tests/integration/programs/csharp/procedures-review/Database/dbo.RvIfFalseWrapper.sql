@@ -1,0 +1,3 @@
+CREATE PROCEDURE dbo.RvIfFalseWrapper
+AS
+    SELECT 1;

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/forceGraphLayout.test.ts`
-- Generated At: 2026-12-02T19:43:57.855Z
+- Generated At: 2026-12-03T18:59:10.919Z
 
 ## Authored
 ### Purpose
@@ -35,6 +35,9 @@ _No public symbols detected_
 - [`layout-presets.applyLayoutPreset`](../layout-presets.ts.mdmd.md#symbol-applylayoutpreset)
 - [`local-storage.getDefaultTuning`](../persistence/local-storage.ts.mdmd.md#symbol-getdefaulttuning)
 - [`types.ForceGraphTuning`](../types.ts.mdmd.md#symbol-forcegraphtuning) (type-only)
+- [`forceGraphLayout.ARRIVED_PACE`](./forceGraphLayout.ts.mdmd.md#symbol-arrived_pace)
+- [`forceGraphLayout.ARRIVING_CEILING`](./forceGraphLayout.ts.mdmd.md#symbol-arriving_ceiling)
+- [`forceGraphLayout.ARRIVING_FRAMES`](./forceGraphLayout.ts.mdmd.md#symbol-arriving_frames)
 - [`forceGraphLayout.COLLISION_STIFFNESS`](./forceGraphLayout.ts.mdmd.md#symbol-collision_stiffness)
 - [`forceGraphLayout.FILTER_AHEAD_MS`](./forceGraphLayout.ts.mdmd.md#symbol-filter_ahead_ms)
 - [`forceGraphLayout.FILTER_RETURN_STEPS`](./forceGraphLayout.ts.mdmd.md#symbol-filter_return_steps)
@@ -48,6 +51,7 @@ _No public symbols detected_
 - [`forceGraphLayout.SHELL_SOFTNESS`](./forceGraphLayout.ts.mdmd.md#symbol-shell_softness)
 - [`forceGraphLayout.SpatialLink`](./forceGraphLayout.ts.mdmd.md#symbol-spatiallink) (type-only)
 - [`forceGraphLayout.SpatialNode`](./forceGraphLayout.ts.mdmd.md#symbol-spatialnode) (type-only)
+- [`forceGraphLayout.arrivingBudget`](./forceGraphLayout.ts.mdmd.md#symbol-arrivingbudget)
 - [`forceGraphLayout.dampingDrag`](./forceGraphLayout.ts.mdmd.md#symbol-dampingdrag)
 - [`forceGraphLayout.easeSpatialLayout`](./forceGraphLayout.ts.mdmd.md#symbol-easespatiallayout)
 - [`forceGraphLayout.linkPulls`](./forceGraphLayout.ts.mdmd.md#symbol-linkpulls)

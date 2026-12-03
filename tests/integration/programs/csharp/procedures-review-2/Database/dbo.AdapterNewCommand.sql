@@ -1,0 +1,6 @@
+CREATE PROCEDURE dbo.AdapterNewCommand
+AS
+BEGIN
+    SELECT 1 AS Ran;
+END
+GO

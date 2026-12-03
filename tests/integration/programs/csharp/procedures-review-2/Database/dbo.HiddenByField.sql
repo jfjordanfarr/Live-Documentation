@@ -1,0 +1,6 @@
+CREATE PROCEDURE dbo.HiddenByField
+AS
+BEGIN
+    SELECT 1 AS Ran;
+END
+GO
