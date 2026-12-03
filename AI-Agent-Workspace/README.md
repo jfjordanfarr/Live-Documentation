@@ -13,6 +13,27 @@ Everything from the Copilot era is **historical**. It describes nothing about th
 
 Raw transcripts and records are excluded from the Explorer bundle by `bundleExclude` in `.live-docs.config.json`; linked summaries and the days' probe, research and screenshot documents are included. The archive's captures, records, summaries and READMEs, `Notes/` and `scripts/` are excluded from the default SlopCop audits, while each day's `Probes/`, `Research/` and `Screenshots/` are audited; check newly authored archive indexes and summaries explicitly. `Memory/` and this file are audited.
 
+## Which pictures are kept
+
+Pictures and video are 85% of what this repository stores, and the record's every word is under 20 MiB ([measured 2026-12-03](AgentSessionHistory/2026/12/2026-12-02/Probes/repository-size/README.md)). So words and numbers are kept without stint, and a picture has to earn its place. The owner, of a day's budget: "I'm all for it" (2026-12-03, [Turn 6 of the December 2 record](AgentSessionHistory/2026/12/2026-12-02/2026-12-02.1.record.md#turn-6)); the rest is root's recommendation of the same days and stands until the owner changes it.
+
+- **Nothing already committed is touched,** and history is never rewritten to make room: a squash cannot reach pictures, which git stores once however many commits name them.
+- **A picture is committed when** the owner sent it, when a reply shows it to the owner for their judgment, or when a decision rests on it and it could not be drawn again. Anything else, root's own looking and a builder's earlier rounds among them, is named in its folder's README by the commit and the command that draw it again, with its numbers committed.
+- **JPEG at quality 90** unless a decision rests on exact pixels, which keeps a PNG. Video only where the judgment is of motion, and short. A browser trace or report archive is never committed: the failing case's name and its error lines are text.
+- **About 20 MiB a day is the ceiling,** not the plan; a day that goes over says why at its close.
+- **Not Git LFS,** which would leave a plain clone holding pointers and resting on a service's quota.
+
+**A clone without the pictures** carries every commit and all the code and words in 49 MiB, where the whole is 1.4 GiB:
+
+```bash
+git clone --filter=blob:none --no-checkout <this repository's URL> Live-Documentation
+cd Live-Documentation
+git sparse-checkout set --no-cone '/*' '!/AI-Agent-Workspace/**/*.png' '!/AI-Agent-Workspace/**/*.jpg' '!/AI-Agent-Workspace/**/*.jpeg' '!/AI-Agent-Workspace/**/*.webp' '!/AI-Agent-Workspace/**/*.webm' '!/AI-Agent-Workspace/**/*.gif' '!/AI-Agent-Workspace/**/*.zip'
+git checkout main
+```
+
+A picture left out is fetched when its path is added back to the sparse checkout. The gate has not yet been run in such a clone.
+
 ## Local product outputs
 
 This repository's [.live-docs.config.json](../.live-docs.config.json) places the generated mirror in `.mdmd/layer-4/`, one document per tracked source file. The authored layer-1 through layer-3 documents identify themselves as current or historical. Shipped product defaults are `.live-documentation/source/*.md`; product code reads configuration rather than assuming this workspace's layout.
