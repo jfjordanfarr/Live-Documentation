@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/workspaceFiles.ts`
-- Generated At: 2026-11-24T10:31:38.965Z
+- Generated At: 2026-12-03T10:50:59.157Z
 
 ## Authored
 ### Purpose
@@ -139,15 +139,23 @@ ports for grammars, git, ancestor scans, and generated-doc output. Paths are abs
 
 #### `WorkspaceReads (interface)` {#symbol-workspacereads-interface}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L186)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L195)
 
 ##### `WorkspaceReads (interface)` — Summary
 A run's reads: each file read once through the host, decoded once, and kept for the run.
 
+#### `ReadsWatch` {#symbol-readswatch}
+- Type: interface
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L205)
+
+##### `ReadsWatch` — Summary
+What a run's reads tell of themselves as they go.
+
 #### `workspaceReads (function)` {#symbol-workspacereads-function}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L206)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L223)
 - Returns: [`WorkspaceReads`](#symbol-workspacereads-interface)
+- Parameters: `watch`: [`ReadsWatch`](#symbol-readswatch)
 
 ##### `workspaceReads (function)` — Summary
 The reads of one run over a host. Of each whole read the first `keptHead` bytes are kept with its reading, so that a

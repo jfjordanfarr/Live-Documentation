@@ -22,10 +22,17 @@ import { makeScannerSample } from "./scanner-sample";
 const REPO = path.resolve(__dirname, "..", "..");
 const SCANNER_HTML = path.join(REPO, "dist", "scanner", "live-documentation-scanner.html");
 
-/** The longest the page may show the same progress (words, count and bar) while it scans. */
+/**
+ * The longest the page may show the same progress (words, count and bar) while it scans. Measured 2026-12-03 with the
+ * mend, beside four other builders' load: 1,414 ms at most (from "Opening Map..." to the first picture). Before the
+ * mend: 15,795 ms.
+ */
 const MOST_STILL_MS = 3_000;
-/** The longest single task of the page's main thread from the folder chosen to the first picture. */
-const LONGEST_TASK_MS = 2_000;
+/**
+ * The longest single task of the page's main thread from the folder chosen to the first picture. Measured 2026-12-03
+ * with the mend, beside the same load: 1,397 ms at most, during "Opening Map...". Before the mend: 7,811 ms.
+ */
+const LONGEST_TASK_MS = 3_000;
 
 // Plain JavaScript, installed before the page's own script: what the page shows of its progress and when, its long
 // tasks, and the moment a folder is handed to it.

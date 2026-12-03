@@ -82,12 +82,20 @@ export function base64ToBytes(b64: string): Uint8Array {
  * Verifies raw stored-form (`.fpk`) bytes with {@link readScan} and projects them to {@link StaticExplorerData} via
  * {@link graphOf}. Throws {@link ExplorerRefusal} when the bytes are refused.
  */
-export async function hydrateStoredScan(bytes: Uint8Array): Promise<{ data: StaticExplorerData; scan: Scan }> {
+export async function hydrateStoredScan(
+  bytes: Uint8Array,
+  options: { step?: (done: number, total: number) => Promise<void> } = {}
+): Promise<{ data: StaticExplorerData; scan: Scan }> {
+  // Two steps, each its own task where the caller gives the page a turn between them: on a slowed machine the two in one
+  // held the page still for seconds after "Saving... (100%)" and while a saved copy opened (2026-12-03).
+  await options.step?.(0, 2);
   const read = await readScan(bytes);
   if (!read.ok) {
     throw new ExplorerRefusal(`The saved scan could not be opened: ${read.reason}`);
   }
+  await options.step?.(1, 2);
   const graph = graphOf(read.value) as unknown as LiveDocGraph;
+  await options.step?.(2, 2);
   return {
     data: { graph },
     scan: read.value

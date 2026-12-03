@@ -74,7 +74,7 @@ import { createStoredFormCollector } from "./storedFormSink";
 /** Live progress event emitted during {@link runLiveDocs} across listing, indexing, reading/analyzing, and writing. */
 export type ScanProgressEvent =
   | { phase: "listing"; listed: number }
-  | { phase: "indexing"; done: number; total: number }
+  | { phase: "indexing"; done: number; total: number; currentFile?: string }
   | { phase: "reading"; done: number; total: number; currentFile?: string }
   | { phase: "writing"; done: number; total: number };
 
@@ -229,7 +229,16 @@ export async function runLiveDocs(
   if (host.grammars) {
     setGrammarHost(host.grammars);
   }
-  const reads = workspaceReads(host, BINARY_SNIFF_BYTES);
+  // The first pass's count is the files whose text has been taken in, a file counted once whichever asks for it first:
+  // the index pass going file by file, or a reader's table built over every file of its language on its first file
+  // (C#'s types, PowerShell's workspace), which until 2026-12-03 read thousands of files under a count that stood still.
+  let indexing: { seen: Set<string>; targets: ReadonlySet<string>; total: number } | undefined;
+  const takenIn = (absolutePath: string): void => {
+    if (!indexing || !indexing.targets.has(absolutePath) || indexing.seen.has(absolutePath)) return;
+    indexing.seen.add(absolutePath);
+    options.onProgress?.({ phase: "indexing", done: indexing.seen.size, total: indexing.total, currentFile: normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath)) });
+  };
+  const reads = workspaceReads(host, BINARY_SNIFF_BYTES, options.onProgress ? { onFirstRead: takenIn } : {});
   const collector = options.storedForm
     ? createStoredFormCollector({
         location: {
@@ -310,14 +319,19 @@ export async function runLiveDocs(
   const liveDocsRoot = normalizeWorkspacePath(
     path.join(normalizedConfig.root, normalizedConfig.baseLayer)
   );
+  if (options.onProgress) {
+    indexing = { seen: new Set(), targets: new Set(allTargetFiles), total: allTargetFiles.length };
+    options.onProgress({ phase: "indexing", done: 0, total: allTargetFiles.length });
+  }
   const { symbols: symbolIndex, entries: entryIndex, tests, unmapped: unindexed } = await buildWorkspaceIndexes({
     targetFiles: allTargetFiles,
     workspaceRoot,
     liveDocsRoot,
     docExtension: normalizedConfig.extension,
     fileIndex,
-    onProgress: options.onProgress ? (done, total) => options.onProgress?.({ phase: "indexing", done, total }) : undefined
+    onProgress: options.onProgress ? (_done, _total, absolutePath) => { if (absolutePath) takenIn(absolutePath); } : undefined
   });
+  indexing = undefined;
   gathered.tests = tests;
   logger.info(`Built symbol index with ${symbolIndex.size} unique symbol names and an entry index with ${entryIndex.size} declared files`);
 
@@ -358,6 +372,9 @@ export async function runLiveDocs(
   }
 
   for (const absoluteSourcePath of targetFiles) {
+    // The host's turn, where it has one (a page), between one file and the next: this pass takes every file's text from
+    // the run's reads and asks the host for nothing, so it gave a page no turn at all until 2026-12-03.
+    if (host.pause) await host.pause();
     const relativeSourcePath = toWorkspaceRelativePath(absoluteSourcePath, workspaceRoot);
 
     if (!relativeSourcePath) {
