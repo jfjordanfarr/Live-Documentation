@@ -9,7 +9,7 @@ import { candidateStarts, layoutStarts, pictureScore, scoreOf, signalsOf, startN
 import { BAND_BORDER, hostOf, layoutScene, planBranches, sceneDifferences, type Scene, type SceneBox, type SceneMeasurer, type ScenePlan, type SceneTuning } from "./branch-scene";
 import { beginSearch, endpointKey, judgeAlignment, judgeStart, nextTrialKind, pinFor, rowBounds, type CardRows, type ResolvedPin, type RowMeasure, type SearchState } from "./branch-search";
 import { arrangeExploration, edgeKey, exploreBranches, isClosedDirectory, isRootUnread, orderExploration, type BranchGraph, type DirectoryDisclosure, type Exploration } from "./branches";
-import { countsOf, createClosedDirectory, createHiddenCells, createHiddenField, createNodeCard, createRootUnread, hasCloseAction, PIN_GLYPH } from "./card-factory";
+import { countsOf, createClosedDirectory, createHiddenCells, createHiddenField, createJoinedCounts, createNodeCard, createRootUnread, hasCloseAction, PIN_GLYPH } from "./card-factory";
 import { markFirstPin, textMeasure } from "./card-reading";
 import { drawsReference } from "./connections";
 import type { LocalViewController } from "./controller";
@@ -192,7 +192,9 @@ function exploreWith(controller: LocalViewController, orders?: ReadonlyMap<strin
     flowAncestors: tuning.flowAncestors,
     drawUnread: state.filters.showUnread !== false,
     // Tuning's Pin That Many Use, a trial (2026-12-03): past N joined files, the pin's path in the tree with its folders closed, counted.
-    ...(tuning.hubPins === "folders" ? { hub: { openConnected: controller.openConnected } } : {})
+    ...(tuning.hubPins === "folders" ? { hub: { openConnected: controller.openConnected } } : {}),
+    // Tuning's Scan Root's Files, a trial (2026-12-03): the root's undrawn files at the foot, or on its line at the head.
+    rootPlaceAt: tuning.rootFiles
   });
 }
 
@@ -859,6 +861,10 @@ function fillLabel(controller: LocalViewController, label: HTMLElement, director
   });
   const controls = document.createElement("span");
   controls.className = "local-directory-controls";
+  // Under the hub trial, the files joined to the pins that this directory holds among its cells, counted by side, each a
+  // press of Open Connected on it, as a closed directory's box counts its own (2026-12-03).
+  const joined = disclosure?.hidden.joined;
+  if (joined) controls.append(createJoinedCounts(directory, joined, path => controller.options.onToggleOpenConnected(path)));
   controls.append(more, ancestryButton(controller, directory));
   const row = document.createElement("span");
   row.className = "local-directory-row";

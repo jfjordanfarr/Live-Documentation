@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/tuning.ts`
-- Generated At: 2026-12-03T20:33:44.340Z
+- Generated At: 2026-12-03T22:46:34.350Z
 
 ## Authored
 ### Purpose
@@ -91,7 +91,7 @@ Initialize the tuning panel with all slider and checkbox controls.
 
 #### `withholdThreeDLayout` {#symbol-withholdthreedlayout}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L737)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L747)
 
 ##### `withholdThreeDLayout` — Summary
 Where the browser cannot draw 3D (2026-11-21), the 3D layout's group is not offered, as the 3D control is not: its
@@ -103,7 +103,7 @@ once, when the browser is known to refuse WebGL, which may be after the page's f
 
 #### `withholdFirstCommitOrder` {#symbol-withholdfirstcommitorder}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L753)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning.ts#L763)
 
 ##### `withholdFirstCommitOrder` — Summary
 Where the bundle carries no history (2026-11-22), the scan trial's first-commit order is not offered, since only a
@@ -148,6 +148,7 @@ description say why, as the 3D control does where the browser refuses WebGL. A s
 - [`types.MIRROR_TURNS`](../types.ts.mdmd.md#symbol-mirror_turns)
 - [`types.MOVE_CLOCKS`](../types.ts.mdmd.md#symbol-move_clocks)
 - [`types.OVERVIEW_FILES`](../types.ts.mdmd.md#symbol-overview_files)
+- [`types.ROOT_FILES`](../types.ts.mdmd.md#symbol-root_files)
 - [`types.SCAN_GROWTHS`](../types.ts.mdmd.md#symbol-scan_growths)
 - [`types.SCAN_PACES`](../types.ts.mdmd.md#symbol-scan_paces)
 - [`types.STEPS`](../types.ts.mdmd.md#symbol-steps)
@@ -210,6 +211,7 @@ description say why, as the 3D control does where the browser refuses WebGL. A s
 - [`template.tuning-overview-files`](../../shared/template.html.mdmd.md#symbol-tuning-overview-files)
 - [`template.tuning-palette`](../../shared/template.html.mdmd.md#symbol-tuning-palette)
 - [`template.tuning-return-cost`](../../shared/template.html.mdmd.md#symbol-tuning-return-cost)
+- [`template.tuning-root-files`](../../shared/template.html.mdmd.md#symbol-tuning-root-files)
 - [`template.tuning-row-levelness`](../../shared/template.html.mdmd.md#symbol-tuning-row-levelness)
 - [`template.tuning-search-least-gain`](../../shared/template.html.mdmd.md#symbol-tuning-search-least-gain)
 - [`template.tuning-search-patience`](../../shared/template.html.mdmd.md#symbol-tuning-search-patience)

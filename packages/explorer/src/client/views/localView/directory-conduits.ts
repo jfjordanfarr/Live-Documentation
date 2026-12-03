@@ -178,17 +178,21 @@ export function computeDirectoryConduits(
 export function visibleDirectoryConduits(
   conduits: readonly DirectoryConduit[],
   mode: "flow" | "grid",
-  hoveredClosedDir: string | null
+  hoveredClosedDir: string | null,
+  restingFiles: ReadonlySet<string> = new Set()
 ): { shown: DirectoryConduit[]; litKeys: Set<string> } {
   const touches = (conduit: DirectoryConduit, dir: string): boolean =>
     (conduit.fromKind === "dir" && conduit.fromId === dir)
     || (conduit.toKind === "dir" && conduit.toId === dir);
+  // Under the hub trial (2026-12-03), a pinned file's own conduits to the closed folders that hold what joins it stand
+  // at rest, in either layout: a pinned card among numbered boxes with no line says less than the question it answers.
+  const rests = (conduit: DirectoryConduit): boolean =>
+    (conduit.fromKind === "file" && restingFiles.has(conduit.fromId)) || (conduit.toKind === "file" && restingFiles.has(conduit.toId));
 
   const litKeys = new Set<string>();
   if (mode === "grid") {
-    if (!hoveredClosedDir) return { shown: [], litKeys };
-    const shown = conduits.filter(c => touches(c, hoveredClosedDir));
-    for (const c of shown) litKeys.add(conduitKey(c));
+    const shown = conduits.filter(c => rests(c) || (hoveredClosedDir !== null && touches(c, hoveredClosedDir)));
+    for (const c of shown) if (hoveredClosedDir !== null && touches(c, hoveredClosedDir)) litKeys.add(conduitKey(c));
     return { shown, litKeys };
   }
 
@@ -196,7 +200,7 @@ export function visibleDirectoryConduits(
   for (const c of conduits) {
     const isDirToDir = c.fromKind === "dir" && c.toKind === "dir";
     const isHovered = hoveredClosedDir !== null && touches(c, hoveredClosedDir);
-    if (isDirToDir || isHovered) {
+    if (isDirToDir || isHovered || rests(c)) {
       shown.push(c);
       if (isHovered) litKeys.add(conduitKey(c));
     }

@@ -93,6 +93,7 @@ export const getDefaultTuning = (): TuningConfig => ({
     backingMarks: BACKING_MARKS[0],
     overviewFiles: "files",
     hubPins: "cards",
+    rootFiles: "foot",
     descriptionsZoomedOut: DESCRIPTIONS_ZOOMED_OUT[0],
     slotLines: 2,
     textResistance: 1,

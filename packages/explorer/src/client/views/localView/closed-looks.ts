@@ -21,7 +21,7 @@ import type { ClosedDirectoryShape } from "../../types";
  * A file as a cell stands for it: its own name, which the cell says on hover, its kind (its archetype, as the 3D map
  * colours a file), and its marble's two shares (2026-11-17), which tint the cell where the marbles are drawn.
  */
-export interface ClosedFile { name: string; kind: string; marble?: CellMarble }
+export interface ClosedFile { name: string; kind: string; marble?: CellMarble; /** Under the hub trial, joined to the pins: its cell is told from the rest, which fade. */ joined?: boolean }
 
 /** A marble's two shares as a cell carries them: the offering colour's and the using colour's. */
 export interface CellMarble { offers: number; uses: number }
@@ -55,7 +55,7 @@ export interface Band { x: number; y: number; end: number; height: number; kind:
  * A round cell's centre and radius, in the field's units, the kind of the file it stands for, and that file's name
  * where it stands for one file wholly shown: a cell under a veil, or one that stands for what the room left out, has none.
  */
-export interface Cell { x: number; y: number; r: number; kind?: string; name?: string; marble?: CellMarble }
+export interface Cell { x: number; y: number; r: number; kind?: string; name?: string; marble?: CellMarble; joined?: boolean }
 /** A rectangle in the field's units. */
 export interface Rect { x: number; y: number; w: number; h: number }
 
@@ -152,14 +152,14 @@ function placeSkin(sub: NestedContents, plan: Plan, x: number, middle: number): 
     at += each.plan.width + gap;
   }
   for (const file of plan.cells) {
-    skin.cells.push({ x: at + cell / 2, y: middle, r: cell / 2, kind: file.kind, name: file.name, ...marbleOf(file) });
+    skin.cells.push({ x: at + cell / 2, y: middle, r: cell / 2, kind: file.kind, name: file.name, ...cellMarks(file) });
     at += cell + gap;
   }
   return skin;
 }
 
-/** A cell's marble, where its file has one. */
-const marbleOf = (file: ClosedFile | undefined): { marble?: CellMarble } => (file?.marble ? { marble: file.marble } : {});
+/** A cell's marks from its file: its marble, where it has one, and whether it is joined to the pins (the hub trial). */
+const cellMarks = (file: ClosedFile | undefined): { marble?: CellMarble; joined?: boolean } => ({ ...(file?.marble ? { marble: file.marble } : {}), ...(file?.joined ? { joined: true } : {}) });
 
 /** Every file under a directory inside, for the cells that stand for what the room cannot show. */
 const filesUnder = (sub: NestedContents): ClosedFile[] => [...sub.files, ...sub.subdirectories.flatMap(filesUnder)];
@@ -191,11 +191,11 @@ export function cellField(contents: ClosedContents, bands: readonly Band[]): Cel
     if (band >= bands.length || !fit(cell)) return false;
     const b = current(), middle = b.y + b.height / 2, { kind } = file;
     if (b.kind === "single") {
-      result.cells.push({ x: x + cell / 2, y: middle, r: cell / 2, kind, name, ...marbleOf(file) });
+      result.cells.push({ x: x + cell / 2, y: middle, r: cell / 2, kind, name, ...cellMarks(file) });
       x += PITCH;
       return true;
     }
-    result.cells.push({ x: x + cell / 2, y: middle - PAIR_HEIGHT / 2 + cell / 2 + (parity ? ROW : 0), r: cell / 2, kind, name, ...marbleOf(file) });
+    result.cells.push({ x: x + cell / 2, y: middle - PAIR_HEIGHT / 2 + cell / 2 + (parity ? ROW : 0), r: cell / 2, kind, name, ...cellMarks(file) });
     x += PITCH / 2; parity = 1 - parity;
     return true;
   };
@@ -297,7 +297,7 @@ export function lineMarks(contents: ClosedContents, room: CellRoom): MarkLine {
       if (skin.veiled) field.veils.push({ of: "skin", x: skin.x + skin.w - (cell + CELLS.pad), y: skin.y, w: cell + CELLS.pad, h: skin.h });
     } else {
       const file = contents.files[item.index];
-      field.cells.push({ x: x + cell / 2, y: middle, r: cell / 2, kind: file.kind, ...(last ? null : { name: file.name }), ...marbleOf(file) });
+      field.cells.push({ x: x + cell / 2, y: middle, r: cell / 2, kind: file.kind, ...(last ? null : { name: file.name }), ...cellMarks(file) });
     }
     if (last) field.veils.push({ of: "field", x, y: middle - SKIN_HEIGHT / 2, w: right - x, h: SKIN_HEIGHT });
     result.marks.push({ of: item.of, index: item.index, left, right, x, width: widthOf(item), height: item.plan?.height ?? cell, veiled: last });

@@ -219,6 +219,7 @@ export class LocalViewController implements LocalViewApi {
     unpinNode: nodeId => this.options.onUnpinNode(nodeId),
     openDirectory: directory => this.options.onOpenDirectory(directory),
     toggleOpenConnected: directory => this.options.onToggleOpenConnected(directory),
+    rootPlaceAt: () => this.options.state.tuning.localMap.rootFiles,
     recenterNode: node => this.recenterNode(node),
     togglePinnedSymbol: (nodeId, symbol) => this.options.onPressPin(nodeId, symbol),
     inspectNode: (node, symbol) => this.focusSidebar(node, symbol),

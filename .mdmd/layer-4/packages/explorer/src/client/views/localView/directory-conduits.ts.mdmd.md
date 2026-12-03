@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/directory-conduits.ts`
-- Generated At: 2026-11-25T03:35:22.404Z
+- Generated At: 2026-12-03T22:46:36.818Z
 
 ## Authored
 ### Purpose
@@ -69,6 +69,7 @@ then `fromId` and `toId` ascending.
 #### `visibleDirectoryConduits` {#symbol-visibledirectoryconduits}
 - Type: function
 - Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L178)
+- Parameters: `restingFiles`: `ReadonlySet`
 
 ##### `visibleDirectoryConduits` — Summary
 Chooses which conduits are rendered and which are actively lit for the current layout mode:
@@ -81,14 +82,14 @@ Chooses which conduits are rendered and which are actively lit for the current l
 
 #### `conduitStrokeWidth` {#symbol-conduitstrokewidth}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L208)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L212)
 
 ##### `conduitStrokeWidth` — Summary
 Scales conduit stroke width logarithmically between `1.8 px` and `4.5 px`.
 
 #### `conduitDescription` {#symbol-conduitdescription}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L214)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L218)
 - Parameters: `conduit`: [`DirectoryConduit`](#symbol-directoryconduit); `kind`: [`ConduitEndpointKind`](#symbol-conduitendpointkind)
 
 ##### `conduitDescription` — Summary
@@ -96,7 +97,7 @@ Human-readable tooltip / accessible description for one macro conduit.
 
 #### `conduitRoute` {#symbol-conduitroute}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L232)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-conduits.ts#L236)
 - Parameters: `fromRect`: [`ConduitRect`](#symbol-conduitrect); `toRect`: [`ConduitRect`](#symbol-conduitrect); `tuning`: [`BezierTuning`](../../types.ts.mdmd.md#symbol-beziertuning)
 
 ##### `conduitRoute` — Summary

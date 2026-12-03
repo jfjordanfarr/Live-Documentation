@@ -905,6 +905,20 @@ describe("a pin on a file that many use (the hub trial, 2026-12-03)", () => {
       ];
       expect(places, `${file} is drawn or counted once`).toHaveLength(1);
     }
+    // Every joined file the trial folded and the picture does not draw is counted, by its side, on exactly one drawn
+    // folder: a closed box, a drawn directory's handle (the pin's own among them), or the scan root's place.
+    const expected = { users: 0, used: 0 };
+    for (const file of result.joinedUndrawn) {
+      if (cards.has(file) || result.members.has(file) || !include(file)) continue;
+      if (graph.links.some(link => link.source === file && pinned.includes(link.target as string))) expected.users += 1;
+      if (graph.links.some(link => link.target === file && pinned.includes(link.source as string))) expected.used += 1;
+    }
+    const counted = { users: 0, used: 0 };
+    const add = (joined?: { users: number; used: number }): void => { if (joined) { counted.users += joined.users; counted.used += joined.used; } };
+    for (const closed of result.closed.values()) add(closed.joined);
+    for (const disclosure of result.directories.values()) add(disclosure.hidden.joined);
+    add(result.rootUnread?.joined);
+    expect(counted, "the folded joined files counted on the folders").toEqual(expected);
   }
 
   it("changes nothing while the joined files number at most N", () => {
@@ -923,7 +937,14 @@ describe("a pin on a file that many use (the hub trial, 2026-12-03)", () => {
     expect(cardsOf(result)).toEqual(["public/hub.ps1"]);
     expect(result.directories.get("public")!.hidden.files).toEqual(expect.arrayContaining(range("public/use", 9)));
     expect(result.joinedUndrawn.size).toBe(9);
+    // The pin's own folder counts them on its handle, and the pinned card says none is hidden by a filter.
+    expect(result.directories.get("public")!.hidden.joined).toEqual({ users: 9, used: 0 });
+    expect(result.hiddenConnections.get("public/hub.ps1")).toBeUndefined();
+    // Its count pressed, its own budget: nine is more than N, so they stay its cells, counted the same.
+    const pressed = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "public/hub.ps1", "*"), () => true, { hub: { limit: N, openConnected: new Set(["public"]) } });
+    expect(pressed.directories.get("public")!.hidden.joined).toEqual({ users: 9, used: 0 });
     holdsTheOracle(graph, result, ["public/hub.ps1"]);
+    holdsTheOracle(graph, pressed, ["public/hub.ps1"]);
   });
 
   it("stands each folder beside the pin's path closed, at the highest level holding no pin, counted by side", () => {
@@ -984,6 +1005,8 @@ describe("a pin on a file that many use (the hub trial, 2026-12-03)", () => {
     const noTests = (item: ExplorerNodePayload): boolean => item.archetype !== "test";
     const result = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "src/core/hub.ts", "*"), noTests, { hub: { limit: N }, drawUnread: false });
     expect([...result.closed.keys()].sort()).toEqual(["conf", "src/app"]);
+    // What the Display filter hides, and only that, the pinned card says is hidden by filters: the three tests.
+    expect(result.hiddenConnections.get("src/core/hub.ts")).toBe(3);
     holdsTheOracle(graph, result, ["src/core/hub.ts"], file => !file.startsWith("tests/"));
   });
 });
