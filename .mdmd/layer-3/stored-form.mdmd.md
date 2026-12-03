@@ -450,6 +450,7 @@ then for each file, in path order:
 ```
 
 - `array` and `promise` are written `true` when set and left out when not.
+- `generatedAt` is when the file's Markdown doc last changed, as that doc's own `Generated At` line says, and it is `null` where the scan read no earlier doc: a scan in a page, or the command line's `--stored-form-only`. So it is never the clock of a reading, and one folder scanned twice gives the same bytes (2026-12-03).
 
 **The lines, in their one order.** The order is required, and any other order is refused. Every head line (`format`, `location`, `scanner`, `left-out`) and the `end` line must have `null` as its first array element:
 1. the `format` line, which must be exactly `[null,"format","fact-pack",1]` (any other format name or version is refused);

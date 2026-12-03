@@ -159,8 +159,15 @@ function startSamplers(page: Page, cdp: CDPSession): () => void {
 // the page does not have.
 const IN_PAGE = `(() => {
   const now = () => performance.timeOrigin + performance.now();
-  const probe = { longTasks: [], frameGaps: [], maxFrameGap: { at: 0, ms: 0 }, headings: [], firstSeen: {}, frames: 0 };
+  const probe = { longTasks: [], frameGaps: [], maxFrameGap: { at: 0, ms: 0 }, headings: [], totals: [], firstSeen: {}, frames: 0, dropHandle: null };
   window.__probe = probe;
+  // Which road a dropped folder took: a real handle (the lazy walk Pick Folder also takes), or the older entry.
+  const asHandle = window.DataTransferItem && DataTransferItem.prototype.getAsFileSystemHandle;
+  if (asHandle) DataTransferItem.prototype.getAsFileSystemHandle = async function () {
+    const handle = await asHandle.call(this);
+    probe.dropHandle = handle ? handle.kind : "none";
+    return handle;
+  };
   try {
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) probe.longTasks.push({ start: performance.timeOrigin + entry.startTime, ms: Math.round(entry.duration) });
@@ -192,6 +199,8 @@ const IN_PAGE = `(() => {
     seen("explorerBar", "#scanner-explorer-bar");
     seen("errorBanner", "#scanner-error");
     const totals = document.querySelector("#scanner-totals")?.textContent ?? "";
+    const lastTotals = probe.totals.length ? probe.totals[probe.totals.length - 1].text : null;
+    if (totals && totals !== lastTotals && probe.totals.length < 3000) probe.totals.push({ at: now(), text: totals });
     if (probe.firstSeen.leaveOutReady === undefined && totals.includes("will be read")) probe.firstSeen.leaveOutReady = now();
   };
   new MutationObserver(watch).observe(document, { childList: true, subtree: true, characterData: true });
@@ -204,6 +213,8 @@ interface Probe {
   headings: Array<{ at: number; text: string; detail?: string }>;
   firstSeen: Record<string, number>;
   frames: number;
+  totals: Array<{ at: number; text: string }>;
+  dropHandle: string | null;
 }
 const readProbe = (page: Page): Promise<Probe> => page.evaluate(() => (window as unknown as { __probe: Probe }).__probe);
 
@@ -263,28 +274,57 @@ async function leaveOutReading(page: Page): Promise<Record<string, unknown>> {
       await settle();
     }
   };
+  // Timed to its answer: the totals changed from what they said before.
+  const answered = async (before: string | null): Promise<number> => {
+    const started = Date.now();
+    await page.waitForFunction((was) => {
+      const now = (document.querySelector("#scanner-totals")?.textContent ?? "").replace(/\s+/gu, " ").trim();
+      return now.includes("will be read") && now !== was;
+    }, before, { timeout: 600_000, polling: 100 }).catch(() => undefined);
+    return Date.now() - started;
+  };
   const proposeCard = page.locator(".scanner-offer-card", { hasText: "What these folders hold" });
-  if (await proposeCard.count()) {
+  // --untouched presses no offer, so that the scan takes the list as it opened. (Taking an offer back is not enough on
+  // a slowed machine: Undo stays disabled until the page has answered the offer, and the first such walk, of
+  // 2026-12-03, pressed it too soon and scanned with the offer taken.)
+  if (!flag("untouched") && await proposeCard.count()) {
+    const before = await textOf(page, "#scanner-totals");
     await proposeCard.click();
+    reading.proposalsAnswerMs = await answered(before);
     await settle();
     reading.proposedList = await page.locator("#scanner-list").inputValue();
     reading.totalsWithProposals = await textOf(page, "#scanner-totals");
-    reading.leftOutWithProposals = await textOf(page, "#scanner-left-out");
+    reading.leftOutWithProposals = (await textOf(page, "#scanner-left-out"))?.slice(0, 1500);
     await still(page, "leave-out-proposed.jpg");
-    await takeBack();
+    if (flag("edit")) {
+      // One typed edit's wait: a line typed at the end of the list, to the totals' answer.
+      const was = await textOf(page, "#scanner-totals");
+      await page.locator("#scanner-list").click();
+      await page.keyboard.press("Control+End");
+      const typed = Date.now();
+      await page.keyboard.type("\n*.png", { delay: 30 });
+      reading.editTypingMs = Date.now() - typed;
+      reading.editAnswerMs = await answered(was);
+      reading.totalsAfterEdit = await textOf(page, "#scanner-totals");
+      await takeBack();
+    }
+    // --take-proposals leaves the suggestions in the list for the scan.
+    if (!flag("take-proposals")) await takeBack();
   }
-  const vsCard = page.locator(".scanner-offer-card", { hasText: "Visual Studio" });
-  if (await vsCard.count()) {
-    await vsCard.click();
-    await settle();
-    reading.totalsWithVisualStudio = await textOf(page, "#scanner-totals");
-    await takeBack();
-  }
-  if (reading.found) {
-    await page.locator('[data-ignore-action="use"]').click();
-    await settle();
-    reading.totalsUsingFound = await textOf(page, "#scanner-totals");
-    await takeBack();
+  if (!flag("take-proposals") && !flag("quick-leave-out")) {
+    const vsCard = page.locator(".scanner-offer-card", { hasText: "Visual Studio" });
+    if (await vsCard.count()) {
+      await vsCard.click();
+      await settle();
+      reading.totalsWithVisualStudio = await textOf(page, "#scanner-totals");
+      await takeBack();
+    }
+    if (reading.found) {
+      await page.locator('[data-ignore-action="use"]').click();
+      await settle();
+      reading.totalsUsingFound = await textOf(page, "#scanner-totals");
+      await takeBack();
+    }
   }
   reading.listAfterTakingBack = await page.locator("#scanner-list").inputValue();
   reading.totalsAfterTakingBack = await textOf(page, "#scanner-totals");
@@ -355,13 +395,31 @@ try {
   // 2. The folder chosen, to the leave-out screen ready.
   const chosen = Date.now();
   mark("folderChosen", chosen);
-  await page.setInputFiles("#scanner-folder-input", folder);
+  if (arg("road", "input") === "drag") {
+    // The road of a folder dropped from disk: the protocol's own drag, its files naming the folder, onto the drop
+    // zone. Chromium hands the page's drop a real handle on the disk's folder, which the page walks lazily, as it walks
+    // the handle Pick Folder gives (createDirectoryHandleAdapter); a handle made up in script would not be the disk's.
+    const box = (await page.locator("#scanner-drop-zone").boundingBox())!;
+    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const data = { items: [], files: [folder], dragOperationsMask: 1 };
+    const dispatched: number[] = [];
+    for (const type of ["dragEnter", "dragOver", "drop"] as const) {
+      const sent = Date.now();
+      await cdp.send("Input.dispatchDragEvent", { type, ...at, data });
+      dispatched.push(Date.now() - sent);
+    }
+    record.dragDispatchMs = dispatched;
+  } else {
+    await page.setInputFiles("#scanner-folder-input", folder);
+  }
   mark("setInputFilesReturned");
   await page.waitForFunction(() => document.querySelector("#scanner-totals")?.textContent?.includes("will be read"), undefined, { timeout: 600_000, polling: 250 });
   mark("leaveOutReadySeenHere");
   let probe = await readProbe(page);
   marks.leaveOutShown = since(probe.firstSeen.leaveOutShown);
   marks.leaveOutReady = since(probe.firstSeen.leaveOutReady);
+  record.dropHandle = probe.dropHandle;
+  record.totalsChanges = probe.totals.slice(0, 300).map((t) => [since(t.at), t.text]);
   await still(page, "leave-out.jpg");
   record.leaveOut = await leaveOutReading(page);
   record.leaveOutStretch = summarise(probe, chosen, probe.firstSeen.leaveOutReady ?? Date.now());

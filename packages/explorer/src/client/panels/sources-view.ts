@@ -55,6 +55,11 @@ export interface SourcesViewConfig {
   onViewBundledDoc?: (docPath: string) => void;
   /** The history the bundle carries, when it carries one; the panel says so, or names the command that computes it. */
   history?: BundledHistory;
+  /**
+   * True when the scanning page itself scanned the folder these facts come from, or opened a copy it saved: nobody at
+   * that page can run a command, and a scan in a page reads no version history, so the panel names no command.
+   */
+  scannedInPage?: boolean;
 }
 
 const dateOf = (iso: string): string => iso.slice(0, 10);
@@ -82,7 +87,12 @@ export const HISTORY_COMMAND = "npm run live-docs:history";
  * The row that says what the bundle carries of its history: how much and from when to when; or, when none was
  * computed, the command that computes it beside a copy of it, as the entry points' field offers its declaration.
  */
-function historyRow(history: BundledHistory | undefined): string {
+function historyRow(history: BundledHistory | undefined, scannedInPage = false): string {
+  if (!history && scannedInPage) {
+    // A scan made in the scanning page has no version-control port (`FileHost.git` is absent in a page), so it reads
+    // the folder's files and never their history; and nobody at the page can run the command that would compute one.
+    return `<div class="sources-row" data-row="history"><span class="sources-row-label">History</span><span class="sources-row-value">none: a scan made in this page reads the folder's files, not its version history</span></div>`;
+  }
   if (!history) {
     return `<div class="sources-row sources-row--history" data-row="history"><span class="sources-row-label">History</span><span class="sources-row-value">none computed; <code class="sources-command">${HISTORY_COMMAND}</code> computes it, then rebuild the bundle</span><button type="button" class="action-btn sources-copy" data-copy="${escapeHtml(HISTORY_COMMAND)}">Copy</button><span class="sources-copy-status" aria-live="polite"></span></div>`;
   }
@@ -92,7 +102,7 @@ function historyRow(history: BundledHistory | undefined): string {
   return `<div class="sources-row" data-row="history"><span class="sources-row-label">History</span><span class="sources-row-value">${escapeHtml(plural(head.commits, "commit"))}, ${escapeHtml(dateOf(head.first.date))} to ${escapeHtml(dateOf(head.last.date))}${window}${truncated}</span></div>`;
 }
 
-function renderShape(facts: SourcesFacts, perspective: LocalMapPerspective, history: BundledHistory | undefined): string {
+function renderShape(facts: SourcesFacts, perspective: LocalMapPerspective, history: BundledHistory | undefined, scannedInPage = false): string {
   const { shape } = facts;
   const archetypes = shape.byArchetype.map(entry => `${entry.name} ${entry.count.toLocaleString()}`).join(", ");
   const generated = shape.generatedFrom && shape.generatedTo
@@ -110,7 +120,7 @@ function renderShape(facts: SourcesFacts, perspective: LocalMapPerspective, hist
       <div class="sources-row" data-row="files"><span class="sources-row-label">Files</span><span class="sources-row-value">${shape.files.toLocaleString()}: ${escapeHtml(archetypes)}</span></div>
       <div class="sources-row" data-row="references"><span class="sources-row-label">References between files</span><span class="sources-row-value">${shape.references.toLocaleString()}</span></div>
       <div class="sources-row" data-row="generated"><span class="sources-row-label">Generated</span><span class="sources-row-value">${escapeHtml(generated)}</span></div>
-      ${historyRow(history)}
+      ${historyRow(history, scannedInPage)}
       <h3><span class="sources-title">By directory</span></h3>
       <ul class="sources-counts">${directories}</ul>
       <h3><span class="sources-title">By extension</span></h3>
@@ -395,7 +405,7 @@ export function renderSourcesView(config: SourcesViewConfig): void {
 
   container.innerHTML = `
     <div class="sources-header"><h1>Knowledge Sources</h1></div>
-    ${renderShape(facts, config.perspective, config.history)}
+    ${renderShape(facts, config.perspective, config.history, config.scannedInPage)}
     ${renderUse(facts)}
     ${renderEntries(config)}
     ${renderUnreachable(config)}

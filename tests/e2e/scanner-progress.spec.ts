@@ -24,13 +24,14 @@ const SCANNER_HTML = path.join(REPO, "dist", "scanner", "live-documentation-scan
 
 /**
  * The longest the page may show the same progress (words, count and bar) while it scans. Measured 2026-12-03 with the
- * mend, beside four other builders' load: 1,414 ms at most (from "Opening Map..." to the first picture). Before the
- * mend: 15,795 ms.
+ * mend, beside four other builders' load: 1,414 ms at most (from "Opening Map..." to the first picture), and again
+ * beside six builders' load: 937 ms. Not yet measured with the machine idle. Before the mend: 15,795 ms.
  */
 const MOST_STILL_MS = 3_000;
 /**
  * The longest single task of the page's main thread from the folder chosen to the first picture. Measured 2026-12-03
- * with the mend, beside the same load: 1,397 ms at most, during "Opening Map...". Before the mend: 7,811 ms.
+ * with the mend, beside the same load: 1,397 ms at most, during "Opening Map...", and again 932 ms. Not yet measured
+ * idle. Before the mend: 7,811 ms.
  */
 const LONGEST_TASK_MS = 3_000;
 

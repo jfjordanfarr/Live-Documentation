@@ -436,17 +436,20 @@ export async function runLiveDocs(
         config: normalizedConfig
       });
 
-      const buildDoc = (generatedAt: string): LiveDoc => ({
+      const buildDoc = (generatedAt: string | undefined): LiveDoc => ({
         codePath: normalizedSourcePath,
         layer: 4,
         archetype,
-        generatedAt,
+        ...(generatedAt !== undefined ? { generatedAt } : {}),
         authored: existing.authored,
         ...generated
       });
 
       if (skipMarkdownOutput) {
-        const doc = buildDoc(initialGeneratedAt);
+        // No earlier doc says when this file's doc last changed, and the clock of this reading says nothing of the file:
+        // until 2026-12-03 it was written here, to the millisecond, and two scans of one folder were two different
+        // stored forms. Where no earlier doc gives a time, the file carries none (the stored form allows that).
+        const doc = buildDoc(existing.generatedAt);
         await options.onDocument?.(doc, docPaths.relative);
         collector?.add(doc, docPaths.relative);
         results.push({
