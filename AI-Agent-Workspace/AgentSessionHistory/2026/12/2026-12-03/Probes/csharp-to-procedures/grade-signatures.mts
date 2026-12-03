@@ -146,7 +146,8 @@ for (const corpus of corpora) {
       counts.noAnswer[old && !now ? "removed" : old && now && old !== now ? "moved" : !old && now ? "added" : "other"]++;
       continue;
     }
-    if (answer.outcome === "type parameter") { counts.typeParameters++; continue; }
+    // A type parameter the reader links is a false link (the second review's first type means): listed.
+    if (answer.outcome === "type parameter") { counts.typeParameters++; if (now) lists.falseStillDrawn.push(`${corpus}:${key} | now ${now} | compiler: a type parameter`); continue; }
     const binds = (file: string) => answer.files.has(file);
     const several = answer.outcome !== "bound" && answer.outcome !== "unbound" && answer.files.size > 0;
     const line = `${corpus}:${key} | before ${old || "text"} | now ${now || "text"} | compiler ${answer.outcome}: ${[...answer.files].join(", ") || "no workspace type"}`;
