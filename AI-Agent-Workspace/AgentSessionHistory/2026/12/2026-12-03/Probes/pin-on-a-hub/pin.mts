@@ -85,6 +85,15 @@ await page.keyboard.type(file);
 await page.waitForSelector("#search-subject-results .search-row", { timeout: 60_000 });
 const typedFor = Date.now() - profiledAt;
 await page.waitForTimeout(throttle > 1 ? 3000 : 1000);
+// --record <file>: on a site built from a working copy whose solver and orderer write what they were given and what
+// they gave to `globalThis.__lpRecord` and `__orderRecord` (never a committed build), those are kept: the calls of the
+// first arrangement, made inside the first task after Enter, apart from the continuing search's.
+const record = arg("record");
+if (record) await page.evaluate(() => {
+  const w = globalThis as unknown as Record<string, unknown>;
+  w.__lpRecord = { phase: "first", calls: [] };
+  w.__orderRecord = { phase: "first", calls: [] };
+});
 const pressedAt = Date.now();
 const pressedInProfile = pressedAt - profiledAt;
 await page.keyboard.press("Enter");
@@ -94,6 +103,11 @@ let shot = 0, nextShot = 0;
 while (Date.now() - pressedAt < 120_000) {
   const asked = Date.now();
   const now = await state();
+  if (record && timeline.length === 0) await page.evaluate(() => {
+    const w = globalThis as unknown as Record<string, { phase: string }>;
+    w.__lpRecord.phase = "search";
+    w.__orderRecord.phase = "search";
+  });
   const answeredMs = Date.now() - asked;
   timeline.push({ at: Date.now() - pressedAt, cards: now.cards, camera: now.camera, answeredMs });
   if (stills && Date.now() - pressedAt >= nextShot) {
@@ -108,6 +122,10 @@ while (Date.now() - pressedAt < 120_000) {
   await page.waitForTimeout(250);
 }
 const { profile } = await cdp.send("Profiler.stop");
+if (record) fs.writeFileSync(record, JSON.stringify(await page.evaluate(() => {
+  const w = globalThis as unknown as Record<string, unknown>;
+  return { simplex: (w.__lpRecord as { calls: unknown[] }).calls, order: (w.__orderRecord as { calls: unknown[] }).calls };
+})));
 const enter = await page.evaluate(() => (window as unknown as { __enter: number }).__enter);
 const longTasks = (await page.evaluate(() => (window as unknown as { __long: { start: number; duration: number }[] }).__long))
   .filter(t => t.start >= typedAt - 5).map(t => ({ startMs: Math.round(t.start - enter), durationMs: Math.round(t.duration) }));
