@@ -1,0 +1,4857 @@
+{
+ "name": "dnn-built",
+ "folder": "/tmp/claude-1000/builder-road-1203/built/dnn-built",
+ "renderer": "card",
+ "throttle": 1,
+ "startedAt": "2026-12-03T09:22:12.038Z",
+ "marks": {
+  "welcome": 1506,
+  "folderChosen": 1572,
+  "setInputFilesReturned": 6267,
+  "leaveOutReadySeenHere": 6775,
+  "leaveOutShown": 6381,
+  "leaveOutReady": 6759,
+  "scanClicked": 17941,
+  "scanStateSeenHere": 100865,
+  "progressShown": 18004,
+  "listingFirst": 18004,
+  "readingFirst": 18228,
+  "savingFirst": 96139,
+  "saving100": 97846,
+  "explorerBar": 100787,
+  "mapPlaced": 100786,
+  "mapSettledSeenHere": 101453,
+  "searchResultsShown": 106563,
+  "pinSettledSeenHere": 109768,
+  "canvasSeenHere": 113731,
+  "reopenStart": 138243,
+  "reopenExplorerBar": 142134,
+  "reopenMapPlaced": 142134,
+  "reopenSettledSeenHere": 142744
+ },
+ "notes": [],
+ "console": [],
+ "launch": {
+  "args": [
+   "--use-angle=gl-egl",
+   "--disable-gpu-compositing"
+  ],
+  "gallium": "d3d12"
+ },
+ "webglRenderer": "ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 3090), OpenGL ES 3.1)",
+ "browserVersion": "149.0.7827.55",
+ "leaveOut": {
+  "totals": "11,894 files will be read · 0 files left out",
+  "timings": "Listed by browser · 0 folder listings · 260 ms",
+  "found": "Found 26 .gitignore files in this folder",
+  "offers": [
+   "What these folders hold3 lines · 955 files left out",
+   "GitHub's Visual Studio list85 lines · 1,025 files left out"
+  ],
+  "leftOutColumn": "Nothing is left out.",
+  "byKind": [
+   ".cs4,091",
+   ".js1,352",
+   ".png1,325",
+   ".gif671",
+   ".jsx482",
+   ".dll317",
+   ".less305",
+   ".sqldataprovider299",
+   ".svg283",
+   ".txt273",
+   ".xml216",
+   ".css206",
+   "69 more not shown — show 50"
+  ],
+  "proposedList": "### What the folders hold\n# bin/ beside a project file\nbin/\n# obj/ beside a project file\nobj/\n# packages/ holding NuGet's <Id>.<Version> folders or a repositories.config\n/Packages/\n",
+  "totalsWithProposals": "10,939 files will be read · 955 files left out",
+  "leftOutWithProposals": "What the folders hold.cs 118 · .config 61 · .js 22 · .ps1 4 · .css 4 · .psd1 1 · .psm1 1 · .htm 1 · .dll 31659 folders · 955 files5obj/.cs 118 · .cache 60 · .txt 60 · .dll 6029 folders · 298 files3bin/.config 60 · .dll 118 · .pdb 60 · .xml 6029 folders · 298 files7/Packages/.js 22 · .ps1 4 · .css 4 · .config 1 · .psd1 1 · .psm1 1 · .htm 1 · .dll 1381 folder · 359 files",
+  "totalsWithVisualStudio": "10,869 files will be read · 1,025 files left out62 look like your own code",
+  "totalsUsingFound": "10,914 files will be read · 980 files left out7 look like your own code",
+  "listAfterTakingBack": "",
+  "totalsAfterTakingBack": "11,894 files will be read · 0 files left out"
+ },
+ "leaveOutStretch": {
+  "longTasks": 2,
+  "longTaskMsTotal": 4016,
+  "longestTaskMs": 3862,
+  "longestTaskAt": 2527,
+  "longestFrameGapMs": 3875,
+  "longestFrameGapAt": 2514,
+  "slowestAnswerMs": 3410,
+  "answersOver1s": 1
+ },
+ "scanEndState": "explorer",
+ "headingsCount": 746,
+ "headings": [
+  [
+   18004,
+   "Listing Files... (0)",
+   ""
+  ],
+  [
+   18047,
+   "Listing Files... (30)",
+   ""
+  ],
+  [
+   18094,
+   "Listing Files... (9,178)",
+   ""
+  ],
+  [
+   18228,
+   "Reading File Text... (1/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   18374,
+   "Reading File Text... (25/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   53015,
+   "Reading File Text... (32/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   53065,
+   "Reading File Text... (96/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   53126,
+   "Reading File Text... (145/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   53175,
+   "Reading File Text... (204/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   53225,
+   "Reading File Text... (278/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   53274,
+   "Reading File Text... (432/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   53325,
+   "Reading File Text... (437/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   53376,
+   "Reading File Text... (474/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   53430,
+   "Reading File Text... (536/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   53478,
+   "Reading File Text... (651/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   53526,
+   "Reading File Text... (739/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   53574,
+   "Reading File Text... (785/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   53623,
+   "Reading File Text... (880/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   53671,
+   "Reading File Text... (943/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   53719,
+   "Reading File Text... (1,102/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   53767,
+   "Reading File Text... (1,233/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   53815,
+   "Reading File Text... (1,365/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   53863,
+   "Reading File Text... (1,440/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   53911,
+   "Reading File Text... (1,539/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   54010,
+   "Reading File Text... (1,615/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   54064,
+   "Reading File Text... (1,619/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   54112,
+   "Reading File Text... (1,662/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   54164,
+   "Reading File Text... (1,700/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   54214,
+   "Reading File Text... (1,711/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   54263,
+   "Reading File Text... (1,721/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   54324,
+   "Reading File Text... (1,729/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   54427,
+   "Reading File Text... (1,742/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   54476,
+   "Reading File Text... (1,799/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   54532,
+   "Reading File Text... (1,870/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   54581,
+   "Reading File Text... (1,973/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   54630,
+   "Reading File Text... (2,028/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   54685,
+   "Reading File Text... (2,067/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   54742,
+   "Reading File Text... (2,116/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   54790,
+   "Reading File Text... (2,172/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   54840,
+   "Reading File Text... (2,238/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   54888,
+   "Reading File Text... (2,327/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   54936,
+   "Reading File Text... (2,388/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   54985,
+   "Reading File Text... (2,481/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   55033,
+   "Reading File Text... (2,556/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   55082,
+   "Reading File Text... (2,656/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   55131,
+   "Reading File Text... (2,726/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   55179,
+   "Reading File Text... (2,810/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   55227,
+   "Reading File Text... (2,903/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   55275,
+   "Reading File Text... (2,982/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   55323,
+   "Reading File Text... (3,053/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   55372,
+   "Reading File Text... (3,129/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   55422,
+   "Reading File Text... (3,206/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   55470,
+   "Reading File Text... (3,261/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   55534,
+   "Reading File Text... (3,309/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   55583,
+   "Reading File Text... (3,363/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   55633,
+   "Reading File Text... (3,487/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   55685,
+   "Reading File Text... (3,579/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   55736,
+   "Reading File Text... (3,624/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   55786,
+   "Reading File Text... (3,696/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   55834,
+   "Reading File Text... (3,738/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   55884,
+   "Reading File Text... (3,778/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   55932,
+   "Reading File Text... (3,822/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   55981,
+   "Reading File Text... (3,873/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   56030,
+   "Reading File Text... (3,884/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   56078,
+   "Reading File Text... (3,900/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   56128,
+   "Reading File Text... (3,925/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   56178,
+   "Reading File Text... (3,937/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   56227,
+   "Reading File Text... (3,989/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   56277,
+   "Reading File Text... (4,024/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   56329,
+   "Reading File Text... (4,051/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   56378,
+   "Reading File Text... (4,103/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   56429,
+   "Reading File Text... (4,200/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   56481,
+   "Reading File Text... (4,307/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   56539,
+   "Reading File Text... (4,312/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   56591,
+   "Reading File Text... (4,378/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   56977,
+   "Reading File Text... (4,468/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   57037,
+   "Reading File Text... (4,475/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   57093,
+   "Reading File Text... (4,479/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   57145,
+   "Reading File Text... (4,490/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   57197,
+   "Reading File Text... (4,502/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   57245,
+   "Reading File Text... (4,513/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   57295,
+   "Reading File Text... (4,525/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   57344,
+   "Reading File Text... (4,537/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   57395,
+   "Reading File Text... (4,553/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   57446,
+   "Reading File Text... (4,569/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   57495,
+   "Reading File Text... (4,585/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   57545,
+   "Reading File Text... (4,596/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   57594,
+   "Reading File Text... (4,618/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   57650,
+   "Reading File Text... (4,637/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   57701,
+   "Reading File Text... (4,654/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   57753,
+   "Reading File Text... (4,668/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   57801,
+   "Reading File Text... (4,690/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   57851,
+   "Reading File Text... (4,760/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   57900,
+   "Reading File Text... (4,776/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   57951,
+   "Reading File Text... (4,793/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   57999,
+   "Reading File Text... (4,809/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   58048,
+   "Reading File Text... (4,818/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   58097,
+   "Reading File Text... (4,838/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   58146,
+   "Reading File Text... (4,855/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   58200,
+   "Reading File Text... (4,869/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   58250,
+   "Reading File Text... (4,892/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   58298,
+   "Reading File Text... (4,937/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   58346,
+   "Reading File Text... (5,036/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   58394,
+   "Reading File Text... (5,105/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   58445,
+   "Reading File Text... (5,138/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   58497,
+   "Reading File Text... (5,179/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   58546,
+   "Reading File Text... (5,285/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   58594,
+   "Reading File Text... (5,488/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   58643,
+   "Reading File Text... (5,595/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   58692,
+   "Reading File Text... (5,624/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   58742,
+   "Reading File Text... (5,669/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   58791,
+   "Reading File Text... (5,691/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   58839,
+   "Reading File Text... (5,712/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   58888,
+   "Reading File Text... (6,415/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   58937,
+   "Reading File Text... (6,434/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   58987,
+   "Reading File Text... (6,468/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   59036,
+   "Reading File Text... (6,546/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   59099,
+   "Reading File Text... (6,847/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   59149,
+   "Reading File Text... (6,860/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   59199,
+   "Reading File Text... (6,874/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   59247,
+   "Reading File Text... (6,888/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   59298,
+   "Reading File Text... (6,902/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   59347,
+   "Reading File Text... (6,917/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   59399,
+   "Reading File Text... (6,929/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   59510,
+   "Reading File Text... (6,932/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   59559,
+   "Reading File Text... (6,943/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   59609,
+   "Reading File Text... (6,957/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   59659,
+   "Reading File Text... (6,974/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   59708,
+   "Reading File Text... (6,989/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   59757,
+   "Reading File Text... (7,005/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   59806,
+   "Reading File Text... (7,021/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   59857,
+   "Reading File Text... (7,035/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   59905,
+   "Reading File Text... (7,048/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   59955,
+   "Reading File Text... (7,063/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   60006,
+   "Reading File Text... (7,078/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   60056,
+   "Reading File Text... (7,089/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   60107,
+   "Reading File Text... (7,105/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   60158,
+   "Reading File Text... (7,119/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   60207,
+   "Reading File Text... (7,132/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   60259,
+   "Reading File Text... (7,147/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   60307,
+   "Reading File Text... (7,161/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   60355,
+   "Reading File Text... (7,175/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   60406,
+   "Reading File Text... (7,194/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   60455,
+   "Reading File Text... (7,213/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   60505,
+   "Reading File Text... (7,231/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   60554,
+   "Reading File Text... (7,233/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   60605,
+   "Reading File Text... (7,250/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   60653,
+   "Reading File Text... (7,268/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   60703,
+   "Reading File Text... (7,286/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   61309,
+   "Reading File Text... (7,295/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   61429,
+   "Reading File Text... (7,306/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   61517,
+   "Reading File Text... (7,307/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   61580,
+   "Reading File Text... (7,308/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   61633,
+   "Reading File Text... (7,309/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   61698,
+   "Reading File Text... (7,311/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   62299,
+   "Reading File Text... (7,313/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   62349,
+   "Reading File Text... (7,338/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   62399,
+   "Reading File Text... (7,359/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   62450,
+   "Reading File Text... (7,368/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   62560,
+   "Reading File Text... (7,378/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   62630,
+   "Reading File Text... (7,379/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   62688,
+   "Reading File Text... (7,383/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   62753,
+   "Reading File Text... (7,388/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   62802,
+   "Reading File Text... (7,405/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   62850,
+   "Reading File Text... (7,447/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   62900,
+   "Reading File Text... (7,498/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   62948,
+   "Reading File Text... (7,589/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   62997,
+   "Reading File Text... (7,637/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   63047,
+   "Reading File Text... (7,674/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   63123,
+   "Reading File Text... (8,364/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   63175,
+   "Reading File Text... (8,376/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   63225,
+   "Reading File Text... (8,391/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   63274,
+   "Reading File Text... (8,396/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   63325,
+   "Reading File Text... (8,410/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   63373,
+   "Reading File Text... (8,435/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   63422,
+   "Reading File Text... (8,460/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   63472,
+   "Reading File Text... (8,488/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   63530,
+   "Reading File Text... (8,508/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   63580,
+   "Reading File Text... (8,534/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   63631,
+   "Reading File Text... (8,566/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   63680,
+   "Reading File Text... (8,602/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   63730,
+   "Reading File Text... (8,820/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   63779,
+   "Reading File Text... (8,853/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   63830,
+   "Reading File Text... (8,879/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   63878,
+   "Reading File Text... (8,903/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   63930,
+   "Reading File Text... (9,012/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   63979,
+   "Reading File Text... (9,033/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   64037,
+   "Reading File Text... (9,049/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   64085,
+   "Reading File Text... (9,071/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   64136,
+   "Reading File Text... (9,094/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   64184,
+   "Reading File Text... (9,117/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   64233,
+   "Reading File Text... (9,143/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   64282,
+   "Reading File Text... (9,166/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   64332,
+   "Reading File Text... (9,187/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   64380,
+   "Reading File Text... (9,204/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   64430,
+   "Reading File Text... (9,234/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   64479,
+   "Reading File Text... (9,253/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   64536,
+   "Reading File Text... (9,265/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   64587,
+   "Reading File Text... (9,295/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   64637,
+   "Reading File Text... (9,324/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   64685,
+   "Reading File Text... (9,346/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   64734,
+   "Reading File Text... (9,366/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   64784,
+   "Reading File Text... (9,383/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   64834,
+   "Reading File Text... (9,404/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   64883,
+   "Reading File Text... (9,424/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   64931,
+   "Reading File Text... (9,443/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   64980,
+   "Reading File Text... (9,458/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   65036,
+   "Reading File Text... (9,476/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   65085,
+   "Reading File Text... (9,499/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   65136,
+   "Reading File Text... (9,520/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   65186,
+   "Reading File Text... (9,546/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   65234,
+   "Reading File Text... (9,579/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   65282,
+   "Reading File Text... (9,597/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   65332,
+   "Reading File Text... (9,620/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   65383,
+   "Reading File Text... (9,641/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   65432,
+   "Reading File Text... (9,660/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   65480,
+   "Reading File Text... (9,684/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   65536,
+   "Reading File Text... (9,701/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   65586,
+   "Reading File Text... (9,723/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   65635,
+   "Reading File Text... (9,741/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   65684,
+   "Reading File Text... (9,777/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   65734,
+   "Reading File Text... (9,797/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   65782,
+   "Reading File Text... (9,819/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   65831,
+   "Reading File Text... (9,838/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   65881,
+   "Reading File Text... (9,856/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   65931,
+   "Reading File Text... (9,896/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   65985,
+   "Reading File Text... (9,923/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   66035,
+   "Reading File Text... (9,947/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   66083,
+   "Reading File Text... (9,973/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   66133,
+   "Reading File Text... (9,993/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   66182,
+   "Reading File Text... (10,014/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   66231,
+   "Reading File Text... (10,048/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   66282,
+   "Reading File Text... (10,069/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   66331,
+   "Reading File Text... (10,091/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   66380,
+   "Reading File Text... (10,125/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   66429,
+   "Reading File Text... (10,149/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   66478,
+   "Reading File Text... (10,180/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   66536,
+   "Reading File Text... (10,198/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   66585,
+   "Reading File Text... (10,222/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   66633,
+   "Reading File Text... (10,245/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   66683,
+   "Reading File Text... (10,270/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   66733,
+   "Reading File Text... (10,297/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   66781,
+   "Reading File Text... (10,329/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   66829,
+   "Reading File Text... (10,437/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   66877,
+   "Reading File Text... (10,578/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   66925,
+   "Reading File Text... (10,685/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   66978,
+   "Reading File Text... (10,779/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   67031,
+   "Reading File Text... (10,816/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   67080,
+   "Reading File Text... (10,853/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   67130,
+   "Reading File Text... (10,891/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   67179,
+   "Reading File Text... (10,912/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   67267,
+   "Reading File Text... (10,913/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   67317,
+   "Reading File Text... (10,988/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   67366,
+   "Reading File Text... (11,050/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   67441,
+   "Reading File Text... (11,067/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   67496,
+   "Reading File Text... (11,071/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   67546,
+   "Reading File Text... (11,078/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   67594,
+   "Reading File Text... (11,201/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   67704,
+   "Reading File Text... (11,239/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   67773,
+   "Reading File Text... (11,244/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   67823,
+   "Reading File Text... (11,252/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   67872,
+   "Reading File Text... (11,264/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   67920,
+   "Reading File Text... (11,279/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   67995,
+   "Reading File Text... (11,446/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   68048,
+   "Reading File Text... (11,582/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   68106,
+   "Reading File Text... (11,640/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   68156,
+   "Reading File Text... (11,683/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   68222,
+   "Reading File Text... (11,687/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   68286,
+   "Reading File Text... (11,691/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   68357,
+   "Reading File Text... (11,698/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   68421,
+   "Reading File Text... (11,702/11,730)",
+   "Indexing symbols..."
+  ],
+  [
+   68850,
+   "Reading File Text... (1/11,730)",
+   ".editorconfig"
+  ],
+  [
+   68899,
+   "Reading File Text... (21/11,730)",
+   "Build/Build.csproj"
+  ],
+  [
+   68973,
+   "Reading File Text... (61/11,730)",
+   "Build/Tasks/CreateGitHubPullRequest.cs"
+  ],
+  [
+   69026,
+   "Reading File Text... (106/11,730)",
+   "Build/Tools/NuGet/DotNetNuke.DependencyInjection.nuspec"
+  ],
+  [
+   69074,
+   "Reading File Text... (122/11,730)",
+   "Build/bin/Release/Build.pdb"
+  ],
+  [
+   69123,
+   "Reading File Text... (144/11,730)",
+   "DNN Platform/Admin Modules/Dnn.Modules.Console/Scripts/jquery.console.js"
+  ],
+  [
+   69172,
+   "Reading File Text... (170/11,730)",
+   "DNN Platform/Admin Modules/Dnn.Modules.Console/obj/Release/Dnn.Modules.Console.csproj.AssemblyReference.cache"
+  ],
+  [
+   69222,
+   "Reading File Text... (191/11,730)",
+   "DNN Platform/Connectors/Azure/AzureConnector.dnn"
+  ],
+  [
+   69272,
+   "Reading File Text... (212/11,730)",
+   "DNN Platform/Connectors/Azure/bin/Release/Newtonsoft.Json.dll"
+  ],
+  [
+   69322,
+   "Reading File Text... (239/11,730)",
+   "DNN Platform/Connectors/GoogleAnalytics/bin/Debug/Dnn.GoogleAnalyticsConnector.xml"
+  ],
+  [
+   69371,
+   "Reading File Text... (265/11,730)",
+   "DNN Platform/Connectors/GoogleAnalytics4/Module.build"
+  ],
+  [
+   69420,
+   "Reading File Text... (296/11,730)",
+   "DNN Platform/Connectors/GoogleTagManager/GoogleTagManagerConnector.cs"
+  ],
+  [
+   69468,
+   "Reading File Text... (323/11,730)",
+   "DNN Platform/Connectors/GoogleTagManager/obj/Release/Dnn.GoogleTagManagerConnector.dll"
+  ],
+  [
+   69517,
+   "Reading File Text... (351/11,730)",
+   "DNN Platform/Controls/DotNetNuke.WebControls/AssemblyInfo.vb"
+  ],
+  [
+   69568,
+   "Reading File Text... (366/11,730)",
+   "DNN Platform/Controls/DotNetNuke.WebControls/DotNetNuke/UI/WebControls/DNNLabelEdit.vb"
+  ],
+  [
+   69617,
+   "Reading File Text... (386/11,730)",
+   "DNN Platform/Controls/DotNetNuke.WebControls/DotNetNuke/UI/WebControls/DNNToolBar.vb"
+  ],
+  [
+   69665,
+   "Reading File Text... (406/11,730)",
+   "DNN Platform/Controls/DotNetNuke.WebControls/DotNetNuke/UI/WebControls/MenuNodeListWriter.vb"
+  ],
+  [
+   69713,
+   "Reading File Text... (428/11,730)",
+   "DNN Platform/Controls/DotNetNuke.WebControls/bin/Release/DotNetNuke.WebControls.dll.config"
+  ],
+  [
+   69762,
+   "Reading File Text... (441/11,730)",
+   "DNN Platform/Controls/DotNetNuke.WebControls/dnn.controls.dnntree.js"
+  ],
+  [
+   69811,
+   "Reading File Text... (469/11,730)",
+   "DNN Platform/Dnn.AuthServices.Jwt/Library.build"
+  ],
+  [
+   69861,
+   "Reading File Text... (497/11,730)",
+   "DNN Platform/Dnn.ClientSide/build.ts"
+  ],
+  [
+   69909,
+   "Reading File Text... (514/11,730)",
+   "DNN Platform/Dnn.ClientSide/src/styles/default-css/10.0.0/ui/dnn-jquery/_dnn-autocomplete.scss"
+  ],
+  [
+   69962,
+   "Reading File Text... (537/11,730)",
+   "DNN Platform/Dnn.ClientSide/types/dnn/persona-bar/index.d.ts"
+  ],
+  [
+   70010,
+   "Reading File Text... (605/11,730)",
+   "DNN Platform/DotNetNuke.Abstractions/Security/ICryptographyProvider.cs"
+  ],
+  [
+   70058,
+   "Reading File Text... (627/11,730)",
+   "DNN Platform/DotNetNuke.Abstractions/obj/Debug/DotNetNuke.Abstractions.csproj.FileListAbsolute.txt"
+  ],
+  [
+   70107,
+   "Reading File Text... (664/11,730)",
+   "DNN Platform/DotNetNuke.ContentSecurityPolicy/obj/Debug/DotNetNuke.ContentSecurityPolicy.csproj.FileListAbsolute.txt"
+  ],
+  [
+   70155,
+   "Reading File Text... (696/11,730)",
+   "DNN Platform/DotNetNuke.DependencyInjection/obj/Release/DotNetNuke.DependencyInjection.csproj.AssemblyReference.cache"
+  ],
+  [
+   70206,
+   "Reading File Text... (726/11,730)",
+   "DNN Platform/DotNetNuke.Instrumentation/obj/Debug/DotNetNuke.Instrumentation.csproj.AssemblyReference.cache"
+  ],
+  [
+   70256,
+   "Reading File Text... (752/11,730)",
+   "DNN Platform/DotNetNuke.Log4net/bin/Release/log4net.vs2010.dll"
+  ],
+  [
+   70304,
+   "Reading File Text... (773/11,730)",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Appender/LocalSyslogAppender.cs"
+  ],
+  [
+   70353,
+   "Reading File Text... (809/11,730)",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Core/ILogger.cs"
+  ],
+  [
+   70406,
+   "Reading File Text... (847/11,730)",
+   "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs"
+  ],
+  [
+   70457,
+   "Reading File Text... (900/11,730)",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Plugin/PluginCollection.cs"
+  ],
+  [
+   70506,
+   "Reading File Text... (929/11,730)",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/LevelMapping.cs"
+  ],
+  [
+   70555,
+   "Reading File Text... (972/11,730)",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/TypeConverters/ConversionNotSupportedException.cs"
+  ],
+  [
+   70603,
+   "Reading File Text... (1,008/11,730)",
+   "DNN Platform/DotNetNuke.Maintenance/Shims/FileSystemProviderShim.cs"
+  ],
+  [
+   70651,
+   "Reading File Text... (1,061/11,730)",
+   "DNN Platform/DotNetNuke.Maintenance/bin/Debug/Newtonsoft.Json.dll"
+  ],
+  [
+   70700,
+   "Reading File Text... (1,088/11,730)",
+   "DNN Platform/DotNetNuke.ModulePipeline/bin/Release/DotNetNuke.ModulePipeline.pdb"
+  ],
+  [
+   70750,
+   "Reading File Text... (1,121/11,730)",
+   "DNN Platform/DotNetNuke.Web.Client.ResourceManager/bin/Release/DotNetNuke.Web.Client.ResourceManager.pdb"
+  ],
+  [
+   70804,
+   "Reading File Text... (1,162/11,730)",
+   "DNN Platform/DotNetNuke.Web.Client/bin/Debug/DotNetNuke.Web.Client.dll"
+  ],
+  [
+   70853,
+   "Reading File Text... (1,197/11,730)",
+   "DNN Platform/DotNetNuke.Web.Mvc/DotNetNuke.Web.Mvc.csproj"
+  ],
+  [
+   70903,
+   "Reading File Text... (1,234/11,730)",
+   "DNN Platform/DotNetNuke.Web.Mvc/Helpers/HtmlInputExtensions.cs"
+  ],
+  [
+   70953,
+   "Reading File Text... (1,266/11,730)",
+   "DNN Platform/DotNetNuke.Web.Mvc/bin/Debug/DotNetNuke.Web.Mvc.dll"
+  ],
+  [
+   71001,
+   "Reading File Text... (1,297/11,730)",
+   "DNN Platform/DotNetNuke.Web.Razor/RazorModuleControlFactory.cs"
+  ],
+  [
+   71050,
+   "Reading File Text... (1,311/11,730)",
+   "DNN Platform/DotNetNuke.Web.Razor/obj/Debug/DotNetNuke.Web.Razor.csproj.FileListAbsolute.txt"
+  ],
+  [
+   71098,
+   "Reading File Text... (1,370/11,730)",
+   "DNN Platform/DotNetNuke.Web/Api/PortalAliasRouteManager.cs"
+  ],
+  [
+   71147,
+   "Reading File Text... (1,405/11,730)",
+   "DNN Platform/DotNetNuke.Web/InternalServices/ItemListServiceController.cs"
+  ],
+  [
+   71195,
+   "Reading File Text... (1,455/11,730)",
+   "DNN Platform/DotNetNuke.Web/Mvp/SettingsViewBase.cs"
+  ],
+  [
+   71244,
+   "Reading File Text... (1,502/11,730)",
+   "DNN Platform/DotNetNuke.Web/UI/WebControls/DnnFormTemplateItem.cs"
+  ],
+  [
+   71337,
+   "Reading File Text... (1,553/11,730)",
+   "DNN Platform/DotNetNuke.Web/UI/WebControls/Tags.cs"
+  ],
+  [
+   71385,
+   "Reading File Text... (1,584/11,730)",
+   "DNN Platform/DotNetNuke.WebUtility/AssemblyInfo.vb"
+  ],
+  [
+   71434,
+   "Reading File Text... (1,604/11,730)",
+   "DNN Platform/DotNetNuke.WebUtility/Reflection.vb"
+  ],
+  [
+   71521,
+   "Reading File Text... (1,615/11,730)",
+   "DNN Platform/DotNetNuke.WebUtility/js/MicrosoftAjax.js"
+  ],
+  [
+   71572,
+   "Reading File Text... (1,628/11,730)",
+   "DNN Platform/DotNetNuke.WebUtility/licenses/json.net-license.txt"
+  ],
+  [
+   71620,
+   "Reading File Text... (1,663/11,730)",
+   "DNN Platform/HttpModules/Properties/AssemblyInfo.cs"
+  ],
+  [
+   71668,
+   "Reading File Text... (1,693/11,730)",
+   "DNN Platform/HttpModules/obj/Release/DotNetNuke.HttpModules.csproj.FileListAbsolute.txt"
+  ],
+  [
+   71716,
+   "Reading File Text... (1,697/11,730)",
+   "DNN Platform/JavaScript Libraries/DnnPlugins/dnn.jquery.js"
+  ],
+  [
+   71783,
+   "Reading File Text... (1,706/11,730)",
+   "DNN Platform/JavaScript Libraries/Knockout/knockout.js"
+  ],
+  [
+   71843,
+   "Reading File Text... (1,719/11,730)",
+   "DNN Platform/JavaScript Libraries/Selectize/selectize.min.js"
+  ],
+  [
+   71948,
+   "Reading File Text... (1,729/11,730)",
+   "DNN Platform/JavaScript Libraries/jQuery/jquery.js"
+  ],
+  [
+   72132,
+   "Reading File Text... (1,742/11,730)",
+   "DNN Platform/JavaScript Libraries/jQueryUI/jquery-ui.min.js"
+  ],
+  [
+   72194,
+   "Reading File Text... (1,774/11,730)",
+   "DNN Platform/Library/Common/Globals.cs"
+  ],
+  [
+   72243,
+   "Reading File Text... (1,803/11,730)",
+   "DNN Platform/Library/Common/Utilities/CryptographyUtils.cs"
+  ],
+  [
+   72291,
+   "Reading File Text... (1,846/11,730)",
+   "DNN Platform/Library/ComponentModel/ComponentFactory.cs"
+  ],
+  [
+   72340,
+   "Reading File Text... (1,885/11,730)",
+   "DNN Platform/Library/Data/SqlDatabaseConnectionProvider.cs"
+  ],
+  [
+   72388,
+   "Reading File Text... (1,915/11,730)",
+   "DNN Platform/Library/Entities/Content/Taxonomy/TermController.cs"
+  ],
+  [
+   72439,
+   "Reading File Text... (1,970/11,730)",
+   "DNN Platform/Library/Entities/Controllers/HostController.cs"
+  ],
+  [
+   72487,
+   "Reading File Text... (2,003/11,730)",
+   "DNN Platform/Library/Entities/Modules/Communications/ModuleListeners.cs"
+  ],
+  [
+   72538,
+   "Reading File Text... (2,028/11,730)",
+   "DNN Platform/Library/Entities/Modules/ModuleInfo.cs"
+  ],
+  [
+   72588,
+   "Reading File Text... (2,065/11,730)",
+   "DNN Platform/Library/Entities/Portals/PortalAliasExtensions.cs"
+  ],
+  [
+   72638,
+   "Reading File Text... (2,076/11,730)",
+   "DNN Platform/Library/Entities/Portals/PortalStyles.cs"
+  ],
+  [
+   72687,
+   "Reading File Text... (2,114/11,730)",
+   "DNN Platform/Library/Entities/Tabs/TabChangeTracker.cs"
+  ],
+  [
+   72735,
+   "Reading File Text... (2,133/11,730)",
+   "DNN Platform/Library/Entities/Tabs/TabVersions/TabVersionController.cs"
+  ],
+  [
+   72784,
+   "Reading File Text... (2,162/11,730)",
+   "DNN Platform/Library/Entities/Urls/FriendlyUrlPathController.cs"
+  ],
+  [
+   72832,
+   "Reading File Text... (2,210/11,730)",
+   "DNN Platform/Library/Entities/Users/Profile/UserProfile.cs"
+  ],
+  [
+   72882,
+   "Reading File Text... (2,241/11,730)",
+   "DNN Platform/Library/Entities/Users/UserInfo.cs"
+  ],
+  [
+   72931,
+   "Reading File Text... (2,314/11,730)",
+   "DNN Platform/Library/Framework/ServicesFrameworkInternal.cs"
+  ],
+  [
+   72979,
+   "Reading File Text... (2,324/11,730)",
+   "DNN Platform/Library/Obsolete/EventLogController.cs"
+  ],
+  [
+   73030,
+   "Reading File Text... (2,370/11,730)",
+   "DNN Platform/Library/Security/Permissions/Controls/FolderPermissionsGrid.cs"
+  ],
+  [
+   73080,
+   "Reading File Text... (2,388/11,730)",
+   "DNN Platform/Library/Security/Permissions/PermissionProvider.cs"
+  ],
+  [
+   73129,
+   "Reading File Text... (2,425/11,730)",
+   "DNN Platform/Library/Services/Assets/AssetManager.cs"
+  ],
+  [
+   73179,
+   "Reading File Text... (2,494/11,730)",
+   "DNN Platform/Library/Services/Exceptions/BasePortalException.cs"
+  ],
+  [
+   73238,
+   "Reading File Text... (2,541/11,730)",
+   "DNN Platform/Library/Services/FileSystem/FolderManager.cs"
+  ],
+  [
+   73286,
+   "Reading File Text... (2,590/11,730)",
+   "DNN Platform/Library/Services/GeneratedImage/FilterTransform/ImageResizeTransform.cs"
+  ],
+  [
+   73335,
+   "Reading File Text... (2,644/11,730)",
+   "DNN Platform/Library/Services/Installer/Installers/ResourceFileInstaller.cs"
+  ],
+  [
+   73383,
+   "Reading File Text... (2,682/11,730)",
+   "DNN Platform/Library/Services/Installer/Writers/PackageWriterBase.cs"
+  ],
+  [
+   73444,
+   "Reading File Text... (2,722/11,730)",
+   "DNN Platform/Library/Services/Localization/Localization.cs"
+  ],
+  [
+   73494,
+   "Reading File Text... (2,763/11,730)",
+   "DNN Platform/Library/Services/Mail/SendTokenizedBulkEmail.cs"
+  ],
+  [
+   73543,
+   "Reading File Text... (2,806/11,730)",
+   "DNN Platform/Library/Services/Scheduling/ScheduleItem.cs"
+  ],
+  [
+   73593,
+   "Reading File Text... (2,856/11,730)",
+   "DNN Platform/Library/Services/Search/ModuleIndexer.cs"
+  ],
+  [
+   73642,
+   "Reading File Text... (2,898/11,730)",
+   "DNN Platform/Library/Services/Social/Messaging/UserPreferencesController.cs"
+  ],
+  [
+   73692,
+   "Reading File Text... (2,955/11,730)",
+   "DNN Platform/Library/Services/Upgrade/Internals/InstallControllerImpl.cs"
+  ],
+  [
+   73745,
+   "Reading File Text... (2,982/11,730)",
+   "DNN Platform/Library/Startup.cs"
+  ],
+  [
+   73794,
+   "Reading File Text... (3,022/11,730)",
+   "DNN Platform/Library/UI/Modules/ModuleInstanceContext.cs"
+  ],
+  [
+   73844,
+   "Reading File Text... (3,056/11,730)",
+   "DNN Platform/Library/UI/UserControls/Address.cs"
+  ],
+  [
+   73893,
+   "Reading File Text... (3,101/11,730)",
+   "DNN Platform/Library/UI/WebControls/PropertyEditor/Adapters/CollectionEditorInfoAdapter.cs"
+  ],
+  [
+   73943,
+   "Reading File Text... (3,151/11,730)",
+   "DNN Platform/Library/UI/WebControls/PropertyEditor/PropertyLabelControl.cs"
+  ],
+  [
+   73991,
+   "Reading File Text... (3,178/11,730)",
+   "DNN Platform/Modules/CoreMessaging/App_LocalResources/View.ascx.resx"
+  ],
+  [
+   74041,
+   "Reading File Text... (3,191/11,730)",
+   "DNN Platform/Modules/CoreMessaging/Images/page-Icon.png"
+  ],
+  [
+   74089,
+   "Reading File Text... (3,216/11,730)",
+   "DNN Platform/Modules/CoreMessaging/ViewModels/NotificationViewModel.cs"
+  ],
+  [
+   74137,
+   "Reading File Text... (3,247/11,730)",
+   "DNN Platform/Modules/DDRMenu/App_LocalResources/MenuSettings.ascx.resx"
+  ],
+  [
+   74188,
+   "Reading File Text... (3,262/11,730)",
+   "DNN Platform/Modules/DDRMenu/DNNMenu/DNNMenu.min.js"
+  ],
+  [
+   74237,
+   "Reading File Text... (3,298/11,730)",
+   "DNN Platform/Modules/DDRMenu/TemplateEngine/XsltTemplateProcessor.cs"
+  ],
+  [
+   74287,
+   "Reading File Text... (3,313/11,730)",
+   "DNN Platform/Modules/DDRMenu/obj/Debug/DotNetNuke.Modules.DDRMenu.csproj.FileListAbsolute.txt"
+  ],
+  [
+   74337,
+   "Reading File Text... (3,352/11,730)",
+   "DNN Platform/Modules/DnnExportImport/Components/Interfaces/IEntitiesController.cs"
+  ],
+  [
+   74385,
+   "Reading File Text... (3,371/11,730)",
+   "DNN Platform/Modules/DnnExportImport/DnnExportImport.csproj"
+  ],
+  [
+   74434,
+   "Reading File Text... (3,397/11,730)",
+   "DNN Platform/Modules/DnnExportImport/obj/Debug/DnnExportImport.csproj.AssemblyReference.cache"
+  ],
+  [
+   74484,
+   "Reading File Text... (3,451/11,730)",
+   "DNN Platform/Modules/DnnExportImportLibrary/bin/Debug/DnnExportImportLibrary.xml"
+  ],
+  [
+   74539,
+   "Reading File Text... (3,471/11,730)",
+   "DNN Platform/Modules/Groups/App_LocalResources/SharedResources.resx"
+  ],
+  [
+   74587,
+   "Reading File Text... (3,512/11,730)",
+   "DNN Platform/Modules/Groups/Loader.ascx.designer.cs"
+  ],
+  [
+   74637,
+   "Reading File Text... (3,543/11,730)",
+   "DNN Platform/Modules/Groups/obj/Release/DotNetNuke.Modules.Groups.csproj.AssemblyReference.cache"
+  ],
+  [
+   74686,
+   "Reading File Text... (3,565/11,730)",
+   "DNN Platform/Modules/HTML/App_LocalResources/Workflow.ascx.resx"
+  ],
+  [
+   74735,
+   "Reading File Text... (3,605/11,730)",
+   "DNN Platform/Modules/HTML/Providers/DataProviders/SqlDataProvider/03.00.00.SqlDataProvider"
+  ],
+  [
+   74784,
+   "Reading File Text... (3,628/11,730)",
+   "DNN Platform/Modules/HTML/dnn_HTML.dnn"
+  ],
+  [
+   74835,
+   "Reading File Text... (3,661/11,730)",
+   "DNN Platform/Modules/Journal/Components/JournalParser.cs"
+  ],
+  [
+   74889,
+   "Reading File Text... (3,693/11,730)",
+   "DNN Platform/Modules/Journal/Scripts/journal.js"
+  ],
+  [
+   74938,
+   "Reading File Text... (3,719/11,730)",
+   "DNN Platform/Modules/MemberDirectory/Images/refresh.png"
+  ],
+  [
+   74987,
+   "Reading File Text... (3,751/11,730)",
+   "DNN Platform/Modules/RazorHost/App_LocalResources/EditScript.ascx.resx"
+  ],
+  [
+   75039,
+   "Reading File Text... (3,795/11,730)",
+   "DNN Platform/Modules/ResourceManager/.gitignore"
+  ],
+  [
+   75089,
+   "Reading File Text... (3,829/11,730)",
+   "DNN Platform/Modules/ResourceManager/Images/arrow_forward.svg"
+  ],
+  [
+   75138,
+   "Reading File Text... (3,850/11,730)",
+   "DNN Platform/Modules/ResourceManager/Images/preview.svg"
+  ],
+  [
+   75198,
+   "Reading File Text... (3,871/11,730)",
+   "DNN Platform/Modules/ResourceManager/ResourceManager.Web/src/components.d.ts"
+  ],
+  [
+   75246,
+   "Reading File Text... (3,893/11,730)",
+   "DNN Platform/Modules/ResourceManager/ResourceManager.Web/src/components/dnn-rm-edit-file/dnn-rm-edit-file.scss"
+  ],
+  [
+   75295,
+   "Reading File Text... (3,911/11,730)",
+   "DNN Platform/Modules/ResourceManager/ResourceManager.Web/src/components/dnn-rm-move-items/dnn-rm-move-items.scss"
+  ],
+  [
+   75344,
+   "Reading File Text... (3,933/11,730)",
+   "DNN Platform/Modules/ResourceManager/ResourceManager.Web/src/services/ItemsClient.ts"
+  ],
+  [
+   75393,
+   "Reading File Text... (3,974/11,730)",
+   "DNN Platform/Modules/Samples/Dnn.ContactList.Mvc/ContactList_Mvc.dnn"
+  ],
+  [
+   75443,
+   "Reading File Text... (4,012/11,730)",
+   "DNN Platform/Modules/Samples/Dnn.ContactList.Spa/Module.build"
+  ],
+  [
+   75492,
+   "Reading File Text... (4,051/11,730)",
+   "DNN Platform/Modules/Samples/Dnn.ContactList.SpaReact/src/services/services.ts"
+  ],
+  [
+   75541,
+   "Reading File Text... (4,073/11,730)",
+   "DNN Platform/Providers/AuthenticationProviders/DotNetNuke.Authentication.Facebook/App_LocalResources/Login.ascx.resx"
+  ],
+  [
+   75591,
+   "Reading File Text... (4,108/11,730)",
+   "DNN Platform/Providers/AuthenticationProviders/DotNetNuke.Authentication.LiveConnect/App_LocalResources/Settings.ascx.resx"
+  ],
+  [
+   75641,
+   "Reading File Text... (4,144/11,730)",
+   "DNN Platform/Providers/CachingProviders/DotNetNuke.Providers.Caching.SimpleWebFarmCachingProvider/SimpleWebFarmCachingProvider.cs"
+  ],
+  [
+   75691,
+   "Reading File Text... (4,173/11,730)",
+   "DNN Platform/Providers/FolderProviders/AzureFolderProvider/Settings.ascx.cs"
+  ],
+  [
+   75740,
+   "Reading File Text... (4,196/11,730)",
+   "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/App_LocalResources/Options.aspx.pl-PL.resx"
+  ],
+  [
+   75789,
+   "Reading File Text... (4,212/11,730)",
+   "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/Browser/Images/DeleteFile.png"
+  ],
+  [
+   75840,
+   "Reading File Text... (4,235/11,730)",
+   "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/Browser/Images/types/7z.png"
+  ],
+  [
+   75889,
+   "Reading File Text... (4,258/11,730)",
+   "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/Browser/Images/types/Mp2.png"
+  ],
+  [
+   75939,
+   "Reading File Text... (4,280/11,730)",
+   "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/Browser/Images/types/Tif.png"
+  ],
+  [
+   75987,
+   "Reading File Text... (4,305/11,730)",
+   "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/Browser/js/jquery.ImageResizer.js"
+  ],
+  [
+   76035,
+   "Reading File Text... (4,309/11,730)",
+   "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/Browser/js/jquery.pagemethod.js"
+  ],
+  [
+   76084,
+   "Reading File Text... (4,329/11,730)",
+   "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/CustomDictionary.xml"
+  ],
+  [
+   76133,
+   "Reading File Text... (4,352/11,730)",
+   "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/Objects/EditorProviderSettings.cs"
+  ],
+  [
+   76183,
+   "Reading File Text... (4,389/11,730)",
+   "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/icons/Blockquote.png"
+  ],
+  [
+   76233,
+   "Reading File Text... (4,411/11,730)",
+   "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/icons/NewPage.png"
+  ],
+  [
+   76283,
+   "Reading File Text... (4,433/11,730)",
+   "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/icons/Superscript.png"
+  ],
+  [
+   76333,
+   "Reading File Text... (4,455/11,730)",
+   "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/images/bg-input.png"
+  ],
+  [
+   76834,
+   "Reading File Text... (4,468/11,730)",
+   "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/js/ckeditor/4.18.0/ckeditor.js"
+  ],
+  [
+   76883,
+   "Reading File Text... (4,485/11,730)",
+   "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/js/ckeditor/4.18.0/lang/en-ca.js"
+  ],
+  [
+   76933,
+   "Reading File Text... (4,502/11,730)",
+   "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/js/ckeditor/4.18.0/lang/hr.js"
+  ],
+  [
+   76981,
+   "Reading File Text... (4,518/11,730)",
+   "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/js/ckeditor/4.18.0/lang/nl.js"
+  ],
+  [
+   77030,
+   "Reading File Text... (4,534/11,730)",
+   "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/js/ckeditor/4.18.0/lang/tr.js"
+  ],
+  [
+   77078,
+   "Reading File Text... (4,577/11,730)",
+   "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/js/ckeditor/4.18.0/plugins/a11yhelp/dialogs/lang/ko.js"
+  ],
+  [
+   77128,
+   "Reading File Text... (4,629/11,730)",
+   "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/js/ckeditor/4.18.0/plugins/div/dialogs/div.js"
+  ],
+  [
+   77177,
+   "Reading File Text... (4,668/11,730)",
+   "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/js/ckeditor/4.18.0/plugins/forms/dialogs/select.js"
+  ],
+  [
+   77226,
+   "Reading File Text... (4,683/11,730)",
+   "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/js/ckeditor/4.18.0/plugins/liststyle/dialogs/liststyle.js"
+  ],
+  [
+   77274,
+   "Reading File Text... (4,697/11,730)",
+   "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/js/ckeditor/4.18.0/plugins/scayt/dialogs/options.js"
+  ],
+  [
+   77324,
+   "Reading File Text... (4,720/11,730)",
+   "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/js/ckeditor/4.18.0/plugins/smiley/images/cry_smile.gif"
+  ],
+  [
+   77372,
+   "Reading File Text... (4,741/11,730)",
+   "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/js/ckeditor/4.18.0/plugins/smiley/images/shades_smile.gif"
+  ],
+  [
+   77420,
+   "Reading File Text... (4,775/11,730)",
+   "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/js/ckeditor/4.18.0/plugins/specialchar/dialogs/lang/et.js"
+  ],
+  [
+   77470,
+   "Reading File Text... (4,826/11,730)",
+   "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/js/ckeditor/4.18.0/plugins/templates/templates/images/template2.gif"
+  ],
+  [
+   77518,
+   "Reading File Text... (4,873/11,730)",
+   "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/js/ckeditor/4.18.0/skins/moono/editor_iequirks.css"
+  ],
+  [
+   77567,
+   "Reading File Text... (4,885/11,730)",
+   "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/js/ckeditor/4.18.0/skins/moono/images/lock.png"
+  ],
+  [
+   77616,
+   "Reading File Text... (4,910/11,730)",
+   "DNN Platform/Providers/SmtpOAuthProviders/GoogleMailAuthProvider/Authorize.aspx.cs"
+  ],
+  [
+   77665,
+   "Reading File Text... (4,945/11,730)",
+   "DNN Platform/Skins/Aperture/skin.doctype.xml"
+  ],
+  [
+   77717,
+   "Reading File Text... (4,966/11,730)",
+   "DNN Platform/Skins/Aperture/src/scss/.scss-lint.yml"
+  ],
+  [
+   77766,
+   "Reading File Text... (4,985/11,730)",
+   "DNN Platform/Skins/Aperture/src/scss/utilities/_gap.scss"
+  ],
+  [
+   77814,
+   "Reading File Text... (5,004/11,730)",
+   "DNN Platform/Skins/Aperture/thumbnail_default.png"
+  ],
+  [
+   77866,
+   "Reading File Text... (5,059/11,730)",
+   "DNN Platform/Tests/DNN.Integration.Test.Framework/Scripts/SqlScripts.cs"
+  ],
+  [
+   77915,
+   "Reading File Text... (5,082/11,730)",
+   "DNN Platform/Tests/DotNetNuke.Tests.ContentSecurityPolicy/ContentSecurityPolicyParserTests.cs"
+  ],
+  [
+   77965,
+   "Reading File Text... (5,128/11,730)",
+   "DNN Platform/Tests/DotNetNuke.Tests.Core/Controllers/Messaging/NotificationsControllerTests.cs"
+  ],
+  [
+   78014,
+   "Reading File Text... (5,146/11,730)",
+   "DNN Platform/Tests/DotNetNuke.Tests.Core/Entities/Modules/Settings/BaseSettingsTests.cs"
+  ],
+  [
+   78062,
+   "Reading File Text... (5,171/11,730)",
+   "DNN Platform/Tests/DotNetNuke.Tests.Core/Providers/Caching/DataCacheTests.cs"
+  ],
+  [
+   78111,
+   "Reading File Text... (5,185/11,730)",
+   "DNN Platform/Tests/DotNetNuke.Tests.Core/Resources/DOMPurify/invalid_attribute-mXSS_2.svg"
+  ],
+  [
+   78159,
+   "Reading File Text... (5,204/11,730)",
+   "DNN Platform/Tests/DotNetNuke.Tests.Core/Resources/XSS_SCRIPTS/foreignObject.svg"
+  ],
+  [
+   78208,
+   "Reading File Text... (5,234/11,730)",
+   "DNN Platform/Tests/DotNetNuke.Tests.Core/Services/Search/Internals/LuceneControllerImplTests.cs"
+  ],
+  [
+   78256,
+   "Reading File Text... (5,273/11,730)",
+   "DNN Platform/Tests/DotNetNuke.Tests.Integration/Executers/Dto/RolePermission.cs"
+  ],
+  [
+   78305,
+   "Reading File Text... (5,302/11,730)",
+   "DNN Platform/Tests/DotNetNuke.Tests.Integration/Services/Installer/MergeFiles/SimpleInsertAfterTarget.xml"
+  ],
+  [
+   78354,
+   "Reading File Text... (5,322/11,730)",
+   "DNN Platform/Tests/DotNetNuke.Tests.Integration/Services/Installer/MergeFiles/UpdateWithKeyInLocationTarget.xml"
+  ],
+  [
+   78406,
+   "Reading File Text... (5,371/11,730)",
+   "DNN Platform/Tests/DotNetNuke.Tests.UI/DotNetNuke.Tests.UI.csproj"
+  ],
+  [
+   78455,
+   "Reading File Text... (5,399/11,730)",
+   "DNN Platform/Tests/DotNetNuke.Tests.Urls/TestFiles/FriendlyUrl/ImprovedFriendlyUrl/TestFile.csv"
+  ],
+  [
+   78503,
+   "Reading File Text... (5,421/11,730)",
+   "DNN Platform/Tests/DotNetNuke.Tests.Urls/TestFiles/FriendlyUrl/VanityUrl/TestFile.csv"
+  ],
+  [
+   78553,
+   "Reading File Text... (5,432/11,730)",
+   "DNN Platform/Tests/DotNetNuke.Tests.Urls/TestFiles/UrlRewrite/DoNotRedirect/Settings.csv"
+  ],
+  [
+   78601,
+   "Reading File Text... (5,455/11,730)",
+   "DNN Platform/Tests/DotNetNuke.Tests.Urls/TestFiles/UrlRewrite/LanguageParameter/TestFile.csv"
+  ],
+  [
+   78650,
+   "Reading File Text... (5,479/11,730)",
+   "DNN Platform/Tests/DotNetNuke.Tests.Urls/UrlRewriteTests.cs"
+  ],
+  [
+   78698,
+   "Reading File Text... (5,518/11,730)",
+   "DNN Platform/Tests/DotNetNuke.Tests.Web.Mvc/Fakes/Filters/FakeOnExecutedRedirectAttribute.cs"
+  ],
+  [
+   78749,
+   "Reading File Text... (5,560/11,730)",
+   "DNN Platform/Tests/DotNetNuke.Tests.Web/InternalServices/SearchServiceControllerTests.cs"
+  ],
+  [
+   78800,
+   "Reading File Text... (5,581/11,730)",
+   "DNN Platform/Website/App_GlobalResources/GlobalResources.resx"
+  ],
+  [
+   78849,
+   "Reading File Text... (5,607/11,730)",
+   "DNN Platform/Website/DesktopModules/Admin/Authentication/App_LocalResources/Login.ascx.resx"
+  ],
+  [
+   78898,
+   "Reading File Text... (5,631/11,730)",
+   "DNN Platform/Website/DesktopModules/Admin/SearchResults/App_LocalResources/SearchResults.ascx.resx"
+  ],
+  [
+   78947,
+   "Reading File Text... (5,651/11,730)",
+   "DNN Platform/Website/DesktopModules/Admin/Security/App_LocalResources/ProfileDefinitions.ascx.resx"
+  ],
+  [
+   78997,
+   "Reading File Text... (5,673/11,730)",
+   "DNN Platform/Website/DesktopModules/Admin/Security/Membership.ascx.cs"
+  ],
+  [
+   79050,
+   "Reading File Text... (5,696/11,730)",
+   "DNN Platform/Website/DesktopModules/Admin/Security/icon_authentication_32px.gif"
+  ],
+  [
+   79101,
+   "Reading File Text... (5,729/11,730)",
+   "DNN Platform/Website/Icons/Sigma/About_16x16_Standard.png"
+  ],
+  [
+   79151,
+   "Reading File Text... (5,749/11,730)",
+   "DNN Platform/Website/Icons/Sigma/AdvancedSettings_16X16_Standard.png"
+  ],
+  [
+   79200,
+   "Reading File Text... (5,768/11,730)",
+   "DNN Platform/Website/Icons/Sigma/CatalogCart_16X16_Standard.png"
+  ],
+  [
+   79248,
+   "Reading File Text... (5,787/11,730)",
+   "DNN Platform/Website/Icons/Sigma/Checked_16x16_Standard_2.png"
+  ],
+  [
+   79296,
+   "Reading File Text... (5,806/11,730)",
+   "DNN Platform/Website/Icons/Sigma/DeleteFolder_16x16_Standard.png"
+  ],
+  [
+   79345,
+   "Reading File Text... (5,826/11,730)",
+   "DNN Platform/Website/Icons/Sigma/Edit_16X16_Standard.png"
+  ],
+  [
+   79395,
+   "Reading File Text... (5,845/11,730)",
+   "DNN Platform/Website/Icons/Sigma/ExtAiff_16x16_Standard.png"
+  ],
+  [
+   79445,
+   "Reading File Text... (5,866/11,730)",
+   "DNN Platform/Website/Icons/Sigma/ExtAsx_32x32_Standard.png"
+  ],
+  [
+   79494,
+   "Reading File Text... (5,886/11,730)",
+   "DNN Platform/Website/Icons/Sigma/ExtCdl_32x32_Standard.png"
+  ],
+  [
+   79545,
+   "Reading File Text... (5,898/11,730)",
+   "DNN Platform/Website/Icons/Sigma/ExtCopy_32X32_Standard.png"
+  ],
+  [
+   79595,
+   "Reading File Text... (5,917/11,730)",
+   "DNN Platform/Website/Icons/Sigma/ExtDss_16x16_Standard.png"
+  ],
+  [
+   79644,
+   "Reading File Text... (5,936/11,730)",
+   "DNN Platform/Website/Icons/Sigma/ExtGif_32X32_Standard.png"
+  ],
+  [
+   79692,
+   "Reading File Text... (5,955/11,730)",
+   "DNN Platform/Website/Icons/Sigma/ExtIndd_16x16_Standard.png"
+  ],
+  [
+   79740,
+   "Reading File Text... (5,975/11,730)",
+   "DNN Platform/Website/Icons/Sigma/ExtM4b_16x16_Standard.png"
+  ],
+  [
+   79788,
+   "Reading File Text... (5,996/11,730)",
+   "DNN Platform/Website/Icons/Sigma/ExtMp3_32x32_Standard.png"
+  ],
+  [
+   79836,
+   "Reading File Text... (6,017/11,730)",
+   "DNN Platform/Website/Icons/Sigma/ExtPps_16x16_Standard.png"
+  ],
+  [
+   79885,
+   "Reading File Text... (6,038/11,730)",
+   "DNN Platform/Website/Icons/Sigma/ExtQbw_32x32_Standard.png"
+  ],
+  [
+   79934,
+   "Reading File Text... (6,058/11,730)",
+   "DNN Platform/Website/Icons/Sigma/ExtSitx_32x32_Standard.png"
+  ],
+  [
+   79983,
+   "Reading File Text... (6,079/11,730)",
+   "DNN Platform/Website/Icons/Sigma/ExtTxt_16X16_Standard.png"
+  ],
+  [
+   80038,
+   "Reading File Text... (6,095/11,730)",
+   "DNN Platform/Website/Icons/Sigma/ExtWma_32x32_Standard.png"
+  ],
+  [
+   80086,
+   "Reading File Text... (6,112/11,730)",
+   "DNN Platform/Website/Icons/Sigma/ExtXsd_32x32_Standard.png"
+  ],
+  [
+   80134,
+   "Reading File Text... (6,131/11,730)",
+   "DNN Platform/Website/Icons/Sigma/FileRename_16x16_Gray.png"
+  ],
+  [
+   80183,
+   "Reading File Text... (6,150/11,730)",
+   "DNN Platform/Website/Icons/Sigma/Folder_32x32_Standard.png"
+  ],
+  [
+   80232,
+   "Reading File Text... (6,170/11,730)",
+   "DNN Platform/Website/Icons/Sigma/HtmlView_16x16_Standard.png"
+  ],
+  [
+   80281,
+   "Reading File Text... (6,190/11,730)",
+   "DNN Platform/Website/Icons/Sigma/Marketplace_32X32_Standard.png"
+  ],
+  [
+   80331,
+   "Reading File Text... (6,209/11,730)",
+   "DNN Platform/Website/Icons/Sigma/MoveFirst_16x16_Standard.png"
+  ],
+  [
+   80381,
+   "Reading File Text... (6,230/11,730)",
+   "DNN Platform/Website/Icons/Sigma/PublishLanguage_32x32_Standard.png"
+  ],
+  [
+   80432,
+   "Reading File Text... (6,250/11,730)",
+   "DNN Platform/Website/Icons/Sigma/Save_16X16_Gray.png"
+  ],
+  [
+   80481,
+   "Reading File Text... (6,270/11,730)",
+   "DNN Platform/Website/Icons/Sigma/Site_32x32_Standard.png"
+  ],
+  [
+   80529,
+   "Reading File Text... (6,286/11,730)",
+   "DNN Platform/Website/Icons/Sigma/Support_32X32_Standard.png"
+  ],
+  [
+   80578,
+   "Reading File Text... (6,301/11,730)",
+   "DNN Platform/Website/Icons/Sigma/Translate_16x16_Standard.png"
+  ],
+  [
+   80628,
+   "Reading File Text... (6,322/11,730)",
+   "DNN Platform/Website/Icons/Sigma/Up_16X16_Standard.png"
+  ],
+  [
+   80679,
+   "Reading File Text... (6,342/11,730)",
+   "DNN Platform/Website/Icons/Sigma/View_16x16_Standard.png"
+  ],
+  [
+   80728,
+   "Reading File Text... (6,363/11,730)",
+   "DNN Platform/Website/Install/App_LocalResources/Locales.xml"
+  ],
+  [
+   80777,
+   "Reading File Text... (6,382/11,730)",
+   "DNN Platform/Website/Install/Cleanup/04.07.00.txt"
+  ],
+  [
+   80827,
+   "Reading File Text... (6,402/11,730)",
+   "DNN Platform/Website/Install/Cleanup/08.00.00.17.txt"
+  ],
+  [
+   80877,
+   "Reading File Text... (6,448/11,730)",
+   "DNN Platform/Website/Install/Library/PlaceHolder.txt"
+  ],
+  [
+   80928,
+   "Reading File Text... (6,476/11,730)",
+   "DNN Platform/Website/Licenses/Dnn ClientDependency (Ms-PL).txt.resources"
+  ],
+  [
+   80977,
+   "Reading File Text... (6,496/11,730)",
+   "DNN Platform/Website/Licenses/NUnit3TestAdapter (MIT).txt.resources"
+  ],
+  [
+   81028,
+   "Reading File Text... (6,515/11,730)",
+   "DNN Platform/Website/Licenses/jQuery Iframe Transport (MIT).txt.resources"
+  ],
+  [
+   81078,
+   "Reading File Text... (6,535/11,730)",
+   "DNN Platform/Website/Portals/_default/Logs/LogConfig/CacheErrorTemplate.xml.resources"
+  ],
+  [
+   81126,
+   "Reading File Text... (6,559/11,730)",
+   "DNN Platform/Website/Portals/_default/Skins/_default/WebControlSkin/Default/Images/rtvNodeSpan_rtl.png"
+  ],
+  [
+   81175,
+   "Reading File Text... (6,583/11,730)",
+   "DNN Platform/Website/Portals/_default/Smileys/crying.gif"
+  ],
+  [
+   81223,
+   "Reading File Text... (6,607/11,730)",
+   "DNN Platform/Website/Providers/DataProviders/SqlDataProvider/01.00.02.SqlDataProvider"
+  ],
+  [
+   81273,
+   "Reading File Text... (6,627/11,730)",
+   "DNN Platform/Website/Providers/DataProviders/SqlDataProvider/03.00.02.SqlDataProvider"
+  ],
+  [
+   81323,
+   "Reading File Text... (6,647/11,730)",
+   "DNN Platform/Website/Providers/DataProviders/SqlDataProvider/03.02.06.SqlDataProvider"
+  ],
+  [
+   81373,
+   "Reading File Text... (6,667/11,730)",
+   "DNN Platform/Website/Providers/DataProviders/SqlDataProvider/04.03.06.SqlDataProvider"
+  ],
+  [
+   81423,
+   "Reading File Text... (6,687/11,730)",
+   "DNN Platform/Website/Providers/DataProviders/SqlDataProvider/05.00.01.SqlDataProvider"
+  ],
+  [
+   81472,
+   "Reading File Text... (6,707/11,730)",
+   "DNN Platform/Website/Providers/DataProviders/SqlDataProvider/05.06.01.SqlDataProvider"
+  ],
+  [
+   81522,
+   "Reading File Text... (6,726/11,730)",
+   "DNN Platform/Website/Providers/DataProviders/SqlDataProvider/07.00.01.SqlDataProvider"
+  ],
+  [
+   81572,
+   "Reading File Text... (6,739/11,730)",
+   "DNN Platform/Website/Providers/DataProviders/SqlDataProvider/07.03.01.SqlDataProvider"
+  ],
+  [
+   81620,
+   "Reading File Text... (6,759/11,730)",
+   "DNN Platform/Website/Providers/DataProviders/SqlDataProvider/08.00.00.14.SqlDataProvider"
+  ],
+  [
+   81670,
+   "Reading File Text... (6,779/11,730)",
+   "DNN Platform/Website/Providers/DataProviders/SqlDataProvider/08.00.01.SqlDataProvider"
+  ],
+  [
+   81719,
+   "Reading File Text... (6,798/11,730)",
+   "DNN Platform/Website/Providers/DataProviders/SqlDataProvider/09.04.03.SqlDataProvider"
+  ],
+  [
+   81769,
+   "Reading File Text... (6,818/11,730)",
+   "DNN Platform/Website/Providers/DataProviders/SqlDataProvider/09.12.00.SqlDataProvider"
+  ],
+  [
+   81819,
+   "Reading File Text... (6,838/11,730)",
+   "DNN Platform/Website/Providers/DataProviders/SqlDataProvider/10.02.04.SqlDataProvider"
+  ],
+  [
+   81868,
+   "Reading File Text... (6,849/11,730)",
+   "DNN Platform/Website/Providers/DataProviders/SqlDataProvider/InstallRoles.sql"
+  ],
+  [
+   81916,
+   "Reading File Text... (6,881/11,730)",
+   "DNN Platform/Website/Resources/Shared/components/CodeEditor/addon/fold/indent-fold.js"
+  ],
+  [
+   81966,
+   "Reading File Text... (6,909/11,730)",
+   "DNN Platform/Website/Resources/Shared/components/CodeEditor/addon/runmode/runmode-standalone.js"
+  ],
+  [
+   82014,
+   "Reading File Text... (6,929/11,730)",
+   "DNN Platform/Website/Resources/Shared/components/CodeEditor/keymap/sublime.js"
+  ],
+  [
+   82072,
+   "Reading File Text... (6,930/11,730)",
+   "DNN Platform/Website/Resources/Shared/components/CodeEditor/keymap/vim.js"
+  ],
+  [
+   82191,
+   "Reading File Text... (6,932/11,730)",
+   "DNN Platform/Website/Resources/Shared/components/CodeEditor/lib/codemirror.js"
+  ],
+  [
+   82240,
+   "Reading File Text... (6,972/11,730)",
+   "DNN Platform/Website/Resources/Shared/components/CodeEditor/mode/django/django.js"
+  ],
+  [
+   82292,
+   "Reading File Text... (7,014/11,730)",
+   "DNN Platform/Website/Resources/Shared/components/CodeEditor/mode/haxe/haxe.js"
+  ],
+  [
+   82341,
+   "Reading File Text... (7,043/11,730)",
+   "DNN Platform/Website/Resources/Shared/components/CodeEditor/mode/markdown/markdown.js"
+  ],
+  [
+   82390,
+   "Reading File Text... (7,080/11,730)",
+   "DNN Platform/Website/Resources/Shared/components/CodeEditor/mode/q/q.js"
+  ],
+  [
+   82440,
+   "Reading File Text... (7,120/11,730)",
+   "DNN Platform/Website/Resources/Shared/components/CodeEditor/mode/sql/index.html"
+  ],
+  [
+   82488,
+   "Reading File Text... (7,153/11,730)",
+   "DNN Platform/Website/Resources/Shared/components/CodeEditor/mode/twig/twig.js"
+  ],
+  [
+   82545,
+   "Reading File Text... (7,219/11,730)",
+   "DNN Platform/Website/Resources/Shared/components/ComposeMessage/Images/delete.png"
+  ],
+  [
+   82682,
+   "Reading File Text... (7,233/11,730)",
+   "DNN Platform/Website/Resources/Shared/components/MonacoEditor/base/worker/workerMain.js"
+  ],
+  [
+   82730,
+   "Reading File Text... (7,269/11,730)",
+   "DNN Platform/Website/Resources/Shared/components/MonacoEditor/basic-languages/powershell/powershell.js"
+  ],
+  [
+   84143,
+   "Reading File Text... (7,295/11,730)",
+   "DNN Platform/Website/Resources/Shared/components/MonacoEditor/editor/editor.main.js"
+  ],
+  [
+   84379,
+   "Reading File Text... (7,306/11,730)",
+   "DNN Platform/Website/Resources/Shared/components/MonacoEditor/language/css/cssMode.js"
+  ],
+  [
+   84585,
+   "Reading File Text... (7,307/11,730)",
+   "DNN Platform/Website/Resources/Shared/components/MonacoEditor/language/css/cssWorker.js"
+  ],
+  [
+   84706,
+   "Reading File Text... (7,308/11,730)",
+   "DNN Platform/Website/Resources/Shared/components/MonacoEditor/language/html/htmlMode.js"
+  ],
+  [
+   84816,
+   "Reading File Text... (7,309/11,730)",
+   "DNN Platform/Website/Resources/Shared/components/MonacoEditor/language/html/htmlWorker.js"
+  ],
+  [
+   84897,
+   "Reading File Text... (7,310/11,730)",
+   "DNN Platform/Website/Resources/Shared/components/MonacoEditor/language/json/jsonMode.js"
+  ],
+  [
+   84970,
+   "Reading File Text... (7,311/11,730)",
+   "DNN Platform/Website/Resources/Shared/components/MonacoEditor/language/json/jsonWorker.js"
+  ],
+  [
+   86289,
+   "Reading File Text... (7,313/11,730)",
+   "DNN Platform/Website/Resources/Shared/components/MonacoEditor/language/typescript/tsWorker.js"
+  ],
+  [
+   86335,
+   "Reading File Text... (7,318/11,730)",
+   "DNN Platform/Website/Resources/Shared/components/SimpleMDE/marked.js"
+  ],
+  [
+   86385,
+   "Reading File Text... (7,325/11,730)",
+   "DNN Platform/Website/Resources/Shared/components/TimePicker/Themes/images/ui-bg_flat_75_ffffff_40x100.png"
+  ],
+  [
+   86435,
+   "Reading File Text... (7,332/11,730)",
+   "DNN Platform/Website/Resources/Shared/components/TimePicker/Themes/images/ui-icons_222222_256x240.png"
+  ],
+  [
+   86484,
+   "Reading File Text... (7,344/11,730)",
+   "DNN Platform/Website/Resources/Shared/components/Toast/images/success.png"
+  ],
+  [
+   86533,
+   "Reading File Text... (7,365/11,730)",
+   "DNN Platform/Website/Resources/Shared/scripts/dnn.extensions.js"
+  ],
+  [
+   86581,
+   "Reading File Text... (7,367/11,730)",
+   "DNN Platform/Website/Resources/Shared/scripts/dnn.jquery.js"
+  ],
+  [
+   86776,
+   "Reading File Text... (7,378/11,730)",
+   "DNN Platform/Website/Resources/Shared/scripts/jquery/jquery-ui.js"
+  ],
+  [
+   86921,
+   "Reading File Text... (7,379/11,730)",
+   "DNN Platform/Website/Resources/Shared/scripts/jquery/jquery-ui.min.js"
+  ],
+  [
+   87004,
+   "Reading File Text... (7,383/11,730)",
+   "DNN Platform/Website/Resources/Shared/scripts/jquery/jquery.js"
+  ],
+  [
+   87070,
+   "Reading File Text... (7,384/11,730)",
+   "DNN Platform/Website/Resources/Shared/scripts/jquery/jquery.min.js"
+  ],
+  [
+   87129,
+   "Reading File Text... (7,388/11,730)",
+   "DNN Platform/Website/Resources/Shared/scripts/knockout.js"
+  ],
+  [
+   87178,
+   "Reading File Text... (7,425/11,730)",
+   "DNN Platform/Website/admin/Containers/actionbutton.xml"
+  ],
+  [
+   87228,
+   "Reading File Text... (7,449/11,730)",
+   "DNN Platform/Website/admin/Menus/ModuleActions/images/Edit.png"
+  ],
+  [
+   87278,
+   "Reading File Text... (7,485/11,730)",
+   "DNN Platform/Website/admin/Portal/icon_help_32px.gif"
+  ],
+  [
+   87328,
+   "Reading File Text... (7,525/11,730)",
+   "DNN Platform/Website/admin/Skins/App_LocalResources/TreeViewMenu.ascx.resx"
+  ],
+  [
+   87376,
+   "Reading File Text... (7,580/11,730)",
+   "DNN Platform/Website/admin/Skins/Links.ascx.cs"
+  ],
+  [
+   87426,
+   "Reading File Text... (7,646/11,730)",
+   "DNN Platform/Website/admin/Tabs/App_LocalResources/Import.ascx.resx"
+  ],
+  [
+   87475,
+   "Reading File Text... (7,693/11,730)",
+   "DNN Platform/Website/images/403-3.gif"
+  ],
+  [
+   87525,
+   "Reading File Text... (7,718/11,730)",
+   "DNN Platform/Website/images/FileManager/Icons/au.gif"
+  ],
+  [
+   87574,
+   "Reading File Text... (7,737/11,730)",
+   "DNN Platform/Website/images/FileManager/Icons/inc.gif"
+  ],
+  [
+   87622,
+   "Reading File Text... (7,764/11,730)",
+   "DNN Platform/Website/images/FileManager/MoveNext.gif"
+  ],
+  [
+   87670,
+   "Reading File Text... (7,792/11,730)",
+   "DNN Platform/Website/images/FileManager/files/NewFolder_Rollover.gif"
+  ],
+  [
+   87719,
+   "Reading File Text... (7,820/11,730)",
+   "DNN Platform/Website/images/Flags/ar-AE.gif"
+  ],
+  [
+   87768,
+   "Reading File Text... (7,847/11,730)",
+   "DNN Platform/Website/images/Flags/bo-CN.gif"
+  ],
+  [
+   87816,
+   "Reading File Text... (7,874/11,730)",
+   "DNN Platform/Website/images/Flags/en-MY.gif"
+  ],
+  [
+   87865,
+   "Reading File Text... (7,901/11,730)",
+   "DNN Platform/Website/images/Flags/es-VE.gif"
+  ],
+  [
+   87914,
+   "Reading File Text... (7,929/11,730)",
+   "DNN Platform/Website/images/Flags/ig-NG.gif"
+  ],
+  [
+   87963,
+   "Reading File Text... (7,957/11,730)",
+   "DNN Platform/Website/images/Flags/ms-MY.gif"
+  ],
+  [
+   88013,
+   "Reading File Text... (7,984/11,730)",
+   "DNN Platform/Website/images/Flags/se-NO.gif"
+  ],
+  [
+   88061,
+   "Reading File Text... (7,999/11,730)",
+   "DNN Platform/Website/images/Flags/sr-Cyrl-RS.gif"
+  ],
+  [
+   88110,
+   "Reading File Text... (8,024/11,730)",
+   "DNN Platform/Website/images/Flags/vi-VN.gif"
+  ],
+  [
+   88158,
+   "Reading File Text... (8,051/11,730)",
+   "DNN Platform/Website/images/action_delete.gif"
+  ],
+  [
+   88207,
+   "Reading File Text... (8,078/11,730)",
+   "DNN Platform/Website/images/bevel.gif"
+  ],
+  [
+   88256,
+   "Reading File Text... (8,105/11,730)",
+   "DNN Platform/Website/images/deny.gif"
+  ],
+  [
+   88305,
+   "Reading File Text... (8,133/11,730)",
+   "DNN Platform/Website/images/file.gif"
+  ],
+  [
+   88353,
+   "Reading File Text... (8,159/11,730)",
+   "DNN Platform/Website/images/icon-media-32px.png"
+  ],
+  [
+   88402,
+   "Reading File Text... (8,185/11,730)",
+   "DNN Platform/Website/images/icon_filemanager_16px.gif"
+  ],
+  [
+   88450,
+   "Reading File Text... (8,210/11,730)",
+   "DNN Platform/Website/images/icon_recyclebin_16px.gif"
+  ],
+  [
+   88499,
+   "Reading File Text... (8,236/11,730)",
+   "DNN Platform/Website/images/icon_sql_32px.gif"
+  ],
+  [
+   88547,
+   "Reading File Text... (8,250/11,730)",
+   "DNN Platform/Website/images/icon_viewstats_32px.gif"
+  ],
+  [
+   88595,
+   "Reading File Text... (8,275/11,730)",
+   "DNN Platform/Website/images/no-content.png"
+  ],
+  [
+   88644,
+   "Reading File Text... (8,301/11,730)",
+   "DNN Platform/Website/images/refresh.gif"
+  ],
+  [
+   88694,
+   "Reading File Text... (8,328/11,730)",
+   "DNN Platform/Website/images/tabimage.gif"
+  ],
+  [
+   88742,
+   "Reading File Text... (8,355/11,730)",
+   "DNN Platform/Website/images/visibility.png"
+  ],
+  [
+   88812,
+   "Reading File Text... (8,364/11,730)",
+   "DNN Platform/Website/js/Debug/MicrosoftAjax.js"
+  ],
+  [
+   88861,
+   "Reading File Text... (8,375/11,730)",
+   "DNN Platform/Website/js/Debug/dnn.controls.dnntree.js"
+  ],
+  [
+   88967,
+   "Reading File Text... (8,392/11,730)",
+   "DNN Platform/Website/js/MicrosoftAjax.js"
+  ],
+  [
+   89022,
+   "Reading File Text... (8,404/11,730)",
+   "DNN Platform/Website/js/dnn.controls.dnntree.js"
+  ],
+  [
+   89070,
+   "Reading File Text... (8,423/11,730)",
+   "DNN Platform/Website/release.config"
+  ],
+  [
+   89133,
+   "Reading File Text... (8,425/11,730)",
+   "DNN_Platform.sln"
+  ],
+  [
+   89182,
+   "Reading File Text... (8,452/11,730)",
+   "Dnn.AdminExperience/ClientSide/AdminLogs.Web/src/components/LogSettings/LogSettingEditor/index.jsx"
+  ],
+  [
+   89231,
+   "Reading File Text... (8,494/11,730)",
+   "Dnn.AdminExperience/ClientSide/BulkInstall.Web/src/components.d.ts"
+  ],
+  [
+   89280,
+   "Reading File Text... (8,527/11,730)",
+   "Dnn.AdminExperience/ClientSide/BulkInstall.Web/stencil.config.ts"
+  ],
+  [
+   89328,
+   "Reading File Text... (8,568/11,730)",
+   "Dnn.AdminExperience/ClientSide/Dnn.React.Common/src/CollapsibleRow/style.less"
+  ],
+  [
+   89377,
+   "Reading File Text... (8,595/11,730)",
+   "Dnn.AdminExperience/ClientSide/Dnn.React.Common/src/DayPicker/index.jsx"
+  ],
+  [
+   89426,
+   "Reading File Text... (8,623/11,730)",
+   "Dnn.AdminExperience/ClientSide/Dnn.React.Common/src/FileUpload/img/browse.svg"
+  ],
+  [
+   89475,
+   "Reading File Text... (8,648/11,730)",
+   "Dnn.AdminExperience/ClientSide/Dnn.React.Common/src/Flag/img/flags/arn-CL.png"
+  ],
+  [
+   89524,
+   "Reading File Text... (8,676/11,730)",
+   "Dnn.AdminExperience/ClientSide/Dnn.React.Common/src/Flag/img/flags/en-CA.png"
+  ],
+  [
+   89574,
+   "Reading File Text... (8,697/11,730)",
+   "Dnn.AdminExperience/ClientSide/Dnn.React.Common/src/Flag/img/flags/es-GT.png"
+  ],
+  [
+   89622,
+   "Reading File Text... (8,724/11,730)",
+   "Dnn.AdminExperience/ClientSide/Dnn.React.Common/src/Flag/img/flags/gsw-FR.png"
+  ],
+  [
+   89670,
+   "Reading File Text... (8,751/11,730)",
+   "Dnn.AdminExperience/ClientSide/Dnn.React.Common/src/Flag/img/flags/ml-IN.png"
+  ],
+  [
+   89719,
+   "Reading File Text... (8,780/11,730)",
+   "Dnn.AdminExperience/ClientSide/Dnn.React.Common/src/Flag/img/flags/se-SE.png"
+  ],
+  [
+   89767,
+   "Reading File Text... (8,806/11,730)",
+   "Dnn.AdminExperience/ClientSide/Dnn.React.Common/src/Flag/img/flags/uz-UZ-Cyrl.png"
+  ],
+  [
+   89816,
+   "Reading File Text... (8,838/11,730)",
+   "Dnn.AdminExperience/ClientSide/Dnn.React.Common/src/Label/label.stories.js"
+  ],
+  [
+   89865,
+   "Reading File Text... (8,865/11,730)",
+   "Dnn.AdminExperience/ClientSide/Dnn.React.Common/src/PermissionGrid/RoleGroupFilter/style.less"
+  ],
+  [
+   89914,
+   "Reading File Text... (8,900/11,730)",
+   "Dnn.AdminExperience/ClientSide/Dnn.React.Common/src/SingleLineInput/index.jsx"
+  ],
+  [
+   89963,
+   "Reading File Text... (8,917/11,730)",
+   "Dnn.AdminExperience/ClientSide/Dnn.React.Common/src/SvgIcons/svg/arrow-end_left.svg"
+  ],
+  [
+   90012,
+   "Reading File Text... (8,943/11,730)",
+   "Dnn.AdminExperience/ClientSide/Dnn.React.Common/src/SvgIcons/svg/error_state.svg"
+  ],
+  [
+   90062,
+   "Reading File Text... (8,960/11,730)",
+   "Dnn.AdminExperience/ClientSide/Dnn.React.Common/src/SvgIcons/svg/page.svg"
+  ],
+  [
+   90111,
+   "Reading File Text... (8,989/11,730)",
+   "Dnn.AdminExperience/ClientSide/Dnn.React.Common/src/SvgIcons/svg/tree_edit.svg"
+  ],
+  [
+   90159,
+   "Reading File Text... (9,019/11,730)",
+   "Dnn.AdminExperience/ClientSide/Dnn.React.Common/src/TextOverflowWrapperNew/style.less"
+  ],
+  [
+   90207,
+   "Reading File Text... (9,050/11,730)",
+   "Dnn.AdminExperience/ClientSide/Extensions.Web/src/actions/installation.js"
+  ],
+  [
+   90256,
+   "Reading File Text... (9,077/11,730)",
+   "Dnn.AdminExperience/ClientSide/Extensions.Web/src/components/Body/style.less"
+  ],
+  [
+   90304,
+   "Reading File Text... (9,102/11,730)",
+   "Dnn.AdminExperience/ClientSide/Extensions.Web/src/components/EditExtension/CustomSettings/Module/ModuleDefinitions/ModuleDefinitionRow/Controls/ControlRow.jsx"
+  ],
+  [
+   90353,
+   "Reading File Text... (9,125/11,730)",
+   "Dnn.AdminExperience/ClientSide/Extensions.Web/src/components/EditExtension/PackageInformation/style.module.less"
+  ],
+  [
+   90402,
+   "Reading File Text... (9,146/11,730)",
+   "Dnn.AdminExperience/ClientSide/Extensions.Web/src/components/NewExtensionModal/style.module.less"
+  ],
+  [
+   90450,
+   "Reading File Text... (9,178/11,730)",
+   "Dnn.AdminExperience/ClientSide/Extensions.Web/src/main.jsx"
+  ],
+  [
+   90499,
+   "Reading File Text... (9,227/11,730)",
+   "Dnn.AdminExperience/ClientSide/Licensing.Web/src/main.jsx"
+  ],
+  [
+   90563,
+   "Reading File Text... (9,261/11,730)",
+   "Dnn.AdminExperience/ClientSide/Pages.Web/src/components/App.jsx"
+  ],
+  [
+   90613,
+   "Reading File Text... (9,288/11,730)",
+   "Dnn.AdminExperience/ClientSide/Pages.Web/src/components/Modules/style.module.less"
+  ],
+  [
+   90661,
+   "Reading File Text... (9,314/11,730)",
+   "Dnn.AdminExperience/ClientSide/Pages.Web/src/components/PageHierarchy/PageHierarchy.jsx"
+  ],
+  [
+   90713,
+   "Reading File Text... (9,334/11,730)",
+   "Dnn.AdminExperience/ClientSide/Pages.Web/src/components/PageSettings/PageSettings.jsx"
+  ],
+  [
+   90761,
+   "Reading File Text... (9,358/11,730)",
+   "Dnn.AdminExperience/ClientSide/Pages.Web/src/components/common/Scheduler/Scheduler.jsx"
+  ],
+  [
+   90809,
+   "Reading File Text... (9,400/11,730)",
+   "Dnn.AdminExperience/ClientSide/Pages.Web/src/reducers/languagesReducer.js"
+  ],
+  [
+   90857,
+   "Reading File Text... (9,448/11,730)",
+   "Dnn.AdminExperience/ClientSide/Prompt.Web/src/main.jsx"
+  ],
+  [
+   90907,
+   "Reading File Text... (9,476/11,730)",
+   "Dnn.AdminExperience/ClientSide/Roles.Web/src/components/roles/UsersInRole/UserRow/index.jsx"
+  ],
+  [
+   90957,
+   "Reading File Text... (9,514/11,730)",
+   "Dnn.AdminExperience/ClientSide/Security.Web/src/components/apiTokens/ApiTokenDetails/index.jsx"
+  ],
+  [
+   91008,
+   "Reading File Text... (9,530/11,730)",
+   "Dnn.AdminExperience/ClientSide/Security.Web/src/components/ipFilters/index.jsx"
+  ],
+  [
+   91058,
+   "Reading File Text... (9,540/11,730)",
+   "Dnn.AdminExperience/ClientSide/Security.Web/src/components/registrationSettings/index.jsx"
+  ],
+  [
+   91107,
+   "Reading File Text... (9,571/11,730)",
+   "Dnn.AdminExperience/ClientSide/Security.Web/src/img/common/edit.svg"
+  ],
+  [
+   91161,
+   "Reading File Text... (9,604/11,730)",
+   "Dnn.AdminExperience/ClientSide/Seo.Web/src/components/sitemapSettings/index.jsx"
+  ],
+  [
+   91209,
+   "Reading File Text... (9,648/11,730)",
+   "Dnn.AdminExperience/ClientSide/Servers.Web/src/actions/webTab.js"
+  ],
+  [
+   91259,
+   "Reading File Text... (9,667/11,730)",
+   "Dnn.AdminExperience/ClientSide/Servers.Web/src/components/Tabs/SmtpServer.jsx"
+  ],
+  [
+   91307,
+   "Reading File Text... (9,710/11,730)",
+   "Dnn.AdminExperience/ClientSide/Servers.Web/src/localization.js"
+  ],
+  [
+   91355,
+   "Reading File Text... (9,760/11,730)",
+   "Dnn.AdminExperience/ClientSide/SiteGroups.Web/src/img/common/add.svg"
+  ],
+  [
+   91403,
+   "Reading File Text... (9,792/11,730)",
+   "Dnn.AdminExperience/ClientSide/SiteImportExport.Web/src/components/Dashboard/JobRow/style.less"
+  ],
+  [
+   91451,
+   "Reading File Text... (9,822/11,730)",
+   "Dnn.AdminExperience/ClientSide/SiteImportExport.Web/src/reducers/paginationReducer.js"
+  ],
+  [
+   91501,
+   "Reading File Text... (9,850/11,730)",
+   "Dnn.AdminExperience/ClientSide/SiteSettings.Web/src/components/basicSettings/style.module.less"
+  ],
+  [
+   91549,
+   "Reading File Text... (9,861/11,730)",
+   "Dnn.AdminExperience/ClientSide/SiteSettings.Web/src/components/editLanguagePanel/resourceEditor/icons/insertOrderedList.svg"
+  ],
+  [
+   91597,
+   "Reading File Text... (9,886/11,730)",
+   "Dnn.AdminExperience/ClientSide/SiteSettings.Web/src/components/languageSettings/TranslationProgressBars/style.less"
+  ],
+  [
+   91649,
+   "Reading File Text... (9,903/11,730)",
+   "Dnn.AdminExperience/ClientSide/SiteSettings.Web/src/components/languageSettings/languages/languageRow/index.jsx"
+  ],
+  [
+   91697,
+   "Reading File Text... (9,921/11,730)",
+   "Dnn.AdminExperience/ClientSide/SiteSettings.Web/src/components/profileSettings/index.jsx"
+  ],
+  [
+   91747,
+   "Reading File Text... (9,937/11,730)",
+   "Dnn.AdminExperience/ClientSide/SiteSettings.Web/src/components/siteAliasSettings/siteAliases/siteAliasEditor/index.jsx"
+  ],
+  [
+   91797,
+   "Reading File Text... (9,967/11,730)",
+   "Dnn.AdminExperience/ClientSide/SiteSettings.Web/src/img/common/edit.svg"
+  ],
+  [
+   91845,
+   "Reading File Text... (10,002/11,730)",
+   "Dnn.AdminExperience/ClientSide/Sites.Web/src/_exportables/src/Components/ListView/PortalListItem/style.module.less"
+  ],
+  [
+   91893,
+   "Reading File Text... (10,042/11,730)",
+   "Dnn.AdminExperience/ClientSide/Sites.Web/src/img/site_template.svg"
+  ],
+  [
+   91943,
+   "Reading File Text... (10,085/11,730)",
+   "Dnn.AdminExperience/ClientSide/TaskScheduler.Web/src/components/history/index.jsx"
+  ],
+  [
+   91992,
+   "Reading File Text... (10,108/11,730)",
+   "Dnn.AdminExperience/ClientSide/TaskScheduler.Web/src/components/taskQueue/style.less"
+  ],
+  [
+   92045,
+   "Reading File Text... (10,148/11,730)",
+   "Dnn.AdminExperience/ClientSide/Themes.Web/src/components/Body/MiddleActions/RestoreTheme/style.less"
+  ],
+  [
+   92095,
+   "Reading File Text... (10,172/11,730)",
+   "Dnn.AdminExperience/ClientSide/Themes.Web/src/components/Body/index.jsx"
+  ],
+  [
+   92143,
+   "Reading File Text... (10,213/11,730)",
+   "Dnn.AdminExperience/ClientSide/Users.Web/src/_exportables/src/components/UserTable/EditProfile/index.jsx"
+  ],
+  [
+   92193,
+   "Reading File Text... (10,234/11,730)",
+   "Dnn.AdminExperience/ClientSide/Users.Web/src/_exportables/src/components/common/Password/style.less"
+  ],
+  [
+   92242,
+   "Reading File Text... (10,281/11,730)",
+   "Dnn.AdminExperience/ClientSide/Vocabularies.Web/src/components/VocabularyList/RightPane/AddTermBox/index.jsx"
+  ],
+  [
+   92291,
+   "Reading File Text... (10,317/11,730)",
+   "Dnn.AdminExperience/ClientSide/modules.rsbuild.config.ts"
+  ],
+  [
+   92339,
+   "Reading File Text... (10,364/11,730)",
+   "Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/Extensions/Dto/CreateModuleDto.cs"
+  ],
+  [
+   92388,
+   "Reading File Text... (10,424/11,730)",
+   "Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/Pages/IPageUrlsController.cs"
+  ],
+  [
+   92436,
+   "Reading File Text... (10,443/11,730)",
+   "Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/Pages/Security/SecurityService.cs"
+  ],
+  [
+   92484,
+   "Reading File Text... (10,482/11,730)",
+   "Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/Prompt/Repositories/ICommandRepository.cs"
+  ],
+  [
+   92533,
+   "Reading File Text... (10,524/11,730)",
+   "Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/Security/Checks/CheckKnownHostGuid.cs"
+  ],
+  [
+   92584,
+   "Reading File Text... (10,578/11,730)",
+   "Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/Sites/SitesController.cs"
+  ],
+  [
+   92632,
+   "Reading File Text... (10,630/11,730)",
+   "Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/Users/Prompt/Commands/SetUser.cs"
+  ],
+  [
+   92691,
+   "Reading File Text... (10,653/11,730)",
+   "Dnn.AdminExperience/Dnn.PersonaBar.Extensions/LoggerMessages.cs"
+  ],
+  [
+   92739,
+   "Reading File Text... (10,733/11,730)",
+   "Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/DTO/SiteSettings/UpdateProfilePropertyLocalizationRequest.cs"
+  ],
+  [
+   92794,
+   "Reading File Text... (10,779/11,730)",
+   "Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/SecurityController.cs"
+  ],
+  [
+   92842,
+   "Reading File Text... (10,792/11,730)",
+   "Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/SystemInfoApplicationAdminController.cs"
+  ],
+  [
+   92890,
+   "Reading File Text... (10,812/11,730)",
+   "Dnn.AdminExperience/Dnn.PersonaBar.Extensions/SqlDataProvider/10.04.00.SqlDataProvider"
+  ],
+  [
+   92940,
+   "Reading File Text... (10,841/11,730)",
+   "Dnn.AdminExperience/Dnn.PersonaBar.Extensions/admin/personaBar/Dnn.Extensions/App_LocalResources/Extensions.resx"
+  ],
+  [
+   92989,
+   "Reading File Text... (10,871/11,730)",
+   "Dnn.AdminExperience/Dnn.PersonaBar.Extensions/admin/personaBar/Dnn.Roles/App_LocalResources/Roles.resx"
+  ],
+  [
+   93043,
+   "Reading File Text... (10,907/11,730)",
+   "Dnn.AdminExperience/Dnn.PersonaBar.Extensions/admin/personaBar/Dnn.SqlConsole/images/query-trash.png"
+  ],
+  [
+   93252,
+   "Reading File Text... (10,913/11,730)",
+   "Dnn.AdminExperience/Dnn.PersonaBar.Extensions/admin/personaBar/Dnn.SqlConsole/scripts/jspdf.js"
+  ],
+  [
+   93301,
+   "Reading File Text... (10,950/11,730)",
+   "Dnn.AdminExperience/EditBar/Dnn.EditBar.UI/01.05.00.txt"
+  ],
+  [
+   93350,
+   "Reading File Text... (10,986/11,730)",
+   "Dnn.AdminExperience/EditBar/Dnn.EditBar.UI/editBar/App_LocalResources/EditBar.resx"
+  ],
+  [
+   93398,
+   "Reading File Text... (11,027/11,730)",
+   "Dnn.AdminExperience/EditBar/Dnn.EditBar.UI/editBar/resources/ContentEditorManager/Images/icon-module-analytics.png"
+  ],
+  [
+   93449,
+   "Reading File Text... (11,050/11,730)",
+   "Dnn.AdminExperience/EditBar/Dnn.EditBar.UI/editBar/resources/ContentEditorManager/Js/ModuleDialog.js"
+  ],
+  [
+   93526,
+   "Reading File Text... (11,067/11,730)",
+   "Dnn.AdminExperience/EditBar/Dnn.EditBar.UI/editBar/scripts/contrib/jquery.js"
+  ],
+  [
+   93581,
+   "Reading File Text... (11,068/11,730)",
+   "Dnn.AdminExperience/EditBar/Dnn.EditBar.UI/editBar/scripts/contrib/knockout.js"
+  ],
+  [
+   93631,
+   "Reading File Text... (11,072/11,730)",
+   "Dnn.AdminExperience/EditBar/Dnn.EditBar.UI/editBar/scripts/contrib/require.js"
+  ],
+  [
+   93680,
+   "Reading File Text... (11,115/11,730)",
+   "Dnn.AdminExperience/Library/Dnn.PersonaBar.Library/Data/DataService.cs"
+  ],
+  [
+   93729,
+   "Reading File Text... (11,157/11,730)",
+   "Dnn.AdminExperience/Library/Dnn.PersonaBar.UI/Components/Controllers/AdminMenuController.cs"
+  ],
+  [
+   93778,
+   "Reading File Text... (11,191/11,730)",
+   "Dnn.AdminExperience/Library/Dnn.PersonaBar.UI/SqlDataProvider/09.04.01.SqlDataprovider"
+  ],
+  [
+   93827,
+   "Reading File Text... (11,226/11,730)",
+   "Dnn.AdminExperience/Library/Dnn.PersonaBar.UI/admin/personaBar/images/nav_manage.svg"
+  ],
+  [
+   93992,
+   "Reading File Text... (11,239/11,730)",
+   "Dnn.AdminExperience/Library/Dnn.PersonaBar.UI/admin/personaBar/scripts/contrib/jquery-ui.min.js"
+  ],
+  [
+   94066,
+   "Reading File Text... (11,242/11,730)",
+   "Dnn.AdminExperience/Library/Dnn.PersonaBar.UI/admin/personaBar/scripts/contrib/jquery.js"
+  ],
+  [
+   94119,
+   "Reading File Text... (11,244/11,730)",
+   "Dnn.AdminExperience/Library/Dnn.PersonaBar.UI/admin/personaBar/scripts/contrib/knockout.js"
+  ],
+  [
+   94179,
+   "Reading File Text... (11,247/11,730)",
+   "Dnn.AdminExperience/Library/Dnn.PersonaBar.UI/admin/personaBar/scripts/contrib/moment.js"
+  ],
+  [
+   94235,
+   "Reading File Text... (11,256/11,730)",
+   "Dnn.AdminExperience/Library/Dnn.PersonaBar.UI/admin/personaBar/scripts/contrib/require.js"
+  ],
+  [
+   94286,
+   "Reading File Text... (11,284/11,730)",
+   "Dnn.AdminExperience/Library/Dnn.PersonaBar.UI/releaseNotes.txt"
+  ],
+  [
+   94334,
+   "Reading File Text... (11,310/11,730)",
+   "Dnn.AdminExperience/Tests/Dnn.PersonaBar.Users.Tests/SearchUsersBySearchTermTest.cs"
+  ],
+  [
+   94384,
+   "Reading File Text... (11,365/11,730)",
+   "Packages/AutoMapper.9.0.0/AutoMapper.9.0.0.nupkg"
+  ],
+  [
+   94433,
+   "Reading File Text... (11,389/11,730)",
+   "Packages/EntityFramework.6.4.4/lib/net40/EntityFramework.dll"
+  ],
+  [
+   94482,
+   "Reading File Text... (11,419/11,730)",
+   "Packages/HtmlAgilityPack.1.11.24/lib/Net45/HtmlAgilityPack.xml"
+  ],
+  [
+   94542,
+   "Reading File Text... (11,443/11,730)",
+   "Packages/Microsoft.AspNet.SignalR.Core.2.4.1/lib/net45/Microsoft.AspNet.SignalR.Core.dll"
+  ],
+  [
+   94608,
+   "Reading File Text... (11,446/11,730)",
+   "Packages/Microsoft.AspNet.SignalR.JS.2.4.1/Content/Scripts/jquery.signalR-2.4.1.js"
+  ],
+  [
+   94657,
+   "Reading File Text... (11,466/11,730)",
+   "Packages/Microsoft.AspNet.WebPages.3.2.7/content/net45/web.config.transform"
+  ],
+  [
+   94706,
+   "Reading File Text... (11,495/11,730)",
+   "Packages/Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1/tools/roslyn45/Microsoft.CodeAnalysis.Part25.dll"
+  ],
+  [
+   94755,
+   "Reading File Text... (11,526/11,730)",
+   "Packages/Microsoft.Extensions.DependencyInjection.3.1.5/lib/netstandard2.1/Microsoft.Extensions.DependencyInjection.pdb"
+  ],
+  [
+   94804,
+   "Reading File Text... (11,557/11,730)",
+   "Packages/Microsoft.Net.Compilers.3.6.0/tools/System.Part6.dll"
+  ],
+  [
+   94897,
+   "Reading File Text... (11,581/11,730)",
+   "Packages/Microsoft.jQuery.Unobtrusive.Validation.3.2.11/Content/Scripts/jquery.validate.unobtrusive.js"
+  ],
+  [
+   94976,
+   "Reading File Text... (11,584/11,730)",
+   "Packages/Modernizr.2.8.3/Content/Scripts/modernizr-2.8.3.js"
+  ],
+  [
+   95025,
+   "Reading File Text... (11,609/11,730)",
+   "Packages/NUnit.3.12.0/lib/net45/NUnit.xml"
+  ],
+  [
+   95074,
+   "Reading File Text... (11,627/11,730)",
+   "Packages/Owin.1.0/lib/net40/Owin.dll"
+  ],
+  [
+   95154,
+   "Reading File Text... (11,640/11,730)",
+   "Packages/Respond.1.4.2/Content/Scripts/respond.js"
+  ],
+  [
+   95220,
+   "Reading File Text... (11,641/11,730)",
+   "Packages/Respond.1.4.2/Content/Scripts/respond.matchmedia.addListener.js"
+  ],
+  [
+   95269,
+   "Reading File Text... (11,656/11,730)",
+   "Packages/System.Data.SQLite.Core.1.0.113.1/lib/net45/System.Data.SQLite.Core.xml"
+  ],
+  [
+   95318,
+   "Reading File Text... (11,677/11,730)",
+   "Packages/WebGrease.1.6.0/lib/net40/WebGrease.dll"
+  ],
+  [
+   95389,
+   "Reading File Text... (11,685/11,730)",
+   "Packages/bootstrap.4.5.0/Content/Scripts/bootstrap.bundle.js"
+  ],
+  [
+   95462,
+   "Reading File Text... (11,687/11,730)",
+   "Packages/bootstrap.4.5.0/Content/Scripts/bootstrap.js"
+  ],
+  [
+   95543,
+   "Reading File Text... (11,690/11,730)",
+   "Packages/jQuery.3.4.1/Content/Scripts/jquery-3.4.1.intellisense.js"
+  ],
+  [
+   95609,
+   "Reading File Text... (11,691/11,730)",
+   "Packages/jQuery.3.4.1/Content/Scripts/jquery-3.4.1.js"
+  ],
+  [
+   95689,
+   "Reading File Text... (11,694/11,730)",
+   "Packages/jQuery.3.4.1/Content/Scripts/jquery-3.4.1.slim.js"
+  ],
+  [
+   95774,
+   "Reading File Text... (11,698/11,730)",
+   "Packages/jQuery.Validation.1.19.1/Content/Scripts/jquery.validate-vsdoc.js"
+  ],
+  [
+   95879,
+   "Reading File Text... (11,699/11,730)",
+   "Packages/jQuery.Validation.1.19.1/Content/Scripts/jquery.validate.js"
+  ],
+  [
+   95989,
+   "Reading File Text... (11,702/11,730)",
+   "Packages/knockoutjs.3.5.1/Content/Scripts/knockout-3.5.1.debug.js"
+  ],
+  [
+   96076,
+   "Reading File Text... (11,703/11,730)",
+   "Packages/knockoutjs.3.5.1/Content/Scripts/knockout-3.5.1.js"
+  ],
+  [
+   96126,
+   "Reading File Text... (11,725/11,730)",
+   "dnnplatform.png"
+  ],
+  [
+   96139,
+   "Saving... (0%)",
+   ""
+  ],
+  [
+   96187,
+   "Saving... (5%)",
+   ""
+  ],
+  [
+   96235,
+   "Saving... (7%)",
+   ""
+  ],
+  [
+   96298,
+   "Saving... (9%)",
+   ""
+  ],
+  [
+   96346,
+   "Saving... (12%)",
+   ""
+  ],
+  [
+   96394,
+   "Saving... (14%)",
+   ""
+  ],
+  [
+   96442,
+   "Saving... (16%)",
+   ""
+  ],
+  [
+   96512,
+   "Saving... (17%)",
+   ""
+  ],
+  [
+   96586,
+   "Saving... (20%)",
+   ""
+  ],
+  [
+   96653,
+   "Saving... (22%)",
+   ""
+  ],
+  [
+   96701,
+   "Saving... (24%)",
+   ""
+  ],
+  [
+   96749,
+   "Saving... (25%)",
+   ""
+  ],
+  [
+   96809,
+   "Saving... (26%)",
+   ""
+  ],
+  [
+   96858,
+   "Saving... (30%)",
+   ""
+  ],
+  [
+   96906,
+   "Saving... (33%)",
+   ""
+  ],
+  [
+   96954,
+   "Saving... (37%)",
+   ""
+  ],
+  [
+   97061,
+   "Saving... (43%)",
+   ""
+  ],
+  [
+   97109,
+   "Saving... (45%)",
+   ""
+  ],
+  [
+   97211,
+   "Saving... (46%)",
+   ""
+  ],
+  [
+   97259,
+   "Saving... (49%)",
+   ""
+  ],
+  [
+   97313,
+   "Saving... (57%)",
+   ""
+  ],
+  [
+   97361,
+   "Saving... (64%)",
+   ""
+  ],
+  [
+   97409,
+   "Saving... (69%)",
+   ""
+  ],
+  [
+   97457,
+   "Saving... (74%)",
+   ""
+  ],
+  [
+   97505,
+   "Saving... (76%)",
+   ""
+  ],
+  [
+   97585,
+   "Saving... (81%)",
+   ""
+  ],
+  [
+   97633,
+   "Saving... (87%)",
+   ""
+  ],
+  [
+   97681,
+   "Saving... (91%)",
+   ""
+  ],
+  [
+   97732,
+   "Saving... (94%)",
+   ""
+  ],
+  [
+   97846,
+   "Saving... (100%)",
+   ""
+  ]
+ ],
+ "headingLongestUnchangedMs": 34641,
+ "mapSettledWithin300s": true,
+ "scanStretch": {
+  "longTasks": 69,
+  "longTaskMsTotal": 20915,
+  "longestTaskMs": 3766,
+  "longestTaskAt": 82587,
+  "longestFrameGapMs": 3768,
+  "longestFrameGapAt": 82586,
+  "slowestAnswerMs": 3311,
+  "answersOver1s": 3
+ },
+ "openingStretch": {
+  "longTasks": 1,
+  "longTaskMsTotal": 82,
+  "longestTaskMs": 82,
+  "longestTaskAt": 100787,
+  "longestFrameGapMs": 0,
+  "longestFrameGapAt": null,
+  "slowestAnswerMs": 5,
+  "answersOver1s": 0
+ },
+ "statsLine": "11,730 files, 38,600 references, 6,560 dependencies outside the scan",
+ "scanBar": "dnn-built11,730 filesScanned locallySave CopyNew Scan",
+ "mapText": ".github14 files, 2 directoriesISSUE_TEMPLATE: 3 filesbug-report.ymlconfig.ymlenhancement-request.ymlworkflows: 6 filesbrowserslist-update-db.ymlci.ymldependency-review.ymlimage-actions.ymlossf-scorecard.ymlzizmor.ymlFUNDING.ymldependabot.ymlmergeable.ymlstale.ymlzizmor.ymlPackages114 files, 40 directoriesAntlr.3.5.0.2: 1 file, 1 directorylib: 1 fileAutoMapper.9.0.0: 1 file, 1 directorylib: 1 fileCastle.Core.4.4.0: 3 files, 1 directorylib: 3 filesDapper.2.0.35: 2 files, 1 directorylib: 2 filesEntityFramework.6.4.4: 9 files, 3 directoriescontent: 2 fileslib: 2 filestools: 5 filesEntityFramework.",
+ "mapCards": 22,
+ "mapDirectories": 8,
+ "sourcesMs": 2846,
+ "fpkBytes": 1916097,
+ "searchMsAfterTyping": 157,
+ "searchFirstRow": "Login.ascx.csDNN Platform/Providers/AuthenticationProviders/DotNetNuke.Authentication.Facebook/Login.ascx.csimplementation",
+ "searchRows": 8,
+ "pinMs": 2838,
+ "pinTray": "1 pin",
+ "mapCardsAfterPin": 12,
+ "searchAndPinStretch": {
+  "longTasks": 9,
+  "longTaskMsTotal": 1297,
+  "longestTaskMs": 762,
+  "longestTaskAt": 106938,
+  "longestFrameGapMs": 780,
+  "longestFrameGapAt": 106926,
+  "slowestAnswerMs": 669,
+  "answersOver1s": 0
+ },
+ "threeDDisabled": false,
+ "threeDCanvasMs": 1434,
+ "threeDFpsFirst5s": 17.6,
+ "threeDFpsAfter13s": 24.7,
+ "threeDNote": null,
+ "threeDStretch": {
+  "longTasks": 182,
+  "longTaskMsTotal": 10951,
+  "longestTaskMs": 363,
+  "longestTaskAt": 112939,
+  "longestFrameGapMs": 540,
+  "longestFrameGapAt": 112305,
+  "slowestAnswerMs": 536,
+  "answersOver1s": 0
+ },
+ "webglErrorsInConsole": 0,
+ "saveFilledMs": 802,
+ "savedFile": "/tmp/claude-1000/builder-road-1203/runs/dnn-built-card-x1-filled.html",
+ "savedBytes": 10595666,
+ "memoryPeakScanTab": {
+  "pss": {
+   "value": 1712,
+   "at": 111567
+  },
+  "rendererPss": {
+   "value": 1390,
+   "at": 111567
+  },
+  "heapUsed": {
+   "value": 383,
+   "at": 102805
+  }
+ },
+ "reopenSettled": true,
+ "reopenChip": "Opened from a saved file — facts verified",
+ "reopenStats": "11,730 files, 38,600 references, 6,560 dependencies outside the scan",
+ "reopenStretch": {
+  "longTasks": 2,
+  "longTaskMsTotal": 3569,
+  "longestTaskMs": 2073,
+  "longestTaskAt": 140061,
+  "longestFrameGapMs": 2085,
+  "longestFrameGapAt": 140050,
+  "slowestAnswerMs": 2,
+  "answersOver1s": 0
+ },
+ "memoryPeakReopenTab": {
+  "pss": {
+   "value": 573,
+   "at": 142793
+  },
+  "rendererPss": {
+   "value": 329,
+   "at": 142793
+  },
+  "heapUsed": null
+ },
+ "memoryPeak": {
+  "pss": {
+   "value": 1712,
+   "at": 111567
+  },
+  "rss": {
+   "value": 2002,
+   "at": 111567
+  },
+  "rendererPss": {
+   "value": 1390,
+   "at": 111567
+  },
+  "gpuPss": {
+   "value": 169,
+   "at": 135068
+  },
+  "heapUsed": {
+   "value": 383,
+   "at": 102805
+  },
+  "heapTotal": {
+   "value": 427,
+   "at": 102805
+  }
+ },
+ "memorySamples": [
+  {
+   "at": 1986,
+   "pssMiB": 362,
+   "rssMiB": 609,
+   "rendererPssMiB": 141,
+   "gpuPssMiB": 125,
+   "processes": 6
+  },
+  {
+   "at": 3992,
+   "pssMiB": 402,
+   "rssMiB": 650,
+   "rendererPssMiB": 155,
+   "gpuPssMiB": 125,
+   "processes": 6
+  },
+  {
+   "at": 5988,
+   "pssMiB": 448,
+   "rssMiB": 696,
+   "rendererPssMiB": 162,
+   "gpuPssMiB": 125,
+   "processes": 6
+  },
+  {
+   "at": 7988,
+   "pssMiB": 476,
+   "rssMiB": 735,
+   "rendererPssMiB": 187,
+   "gpuPssMiB": 121,
+   "processes": 6
+  },
+  {
+   "at": 9990,
+   "pssMiB": 478,
+   "rssMiB": 737,
+   "rendererPssMiB": 189,
+   "gpuPssMiB": 121,
+   "processes": 6
+  },
+  {
+   "at": 11992,
+   "pssMiB": 484,
+   "rssMiB": 743,
+   "rendererPssMiB": 194,
+   "gpuPssMiB": 121,
+   "processes": 6
+  },
+  {
+   "at": 13994,
+   "pssMiB": 488,
+   "rssMiB": 747,
+   "rendererPssMiB": 199,
+   "gpuPssMiB": 121,
+   "processes": 6
+  },
+  {
+   "at": 15993,
+   "pssMiB": 490,
+   "rssMiB": 750,
+   "rendererPssMiB": 202,
+   "gpuPssMiB": 121,
+   "processes": 6
+  },
+  {
+   "at": 17994,
+   "pssMiB": 491,
+   "rssMiB": 750,
+   "rendererPssMiB": 202,
+   "gpuPssMiB": 121,
+   "processes": 6
+  },
+  {
+   "at": 19998,
+   "pssMiB": 555,
+   "rssMiB": 815,
+   "rendererPssMiB": 266,
+   "gpuPssMiB": 121,
+   "processes": 6
+  },
+  {
+   "at": 22001,
+   "pssMiB": 565,
+   "rssMiB": 823,
+   "rendererPssMiB": 277,
+   "gpuPssMiB": 120,
+   "processes": 6
+  },
+  {
+   "at": 24007,
+   "pssMiB": 577,
+   "rssMiB": 830,
+   "rendererPssMiB": 287,
+   "gpuPssMiB": 122,
+   "processes": 6
+  },
+  {
+   "at": 26009,
+   "pssMiB": 585,
+   "rssMiB": 838,
+   "rendererPssMiB": 299,
+   "gpuPssMiB": 118,
+   "processes": 6
+  },
+  {
+   "at": 28009,
+   "pssMiB": 604,
+   "rssMiB": 857,
+   "rendererPssMiB": 310,
+   "gpuPssMiB": 126,
+   "processes": 6
+  },
+  {
+   "at": 30006,
+   "pssMiB": 602,
+   "rssMiB": 856,
+   "rendererPssMiB": 309,
+   "gpuPssMiB": 126,
+   "processes": 6
+  },
+  {
+   "at": 32005,
+   "pssMiB": 614,
+   "rssMiB": 867,
+   "rendererPssMiB": 320,
+   "gpuPssMiB": 126,
+   "processes": 6
+  },
+  {
+   "at": 34007,
+   "pssMiB": 624,
+   "rssMiB": 878,
+   "rendererPssMiB": 330,
+   "gpuPssMiB": 126,
+   "processes": 6
+  },
+  {
+   "at": 36012,
+   "pssMiB": 634,
+   "rssMiB": 888,
+   "rendererPssMiB": 341,
+   "gpuPssMiB": 126,
+   "processes": 6
+  },
+  {
+   "at": 38014,
+   "pssMiB": 650,
+   "rssMiB": 904,
+   "rendererPssMiB": 357,
+   "gpuPssMiB": 126,
+   "processes": 6
+  },
+  {
+   "at": 40010,
+   "pssMiB": 656,
+   "rssMiB": 910,
+   "rendererPssMiB": 363,
+   "gpuPssMiB": 126,
+   "processes": 6
+  },
+  {
+   "at": 42016,
+   "pssMiB": 667,
+   "rssMiB": 920,
+   "rendererPssMiB": 373,
+   "gpuPssMiB": 126,
+   "processes": 6
+  },
+  {
+   "at": 44020,
+   "pssMiB": 677,
+   "rssMiB": 931,
+   "rendererPssMiB": 384,
+   "gpuPssMiB": 126,
+   "processes": 6
+  },
+  {
+   "at": 46016,
+   "pssMiB": 688,
+   "rssMiB": 941,
+   "rendererPssMiB": 394,
+   "gpuPssMiB": 126,
+   "processes": 6
+  },
+  {
+   "at": 48019,
+   "pssMiB": 698,
+   "rssMiB": 951,
+   "rendererPssMiB": 404,
+   "gpuPssMiB": 126,
+   "processes": 6
+  },
+  {
+   "at": 50020,
+   "pssMiB": 706,
+   "rssMiB": 959,
+   "rendererPssMiB": 412,
+   "gpuPssMiB": 126,
+   "processes": 6
+  },
+  {
+   "at": 52027,
+   "pssMiB": 717,
+   "rssMiB": 970,
+   "rendererPssMiB": 423,
+   "gpuPssMiB": 126,
+   "processes": 6
+  },
+  {
+   "at": 54025,
+   "pssMiB": 743,
+   "rssMiB": 996,
+   "rendererPssMiB": 456,
+   "gpuPssMiB": 118,
+   "processes": 6
+  },
+  {
+   "at": 56026,
+   "pssMiB": 764,
+   "rssMiB": 1018,
+   "rendererPssMiB": 477,
+   "gpuPssMiB": 118,
+   "processes": 6
+  },
+  {
+   "at": 58029,
+   "pssMiB": 771,
+   "rssMiB": 1025,
+   "rendererPssMiB": 485,
+   "gpuPssMiB": 118,
+   "processes": 6
+  },
+  {
+   "at": 60027,
+   "pssMiB": 783,
+   "rssMiB": 1037,
+   "rendererPssMiB": 496,
+   "gpuPssMiB": 118,
+   "processes": 6
+  },
+  {
+   "at": 62025,
+   "pssMiB": 872,
+   "rssMiB": 1126,
+   "rendererPssMiB": 587,
+   "gpuPssMiB": 118,
+   "processes": 6
+  },
+  {
+   "at": 64031,
+   "pssMiB": 917,
+   "rssMiB": 1171,
+   "rendererPssMiB": 633,
+   "gpuPssMiB": 118,
+   "processes": 6
+  },
+  {
+   "at": 66029,
+   "pssMiB": 925,
+   "rssMiB": 1179,
+   "rendererPssMiB": 641,
+   "gpuPssMiB": 118,
+   "processes": 6
+  },
+  {
+   "at": 68027,
+   "pssMiB": 948,
+   "rssMiB": 1202,
+   "rendererPssMiB": 664,
+   "gpuPssMiB": 118,
+   "processes": 6
+  },
+  {
+   "at": 70033,
+   "pssMiB": 973,
+   "rssMiB": 1227,
+   "rendererPssMiB": 686,
+   "gpuPssMiB": 118,
+   "processes": 6
+  },
+  {
+   "at": 72028,
+   "pssMiB": 992,
+   "rssMiB": 1247,
+   "rendererPssMiB": 704,
+   "gpuPssMiB": 118,
+   "processes": 6
+  },
+  {
+   "at": 74035,
+   "pssMiB": 1017,
+   "rssMiB": 1271,
+   "rendererPssMiB": 728,
+   "gpuPssMiB": 117,
+   "processes": 6
+  },
+  {
+   "at": 76031,
+   "pssMiB": 1032,
+   "rssMiB": 1285,
+   "rendererPssMiB": 739,
+   "gpuPssMiB": 117,
+   "processes": 6
+  },
+  {
+   "at": 78035,
+   "pssMiB": 1062,
+   "rssMiB": 1316,
+   "rendererPssMiB": 768,
+   "gpuPssMiB": 117,
+   "processes": 6
+  },
+  {
+   "at": 80039,
+   "pssMiB": 1075,
+   "rssMiB": 1329,
+   "rendererPssMiB": 776,
+   "gpuPssMiB": 117,
+   "processes": 6
+  },
+  {
+   "at": 82035,
+   "pssMiB": 1086,
+   "rssMiB": 1340,
+   "rendererPssMiB": 783,
+   "gpuPssMiB": 117,
+   "processes": 6
+  },
+  {
+   "at": 84037,
+   "pssMiB": 1146,
+   "rssMiB": 1400,
+   "rendererPssMiB": 843,
+   "gpuPssMiB": 117,
+   "processes": 6
+  },
+  {
+   "at": 86039,
+   "pssMiB": 1177,
+   "rssMiB": 1431,
+   "rendererPssMiB": 875,
+   "gpuPssMiB": 117,
+   "processes": 6
+  },
+  {
+   "at": 88040,
+   "pssMiB": 1011,
+   "rssMiB": 1265,
+   "rendererPssMiB": 717,
+   "gpuPssMiB": 118,
+   "processes": 6
+  },
+  {
+   "at": 90040,
+   "pssMiB": 1013,
+   "rssMiB": 1267,
+   "rendererPssMiB": 718,
+   "gpuPssMiB": 118,
+   "processes": 6
+  },
+  {
+   "at": 92039,
+   "pssMiB": 1013,
+   "rssMiB": 1267,
+   "rendererPssMiB": 716,
+   "gpuPssMiB": 118,
+   "processes": 6
+  },
+  {
+   "at": 94039,
+   "pssMiB": 1015,
+   "rssMiB": 1269,
+   "rendererPssMiB": 716,
+   "gpuPssMiB": 118,
+   "processes": 6
+  },
+  {
+   "at": 96043,
+   "pssMiB": 1018,
+   "rssMiB": 1273,
+   "rendererPssMiB": 719,
+   "gpuPssMiB": 118,
+   "processes": 6
+  },
+  {
+   "at": 98050,
+   "pssMiB": 1133,
+   "rssMiB": 1387,
+   "rendererPssMiB": 833,
+   "gpuPssMiB": 118,
+   "processes": 6
+  },
+  {
+   "at": 100058,
+   "pssMiB": 1169,
+   "rssMiB": 1424,
+   "rendererPssMiB": 867,
+   "gpuPssMiB": 118,
+   "processes": 6
+  },
+  {
+   "at": 102058,
+   "pssMiB": 1255,
+   "rssMiB": 1521,
+   "rendererPssMiB": 945,
+   "gpuPssMiB": 123,
+   "processes": 6
+  },
+  {
+   "at": 104053,
+   "pssMiB": 1373,
+   "rssMiB": 1647,
+   "rendererPssMiB": 1059,
+   "gpuPssMiB": 130,
+   "processes": 6
+  },
+  {
+   "at": 106050,
+   "pssMiB": 1407,
+   "rssMiB": 1688,
+   "rendererPssMiB": 1090,
+   "gpuPssMiB": 131,
+   "processes": 6
+  },
+  {
+   "at": 108065,
+   "pssMiB": 1473,
+   "rssMiB": 1761,
+   "rendererPssMiB": 1150,
+   "gpuPssMiB": 137,
+   "processes": 6
+  },
+  {
+   "at": 110060,
+   "pssMiB": 1517,
+   "rssMiB": 1809,
+   "rendererPssMiB": 1196,
+   "gpuPssMiB": 136,
+   "processes": 6
+  },
+  {
+   "at": 112065,
+   "pssMiB": 1708,
+   "rssMiB": 1998,
+   "rendererPssMiB": 1387,
+   "gpuPssMiB": 135,
+   "processes": 6
+  },
+  {
+   "at": 114066,
+   "pssMiB": 1634,
+   "rssMiB": 1925,
+   "rendererPssMiB": 1301,
+   "gpuPssMiB": 157,
+   "processes": 6
+  },
+  {
+   "at": 116066,
+   "pssMiB": 1647,
+   "rssMiB": 1947,
+   "rendererPssMiB": 1304,
+   "gpuPssMiB": 166,
+   "processes": 6
+  },
+  {
+   "at": 118067,
+   "pssMiB": 1650,
+   "rssMiB": 1953,
+   "rendererPssMiB": 1306,
+   "gpuPssMiB": 167,
+   "processes": 6
+  },
+  {
+   "at": 120066,
+   "pssMiB": 1636,
+   "rssMiB": 1924,
+   "rendererPssMiB": 1299,
+   "gpuPssMiB": 160,
+   "processes": 6
+  },
+  {
+   "at": 122067,
+   "pssMiB": 1636,
+   "rssMiB": 1923,
+   "rendererPssMiB": 1299,
+   "gpuPssMiB": 160,
+   "processes": 6
+  },
+  {
+   "at": 124072,
+   "pssMiB": 1634,
+   "rssMiB": 1922,
+   "rendererPssMiB": 1299,
+   "gpuPssMiB": 160,
+   "processes": 6
+  },
+  {
+   "at": 126071,
+   "pssMiB": 1597,
+   "rssMiB": 1885,
+   "rendererPssMiB": 1262,
+   "gpuPssMiB": 160,
+   "processes": 6
+  },
+  {
+   "at": 128070,
+   "pssMiB": 1597,
+   "rssMiB": 1885,
+   "rendererPssMiB": 1261,
+   "gpuPssMiB": 160,
+   "processes": 6
+  },
+  {
+   "at": 130067,
+   "pssMiB": 1194,
+   "rssMiB": 1482,
+   "rendererPssMiB": 859,
+   "gpuPssMiB": 160,
+   "processes": 6
+  },
+  {
+   "at": 132067,
+   "pssMiB": 1182,
+   "rssMiB": 1469,
+   "rendererPssMiB": 846,
+   "gpuPssMiB": 160,
+   "processes": 6
+  },
+  {
+   "at": 134069,
+   "pssMiB": 1191,
+   "rssMiB": 1478,
+   "rendererPssMiB": 856,
+   "gpuPssMiB": 160,
+   "processes": 6
+  },
+  {
+   "at": 136084,
+   "pssMiB": 1260,
+   "rssMiB": 1550,
+   "rendererPssMiB": 914,
+   "gpuPssMiB": 169,
+   "processes": 6
+  }
+ ],
+ "heapSamples": [
+  {
+   "at": 2488,
+   "usedMiB": 12,
+   "totalMiB": 17
+  },
+  {
+   "at": 6490,
+   "usedMiB": 23,
+   "totalMiB": 35
+  },
+  {
+   "at": 8490,
+   "usedMiB": 28,
+   "totalMiB": 55
+  },
+  {
+   "at": 10518,
+   "usedMiB": 22,
+   "totalMiB": 56
+  },
+  {
+   "at": 12473,
+   "usedMiB": 22,
+   "totalMiB": 56
+  },
+  {
+   "at": 14491,
+   "usedMiB": 29,
+   "totalMiB": 57
+  },
+  {
+   "at": 16493,
+   "usedMiB": 25,
+   "totalMiB": 57
+  },
+  {
+   "at": 18510,
+   "usedMiB": 26,
+   "totalMiB": 70
+  },
+  {
+   "at": 20508,
+   "usedMiB": 46,
+   "totalMiB": 83
+  },
+  {
+   "at": 22503,
+   "usedMiB": 51,
+   "totalMiB": 83
+  },
+  {
+   "at": 24507,
+   "usedMiB": 53,
+   "totalMiB": 89
+  },
+  {
+   "at": 26507,
+   "usedMiB": 64,
+   "totalMiB": 94
+  },
+  {
+   "at": 28509,
+   "usedMiB": 62,
+   "totalMiB": 100
+  },
+  {
+   "at": 30506,
+   "usedMiB": 61,
+   "totalMiB": 107
+  },
+  {
+   "at": 32508,
+   "usedMiB": 59,
+   "totalMiB": 113
+  },
+  {
+   "at": 34512,
+   "usedMiB": 84,
+   "totalMiB": 117
+  },
+  {
+   "at": 36514,
+   "usedMiB": 82,
+   "totalMiB": 123
+  },
+  {
+   "at": 38513,
+   "usedMiB": 78,
+   "totalMiB": 128
+  },
+  {
+   "at": 40489,
+   "usedMiB": 97,
+   "totalMiB": 132
+  },
+  {
+   "at": 42524,
+   "usedMiB": 95,
+   "totalMiB": 137
+  },
+  {
+   "at": 44516,
+   "usedMiB": 94,
+   "totalMiB": 143
+  },
+  {
+   "at": 46488,
+   "usedMiB": 109,
+   "totalMiB": 146
+  },
+  {
+   "at": 48488,
+   "usedMiB": 105,
+   "totalMiB": 151
+  },
+  {
+   "at": 50521,
+   "usedMiB": 114,
+   "totalMiB": 155
+  },
+  {
+   "at": 52492,
+   "usedMiB": 106,
+   "totalMiB": 161
+  },
+  {
+   "at": 55384,
+   "usedMiB": 132,
+   "totalMiB": 197
+  },
+  {
+   "at": 56525,
+   "usedMiB": 140,
+   "totalMiB": 201
+  },
+  {
+   "at": 58557,
+   "usedMiB": 121,
+   "totalMiB": 206
+  },
+  {
+   "at": 60488,
+   "usedMiB": 123,
+   "totalMiB": 206
+  },
+  {
+   "at": 62556,
+   "usedMiB": 266,
+   "totalMiB": 308
+  },
+  {
+   "at": 64490,
+   "usedMiB": 260,
+   "totalMiB": 310
+  },
+  {
+   "at": 66493,
+   "usedMiB": 249,
+   "totalMiB": 310
+  },
+  {
+   "at": 68530,
+   "usedMiB": 261,
+   "totalMiB": 323
+  },
+  {
+   "at": 70562,
+   "usedMiB": 276,
+   "totalMiB": 338
+  },
+  {
+   "at": 72929,
+   "usedMiB": 309,
+   "totalMiB": 352
+  },
+  {
+   "at": 74492,
+   "usedMiB": 304,
+   "totalMiB": 366
+  },
+  {
+   "at": 77047,
+   "usedMiB": 352,
+   "totalMiB": 392
+  },
+  {
+   "at": 78493,
+   "usedMiB": 333,
+   "totalMiB": 394
+  },
+  {
+   "at": 80493,
+   "usedMiB": 338,
+   "totalMiB": 396
+  },
+  {
+   "at": 82540,
+   "usedMiB": 343,
+   "totalMiB": 398
+  },
+  {
+   "at": 86497,
+   "usedMiB": 208,
+   "totalMiB": 360
+  },
+  {
+   "at": 88496,
+   "usedMiB": 226,
+   "totalMiB": 360
+  },
+  {
+   "at": 90497,
+   "usedMiB": 229,
+   "totalMiB": 360
+  },
+  {
+   "at": 92541,
+   "usedMiB": 238,
+   "totalMiB": 360
+  },
+  {
+   "at": 94499,
+   "usedMiB": 225,
+   "totalMiB": 360
+  },
+  {
+   "at": 97842,
+   "usedMiB": 260,
+   "totalMiB": 364
+  },
+  {
+   "at": 101553,
+   "usedMiB": 338,
+   "totalMiB": 402
+  },
+  {
+   "at": 103508,
+   "usedMiB": 336,
+   "totalMiB": 406
+  },
+  {
+   "at": 105509,
+   "usedMiB": 337,
+   "totalMiB": 409
+  },
+  {
+   "at": 107742,
+   "usedMiB": 361,
+   "totalMiB": 412
+  },
+  {
+   "at": 109517,
+   "usedMiB": 345,
+   "totalMiB": 415
+  },
+  {
+   "at": 112840,
+   "usedMiB": 182,
+   "totalMiB": 368
+  },
+  {
+   "at": 114511,
+   "usedMiB": 196,
+   "totalMiB": 370
+  },
+  {
+   "at": 116571,
+   "usedMiB": 177,
+   "totalMiB": 370
+  },
+  {
+   "at": 118565,
+   "usedMiB": 186,
+   "totalMiB": 370
+  },
+  {
+   "at": 120570,
+   "usedMiB": 191,
+   "totalMiB": 370
+  },
+  {
+   "at": 122571,
+   "usedMiB": 198,
+   "totalMiB": 370
+  },
+  {
+   "at": 124570,
+   "usedMiB": 202,
+   "totalMiB": 370
+  },
+  {
+   "at": 126527,
+   "usedMiB": 177,
+   "totalMiB": 370
+  },
+  {
+   "at": 128522,
+   "usedMiB": 181,
+   "totalMiB": 370
+  },
+  {
+   "at": 130527,
+   "usedMiB": 164,
+   "totalMiB": 178
+  },
+  {
+   "at": 132636,
+   "usedMiB": 163,
+   "totalMiB": 175
+  },
+  {
+   "at": 134613,
+   "usedMiB": 164,
+   "totalMiB": 175
+  }
+ ],
+ "slowestAnswers": [
+  {
+   "at": 2986,
+   "ms": 3410
+  },
+  {
+   "at": 83040,
+   "ms": 3311
+  },
+  {
+   "at": 98072,
+   "ms": 2793
+  },
+  {
+   "at": 110574,
+   "ms": 1306
+  },
+  {
+   "at": 96558,
+   "ms": 1284
+  },
+  {
+   "at": 54528,
+   "ms": 856
+  },
+  {
+   "at": 102072,
+   "ms": 733
+  },
+  {
+   "at": 73036,
+   "ms": 727
+  },
+  {
+   "at": 107073,
+   "ms": 669
+  },
+  {
+   "at": 113076,
+   "ms": 536
+  }
+ ],
+ "finishedAt": "2026-12-03T09:24:34.881Z",
+ "totalSeconds": 142.8,
+ "sourcesNotRead": "Not read2,244 implementation1,687 .editorconfig.gitattributesFUNDING.yml.githubbug-report.yml.github/ISSUE_TEMPLATEconfig.yml.github/ISSUE_TEMPLATEenhancement-r",
+ "sourcesTextLength": 2349832,
+ "indexingEndedAt": 68850
+}
