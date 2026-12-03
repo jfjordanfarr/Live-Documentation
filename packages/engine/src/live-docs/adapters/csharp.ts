@@ -1647,22 +1647,76 @@ function beginRun(fileIndex: WorkspaceFileIndex | undefined): void {
 /** A line that is a conditional directive, `#if`, `#elif`, `#else` or `#endif`, with what follows its name. */
 const CONDITIONAL_DIRECTIVE = /^[ \t]*#[ \t]*(if|elif|else|endif)\b(.*)$/u;
 
-/** A condition that is the literal `false`, which no configuration makes true; a directive may end in a comment. */
-const LITERAL_FALSE = /^[ \t]*\(?[ \t]*false[ \t]*\)?[ \t]*(?:\/\/.*)?$/u;
+/**
+ * The value of a directive's condition when it names no symbol: one made only of `true`, `false`, `!`, `&&`, `||`,
+ * `==`, `!=` and brackets, which every configuration decides alike. Undefined when it names a symbol (`DEBUG`), which
+ * a build may define or not, or when it is not read whole. A trailing `//` comment is no part of it.
+ */
+function constantCondition(written: string): boolean | undefined {
+  const text = written.replace(/\/\/.*$/u, "").trim();
+  if (text === "") return undefined;
+  const tokens = text.match(/true|false|&&|\|\||==|!=|!|\(|\)|\S+/gu) ?? [];
+  let at = 0;
+  const peek = (): string | undefined => tokens[at];
+  // C#'s order: `!` binds tightest, then `==` and `!=`, then `&&`, then `||`.
+  const primary = (): boolean | undefined => {
+    const token = tokens[at++];
+    if (token === "true") return true;
+    if (token === "false") return false;
+    if (token === "!") { const value = primary(); return value === undefined ? undefined : !value; }
+    if (token === "(") { const value = or(); if (tokens[at++] !== ")") return undefined; return value; }
+    return undefined;
+  };
+  const equality = (): boolean | undefined => {
+    let value = primary();
+    while (peek() === "==" || peek() === "!=") {
+      const operator = tokens[at++];
+      const right = primary();
+      if (value === undefined || right === undefined) return undefined;
+      value = operator === "==" ? value === right : value !== right;
+    }
+    return value;
+  };
+  const and = (): boolean | undefined => {
+    let value = equality();
+    while (peek() === "&&") {
+      at++;
+      const right = equality();
+      if (value === undefined || right === undefined) return undefined;
+      value = value && right;
+    }
+    return value;
+  };
+  const or = (): boolean | undefined => {
+    let value = and();
+    while (peek() === "||") {
+      at++;
+      const right = and();
+      if (value === undefined || right === undefined) return undefined;
+      value = value || right;
+    }
+    return value;
+  };
+  const value = or();
+  return at === tokens.length ? value : undefined;
+}
 
 /**
- * The file's text with each section a conditional directive whose condition is the literal `false` skips written over
- * in spaces ({@link inSpaces}), its lines kept: an `#if false` or `#elif false` to the `#elif`, `#else` or `#endif` that
- * ends it, a conditional nested in it counted. C# lexes no such section ("Conditional compilation directives":
- * "skipped source code is not subject to lexical analysis"), and no configuration compiles it, so the syntax tree, which
- * parses every branch, must not see it. A condition on a symbol (`#if DEBUG`) is read in every branch, as before: which
- * symbols a build defines is the open question of a declaration in any branch of `#if`. A line inside a verbatim or raw
- * string that looks like a directive is taken for one. The comment guard of 2026-11-21 (`commentGuard.test.ts`).
+ * The file's text with each section no configuration compiles written over in spaces ({@link inSpaces}), its lines
+ * kept: a section whose condition is constant and false (`#if false`, `#if !true`, `#elif false && x` where `x` is
+ * constant), and every section after a branch whose condition is constant and true (the `#elif` and `#else` of
+ * `#if true`). C# lexes no such section ("Conditional compilation directives": "skipped source code is not subject
+ * to lexical analysis"), and no configuration compiles it, so the syntax tree, which parses every branch, must not see
+ * it. A condition that names a symbol (`#if DEBUG`) is read in every branch, as before: which symbols a build defines
+ * is the open question of a declaration in any branch of `#if`; and a branch after such a one is read too, unless a
+ * constant true branch stands before it. A line inside a verbatim or raw string that looks like a directive is taken
+ * for one. The comment guard of 2026-11-21 (`commentGuard.test.ts`), read whole on 2026-12-03 after a review found
+ * the `#else` of `#if true` and `#if !true` read.
  */
 function withoutFalseSections(text: string): string {
   const pieces = text.split(/(\r\n|\n|\r)/u);
-  /** For each open conditional: whether a section around it skips, and whether its own current section does. */
-  const open: Array<{ outer: boolean; skipping: boolean }> = [];
+  /** For each open conditional: whether a section around it skips, whether its current section does, and whether a constant true branch has been met. */
+  const open: Array<{ outer: boolean; skipping: boolean; taken: boolean }> = [];
   let changed = false;
   for (let index = 0; index < pieces.length; index += 2) {
     const line = pieces[index];
@@ -1670,11 +1724,20 @@ function withoutFalseSections(text: string): string {
     const skipping = open.length > 0 && open[open.length - 1].skipping;
     if (directive) {
       const [, name, rest] = directive;
-      if (name === "if") open.push({ outer: skipping, skipping: skipping || LITERAL_FALSE.test(rest) });
-      else if (name === "endif") open.pop();
-      else if (open.length > 0) {
+      if (name === "if") {
+        const value = constantCondition(rest);
+        open.push({ outer: skipping, skipping: skipping || value === false, taken: value === true });
+      } else if (name === "endif") {
+        open.pop();
+      } else if (open.length > 0) {
         const top = open[open.length - 1];
-        top.skipping = top.outer || (name === "elif" && LITERAL_FALSE.test(rest));
+        if (name === "elif") {
+          const value = constantCondition(rest);
+          top.skipping = top.outer || top.taken || value === false;
+          if (value === true) top.taken = true;
+        } else {
+          top.skipping = top.outer || top.taken;
+        }
       }
       continue;
     }
