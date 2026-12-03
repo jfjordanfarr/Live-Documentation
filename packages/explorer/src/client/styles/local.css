@@ -249,12 +249,22 @@
 :is([data-lod="far"], [data-lod="overview"]) .local-slot-card .symbol-row .symbol-label::after {
     inset: -6px 0 calc(-1 * max(6px, (var(--row-held-h, var(--row-h, 26)) - var(--row-name-h, 14) - 6) * 1px)) 0;
 }
-.local-column .type-badge:is(button) { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; height: 24px; margin-block: -3px; padding: 0 4px; font-size: 11px; border: 0; cursor: pointer; }
-.symbol-row .local-symbol-read, .symbol-row .local-symbol-pin, .symbol-row .local-symbol-more { display: inline-flex; flex: 0 0 24px; align-items: center; justify-content: center; width: 24px; height: 24px; margin-block: -3.5px; padding: 3px; line-height: 0; color: var(--text-panel-subtle); border: 1px solid transparent; border-radius: 3px; background: transparent; cursor: pointer; }
-.symbol-row .local-symbol-read svg, .symbol-row .local-symbol-pin svg, .symbol-row .local-symbol-more svg { width: 14px; height: 14px; }
-.symbol-row .local-symbol-pin:hover, .symbol-row .local-symbol-more:hover { color: var(--state-selected); border-color: var(--state-selected); }
-:is([data-lod="far"], [data-lod="overview"]) .local-slot-card .local-symbol-more { position: relative; flex: 0 0 17px; width: 17px; height: 17px; margin-block: 0; padding: 1px; }
-:is([data-lod="far"], [data-lod="overview"]) .local-slot-card .local-symbol-more::after { content: ""; position: absolute; inset: -4px; }
+.local-column .type-badge:is(button) { border: 0; cursor: pointer; }
+.local-symbol-pin, .local-symbol-more { display: inline-flex; flex: 0 0 17px; align-items: center; justify-content: center; width: 17px; height: 17px; padding: 1px; line-height: 0; color: var(--text-panel-subtle); border: 1px solid transparent; border-radius: 3px; background: transparent; cursor: pointer; }
+.local-symbol-pin:hover, .local-symbol-more:hover { color: var(--state-selected); border-color: var(--state-selected); }
+/* A small control's press area is 24 px tall without its box growing (the owner, 2026-12-01: "Anything which can be
+   interacted with should not be so small or thin that it cannot be reasonably clicked or tapped"; WCAG 2.2's 24 px): an
+   empty box laid out of flow over the control's middle, which no layout, card reading, held scale or layout lab sees,
+   since each reads the control's own box. From 2026-12-01 to 2026-12-03 the press area was made by growing the box to 24
+   px with negative margins, and every card's measurement, the held sizes and the lab's mirror moved with it. Across, the
+   area keeps to the control's box: a row's Read, Pin and More stand 4 px apart and a card's controls 2 px, closer than
+   24, so each is met by WCAG's spacing exception (a 24 px circle about it meets no other control) rather than by
+   reaching over its neighbour; nor does it reach over the text beside it. */
+:is(.local-symbol-read, .local-symbol-pin, .local-symbol-more, .local-card-actions button, .type-badge:is(button)) { position: relative; }
+:is(.local-symbol-read, .local-symbol-pin, .local-symbol-more, .local-card-actions button, .type-badge:is(button))::after { content: ""; position: absolute; top: calc(50% - 12px); right: 0; left: 0; height: 24px; }
+/* From the far look out More stands alone on its row, a name to its left 4 px off and nothing else near, and its area
+   reaches a little round it (2026-12-01). */
+:is([data-lod="far"], [data-lod="overview"]) .local-slot-card .local-symbol-more::after { inset: -4px; height: auto; }
 .local-symbol-pin[aria-pressed="true"], .local-file-pin[aria-pressed="true"] { color: var(--state-selected); }
 
 /* Visual indicator that a symbol is "pinned" (sticky highlight) */
@@ -274,13 +284,12 @@
    the reading band's last step (--actions-hold), so that a picture at any zoom is laid out as at reading scale. */
 .local-card-actions { position: absolute; right: 0; bottom: 0; z-index: 1; display: flex; gap: 2px; }
 .local-card-actions button {
-    width: 24px;
-    height: 24px;
-    margin: -2px -1px;
+    width: 20px;
+    height: 20px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 4px;
+    padding: 2px;
     line-height: 0;
     color: var(--text-panel-subtle);
     background: var(--ground-surface);
@@ -288,10 +297,9 @@
     border-radius: 4px;
     cursor: pointer;
 }
-.local-card-actions button svg { width: 14px; height: 14px; }
 .local-card-actions button:hover { color: var(--state-selected); border-color: var(--state-selected); }
-:is([data-lod="far"], [data-lod="overview"]) .local-slot-card .local-card-actions button { position: relative; }
-:is([data-lod="far"], [data-lod="overview"]) .local-slot-card .local-card-actions button::after { content: ""; position: absolute; inset: -5px; }
+/* From the far look out a card keeps its More alone, beside the held name's generated lines, which no drag selects. */
+:is([data-lod="far"], [data-lod="overview"]) .local-slot-card .local-card-actions button::after { inset: -5px; height: auto; }
 .local-column .node-title { position: relative; --action-size: 20px; --actions-count: 1; }
 .local-column .node-title:has(> .local-card-actions > :nth-child(2)) { --actions-count: 2; }
 .local-column .node-title:has(> .local-card-actions > :nth-child(3)) { --actions-count: 3; }
@@ -300,13 +308,6 @@
 .local-file-name-room { display: inline-block; vertical-align: bottom; width: calc((var(--actions-count) * (var(--action-size) + 2px) - 2px) * var(--actions-hold, 1) + 4px); height: calc(var(--action-size) * var(--actions-hold, 1)); }
 .local-file-name { display: block; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: inherit; overflow-wrap: inherit; cursor: pointer; }
 .local-file-name:hover { color: var(--state-selected); }
-/* Expand the zoomed-out file title button across the held header room with negative-margin compensation so clicking
-   any part of the held title hits the button while keeping card boxes invariant across zoom. */
-:is([data-lod="middle"], [data-lod="far"]) .local-slot-card .local-file-name { --title-hit-extra: 26px; padding-bottom: var(--title-hit-extra); margin-bottom: calc(-1 * var(--title-hit-extra)); }
-:is([data-lod="middle"], [data-lod="far"]) .local-slot-card:has(> .local-reading-purpose) .local-file-name { --title-hit-extra: 56px; }
-[data-lod="overview"] .local-slot-card .local-file-name { --title-hit-extra: 26px; padding-bottom: var(--title-hit-extra); margin-bottom: calc(-1 * var(--title-hit-extra)); }
-[data-lod="overview"]:not([data-overview-files]) .local-slot-card:has(.symbol-row) .local-file-name { --title-hit-extra: 64px; }
-[data-overview-files][data-lod="overview"] .local-slot-card .local-file-name { --title-hit-extra: clamp(16px, calc(var(--title-room-h, 0) * 1px - 48px), 64px); }
 /* A file's and a symbol's names are buttons that are also text, selected by a drag from their first letter as a page's
    words are, which a button by itself never begins (measured 2026-11-30; the owner copies names to spare typos). */
 .node-card :is(.local-file-name, .symbol-label) { user-select: text; }
@@ -323,7 +324,6 @@
 }
 button.local-disclosure:not(.local-reveal-connections) { position: relative; width: fit-content; max-width: 100%; padding-inline: 5px; color: var(--text-panel-muted); white-space: nowrap; }
 button.local-disclosure:not(.local-reveal-connections)::before { content: ""; position: absolute; inset: -2px 0; border: 1px solid rgba(var(--ground-sheen-rgb), 0.14); border-radius: 4px; background: rgba(var(--ground-sheen-rgb), 0.03); pointer-events: none; transition: border-color 0.15s, background-color 0.15s; }
-button.local-disclosure:not(.local-reveal-connections)::after { content: ""; position: absolute; inset: -6px -3px; }
 button.local-disclosure:not(.local-reveal-connections):hover { color: var(--state-selected); }
 button.local-disclosure:not(.local-reveal-connections):hover::before { border-color: var(--state-selected); background: var(--selected-subtle); }
 button.local-disclosure:not(.local-reveal-connections):focus-visible { outline: none; }
@@ -332,12 +332,14 @@ span.local-disclosure { cursor: default; }
 /* The connections outside the view, a control that pins the file to reveal them (2026-11-12): drawn as the directory's
    Open is, the card's own frame for "press me", in the colour of its text rather than the faint grey of the facts beside
    it, the frame's edge on the text column and as tall as Open's. It keeps the line's box, its margin and its one line of
-   text so that no card's box or `--foot-gap` changes, while `::after` expands its pointer/touch hit target to >= 24 px;
-   the keyboard's focus thickens its frame. */
+   text, so that no card's box changes and the layout lab's card model stands: the glyph is no taller than the line, the
+   padding is only across, and the frame is drawn beside the box, taking no room; the keyboard's focus thickens it. Its
+   press area is its box: it is a wide target, and the counts' line above it stands 8 px off, so a 24 px circle about
+   either meets nothing else, where a larger area each (2026-12-01 to 2026-12-03) brought the two within reach of each
+   other (tests/e2e/map-targets.spec.ts). */
 .local-disclosure.local-reveal-connections { position: relative; display: flex; align-items: center; gap: 4px; width: fit-content; max-width: 100%; padding-inline: 6px; color: var(--text-panel-muted); }
 .local-reveal-connections > svg { flex: 0 0 auto; }
 .local-reveal-connections::before { content: ""; position: absolute; inset: -3px 0; border: 1px solid var(--line-border); border-radius: 4px; pointer-events: none; }
-.local-reveal-connections::after { content: ""; position: absolute; inset: -6px -3px; }
 .local-disclosure.local-reveal-connections:hover { color: var(--state-selected); }
 .local-reveal-connections:hover::before { border-color: var(--state-selected); }
 .local-reveal-connections:focus-visible { outline: none; }
