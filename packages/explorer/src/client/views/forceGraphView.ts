@@ -319,8 +319,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let lastFilterKey = "";
   let poseSettled = false;
   let lastWasFilterToggle = false;
-  /** Pin count and focused id from the last completed render, to auto-frame when pinning from the unpinned overview (2026-12-01). */
-  let previousPinCount = 0;
+  /** The focused id of the last completed render, to frame a subject that changes at zero hops (2026-12-01). */
   let previousFocusedId: string | null = null;
   let wireWidth: number | undefined;
   let reportedUnshown = -1;
@@ -2690,11 +2689,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       // Cached data objects can carry new sizes or archetypes even when attention is unchanged.
       forceGraphInstance.invalidateAppearance();
       focusSelection();
-      // Auto-frame when pinning from the unpinned 3D overview or when the focused subject changes at zero hops so the
-      // newly pinned neighbourhood zooms smoothly into view instead of staying a tiny clump in empty space (2026-12-01).
-      if (!moment && !arriving && !path?.length
-        && ((previousPinCount === 0 && pins.entries.length > 0 && directories.length === 0)
-          || (hopsShown === 0 && focusedId !== null && focusedId !== previousFocusedId))) {
+      // Frame the subject when it changes at zero hops, so that its neighbourhood comes into view instead of staying a
+      // tiny clump in empty space (2026-12-01). A pin never steers the camera: the subject, the pins, the evidence and the
+      // camera's frame are separate (the owner, 2026-10-19 and 20). The same pass had also framed the picture when the
+      // first pin was made from the unpinned overview; that was taken back on 2026-12-03.
+      if (!moment && !arriving && !path?.length && hopsShown === 0 && focusedId !== null && focusedId !== previousFocusedId) {
         following = true;
         focusMotion = null;
         framedPicture = "";
@@ -2702,7 +2701,6 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         subjectAnchor = null;
         zoomMotion = null;
       }
-      previousPinCount = pins.entries.length;
       previousFocusedId = focusedId;
       syncInspectionAction();
       updateAttention();
@@ -2789,7 +2787,6 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     lastScopeKey = nextScopeKey;
     lastFilterKey = nextFilterKey;
     lastWasFilterToggle = false;
-    previousPinCount = pins.entries.length;
     previousFocusedId = focusedId;
     focusLabel = document.createElement("button");
     focusLabel.type = "button";
