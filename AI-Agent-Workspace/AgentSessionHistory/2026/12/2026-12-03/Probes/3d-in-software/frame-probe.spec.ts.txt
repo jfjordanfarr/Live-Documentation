@@ -1,0 +1,102 @@
+import { expect, test, type Page } from "/workspaces/Live-Documentation/.claude/worktrees/agent-a7fccff0590344686/node_modules/@playwright/test";
+
+import { compressSnapshot, DEFAULT_SNAPSHOT } from "/workspaces/Live-Documentation/.claude/worktrees/agent-a7fccff0590344686/packages/explorer/src/client/persistence/compressed-url-state";
+import { observeGraph } from "/workspaces/Live-Documentation/.claude/worktrees/agent-a7fccff0590344686/tests/e2e/force-graph-observation";
+
+/**
+ * Where a frame of the 3D map goes: frames a second and the renderer's own draws, at rest with no pointer over the
+ * picture and while the camera turns (the camera turned by the page each frame, so that every frame is drawn and no
+ * physics runs), with things taken away one at a time from the page side: the drawing buffer's pixel ratio, each kind of
+ * scene object, the names' layer, everything.
+ */
+test.use({ viewport: { width: 1280, height: 800 } });
+const PICTURE = process.env.PICTURE ?? "estate";
+const VARIANTS = (process.env.VARIANTS ?? "today").split(",");
+const SECONDS = Number(process.env.SECONDS ?? 4);
+const SHOT = process.env.SHOT ?? "";
+
+const url = PICTURE === "estate" ? "/samples/estate/?view=local&mode=3d"
+  : PICTURE === "repo" ? "/?view=local&mode=3d"
+  : `/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "connections", selectedNodeId: "packages/explorer/src/client/views/forceGraphCamera.ts",
+    pinSet: { entries: [{ nodeId: "packages/explorer/src/client/views/forceGraphCamera.ts", symbol: "*" }] } })}`;
+
+type W = { renderedGraph: { scene: { children: Array<{ name: string; type: string; visible: boolean; count?: number; userData: { spatialBatch?: { kind: string } } }> }; camera: { position: { x: number; y: number; z: number; set(x: number, y: number, z: number): void }; lookAt(x: number, y: number, z: number): void }; renderer: { render: (...a: unknown[]) => void; setPixelRatio(r: number): void; getPixelRatio(): number; setSize(w: number, h: number): void; domElement: HTMLCanvasElement; info: { render: { calls: number; triangles: number } } } } };
+
+async function measure(page: Page, turning: boolean): Promise<string> {
+  return page.evaluate(async ({ turning, seconds }) => {
+    const w = window as unknown as W & { renders: number; renderMs: number };
+    const g = w.renderedGraph;
+    const cam = g.camera;
+    const r0 = w.renders, m0 = w.renderMs;
+    let frames = 0, longest = 0, last = performance.now();
+    const start = performance.now();
+    const radius = Math.hypot(cam.position.x, cam.position.y, cam.position.z);
+    let angle = Math.atan2(cam.position.x, cam.position.z);
+    await new Promise<void>(resolve => {
+      const tick = (now: number): void => {
+        frames++; longest = Math.max(longest, now - last); last = now;
+        if (turning) { angle += 0.01; cam.position.set(Math.sin(angle) * radius, cam.position.y, Math.cos(angle) * radius); }
+        if (now - start < seconds * 1000) requestAnimationFrame(tick); else resolve();
+      };
+      requestAnimationFrame(tick);
+    });
+    const elapsed = (performance.now() - start) / 1000;
+    const renders = w.renders - r0;
+    return `${(frames / elapsed).toFixed(1)} frames a second (longest ${longest.toFixed(0)} ms), ${renders} draws (${(renders / elapsed).toFixed(1)} a second, ${(renders ? (w.renderMs - m0) / renders : 0).toFixed(1)} ms of script each), ${g.renderer.info.render.calls} draw calls, ${g.renderer.info.render.triangles} triangles`;
+  }, { turning, seconds: SECONDS });
+}
+
+async function apply(page: Page, variant: string): Promise<void> {
+  await page.evaluate(variant => {
+    const w = window as unknown as W & { saved?: Map<unknown, boolean> };
+    const g = w.renderedGraph;
+    w.saved ??= new Map(g.scene.children.map(c => [c, c.visible]));
+    for (const [c, v] of w.saved) (c as { visible: boolean }).visible = v;
+    g.renderer.setPixelRatio(1); g.renderer.setSize(g.renderer.domElement.clientWidth, g.renderer.domElement.clientHeight);
+    document.getElementById("probe-style")?.remove();
+    (w as unknown as { drawEmpty: boolean }).drawEmpty = false;
+    for (const part of variant.split("+")) {
+      if (part.startsWith("ratio")) { const f = Number(part.slice(5)); g.renderer.setPixelRatio(f); g.renderer.setSize(g.renderer.domElement.clientWidth, g.renderer.domElement.clientHeight); }
+      else if (part === "names") { const s = document.createElement("style"); s.id = "probe-style"; s.textContent = ".force-graph-label, .force-graph-focus, .force-graph-actions { display: none !important; }"; document.head.append(s); }
+      else if (part === "nothing") { for (const c of g.scene.children) (c as { visible: boolean }).visible = false; }
+      else if (part === "empty") {
+        // Every draw made of an empty scene: the clear and the present alone, nothing else drawn.
+        const ww = w as unknown as { emptyScene?: unknown; renderOriginal?: (...a: unknown[]) => void };
+        ww.emptyScene ??= new (g.scene.constructor as new () => unknown)();
+        (w as unknown as { drawEmpty: boolean }).drawEmpty = true;
+      }
+      else if (part.startsWith("hide:")) {
+        const what = part.slice(5);
+        for (const c of g.scene.children) if (c.userData.spatialBatch?.kind === what || c.name === what || c.type === what) (c as { visible: boolean }).visible = false;
+      }
+    }
+  }, variant);
+  await page.waitForTimeout(500);
+}
+
+test(`where a frame goes: ${PICTURE}`, async ({ page }) => {
+  test.setTimeout(280_000);
+  if (process.env.R3D) await page.addInitScript(v => localStorage.setItem("r3d", v), process.env.R3D);
+  await observeGraph(page);
+  if (process.env.THROTTLE) { const cdp = await page.context().newCDPSession(page); await cdp.send("Emulation.setCPUThrottlingRate", { rate: Number(process.env.THROTTLE) }); }
+  await page.goto(url);
+  await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 200_000 });
+  await page.mouse.move(100, 700);
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => {
+    const w = window as unknown as W & { renders: number; renderMs: number };
+    w.renders = 0; w.renderMs = 0;
+    const r = w.renderedGraph.renderer, original = r.render.bind(r);
+    r.render = (...a: unknown[]) => { const t = performance.now(); const ww = w as unknown as { drawEmpty?: boolean; emptyScene?: unknown }; original(...(ww.drawEmpty ? [ww.emptyScene, a[1]] : a)); w.renderMs += performance.now() - t; w.renders++; };
+  });
+  const scene = await page.evaluate(() => (window as unknown as W).renderedGraph.scene.children.map(c => `${c.name || c.type}${c.userData.spatialBatch ? `[${c.userData.spatialBatch.kind}]` : ""}${c.visible ? "" : "(hidden)"}${c.count !== undefined ? ` x${c.count}` : ""}`).join(", "));
+  const spheres = await page.evaluate(() => document.querySelector("#stats-line")?.textContent ?? "");
+  console.log(`FRAME ${PICTURE} | ${process.env.LIVE_DOCS_BROWSER_RENDERER === "software" ? "software" : "card"} | ${spheres}\nFRAME scene: ${scene}`);
+  for (const variant of VARIANTS) {
+    await apply(page, variant === "today" ? "" : variant);
+    const rest = await measure(page, false);
+    const turning = await measure(page, true);
+    if (SHOT) await page.screenshot({ path: `${SHOT}-${variant.replace(/[:+]/g, "_")}.png` });
+    console.log(`FRAME ${PICTURE} ${variant}${process.env.R3D ? ` (${process.env.R3D})` : ""}${process.env.THROTTLE ? ` (processor slowed ${process.env.THROTTLE}x)` : ""} | at rest: ${rest} | turning: ${turning}`);
+  }
+});
