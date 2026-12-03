@@ -229,8 +229,12 @@ test("a shared 3D question survives other views and their reloads, and global de
   await readablePathStatus(page);
 });
 
+// The "/" variant runs alone since 2026-12-03, as the landing case of explorer-navigation.spec.ts does. Its link draws
+// index.ts in a picture of 60 cards, and that first picture takes 4.1 to 4.9 s of the five-second wait with the machine
+// to itself (one task of 3.3 to 4.0 s in the page, about two thirds of it the competition between layout starts). At two
+// workers the wait ran out in one run of eight; alone it passed eight of eight. The wait is as written.
 for (const [base, file] of [["/", "packages/explorer/src/client/index.ts"], [BASE, DEPENDENT]]) {
-  test(`a direct file link starts in the directory-aware layout: ${base}`, async ({ page }) => {
+  test(`a direct file link starts in the directory-aware layout: ${base}`, base === "/" ? { tag: "@alone" } : {}, async ({ page }) => {
     await page.goto(`${base}?view=local&node=${encodeURIComponent(file)}`);
     await expect(page.locator("#map-container .local-placed")).toBeVisible();
     const subject = page.locator(`#map-container .node-card[data-id="${file}"]`);
