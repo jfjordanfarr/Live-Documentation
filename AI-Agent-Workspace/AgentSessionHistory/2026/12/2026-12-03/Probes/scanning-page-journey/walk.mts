@@ -28,7 +28,8 @@ import { pathToFileURL } from "node:url";
 
 const REPO = path.resolve(import.meta.dirname, "../../../../../../..");
 const { browserLaunchOptions } = await import(pathToFileURL(path.join(REPO, "tests/e2e/browser-launch.ts")).href);
-const SCANNER = path.join(REPO, "dist/scanner/live-documentation-scanner.html");
+// --page <file> walks another build of the page, such as one kept from before a change.
+const SCANNER = process.argv.includes("--page") ? path.resolve(process.argv[process.argv.indexOf("--page") + 1]) : path.join(REPO, "dist/scanner/live-documentation-scanner.html");
 
 // ---------------------------------------------------------------------------
 // Arguments
@@ -47,6 +48,10 @@ const renderer = arg("renderer", "card")!;
 const throttle = Number(arg("throttle", "1"));
 const searchWords = arg("search");
 const leaveOutOnly = flag("leave-out-only");
+// --fpk <file> writes the scan's stored form as the page holds it; --scan-only ends the walk at the first picture.
+const fpkPath = arg("fpk");
+const scanOnly = flag("scan-only");
+class ScanOnlyDone extends Error {}
 const scanBudgetMs = Number(arg("scan-budget-s", "1500")) * 1000;
 fs.mkdirSync(out, { recursive: true });
 
@@ -414,6 +419,17 @@ try {
       record.mapCards = await page.locator("#map-container .node-card").count();
       record.mapDirectories = await page.locator("#map-container [data-directory]").count();
       await still(page, "first-picture.jpg");
+      if (fpkPath) {
+        const b64 = await page.evaluate(() => {
+          const bytes = (window as unknown as { __liveDocsScanner: { getLastScanBytes(): Uint8Array | null } }).__liveDocsScanner.getLastScanBytes();
+          let text = "";
+          for (let i = 0; bytes && i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+          return btoa(text);
+        });
+        fs.writeFileSync(fpkPath, Buffer.from(b64, "base64"));
+        record.fpkWritten = fpkPath;
+      }
+      if (scanOnly) throw new ScanOnlyDone();
 
       // What the page says it could not read: the Knowledge Sources view, then back to the map.
       const sourcesOpened = Date.now();
@@ -534,7 +550,7 @@ try {
     }
   }
 } catch (error) {
-  notes.push(`the walk stopped: ${(error as Error).message.split("\n").slice(0, 3).join(" ")}`);
+  if (!(error instanceof ScanOnlyDone)) notes.push(`the walk stopped: ${(error as Error).message.split("\n").slice(0, 3).join(" ")}`);
 } finally {
   stop();
   const end = Date.now() + 1;
