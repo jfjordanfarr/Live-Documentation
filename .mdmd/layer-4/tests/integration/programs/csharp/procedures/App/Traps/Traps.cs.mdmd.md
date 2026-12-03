@@ -8,10 +8,10 @@
 
 ## Authored
 ### Purpose
-_Pending authored purpose_
+Strings that equal a procedure's name and name none (a state key, a log's text, a resource's key) and commands that are not a procedure's (type text, the type set in another method, a second command put in the variable, a name built at run time), beside one command that is: each trap must draw nothing.
 
 ### Notes
-_Pending notes_
+- Written on 2026-12-03 for the C# reader's rules that join code to a stored procedure named by a bare name; what the fixture holds and why is in [its README](../../../../../../../../../tests/integration/programs/csharp/procedures/README.md), and the measurement behind the rules in [the record](../../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/README.md).
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->

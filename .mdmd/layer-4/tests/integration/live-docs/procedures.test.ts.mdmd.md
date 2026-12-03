@@ -8,10 +8,10 @@
 
 ## Authored
 ### Purpose
-_Pending authored purpose_
+Generates the made procedures fixture and holds every C# file's lines to a `.sql` file, and the names it keeps with no wire, to the fixture's hand-written expectations: the integration test of the C# reader's rules that join code to a stored procedure it names by a bare name.
 
 ### Notes
-_Pending notes_
+- Written on 2026-12-03 with the C# reader's procedure rules; the oracles were drawn and read in [the record](../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/README.md), and moved here as the standing run's expectations that day.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->

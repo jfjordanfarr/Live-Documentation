@@ -8,10 +8,10 @@
 
 ## Authored
 ### Purpose
-_Pending authored purpose_
+What each C# file of the procedures fixture must join to a `.sql` file and which names it must keep with no wire, each with the form or trap it holds, written by hand from the files; read by `tests/integration/live-docs/procedures.test.ts`.
 
 ### Notes
-_Pending notes_
+- Written on 2026-12-03 for the C# reader's rules that join code to a stored procedure named by a bare name; what the fixture holds and why is in [its README](../../../../../../../../tests/integration/programs/csharp/procedures/README.md), and the measurement behind the rules in [the record](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/README.md).
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->

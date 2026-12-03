@@ -8,10 +8,10 @@
 
 ## Authored
 ### Purpose
-_Pending authored purpose_
+The oracle the standing run holds Appleseed to: 72 places where its C# names a stored procedure or a string equals one's name, drawn by a seeded random choice and each read by hand, with its known misses and why.
 
 ### Notes
-_Pending notes_
+- Written on 2026-12-03 with the C# reader's procedure rules; the oracles were drawn and read in [the record](../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/README.md), and moved here as the standing run's expectations that day.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->

@@ -8,10 +8,10 @@
 
 ## Authored
 ### Purpose
-_Pending authored purpose_
+A derived class that calls its base's wrapper with a procedure's name, so that the wrapper rule is held across inheritance.
 
 ### Notes
-_Pending notes_
+- Written on 2026-12-03 for the C# reader's rules that join code to a stored procedure named by a bare name; what the fixture holds and why is in [its README](../../../../../../../../../tests/integration/programs/csharp/procedures/README.md), and the measurement behind the rules in [the record](../../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/README.md).
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->

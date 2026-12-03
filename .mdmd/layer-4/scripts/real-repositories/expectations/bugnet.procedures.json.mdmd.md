@@ -8,10 +8,10 @@
 
 ## Authored
 ### Purpose
-_Pending authored purpose_
+The oracle the standing run holds BugNET to: 60 places where its C# names a stored procedure, drawn by a seeded random choice and each read by hand, with the files and lines that create the procedure named.
 
 ### Notes
-_Pending notes_
+- Written on 2026-12-03 with the C# reader's procedure rules; the oracles were drawn and read in [the record](../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/README.md), and moved here as the standing run's expectations that day.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
