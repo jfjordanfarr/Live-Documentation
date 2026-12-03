@@ -2492,6 +2492,8 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       },
       bundledDocs,
       history: bundle.history,
+      // The scanning page filled this Explorer from a scan of its own: its sources panel names no command.
+      scannedInPage: mountOptions?.scan !== undefined,
       // A file named on the panel goes to the detail panel, where its doc and its doors are; the panel itself stays as it is.
       onFocusNode: (nodeId: string) => {
         const node = nodesById.get(nodeId);

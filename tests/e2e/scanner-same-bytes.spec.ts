@@ -42,9 +42,17 @@ test("one folder scanned twice in the page gives the same stored form, byte for 
   const copy = copyFixture(ESTATE_FIXTURE, "scanner-same-bytes-");
   try {
     const first = await scanOnce(await context.newPage(), copy);
-    const second = await scanOnce(await context.newPage(), copy);
+    const page = await context.newPage();
+    const second = await scanOnce(page, copy);
     expect(first.byteLength).toBeGreaterThan(100);
     expect(Buffer.compare(first, second), `the two scans' stored forms differ (${first.byteLength} and ${second.byteLength} bytes)`).toBe(0);
+
+    // Nobody at the scanning page can run a command, and a scan in a page reads no version history: Knowledge
+    // Sources' History row says so and offers no command (2026-12-03; until then it asked for `npm run live-docs:history`).
+    await page.locator('.nav-item[data-view="sources"]').click();
+    const history = page.locator('#view-sources [data-row="history"]');
+    await expect(history).toContainText("a scan made in this page reads the folder's files, not its version history");
+    await expect(history.locator(".sources-command, .sources-copy")).toHaveCount(0);
   } finally {
     fs.rmSync(copy, { recursive: true, force: true });
   }
