@@ -131,8 +131,9 @@ describe("the history over excluded code, documents the bundle excludes and symb
     // history to that (the review of 2026-11-19, its first finding). Since then what a scan leaves out is never read, by
     // a checkout or by the history (the root's ruling, measured first to move no fact of real code across 5,969 kept
     // script files): each import of one is labelled as the included file wrote it, and a re-export of all it offers
-    // names nothing, its names unknown. The case is the same, the history still equal to a checkout.
-    expect(index.dependencies.map((line) => line.label).sort()).toEqual(["../assets/logo.png", "../generated/api", "../generated/types"]);
+    // names nothing, its names unknown. The case is the same, the history still equal to a checkout. Since 2026-12-03 a
+    // left-out path is not named either, only counted (the owner's ruling; `leftOutPaths.ts`): a line of its own for each.
+    expect(index.dependencies.map((line) => line.label)).toEqual(["a file left out", "a file left out", "a file left out"]);
     expect(index.reExports ?? []).toEqual([]);
   });
 

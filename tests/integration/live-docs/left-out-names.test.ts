@@ -22,6 +22,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { normalizeLiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { readLiveDocGraph } from "@live-documentation/engine/live-docs/graphFiles";
+import { connectionsToLeftOut } from "@live-documentation/engine/live-docs/leftOutPaths";
 import { graphOf, readScan, textOfScan } from "@live-documentation/stored-form";
 
 import { sourcesFacts } from "../../../packages/explorer/src/client/panels/sources-facts";
@@ -187,6 +188,19 @@ describe("a path the person left out of a scan is never named, only counted", ()
         expect(scanned.docs[`source/${doc}.md`], `${name} in ${doc}`).toContain(name);
       }
       expect(scanned.docs["source/App/main.ts.md"]).toContain(STILL_NAMED);
+    }
+  });
+
+  it("counts in their place the connections of each kept file that lead to files left out", () => {
+    for (const scanned of [byList, byGit]) {
+      const counts = Object.fromEntries(Object.values(scanned.graph.files)
+        .map((file) => [file.codePath, connectionsToLeftOut(file.dependencies)])
+        .filter(([, count]) => count !== 0));
+      // The markup's master page and two controls; the other page's code-behind; two dot-sourced scripts and a module;
+      // and the TypeScript's import (a value and a type, one path), re-export, extensionless import and the import of a
+      // path a `!` line does not keep. The project file, the configuration and the SQL's `:r` are not read as connections.
+      expect(counts).toEqual({ "App/Default.aspx": 3, "App/Other.aspx": 1, "App/Main.ps1": 3, "App/main.ts": 4 });
+      expect(sourcesFacts(scanned.graph, { references: 0 }).shape.leftOut).toEqual({ connections: 11, files: 4 });
     }
   });
 });

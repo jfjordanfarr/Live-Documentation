@@ -115,8 +115,12 @@ export interface GitIgnoreAnswer {
 export interface GitIgnores {
   /** The folders git ignores whole, workspace-relative with forward slashes; `""` when it ignores the workspace itself. */
   readonly folders: ReadonlySet<string>;
-  /** What git says of each of the paths (workspace-relative, forward slashes; `.` or `""` for the workspace itself). */
-  answer(relativePaths: readonly string[]): GitIgnoreAnswer;
+  /**
+   * What git says of each of the paths (workspace-relative, forward slashes; `.` or `""` for the workspace itself). With
+   * `foldCase`, a path spelt in another case than the listing's is answered as the listing's spelling is, as git does
+   * where `core.ignorecase` is true: for a path as a kept file writes it, which need not be the disk's spelling.
+   */
+  answer(relativePaths: readonly string[], foldCase?: boolean): GitIgnoreAnswer;
 }
 
 /** Why git gave no listing of what it ignores in a folder that lies in a repository. */

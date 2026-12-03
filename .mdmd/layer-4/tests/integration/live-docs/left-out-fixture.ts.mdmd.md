@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/left-out-fixture.ts`
-- Generated At: 2026-12-03T17:50:04.295Z
+- Generated At: 2026-12-03T18:03:02.129Z
 
 ## Authored
 ### Purpose
@@ -74,3 +74,8 @@ Writes the fixture into `folder` (made if absent): the kept files and the left-o
 - `node:fs`
 - `node:path`
 <!-- LIVE-DOC:END Dependencies -->
+
+<!-- LIVE-DOC:BEGIN Cited By -->
+### Cited By
+- [`.mdmd/layer-3/engine-and-hosts.mdmd.md`](../../../../layer-3/engine-and-hosts.mdmd.md)
+<!-- LIVE-DOC:END Cited By -->

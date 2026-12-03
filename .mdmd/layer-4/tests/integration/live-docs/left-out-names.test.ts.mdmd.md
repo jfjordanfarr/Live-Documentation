@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/left-out-names.test.ts`
-- Generated At: 2026-12-03T17:50:04.304Z
+- Generated At: 2026-12-03T18:03:02.140Z
 
 ## Authored
 ### Purpose
@@ -29,6 +29,7 @@ _No public symbols detected_
 - [`liveDocumentationConfig.normalizeLiveDocumentationConfig`](../../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-normalizelivedocumentationconfig)
 - [`graph.LiveDocGraph`](../../../packages/engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph) (type-only)
 - [`graphFiles.readLiveDocGraph`](../../../packages/engine/src/live-docs/graphFiles.ts.mdmd.md#symbol-readlivedocgraph)
+- [`leftOutPaths.connectionsToLeftOut`](../../../packages/engine/src/live-docs/leftOutPaths.ts.mdmd.md#symbol-connectionstoleftout)
 - [`sources-facts.sourcesFacts`](../../../packages/explorer/src/client/panels/sources-facts.ts.mdmd.md#symbol-sourcesfacts-function)
 - [`graph.explorerGraphOf`](../../../packages/explorer/src/shared/graph.ts.mdmd.md#symbol-explorergraphof)
 - [`left-out-fixture.DECLARED_NAMES`](./left-out-fixture.ts.mdmd.md#symbol-declared_names)
@@ -40,3 +41,8 @@ _No public symbols detected_
 - [`left-out-fixture.writeLeftOutFixture`](./left-out-fixture.ts.mdmd.md#symbol-writeleftoutfixture)
 - `vitest` - `afterAll`, `beforeAll`, `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->
+
+<!-- LIVE-DOC:BEGIN Cited By -->
+### Cited By
+- [`.mdmd/layer-3/engine-and-hosts.mdmd.md`](../../../../layer-3/engine-and-hosts.mdmd.md)
+<!-- LIVE-DOC:END Cited By -->

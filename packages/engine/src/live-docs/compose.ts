@@ -39,6 +39,7 @@ import {
   createProximityAwareComparator
 } from "./coreUtils";
 import { documentationReferenceLine, encodeLinkPath, LINKS_SECTION, symbolName, type CitedBy, type Dependency, type DocSection, type Entry, type ReExport, type ReferenceLine, type SymbolBlock, type TypeRef } from "./document";
+import { LEFT_OUT_QUALIFIER } from "./leftOutPaths";
 import { MANIFEST_KINDS, OPENING_KINDS, isToolingFile } from "./openings";
 
 /**
@@ -625,9 +626,13 @@ export function composeDependencies(args: {
     { entry: DependencyEntry; entries: DependencyEntry[]; symbols: Set<string>; targets: Record<string, string> }
   >();
 
-  for (const dependency of args.analysis.dependencies) {
+  for (const [index, dependency] of args.analysis.dependencies.entries()) {
     // A separator that sorts before every character keeps `a` before `a/b`, as it was before the basis joined the key.
-    const key = `${displayDependencyKey(dependency)}\u0000${dependency.basis ?? ""}`;
+    // A dependency put in place of a left-out path (`leftOutPaths.ts`) is a line of its own, after every named line, so
+    // that the lines count the file's connections to files left out and their order shows nothing of the paths.
+    const key = dependency.leftOut && !dependency.resolvedPath
+      ? `￿${String(index).padStart(8, "0")}`
+      : `${displayDependencyKey(dependency)}\u0000${dependency.basis ?? ""}`;
     const bucket =
       grouped.get(key) ?? {
         entry: dependency,
@@ -662,7 +667,7 @@ export function composeDependencies(args: {
       ...(dependency.kind === "export" ? ["re-export"] : []),
       ...(typeOnly ? ["type-only"] : []),
       ...(dependency.basis ? [dependency.basis] : []),
-      ...(leftOut ? ["left out"] : [])
+      ...(leftOut ? [LEFT_OUT_QUALIFIER] : [])
     ];
     const qualifiers = qualifiersOf(bucket.entries.every((entry) => entry.isTypeOnly));
     const nameQualifiers = (name: string): string[] =>

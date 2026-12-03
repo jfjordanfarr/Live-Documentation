@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/coreConstants.ts`
-- Generated At: 2026-11-19T21:10:11.248Z
+- Generated At: 2026-12-03T18:23:17.091Z
 
 ## Authored
 ### Purpose
@@ -35,9 +35,17 @@ Extensions supported by the TypeScript parser for script analysis.
 ##### `MODULE_RESOLUTION_EXTENSIONS` — Summary
 Extensions tried in order during module resolution (TypeScript-style).
 
-#### `RESERVED_HEADING_NAMES` {#symbol-reserved_heading_names}
+#### `TYPESCRIPT_SOURCES_FOR` {#symbol-typescript_sources_for}
 - Type: const
 - Source: [source](../../../../../../packages/engine/src/live-docs/coreConstants.ts#L45)
+
+##### `TYPESCRIPT_SOURCES_FOR` — Summary
+The TypeScript sources a specifier written with a JavaScript extension may name (`./widget.js` names `widget.ts`):
+resolution tries them, and so does the rule that a left-out path is never named (`leftOutPaths.ts`).
+
+#### `RESERVED_HEADING_NAMES` {#symbol-reserved_heading_names}
+- Type: const
+- Source: [source](../../../../../../packages/engine/src/live-docs/coreConstants.ts#L56)
 
 ##### `RESERVED_HEADING_NAMES` — Summary
 Reserved heading names that cannot be used as user-authored sections.

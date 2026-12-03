@@ -39,6 +39,17 @@ export const MODULE_RESOLUTION_EXTENSIONS = [
 ];
 
 /**
+ * The TypeScript sources a specifier written with a JavaScript extension may name (`./widget.js` names `widget.ts`):
+ * resolution tries them, and so does the rule that a left-out path is never named (`leftOutPaths.ts`).
+ */
+export const TYPESCRIPT_SOURCES_FOR: Readonly<Record<string, readonly string[]>> = {
+  ".js": [".ts", ".tsx"],
+  ".jsx": [".tsx"],
+  ".mjs": [".mts"],
+  ".cjs": [".cts"]
+};
+
+/**
  * Reserved heading names that cannot be used as user-authored sections.
  * These are normalized to lowercase for comparison.
  */

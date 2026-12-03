@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/detailPanel.ts`
-- Generated At: 2026-12-02T19:19:44.643Z
+- Generated At: 2026-12-03T18:02:54.653Z
 
 ## Authored
 ### Purpose
@@ -34,28 +34,28 @@ Since 2026-11-12 a dependency is listed once. A node's dependencies hold the doc
 ### Public Symbols
 #### `DetailPanelAction` {#symbol-detailpanelaction}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/detailPanel.ts#L24)
+- Source: [source](../../../../../../packages/explorer/src/client/detailPanel.ts#L26)
 
 ##### `DetailPanelAction` — Summary
 A reader control whose meaning and state belong to the application.
 
 #### `DetailPanelApi` {#symbol-detailpanelapi}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/detailPanel.ts#L33)
+- Source: [source](../../../../../../packages/explorer/src/client/detailPanel.ts#L35)
 
 ##### `DetailPanelApi` — Summary
 Public API surface of the Explorer detail panel component.
 
 #### `DetailPanelOptions` {#symbol-detailpaneloptions}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/detailPanel.ts#L51)
+- Source: [source](../../../../../../packages/explorer/src/client/detailPanel.ts#L53)
 
 ##### `DetailPanelOptions` — Summary
 Configuration options for the Explorer detail panel.
 
 #### `createDetailPanel` {#symbol-createdetailpanel}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/detailPanel.ts#L81)
+- Source: [source](../../../../../../packages/explorer/src/client/detailPanel.ts#L83)
 - Returns: [`DetailPanelApi`](#symbol-detailpanelapi)
 - Parameters: `options`: [`DetailPanelOptions`](#symbol-detailpaneloptions)
 
@@ -65,7 +65,7 @@ and node metadata.
 
 #### `inspectedSymbolHtml` {#symbol-inspectedsymbolhtml}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/detailPanel.ts#L445)
+- Source: [source](../../../../../../packages/explorer/src/client/detailPanel.ts#L447)
 - Parameters: `block`: [`SymbolBlock`](../../../engine/src/live-docs/document.ts.mdmd.md#symbol-symbolblock)
 
 ##### `inspectedSymbolHtml` — Summary
@@ -81,6 +81,7 @@ own, so that an unclosed fence in one section ends with that section.
 - [`document.TypeRef`](../../../engine/src/live-docs/document.ts.mdmd.md#symbol-typeref) (type-only)
 - [`document.renderLiveDoc`](../../../engine/src/live-docs/document.ts.mdmd.md#symbol-renderlivedoc)
 - [`graph.GraphFile`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-graphfile) (type-only)
+- [`leftOutPaths.connectionsToLeftOut`](../../../engine/src/live-docs/leftOutPaths.ts.mdmd.md#symbol-connectionstoleftout)
 - [`GitHubSlugger`](../../../engine/src/tooling/githubSlugger.ts.mdmd.md#symbol-githubslugger)
 - [`markdownLinks.readMarkdownLinks`](../../../engine/src/tooling/markdownLinks.ts.mdmd.md#symbol-readmarkdownlinks)
 - [`dom.requireElement`](./dom.ts.mdmd.md#symbol-requireelement)
@@ -88,6 +89,7 @@ own, so that an unclosed fence in one section ends with that section.
 - [`graph-helpers.escapeHtml`](./graph-helpers.ts.mdmd.md#symbol-escapehtml)
 - [`moment.HistoryMoment`](./history/moment.ts.mdmd.md#symbol-historymoment) (type-only)
 - [`markdown.renderMarkdown`](./markdown.ts.mdmd.md#symbol-rendermarkdown)
+- [`sources-facts.leftOutWords`](./panels/sources-facts.ts.mdmd.md#symbol-leftoutwords)
 - [`reader-links.ReaderLinkContext`](./reader-links.ts.mdmd.md#symbol-readerlinkcontext) (type-only)
 - [`reader-links.createReaderLinkHandler`](./reader-links.ts.mdmd.md#symbol-createreaderlinkhandler)
 - [`reader-links.fileInspection`](./reader-links.ts.mdmd.md#symbol-fileinspection)
