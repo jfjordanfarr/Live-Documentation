@@ -75,7 +75,7 @@ async function scanSlowed(page: Page, folder: string): Promise<{ record: Progres
   await page.goto(pathToFileURL(SCANNER_HTML).href);
   await expect(page.locator("#scanner-shell")).toBeVisible();
   await page.setInputFiles("#scanner-folder-input", folder);
-  await expect(page.locator("#scanner-totals")).toContainText("will be read", { timeout: 60_000 });
+  await expect(page.locator("#scanner-leave-out")).toHaveAttribute("data-walk", "ended", { timeout: 60_000 });
   const scanPressed = await page.evaluate(() => performance.timeOrigin + performance.now());
   await page.locator("#scanner-start-scan").click();
   await page.waitForFunction(() => (window as unknown as { __liveDocsScanner?: { state: string } }).__liveDocsScanner?.state === "explorer", undefined, { timeout: 280_000, polling: 500 });

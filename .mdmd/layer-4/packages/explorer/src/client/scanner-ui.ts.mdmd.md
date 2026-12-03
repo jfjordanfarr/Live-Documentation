@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/scanner-ui.ts`
-- Generated At: 2026-12-03T20:54:28.972Z
+- Generated At: 2026-12-03T22:53:43.206Z
 
 ## Authored
 ### Purpose
@@ -18,42 +18,42 @@ Created on `day/2026-11-25` (Turn 4, Track 4; see `2026-11-25.1.record.md`). Use
 ### Public Symbols
 #### `ScannerUiState` {#symbol-scanneruistate}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L57)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L59)
 
 ##### `ScannerUiState` — Summary
 High-level UI phase of the single-file scanning page.
 
 #### `OpenExplorerPayload` {#symbol-openexplorerpayload}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L60)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L62)
 
 ##### `OpenExplorerPayload` — Summary
 Result passed when the scanning page hands off a verified scan to the Explorer.
 
 #### `LiveDocsScannerHandle` {#symbol-livedocsscannerhandle}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L75)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L77)
 
 ##### `LiveDocsScannerHandle` — Summary
 Diagnostic handle exposed on `window.__liveDocsScanner` for browser verification.
 
 #### `ScannerControllerOptions` {#symbol-scannercontrolleroptions}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L91)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L93)
 
 ##### `ScannerControllerOptions` — Summary
 Configuration for {@link createScannerController}.
 
 #### `ScannerController` {#symbol-scannercontroller}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L103)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L105)
 
 ##### `ScannerController` — Summary
 Controller returned by {@link createScannerController}.
 
 #### `KEPT_WORDS` {#symbol-kept_words}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L340)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L342)
 
 ##### `KEPT_WORDS` — Summary
 The leave-out screen's words for what becomes of the files it keeps, in one place. A kind of file no reader handles
@@ -65,7 +65,7 @@ read .yml files yet."), and the totals, which gather every such kind, say "these
 
 #### `createPageGrammars` {#symbol-createpagegrammars}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L458)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L460)
 - Returns: [`GrammarHost`](../../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-grammarhost)
 
 ##### `createPageGrammars` — Summary
@@ -73,7 +73,7 @@ Lazily inflates gzipped base64 tree-sitter `.wasm` payloads embedded in `<script
 
 #### `SCAN_WORDS` {#symbol-scan_words}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L981)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L983)
 
 ##### `SCAN_WORDS` — Summary
 The words the page says while it works, in one place. "Listing Files...", "Reading File Text..." and "Saving..." are
@@ -84,7 +84,7 @@ same words, as the first pass's did under the second's until 2026-12-03.
 
 #### `SCAN_BAR` {#symbol-scan_bar}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L995)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L997)
 
 ##### `SCAN_BAR` — Summary
 Where each stage of a scan starts and ends on the one bar, which runs once from empty to full across the whole scan.
@@ -94,7 +94,7 @@ owner's) with the processor slowed four times, 2026-12-03: listing 0.8 s, readin
 
 #### `formatScanProgress` {#symbol-formatscanprogress}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1009)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1011)
 - Parameters: `event`: [`ScanProgressEvent`](../../../generator/src/generatorCore.ts.mdmd.md#symbol-scanprogressevent)
 
 ##### `formatScanProgress` — Summary
@@ -102,14 +102,14 @@ Formats a {@link ScanProgressEvent} in the owner's plain phrases, with where the
 
 #### `NOT_LOOKED_INSIDE` {#symbol-not_looked_inside}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1024)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1026)
 
 ##### `NOT_LOOKED_INSIDE` — Summary
 The reason a scan's record gives for folders it left out whole without ever listing them, after the rule's own.
 
 #### `createScannerController` {#symbol-createscannercontroller}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1056)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1064)
 - Returns: [`ScannerController`](#symbol-scannercontroller)
 - Parameters: `options`: [`ScannerControllerOptions`](#symbol-scannercontrolleroptions)
 
@@ -127,11 +127,13 @@ editor, live Scanning Progress, the Explorer sidebar Scan Bar, and the Save Copy
 - [`leaveOutModel.KeptFolderNode`](../../../engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-keptfoldernode) (type-only)
 - [`leaveOutModel.LeaveOutEntry`](../../../engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-leaveoutentry) (type-only)
 - [`leaveOutModel.LeaveOutEvaluation`](../../../engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-leaveoutevaluation) (type-only)
+- [`leaveOutModel.LeaveOutGroup`](../../../engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-leaveoutgroup) (type-only)
 - [`leaveOutModel.LeaveOutLineGroup`](../../../engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-leaveoutlinegroup) (type-only)
 - [`leaveOutModel.LeaveOutSession`](../../../engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-leaveoutsession) (type-only)
 - [`leaveOutModel.LeaveOutSource`](../../../engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-leaveoutsource) (type-only)
 - [`leaveOutModel.OWN_OUTPUT`](../../../engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-own_output)
 - [`leaveOutModel.actingLineCount`](../../../engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-actinglinecount)
+- [`leaveOutModel.asWalkedWhole`](../../../engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-aswalkedwhole)
 - [`leaveOutModel.blocksOf`](../../../engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-blocksof)
 - [`leaveOutModel.byKind`](../../../engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-bykind)
 - [`leaveOutModel.createLeaveOutSession`](../../../engine/src/tooling/leaveOutModel.ts.mdmd.md#symbol-createleaveoutsession)

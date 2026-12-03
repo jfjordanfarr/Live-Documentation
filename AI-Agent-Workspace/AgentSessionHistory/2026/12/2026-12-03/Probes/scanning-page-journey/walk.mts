@@ -201,7 +201,10 @@ const IN_PAGE = `(() => {
     const totals = document.querySelector("#scanner-totals")?.textContent ?? "";
     const lastTotals = probe.totals.length ? probe.totals[probe.totals.length - 1].text : null;
     if (totals && totals !== lastTotals && probe.totals.length < 3000) probe.totals.push({ at: now(), text: totals });
-    if (probe.firstSeen.leaveOutReady === undefined && totals.includes("will be read")) probe.firstSeen.leaveOutReady = now();
+    // Since the seventh milestone the screen is drawn while its walk goes ("will be read" from the first part); it is
+    // ready when the walk has ended (data-walk="ended").
+    if (probe.firstSeen.leaveOutFirstPart === undefined && totals.includes("will be read")) probe.firstSeen.leaveOutFirstPart = now();
+    if (probe.firstSeen.leaveOutReady === undefined && document.querySelector("#scanner-leave-out")?.getAttribute("data-walk") === "ended") probe.firstSeen.leaveOutReady = now();
   };
   new MutationObserver(watch).observe(document, { childList: true, subtree: true, characterData: true });
 })();`;
@@ -230,6 +233,26 @@ async function openPage(context: BrowserContext, target: string): Promise<{ page
   const cdp = await context.newCDPSession(page);
   if (throttle > 1) await cdp.send("Emulation.setCPUThrottlingRate", { rate: throttle });
   await page.addInitScript({ content: IN_PAGE });
+  // --count-handles: every handle the page asks the browser for, and every file it opens, counted and timed by the
+  // page's clock from the scan's press (the handle question of the fifth milestone: is "Connecting Files..." slower for
+  // a file's handle asked from the top each time its bytes are read, now that no handle is kept a file?).
+  if (flag("count-handles")) {
+    await page.addInitScript({ content: `(() => {
+      const c = { since: null, getFileHandle: { n: 0, ms: 0 }, getDirectoryHandle: { n: 0, ms: 0 }, getFile: { n: 0, ms: 0 } };
+      window.__handles = c;
+      const wrap = (proto, name) => {
+        const original = proto && proto[name];
+        if (typeof original !== "function") return;
+        proto[name] = async function (...args) {
+          const t = performance.now();
+          try { return await original.apply(this, args); } finally { if (c.since !== null) { c[name].n++; c[name].ms += performance.now() - t; } }
+        };
+      };
+      wrap(window.FileSystemDirectoryHandle && FileSystemDirectoryHandle.prototype, "getFileHandle");
+      wrap(window.FileSystemDirectoryHandle && FileSystemDirectoryHandle.prototype, "getDirectoryHandle");
+      wrap(window.FileSystemFileHandle && FileSystemFileHandle.prototype, "getFile");
+    })();` });
+  }
   await page.goto(target);
   return { page, cdp };
 }
@@ -295,7 +318,7 @@ async function leaveOutReading(page: Page): Promise<Record<string, unknown>> {
   // Each offer the page makes: taken, read, and taken back with the page's own Undo.
   const settle = async (): Promise<void> => {
     await page.waitForTimeout(1500);
-    await page.waitForFunction(() => document.querySelector("#scanner-totals")?.textContent?.includes("will be read"), undefined, { timeout: 120_000 });
+    await page.waitForFunction(() => document.querySelector("#scanner-leave-out")?.getAttribute("data-walk") === "ended", undefined, { timeout: 120_000 });
   };
   const takeBack = async (): Promise<void> => {
     if (await page.locator("#scanner-undo").isEnabled()) {
@@ -308,7 +331,7 @@ async function leaveOutReading(page: Page): Promise<Record<string, unknown>> {
     const started = Date.now();
     await page.waitForFunction((was) => {
       const now = (document.querySelector("#scanner-totals")?.textContent ?? "").replace(/\s+/gu, " ").trim();
-      return now.includes("will be read") && now !== was;
+      return document.querySelector("#scanner-leave-out")?.getAttribute("data-walk") === "ended" && now.includes("will be read") && now !== was;
     }, before, { timeout: 600_000, polling: 100 }).catch(() => undefined);
     return Date.now() - started;
   };
@@ -443,6 +466,38 @@ try {
     await page.setInputFiles("#scanner-folder-input", folder);
   }
   mark("setInputFilesReturned");
+  // --take-early: "What these folders hold" taken as soon as it proposes a line, while the walk goes (seventh milestone).
+  const takenEarly = flag("take-early")
+    ? (async () => {
+        const card = page.locator("#scanner-offers .scanner-offer-card", { hasText: "What these folders hold" });
+        await card.filter({ hasText: /[1-9][\d,]* lines? ·/u }).waitFor({ timeout: 900_000 });
+        const text = (await card.textContent())?.replace(/\s+/gu, " ").trim() ?? null;
+        const walk = await page.locator("#scanner-leave-out").getAttribute("data-walk");
+        await card.click();
+        mark("takenEarly");
+        record.takenEarly = { text, walkWhenTaken: walk, listedWhenTaken: await textOf(page, "#scanner-totals") };
+      })()
+    : Promise.resolve();
+  // --strip-at <seconds,...>: stills of the screen at those seconds after the drop, and at the walk's end.
+  const stripAt = (arg("strip-at") ?? "").split(",").filter(Boolean).map(Number);
+  if (stripAt.length > 0) {
+    const strip: Array<{ at: number | null; text: string | null; walk: string | null; file: string }> = [];
+    const shoot = async (name: string): Promise<void> => {
+      const text = await textOf(page, "#scanner-totals");
+      const walk = await page.locator("#scanner-leave-out").getAttribute("data-walk").catch(() => null);
+      await still(page, name);
+      strip.push({ at: since(Date.now()), text, walk, file: name });
+    };
+    for (const seconds of stripAt) {
+      const wait = chosen + seconds * 1000 - Date.now();
+      if (wait > 0) await page.waitForTimeout(wait);
+      await shoot(`strip-${String(seconds).padStart(2, "0")}s.jpg`);
+    }
+    await page.waitForFunction(() => document.querySelector("#scanner-leave-out")?.getAttribute("data-walk") === "ended", undefined, { timeout: 900_000, polling: 100 });
+    await shoot("strip-end.jpg");
+    record.strip = strip;
+  }
+  await takenEarly;
   // --strip <files>: stills of the screen while the folder is listed, at the first moment, a quarter, half, and ready,
   // the fractions of the folder's file count given.
   const stripOf = Number(arg("strip", "0"));
@@ -462,15 +517,17 @@ try {
       }, [stripOf, fraction] as const, { timeout: 900_000, polling: 100 });
       await shoot(name);
     }
-    await page.waitForFunction(() => document.querySelector("#scanner-totals")?.textContent?.includes("will be read"), undefined, { timeout: 900_000, polling: 250 });
+    await page.waitForFunction(() => document.querySelector("#scanner-leave-out")?.getAttribute("data-walk") === "ended", undefined, { timeout: 900_000, polling: 250 });
     await shoot("strip-4-ready.jpg");
     record.strip = strip;
   }
-  await page.waitForFunction(() => document.querySelector("#scanner-totals")?.textContent?.includes("will be read"), undefined, { timeout: 900_000, polling: 250 });
+  await page.waitForFunction(() => document.querySelector("#scanner-leave-out")?.getAttribute("data-walk") === "ended", undefined, { timeout: 900_000, polling: 250 });
   mark("leaveOutReadySeenHere");
   let probe = await readProbe(page);
   marks.leaveOutShown = since(probe.firstSeen.leaveOutShown);
   marks.leaveOutReady = since(probe.firstSeen.leaveOutReady);
+  marks.leaveOutFirstPart = since(probe.firstSeen.leaveOutFirstPart);
+  record.walkTimings = await page.locator("#scanner-leave-out").getAttribute("data-timings");
   record.dropHandle = probe.dropHandle;
   record.totalsChanges = probe.totals.slice(0, 300).map((t) => [since(t.at), t.text]);
   await still(page, "leave-out.jpg");
@@ -483,6 +540,7 @@ try {
     await page.waitForTimeout(1000);
     const scanClicked = Date.now();
     mark("scanClicked", scanClicked);
+    if (flag("count-handles")) await page.evaluate(() => { (window as unknown as { __handles: { since: number | null } }).__handles.since = performance.now(); });
     await page.locator("#scanner-start-scan").click();
     let midStill = false;
     const deadline = scanClicked + scanBudgetMs;
@@ -523,6 +581,7 @@ try {
       probe = await readProbe(page);
       marks.mapPlaced = since(probe.firstSeen.mapPlaced ?? probe.firstSeen.mapEmptyHint);
       record.scanStretch = summarise(probe, scanClicked, probe.firstSeen.explorerBar ?? Date.now());
+      if (flag("count-handles")) record.handles = await page.evaluate(() => (window as unknown as { __handles: unknown }).__handles);
       record.openingStretch = summarise(probe, probe.firstSeen.explorerBar ?? Date.now(), Date.now());
       record.statsLine = await textOf(page, "#stats-line");
       record.scanBar = await textOf(page, "#scanner-explorer-bar");

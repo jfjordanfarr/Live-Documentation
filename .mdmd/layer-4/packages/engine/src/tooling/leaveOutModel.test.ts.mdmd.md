@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/tooling/leaveOutModel.test.ts`
-- Generated At: 2026-12-03T20:54:27.962Z
+- Generated At: 2026-12-03T22:53:42.088Z
 
 ## Authored
 ### Purpose
@@ -29,6 +29,7 @@ _No public symbols detected_
 - [`leaveOutModel.LeaveOutSource`](./leaveOutModel.ts.mdmd.md#symbol-leaveoutsource) (type-only)
 - [`leaveOutModel.OWN_OUTPUT`](./leaveOutModel.ts.mdmd.md#symbol-own_output)
 - [`leaveOutModel.actingLineCount`](./leaveOutModel.ts.mdmd.md#symbol-actinglinecount)
+- [`leaveOutModel.asWalkedWhole`](./leaveOutModel.ts.mdmd.md#symbol-aswalkedwhole)
 - [`leaveOutModel.blocksOf`](./leaveOutModel.ts.mdmd.md#symbol-blocksof)
 - [`leaveOutModel.byKind`](./leaveOutModel.ts.mdmd.md#symbol-bykind)
 - [`leaveOutModel.createFileHostLeaveOutSource`](./leaveOutModel.ts.mdmd.md#symbol-createfilehostleaveoutsource)

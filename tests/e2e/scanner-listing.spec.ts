@@ -86,7 +86,7 @@ test.describe("the scanning page lists a dropped folder", () => {
     test.setTimeout(150_000);
     const cdp = await open(page);
     await drop(page, cdp, sample!.root);
-    await expect(page.locator("#scanner-totals")).toContainText("will be read", { timeout: 60_000 });
+    await expect(page.locator("#scanner-leave-out")).toHaveAttribute("data-walk", "ended", { timeout: 60_000 });
     await page.locator("#scanner-start-scan").click();
     await page.waitForFunction(() => !!document.querySelector("#map-container .local-placed, #map-container .empty-hint"), undefined, { timeout: 120_000 });
     const { listings } = await recordOf(page);
@@ -98,10 +98,12 @@ test.describe("the scanning page lists a dropped folder", () => {
     test.setTimeout(120_000);
     const cdp = await open(page);
     await drop(page, cdp, sample!.root);
-    await expect(page.locator("#scanner-totals")).toContainText("will be read", { timeout: 60_000 });
+    await expect(page.locator("#scanner-leave-out")).toHaveAttribute("data-walk", "ended", { timeout: 60_000 });
     const { listingWords } = await recordOf(page);
     expect(listingWords.length, "the screen said something while it listed").toBeGreaterThan(0);
-    for (const words of listingWords) expect(words, "the owner's words: Listing Files... ({fileCountSoFar})").toMatch(/^Listing Files\.\.\. \([\d,]+\)$/u);
+    // While the walk goes, the screen's parts follow the words on the same line ("Listing Files... (n) · 12 files will be
+    // read · ..."), since the seventh milestone.
+    for (const words of listingWords) expect(words, "the owner's words: Listing Files... ({fileCountSoFar})").toMatch(/^Listing Files\.\.\. \([\d,]+\)(?: · .*)?$/u);
     const counts = listingWords.map((words) => Number(/\(([\d,]+)\)/u.exec(words)![1].replace(/,/gu, "")));
     for (let i = 1; i < counts.length; i++) expect(counts[i], "the count never goes back").toBeGreaterThanOrEqual(counts[i - 1]);
     expect(Math.max(...counts), "it counts files, never more than the folder holds").toBeLessThanOrEqual(sample!.files);
@@ -112,7 +114,7 @@ test.describe("the scanning page lists a dropped folder", () => {
     const cdp = await open(page);
     await drop(page, cdp, sample!.root);
     const totals = page.locator("#scanner-totals");
-    await expect(totals).toContainText("will be read", { timeout: 60_000 });
+    await expect(page.locator("#scanner-leave-out")).toHaveAttribute("data-walk", "ended", { timeout: 60_000 });
     // The sample's 12 images have nothing in them to read; its 8 `.SqlDataProvider` scripts are files no reader reads.
     await expect(totals).toContainText("12 with nothing to read");
     await expect(totals).toContainText("unsupported");
@@ -168,7 +170,7 @@ test.describe("the scanning page lists a dropped folder", () => {
       const heapBefore = (await cdp.send("Runtime.getHeapUsage")).usedSize;
       const before = await pss();
       await drop(page, cdp, tree);
-      await expect(page.locator("#scanner-totals")).toContainText("will be read", { timeout: 120_000 });
+      await expect(page.locator("#scanner-leave-out")).toHaveAttribute("data-walk", "ended", { timeout: 120_000 });
       await page.waitForTimeout(2000);
       const after = await pss();
       const heapAfter = (await cdp.send("Runtime.getHeapUsage")).usedSize;

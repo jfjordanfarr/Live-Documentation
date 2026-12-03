@@ -62,7 +62,7 @@ test("a scan in the page never names what its list left out, in any view or anyt
     await expect(page.locator("#scanner-drop-zone")).toBeVisible();
     await drop(page, cdp, folder);
     const totals = page.locator("#scanner-totals");
-    await expect(totals).toContainText("will be read", { timeout: 60_000 });
+    await expect(page.locator("#scanner-leave-out")).toHaveAttribute("data-walk", "ended", { timeout: 60_000 });
     await page.locator("#scanner-list").fill(LEAVE_OUT_LIST);
     await expect(totals).not.toContainText("0 files left out", { timeout: 30_000 });
     await expect(totals).toContainText("left out");

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/leaveOutModel.ts`
-- Generated At: 2026-12-03T20:54:27.999Z
+- Generated At: 2026-12-03T22:53:42.128Z
 
 ## Authored
 ### Purpose
@@ -261,9 +261,23 @@ What will be read, grouped by file kind, largest first.
 ##### `totals` — Summary
 Computes top-level totals from an evaluation result's `kept`, `lines`, and `fixed` groups.
 
+#### `asWalkedWhole` {#symbol-aswalkedwhole}
+- Type: function
+- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L425)
+
+##### `asWalkedWhole` — Summary
+What one rule left out, as the whole walk with the list as it stands would say it: the files it left out and the
+folders it left out whole without looking inside. Over a source listed on demand (`lazy`), the whole walk never lists
+a folder it leaves out whole, so such a folder is not looked inside even where a walk on the way, before the list left
+it out, happened to list all of it and so counts its files. Over a source listed ahead, every walk knows every count.
+
+What a scan saves is this, never the walk's own counts: the same folder and the same list give the same saved scan
+whenever Scan was pressed and whatever was typed and undone before (root, 2026-12-03). The screen may say what it
+happens to know.
+
 #### `createFileHostLeaveOutSource` {#symbol-createfilehostleaveoutsource}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L424)
+- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L439)
 - Returns: [`LeaveOutSource`](#symbol-leaveoutsource)
 
 ##### `createFileHostLeaveOutSource` — Summary
@@ -273,7 +287,7 @@ Uses `enginePath` only (zero Node imports), so it works over both `NODE_FILE_HOS
 
 #### `createMemoryLeaveOutSource` {#symbol-creatememoryleaveoutsource}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L459)
+- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L474)
 - Returns: [`LeaveOutSource`](#symbol-leaveoutsource)
 
 ##### `createMemoryLeaveOutSource` — Summary
@@ -283,7 +297,7 @@ Useful for `<input webkitdirectory>` listings, unit tests, and synthetic large-t
 
 #### `createLeaveOutSession` {#symbol-createleaveoutsession}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L1192)
+- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L1207)
 - Returns: [`LeaveOutSession`](#symbol-leaveoutsession)
 - Parameters: `options`: [`LeaveOutSessionOptions`](#symbol-leaveoutsessionoptions)
 
@@ -294,7 +308,7 @@ superseding cancellation, and path explanations.
 
 #### `formatLeaveOutSummary` {#symbol-formatleaveoutsummary}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L1548)
+- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L1563)
 - Parameters: `result`: [`LeaveOutEvaluation`](#symbol-leaveoutevaluation); `options`: [`FormatLeaveOutSummaryOptions`](#symbol-formatleaveoutsummaryoptions)
 
 ##### `formatLeaveOutSummary` — Summary

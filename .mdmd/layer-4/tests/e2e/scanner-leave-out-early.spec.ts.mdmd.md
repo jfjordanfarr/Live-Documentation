@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/scanner-leave-out-early.spec.ts`
-- Generated At: 2026-12-03T20:54:35.086Z
+- Generated At: 2026-12-03T22:53:48.689Z
 
 ## Authored
 ### Purpose
@@ -26,6 +26,7 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- `@live-documentation/stored-form` - `textOf`
 - `@playwright/test` - `Page`, `expect`, `test`
 - `node:fs` - `fs`
 - `node:path` - `path`
