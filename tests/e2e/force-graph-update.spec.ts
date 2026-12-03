@@ -382,22 +382,51 @@ for (const shown of [true, false]) {
   });
 }
 
+/** A file of the estate sample pinned in 3D Connections at one hop, the tests shown. */
+const estatePinned = (file: string): string => `/samples/estate/?s=${compressSnapshot({
+  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "connections", selectedNodeId: file,
+  layout: { forceGraph: { hops: 1 } }, filters: { showTests: true, showAssets: false, showRelatedDocs: false, showCitingDocs: false },
+  pinSet: { entries: [{ nodeId: file, symbol: "*" }] }
+})}`;
+
+/** Every sphere drawn, and those no wire drawn at rest touches. */
+async function unwiredAtRest(page: Page): Promise<{ spheres: string[]; unwired: string[] }> {
+  const wired = new Set((await renderedLinks(page)).filter(wire => wire.visible && wire.opacity > 0).flatMap(wire => [wire.source, wire.target]));
+  const spheres = (await renderedNodes(page)).map(sphere => sphere.id);
+  return { spheres, unwired: spheres.filter(id => !wired.has(id)) };
+}
+
 /**
- * Every sphere in the picture hangs on a wire drawn at rest (2026-12-02). In the owner's picture with the tests shown,
- * `parity-ledger.json` is the one file of its directory beyond the hop shown, so it stands alone where its directory's
- * shell would; its one wire, to `pathfind.ts` one hop out, joins neither the asked file nor a shell, and the rest's
- * hiding of such wires (2026-11-25) left it hanging on nothing. A lone file's wires are drawn as its shell's would be.
+ * A lone file hangs on a wire drawn at rest (2026-12-02): the one hidden file of its directory beyond the hop shown stands
+ * alone where its directory's shell would, and its wires are drawn as the shell's would be, though they join neither
+ * what was asked about nor a shell; the rest's hiding of such wires (2026-11-25) had left it hanging on nothing. Found
+ * on the owner's picture with `parity-ledger.json`; held here since 2026-12-03 on the estate sample, which does not grow
+ * with this repository: that day `tests/integration/live-docs/` gained files and the owner's picture drew a shell
+ * where the lone file had stood. With the lone files' rule taken out of `isConnectionsReferenceVisibleAtRest` in a
+ * working copy, 29 of the estate's 36 files pinned so left a sphere unwired, and this one `Portal/Portal.csproj`; with
+ * the rule, none.
  */
-test("in the owner's picture every sphere hangs on a wire drawn at rest, a lone file's too (2026-12-02)", async ({ page }) => {
+test("a lone file's sphere hangs on a wire drawn at rest, as its directory's shell would (2026-12-02)", async ({ page }) => {
+  test.setTimeout(120_000);
+  await observeGraph(page);
+  await page.goto(estatePinned("Contracts/Contracts.csproj"));
+  await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
+  await stillPicture(page);
+  const { spheres, unwired } = await unwiredAtRest(page);
+  expect(spheres, "the lone file stands as itself beyond the hop shown").toContain("Portal/Portal.csproj");
+  expect(unwired, "spheres with no wire drawn").toEqual([]);
+});
+
+/** Every sphere of the owner's picture hangs on a wire drawn at rest (2026-12-02), whatever files the picture holds. */
+test("in the owner's picture every sphere hangs on a wire drawn at rest (2026-12-02)", async ({ page }) => {
   test.setTimeout(240_000);
   await observeGraph(page);
   await page.goto(ownersPicture(true));
   await cameToRest(page, { label: "the owner's picture enters", substeps: REST_SUBSTEPS.enters, seconds: REST_SECONDS });
   await stillPicture(page);
-  const wired = new Set((await renderedLinks(page)).filter(wire => wire.visible && wire.opacity > 0).flatMap(wire => [wire.source, wire.target]));
-  const spheres = await renderedNodes(page);
-  expect(spheres.map(sphere => sphere.id)).toContain("tests/integration/live-docs/parity-ledger.json");
-  expect(spheres.filter(sphere => !wired.has(sphere.id)).map(sphere => sphere.id), "spheres with no wire drawn").toEqual([]);
+  const { spheres, unwired } = await unwiredAtRest(page);
+  expect(spheres.length, "the owner's picture is drawn").toBeGreaterThan(20);
+  expect(unwired, "spheres with no wire drawn").toEqual([]);
 });
 
 /**
