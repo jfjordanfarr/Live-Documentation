@@ -612,7 +612,7 @@ Scan stands enabled from the first moment. Pressed at "Listing Files... (1,190)"
 
 Historical, added on 2026-12-03 by the same builder at root's word, from `df7c365ab`. Counts are in folder listings and files, never seconds, beside other builders' load.
 
-### Scan pressed while the folder is listed
+### The seventh milestone: Scan pressed while the folder is listed, mended
 
 Root ruled as proposed: the press is kept. Scan pressed before the walk under the list as it stands has ended now:
 
@@ -627,13 +627,13 @@ The case, `tests/e2e/scanner-scan-while-listing.spec.ts`, works as follows:
 
 It was not seen failing before the mend. Its one run on the old bundle waited 417 s for the lane, while I had edited the sources; the suite then refused bundles older than them. The fault it holds is the one recorded under the sixth milestone above.
 
-### Knowledge Sources, and the counts' locale
+### The seventh milestone: Knowledge Sources' order, and the counts' locale
 
 What the scan left out now stands first, then the connections to files left out, then Generated and History (`panels/sources-view.ts`).
 
 The Explorer writes its counts in the browser's locale: 30 sites use `toLocaleString()`, against 7 that use "en-US". The scanning page now does the same, so it no longer writes "en-US" anywhere.
 
-### The model answers in parts
+### The seventh milestone: the model answers in parts
 
 `session.evaluate({ onPartial, partialEveryMs })` hands the walk so far, at most every `partialEveryMs` (default 250 ms; the page asks 400). Each part:
 
@@ -645,7 +645,7 @@ The walk's end carries `ended: true`.
 
 An edit while the walk goes needed no new machinery. An edit starts a new walk that supersedes the old one. The folder cache keeps every listing made, so the new walk decides afresh the folders already listed, in memory, and lists only what it now enters. A folder the list now leaves out whole is never entered; a folder an undo brings back is entered.
 
-### The oracle: an equivalence
+### The seventh milestone's oracle: an equivalence
 
 The case is in `leaveOutModel.test.ts`, "ends a walk edited while it goes as the whole walk run with the list as it then stands".
 
@@ -670,7 +670,7 @@ Seen failing on a cut wrong on purpose: a folder any earlier walk had left out w
 
 The allowed difference is a fork, decided here. A walk that listed a folder before the person left it out knows its count, and the screen and the scan's record say it: "5 files left out" where the list entered first says "not looked inside". Forgetting what was listed would make the page say less than it knows; both are true. `summarizeLeftOut` is a function of the evaluation alone, so its record follows the groups the case holds. It is not called by the engine's case, which cannot import the page.
 
-### The screen drawn while the walk goes
+### The seventh milestone: the screen drawn while the walk goes
 
 The page draws each part (`renderLeaveOut(part)`), except while Scan waits.
 
@@ -693,7 +693,22 @@ The final counts:
 
 The difference is exactly the allowed one: two folders, 5 files.
 
-### Not done in this milestone
+### The seventh milestone's fork, ruled by root in two halves
+
+Root ruled the allowed difference the same evening.
+
+- **The screen** may say what it happens to know. A folder it listed whole before the list left it out keeps its count there.
+- **The saved scan** may not depend on what the person did on the way. The same folder and the same list must give the same saved scan, whenever Scan was pressed and whatever was typed and undone before. This morning's question of the same folder giving different bytes on a slower machine is the same question.
+
+Written during the gate's quiet window, to be run after it:
+
+- `asWalkedWhole(group, lazy)` in `leaveOutModel.ts` gives a rule's counts as the whole walk with the list as it stands would. Over a folder listed on demand, those are its files left out one by one, and its folders left out whole as not looked inside. Over a folder listed ahead, every walk knows every count.
+- `summarizeLeftOut` now writes only that.
+- The equivalence case now asserts `asWalkedWhole` equal for every rule, with no difference allowed. Since it also asserts that folders listed before the list left them out were met, the old record would fail it.
+- A small case holds both kinds of source.
+- `scanner-leave-out-early.spec.ts` now scans both walks and expects the two saved scans to be the same bytes, their `left-out` rows included. The byte comparison sits there rather than in `scanner-same-bytes.spec.ts`, since the walk edited on the way is that case's own.
+
+### Not done in the seventh milestone
 
 - The strip on DNN Platform slowed four times (1, 3, 10, 30 s and the walk's end, untouched and with `packages` taken early). The DNN clone was removed with the scratch folder at the sixth milestone's end, and the quiet window for the gate began before it could be taken again. So the italic form has not been looked at, by me or the owner.
 - Suggestions stay stable across parts only because the card stands; the lines a press takes are those of that moment.

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import path from "./enginePath";
 import {
   actingLineCount,
+  asWalkedWhole,
   blocksOf,
   byKind,
   createFileHostLeaveOutSource,
@@ -137,6 +138,8 @@ function expectSameEnd(ended: LeaveOutEvaluation, whole: LeaveOutEvaluation, tru
       knownLate += 1;
     });
     expect(group.leftOut, `${said}, ${name}: files left out`).toBe(leftOut);
+    // What a scan saves of it: the whole walk's counts, with no difference allowed (root, 2026-12-03).
+    expect(asWalkedWhole(group, true), `${said}, ${name}: what a scan saves`).toEqual(asWalkedWhole(other, true));
     expect(sortedCounts(kinds), `${said}, ${name}: kinds, but for the folders known late`).toEqual(sortedCounts(other.kinds));
   });
   expect(ended.totals.read, `${said}: read`).toBe(whole.totals.read);
@@ -519,6 +522,24 @@ describe("createLeaveOutSession", () => {
     expect(summary).toContain(".cs 1 [read]");
     expect(summary).toContain("Will be read, by kind:");
     expect(summary).toContain("Will be read, by top folder:");
+  });
+
+  it("says what a rule left out as the whole walk would, over a folder listed on demand and one listed ahead", async () => {
+    const files = ["src/a.cs", "src/b.dll", "bin/Debug/c.dll", "bin/Debug/d.pdb", "bin/e.dll"];
+    const list = "bin/\n*.dll\n";
+    const lazySession = createLeaveOutSession({ source: createMemoryLeaveOutSource(files, { lazy: true }), list: "", yieldEveryMs: 0 });
+    // Walked whole first, then `bin/` left out: the walk knows bin's three files, the whole walk would not look inside.
+    await lazySession.evaluate();
+    lazySession.setList(list);
+    const late = await lazySession.evaluate();
+    const binLine = late.lines.find((group) => group.line.text === "bin/")!;
+    expect(binLine.folders).toEqual([expect.objectContaining({ path: "bin", files: 3 })]);
+    expect(asWalkedWhole(binLine, true)).toEqual({ files: 0, notLookedInside: 1 });
+    const dllLine = late.lines.find((group) => group.line.text === "*.dll")!;
+    expect(asWalkedWhole(dllLine, true)).toEqual({ files: 1, notLookedInside: 0 });
+    // Listed ahead, every walk knows every count, and says it.
+    const ahead = await createLeaveOutSession({ source: createMemoryLeaveOutSource(files, { lazy: false }), list, yieldEveryMs: 0 }).evaluate();
+    expect(asWalkedWhole(ahead.lines.find((group) => group.line.text === "bin/")!, false)).toEqual({ files: 3, notLookedInside: 0 });
   });
 
   it("ends a walk edited while it goes as the whole walk run with the list as it then stands", async () => {

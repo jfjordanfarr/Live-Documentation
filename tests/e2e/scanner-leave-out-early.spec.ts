@@ -3,6 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { textOf } from "@live-documentation/stored-form";
+
 import { makeScaleShapedSample } from "./scanner-sample";
 
 /**
@@ -14,8 +16,9 @@ import { makeScaleShapedSample } from "./scanner-sample";
  *
  * The case: on a made folder shaped like the owner's, with every folder's listing slowed, the first suggestion taken as
  * soon as it proposes a line ends the walk in a fraction of the folder listings of the walk left alone (counted, not
- * timed: `data-timings` gives the listings), and the screen's final counts are those of the same list entered before
- * the drop.
+ * timed), and the screen's final counts are those of the same list entered before the drop, but for what the screen
+ * happens to know of folders it listed before the list left them out. Scanned, the two give the same saved scan, byte
+ * for byte: what is saved does not depend on what the person did on the way (root, 2026-12-03).
  */
 
 const REPO = path.resolve(__dirname, "..", "..");
@@ -70,6 +73,18 @@ async function walkEnd(page: Page): Promise<{ listings: number; totals: string }
   return { listings, totals: (await page.locator("#scanner-totals").innerText()).trim() };
 }
 
+/** Scan pressed at the walk's end: the saved scan's bytes. */
+async function scanBytes(page: Page): Promise<Buffer> {
+  await page.locator("#scanner-start-scan").click();
+  await page.waitForFunction(() => (window as unknown as { __liveDocsScanner?: { state: string } }).__liveDocsScanner?.state === "explorer", undefined, { timeout: 120_000 });
+  return Buffer.from(await page.evaluate(() => {
+    const bytes = (window as unknown as { __liveDocsScanner: { getLastScanBytes(): Uint8Array } }).__liveDocsScanner.getLastScanBytes();
+    let text = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(text);
+  }), "base64");
+}
+
 /** The totals line said apart: what is kept, and what was left out (files, and folders not looked inside). */
 function split(totals: string): [string, { files: number; notLookedInside: number }] {
   const text = totals.replace(/\s+/gu, " ");
@@ -106,6 +121,7 @@ test.describe("the leave-out screen used before its walk ends", () => {
     await offer.click();
     const taken = await walkEnd(early);
     const list = await early.locator("#scanner-list").inputValue();
+    const takenBytes = await scanBytes(early);
     await early.close();
     expect(list, "the suggestion's lines are in the list").toMatch(/packages\//u);
     expect(taken.listings, `${taken.listings} folder listings with the suggestion taken early, ${whole.listings} left alone`).toBeLessThan(whole.listings / 2);
@@ -114,7 +130,18 @@ test.describe("the leave-out screen used before its walk ends", () => {
     const before = await context.newPage();
     await dropOn(before, list, sample!.root);
     const entered = await walkEnd(before);
+    const enteredBytes = await scanBytes(before);
     await before.close();
+
+    // What is saved does not depend on what the person did on the way (root, 2026-12-03): the same folder and the same
+    // list, one edited while the walk went and one not, give the same saved scan, byte for byte, its record of what was
+    // left out included.
+    const recordOf = async (bytes: Buffer): Promise<string[]> => {
+      const facts = await textOf(new Uint8Array(bytes));
+      return (facts.ok ? facts.value : "").split("\n").filter((line) => line.includes('"left-out"'));
+    };
+    expect(await recordOf(takenBytes), "the saved scan's record of what was left out").toEqual(await recordOf(enteredBytes));
+    expect(takenBytes.equals(enteredBytes), `the saved scans, ${takenBytes.length} and ${enteredBytes.length} bytes, are the same bytes`).toBe(true);
     console.log(`[scanner-leave-out-early] folder listings: left alone ${whole.listings}, suggestion taken early ${taken.listings}, list entered before the drop ${entered.listings}`);
     console.log(`[scanner-leave-out-early] taken early: ${taken.totals.replace(/\s+/gu, " ")} | entered before: ${entered.totals.replace(/\s+/gu, " ")}`);
     // The screen's final counts, as the model's own equivalence holds them (`leaveOutModel.test.ts`): what will be read,

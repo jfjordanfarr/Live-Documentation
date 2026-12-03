@@ -412,6 +412,21 @@ export function totals(result: Pick<LeaveOutEvaluation, "kept" | "lines" | "fixe
   };
 }
 
+/**
+ * What one rule left out, as the whole walk with the list as it stands would say it: the files it left out and the
+ * folders it left out whole without looking inside. Over a source listed on demand (`lazy`), the whole walk never lists
+ * a folder it leaves out whole, so such a folder is not looked inside even where a walk on the way, before the list left
+ * it out, happened to list all of it and so counts its files. Over a source listed ahead, every walk knows every count.
+ *
+ * What a scan saves is this, never the walk's own counts: the same folder and the same list give the same saved scan
+ * whenever Scan was pressed and whatever was typed and undone before (root, 2026-12-03). The screen may say what it
+ * happens to know.
+ */
+export function asWalkedWhole(group: Pick<LeaveOutGroup, "files" | "folders" | "leftOut">, lazy: boolean): { files: number; notLookedInside: number } {
+  if (lazy) return { files: group.files.length, notLookedInside: group.folders.length };
+  return { files: group.leftOut, notLookedInside: group.folders.filter((folder) => folder.files === null).length };
+}
+
 // ============================================================================
 // Source adapters
 // ============================================================================

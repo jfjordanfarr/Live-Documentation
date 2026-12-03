@@ -20,6 +20,7 @@ import { hasReader, isMediaAsset } from "@live-documentation/engine/config/liveD
 import enginePath from "@live-documentation/engine/tooling/enginePath";
 import {
   actingLineCount,
+  asWalkedWhole,
   blocksOf,
   byKind,
   createLeaveOutSession,
@@ -30,6 +31,7 @@ import {
   type KeptFolderNode,
   type LeaveOutEntry,
   type LeaveOutEvaluation,
+  type LeaveOutGroup,
   type LeaveOutLineGroup,
   type LeaveOutSession,
   type LeaveOutSource
@@ -1029,13 +1031,19 @@ export const NOT_LOOKED_INSIDE = "folders not looked inside";
  * left out where they were counted; and, where it left folders out whole without listing them, those folders as a second
  * entry ("leave-out list, folders not looked inside"), since their files were never counted. Until 2026-12-03 a fixed
  * rule's detail was the left-out folders' paths.
+ *
+ * The counts are those the whole walk with the list as it stands would give (`asWalkedWhole`), never the walk's own: a
+ * folder the list leaves out whole is not looked inside, over a folder listed on demand, even where the leave-out
+ * screen had listed it before the list left it out. So the same folder and the same list give the same saved scan
+ * whatever the person did on the way (root, 2026-12-03); the screen goes on counting what it happens to know.
  */
-function summarizeLeftOut(evaluation: LeaveOutEvaluation | undefined): LeftOut[] {
+function summarizeLeftOut(evaluation: LeaveOutEvaluation | undefined, lazy: boolean): LeftOut[] {
   if (!evaluation) return [];
   const entries: LeftOut[] = [];
-  const record = (reason: string, groups: ReadonlyArray<{ leftOut: number; folders: ReadonlyArray<{ files: number | null }> }>, detail: string): void => {
-    const files = groups.reduce((sum, group) => sum + group.leftOut, 0);
-    const unlisted = groups.reduce((sum, group) => sum + group.folders.filter((folder) => folder.files === null).length, 0);
+  const record = (reason: string, groups: ReadonlyArray<Pick<LeaveOutGroup, "files" | "folders" | "leftOut">>, detail: string): void => {
+    const whole = groups.map((group) => asWalkedWhole(group, lazy));
+    const files = whole.reduce((sum, group) => sum + group.files, 0);
+    const unlisted = whole.reduce((sum, group) => sum + group.notLookedInside, 0);
     if (files > 0) entries.push({ reason, count: files, detail });
     if (unlisted > 0) entries.push({ reason: `${reason}, ${NOT_LOOKED_INSIDE}`, count: unlisted, detail: countLabel(unlisted, "folder") });
   };
@@ -2528,7 +2536,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     let lastPaint = 0;
 
     try {
-      const leftOut = summarizeLeftOut(evaluation);
+      const leftOut = summarizeLeftOut(evaluation, adapter.source.lazy);
       const result = await runLiveDocs({
         workspaceRoot: WORKSPACE_ROOT,
         host: adapter.host,
