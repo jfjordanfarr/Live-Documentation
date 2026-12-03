@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/sources-view.ts`
-- Generated At: 2026-12-03T19:49:37.631Z
+- Generated At: 2026-12-03T20:54:28.665Z
 
 ## Authored
 ### Purpose
@@ -53,7 +53,7 @@ The command a person copies to compute a history the bundle lacks.
 
 #### `renderSourcesView` {#symbol-rendersourcesview}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-view.ts#L411)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-view.ts#L413)
 - Parameters: `config`: [`SourcesViewConfig`](#symbol-sourcesviewconfig)
 
 ##### `renderSourcesView` — Summary

@@ -14,9 +14,135 @@ import {
   kindOf,
   OWN_OUTPUT,
   type LeaveOutEntry,
+  type LeaveOutEvaluation,
+  type LeaveOutGroup,
+  type LeaveOutSession,
   type LeaveOutSource
 } from "./leaveOutModel";
 import type { FileHost } from "./workspaceFiles";
+
+/** A seeded random number in [0, 1) (mulberry32), so that a failing sequence of edits can be run again. */
+function seeded(seed: number): () => number {
+  let state = seed;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const pick = <T,>(random: () => number, items: readonly T[]): T => items[Math.floor(random() * items.length)];
+
+/** Folder names of a .NET and a web workspace, in more than one case, so that folding case matters. */
+const MADE_FOLDERS = ["src", "lib", "packages", "Packages", "bin", "Bin", "obj", "OBJ", "node_modules", "Debug", "tools", "docs", "App", "Contoso.Core.1.0.0"];
+const MADE_FILES = ["a.cs", "b.ts", "c.dll", "d.png", "e.json", "packages.config", "repositories.config", "f.nupkg", "App.csproj", "g.xml", "README.md", "build"];
+
+/** A made tree of folders nested up to four deep, each with a few files. */
+function madeTree(random: () => number): string[] {
+  const files: string[] = [];
+  const fill = (folder: string, depth: number): void => {
+    const count = 1 + Math.floor(random() * 5);
+    for (let i = 0; i < count; i += 1) {
+      const name = pick(random, MADE_FILES);
+      const file = `${folder}${folder ? "/" : ""}${i}-${name}`;
+      files.push(name === "packages.config" || name === "repositories.config" || name === "App.csproj" ? `${folder}${folder ? "/" : ""}${name}` : file);
+    }
+    if (depth >= 4) return;
+    const subfolders = Math.floor(random() * (depth === 0 ? 5 : 4));
+    const used = new Set<string>();
+    for (let i = 0; i < subfolders; i += 1) {
+      const name = pick(random, MADE_FOLDERS);
+      if (used.has(name)) continue;
+      used.add(name);
+      fill(`${folder}${folder ? "/" : ""}${name}`, depth + 1);
+    }
+  };
+  fill("", 0);
+  return [...new Set(files)];
+}
+
+/** Every folder's file count and kinds beneath it, from the made tree itself: the count a known folder must give. */
+function treeTruth(files: readonly string[]): Map<string, { files: number; kinds: Map<string, number> }> {
+  const truth = new Map<string, { files: number; kinds: Map<string, number> }>();
+  for (const file of files) {
+    const kind = kindOf(file);
+    for (let at = file.lastIndexOf("/"); at > 0; at = file.lastIndexOf("/", at - 1)) {
+      const folder = file.slice(0, at);
+      const entry = truth.get(folder) ?? { files: 0, kinds: new Map<string, number>() };
+      entry.files += 1;
+      entry.kinds.set(kind, (entry.kinds.get(kind) ?? 0) + 1);
+      truth.set(folder, entry);
+    }
+  }
+  return truth;
+}
+
+const MADE_LINES = ["packages/", "bin/", "obj/", "node_modules/", "*.dll", "*.png", "Debug/", "/src/", "!README.md", "docs/", "**/lib/", "Bin/", "*.cs", "!*.ts", "tools/"];
+
+/** One edit a person could make on the leave-out screen: a line added or removed, an undo or a redo, case folded or not. */
+function editAtRandom(session: LeaveOutSession, random: () => number): void {
+  const { list, ignoreCase } = session.getState();
+  const choice = random();
+  if (choice < 0.4) session.setList(`${list}${pick(random, MADE_LINES)}\n`);
+  else if (choice < 0.6) {
+    const lines = list.split("\n");
+    if (lines.length > 1) session.removeLines(1 + Math.floor(random() * (lines.length - 1)));
+  } else if (choice < 0.75) session.undo();
+  else if (choice < 0.85) session.redo();
+  else session.setIgnoreCase(!ignoreCase);
+}
+
+const sortedCounts = (kinds: ReadonlyMap<string, number>): Array<[string, number]> => [...kinds].filter(([, n]) => n > 0).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+
+/**
+ * The edited walk's end against the whole walk's: equal in everything, but for folders left out whole that the edited
+ * walk had listed all of before they were left out, which it counts, by the made tree's own count, where the whole walk
+ * says it did not look inside. Returns how many such folders it met.
+ */
+function expectSameEnd(ended: LeaveOutEvaluation, whole: LeaveOutEvaluation, truth: ReturnType<typeof treeTruth>, said: string): number {
+  expect(ended.superseded, said).toBe(false);
+  expect(ended.kept, `${said}: kept files`).toEqual(whole.kept);
+  expect(ended.root, `${said}: the kept folders and their counts`).toEqual(whole.root);
+  expect(ended.notes, `${said}: notes`).toEqual(whole.notes);
+  expect(ended.found, `${said}: ignore files found`).toEqual(whole.found);
+  let knownLate = 0;
+  const groupsOf = (result: LeaveOutEvaluation): Array<[string, LeaveOutGroup]> => [
+    ...result.lines.map((group): [string, LeaveOutGroup] => [`line ${group.line.number} ${group.line.text}`, group]),
+    ...result.fixed.map((group): [string, LeaveOutGroup] => [`fixed ${group.fixed}`, group])
+  ];
+  const endedGroups = groupsOf(ended);
+  const wholeGroups = groupsOf(whole);
+  expect(endedGroups.map(([name]) => name), `${said}: the lines and rules that left something out`).toEqual(wholeGroups.map(([name]) => name));
+  endedGroups.forEach(([name, group], index) => {
+    const other = wholeGroups[index][1];
+    expect(group.files, `${said}, ${name}: files left out one by one`).toEqual(other.files);
+    expect(group.restCodeFiles, `${said}, ${name}: own code left out one by one`).toEqual(other.restCodeFiles);
+    expect(group.folders.map((folder) => folder.path), `${said}, ${name}: folders left out whole`).toEqual(other.folders.map((folder) => folder.path));
+    const kinds = new Map(group.kinds);
+    let leftOut = group.files.length;
+    group.folders.forEach((folder, at) => {
+      const otherFolder = other.folders[at];
+      if (folder.files === otherFolder.files) {
+        expect(folder, `${said}, ${name}: ${folder.path}`).toEqual(otherFolder);
+        if (folder.files !== null) leftOut += folder.files;
+        return;
+      }
+      // Known to the edited walk only: by the made tree's own count, never another.
+      expect(otherFolder.files, `${said}, ${name}: ${folder.path} counted by the whole walk only`).toBeNull();
+      const real = truth.get(folder.path) ?? { files: 0, kinds: new Map<string, number>() };
+      expect(folder.files, `${said}, ${name}: ${folder.path}'s count`).toBe(real.files);
+      leftOut += folder.files!;
+      for (const [kind, n] of real.kinds) kinds.set(kind, (kinds.get(kind) ?? 0) - n);
+      knownLate += 1;
+    });
+    expect(group.leftOut, `${said}, ${name}: files left out`).toBe(leftOut);
+    expect(sortedCounts(kinds), `${said}, ${name}: kinds, but for the folders known late`).toEqual(sortedCounts(other.kinds));
+  });
+  expect(ended.totals.read, `${said}: read`).toBe(whole.totals.read);
+  expect(ended.totals.notLookedInside + knownLate, `${said}: not looked inside`).toBe(whole.totals.notLookedInside);
+  return knownLate;
+}
 
 describe("leaveOutModel helpers", () => {
   it("escapes gitignore specials in folderPattern and filePattern", () => {
@@ -393,6 +519,94 @@ describe("createLeaveOutSession", () => {
     expect(summary).toContain(".cs 1 [read]");
     expect(summary).toContain("Will be read, by kind:");
     expect(summary).toContain("Will be read, by top folder:");
+  });
+
+  it("ends a walk edited while it goes as the whole walk run with the list as it then stands", async () => {
+    // The equivalence that holds the leave-out screen used before its walk ends (root, 2026-12-03): whatever edits, at
+    // whatever moments of the walk (lines added and removed, undone and redone, case folded and not), the walk's end
+    // equals a walk run whole, on a fresh session, with the list as it stands at the end. One thing may differ, and only
+    // one way: a folder the list left out after the edited walk had listed all of it is counted, where the whole walk,
+    // which never entered it, says it was not looked inside; its count is then the made tree's own.
+    let runs = 0;
+    let knownLate = 0;
+    let partsSeen = 0;
+    for (let seed = 1; seed <= 150; seed += 1) {
+      const random = seeded(seed);
+      const files = madeTree(random);
+      const truth = treeTruth(files);
+      const edits = 1 + Math.floor(random() * 6);
+      let editsLeft = edits;
+      const held: { session?: LeaveOutSession } = {};
+      let latest!: Promise<LeaveOutEvaluation>;
+      // Every walk's parts, as the screen is handed them while the walk goes.
+      const partsOf = new Map<Promise<LeaveOutEvaluation>, LeaveOutEvaluation[]>();
+      const walk = (): Promise<LeaveOutEvaluation> => {
+        const parts: LeaveOutEvaluation[] = [];
+        const going = held.session!.evaluate({ yieldEveryMs: 0, partialEveryMs: 0, onPartial: (part) => parts.push(part) });
+        partsOf.set(going, parts);
+        return going;
+      };
+      const memory = createMemoryLeaveOutSource(files, { label: "made", lazy: true });
+      const source: LeaveOutSource = {
+        label: "made",
+        lazy: true,
+        async list(folder: string): Promise<readonly LeaveOutEntry[]> {
+          await null;
+          const entries = memory.list(folder) as readonly LeaveOutEntry[];
+          // An edit at this moment of the walk, as a person's press would come, and the screen's walk started anew.
+          if (editsLeft > 0 && random() < 0.15) {
+            editsLeft -= 1;
+            editAtRandom(held.session!, random);
+            latest = walk();
+          }
+          return entries;
+        },
+        text: () => undefined
+      };
+      const session = createLeaveOutSession({ source, list: random() < 0.5 ? "" : "bin/\n", ignoreCase: random() < 0.5, yieldEveryMs: 0 });
+      held.session = session;
+      latest = walk();
+      let ended: LeaveOutEvaluation;
+      let endedWalk: Promise<LeaveOutEvaluation>;
+      for (;;) {
+        endedWalk = latest;
+        ended = await endedWalk;
+        if (endedWalk === latest && !ended.superseded) break;
+      }
+      expect(ended.ended).toBe(true);
+      // The parts of every walk: each says it has not ended, is of that walk's list, and holds what the part before it
+      // held and more; those of the walk that ended are each the start of its end.
+      for (const [going, parts] of partsOf) {
+        const end = going === endedWalk ? ended : undefined;
+        partsSeen += parts.length;
+        parts.forEach((part, at) => {
+          expect(part.ended).toBe(false);
+          expect(part.superseded).toBe(false);
+          const next = parts[at + 1] ?? end;
+          if (next === undefined) return;
+          expect(part.list).toBe(next.list);
+          expect(next.kept.slice(0, part.kept.length), `seed ${seed}: a part is the start of what follows it`).toEqual(part.kept);
+          expect(next.totals.leftOutFiles).toBeGreaterThanOrEqual(part.totals.leftOutFiles);
+          expect(next.root.filesKept).toBeGreaterThanOrEqual(part.root.filesKept);
+          expect(part.root.filesKept).toBe(part.kept.length);
+        });
+      }
+      const { list, ignoreCase } = session.getState();
+      expect(ended.list).toBe(list);
+      expect(ended.ignoreCase).toBe(ignoreCase);
+      const whole = await createLeaveOutSession({
+        source: createMemoryLeaveOutSource(files, { label: "made", lazy: true }),
+        list,
+        ignoreCase,
+        yieldEveryMs: 0
+      }).evaluate({ yieldEveryMs: 0 });
+      knownLate += expectSameEnd(ended, whole, truth, `seed ${seed}, list ${JSON.stringify(list)}, ignoreCase ${ignoreCase}`);
+      runs += 1;
+    }
+    expect(runs).toBe(150);
+    expect(partsSeen, "the walks answered in parts").toBeGreaterThan(1000);
+    // The one difference allowed was met and checked, not merely allowed.
+    expect(knownLate).toBeGreaterThan(0);
   });
 
   it("evaluates and re-evaluates a 100,000-file tree accurately in well under 250 ms", async () => {

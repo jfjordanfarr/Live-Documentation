@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/scanner-ui.ts`
-- Generated At: 2026-12-03T20:04:10.503Z
+- Generated At: 2026-12-03T20:54:28.972Z
 
 ## Authored
 ### Purpose
@@ -73,7 +73,7 @@ Lazily inflates gzipped base64 tree-sitter `.wasm` payloads embedded in `<script
 
 #### `SCAN_WORDS` {#symbol-scan_words}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L978)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L981)
 
 ##### `SCAN_WORDS` — Summary
 The words the page says while it works, in one place. "Listing Files...", "Reading File Text..." and "Saving..." are
@@ -84,7 +84,7 @@ same words, as the first pass's did under the second's until 2026-12-03.
 
 #### `SCAN_BAR` {#symbol-scan_bar}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L992)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L995)
 
 ##### `SCAN_BAR` — Summary
 Where each stage of a scan starts and ends on the one bar, which runs once from empty to full across the whole scan.
@@ -94,7 +94,7 @@ owner's) with the processor slowed four times, 2026-12-03: listing 0.8 s, readin
 
 #### `formatScanProgress` {#symbol-formatscanprogress}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1006)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1009)
 - Parameters: `event`: [`ScanProgressEvent`](../../../generator/src/generatorCore.ts.mdmd.md#symbol-scanprogressevent)
 
 ##### `formatScanProgress` — Summary
@@ -102,14 +102,14 @@ Formats a {@link ScanProgressEvent} in the owner's plain phrases, with where the
 
 #### `NOT_LOOKED_INSIDE` {#symbol-not_looked_inside}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1021)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1024)
 
 ##### `NOT_LOOKED_INSIDE` — Summary
 The reason a scan's record gives for folders it left out whole without ever listing them, after the rule's own.
 
 #### `createScannerController` {#symbol-createscannercontroller}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1053)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1056)
 - Returns: [`ScannerController`](#symbol-scannercontroller)
 - Parameters: `options`: [`ScannerControllerOptions`](#symbol-scannercontrolleroptions)
 

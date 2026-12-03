@@ -157,6 +157,11 @@ export interface LeaveOutEvaluation {
   ignoreCase: boolean;
   /** True when a newer evaluation, an abort signal, or `dispose()` superseded this pass before it completed. */
   superseded: boolean;
+  /**
+   * True for the walk's end; false for a part of it handed to {@link EvaluateOptions.onPartial} while the walk goes on,
+   * whose counts are of the folders walked so far and still growing.
+   */
+  ended: boolean;
   root: KeptFolderNode;
   kept: string[];
   lines: LeaveOutLineGroup[];
@@ -180,6 +185,14 @@ export interface EvaluateOptions {
   signal?: AbortSignal;
   /** Override how often (in ms) long walks yield to the event loop (`0` disables yielding). */
   yieldEveryMs?: number;
+  /**
+   * The walk so far, answered in parts while it goes (`ended: false`), so that a screen can show and be used before the
+   * walk ends (root, 2026-12-03: the owner's folders take minutes to list, most of them in folders the first suggestion
+   * leaves out). Each part is its own copy, never changed after.
+   */
+  onPartial?: (partial: LeaveOutEvaluation) => void;
+  /** The least time (in ms) between two parts; `0` answers a part after every folder (default `250`). */
+  partialEveryMs?: number;
 }
 
 /** Choice taken on discovered `.gitignore` / `.tfignore` files. */
@@ -861,6 +874,18 @@ function hasProperAncestorIn(target: string, set: ReadonlySet<string>): boolean 
   return false;
 }
 
+/**
+ * A copy of the kept folders as walked so far, each folder's count summed from its own files and its subfolders' so
+ * far, largest first, as a walk's end orders them: a folder's count joins its parent's only when the walk leaves it.
+ */
+function treeSoFar(node: KeptFolderNode): KeptFolderNode {
+  const folders = node.folders.map(treeSoFar);
+  let filesKept = node.looseKept;
+  for (const child of folders) filesKept += child.filesKept;
+  folders.sort((a, b) => b.filesKept - a.filesKept);
+  return { path: node.path, name: node.name, kept: true, folders, filesKept, looseKept: node.looseKept };
+}
+
 function isInOrUnderEvidence(folderPath: string, evidence: ReadonlySet<string>): boolean {
   return evidence.has(folderPath) || hasProperAncestorIn(folderPath, evidence);
 }
@@ -892,9 +917,12 @@ async function runEvaluation(args: {
   ownOutput: readonly string[];
   yieldEveryMs: number;
   onProgress?: (progress: LeaveOutProgress) => void;
+  onPartial?: (partial: LeaveOutEvaluation) => void;
+  partialEveryMs?: number;
   isCancelled: () => boolean;
 }): Promise<LeaveOutEvaluation> {
-  const { cache, label, list, ignoreCase, ownOutput, yieldEveryMs, onProgress, isCancelled } = args;
+  const { cache, label, list, ignoreCase, ownOutput, yieldEveryMs, onProgress, onPartial, isCancelled } = args;
+  const partialEveryMs = args.partialEveryMs ?? 250;
   const started = performance.now();
   let listMs = 0;
   let decideMs = 0;
@@ -907,6 +935,7 @@ async function runEvaluation(args: {
     list,
     ignoreCase,
     superseded: true,
+    ended: false,
     root: { path: "", name: "", kept: true, folders: [], filesKept: 0, looseKept: 0 },
     kept: [],
     lines: [],
@@ -958,7 +987,74 @@ async function runEvaluation(args: {
     return existing;
   };
 
+  /**
+   * The walk's answer: at its end (`ended`), its own records; while it goes, a copy of what it has so far, the kept
+   * folders' counts summed from the folders walked so far.
+   */
+  function answer(ended: boolean): LeaveOutEvaluation {
+    const countStart = performance.now();
+    const { evidence, evidenceCodeBeneath } = cache.evidenceFor(ignoreCase);
+
+    const finalizeGroup = (group: RawGroup): LeaveOutGroup => {
+      let leftOut = group.files.length;
+      let folderRestCode = 0;
+      const finalizedFolders: PrunedFolderEntry[] = group.folders.map((folder) => {
+        if (folder.files !== null) leftOut += folder.files;
+        const restCode =
+          folder.files === null || isInOrUnderEvidence(folder.path, evidence)
+            ? 0
+            : Math.max(0, folder.codeCount - (evidenceCodeBeneath.get(folder.path) ?? 0));
+        folderRestCode += restCode;
+        return { ...folder, restCode };
+      });
+      const restCodeFiles = group.codeFiles.filter((file) => !hasProperAncestorIn(file, evidence));
+      return {
+        folders: finalizedFolders,
+        files: ended ? group.files : [...group.files],
+        kinds: ended ? group.kinds : new Map(group.kinds),
+        leftOut,
+        restCodeFiles,
+        restCode: restCodeFiles.length + folderRestCode
+      };
+    };
+
+    const lines: LeaveOutLineGroup[] = [...byLine.values()]
+      .map((group): LeaveOutLineGroup => ({ line: group.line!, ...finalizeGroup(group) }))
+      .sort((a, b) => a.line.number - b.line.number);
+
+    const fixedGroups: LeaveOutFixedGroup[] = [...fixed.values()]
+      .map((group): LeaveOutFixedGroup => ({ fixed: group.fixed!, ...finalizeGroup(group) }));
+
+    countMs += performance.now() - countStart;
+    const keptSoFar = ended ? kept : [...kept];
+
+    return {
+      label,
+      list,
+      ignoreCase,
+      superseded: false,
+      ended,
+      root: ended ? root : treeSoFar(root),
+      kept: keptSoFar,
+      lines,
+      fixed: fixedGroups,
+      notes: [...notes.values()].map((note) => (ended ? note : { ...note, folders: [...note.folders] })),
+      found: cache.foundIgnoreFiles(),
+      gitIgnoreCase,
+      totals: totals({ kept: keptSoFar, lines, fixed: fixedGroups }),
+      timings: {
+        totalMs: performance.now() - started,
+        listMs,
+        decideMs,
+        countMs,
+        listings,
+        folders
+      }
+    };
+  }
+
   let lastYield = performance.now();
+  let lastPartial = performance.now();
   const stack: StackFrame[] = [{ node: root, parent: undefined, phase: "enter" }];
 
   while (stack.length > 0) {
@@ -1065,69 +1161,15 @@ async function runEvaluation(args: {
     for (let i = nextFrames.length - 1; i >= 0; i -= 1) {
       stack.push(nextFrames[i]);
     }
+
+    if (onPartial !== undefined && stack.length > 0 && performance.now() - lastPartial >= partialEveryMs) {
+      onPartial(answer(false));
+      lastPartial = performance.now();
+    }
   }
 
   onProgress?.({ foldersListed: folders, filesKept: kept.length });
-
-  const countStart = performance.now();
-  const { evidence, evidenceCodeBeneath } = cache.evidenceFor(ignoreCase);
-
-  const finalizeGroup = (group: RawGroup): LeaveOutGroup => {
-    let leftOut = group.files.length;
-    let folderRestCode = 0;
-    const finalizedFolders: PrunedFolderEntry[] = group.folders.map((folder) => {
-      if (folder.files !== null) leftOut += folder.files;
-      const restCode =
-        folder.files === null || isInOrUnderEvidence(folder.path, evidence)
-          ? 0
-          : Math.max(0, folder.codeCount - (evidenceCodeBeneath.get(folder.path) ?? 0));
-      folderRestCode += restCode;
-      return { ...folder, restCode };
-    });
-    const restCodeFiles = group.codeFiles.filter((file) => !hasProperAncestorIn(file, evidence));
-    return {
-      folders: finalizedFolders,
-      files: group.files,
-      kinds: group.kinds,
-      leftOut,
-      restCodeFiles,
-      restCode: restCodeFiles.length + folderRestCode
-    };
-  };
-
-  const lines: LeaveOutLineGroup[] = [...byLine.values()]
-    .map((group): LeaveOutLineGroup => ({ line: group.line!, ...finalizeGroup(group) }))
-    .sort((a, b) => a.line.number - b.line.number);
-
-  const fixedGroups: LeaveOutFixedGroup[] = [...fixed.values()]
-    .map((group): LeaveOutFixedGroup => ({ fixed: group.fixed!, ...finalizeGroup(group) }));
-
-  countMs += performance.now() - countStart;
-
-  const summaryTotals = totals({ kept, lines, fixed: fixedGroups });
-
-  return {
-    label,
-    list,
-    ignoreCase,
-    superseded: false,
-    root,
-    kept,
-    lines,
-    fixed: fixedGroups,
-    notes: [...notes.values()],
-    found: cache.foundIgnoreFiles(),
-    gitIgnoreCase,
-    totals: summaryTotals,
-    timings: {
-      totalMs: performance.now() - started,
-      listMs,
-      decideMs,
-      countMs,
-      listings,
-      folders
-    }
-  };
+  return answer(true);
 }
 
 // ============================================================================
@@ -1396,6 +1438,8 @@ export function createLeaveOutSession(options: LeaveOutSessionOptions): LeaveOut
         ownOutput,
         yieldEveryMs: evalOptions?.yieldEveryMs ?? defaultYieldEveryMs,
         onProgress: evalOptions?.onProgress,
+        onPartial: evalOptions?.onPartial === undefined ? undefined : (partial) => { if (!isCancelled()) evalOptions.onPartial!(partial); },
+        partialEveryMs: evalOptions?.partialEveryMs,
         isCancelled
       });
       if (!result.superseded) {

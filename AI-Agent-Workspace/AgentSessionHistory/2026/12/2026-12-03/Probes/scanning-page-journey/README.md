@@ -607,3 +607,94 @@ Scan stands enabled from the first moment. Pressed at "Listing Files... (1,190)"
 ### The foot's line
 
 "Walked lazily · 2,254 folder listings · 2923 ms" told a builder how the listing went: the road, the listings asked, the time. Nobody at the page needs it. It is now the leave-out screen's `data-timings` attribute, read by the walk, and the foot keeps only the page's two promises.
+
+## Seventh milestone, the same evening: the leave-out screen used before its walk ends
+
+Historical, added on 2026-12-03 by the same builder at root's word, from `df7c365ab`. Counts are in folder listings and files, never seconds, beside other builders' load.
+
+### Scan pressed while the folder is listed
+
+Root ruled as proposed: the press is kept. Scan pressed before the walk under the list as it stands has ended now:
+
+- stands pressed (`aria-pressed="true"`);
+- says "Listing Files... (n)" on the totals line;
+- starts the scan at the walk's end, from that walk (`scanner-ui.ts`, `scanWaiting`, `settledResult`).
+
+The case, `tests/e2e/scanner-scan-while-listing.spec.ts`, works as follows:
+
+- It gives the page a remembered list (`packages/`, `bin/`, `obj/`) and slows every folder listing by 40 ms.
+- It presses Scan at once, then compares the saved scan's `left-out` rows and Knowledge Sources' rows with the same list scanned after the listing ended. They are equal, and it passes.
+
+It was not seen failing before the mend. Its one run on the old bundle waited 417 s for the lane, while I had edited the sources; the suite then refused bundles older than them. The fault it holds is the one recorded under the sixth milestone above.
+
+### Knowledge Sources, and the counts' locale
+
+What the scan left out now stands first, then the connections to files left out, then Generated and History (`panels/sources-view.ts`).
+
+The Explorer writes its counts in the browser's locale: 30 sites use `toLocaleString()`, against 7 that use "en-US". The scanning page now does the same, so it no longer writes "en-US" anywhere.
+
+### The model answers in parts
+
+`session.evaluate({ onPartial, partialEveryMs })` hands the walk so far, at most every `partialEveryMs` (default 250 ms; the page asks 400). Each part:
+
+- is a copy, never changed after;
+- carries `ended: false`;
+- holds what the walk has so far: kept files, the kept folders' counts summed so far, the groups, the totals.
+
+The walk's end carries `ended: true`.
+
+An edit while the walk goes needed no new machinery. An edit starts a new walk that supersedes the old one. The folder cache keeps every listing made, so the new walk decides afresh the folders already listed, in memory, and lists only what it now enters. A folder the list now leaves out whole is never entered; a folder an undo brings back is entered.
+
+### The oracle: an equivalence
+
+The case is in `leaveOutModel.test.ts`, "ends a walk edited while it goes as the whole walk run with the list as it then stands".
+
+It runs 150 seeded made trees:
+
+- folders up to four deep, with names in more than one case;
+- 1 to 6 edits, each made inside a folder's listing at random (a line added or removed, undo, redo, case folded or not);
+- every walk answering in parts after every folder.
+
+At the end it compares the edited walk with a fresh session's whole walk under the final list. Equal:
+
+- kept files and the kept folder tree with its counts;
+- notes and ignore files found;
+- every line and rule's files, own code and folders left out;
+- the totals read.
+
+One difference is allowed, and checked rather than merely allowed. A folder the edited walk had listed whole before the list left it out is counted by the made tree's own count, where the whole walk says it did not look inside. Files left out, kinds and "not looked inside" are checked to differ by exactly those folders. The case asserts that such folders were met.
+
+Every part must be the start of what follows it. Its counts only grow, and its tree's count equals its kept files. Over 1,000 parts were checked.
+
+Seen failing on a cut wrong on purpose: a folder any earlier walk had left out was never entered again. Seed 35, after an undo brought `docs/` back, kept 76 files where the whole walk keeps 79. The case was reverted to the correct model and passes.
+
+The allowed difference is a fork, decided here. A walk that listed a folder before the person left it out knows its count, and the screen and the scan's record say it: "5 files left out" where the list entered first says "not looked inside". Forgetting what was listed would make the page say less than it knows; both are true. `summarizeLeftOut` is a function of the evaluation alone, so its record follows the groups the case holds. It is not called by the engine's case, which cannot import the page.
+
+### The screen drawn while the walk goes
+
+The page draws each part (`renderLeaveOut(part)`), except while Scan waits.
+
+**The form of a count still growing:** every count leans, set in italic, and the totals line keeps "Listing Files... (n)" at its head until the walk ends. Then the italic and the words go. `data-walk="going"`/`"ended"` on the screen marks it, and `data-timings` is written only at the end.
+
+**The suggestions:** "What these folders hold" is drawn from the first part. It is proposed over the folders listed so far, and its numbers grow. The card never vanishes or moves, since it stands whenever the list is empty, and a press takes the lines proposed at that moment.
+
+The browser case, `tests/e2e/scanner-leave-out-early.spec.ts`, runs on the scale-shaped sample with each listing slowed by 40 ms. It takes "What these folders hold" as soon as it proposes a line, while the walk goes. Folder listings asked of the handles:
+
+| Walk | Listings |
+| --- | --- |
+| Left alone | 547 |
+| Suggestion taken early | 100 |
+| List entered before the drop | 45 |
+
+The final counts:
+
+- Taken early: "128 files will be read · 8 unsupported · 12 with nothing to read · 5 files left out · 11 folders not looked inside".
+- Entered first: the same kept counts, then "0 files left out · 13 folders not looked inside".
+
+The difference is exactly the allowed one: two folders, 5 files.
+
+### Not done in this milestone
+
+- The strip on DNN Platform slowed four times (1, 3, 10, 30 s and the walk's end, untouched and with `packages` taken early). The DNN clone was removed with the scratch folder at the sixth milestone's end, and the quiet window for the gate began before it could be taken again. So the italic form has not been looked at, by me or the owner.
+- Suggestions stay stable across parts only because the card stands; the lines a press takes are those of that moment.
+- `slopcop:markdown` and `safe:commit` were not run, for the quiet window.
