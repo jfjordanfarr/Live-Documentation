@@ -1,0 +1,69 @@
+{
+  "about": "What each C# file of this fixture must join to a .sql file, and the names it must keep with no wire, written by hand from the files. A file not listed joins no .sql file and keeps no name. Read by tests/integration/live-docs/procedures.test.ts.",
+  "files": {
+    "App/Orders/OrderReader.cs": {
+      "joins": [
+        { "to": "Database/dbo.GetOrder.sql", "why": "new SqlCommand(\"GetOrder\", connection), then command.CommandType = StoredProcedure; one part, so dbo's and not sales'" },
+        { "to": "Database/dbo.SaveOrder.sql", "why": "command.CommandText = \"SaveOrder\"; command.CommandType = StoredProcedure" },
+        { "to": "Database/dbo.ListOrders.sql", "why": "new SqlCommand { CommandText = \"ListOrders\", CommandType = StoredProcedure }" },
+        { "to": "Database/dbo.CancelOrder.sql", "why": "new SqlDataAdapter(\"CancelOrder\", connection) { SelectCommand = { CommandType = StoredProcedure } }" },
+        { "to": "Database/dbo.ArchiveOrder.sql", "why": "the first literal branch of archive ? \"ArchiveOrder\" : \"RestoreOrder\"" },
+        { "to": "Database/dbo.RestoreOrder.sql", "why": "the second literal branch of the same conditional" },
+        { "to": "Database/dbo.ShipOrder.sql", "why": "const ShipProcedure = \"[dbo].[ShipOrder]\", the constructor's first argument, the type in its initializer" }
+      ],
+      "names": [
+        { "name": "MissingOrder", "why": "a procedure no script creates: kept as a name, with no wire" }
+      ]
+    },
+    "App/Orders/SalesReader.cs": {
+      "joins": [
+        { "to": "Database/sales.GetOrder.sql", "why": "\"sales.GetOrder\": two parts, so sales' and not dbo's" }
+      ]
+    },
+    "App/Orders/PriceClient.cs": {
+      "joins": [
+        { "to": "Database/dbo.PriceOrder.sql", "why": "SqlHelper.ExecuteScalar(connectionString, CommandType.StoredProcedure, \"PriceOrder\", orderId)" }
+      ],
+      "traps": ["SqlHelper with CommandType.Text and \"TextOnly\"", "Logger.Write(CommandType.StoredProcedure, \"Saving\"): the logger's body sets no command's text"]
+    },
+    "App/Orders/TaxProvider.cs": {
+      "joins": [
+        { "to": "Database/dbo.TaxOrder.sql", "why": "SetCommandType(command, CommandType.StoredProcedure, TaxProcedure), the helper's body in a partial peer assigning its third parameter to CommandText; TaxProcedure = \"TaxOrder\"" }
+      ],
+      "traps": ["Prepare(command, \"NameFirst\", CommandType.StoredProcedure): the name before the type"]
+    },
+    "App/Orders/TaxProvider.Helpers.cs": {
+      "traps": ["SetCommandType(command, CommandType.Text, \"HelperText\"): a type of text"]
+    },
+    "App/Security/Permissions.cs": {
+      "joins": [
+        { "to": "Database/dbo.AuditOrder.sql", "why": "Has(orderId, \"AuditOrder\"), Has's body giving its parameter to new SqlCommand(procedure, …) set to StoredProcedure" }
+      ]
+    },
+    "App/Security/Permissions.Notes.cs": {
+      "joins": [
+        { "to": "Database/dbo.NoteOrder.sql", "why": "Has(orderId, \"NoteOrder\") from a partial peer of the class that declares Has" }
+      ]
+    },
+    "App/Security/RefundPermissions.cs": {
+      "joins": [
+        { "to": "Database/dbo.RefundOrder.sql", "why": "Run(connection, \"RefundOrder\"), Run declared by the base class, its body setting CommandText from the parameter and the type to StoredProcedure" }
+      ]
+    },
+    "App/Traps/Traps.cs": {
+      "joins": [
+        { "to": "Database/dbo.TwoCommandsProc.sql", "why": "of two commands in one method, the one set to StoredProcedure" }
+      ],
+      "traps": [
+        "viewState[\"OrderState\"]: a state key",
+        "Logger.Info(\"OrderSaved\"): a log's text",
+        "resources.GetString(\"ORDERTITLE\"): a resource's key, equal to OrderTitle as SQL Server compares names",
+        "new SqlCommand(\"TextOnly\", connection) with CommandType.Text",
+        "shared.CommandText = \"OtherMethod\" in one method, the type in another",
+        "new SqlCommand(\"Swapped\", connection), then a second command put in the variable before the type",
+        "new SqlCommand(\"TwoCommandsText\", connection) with CommandType.Text beside a procedure's command",
+        "\"Built\" + suffix: a name built at run time"
+      ]
+    }
+  }
+}

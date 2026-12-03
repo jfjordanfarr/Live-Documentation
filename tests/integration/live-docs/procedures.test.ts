@@ -1,0 +1,77 @@
+/**
+ * C# to the stored procedures it names by a bare name: the made fixture `programs/csharp/procedures` generated, and
+ * every C# file's lines to a `.sql` file, and the names it keeps with no wire, held to `expected/procedure-edges.json`,
+ * which was written by hand from the files. Each form the reader's rules join is there, and each trap that must draw
+ * nothing; `Database/dbo.Traps.sql` creates a procedure for every trap's name, so that a trap read would show as a
+ * line to it. The rules and their measurement: AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/README.md.
+ */
+import * as fs from "node:fs";
+import path from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { normalizeLiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
+import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
+import { readLiveDocGraph } from "@live-documentation/engine/live-docs/graphFiles";
+import { generateLiveDocs } from "@live-documentation/generator/generator";
+
+import { copyFixture } from "../../../scripts/oracle/fixture";
+
+const FIXTURE = path.resolve(__dirname, "../programs/csharp/procedures");
+
+interface Expected {
+  files: Record<string, { joins?: Array<{ to: string; why: string }>; names?: Array<{ name: string; why: string }>; traps?: string[] }>;
+}
+
+const quiet = { info: () => undefined, warn: () => undefined, error: (message: string) => console.error(message) };
+
+describe("C# to the stored procedures it names", () => {
+  let workDir: string;
+  let graph: LiveDocGraph;
+  const expected = JSON.parse(fs.readFileSync(path.join(FIXTURE, "expected", "procedure-edges.json"), "utf8")) as Expected;
+
+  beforeAll(async () => {
+    workDir = copyFixture(FIXTURE, "procedures-");
+    const config = normalizeLiveDocumentationConfig();
+    await generateLiveDocs({ workspaceRoot: workDir, config, logger: quiet });
+    graph = await readLiveDocGraph({ workspaceRoot: workDir, config });
+  }, 120_000);
+
+  afterAll(() => {
+    fs.rmSync(workDir, { recursive: true, force: true });
+  });
+
+  const csharpFiles = (): string[] => Object.keys(graph.files).filter((file) => file.endsWith(".cs")).sort();
+
+  it("reads every C# file of the fixture", () => {
+    expect(csharpFiles()).toEqual(Object.keys(expected.files).concat(["App/Logging/Logger.cs", "App/Security/PermissionsBase.cs"]).sort());
+  });
+
+  it("joins each C# file to the procedures it names, and to no other .sql file", () => {
+    for (const file of csharpFiles()) {
+      const joined = [...new Set(graph.files[file].edges.filter((edge) => edge.to?.endsWith(".sql")).map((edge) => edge.to))].sort();
+      const wanted = (expected.files[file]?.joins ?? []).map((join) => join.to).sort();
+      expect(joined, file).toEqual(wanted);
+    }
+  });
+
+  it("keeps a procedure no script creates as a name with no wire, and keeps no other name", () => {
+    for (const file of csharpFiles()) {
+      const names = graph.files[file].edges.filter((edge) => edge.basis === "contract" && edge.to === undefined).map((edge) => edge.label).sort();
+      const wanted = (expected.files[file]?.names ?? []).map((entry) => entry.name).sort();
+      expect(names, file).toEqual(wanted);
+    }
+  });
+
+  it("draws no line to the procedures only a trap names", () => {
+    const toTraps = Object.values(graph.files).filter((file) => file.edges.some((edge) => edge.to === "Database/dbo.Traps.sql")).map((file) => file.codePath);
+    expect(toTraps).toEqual([]);
+  });
+
+  it("marks each procedure a C# file joins as the contract's, observed and not read from source", () => {
+    for (const file of csharpFiles()) {
+      for (const edge of graph.files[file].edges.filter((candidate) => candidate.to?.endsWith(".sql"))) {
+        expect(edge.basis, `${file} to ${edge.to}`).toBe("contract");
+      }
+    }
+  });
+});
