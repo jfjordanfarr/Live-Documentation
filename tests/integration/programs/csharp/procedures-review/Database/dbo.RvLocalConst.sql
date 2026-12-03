@@ -1,0 +1,3 @@
+CREATE PROCEDURE dbo.RvLocalConst
+AS
+    SELECT 1;

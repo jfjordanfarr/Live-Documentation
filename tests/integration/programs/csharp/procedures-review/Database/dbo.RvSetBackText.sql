@@ -1,0 +1,3 @@
+CREATE PROCEDURE dbo.RvSetBackText
+AS
+    SELECT 1;

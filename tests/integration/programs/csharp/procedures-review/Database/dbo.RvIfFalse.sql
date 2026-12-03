@@ -1,0 +1,3 @@
+CREATE PROCEDURE dbo.RvIfFalse
+AS
+    SELECT 1;

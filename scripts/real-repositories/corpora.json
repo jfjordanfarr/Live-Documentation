@@ -54,6 +54,27 @@
       "commit": "01a89eae1b359b858a41224327670e9b4d32bdc9",
       "licence": "Apache 2.0, in LICENSE",
       "standsFor": "Oracle PL/SQL: package specs and bodies in separate files, packages calling packages, SQL*Plus install scripts"
+    },
+    {
+      "name": "bugnet",
+      "url": "https://github.com/rhessinger/bugnet",
+      "commit": "cfab4aeacc7224425db86f0e1f94cf24e22acf2a",
+      "licence": "MS-PL, in README.md",
+      "standsFor": ".NET Framework 4.5 Web Forms with a SQL Server database project: one procedure a .sql file, called by constants through the data provider's own helper"
+    },
+    {
+      "name": "appleseed",
+      "url": "https://github.com/Appleseed/portal",
+      "commit": "d2d8e825d590b9aac19b32ab7fee390c338b3737",
+      "licence": "Apache 2.0, in LICENSE",
+      "standsFor": ".NET Framework 4.6 Web Forms portal: SqlCommand with CommandType.StoredProcedure written out by hand, procedures in install and upgrade .sql scripts"
+    },
+    {
+      "name": "subtext",
+      "url": "https://github.com/haacked/Subtext",
+      "commit": "87a2d90dae02022471cd52aa5f3004f778cc4c0b",
+      "licence": "MIT, in LICENSE",
+      "standsFor": ".NET Framework 4.0 Web Forms: procedures called by name through the project's own wrappers, created in .sql scripts whose schema is a Management Studio template parameter"
     }
   ]
 }

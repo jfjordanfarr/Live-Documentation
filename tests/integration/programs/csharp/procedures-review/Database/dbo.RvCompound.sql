@@ -1,0 +1,3 @@
+CREATE PROCEDURE dbo.RvCompound
+AS
+    SELECT 1;

@@ -4,6 +4,7 @@
     {
       "project": "CSharpBasic.csproj",
       "readBy": "msbuild",
+      "style": "sdk",
       "references": [],
       "xmlReferences": []
     }

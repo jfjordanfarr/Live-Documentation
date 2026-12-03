@@ -1,0 +1,3 @@
+CREATE PROCEDURE dbo.RvNamedNote
+AS
+    SELECT 1;

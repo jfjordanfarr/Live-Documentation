@@ -1,0 +1,459 @@
+{
+ "dnn-platform": {
+  "projects": 82,
+  "readFromXml": 34,
+  "counts": {
+   "references": 18474,
+   "noAnswer": {
+    "total": 118,
+    "drawnNow": 88,
+    "fileNotCompiled": 116,
+    "placeNotCompiled": 2,
+    "removed": 8,
+    "moved": 2,
+    "added": 0,
+    "other": 108
+   },
+   "typeParameters": 837,
+   "removed": {
+    "total": 1683,
+    "noWorkspaceType": 1669,
+    "trueLinkLost": 6,
+    "shouldHaveMoved": 8,
+    "severalCandidates": 0
+   },
+   "moved": {
+    "total": 1256,
+    "nowCompilers": 1256,
+    "wasCompilersNoLonger": 0,
+    "neither": 0
+   },
+   "added": {
+    "total": 19,
+    "compilers": 17,
+    "notCompilers": 2
+   },
+   "unchanged": {
+    "drawn": 10488,
+    "compilers": 10483,
+    "falseStillDrawn": 5
+   },
+   "undrawnWhereCompilerBinds": 8
+  },
+  "trueLinkLost": [
+   "dnn-platform:DNN Platform/DotNetNuke.Log4net/log4net/Repository/LoggerRepositorySkeleton.cs|43|base|IFlushable | before DNN Platform/DotNetNuke.Log4net/log4net/Appender/IFlushable.cs | now text | compiler bound: DNN Platform/DotNetNuke.Log4net/log4net/Appender/IFlushable.cs",
+   "dnn-platform:DNN Platform/Library/Common/Lists/CachedCountryList.cs|17|base|Country | before DNN Platform/Library/Common/Lists/CachedCountryList.cs | now text | compiler bound: DNN Platform/Library/Common/Lists/CachedCountryList.cs",
+   "dnn-platform:DNN Platform/Modules/Journal/Components/JournalItemTokenReplace.cs|9|base|BaseCustomTokenReplace | before DNN Platform/Library/Services/Tokens/BaseCustomTokenReplace.cs | now text | compiler bound: DNN Platform/Library/Services/Tokens/BaseCustomTokenReplace.cs",
+   "dnn-platform:DNN Platform/Modules/Journal/JournalModuleBase.cs|23|base|PortalModuleBase | before DNN Platform/Library/Entities/Modules/PortalModuleBase.cs | now text | compiler bound: DNN Platform/Library/Entities/Modules/PortalModuleBase.cs",
+   "dnn-platform:DNN Platform/Providers/ClientCapabilityProviders/Provider.AspNetCCP/AspNetClientCapability.cs|20|base|ClientCapability | before DNN Platform/Library/Services/ClientCapability/ClientCapability.cs | now text | compiler bound: DNN Platform/Library/Services/ClientCapability/ClientCapability.cs",
+   "dnn-platform:DNN Platform/Tests/DotNetNuke.Tests.Core/Services/ClientCapability/TestClientCapability.cs|8|base|ClientCapability | before DNN Platform/Library/Services/ClientCapability/ClientCapability.cs | now text | compiler bound: DNN Platform/Library/Services/ClientCapability/ClientCapability.cs"
+  ],
+  "shouldHaveMoved": [
+   "dnn-platform:DNN Platform/DotNetNuke.Web/Mvp/ProfileModuleViewBase.cs|23|base|ModuleView | before DNN Platform/DotNetNuke.Web/Mvp/ModuleView.cs | now text | compiler bound: DNN Platform/DotNetNuke.Web/Mvp/ModuleView{TModel}.cs",
+   "dnn-platform:DNN Platform/DotNetNuke.Web/Mvp/SettingsView.cs|14|base|ISettingsView | before DNN Platform/DotNetNuke.Web/Mvp/ISettingsView.cs | now text | compiler bound: DNN Platform/DotNetNuke.Web/Mvp/ISettingsView{TModel}.cs",
+   "dnn-platform:DNN Platform/Library/Services/Cryptography/CoreCryptographyProvider.cs|12|base|ICryptographyProvider | before DNN Platform/Library/Services/Cryptography/ICryptographyProvider.cs | now text | compiler bound: DNN Platform/DotNetNuke.Abstractions/Security/ICryptographyProvider.cs",
+   "dnn-platform:DNN Platform/Library/Services/Cryptography/FipsCompilanceCryptographyProvider.cs|12|base|ICryptographyProvider | before DNN Platform/Library/Services/Cryptography/ICryptographyProvider.cs | now text | compiler bound: DNN Platform/DotNetNuke.Abstractions/Security/ICryptographyProvider.cs",
+   "dnn-platform:DNN Platform/Library/Services/Personalization/Personalization.cs|239|returns|Mode | before DNN Platform/Library/Services/Authentication/OAuth/OAuthClientBase.cs | now text | compiler bound: DNN Platform/Library/Entities/Portals/PortalSettings.cs",
+   "dnn-platform:DNN Platform/Modules/HtmlEditorManager/Presenters/ProviderConfigurationPresenter.cs|27|base|ModulePresenter | before DNN Platform/DotNetNuke.Web/Mvp/ModulePresenter.cs | now text | compiler bound: DNN Platform/DotNetNuke.Web/Mvp/ModulePresenter{TView,TModel}.cs",
+   "dnn-platform:DNN Platform/Modules/HtmlEditorManager/Views/IProviderConfigurationView.cs|15|base|IModuleView | before DNN Platform/DotNetNuke.Web/Mvp/IModuleView.cs | now text | compiler bound: DNN Platform/DotNetNuke.Web/Mvp/IModuleView{TModel}.cs",
+   "dnn-platform:DNN Platform/Modules/HtmlEditorManager/Views/ProviderConfiguration.ascx.cs|18|base|ModuleView | before DNN Platform/DotNetNuke.Web/Mvp/ModuleView.cs | now text | compiler bound: DNN Platform/DotNetNuke.Web/Mvp/ModuleView{TModel}.cs"
+  ],
+  "movedWrong": [],
+  "addedWrong": [
+   "dnn-platform:DNN Platform/DotNetNuke.Log4net/log4net/NDC.cs|136|returns|Stack | before text | now DNN Platform/DotNetNuke.Log4net/log4net/Util/ThreadContextStack.cs | compiler unbound: no workspace type",
+   "dnn-platform:DNN Platform/DotNetNuke.Log4net/log4net/NDC.cs|161|stack|Stack | before text | now DNN Platform/DotNetNuke.Log4net/log4net/Util/ThreadContextStack.cs | compiler unbound: no workspace type"
+  ],
+  "falseStillDrawn": [
+   "dnn-platform:DNN Platform/DotNetNuke.Web.Mvc/Helpers/DnnHelper{TModel}.cs|16|base|DnnHelper | before DNN Platform/DotNetNuke.Web.Mvc/Helpers/DnnHelper{TModel}.cs | now DNN Platform/DotNetNuke.Web.Mvc/Helpers/DnnHelper{TModel}.cs | compiler bound: DNN Platform/DotNetNuke.Web.Mvc/Helpers/DnnHelper.cs",
+   "dnn-platform:DNN Platform/DotNetNuke.Web.Mvc/Helpers/DnnHtmlHelper{TModel}.cs|13|base|DnnHtmlHelper | before DNN Platform/DotNetNuke.Web.Mvc/Helpers/DnnHtmlHelper{TModel}.cs | now DNN Platform/DotNetNuke.Web.Mvc/Helpers/DnnHtmlHelper{TModel}.cs | compiler bound: DNN Platform/DotNetNuke.Web.Mvc/Helpers/DnnHtmlHelper.cs",
+   "dnn-platform:DNN Platform/DotNetNuke.Web.Razor/DotNetNukeWebPage{TModel}.cs|17|base|DotNetNukeWebPage | before DNN Platform/DotNetNuke.Web.Razor/DotNetNukeWebPage{TModel}.cs | now DNN Platform/DotNetNuke.Web.Razor/DotNetNukeWebPage{TModel}.cs | compiler bound: DNN Platform/DotNetNuke.Web.Razor/DotNetNukeWebPage.cs",
+   "dnn-platform:DNN Platform/Library/Services/Localization/Persian/PersianCalendar.cs|9|base|PersianCalendar | before DNN Platform/Library/Services/Localization/Persian/PersianCalendar.cs | now DNN Platform/Library/Services/Localization/Persian/PersianCalendar.cs | compiler unbound: no workspace type",
+   "dnn-platform:DNN Platform/Modules/MemberDirectory/Presenters/ModuleSettingsPresenter.cs|18|base|ModuleSettingsPresenter | before DNN Platform/Modules/MemberDirectory/Presenters/ModuleSettingsPresenter.cs | now DNN Platform/Modules/MemberDirectory/Presenters/ModuleSettingsPresenter.cs | compiler bound: DNN Platform/DotNetNuke.Web/Mvp/ModuleSettingsPresenter{TView,TModel}.cs"
+  ],
+  "noAnswerDrawn": [
+   "DNN Platform/DotNetNuke.Log4net/log4net/Appender/AspNetTraceAppender.cs|57|base|AppenderSkeleton | now DNN Platform/DotNetNuke.Log4net/log4net/Appender/AppenderSkeleton.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Appender/AspNetTraceAppender.cs|82|loggingEvent|LoggingEvent | now DNN Platform/DotNetNuke.Log4net/log4net/Core/LoggingEvent.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Appender/EventLogAppender.cs|90|base|AppenderSkeleton | now DNN Platform/DotNetNuke.Log4net/log4net/Appender/AppenderSkeleton.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Appender/EventLogAppender.cs|118|layout|ILayout | now DNN Platform/DotNetNuke.Log4net/log4net/Layout/ILayout.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Appender/EventLogAppender.cs|192|mapping|Level2EventLogEntryType | now DNN Platform/DotNetNuke.Log4net/log4net/Appender/EventLogAppender.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Appender/EventLogAppender.cs|373|loggingEvent|LoggingEvent | now DNN Platform/DotNetNuke.Log4net/log4net/Core/LoggingEvent.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Appender/EventLogAppender.cs|492|level|Level | now DNN Platform/DotNetNuke.Log4net/log4net/Core/Level.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Appender/EventLogAppender.cs|563|base|LevelMappingEntry | now DNN Platform/DotNetNuke.Log4net/log4net/Util/LevelMappingEntry.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Appender/RemotingAppender.cs|80|base|BufferingAppenderSkeleton | now DNN Platform/DotNetNuke.Log4net/log4net/Appender/BufferingAppenderSkeleton.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Appender/RemotingAppender.cs|155|events|LoggingEvent | now DNN Platform/DotNetNuke.Log4net/log4net/Core/LoggingEvent.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Appender/RemotingAppender.cs|285|events|LoggingEvent | now DNN Platform/DotNetNuke.Log4net/log4net/Core/LoggingEvent.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Appender/SmtpAppender.cs|71|base|BufferingAppenderSkeleton | now DNN Platform/DotNetNuke.Log4net/log4net/Appender/BufferingAppenderSkeleton.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Appender/SmtpAppender.cs|344|events|LoggingEvent | now DNN Platform/DotNetNuke.Log4net/log4net/Core/LoggingEvent.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Config/DOMConfigurator.cs|94|repository|ILoggerRepository | now DNN Platform/DotNetNuke.Log4net/log4net/Repository/ILoggerRepository.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Config/DOMConfigurator.cs|130|repository|ILoggerRepository | now DNN Platform/DotNetNuke.Log4net/log4net/Repository/ILoggerRepository.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Config/DOMConfigurator.cs|251|repository|ILoggerRepository | now DNN Platform/DotNetNuke.Log4net/log4net/Repository/ILoggerRepository.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Config/DOMConfigurator.cs|277|repository|ILoggerRepository | now DNN Platform/DotNetNuke.Log4net/log4net/Repository/ILoggerRepository.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetCachePatternConverter.cs|42|base|AspNetPatternLayoutConverter | now DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetPatternConverter.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetCachePatternConverter.cs|58|loggingEvent|LoggingEvent | now DNN Platform/DotNetNuke.Log4net/log4net/Core/LoggingEvent.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetContextPatternConverter.cs|41|base|AspNetPatternLayoutConverter | now DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetPatternConverter.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetContextPatternConverter.cs|56|loggingEvent|LoggingEvent | now DNN Platform/DotNetNuke.Log4net/log4net/Core/LoggingEvent.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetPatternConverter.cs|59|base|PatternLayoutConverter | now DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/PatternLayoutConverter.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetPatternConverter.cs|61|loggingEvent|LoggingEvent | now DNN Platform/DotNetNuke.Log4net/log4net/Core/LoggingEvent.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetPatternConverter.cs|80|loggingEvent|LoggingEvent | now DNN Platform/DotNetNuke.Log4net/log4net/Core/LoggingEvent.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetRequestPatternConverter.cs|42|base|AspNetPatternLayoutConverter | now DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetPatternConverter.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetRequestPatternConverter.cs|57|loggingEvent|LoggingEvent | now DNN Platform/DotNetNuke.Log4net/log4net/Core/LoggingEvent.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetSessionPatternConverter.cs|42|base|AspNetPatternLayoutConverter | now DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetPatternConverter.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetSessionPatternConverter.cs|58|loggingEvent|LoggingEvent | now DNN Platform/DotNetNuke.Log4net/log4net/Core/LoggingEvent.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/StackTraceDetailPatternConverter.cs|39|base|StackTracePatternConverter | now DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/StackTracePatternConverter.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/StackTraceDetailPatternConverter.cs|41|method|MethodItem | now DNN Platform/DotNetNuke.Log4net/log4net/Core/MethodItem.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/StackTracePatternConverter.cs|38|base|PatternLayoutConverter | now DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/PatternLayoutConverter.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/StackTracePatternConverter.cs|38|base|IOptionHandler | now DNN Platform/DotNetNuke.Log4net/log4net/Core/IOptionHandler.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/StackTracePatternConverter.cs|93|loggingEvent|LoggingEvent | now DNN Platform/DotNetNuke.Log4net/log4net/Core/LoggingEvent.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/StackTracePatternConverter.cs|126|method|MethodItem | now DNN Platform/DotNetNuke.Log4net/log4net/Core/MethodItem.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Plugin/RemoteLoggingServerPlugin.cs|48|base|PluginSkeleton | now DNN Platform/DotNetNuke.Log4net/log4net/Plugin/PluginSkeleton.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Plugin/RemoteLoggingServerPlugin.cs|106|repository|ILoggerRepository | now DNN Platform/DotNetNuke.Log4net/log4net/Repository/ILoggerRepository.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Plugin/RemoteLoggingServerPlugin.cs|159|base|IRemoteLoggingSink | now DNN Platform/DotNetNuke.Log4net/log4net/Appender/RemotingAppender.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Plugin/RemoteLoggingServerPlugin.cs|169|repository|ILoggerRepository | now DNN Platform/DotNetNuke.Log4net/log4net/Repository/ILoggerRepository.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Plugin/RemoteLoggingServerPlugin.cs|181|events|LoggingEvent | now DNN Platform/DotNetNuke.Log4net/log4net/Core/LoggingEvent.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|78|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|110|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|151|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|183|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|218|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|253|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|289|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|325|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|362|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|402|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|434|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|475|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|507|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|542|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|577|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|613|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|649|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|686|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|726|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|758|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|799|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|831|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|866|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|901|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|937|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|973|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|1010|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|1050|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|1082|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|1123|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|1155|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|1190|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|1225|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|1261|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|1297|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|1334|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|1374|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|1406|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|1447|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|1479|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|1514|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|1549|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|1585|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|1621|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs|1658|logger|ILog | now DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/PatternStringConverters/AppSettingPatternConverter.cs|56|base|PatternConverter | now DNN Platform/DotNetNuke.Log4net/log4net/Util/PatternConverter.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/PatternStringConverters/EnvironmentFolderPathPatternConverter.cs|40|base|PatternConverter | now DNN Platform/DotNetNuke.Log4net/log4net/Util/PatternConverter.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/WindowsSecurityContext.cs|51|base|SecurityContext | now DNN Platform/DotNetNuke.Log4net/log4net/Core/SecurityContext.cs",
+   "DNN Platform/DotNetNuke.Log4net/log4net/Util/WindowsSecurityContext.cs|51|base|IOptionHandler | now DNN Platform/DotNetNuke.Log4net/log4net/Core/IOptionHandler.cs"
+  ],
+  "undrawn": [
+   "dnn-platform:DNN Platform/DotNetNuke.Log4net/log4net/Repository/Hierarchy/Hierarchy.cs|156|properties|PropertiesDictionary | before text | now text | compiler bound: DNN Platform/DotNetNuke.Log4net/log4net/Util/PropertiesDictionary.cs | hints: 1 files declare PropertiesDictionary",
+   "dnn-platform:DNN Platform/DotNetNuke.Log4net/log4net/Repository/Hierarchy/Hierarchy.cs|185|properties|PropertiesDictionary | before text | now text | compiler bound: DNN Platform/DotNetNuke.Log4net/log4net/Util/PropertiesDictionary.cs | hints: 1 files declare PropertiesDictionary",
+   "dnn-platform:DNN Platform/DotNetNuke.Log4net/log4net/Repository/LoggerRepositorySkeleton.cs|74|properties|PropertiesDictionary | before text | now text | compiler bound: DNN Platform/DotNetNuke.Log4net/log4net/Util/PropertiesDictionary.cs | hints: 1 files declare PropertiesDictionary",
+   "dnn-platform:DNN Platform/DotNetNuke.Log4net/log4net/Util/CompositeProperties.cs|104|properties|ReadOnlyPropertiesDictionary | before text | now text | compiler bound: DNN Platform/DotNetNuke.Log4net/log4net/Util/ReadOnlyPropertiesDictionary.cs | hints: 1 files declare ReadOnlyPropertiesDictionary",
+   "dnn-platform:DNN Platform/DotNetNuke.Log4net/log4net/Util/CompositeProperties.cs|120|returns|PropertiesDictionary | before text | now text | compiler bound: DNN Platform/DotNetNuke.Log4net/log4net/Util/PropertiesDictionary.cs | hints: 1 files declare PropertiesDictionary",
+   "dnn-platform:DNN Platform/DotNetNuke.Log4net/log4net/Util/GlobalContextProperties.cs|152|returns|ReadOnlyPropertiesDictionary | before text | now text | compiler bound: DNN Platform/DotNetNuke.Log4net/log4net/Util/ReadOnlyPropertiesDictionary.cs | hints: 1 files declare ReadOnlyPropertiesDictionary",
+   "dnn-platform:DNN Platform/DotNetNuke.Log4net/log4net/Util/LogicalThreadContextProperties.cs|157|returns|PropertiesDictionary | before text | now text | compiler bound: DNN Platform/DotNetNuke.Log4net/log4net/Util/PropertiesDictionary.cs | hints: 1 files declare PropertiesDictionary",
+   "dnn-platform:DNN Platform/DotNetNuke.Log4net/log4net/Util/ThreadContextProperties.cs|147|returns|PropertiesDictionary | before text | now text | compiler bound: DNN Platform/DotNetNuke.Log4net/log4net/Util/PropertiesDictionary.cs | hints: 1 files declare PropertiesDictionary"
+  ]
+ },
+ "subtext": {
+  "projects": 11,
+  "readFromXml": 0,
+  "counts": {
+   "references": 2539,
+   "noAnswer": {
+    "total": 0,
+    "drawnNow": 0,
+    "fileNotCompiled": 0,
+    "placeNotCompiled": 0,
+    "removed": 0,
+    "moved": 0,
+    "added": 0,
+    "other": 0
+   },
+   "typeParameters": 99,
+   "removed": {
+    "total": 127,
+    "noWorkspaceType": 125,
+    "trueLinkLost": 0,
+    "shouldHaveMoved": 2,
+    "severalCandidates": 0
+   },
+   "moved": {
+    "total": 392,
+    "nowCompilers": 392,
+    "wasCompilersNoLonger": 0,
+    "neither": 0
+   },
+   "added": {
+    "total": 0,
+    "compilers": 0,
+    "notCompilers": 0
+   },
+   "unchanged": {
+    "drawn": 1159,
+    "compilers": 1157,
+    "falseStillDrawn": 2
+   },
+   "undrawnWhereCompilerBinds": 0
+  },
+  "trueLinkLost": [],
+  "shouldHaveMoved": [
+   "subtext:src/Subtext.Framework/Syndication/BaseAtomWriter.cs|34|base|BaseSyndicationWriter | before src/Subtext.Framework/Syndication/BaseSyndicationWriter.cs | now text | compiler bound: src/Subtext.Framework/Syndication/BaseSyndicationWriterGeneric.cs",
+   "subtext:src/Subtext.Framework/Syndication/GenericRssWriter.cs|32|base|BaseSyndicationWriter | before src/Subtext.Framework/Syndication/BaseSyndicationWriter.cs | now text | compiler bound: src/Subtext.Framework/Syndication/BaseSyndicationWriterGeneric.cs"
+  ],
+  "movedWrong": [],
+  "addedWrong": [],
+  "falseStillDrawn": [
+   "subtext:src/Subtext.Framework/Syndication/BaseSyndicationWriterGeneric.cs|24|base|BaseSyndicationWriter | before src/Subtext.Framework/Syndication/BaseSyndicationWriterGeneric.cs | now src/Subtext.Framework/Syndication/BaseSyndicationWriterGeneric.cs | compiler bound: src/Subtext.Framework/Syndication/BaseSyndicationWriter.cs",
+   "subtext:src/Subtext.Providers.BlogEntryEditor.FCKeditor/Uploader.cs|27|base|Uploader | before src/Subtext.Providers.BlogEntryEditor.FCKeditor/Uploader.cs | now src/Subtext.Providers.BlogEntryEditor.FCKeditor/Uploader.cs | compiler unbound: no workspace type"
+  ],
+  "noAnswerDrawn": [],
+  "undrawn": []
+ },
+ "mojoportal": {
+  "projects": 25,
+  "readFromXml": 4,
+  "counts": {
+   "references": 5095,
+   "noAnswer": {
+    "total": 0,
+    "drawnNow": 0,
+    "fileNotCompiled": 0,
+    "placeNotCompiled": 0,
+    "removed": 0,
+    "moved": 0,
+    "added": 0,
+    "other": 0
+   },
+   "typeParameters": 44,
+   "removed": {
+    "total": 158,
+    "noWorkspaceType": 156,
+    "trueLinkLost": 1,
+    "shouldHaveMoved": 0,
+    "severalCandidates": 1
+   },
+   "moved": {
+    "total": 149,
+    "nowCompilers": 149,
+    "wasCompilersNoLonger": 0,
+    "neither": 0
+   },
+   "added": {
+    "total": 0,
+    "compilers": 0,
+    "notCompilers": 0
+   },
+   "unchanged": {
+    "drawn": 1574,
+    "compilers": 1573,
+    "falseStillDrawn": 1
+   },
+   "undrawnWhereCompilerBinds": 0
+  },
+  "trueLinkLost": [
+   "mojoportal:Plugins/SuperFlexi/SuperFlexiUI/SuperFlexi/Controls/MarkupDefinitionSetting.ascx.cs|16|base|ISettingControl | before Web/Components/ISettingControl.cs | now text | compiler bound: Web/Components/ISettingControl.cs"
+  ],
+  "shouldHaveMoved": [],
+  "movedWrong": [],
+  "addedWrong": [],
+  "falseStillDrawn": [
+   "mojoportal:Web/Controls/Adapters/MenuAdapter.cs|25|base|MenuAdapter | before Web/Controls/Adapters/MenuAdapter.cs | now Web/Controls/Adapters/MenuAdapter.cs | compiler unbound: no workspace type"
+  ],
+  "noAnswerDrawn": [],
+  "undrawn": []
+ },
+ "bugnet": {
+  "projects": 23,
+  "readFromXml": 1,
+  "counts": {
+   "references": 2052,
+   "noAnswer": {
+    "total": 0,
+    "drawnNow": 0,
+    "fileNotCompiled": 0,
+    "placeNotCompiled": 0,
+    "removed": 0,
+    "moved": 0,
+    "added": 0,
+    "other": 0
+   },
+   "typeParameters": 51,
+   "removed": {
+    "total": 63,
+    "noWorkspaceType": 61,
+    "trueLinkLost": 2,
+    "shouldHaveMoved": 0,
+    "severalCandidates": 0
+   },
+   "moved": {
+    "total": 201,
+    "nowCompilers": 201,
+    "wasCompilersNoLonger": 0,
+    "neither": 0
+   },
+   "added": {
+    "total": 0,
+    "compilers": 0,
+    "notCompilers": 0
+   },
+   "unchanged": {
+    "drawn": 1264,
+    "compilers": 1263,
+    "falseStillDrawn": 1
+   },
+   "undrawnWhereCompilerBinds": 0
+  },
+  "trueLinkLost": [
+   "bugnet:src/BugNET_WAP/Projects/ProjectCalendar.aspx.cs|17|base|BasePage | before src/BugNET_WAP/Old_App_Code/UIL/BasePage.cs | now text | compiler bound: src/BugNET_WAP/Old_App_Code/UIL/BasePage.cs",
+   "bugnet:src/BugNET_WAP/SvnBrowse/SubversionBrowser.aspx.cs|10|base|BasePage | before src/BugNET_WAP/Old_App_Code/UIL/BasePage.cs | now text | compiler bound: src/BugNET_WAP/Old_App_Code/UIL/BasePage.cs"
+  ],
+  "shouldHaveMoved": [],
+  "movedWrong": [],
+  "addedWrong": [],
+  "falseStillDrawn": [
+   "bugnet:src/BugNET_WAP/Old_App_Code/UIL/WebControls/GridView.cs|14|base|GridView | before src/BugNET_WAP/Old_App_Code/UIL/WebControls/GridView.cs | now src/BugNET_WAP/Old_App_Code/UIL/WebControls/GridView.cs | compiler unbound: no workspace type"
+  ],
+  "noAnswerDrawn": [],
+  "undrawn": []
+ },
+ "appleseed": {
+  "projects": 32,
+  "readFromXml": 11,
+  "counts": {
+   "references": 2145,
+   "noAnswer": {
+    "total": 0,
+    "drawnNow": 0,
+    "fileNotCompiled": 0,
+    "placeNotCompiled": 0,
+    "removed": 0,
+    "moved": 0,
+    "added": 0,
+    "other": 0
+   },
+   "typeParameters": 16,
+   "removed": {
+    "total": 90,
+    "noWorkspaceType": 78,
+    "trueLinkLost": 2,
+    "shouldHaveMoved": 0,
+    "severalCandidates": 10
+   },
+   "moved": {
+    "total": 64,
+    "nowCompilers": 64,
+    "wasCompilersNoLonger": 0,
+    "neither": 0
+   },
+   "added": {
+    "total": 0,
+    "compilers": 0,
+    "notCompilers": 0
+   },
+   "unchanged": {
+    "drawn": 839,
+    "compilers": 828,
+    "falseStillDrawn": 11
+   },
+   "undrawnWhereCompilerBinds": 0
+  },
+  "trueLinkLost": [
+   "appleseed:Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/AppleseedDynamicModel.cs|19|base|DynamicModel | before Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/DynamicModel.cs | now text | compiler bound: Master/Appleseed/Projects/Appleseed.Framework.Core/DAL/DynamicModel.cs",
+   "appleseed:Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/SignIn/SignInBoth.ascx.cs|12|base|SignInControl | before Master/Appleseed/Projects/Appleseed.Framework.Core/UI/WebControls/SignInControl.cs | now text | compiler bound: Master/Appleseed/Projects/Appleseed.Framework.Core/UI/WebControls/SignInControl.cs"
+  ],
+  "shouldHaveMoved": [],
+  "movedWrong": [],
+  "addedWrong": [],
+  "falseStillDrawn": [
+   "appleseed:Master/Appleseed/Projects/Appleseed.Framework.Core/UI/WebControls/FlashMovie.cs|21|base|FlashMovie | before Master/Appleseed/Projects/Appleseed.Framework.Core/UI/WebControls/FlashMovie.cs | now Master/Appleseed/Projects/Appleseed.Framework.Core/UI/WebControls/FlashMovie.cs | compiler unbound: no workspace type",
+   "appleseed:Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/BoundColumn.cs|19|base|BoundColumn | before Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/BoundColumn.cs | now Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/BoundColumn.cs | compiler unbound: no workspace type",
+   "appleseed:Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/Button.cs|26|base|Button | before Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/Button.cs | now Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/Button.cs | compiler unbound: no workspace type",
+   "appleseed:Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/ButtonColumn.cs|19|base|ButtonColumn | before Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/ButtonColumn.cs | now Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/ButtonColumn.cs | compiler unbound: no workspace type",
+   "appleseed:Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/HyperLink.cs|26|base|HyperLink | before Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/HyperLink.cs | now Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/HyperLink.cs | compiler unbound: no workspace type",
+   "appleseed:Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/ImageButton.cs|26|base|ImageButton | before Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/ImageButton.cs | now Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/ImageButton.cs | compiler unbound: no workspace type",
+   "appleseed:Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/Label.cs|26|base|Label | before Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/Label.cs | now Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/Label.cs | compiler unbound: no workspace type",
+   "appleseed:Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/LinkButton.cs|26|base|LinkButton | before Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/LinkButton.cs | now Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/LinkButton.cs | compiler unbound: no workspace type",
+   "appleseed:Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/Localize.cs|26|base|Localize | before Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/Localize.cs | now Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/Localize.cs | compiler unbound: no workspace type",
+   "appleseed:Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/TemplateColumn.cs|19|base|TemplateColumn | before Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/TemplateColumn.cs | now Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/TemplateColumn.cs | compiler unbound: no workspace type",
+   "appleseed:Master/Appleseed/WebSites/Appleseed/CSSFriendly/Adapters/MenuAdapter.cs|24|base|MenuAdapter | before Master/Appleseed/WebSites/Appleseed/CSSFriendly/Adapters/MenuAdapter.cs | now Master/Appleseed/WebSites/Appleseed/CSSFriendly/Adapters/MenuAdapter.cs | compiler unbound: no workspace type"
+  ],
+  "noAnswerDrawn": [],
+  "undrawn": []
+ },
+ "tsqlt": {
+  "projects": 4,
+  "readFromXml": 0,
+  "counts": {
+   "references": 67,
+   "noAnswer": {
+    "total": 0,
+    "drawnNow": 0,
+    "fileNotCompiled": 0,
+    "placeNotCompiled": 0,
+    "removed": 0,
+    "moved": 0,
+    "added": 0,
+    "other": 0
+   },
+   "typeParameters": 0,
+   "removed": {
+    "total": 0,
+    "noWorkspaceType": 0,
+    "trueLinkLost": 0,
+    "shouldHaveMoved": 0,
+    "severalCandidates": 0
+   },
+   "moved": {
+    "total": 0,
+    "nowCompilers": 0,
+    "wasCompilersNoLonger": 0,
+    "neither": 0
+   },
+   "added": {
+    "total": 0,
+    "compilers": 0,
+    "notCompilers": 0
+   },
+   "unchanged": {
+    "drawn": 7,
+    "compilers": 7,
+    "falseStillDrawn": 0
+   },
+   "undrawnWhereCompilerBinds": 0
+  },
+  "trueLinkLost": [],
+  "shouldHaveMoved": [],
+  "movedWrong": [],
+  "addedWrong": [],
+  "falseStillDrawn": [],
+  "noAnswerDrawn": [],
+  "undrawn": []
+ },
+ "undrawnSample": [
+  "dnn-platform:DNN Platform/DotNetNuke.Log4net/log4net/Repository/LoggerRepositorySkeleton.cs|74|properties|PropertiesDictionary | before text | now text | compiler bound: DNN Platform/DotNetNuke.Log4net/log4net/Util/PropertiesDictionary.cs | hints: 1 files declare PropertiesDictionary",
+  "dnn-platform:DNN Platform/DotNetNuke.Log4net/log4net/Util/LogicalThreadContextProperties.cs|157|returns|PropertiesDictionary | before text | now text | compiler bound: DNN Platform/DotNetNuke.Log4net/log4net/Util/PropertiesDictionary.cs | hints: 1 files declare PropertiesDictionary",
+  "dnn-platform:DNN Platform/DotNetNuke.Log4net/log4net/Util/CompositeProperties.cs|104|properties|ReadOnlyPropertiesDictionary | before text | now text | compiler bound: DNN Platform/DotNetNuke.Log4net/log4net/Util/ReadOnlyPropertiesDictionary.cs | hints: 1 files declare ReadOnlyPropertiesDictionary",
+  "dnn-platform:DNN Platform/DotNetNuke.Log4net/log4net/Util/ThreadContextProperties.cs|147|returns|PropertiesDictionary | before text | now text | compiler bound: DNN Platform/DotNetNuke.Log4net/log4net/Util/PropertiesDictionary.cs | hints: 1 files declare PropertiesDictionary",
+  "dnn-platform:DNN Platform/DotNetNuke.Log4net/log4net/Repository/Hierarchy/Hierarchy.cs|185|properties|PropertiesDictionary | before text | now text | compiler bound: DNN Platform/DotNetNuke.Log4net/log4net/Util/PropertiesDictionary.cs | hints: 1 files declare PropertiesDictionary",
+  "dnn-platform:DNN Platform/DotNetNuke.Log4net/log4net/Util/CompositeProperties.cs|120|returns|PropertiesDictionary | before text | now text | compiler bound: DNN Platform/DotNetNuke.Log4net/log4net/Util/PropertiesDictionary.cs | hints: 1 files declare PropertiesDictionary",
+  "dnn-platform:DNN Platform/DotNetNuke.Log4net/log4net/Repository/Hierarchy/Hierarchy.cs|156|properties|PropertiesDictionary | before text | now text | compiler bound: DNN Platform/DotNetNuke.Log4net/log4net/Util/PropertiesDictionary.cs | hints: 1 files declare PropertiesDictionary",
+  "dnn-platform:DNN Platform/DotNetNuke.Log4net/log4net/Util/GlobalContextProperties.cs|152|returns|ReadOnlyPropertiesDictionary | before text | now text | compiler bound: DNN Platform/DotNetNuke.Log4net/log4net/Util/ReadOnlyPropertiesDictionary.cs | hints: 1 files declare ReadOnlyPropertiesDictionary"
+ ]
+}

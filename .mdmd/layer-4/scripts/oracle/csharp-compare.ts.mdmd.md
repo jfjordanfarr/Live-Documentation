@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/oracle/csharp-compare.ts`
 - Entry: command `oracle:csharp` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-11-24T10:31:41.288Z
+- Generated At: 2026-12-03T19:04:13.371Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,11 @@ Grades the C# reader on a whole folder against the C# compiler's own binding: `n
 - Written on 2026-11-21 in the joining of the readers ([the work item](../../../../AI-Agent-Workspace/Work/readers-on-main.md); [the account of the grading](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/readers-gathering/README.md)), so that the C# grader runs by one command as the work item's "done when" asks, in the shape of `oracle:powershell`. The compiler program was the November 19 probe's ([`dotnet-gaps`](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/dotnet-gaps/README.md)), whose table of DNN's and mojoPortal's C# lines against the compiler's is the record its numbers are set beside.
 - A project MSBuild cannot evaluate here (on Linux, the old-style web projects whose Visual Studio targets the .NET SDK does not ship, and imports Windows finds by ignoring case) has its references read from its XML's elements by System.Xml, every condition taken as met, and the report names those projects: never a pattern unsaid.
 - mojoPortal's projects reference a data project for each database under a condition on the build configuration; the reader reads every condition's reference, MSBuild's default configuration one. Such references are counted as a class of their own, and an edge the adapter draws only through one is counted apart from ordinary extras, so that a namesake among four providers is not taken for a fault of name resolution. Which configuration is right is a question to be measured before anything is built (the work item's list).
+- On 2026-12-03 `--signatures <file>` was added, so that the signature links the reader's type binding changed could be graded by the compiler and not by the builder's own sample ([section 10 of the procedures record](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/README.md#10-every-signature-link-graded-by-the-compiler)). It prints no report but every type a signature writes, as Roslyn binds it there. Grading with it showed two wrong answers of the oracle. Both are mended for every record since the evening of 2026-12-03, at root's ruling:
+  - a referenced project's folder is found whatever its case, as Windows finds it;
+  - an SDK-style project compiles against every project its references reach, and a classic one only against those it names.
+
+  Before, DNN's `DotNetNuke.Abstractions` types and its `DotNetNuke.Log4Net` reference were bound to nothing ([section 11](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/README.md#11-the-procedure-rules-taken-out-and-the-literal-design-measured)).
 - Since the same day the kept record names every file it was compiled from, the C# files and the project files its references come from, with a digest ([`sources.ts`](./sources.ts.mdmd.md)), and a kept record that differs from the folder as it stands is refused, naming the files, until it is written again. An independent review's second pass found that the grader graded only the files its record listed, so a file added to a fixture was graded by no one.
 
 ## Generated
@@ -22,14 +27,25 @@ Grades the C# reader on a whole folder against the C# compiler's own binding: `n
 ### Public Symbols
 #### `CompilerRecord` {#symbol-compilerrecord}
 - Type: interface
-- Source: [source](../../../../scripts/oracle/csharp-compare.ts#L58)
+- Source: [source](../../../../scripts/oracle/csharp-compare.ts#L59)
 
 ##### `CompilerRecord` — Summary
 What the compiler program printed of a folder.
 
+#### `SignatureBinding` {#symbol-signaturebinding}
+- Type: interface
+- Source: [source](../../../../scripts/oracle/csharp-compare.ts#L83)
+
+##### `SignatureBinding` — Summary
+One type a signature writes (a base list's, a constraint's, a method's or delegate's return, a parameter's), as the
+compiler binds it where it is written: the file, the line of the declared name the signature belongs to, where in the
+signature it sits (`base`, `constraint`, `returns`, or the parameter's name), the name as the C# reader lists it, the
+line it is written on, the outcome (`bound`, `type parameter`, a candidate reason, or `unbound`) and the files that
+declare what it binds (none for a type parameter, or for a type from outside the folder).
+
 #### `DocumentationReference` {#symbol-documentationreference}
 - Type: interface
-- Source: [source](../../../../scripts/oracle/csharp-compare.ts#L78)
+- Source: [source](../../../../scripts/oracle/csharp-compare.ts#L99)
 
 ##### `DocumentationReference` — Summary
 One `cref` of a documentation comment: the file and line it stands on, the element that carries it (`see`, `seealso`,
@@ -39,21 +55,21 @@ symbol, a reason it could not choose among several candidates (`Ambiguous`, for 
 
 #### `Declaration` {#symbol-declaration}
 - Type: interface
-- Source: [source](../../../../scripts/oracle/csharp-compare.ts#L91)
+- Source: [source](../../../../scripts/oracle/csharp-compare.ts#L112)
 
 ##### `Declaration` — Summary
 A declaration: the file and the line of the name it declares.
 
 #### `DocumentationPairs (interface)` {#symbol-documentationpairs-interface}
 - Type: interface
-- Source: [source](../../../../scripts/oracle/csharp-compare.ts#L97)
+- Source: [source](../../../../scripts/oracle/csharp-compare.ts#L118)
 
 ##### `DocumentationPairs (interface)` — Summary
 The file pairs documentation references make, set beside the pairs the code binds.
 
 #### `documentationPairs (function)` {#symbol-documentationpairs-function}
 - Type: function
-- Source: [source](../../../../scripts/oracle/csharp-compare.ts#L116)
+- Source: [source](../../../../scripts/oracle/csharp-compare.ts#L137)
 - Returns: [`DocumentationPairs`](#symbol-documentationpairs-interface)
 - Parameters: `record`: [`CompilerRecord`](#symbol-compilerrecord)
 
@@ -64,14 +80,14 @@ opens one declares it.
 
 #### `compiledSources` {#symbol-compiledsources}
 - Type: function
-- Source: [source](../../../../scripts/oracle/csharp-compare.ts#L139)
+- Source: [source](../../../../scripts/oracle/csharp-compare.ts#L160)
 
 ##### `compiledSources` — Summary
 The files a compilation of the folder is made from: its C# files, and its project files, from which its references are read.
 
 #### `compileFolder` {#symbol-compilefolder}
 - Type: function
-- Source: [source](../../../../scripts/oracle/csharp-compare.ts#L158)
+- Source: [source](../../../../scripts/oracle/csharp-compare.ts#L179)
 - Returns: [`CompilerRecord`](#symbol-compilerrecord)
 
 ##### `compileFolder` — Summary
@@ -79,7 +95,7 @@ Runs the compiler program over the folder; `dotnet` must be on the path.
 
 #### `DOCUMENTATION_CAUSES` {#symbol-documentation_causes}
 - Type: const
-- Source: [source](../../../../scripts/oracle/csharp-compare.ts#L184)
+- Source: [source](../../../../scripts/oracle/csharp-compare.ts#L205)
 
 ##### `DOCUMENTATION_CAUSES` — Summary
 Why the reader and the compiler part on a documentation reference, declaration by declaration. Each reference the
@@ -88,21 +104,21 @@ declarations each names are then set side by side, a reference within its own fi
 
 #### `DocumentationRelation` {#symbol-documentationrelation}
 - Type: interface
-- Source: [source](../../../../scripts/oracle/csharp-compare.ts#L200)
+- Source: [source](../../../../scripts/oracle/csharp-compare.ts#L221)
 
 ##### `DocumentationRelation` — Summary
 The reader's documentation references set beside the compiler's, declaration by declaration.
 
 #### `ReaderReference` {#symbol-readerreference}
 - Type: interface
-- Source: [source](../../../../scripts/oracle/csharp-compare.ts#L211)
+- Source: [source](../../../../scripts/oracle/csharp-compare.ts#L232)
 
 ##### `ReaderReference` — Summary
 One reference as the reader read it: the file, the line of the symbol whose documentation writes it, the name as the Live Doc writes it, and the declarations it links.
 
 #### `writesUndeclaredParameter` {#symbol-writesundeclaredparameter}
 - Type: function
-- Source: [source](../../../../scripts/oracle/csharp-compare.ts#L226)
+- Source: [source](../../../../scripts/oracle/csharp-compare.ts#L247)
 - Parameters: `declared`: `ReadonlySet`
 
 ##### `writesUndeclaredParameter` — Summary
@@ -112,7 +128,7 @@ The oracle's own reading of the syntax, kept apart from the reader's.
 
 #### `compareDocumentation` {#symbol-comparedocumentation}
 - Type: function
-- Source: [source](../../../../scripts/oracle/csharp-compare.ts#L245)
+- Source: [source](../../../../scripts/oracle/csharp-compare.ts#L266)
 - Returns: [`DocumentationRelation`](#symbol-documentationrelation)
 - Parameters: `record`: [`CompilerRecord`](#symbol-compilerrecord); `shown`: `ReadonlySet`
 
@@ -126,14 +142,14 @@ through another.
 
 #### `CSharpReport` {#symbol-csharpreport}
 - Type: interface
-- Source: [source](../../../../scripts/oracle/csharp-compare.ts#L313)
+- Source: [source](../../../../scripts/oracle/csharp-compare.ts#L334)
 
 ##### `CSharpReport` — Summary
 The comparison of one folder: what was read, how its projects' references were, and the edges side by side.
 
 #### `compareCSharp` {#symbol-comparecsharp}
 - Type: function
-- Source: [source](../../../../scripts/oracle/csharp-compare.ts#L345)
+- Source: [source](../../../../scripts/oracle/csharp-compare.ts#L366)
 - Parameters: `kept`: [`CompilerRecord`](#symbol-compilerrecord)
 
 ##### `compareCSharp` — Summary

@@ -1,0 +1,3 @@
+CREATE PROCEDURE dbo.RvNamedReal
+AS
+    SELECT 1;

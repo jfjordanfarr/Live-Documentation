@@ -1,0 +1,3 @@
+CREATE PROCEDURE dbo.RvCoalesced
+AS
+    SELECT 1;

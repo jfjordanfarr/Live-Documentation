@@ -1,0 +1,47 @@
+# `scripts/real-repositories/expectations/bugnet.procedures.json`
+
+## Metadata
+- Layer: 4
+- Archetype: implementation
+- Code Path: `scripts/real-repositories/expectations/bugnet.procedures.json`
+- Generated At: 2026-12-03T19:04:13.686Z
+
+## Authored
+### Purpose
+The oracle the standing run holds BugNET to: 60 places where its C# names a stored procedure, drawn by a seeded random choice and each read by hand, with the files and lines that create the procedure named.
+
+### Notes
+- Written on 2026-12-03 with the C# reader's procedure rules; the oracles were drawn and read in [the record](../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/README.md), and moved here as the standing run's expectations that day.
+
+## Generated
+<!-- LIVE-DOC:BEGIN Public Symbols -->
+### Public Symbols
+#### `repository` {#symbol-repository}
+- Type: key
+
+#### `knownMisses` {#symbol-knownmisses}
+- Type: key
+
+#### `seed` {#symbol-seed}
+- Type: key
+
+#### `population` {#symbol-population}
+- Type: key
+
+#### `quota` {#symbol-quota}
+- Type: key
+
+#### `quota:SQL text with EXEC` {#symbol-quotasql-text-with-exec}
+- Type: key
+
+#### `quota:a helper's argument after CommandType.StoredProcedure` {#symbol-quotaa-helpers-argument-after-commandtypestoredprocedure}
+- Type: key
+
+#### `sample` {#symbol-sample}
+- Type: key
+<!-- LIVE-DOC:END Public Symbols -->
+
+<!-- LIVE-DOC:BEGIN Dependencies -->
+### Dependencies
+_No dependencies documented yet_
+<!-- LIVE-DOC:END Dependencies -->

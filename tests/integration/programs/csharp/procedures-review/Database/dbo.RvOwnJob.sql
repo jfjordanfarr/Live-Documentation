@@ -1,0 +1,3 @@
+CREATE PROCEDURE dbo.RvOwnJob
+AS
+    SELECT 1;

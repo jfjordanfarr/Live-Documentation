@@ -1,0 +1,6 @@
+CREATE PROCEDURE dbo.VerticalTabRun
+AS
+BEGIN
+    SELECT 1 AS Ran;
+END
+GO

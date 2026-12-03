@@ -1,0 +1,3 @@
+CREATE PROCEDURE dbo.RvDeadBranch
+AS
+    SELECT 1;

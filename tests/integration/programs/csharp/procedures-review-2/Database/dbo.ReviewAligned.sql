@@ -1,0 +1,6 @@
+CREATE PROCEDURE dbo.ReviewAligned
+AS
+BEGIN
+    SELECT 1 AS Ran;
+END
+GO
