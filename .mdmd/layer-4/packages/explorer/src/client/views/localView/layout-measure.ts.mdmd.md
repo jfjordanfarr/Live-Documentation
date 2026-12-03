@@ -12,6 +12,7 @@
 Pure functions for measuring layout extents and computing fit transforms. Calculates bounding boxes, determines the camera that frames the selected card or a drawn path.
 
 ### Notes
+- `computeFitTransform` keeps no floor of its own: the scale that fills the room inside the padding is bounded only by the caller's `minScale` and `maxScale`. A floor of 0.05 stood there until 2026-12-03, the number of the fixed farthest zoom that [`zoom-limits.ts`](zoom-limits.ts.mdmd.md) replaced on 2026-11-06; with `minScale` 0 the farthest zoom read it, and a picture more than twenty frames tall stopped too close to stand whole with its margin.
 - `focusTransform` frames a requested row or file within the available canvas at reading size, backing out of excessive magnification when necessary but never shrinking text below that size. The controller supplies the row's full horizontal extent, including its controls, separately from the whole picture's bounds ([the November 3 search-framing repair](../../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/Summarized/2026-11-03.1.SUMMARIZED.md#turn-2)).
 
 - Extracted from controller.ts during Dev Day 50 (12/19). Functions like `computeLayoutExtents()` and `computeFitTransform()` are pure math; DOM measurement is isolated to `withTransformReset()` callbacks.
