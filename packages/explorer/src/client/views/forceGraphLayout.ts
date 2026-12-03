@@ -442,6 +442,16 @@ export const ARRIVING_CEILING = 500;
  */
 export const ARRIVED_PACE = 2e-4;
 
+/**
+ * The milliseconds of a frame the motion takes: the arriving share while the picture arrives after an act, and the frame
+ * budget otherwise and whenever a hand is on the picture, holding a sphere or turning the camera, whose frames are the
+ * hand's ("Manual camera gestures take control"). An orbit during the arrival drew 13.6 frames a second under the
+ * arriving share against 23.9 once arrived, on the owner's picture after Whole on a graphics card (2026-12-03).
+ */
+export function motionFrameBudget(arriving: boolean, handOnPicture: boolean, drawingMs: number, frameBudget: number): number {
+  return arriving && !handOnPicture ? arrivingBudget(drawingMs, frameBudget) : frameBudget;
+}
+
 /** The milliseconds of a frame the motion takes while the picture arrives, from the drawing's own milliseconds a frame. */
 export function arrivingBudget(drawingMs: number, frameBudget: number): number {
   if (!(Number.isFinite(drawingMs) && drawingMs >= 0)) return frameBudget;
