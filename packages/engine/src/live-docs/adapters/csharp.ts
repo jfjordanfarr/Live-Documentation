@@ -102,6 +102,7 @@ import {
   routeSymbolName,
   serviceContractDeclarers,
   serviceContractName,
+  soleCreator,
   sqlObjectName,
   sqlStringObjects,
   type SqlObjectName
@@ -2355,7 +2356,7 @@ function contractDependencies(
     if (text) objects.push({ name: sqlObjectName(text), raw: text });
   }
   // The by-name rule: a plain string that is, whole, the name of exactly one procedure the scan holds, bound as a name in
-  // a C# string is. Each script that creates that procedure is joined. A string that names none, or several, draws
+  // a C# string is. The one script that creates that procedure is joined, none when two or more do. A string that names none, or several, draws
   // nothing; where the code says outright that it runs a procedure (not a constant, whose place says nothing of what it
   // is), a name nothing of the scan is called is kept as written, so that a map of several scans can match it.
   for (const text of new Set(facts.procedureNames)) {
@@ -2372,7 +2373,8 @@ function contractDependencies(
       unresolved.add(object.raw);
       continue;
     }
-    for (const target of declared) link(target.location.sourcePath, target.name);
+    // Joined to the one script that creates it, as every reader joins a SQL name (`soleCreator` in `openings.ts`).
+    for (const target of soleCreator(declared).linked) link(target.location.sourcePath, target.name);
   }
 
   const dependencies: DependencyEntry[] = Array.from(byTarget.entries())

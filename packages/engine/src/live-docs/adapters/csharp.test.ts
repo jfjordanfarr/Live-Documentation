@@ -1073,11 +1073,11 @@ describe("csharpAdapter", () => {
 
       const result = await csharpAdapter.analyze({ absolutePath: path.join(workspaceRoot, "Orders.cs"), workspaceRoot, fileIndex: written, symbolIndex });
 
-      // One procedure two scripts create (`Twice` and `dbo.Twice`) joins both. A command of type text, a name built at run
-      // time, a constant naming a table: nothing,
-      // and no name is kept with no wire.
+      // One procedure two scripts create (`Twice` and `dbo.Twice`) joins neither, as every reader joins a SQL name since
+      // 2026-12-04 (`soleCreator`), and keeps no name, the scan creating it. A command of type text, a name built at run
+      // time, a constant naming a table: nothing, and no name is kept with no wire.
       expect(result?.dependencies.filter((entry) => entry.basis === "contract").map((entry) => entry.specifier).sort()).toEqual([
-        "Database/GetOrder.sql", "Database/RawOrder.sql", "Database/ShipOrder.sql", "Database/dbo.Twice.sql", "Database/other.sql"
+        "Database/GetOrder.sql", "Database/RawOrder.sql", "Database/ShipOrder.sql"
       ].sort());
     });
 

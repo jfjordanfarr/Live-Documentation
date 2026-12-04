@@ -1368,10 +1368,25 @@ function sqlStatementsOf(text: string): string | undefined {
 /** What stands for a hole while the SQL is read: an identifier no database names, so that a name it touches is no name. */
 const SQL_STRING_HOLE = "__live_documentation_hole__";
 
-/** The objects a string of SQL names: those the scan declares, and the names as written of those it does not. */
+/**
+ * Of the objects a name in a source language's code binds to, those of the one script that creates it, by the rule the
+ * SQL reader draws its own names by ({@link sqlCreators}), so that every reader joins a SQL name one way: none, and
+ * `several` set, when two or more scripts create it (another engine's setup, an archived version, a migration's copy).
+ * Code that is no SQL script creates no SQL object and is in no database project, so neither of those bounds applies.
+ */
+export function soleCreator(declared: DeclaredSqlObject[]): { linked: DeclaredSqlObject[]; several: boolean } {
+  const chosen = sqlCreators(declared.map((object) => ({ object, sourcePath: object.location.sourcePath })), "");
+  return { linked: chosen.linked.map(({ object }) => object), several: chosen.several };
+}
+
+/**
+ * What a string of SQL names: the objects the scan declares, each of the one script that creates it; the names as
+ * written of those nothing declares; and the names as written of those two or more scripts create ({@link soleCreator}).
+ */
 export interface SqlStringObjects {
   declared:   DeclaredSqlObject[];
   unresolved: string[];
+  several:    string[];
 }
 
 /**
@@ -1388,7 +1403,7 @@ export function sqlStringObjects(pieces: ReadonlyArray<string | null>, index: Wo
   if (!SQL_STRING_VERB.test(pieces.map((piece) => piece ?? " ").join(""))) return undefined;
   const statements = sqlStatementsOf(pieces.map((piece) => piece ?? SQL_STRING_HOLE).join(""));
   if (statements === undefined) return undefined;
-  const objects: SqlStringObjects = { declared: [], unresolved: [] };
+  const objects: SqlStringObjects = { declared: [], unresolved: [], several: [] };
   for (const reference of sqlReferences(statements)) {
     // A sequence's next value, read in scripts since 2026-12-04, is not yet read in a source language's strings: whether
     // it is is for the readers of those languages to settle.
@@ -1397,8 +1412,10 @@ export function sqlStringObjects(pieces: ReadonlyArray<string | null>, index: Wo
     // An empty name (`FROM [` before a hole) or a format's placeholder (`INSERT INTO [{0}]`) names nothing.
     if (reference.name.parts.length === 0 || /[{}]/u.test(reference.raw)) continue;
     const declared = bindSqlName({ name: reference.name }, index ? matchSqlObject(reference.name, index) : []);
-    if (declared.length === 0) objects.unresolved.push(reference.raw);
-    else objects.declared.push(...declared);
+    if (declared.length === 0) { objects.unresolved.push(reference.raw); continue; }
+    const creators = soleCreator(declared);
+    if (creators.several) objects.several.push(reference.raw);
+    objects.declared.push(...creators.linked);
   }
   return objects;
 }
@@ -1409,16 +1426,16 @@ const PROCEDURE_NAME = /^(?:\[[^\]]+\]|[A-Za-z_@#][\w@#$]*)(?:\s*\.\s*(?:\[[^\]]
 /**
  * The scripts that create the one stored procedure a plain string names, by the by-name rule C#'s and PowerShell's
  * readers share: the string is, whole, a procedure's name, bound as a name in a string is ({@link bindSqlName}: one part
- * to `dbo`, two to that schema), to procedures only. One procedure is its schema (`dbo` when none is written) and its
- * name, however many scripts create it, and each of them is returned. A string that names no procedure, or several, is
- * none: most such strings are no procedure's, and nothing is kept of them.
+ * to `dbo`, two to that schema), to procedures only, and to the one script that creates it ({@link soleCreator}). A
+ * string that names no procedure, several, or one two or more scripts create, is none: most such strings are no
+ * procedure's, and nothing is kept of them.
  */
 export function procedureByName(text: string, index: WorkspaceSymbolIndex | undefined): DeclaredSqlObject[] {
   if (!index || !PROCEDURE_NAME.test(text)) return [];
   const name     = sqlObjectName(text);
   const declared = bindSqlName({ name }, matchSqlObject(name, index).filter((object) => object.location.kind === "procedure"));
   const procedures = new Set(declared.map((object) => (object.parts.length >= 2 ? object.parts.slice(-2) : ["dbo", ...object.parts]).join(".").toLowerCase()));
-  return procedures.size === 1 ? declared : [];
+  return procedures.size === 1 ? soleCreator(declared).linked : [];
 }
 
 /**

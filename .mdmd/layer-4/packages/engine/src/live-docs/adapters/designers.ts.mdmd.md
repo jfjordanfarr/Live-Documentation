@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/designers.ts`
-- Generated At: 2026-12-04T07:04:43.776Z
+- Generated At: 2026-12-04T08:39:16.079Z
 
 ## Authored
 ### Purpose
@@ -45,7 +45,7 @@ What an element holds as text, its CDATA sections' text as written and its entit
 
 #### `readTypedDataSet` {#symbol-readtypeddataset}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L317)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L325)
 
 ##### `readTypedDataSet` — Summary
 What a typed DataSet offers and uses. An `.xsd` that holds no DataSet (an XML schema of a service reference or of a
@@ -56,7 +56,7 @@ the `DbSource` above it says `DbObjectType="Function"`; any other command's text
 
 #### `readLinqToSql` {#symbol-readlinqtosql}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L359)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L367)
 
 ##### `readLinqToSql` — Summary
 What a LINQ to SQL model offers and uses: each `<Table>`'s entity class (`<Type Name>`) and each `<Function>`'s
@@ -65,7 +65,7 @@ procedure, or a function where `IsComposable="true"`. Only elements under the mo
 
 #### `readEntityModel` {#symbol-readentitymodel}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L389)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L397)
 
 ##### `readEntityModel` — Summary
 What an Entity Framework model offers and uses. Offered: the conceptual model's entity types and its container's
@@ -74,7 +74,7 @@ function imports. Used: what its storage model (`StorageModels`) names, in every
 
 #### `typedDataSetAdapter` {#symbol-typeddatasetadapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L443)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L451)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `typedDataSetAdapter` — Summary
@@ -82,7 +82,7 @@ Language adapter for typed DataSets (`.xsd`): its tables and queries as symbols,
 
 #### `linqToSqlAdapter` {#symbol-linqtosqladapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L445)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L453)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `linqToSqlAdapter` — Summary
@@ -90,7 +90,7 @@ Language adapter for LINQ to SQL models (`.dbml`): its entity classes and method
 
 #### `entityModelAdapter` {#symbol-entitymodeladapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L447)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L455)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `entityModelAdapter` — Summary
@@ -109,6 +109,7 @@ Language adapter for Entity Framework models (`.edmx`): its entity types and fun
 - [`openings.bindSqlName`](../openings.ts.mdmd.md#symbol-bindsqlname)
 - [`openings.matchSqlObject`](../openings.ts.mdmd.md#symbol-matchsqlobject)
 - [`openings.procedureByName`](../openings.ts.mdmd.md#symbol-procedurebyname)
+- [`openings.soleCreator`](../openings.ts.mdmd.md#symbol-solecreator)
 - [`openings.sqlNameParts`](../openings.ts.mdmd.md#symbol-sqlnameparts)
 - [`openings.sqlObjectName`](../openings.ts.mdmd.md#symbol-sqlobjectname-function)
 - [`openings.sqlStringObjects`](../openings.ts.mdmd.md#symbol-sqlstringobjects-function)

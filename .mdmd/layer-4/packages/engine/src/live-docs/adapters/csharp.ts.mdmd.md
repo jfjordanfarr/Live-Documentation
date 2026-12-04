@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.ts`
-- Generated At: 2026-12-04T08:12:23.010Z
+- Generated At: 2026-12-04T08:39:15.991Z
 
 ## Authored
 ### Purpose
@@ -38,21 +38,21 @@ Harvests public symbols, XML doc comments, and dependency edges from C# sources,
 ### Public Symbols
 #### `TYPE_NAME_REASONS` {#symbol-type_name_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L1656)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L1657)
 
 ##### `TYPE_NAME_REASONS` — Summary
 Why a type name has no link although the workspace declares it.
 
 #### `SERVICE_CONTRACT_REASONS` {#symbol-service_contract_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2388)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2390)
 
 ##### `SERVICE_CONTRACT_REASONS` — Summary
 Why a service contract a proxy names has no link although the scan declares it.
 
 #### `resolveWorkspaceTypes` {#symbol-resolveworkspacetypes}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2415)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2417)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex)
 
 ##### `resolveWorkspaceTypes` — Summary
@@ -60,7 +60,7 @@ The workspace files that declare a qualified type name, for adapters of other fi
 
 #### `csharpAdapter` {#symbol-csharpadapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2426)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2428)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `csharpAdapter` — Summary
@@ -107,6 +107,7 @@ Language adapter for C# (`.cs`): tree-sitter symbols and compiler-style name res
 - [`openings.routeSymbolName`](../openings.ts.mdmd.md#symbol-routesymbolname)
 - [`openings.serviceContractDeclarers`](../openings.ts.mdmd.md#symbol-servicecontractdeclarers)
 - [`openings.serviceContractName`](../openings.ts.mdmd.md#symbol-servicecontractname)
+- [`openings.soleCreator`](../openings.ts.mdmd.md#symbol-solecreator)
 - [`openings.sqlObjectName`](../openings.ts.mdmd.md#symbol-sqlobjectname-function)
 - [`openings.sqlStringObjects`](../openings.ts.mdmd.md#symbol-sqlstringobjects-function)
 - [`compareText`](../../tooling/compareText.ts.mdmd.md#symbol-comparetext)
