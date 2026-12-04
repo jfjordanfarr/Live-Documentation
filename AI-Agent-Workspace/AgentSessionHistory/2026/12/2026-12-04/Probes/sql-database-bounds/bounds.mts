@@ -173,7 +173,7 @@ const why = new Map<string, string>();
 const { projectScripts } = await import(pathToFileURL(path.join(REPO, "packages/engine/src/live-docs/sqlDatabases.ts")).href);
 const listedByProducts = new Map<string, string>();
 for (const project of walk(root, [], /\.sqlproj$/iu).sort()) for (const script of projectScripts(project, fs.readFileSync(path.join(root, project), "utf8"), files)) if (!listedByProducts.has(script)) listedByProducts.set(script, project);
-const builtBounds = { projectOf: (file: string) => listedByProducts.get(file) };
+const builtBounds = { projectsOf: (file: string) => { const project = listedByProducts.get(file); return project === undefined ? [] : [project]; } };
 for (const use of uses) {
   const built = openings.sqlCreators(use.bound.map((object) => ({ sourcePath: object.file })), use.file, builtBounds);
   for (const object of built.linked) { const pair = `${use.file} > ${object.sourcePath}`; pairs.get("built")!.add(pair); if (!why.has(pair)) why.set(pair, use.raw); }

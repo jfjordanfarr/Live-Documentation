@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/real-repositories.ts`
 - Entry: command `proof:real-repositories` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-12-04T10:09:16.837Z
+- Generated At: 2026-12-04T13:52:52.587Z
 
 ## Authored
 ### Purpose
@@ -51,6 +51,7 @@ _No public symbols detected_
 - [`news-articles.lines.newsArticlesLines`](./expectations/news-articles.lines.json.mdmd.md)
 - [`subtext.procedures.subtextProcedures`](./expectations/subtext.procedures.json.mdmd.md)
 - [`tsqlt.lines.tsqltLines`](./expectations/tsqlt.lines.json.mdmd.md)
+- [`websitepanel-svn.lines.websitepanelSvnLines`](./expectations/websitepanel-svn.lines.json.mdmd.md)
 - [`websitepanel-trunk.lines.websitepanelTrunkLines`](./expectations/websitepanel-trunk.lines.json.mdmd.md)
 - [`fetch.fetchCorpus`](./fetch.ts.mdmd.md#symbol-fetchcorpus)
 - [`fetch.gitVersion`](./fetch.ts.mdmd.md#symbol-gitversion)
