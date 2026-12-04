@@ -20,6 +20,11 @@ Historical: a census of 2026-12-04, made by a builder (Claude Opus 5.5, label `c
   - SQL Server's samples: 1 false line from a C# log message ("… from time …") to a table named `Time`;
   - and **51 of the 106 names C# keeps** with no line, the doors a map of several scans would match, are words of English (`successful`, `process`, `date`, `operations.`), a type, a method call or empty.
 
+**The second milestone, in the evening** (sections 9 to 11):
+- **English read as SQL is mended by measurement.** Six readings of "a string of SQL" were compared on the readers' own strings in 37 repositories. The one built reads a statement only where a statement begins, and a query's fragment only when it begins in capitals with FROM, a JOIN, WHERE or UNION. It removes all 73 false lines of section 4, loses no true line, and drops 252 kept names, nearly all words of English. Its sentence: *begin each statement at the start of its string or line, or after `;` or a bracket; a piece of a query begins with FROM, JOIN, WHERE or UNION in capitals.*
+- **A procedure's name is kept where the code says it runs one** and nothing of the scan is called so: 186 names on the 37 repositories, every one a procedure's name by intent, a ghost a map of several scans can join.
+- **An independent adversarial review** found a concatenation read twice (a false line in made code), a hidden verb read as a name, and keeping in a call of two plain strings; all three are mended. What the text cannot tell from SQL (a sentence that begins like a statement, WMI's and Cosmos DB's query languages, other dialects) is held as known faults.
+
 ## 1. The repositories
 
 Each was cloned anonymously, shallow, at its default branch's head on 2026-12-04; large ones were checked out sparsely (the folder or the file kinds named). No source text is kept here: paths, names, counts and line numbers only.
@@ -164,6 +169,60 @@ Builder `wild` scanned seven legacy repositories whole the same day and noted th
 - **The kept-English fault and the false lines of section 4** are measured, not mended: the cure changes what "a string of SQL" means.
 - DNN Platform was not rescanned after the mend: its 20 calls passing the type name procedures through `{databaseOwner}{objectQualifier}` templates, which bind to nothing.
 - Seen beside: Frapper's scan could not map four `bootstrap.js` files (`text.toUpperCase is not a function`), the generator's own fault, not this census's.
+
+## 9. English read as SQL, measured and mended
+
+*Added in the evening of 2026-12-04, the second milestone, at root's word: settle the false lines English draws by measurement, the owner's order of values first ("without sacrificing on accuracy (not getting tons of false positives", "Shallow but at least reliable"): no false line on any real place read, then the fewest true lines lost, then a sentence a colleague can be told.*
+
+**How it was measured.** Thirty-seven repositories (the census's 21 clones and the standing run's 16 corpora, dbatools and tSQLt among them and `wild`'s seven; the commit of the measurement says 39, a miscount) were scanned once with a measurement switch in both readers, taken out after, that wrote every string of SQL the readers read, as they assembled it, where it stood, and what it named or kept. [`english-rules.mts`](english-rules.mts) then applied each candidate to those strings. Totals ([`english-rules-result.json`](english-rules-result.json); 2,527 lines from strings of SQL today, 726 names kept by C#):
+
+| Candidate | Its sentence | Lines lost (of them true) | Kept names dropped (of them true) |
+| --- | --- | ---: | ---: |
+| A | a string is SQL only when it begins as a statement | 616 (543) | 257 |
+| B | no SQL is read from a string given to a log, a message, an exception, an assertion, a test's name or an attribute | 80 (7: SQL kept in a custom attribute) | 140 |
+| C | FROM and JOIN only in a string that also holds SELECT, DELETE or MERGE; UPDATE only with SET | 495 (422: StringBuilder fragments) | 238 |
+| A+B, C+B | the two together | 623, 502 | 258, 242 |
+| **F3, built** | **a statement only where a statement begins; a query's fragment only when it begins, in capitals, with FROM, a JOIN, WHERE or UNION** | **73 (0)** | **223 (7)** |
+
+- **B fails the first value**: English stands in positions no list of names covers (custom event methods, `Assert.That`'s message, `string.Format`, `Description =`), and keeps words as names there.
+- **A and C fail the second**: mojoPortal builds its SQL with `StringBuilder.Append("FROM mp_Pages ")`, piece by piece, and 410 of its true lines go.
+- **F3** drops the 72 false lines of dbops and the one of SQL Server's samples, and no true line. The 7 true kept names it drops: `mp_letterInfo` (an UPDATE fragment whose SET is in the next string), `dbo.sysobjects` in a lowercase fragment, `Oops` (a test's deliberately misspelled query), three entities of NHibernate's own query language, and a test's garbled template. Every other name it drops is a word of English, a path or a type. Each is listed, with its file, in the JSON.
+- **A sentence a colleague can write toward:** *begin each statement at the start of its string or line, or after `;` or a bracket; a piece of a query begins with FROM, JOIN, WHERE or UNION in capitals.*
+- Also mended, found while reading the kept names: an empty name (`FROM [` before a hole) and a format's placeholder (`INSERT INTO [{0}]`) name nothing.
+
+**Graded on every repository** ([`edge-diff.mts`](edge-diff.mts), the 37 stored forms of the readers at `a057ef89c` against the final readers', every line and kept name):
+- **Lines to a file: 73 removed, 0 added.** The 73 are dbops' 72 and SQL Server's samples' one, the false lines of section 4. No true line is lost; this includes mojoPortal's StringBuilder fragments, dbatools' `UNION` pieces and the R Services samples' command lines.
+- **Kept names: 252 removed**: the 223 of the measurement, and 29 more by the two mends of section 11 and of the placeholders: 3 empty names, 8 format placeholders (`{0}..sysusers`), a CTE's name, two names of a test's made SQL, the catalog's `sysobjects` and `sysusers` three times, and **13 true names DNN writes with its template token** (`dbo.{objectQualifier}Users` in its `SqlScripts.cs`), kept no more since a name with a placeholder names nothing a scan can hold; several of these were read only as a concatenation's pieces, which C#'s rule of 2026-12-03 (a name is kept only from a string with no hole) always meant not to read. **186 added**, section 10's.
+- The readers' unit and fixture tests, both reviews' fixtures and the standing run's procedure oracles (BugNET, Appleseed, Subtext) pass; the integration suite passed but for `cli-twin.test.ts`, a 60-second timeout under load that passed alone (3 of 3).
+
+## 10. A procedure's name kept where the code says it runs one
+
+At root's ruling: where the code says outright that it runs a procedure (a command's constructor or text, `GetStoredProcCommand`, a call that passes `CommandType.StoredProcedure`, PowerShell's `CommandText` and `Invoke-DbaQuery -Query … -CommandType StoredProcedure`), and nothing of the scan is called by that name, the name is kept as written, as a string of SQL keeps one and as a route no scan serves is kept: a dependency with no file, `contract` (`procedureNameKept` in `openings.ts`). A constant's value is never kept: its place says nothing of what it is. No variable (`@id`), temporary object (`#work`) or reserved word (`RECONFIGURE`) is kept; from a call that passes the type, only its one plain string (so Dapper's `splitOn: "CustomerId"` keeps nothing, and the procedure's name beside it is not kept either, the cost said).
+
+**What a person sees of such a name on a single scan today:** a line with no link in the file's Live Doc (`- usp_X (contract)`); on a board of the World Map, a ghost, a dashed door with a stub into the air, one per name; in the Local Map, nothing yet, the ghost "still to be drawn at the edge of a thing's own map" ([the World Map's open questions](../../../../../../../.mdmd/layer-3/world-map.mdmd.md#open-questions)). A map of several scans links it to the scan that creates the procedure (`estateGraph.ts`), as it does a string of SQL's kept name.
+
+`Invoke-DbaQuery -Query 'name' -CommandType StoredProcedure` joins like a command's text (dbatools' `dbo.sp_WhoIsActive`, kept, since dbatools holds no script of it).
+
+**What it keeps, on the 37 repositories: 186 names**, each read in its file: Appleseed 100 (`new SqlCommand("rb_…")` and `CommandText = "rb_…"`, procedures whose scripts are commented out or absent, as yesterday's oracle found), Enterprise Library 37 (procedures its tests create at run time or name to fail), mojoPortal 32 (`SqlHelper` calls whose procedures live in `.config` files no reader reads), ActionPacks 6 and Sitecore 2 (the owner's form), dbatools 2, Frapper 1, WebsitePanel 1, Prime-World 2 (a typed DataSet's generated code), SQL Server's samples 1 (`sp_generate_database_ledger_digest`, SQL Server's own), and the Visual Studio docs 2 (a snippet's placeholder `StoredProcedureName`, true of the text). Every one is a procedure's name by intent; none is a word.
+
+## 11. The adversarial review, and what it found
+
+A subagent of my tier (general-purpose, Opus), given the code and the rules' sentences and none of these conclusions, tried to draw a false line in made code and to find one in real code. Its failing cases came back as tests (`csharp.test.ts`, "the adversarial review of 2026-12-04"; `scripts/Concatenated.ps1`).
+
+**Mended, each a plain case now:**
+- **A concatenation read twice.** The C# reader read `"EXEC dbo.usp_Report" + period` whole (a hole after the name) and then each literal again alone, so the literal drew a line to `usp_Report` though the code runs `usp_Report<period>`; PowerShell read only the pieces. Both now read a `+` concatenation once, whole.
+- **A verb put out of sight read as a name.** "Update Delete set" kept `_elete`; the hidden verb is now a `;`.
+- **A reserved word kept as a procedure** (`RECONFIGURE` after the command was set back to text), and **two plain strings of one call** (a connection's name, Dapper's `splitOn`): no longer kept.
+
+**Known faults, held as expected failures, each met only in made code or in a repository outside the census:**
+- a sentence that begins as a statement would ("Select a file from the list", "Delete from cart?", "Execute command failed") keeps a word; with a table of that word in the scan it would draw a line;
+- English with a verb right after a quote or a bracket (`Press "Update" to set the value from Settings`);
+- query languages that look like SQL: WMI's (`Win32_Process`; hellzerg/optimizer keeps 14 such names), Cosmos DB's (`FROM c`, `FROM products p` in Azure-Samples/cosmos-db-nosql-dotnet-samples), Salesforce's, JPQL and HQL;
+- other dialects' syntax read as names (`EXTRACT(YEAR FROM placed_at)`, `IS DISTINCT FROM`, `USING (col)`);
+- the engine's own catalog kept by name (`sysobjects`, `DUAL`, `sqlite_master`);
+- the by-name constant position of 2026-12-03 joining a route's constant to a procedure of the same name, and one procedure two databases' scripts create joined to both.
+
+Tightening each verb to its statement's shape (WITH a name AS (, UPDATE a name SET, INSERT a VALUES or SELECT, MERGE a USING) was measured too: it changes no line, and drops 6 more true names of mojoPortal's fragments for no false name met in real code, so it was not built.
 
 ## Commands
 

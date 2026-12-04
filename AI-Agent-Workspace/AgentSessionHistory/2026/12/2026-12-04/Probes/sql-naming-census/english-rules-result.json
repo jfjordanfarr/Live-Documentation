@@ -1,5 +1,5 @@
 {
- "about": "The comparison of 2026-12-04 (english-rules.mts) on the readers' own assembled strings, 39 repositories. Counts per candidate; for F3, built, every line and every kept name it drops, read by hand. Paths and names only.",
+ "about": "The comparison of 2026-12-04 (english-rules.mts) on the readers' own assembled strings, 37 repositories (the census's 21 clones and the standing run's 16 corpora; first written as 39). Counts per candidate; for F3, built, every line and every kept name it drops, read by hand. Paths and names only.",
  "totals": {
   "today": {
    "lines": 2527,

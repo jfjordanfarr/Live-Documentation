@@ -1122,7 +1122,7 @@ const SQL_FRAGMENT = /^(?:\s|\()*(?:FROM|WHERE|UNION|(?:(?:INNER|LEFT|RIGHT|FULL
 
 /**
  * A source language's string read as SQL only where it holds SQL, so that English that holds "from" or "update" names
- * nothing (measured on 39 repositories on 2026-12-04: the sql-naming-census record, section 9). A statement's verb
+ * nothing (measured on 37 repositories on 2026-12-04: the sql-naming-census record, section 9). A statement's verb
  * counts only where a statement begins ({@link STATEMENT_STARTS_AFTER}), and an UPDATE only with a SET after it; a
  * verb anywhere else is a word of a sentence, and is put out of the SQL reader's sight. The string's clauses (FROM, JOIN
  * and the rest) are read only when a verb counts, or when the string is a query's fragment ({@link SQL_FRAGMENT}).
