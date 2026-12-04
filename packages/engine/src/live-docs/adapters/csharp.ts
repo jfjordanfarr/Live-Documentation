@@ -204,6 +204,8 @@ interface DeclaredType {
   areaPrefix?:     string | null;
   /** A class the frameworks can take for a controller, as this part writes it: public, with every enclosing type public, not abstract, static or generic. */
   selectable:      boolean;
+  /** Every type it is nested in is public: a class nested in a hidden one no framework sees. */
+  enclosedVisible: boolean;
   /** This part's modifiers, which another part of a partial class may complete (`abstract`, `public`). */
   modifiers:       string[];
   /** The names as written of its class-level `Route`, `RoutePrefix` and `RouteArea` attributes. */
@@ -261,8 +263,8 @@ interface FileFacts {
   peerMemberUses: NameUse[];
   configUses:     ConfigUse[];
   routeUses:      RouteUse[];
-  /** The names every declaration of which in the file writes the type `HttpClient` (`httpClientNames`). */
-  httpClients?:   Set<string>;
+  /** How many times the file declares each name with the type `HttpClient` (`httpClientNames`). */
+  httpClients?:   Map<string, number>;
   /** String expressions that read like SQL: they may name procedures and tables. */
   sqlUses:        StringUse[];
   /**
@@ -746,9 +748,9 @@ function webApiVerbsByName(methodName: string): string[] {
   return [verb ?? "POST"];
 }
 
-/** An attribute's name as its text writes it, `global::` and spaces off: `System.Web.Http.Route` is three segments and a name. */
+/** An attribute's name as its text writes it, `global::` and spaces off, an alias's `::` read as a dot: `System.Web.Http.Route` is three segments and a name. */
 function writtenName(attribute: DeclaredAttribute): string[] {
-  return (attribute.node.childForFieldName("name")?.text ?? attribute.name).replace(/\s+/gu, "").replace(/^global::/u, "").split(".");
+  return (attribute.node.childForFieldName("name")?.text ?? attribute.name).replace(/\s+/gu, "").replace(/^global::/u, "").split(/\.|::/u);
 }
 
 /** True where a type as written is `HttpClient` (or `System.Net.Http.HttpClient`, nullable or not). */
@@ -777,10 +779,13 @@ function clientOf(receiver: SyntaxNode | null | undefined): string | true | unde
  * is read only on something the file declares as an `HttpClient`*. A name the file also declares as anything else is
  * not one.
  */
-function httpClientNames(root: SyntaxNode): Set<string> {
-  const verdicts = new Map<string, boolean>();
+function httpClientNames(root: SyntaxNode): Map<string, number> {
+  // How many times the file declares each name as an `HttpClient`; `contractDependencies` reads a name only where that is
+  // every declaration of it the file holds, of any kind (`declarationCounts`: a `foreach` variable, a lambda's parameter,
+  // a pattern's, an `out` variable's, a query's, a catch's; the fourth review of 2026-12-04 joined each).
+  const clients = new Map<string, number>();
   const note = (name: string | undefined, isClient: boolean): void => {
-    if (name) verdicts.set(name, (verdicts.get(name) ?? true) && isClient);
+    if (name && isClient) clients.set(name, (clients.get(name) ?? 0) + 1);
   };
   const visit = (node: SyntaxNode): void => {
     if (node.type === "variable_declaration") {
@@ -796,15 +801,15 @@ function httpClientNames(root: SyntaxNode): Set<string> {
     for (const child of node.namedChildren) visit(child);
   };
   visit(root);
-  return new Set([...verdicts].filter(([, isClient]) => isClient).map(([name]) => name));
+  return clients;
 }
 
 /** What `attributeRoutes` needs of the scan: the other parts of a partial class, and whose a route attribute's name may be. */
 interface RouteContext {
   /** Every part of the type's partial class in its project, itself among them; just itself when it is not partial. */
   parts: DeclaredType[];
-  /** The frameworks an attribute name as written may belong to (`routeFrameworksOf`); empty where the text does not say. */
-  frameworksOf: (written: string[]) => Set<RouteFramework>;
+  /** The frameworks an attribute name as written may belong to; empty where the text does not say; null where it is none of theirs (the project's own, or another namespace's). */
+  frameworksOf: (written: string[]) => Set<RouteFramework> | null;
 }
 
 /**
@@ -824,22 +829,26 @@ interface RouteContext {
  */
 function attributeRoutes(type: DeclaredType, context: RouteContext): DeclaredRoute[] {
   if (type.routedActions.length === 0 || !(type.isController || type.routePrefix !== undefined)) return [];
-  const writesOwn = type.routePrefix !== undefined || type.classRoute !== undefined || type.areaPrefix !== undefined;
+  // A part draws nothing while another part writes route attributes of the class: what joins its routes is not all here
+  // (the fourth review of 2026-12-04 found a part's own class `[Route]` taken while another part wrote the prefix).
   const others = context.parts.filter((part) => part !== type);
-  if (!writesOwn && others.some((part) => part.routePrefix !== undefined || part.classRoute !== undefined || part.areaPrefix !== undefined)) return [];
+  if (others.some((part) => part.routePrefix !== undefined || part.classRoute !== undefined || part.areaPrefix !== undefined)) return [];
   // A part may leave `public` or `abstract` to another part; a class a framework selects is public and concrete in all.
   const modifiers = new Set(context.parts.flatMap((part) => part.modifiers));
-  if (!type.selectable && !(type.partial && modifiers.has("public") && type.arity === 0)) return [];
+  if (!type.selectable && !(type.partial && type.enclosedVisible && modifiers.has("public") && type.arity === 0)) return [];
   if (modifiers.has("abstract") || modifiers.has("static")) return [];
+  // An attribute none of the frameworks declares (the project's own, or another namespace's) routes nothing.
+  if (type.routeNames.some((written) => context.frameworksOf(written) === null)) return [];
+  const actions = type.routedActions.filter((action) => action.routeNames.every((written) => context.frameworksOf(written) !== null));
   // The frameworks the route attributes leave open: each attribute's, and only ASP.NET Core's where a verb carries the template.
   const all: RouteFramework[] = ["webapi", "mvc5", "core"];
   let open = new Set<RouteFramework>(all);
   const narrow = (written: string[]) => {
     const frameworks = context.frameworksOf(written);
-    if (frameworks.size > 0) open = new Set([...open].filter((framework) => frameworks.has(framework)));
+    if (frameworks && frameworks.size > 0) open = new Set([...open].filter((framework) => frameworks.has(framework)));
   };
   for (const written of type.routeNames) narrow(written);
-  for (const action of type.routedActions) {
+  for (const action of actions) {
     for (const written of action.routeNames) narrow(written);
     if (action.coreOnly) open = new Set([...open].filter((framework) => framework === "core"));
   }
@@ -847,12 +856,12 @@ function attributeRoutes(type: DeclaredType, context: RouteContext): DeclaredRou
   const settled = open.size === 1 ? [...open][0] : undefined;
 
   const routes: DeclaredRoute[] = [];
-  for (const action of type.routedActions) {
+  for (const action of actions) {
     // The paths each framework left open gives; drawn only where they all give the same.
     const byFramework = [...open].map((framework) => actionPaths(type, action, framework));
     const paths = byFramework[0].filter((path) => byFramework.every((others) => others.includes(path)));
     const verbs = action.verbs
-      .filter(({ written }) => { const of = context.frameworksOf(written); return settled === undefined || of.size !== 1 || of.has(settled); })
+      .filter(({ written }) => { const of = context.frameworksOf(written); return settled === undefined || (of !== null && (of.size !== 1 || of.has(settled))); })
       .map(({ verb }) => verb);
     const methods: Array<string | undefined> = verbs.length > 0 ? Array.from(new Set(verbs))
       : action.verbsUnread || settled !== "webapi" ? [undefined]
@@ -882,11 +891,18 @@ function routeContext(type: DeclaredType, facts: FileFacts, seen: FileFacts, thi
   return {
     parts: parts.includes(type) ? parts : [type, ...parts],
     frameworksOf: (written) => {
+      // An attribute of the project's own, by the name as written, is no framework's (the fourth review of 2026-12-04:
+      // a `RouteAttribute` of the controller's namespace beat the file's `using System.Web.Http`).
+      // An alias of the file is read first, as C# prefers it to a namespace's member.
       const alias = facts.aliases.get(written[0]) ?? (written.length === 1 ? facts.aliases.get(`${written[0]}Attribute`) : undefined);
       const expanded = alias ? [...alias.chain, ...written.slice(1)] : written;
+      const last = expanded[expanded.length - 1];
+      for (const spelling of last.endsWith("Attribute") ? [last] : [last, `${last}Attribute`]) {
+        if (resolveSegments([...expanded.slice(0, -1), spelling], type.docScope, seen, table, narrow, undefined)) return null;
+      }
       if (expanded.length === 1) return opened;
       const framework = ROUTE_FRAMEWORKS.get(expanded.slice(0, -1).join("."));
-      return new Set(framework ? [framework] : []);
+      return framework ? new Set([framework]) : null;
     }
   };
 }
@@ -925,7 +941,10 @@ function actionPaths(type: DeclaredType, action: RoutedAction, framework: RouteF
     const token = core ? /\[action\]|\{action(?:[=:?][^{}]*)?\}/iu : /\{action(?:[=:?][^{}]*)?\}/iu;
     if (token.test(full) && action.actionName === null) continue;
     const named = full.replace(new RegExp(token.source, "giu"), action.actionName ?? action.methodName);
-    paths.push(core ? named.replace(/\[controller\]/giu, type.name.replace(/Controller$/u, "")) : named);
+    const path = core ? named.replace(/\[controller\]/giu, type.name.replace(/Controller$/u, "")) : named;
+    // Another ASP.NET Core token (`[area]`) is set by what the reader does not read: the path is unknown.
+    if (core && /\[[A-Za-z_]\w*\]/u.test(path)) continue;
+    paths.push(path);
   }
   return paths;
 }
@@ -1211,6 +1230,7 @@ class FileExtractor {
       isController:   /Controller$/u.test(nameNode.text),
       routedActions:  [],
       selectable:     kind === "class" && enclosedVisible && modifiers.has("public") && !modifiers.has("abstract") && !modifiers.has("static") && typeParameterNames(node).length === 0,
+      enclosedVisible,
       modifiers:      [...modifiers],
       routeNames:     [],
       serviceContracts: [],
@@ -2459,6 +2479,10 @@ function declarationCounts(root: SyntaxNode): Map<string, number> {
   const counts = new Map<string, number>();
   const declare = (name: string | undefined) => { if (name) counts.set(name, (counts.get(name) ?? 0) + 1); };
   const visit = (node: SyntaxNode): void => {
+    // The grammar of 2026-12-04 writes `o is ICache client` as a declaration pattern whose last identifier is the name,
+    // and `var (client, n) = …` as a tuple pattern of the names it declares.
+    if (node.type === "declaration_pattern") declare(node.childForFieldName("name")?.text ?? node.namedChildren.filter((child) => child.type === "identifier").at(-1)?.text);
+    if (node.type === "tuple_pattern") for (const child of node.namedChildren) if (child.type === "identifier") declare(child.text);
     if (NAMED_DECLARATIONS.has(node.type)) declare(node.childForFieldName("name")?.text ?? node.namedChildren.find((child) => child.type === "identifier")?.text);
     else if (node.type === "single_variable_designation" && node.parent?.type !== "declaration_expression") declare(node.text);
     else if (node.type === "foreach_statement" && node.childForFieldName("left")?.type === "identifier") declare(node.childForFieldName("left")!.text);
@@ -2672,7 +2696,7 @@ function contractDependencies(
 
   for (const use of facts.routeUses) {
     // Only an `HttpClient`'s call, by what the file declares it to be (`clientOf`, `httpClientNames`).
-    if (use.client !== true && (use.client === undefined || !facts.httpClients?.has(use.client))) continue;
+    if (use.client !== true && (use.client === undefined || (facts.httpClients?.get(use.client) ?? 0) !== facts.declarations.get(use.client))) continue;
     const url = ownText(use, "{}");
     if (url === undefined) continue;
     const segments = routeSegments(url);

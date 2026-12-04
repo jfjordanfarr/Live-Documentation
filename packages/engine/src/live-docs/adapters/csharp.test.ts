@@ -1139,6 +1139,61 @@ describe("csharpAdapter", () => {
         expect(await routesOf("Site/Api/HiddenController.cs")).toEqual([]);
       });
 
+      // The fourth review of 2026-12-04, each answer Web API 2's own, or ASP.NET Core 10's listed endpoints where said.
+      it("takes no attribute of the project's own for a framework's route: one its namespace declares, one written or aliased so", async () => {
+        await write("Site/Site.csproj", ["<Project/>"]);
+        await write("Site/Mine.cs", ["namespace Mine { public class RouteAttribute : System.Attribute { public RouteAttribute(string t) { } } }"]);
+        await write("Site/Api/RouteAttribute.cs", ["namespace Case { public class RouteAttribute : System.Attribute { public RouteAttribute(string t) { } } }"]);
+        await write("Site/Api/ShadowedController.cs", ["using System.Web.Http;", "namespace Case", "{", "    public class ShadowedController : ApiController { [Route(\"api/shadowed/{id}\")] public string GetOrder(int id) => \"\"; }", "}"]);
+        await write("Site/Api/QualifiedController.cs", ["using System.Web.Http;", "[RoutePrefix(\"api/qualified\")]", "public class QualifiedController : ApiController { [Mine.Route(\"{id}\")] public string GetOrder(int id) => \"\"; [System.Web.Http.Route(\"real\")] public string GetReal() => \"\"; }"]);
+        await write("Site/Api/AliasedController.cs", ["using System.Web.Http;", "using RouteAttribute = Mine.RouteAttribute;", "[RoutePrefix(\"api/aliased\")]", "public class AliasedController : ApiController { [Route(\"{id}\")] public string GetOrder(int id) => \"\"; }"]);
+        await write("Site/Api/ColonController.cs", ["using Microsoft.AspNetCore.Mvc;", "using H = System.Web.Http;", "[H::Route(\"api/c\")]", "public class ColonController : H::ApiController { [H::Route(\"y\")] public string GetY() => \"\"; }"]);
+        await write("Web/Shim.cs", ["namespace Shim { public class RoutePrefixAttribute : System.Attribute { public RoutePrefixAttribute(string t) { } } }"]);
+        await write("Web/Controllers/ThingsController.cs", ["using Microsoft.AspNetCore.Mvc;", "using Shim;", "[RoutePrefix(\"api/things\")]", "public class ThingsController : ControllerBase { [HttpGet(\"x\")] public int Get() => 0; }"]);
+
+        expect(await routesOf("Site/Api/ShadowedController.cs")).toEqual([]);
+        expect(await routesOf("Site/Api/QualifiedController.cs")).toEqual(["GET api/qualified/real @3"]);
+        expect(await routesOf("Site/Api/AliasedController.cs")).toEqual([]);
+        // Web API 2 serves `GET y`: an action's own route replaces the class's.
+        expect(await routesOf("Site/Api/ColonController.cs")).toEqual(["GET y @4"]);
+        expect(await routesOf("Web/Controllers/ThingsController.cs")).toEqual([]);
+      });
+
+      it("draws nothing from a part of a partial class while another part writes route attributes of the class", async () => {
+        await write("Site/Api/OrdersController.cs", ["using System.Web.Http;", "[RoutePrefix(\"api/orders\")]", "public partial class OrdersController : ApiController { }"]);
+        await write("Site/Api/OrdersController.More.cs", ["using System.Web.Http;", "[Route(\"{id}\")]", "public partial class OrdersController", "{", "    public string GetOne(int id) => \"\";", "    [Route(\"recent\")] public string GetRecent() => \"\";", "}"]);
+        await write("Site/Api/Outer.cs", ["using System.Web.Http;", "internal class Outer", "{", "    public partial class InnerController : ApiController { [Route(\"api/inner\")] public string GetInner() => \"\"; }", "}"]);
+
+        expect(await routesOf("Site/Api/OrdersController.More.cs")).toEqual([]);
+        expect(await routesOf("Site/Api/Outer.cs")).toEqual([]);
+      });
+
+      it("draws no ASP.NET Core path whose token the reader does not set", async () => {
+        await write("Web/Controllers/UsersController.cs", ["using Microsoft.AspNetCore.Mvc;", "[Area(\"Admin\")] [Route(\"[area]/[controller]\")]", "public class UsersController : Controller { [HttpGet(\"\")] public int Index() => 0; }"]);
+
+        expect(await routesOf("Web/Controllers/UsersController.cs")).toEqual([]);
+      });
+
+      it("reads no HttpClient method's call on a name some other declaration of the file gives another type, in any form", async () => {
+        const server = "Gateway/Controllers/OrdersController.cs";
+        const symbolIndex = new Map([["GET api/orders", [{ liveDocPath: "d", sourcePath: server, anchor: "a", kind: "route" }]]]);
+        const locals = [
+          "foreach (var client in caches) await client.GetStringAsync(\"api/orders\");",
+          "var all = caches.Select(client => client.GetStringAsync(\"api/orders\")).ToArray();",
+          "if (o is ICache client) await client.GetStringAsync(\"api/orders\");",
+          "if (store.TryGet(out ICache client)) await client.GetStringAsync(\"api/orders\");",
+          "var q = from client in caches select client.GetStringAsync(\"api/orders\");",
+          "var (client, n) = store.Make(); await client.GetStringAsync(\"api/orders\");",
+          "try { } catch (CacheException client) { await client.GetStringAsync(\"api/orders\"); }"
+        ];
+        for (const [index, local] of locals.entries()) {
+          const file = `Other/Warm${index}.cs`;
+          const absolute = await write(file, ["using System.Net.Http;", "using System.Linq;", "public class Warm", "{", "    private readonly HttpClient client = new HttpClient();", `    public async System.Threading.Tasks.Task Run(ICache[] caches, object o, Store store) { ${local} }`, "}"]);
+          const result = await csharpAdapter.analyze({ absolutePath: absolute, workspaceRoot, fileIndex: new Set(["Gateway/Gateway.csproj", "Other/Other.csproj", server, file]), symbolIndex });
+          expect(result?.dependencies.filter((entry) => entry.basis === "contract"), local).toEqual([]);
+        }
+      });
+
       // The third review: a cache's `GetStringAsync` was joined to a route. Measured on six corpora on 2026-12-04, a call so
       // named stands on mojoPortal's `DiscoveryCache` and DNN's file wrappers as well as on clients.
       it("reads a call named like an HttpClient method only on something the file declares as an HttpClient", async () => {
