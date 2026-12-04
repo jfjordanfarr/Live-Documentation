@@ -1,0 +1,362 @@
+{
+ "file": "scripts/live-docs/cli.ts",
+ "site": "/tmp/claude-1000/builder-pins-1203/site-before",
+ "throttle": 1,
+ "load": 4.33,
+ "cards": 25,
+ "standingMs": 4403,
+ "placementCost": "92559",
+ "orderStart": "seed 7",
+ "orderStarts": "9",
+ "boxes": "9,903,462,395;9,1412,462,345;1071,-1956,300,227;1071,-1615,300,249;1071,-1252,300,227;1536,756,232,225;1946,756,232,186;1084,2527,274,289;1536,2527,232,186;623,67,296,1113;1071,-928,300,187;1071,-674,300,187;1071,-463,300,227;1071,-212,300,227;1071,39,300,227;1071,290,300,227;1071,612,300,251;1071,887,300,227;1071,1138,300,227;1071,1389,300,227;1071,1640,300,227;1071,1891,300,227;1071,2142,300,227;1523,412,258,186;1933,226,258,227",
+ "firstTask": {
+  "total": {
+   "ms": 673.9,
+   "layouts": 26,
+   "layoutMs": 131.9,
+   "styles": 29,
+   "styleMs": 148.2
+  },
+  "memoHits": 5,
+  "phases": [
+   {
+    "name": "lp:r:rooms-read",
+    "count": 1,
+    "ms": 74.1,
+    "ownMs": 74.1,
+    "layouts": 1,
+    "layoutMs": 6.6,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:show:rowMotions",
+    "count": 1,
+    "ms": 70.6,
+    "ownMs": 70.6,
+    "layouts": 1,
+    "layoutMs": 69,
+    "styles": 1,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:order",
+    "count": 9,
+    "ms": 66.4,
+    "ownMs": 66.4,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:cards",
+    "count": 1,
+    "ms": 58.5,
+    "ownMs": 58.5,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:pin",
+    "count": 81,
+    "ms": 58,
+    "ownMs": 58,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 1,
+    "styleMs": 49.5
+   },
+   {
+    "name": "lp:r:skins",
+    "count": 1,
+    "ms": 55.9,
+    "ownMs": 55.9,
+    "layouts": 6,
+    "layoutMs": 1.3,
+    "styles": 6,
+    "styleMs": 51.3
+   },
+   {
+    "name": "lp:m:widths",
+    "count": 1,
+    "ms": 41.5,
+    "ownMs": 41.5,
+    "layouts": 1,
+    "layoutMs": 18.8,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:show:moveStart",
+    "count": 1,
+    "ms": 38.7,
+    "ownMs": 38.7,
+    "layouts": 4,
+    "layoutMs": 1.8,
+    "styles": 4,
+    "styleMs": 9.5
+   },
+   {
+    "name": "lp:rows-chosen",
+    "count": 1,
+    "ms": 29.8,
+    "ownMs": 29.8,
+    "layouts": 1,
+    "layoutMs": 24.8,
+    "styles": 1,
+    "styleMs": 0.2
+   },
+   {
+    "name": "(outside every phase)",
+    "count": 1,
+    "ms": 28.3,
+    "ownMs": 28.3,
+    "layouts": 7,
+    "layoutMs": 1.3,
+    "styles": 9,
+    "styleMs": 1
+   },
+   {
+    "name": "lp:solve",
+    "count": 5,
+    "ms": 25.7,
+    "ownMs": 25.7,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:place-priced",
+    "count": 8,
+    "ms": 36.2,
+    "ownMs": 21.6,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:explore",
+    "count": 1,
+    "ms": 19.2,
+    "ownMs": 19,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:m:disclosure",
+    "count": 1,
+    "ms": 14,
+    "ownMs": 14,
+    "layouts": 3,
+    "layoutMs": 0.8,
+    "styles": 3,
+    "styleMs": 8.3
+   },
+   {
+    "name": "lp:place-measured",
+    "count": 1,
+    "ms": 285,
+    "ownMs": 13.8,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 2,
+    "styleMs": 27.6
+   },
+   {
+    "name": "lp:orderRows-chosen",
+    "count": 1,
+    "ms": 10.5,
+    "ownMs": 10.5,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:after-render",
+    "count": 1,
+    "ms": 7.5,
+    "ownMs": 7.5,
+    "layouts": 1,
+    "layoutMs": 5.7,
+    "styles": 1,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:r:rooms-write",
+    "count": 1,
+    "ms": 7,
+    "ownMs": 7,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:m:heights",
+    "count": 1,
+    "ms": 7,
+    "ownMs": 7,
+    "layouts": 1,
+    "layoutMs": 1.7,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:rows",
+    "count": 1,
+    "ms": 5.4,
+    "ownMs": 5.4,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:render",
+    "count": 1,
+    "ms": 638.1,
+    "ownMs": 5.2,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:show",
+    "count": 1,
+    "ms": 114,
+    "ownMs": 4.7,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:dress",
+    "count": 1,
+    "ms": 3.6,
+    "ownMs": 3.6,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:orderRows",
+    "count": 1,
+    "ms": 1.8,
+    "ownMs": 1.8,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:r:closed-read",
+    "count": 1,
+    "ms": 1.2,
+    "ownMs": 1.2,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:plan",
+    "count": 7,
+    "ms": 1.2,
+    "ownMs": 1.2,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:m:reading",
+    "count": 1,
+    "ms": 139.2,
+    "ownMs": 1,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 1,
+    "styleMs": 0.7
+   },
+   {
+    "name": "lp:oldRows",
+    "count": 1,
+    "ms": 0.9,
+    "ownMs": 0.9,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:m:hubs",
+    "count": 1,
+    "ms": 0.6,
+    "ownMs": 0.6,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:search-setup",
+    "count": 1,
+    "ms": 0.4,
+    "ownMs": 0.4,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   }
+  ]
+ },
+ "longestAfter": {
+  "startMs": 674,
+  "total": {
+   "ms": 68.2,
+   "layouts": 4,
+   "layoutMs": 7.4,
+   "styles": 4,
+   "styleMs": 4.6
+  },
+  "memoHits": 0,
+  "phases": [
+   {
+    "name": "(outside every phase)",
+    "count": 1,
+    "ms": 68.2,
+    "ownMs": 68.2,
+    "layouts": 4,
+    "layoutMs": 7.4,
+    "styles": 4,
+    "styleMs": 4.6
+   }
+  ]
+ },
+ "tasksAfter": [
+  {
+   "startMs": 674,
+   "ms": 68
+  },
+  {
+   "startMs": 1111,
+   "ms": 53
+  }
+ ],
+ "searchSteps": {
+  "count": 8,
+  "ms": 66,
+  "longest": 10.4
+ }
+}

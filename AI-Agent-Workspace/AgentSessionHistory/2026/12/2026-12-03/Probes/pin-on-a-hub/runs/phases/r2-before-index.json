@@ -1,0 +1,333 @@
+{
+ "file": "packages/engine/src/languages/index.ts",
+ "site": "/tmp/claude-1000/builder-pins-1203/site-before",
+ "throttle": 1,
+ "load": 5.98,
+ "cards": 19,
+ "standingMs": 3856,
+ "placementCost": "14761",
+ "orderStart": "ranked",
+ "orderStarts": "9",
+ "boxes": "1069,-1411,432,251;1069,-1136,432,251;1069,-861,432,251;1069,-586,432,251;1069,-311,432,251;1069,-36,432,251;1056,256,458,251;-130,127,232,271;254,283,232,213;254,520,232,213;254,757,232,213;254,994,232,213;254,1231,232,213;254,1468,232,213;254,1705,232,213;254,1942,232,213;254,2179,232,193;638,67,266,937;1056,561,458,187",
+ "firstTask": {
+  "total": {
+   "ms": 411.3,
+   "layouts": 23,
+   "layoutMs": 73.8,
+   "styles": 26,
+   "styleMs": 101.9
+  },
+  "memoHits": 8,
+  "phases": [
+   {
+    "name": "lp:show:rowMotions",
+    "count": 1,
+    "ms": 49,
+    "ownMs": 49,
+    "layouts": 1,
+    "layoutMs": 47.7,
+    "styles": 1,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:r:rooms-read",
+    "count": 1,
+    "ms": 48.6,
+    "ownMs": 48.6,
+    "layouts": 1,
+    "layoutMs": 2.9,
+    "styles": 1,
+    "styleMs": 0.6
+   },
+   {
+    "name": "lp:cards",
+    "count": 1,
+    "ms": 43.1,
+    "ownMs": 43.1,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:r:skins",
+    "count": 1,
+    "ms": 42.4,
+    "ownMs": 42.4,
+    "layouts": 6,
+    "layoutMs": 1,
+    "styles": 6,
+    "styleMs": 38
+   },
+   {
+    "name": "lp:pin",
+    "count": 18,
+    "ms": 37.4,
+    "ownMs": 37.4,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 1,
+    "styleMs": 35.3
+   },
+   {
+    "name": "lp:m:widths",
+    "count": 1,
+    "ms": 33.5,
+    "ownMs": 33.5,
+    "layouts": 1,
+    "layoutMs": 15,
+    "styles": 1,
+    "styleMs": 18.4
+   },
+   {
+    "name": "(outside every phase)",
+    "count": 1,
+    "ms": 28.1,
+    "ownMs": 28.1,
+    "layouts": 7,
+    "layoutMs": 1.3,
+    "styles": 9,
+    "styleMs": 1.1
+   },
+   {
+    "name": "lp:order",
+    "count": 9,
+    "ms": 26.6,
+    "ownMs": 26.6,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:show:moveStart",
+    "count": 1,
+    "ms": 23.6,
+    "ownMs": 23.6,
+    "layouts": 4,
+    "layoutMs": 1.2,
+    "styles": 4,
+    "styleMs": 4.5
+   },
+   {
+    "name": "lp:explore",
+    "count": 1,
+    "ms": 20.1,
+    "ownMs": 18.8,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:place-priced",
+    "count": 8,
+    "ms": 8.9,
+    "ownMs": 8.9,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:r:rooms-write",
+    "count": 1,
+    "ms": 7.8,
+    "ownMs": 7.8,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:place-measured",
+    "count": 1,
+    "ms": 188.8,
+    "ownMs": 7.6,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:after-render",
+    "count": 1,
+    "ms": 5.9,
+    "ownMs": 5.9,
+    "layouts": 1,
+    "layoutMs": 3.8,
+    "styles": 1,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:show",
+    "count": 1,
+    "ms": 76.9,
+    "ownMs": 4.3,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:m:heights",
+    "count": 1,
+    "ms": 4.3,
+    "ownMs": 4.3,
+    "layouts": 1,
+    "layoutMs": 0.8,
+    "styles": 1,
+    "styleMs": 3.4
+   },
+   {
+    "name": "lp:solve",
+    "count": 2,
+    "ms": 3.8,
+    "ownMs": 3.8,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:rows",
+    "count": 1,
+    "ms": 3.7,
+    "ownMs": 3.7,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:render",
+    "count": 1,
+    "ms": 377.3,
+    "ownMs": 3.2,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:dress",
+    "count": 1,
+    "ms": 2.5,
+    "ownMs": 2.5,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:m:disclosure",
+    "count": 1,
+    "ms": 2.3,
+    "ownMs": 2.3,
+    "layouts": 1,
+    "layoutMs": 0,
+    "styles": 1,
+    "styleMs": 0.6
+   },
+   {
+    "name": "lp:orderRows",
+    "count": 1,
+    "ms": 1.4,
+    "ownMs": 1.4,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:oldRows",
+    "count": 1,
+    "ms": 1,
+    "ownMs": 1,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:r:closed-read",
+    "count": 1,
+    "ms": 1,
+    "ownMs": 1,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:m:reading",
+    "count": 1,
+    "ms": 100.7,
+    "ownMs": 0.9,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:plan",
+    "count": 6,
+    "ms": 0.6,
+    "ownMs": 0.6,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:m:hubs",
+    "count": 1,
+    "ms": 0.5,
+    "ownMs": 0.5,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   },
+   {
+    "name": "lp:search-setup",
+    "count": 1,
+    "ms": 0.5,
+    "ownMs": 0.5,
+    "layouts": 0,
+    "layoutMs": 0,
+    "styles": 0,
+    "styleMs": 0
+   }
+  ]
+ },
+ "longestAfter": {
+  "startMs": 411,
+  "total": {
+   "ms": 45.5,
+   "layouts": 4,
+   "layoutMs": 6.7,
+   "styles": 4,
+   "styleMs": 1.4
+  },
+  "memoHits": 0,
+  "phases": [
+   {
+    "name": "(outside every phase)",
+    "count": 1,
+    "ms": 45.5,
+    "ownMs": 45.5,
+    "layouts": 4,
+    "layoutMs": 6.7,
+    "styles": 4,
+    "styleMs": 1.4
+   }
+  ]
+ },
+ "tasksAfter": [],
+ "searchSteps": {
+  "count": 9,
+  "ms": 34,
+  "longest": 4.6
+ }
+}

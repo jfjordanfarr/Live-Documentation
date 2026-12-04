@@ -241,7 +241,141 @@ Historical, by the same builder.
 - **The placement is built in `branch-scene.ts`,** the cards builder's file. It calls the solver through `placeBranches`, so the budget has to reach the solver without that file.
 - **The continuing search's trial is one synchronous step.** Bringing its solve under 50 ms needs the trial itself made resumable.
 
+## Fifth section, the night of 2026-12-03 to 12-04: an ordinary pin, phase by phase, and an engine test that failed beside load
+
+Historical. A second builder (Claude Opus 5.5) took over from the first, its worktree reset to `e4adc8556` with the first builder's branch merged (`786baba74`).
+
+### The branch inherited, in the browser
+
+The browser cases that read a picture's places after a pin and after the continuing search, each through the lane:
+- `first-draw-pricing.spec.ts`: 7 of 7 green, in four holds of two or three cases, since one case alone takes up to 2.7 minutes.
+- `local-map-motion.spec.ts`, "a pin moves the picture…": green.
+- `local-map-packing.spec.ts`, "instant continuing layouts redraw the actual wires onto their pins": green.
+- `search-adoption-pricing.spec.ts` was not run: one of its cases is allowed eight minutes, longer than a hold.
+
+### Where an ordinary pin's first task goes
+
+**How it was read.**
+- [phases.mts](phases.mts) pins a file from the search of a static Explorer of this repository (`npm run live-docs:visualize -- --output <folder> --history none`), as [pin.mts](pin.mts) does.
+- It reads the browser's own trace of the press. The site is built from a working copy with [phase-marks.patch](phase-marks.patch) applied, never committed: every phase of the arrangement is a `performance.measure` span named `lp:…`.
+- Each Layout and each style recalculation in the trace goes to the innermost span around it, the phase that forced it.
+- The three pins were chosen for their size:
+  - `branch-restarts.ts`: 12 cards.
+  - `packages/engine/src/languages/index.ts`: 19 cards.
+  - `scripts/live-docs/cli.ts`: 25 cards.
+- dbatools' `Get-DbaCredential.ps1` was not measured: no copy was at hand, and fetching and scanning it did not fit the hour.
+- The card, 1,280 by 800, one hold of the lane for every run below. Runs: [runs/phases/](runs/phases/).
+
+**The table before the mends**, at load average 4 to 9 (the second round, `r2-before-*`). Own milliseconds of each phase; "L" is layouts forced inside it, "S" style recalculations, each with its milliseconds.
+
+| Phase | 12 cards | 19 cards | 25 cards |
+| --- | --- | --- | --- |
+| Making the cards (`lp:cards`) | 81 | 43 | 59 |
+| Exploring (`lp:explore`) | 27 | 19 | 19 |
+| The nine orders (`lp:order`) | 68 | 27 | 66 |
+| The eight starts priced from kept answers, less their solves | 19 | 9 | 22 |
+| The solves (2, 2 and 5 systems; the rest given again) | 8 | 4 | 26 |
+| Widths (`naturalWidthOf`) | 29; L1 13, S1 16 | 34; L1 15, S1 18 | 42; L1 19 |
+| Card reading, the rooms read (`measureRooms`) | 39; L1 5 | 49; L1 3 | 74; L1 7 |
+| Card reading, the closed directories' skins | 45; S6 41 | 42; S6 38 | 56; S6 51 |
+| Disclosure groups | 22; S5 12 | 2 | 14; S3 8 |
+| Heights | 13; S1 12 | 4; S1 3 | 7; L1 2 |
+| The pins read | 45; S1 39 | 37; S1 35 | 58; S1 50 |
+| The chosen start's rows read again | – | – | 30; L1 25 |
+| The rows' places before the move (`rowMotions`) | 49; L1 47 | 49; L1 48 | 71; L1 69 |
+| The move's first frame | 29; L4 1, S4 3 | 24; L4 1, S4 5 | 39; L4 2, S4 10 |
+| Outside every phase | 32; L7 2, S9 1 | 28; L7 1, S9 1 | 28; L7 1, S9 1 |
+| **The first task** | **555; 27 layouts 74, 30 recalculations 125** | **411; 23 layouts 74, 26 recalculations 102** | **674; 26 layouts 132, 29 recalculations 148** |
+| Longest task after it | 48 | 46 | 68 |
+| The continuing search | 10 slices, 82 ms | 9 slices, 34 ms | 8 slices, 66 ms |
+
+The first round, `r1-before-*`, at load average 10 to 13: 847, 1,106 and 923 ms. Read one run's milliseconds as about ±30 %.
+
+**In one sentence.** A pin of 19 cards costs 410 to 1,110 ms in its first task on the card, and the largest part, about two fifths, is the 23 layouts and 26 style recalculations its phases force one after another; then card reading's script, the cards' making, and the nine orders.
+
+**What it says of root's guesses.**
+- **Twenty-one phases each forcing a layout.** They do, and each is forced by a write that the next phase's read needs: widths before heights, heights and rooms before pins, the placement before the rows' places. Of the 23 layouts, only the rows read again for the chosen start could share an earlier measurement, and it is mended below.
+- **Ten candidate orders where fewer distinct ones exist.** The orders cost 27 to 68 ms for nine. The placements solved are already given again where a system repeats: 8 of 9 systems at 12 and 19 cards, 5 of 9 at 25. What is left of the priced starts is 9 to 22 ms.
+- **Work for cards that did not change.** Every card is made afresh on every render (43 to 81 ms). That is `card-factory.ts`, the cards builder's, and the reuse of a card is design, not a mend.
+
+**The solve in slices** would buy nothing at twenty cards: the solves are 4 to 26 ms of the first task.
+
+### Two plain mends, the pictures the same
+
+| Mend | Commit | What it removes |
+| --- | --- | --- |
+| A card's hub line written on its hubs, not on its wrapper | `8adecbf15` | The style recalculation at the first pin read: 35 to 50 ms down to 1 to 2 ms. Some of it moves to the next read: total recalculation time fell from 125 to 94, from 102 to 102 and from 148 to 109 ms. |
+| The first start's rows kept for the search whichever start is chosen | `c20422115` | One layout and 29 to 38 ms when the chosen start is not the first (25 cards: 26 layouts to 25). |
+
+**The oracle.** Each pin was drawn before and after in one hold of the lane, and the first build again, by turns:
+- The screenshots, PNG, were the same byte for byte, before against after and before against before.
+- So were every card's box, the placement's price and the chosen start: `ranked`, `ranked` and `seed 7`.
+- The 25-card pin, [before](pin-25-cli-before.jpg) and [after](pin-25-cli-after.jpg): `cli.ts` at reading size, its users to the right, the edge counts above and below.
+- `first-draw-pricing.spec.ts` is the oracle of the second mend: the kept rows price every start as the page measures it.
+
+**After the mends**, the same round (`r2-after-*`): 576, 504 and 588 ms, at load average 7.6, 5.3 and 4.2. The run-to-run spread is larger than what the mends save. The counts are what they say: 27, 23 and 25 layouts; the pin phase's recalculation 1 to 2 ms.
+
+**What is left, and whose it is.**
+- **The skins of closed directories** force one style recalculation each (S6, 38 to 62 ms). `drawClosedSkin` reads a box, writes its tab, reads it again and writes its cells, box after box. Reading every box before writing any would leave one. It is `card-factory.ts`, the cards builder's.
+- **The rows' places before the move** (47 to 69 ms) are the first read after the picture's places are written. Some read has to pay that layout.
+- **Card reading's own script** (39 to 74 ms) and **the cards' making** (43 to 96 ms).
+
+### The bound
+
+**Not finished.** [pin-at-once.spec.draft.ts](pin-at-once.spec.draft.ts) is a browser case kept as a draft, outside the suite.
+- **What it does:** it makes a neighbourhood of 20 TypeScript files (a hub, three files it uses, sixteen in four folders that use it), scans it with the scanning page, and pins the hub from the search. It reads the press's first long task from the trace: its layouts, its style recalculations and its time. Its placements came from a `data-placement-solves` the render wrote in a working copy, not committed.
+- **Three runs**, with the mends, at load average about 20 beside other builders:
+
+| Run | First task | Layouts | Recalculations | Cards drawn | Solves |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 1,053 ms | 17 | 23 | 20 | 1 |
+| 2 | 925 ms | 17 | 23 | 20 | 1 |
+| 3 | 277 ms | 10 | 22 | 20 | 1 |
+
+- **Why it is not committed:** the third run's first long task forced 10 layouts where the other two forced 17, with the same picture. Either the task taken is not always the one that draws the picture, or the press is split into tasks differently from run to run. Until that is known, no bound on its layouts can be honest. The clock's bound also waits for an idle measurement.
+
+### An engine test file that failed only beside load
+
+`packages/engine/src/live-docs/discovery.oracle.test.ts` had failed in four builders' gate runs that day, losing 21, 28 and 30 of its 60 cases, and passed 60 of 60 alone each time.
+
+**Why one timeout took the cases after it down.**
+- The nested property set the environment that makes git distrust every folder but the ones it names (`GIT_TEST_ASSUME_DIFFERENT_OWNER` with `safe.directory`), and put it back in a `finally` of its own.
+- Every git call in a case is synchronous, so the five-second clock can only fail a case at an `await`. In the nested case the only one is inside discovery, after the environment was set.
+- Vitest failed the case and went on, with the case's work, its `finally` included, still waiting behind that `await`.
+- The next case made a repository in a new folder, and its first `git config` failed with status 128: git did not trust the folder.
+- Each such case failed in milliseconds, so the rest of the file failed before the stranded case resumed.
+
+**Reproduced alone**, with the clock at 900 ms: 1 case timed out, and the 29 after it failed at `git … config core.ignorecase`, 30 of 60 in all.
+
+**Where a case's time goes, alone** (load average 4 to 6, 20 processors). The figures come from a working copy that counted and timed each case's processes of git, not kept.
+
+| Property | Cases | A case | Git processes the case runs | Their time | Discovery's own |
+| --- | ---: | --- | --- | --- | --- |
+| Plain | 30 | 102 to 150 ms | 5 to 7 | 39 to 64 ms | 56 to 83 ms |
+| Nested | 15 | 635 to 924 ms | 38 to 44 | 323 to 485 ms | 269 to 376 ms |
+| Clones | 15 | 713 to 925 ms | 44 to 51 | 381 to 479 ms | 234 to 332 ms |
+
+A process of git costs about 9 ms alone. Most of a heavy case is the set-up's processes and discovery's own, and a machine with four gates at work forks slowly.
+
+**The mend** (`f47267b21`):
+- **The environment goes through `vi.stubEnv`.** `afterEach` restores it with `vi.unstubAllEnvs()`, which runs whatever became of the case. No stranded `finally` remains to write stale values back.
+- **One folder per case** (`caseFolder`) holds the case's workspace and the nested case's store. `afterEach` removes it the same way.
+- **The store `git init` makes is made once and copied**, 7 to 9 processes a case.
+- **The two `core` settings and the store's place are written and read without git**, 12 to 15 processes a case.
+- **What does not change:** the random draws, so every seed makes the repository it made before; every expectation; and the five-second clock.
+
+**After.**
+- With the clock at 900 ms, the failures are only the cases that themselves run past it: 21, every one "Test timed out", none at `git config`. The nested seeds 7, 8, 9 and 13 passed after 5 and 6 had timed out.
+- No temporary folder was left either time.
+- Run alone by turns with the file before the mend, at load average 7 to 10 with the browser lane busy:
+
+| File | First run | Second run |
+| --- | ---: | ---: |
+| Before the mend | 54.8 s | 42.0 s |
+| After the mend | 38.2 s | 23.5 s |
+
 ## The records
 
 - [pin.mts](pin.mts): the driver.
+- [phases.mts](phases.mts) and [phase-marks.patch](phase-marks.patch): the fifth section's driver and its working copy's marks.
 - [runs/](runs/): each run's `pin.json`, with its long tasks, its profile grouped by file and by function, and its timeline of cards.
