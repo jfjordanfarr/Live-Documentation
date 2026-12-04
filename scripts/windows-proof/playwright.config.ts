@@ -24,7 +24,8 @@ const ENGINE = "**/tests/e2e/page-scan.spec.ts";
 
 export default defineConfig({
   testDir: REPO,
-  testIgnore: ["**/node_modules/**", "**/dist/**", "**/AI-Agent-Workspace/**"],
+  // `.claude` holds builders' worktrees in a working copy: each is a whole copy of these cases with a Playwright of its own, which Playwright refuses to load beside this one.
+  testIgnore: ["**/node_modules/**", "**/dist/**", "**/AI-Agent-Workspace/**", "**/.claude/**"],
   fullyParallel: false,
   workers: 1,
   retries: 0,
