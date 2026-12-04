@@ -28,7 +28,9 @@ export interface KnownCause {
  * mend takes it out of the ledger in the same change, and a failing case this ledger does not list fails. Each case is
  * `<test file> > <the test's full name>`. Every cause here waits on one of two designs, measured before it is built: a
  * dialect for each SQL script, or a markup reader that reads the code a page holds by that code's own parse
- * (2026-11-21, the second review that broke the comment guard by new means).
+ * (2026-11-21, the second review that broke the comment guard by new means). The C# causes of 2026-12-04 are the
+ * grammar's own, each a file the compiler parses whole and the grammar does not, and each line of it the doc names as
+ * not read (`unreadLines.test.ts`); they wait on the engine's build of the grammar (`packages/engine/grammars`).
  */
 export const KNOWN_CAUSES: readonly KnownCause[] = [
   {
@@ -130,6 +132,43 @@ export const KNOWN_CAUSES: readonly KnownCause[] = [
     cases: [
       "commentGuard.test.ts > no reader reads what a comment holds > PowerShell: a dot-source > reads on past `<#` and `#>` inside expandable here-strings around it",
       "commentGuard.test.ts > no reader reads what a comment holds > PowerShell: a function defined > reads on past `<#` and `#>` inside expandable here-strings around it"
+    ]
+  },
+  {
+    cause: "C#, a contextual keyword written as a name: the grammar of `@vscode/tree-sitter-wasm` 0.3.0 (tree-sitter-c-sharp 0.23.1) reads `async`, `await` and `required` only as keywords, so a parameter named `async` passed on (`Invoke(\"Backup\", new object[] { async, … })`) or a control named `required` is an error; in a generated proxy of many such calls the root of the tree is an error and the file reads as declaring nothing.",
+    truth: "C#'s contextual keywords are names wherever the keyword reading does not apply (\"Keywords\", the C# specification); Roslyn parses every such file with no error.",
+    corpora: "The census of 2026-12-04 (`Probes/unread-files`): 99 files, 25 of them read as no C# at all, 18,353 lines: WebsitePanel's trunk 8 (`BackupProxy.cs` and `ImportProxy.cs` whole), its whole export 88, BugNET 3 (LumiSoft's `SmartStream.cs` whole).",
+    cases: [
+      "unreadLines.test.ts > C# the compiler reads whole, read whole > in a parameter named async, passed on in an array",
+      "unreadLines.test.ts > C# the compiler reads whole, read whole > in a parameter named async, passed on as an argument",
+      "unreadLines.test.ts > C# the compiler reads whole, read whole > in a control named required"
+    ]
+  },
+  {
+    cause: "C# of versions after the grammar: the grammar of `@vscode/tree-sitter-wasm` 0.3.0 (tree-sitter-c-sharp 0.23.1) reads no collection expression (`Links = [];`, C# 12) and no null-conditional assignment (`item?.Selected = true;`, C# 14), and its scanner loses its way in an interpolated verbatim string with a doubled quote (`$@\"\"\"version\"\": \"\"{v}\"\"\"`), where the root of the tree is an error.",
+    truth: "Roslyn parses every such file with no error; upstream's tree-sitter-c-sharp 0.24.0 reads each of them.",
+    corpora: "The census of 2026-12-04: 139 files, 3 of them read as no C# at all, 1,852 lines, in Dnn.Platform (88) and mojoPortal (51): collection expressions 124 files, null-conditional assignments 6, root errors 3, others 6.",
+    cases: [
+      "unreadLines.test.ts > C# the compiler reads whole, read whole > in an interpolated verbatim string with a doubled quote",
+      "unreadLines.test.ts > C# the compiler reads whole, read whole > in a collection expression",
+      "unreadLines.test.ts > C# the compiler reads whole, read whole > in a null-conditional assignment"
+    ]
+  },
+  {
+    cause: "C#, the end of a declaration or a directive: the grammar takes the semicolon C# allows after a type's closing brace only right after it, not after a space (`} ;`), and ends every directive at a line break, so `#pragma warning restore 1591` on a file's last line with none after it, as Visual Studio writes a web reference or a designer file, is an error.",
+    truth: "Roslyn parses every such file with no error.",
+    corpora: "The census of 2026-12-04: 56 files, one line each: a directive on the last line 53 (WebsitePanel's trunk 3 and its whole export 45, BugNET 2, Subtext 2, Appleseed 1), `} ;` 3 (Subtext).",
+    cases: [
+      "unreadLines.test.ts > C# the compiler reads whole, read whole > in a semicolon after a type's closing brace and a space",
+      "unreadLines.test.ts > C# the compiler reads whole, read whole > in a directive on the last line, with no line break after it"
+    ]
+  },
+  {
+    cause: "C#, a conditional section inside a declaration or an expression: the grammar reads `#if` … `#endif` only between whole declarations, members and statements, so a section between a class's name and its base list, around attributes, inside an argument list or splitting a `try` from its `catch` is an error, and so are the lines its recovery passes over.",
+    truth: "C#'s preprocessing directives may stand between any two tokens (\"Preprocessing directives\", the C# specification); Roslyn parses every such file with no error.",
+    corpora: "The census of 2026-12-04: 30 files, 1,948 lines: 29 of the log4net Dnn.Platform holds (`LoggingEvent.cs` 1,249 of its 1,520 lines, `OptionConverter.cs` 609 of 639) and mojoPortal's `ModuleWrapper.ascx.cs`. Not mended: every line is said unread.",
+    cases: [
+      "unreadLines.test.ts > C# the compiler reads whole, read whole > in a conditional section inside a declaration"
     ]
   }
 ];

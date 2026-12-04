@@ -14,6 +14,7 @@ import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 
+import { lineSpansWords } from "@live-documentation/engine/live-docs/document";
 import { readScan, type StoredFile } from "@live-documentation/stored-form";
 
 import { npmInvocation } from "../steps.mjs";
@@ -85,6 +86,7 @@ export async function scanFolder(workspace: string, options: { checkout: string;
   const allWarnings = said.warnings.filter((line) => line.trim() !== error);
   const warnings = allWarnings.slice(0, WARNINGS_KEPT).map(cutMessage);
   let kinds: KindCount[] = [];
+  let unreadLines: CorpusResult["unreadLines"];
   let mapped: number | undefined;
   let procedures: ProcedureVerdict | undefined;
   let lines: LineVerdict | undefined;
@@ -92,6 +94,7 @@ export async function scanFolder(workspace: string, options: { checkout: string;
     const read = await readScan(new Uint8Array(await fs.readFile(storedForm)));
     if (read.ok) {
       kinds = kindsOf(read.value.files);
+      unreadLines = unreadLinesOf(read.value.files);
       mapped = read.value.files.length;
       if (options.procedures !== undefined) procedures = checkProcedures(options.procedures, read.value.files);
       if (options.lines !== undefined) lines = checkLines(options.lines, read.value.files);
@@ -119,6 +122,7 @@ export async function scanFolder(workspace: string, options: { checkout: string;
     warnings,
     ...(allWarnings.length > WARNINGS_KEPT ? { warningsNotKept: allWarnings.length - WARNINGS_KEPT } : {}),
     kinds,
+    ...(unreadLines !== undefined ? { unreadLines } : {}),
     ...(procedures !== undefined ? { procedures } : {}),
     ...(lines !== undefined ? { lines } : {})
   };
@@ -134,14 +138,20 @@ export function kindsOf(files: readonly StoredFile[]): KindCount[] {
     const name = file.codePath.slice(file.codePath.lastIndexOf("/") + 1);
     const dot = name.lastIndexOf(".");
     const kind = (dot > 0 ? name.slice(dot) : name).toLowerCase();
-    const tally = kinds.get(kind) ?? { kind, files: 0, withSymbols: 0, dependencyLines: 0, linkedLines: 0 };
+    const tally = kinds.get(kind) ?? { kind, files: 0, withSymbols: 0, dependencyLines: 0, linkedLines: 0, withUnreadLines: 0 };
     tally.files += 1;
     tally.withSymbols += file.symbols.length > 0 ? 1 : 0;
     tally.dependencyLines += file.dependencies.length;
     tally.linkedLines += file.dependencies.filter((dependency) => dependency.link !== undefined).length;
+    tally.withUnreadLines += file.unreadLines !== undefined ? 1 : 0;
     kinds.set(kind, tally);
   }
   return [...kinds.values()].sort((a, b) => b.files - a.files || (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0));
+}
+
+/** The files whose docs say their reader could not read some of their lines, in path order, each with those lines in words. */
+export function unreadLinesOf(files: readonly StoredFile[]): NonNullable<CorpusResult["unreadLines"]> {
+  return files.filter((file) => file.unreadLines !== undefined).map((file) => ({ path: file.codePath, lines: lineSpansWords(file.unreadLines!) }));
 }
 
 /** What a failed child said first, for a refusal's reason. */

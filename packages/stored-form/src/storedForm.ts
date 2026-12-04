@@ -131,6 +131,11 @@ export interface StoredFile {
   dependencies: StoredDependency[];
   citedBy?: { label: string; link: string }[];
   reExports?: StoredReExport[];
+  /**
+   * The lines of the file its reader could not read, as runs of line numbers counted from 1, in order and apart;
+   * present only when there is one. The rest of the file's facts hold for its other lines only.
+   */
+  unreadLines?: { from: number; to: number }[];
 }
 
 /** A whole scan: its head and its files in path order. */
@@ -565,7 +570,7 @@ function walkFile(c: Codec, f: StoredFile | undefined): StoredFile {
 
 function walkFacts(c: Codec, f: StoredFile | undefined, codePath: string): StoredFile {
   const layer = c.num(f?.layer, `its layer`);
-  const presence = c.bits(f && (+(f.archetype !== undefined) | (+(f.generatedAt !== undefined) << 1) | (+(f.citedBy !== undefined) << 2) | (+(f.reExports !== undefined) << 3)), 0b1111, `its marks`);
+  const presence = c.bits(f && (+(f.archetype !== undefined) | (+(f.generatedAt !== undefined) << 1) | (+(f.citedBy !== undefined) << 2) | (+(f.reExports !== undefined) << 3) | (+(f.unreadLines !== undefined) << 4)), 0b11111, `its marks`);
   const file: StoredFile = { codePath, layer, entries: [], authored: "", symbols: [], dependencies: [] };
   if (presence & 1) file.archetype = c.str(f?.archetype, `its archetype`);
   file.entries = c.items(f?.entries, `its entries`, (cc, e) => walkEntry(cc, e));
@@ -577,6 +582,20 @@ function walkFacts(c: Codec, f: StoredFile | undefined, codePath: string): Store
     file.citedBy = c.list(f?.citedBy, `what cites it`, (x) => ({ label: c.str(x?.label, `a citing label`), link: c.link(x?.link, `a citing link`) }));
   }
   if (presence & 8) file.reExports = c.list(f?.reExports, `its re-exports`, (r) => walkReExport(c, r));
+  if (presence & 16) {
+    // A run is its first line and how many lines follow it, so that a run cannot end before it begins; each run begins
+    // after the line that follows the last, so that the runs are in order and apart, and none is empty.
+    let after = 0;
+    file.unreadLines = c.list(f?.unreadLines, `its unread lines`, (r) => {
+      const gap = c.num(r && r.from - after - (after === 0 ? 1 : 2), `where a run of unread lines begins`);
+      const more = c.num(r && r.to - r.from, `how long a run of unread lines is`);
+      const from = after + gap + (after === 0 ? 1 : 2);
+      after = from + more;
+      if (!Number.isSafeInteger(after)) refuse(`a run of unread lines ends past the largest line number`);
+      return { from, to: after };
+    });
+    if (file.unreadLines.length === 0) refuse(`its unread lines are marked and there are none`);
+  }
   return file;
 }
 
@@ -1689,6 +1708,8 @@ function* fileLineMakers(f: StoredFile): Generator<{ least: number; make: () => 
   if (cited) yield { least: names((c) => cited.forEach((x) => [c.str(x.label, ""), c.str(x.link, "")])), make: () => line([p, "cited-by", cited.map((x) => ({ label: x.label, link: x.link }))]) };
   const reExports = f.reExports;
   if (reExports) yield { least: names((c) => reExports.forEach((r) => walkReExport(c, r))), make: () => line([p, "re-exports", reExports.map((r) => ({ name: r.name, slug: r.slug, from: r.from && { label: r.from.label, link: r.from.link }, flags: r.flags }))]) };
+  const unread = f.unreadLines;
+  if (unread) yield { least: pathBytes, make: () => line([p, "unread-lines", unread.map((r) => [r.from, r.to])]) };
 }
 
 function fileLines(f: StoredFile): string[] {
@@ -1829,6 +1850,13 @@ function parseText(text: string): Scan {
     const reExports = take("re-exports");
     if (reExports.length > 1) refuse(`${JSON.stringify(path)} has two re-exports lines`);
     if (reExports.length === 1) file.reExports = fromJson(reExports[0]) as StoredFile["reExports"];
+    const unread = take("unread-lines");
+    if (unread.length > 1) refuse(`${JSON.stringify(path)} has two unread-lines lines`);
+    if (unread.length === 1) {
+      const runs = unread[0];
+      if (!Array.isArray(runs) || !runs.every((run) => Array.isArray(run) && run.length === 2)) refuse(`${JSON.stringify(path)}'s unread lines are not pairs of line numbers`);
+      file.unreadLines = (runs as unknown[][]).map(([from, to]) => ({ from: from as number, to: to as number }));
+    }
     // The file's facts must be what the layout can hold, and its lines exactly those the text form writes for them.
     const held = walkFile(new Encoding(new Map(), []), file);
     expectSame(start, fileLines(held));
@@ -1923,6 +1951,7 @@ export interface GraphFile {
   dependencies: unknown[];
   citedBy?: { label: string; link: string }[];
   reExports?: StoredReExport[];
+  unreadLines?: { from: number; to: number }[];
   edges: GraphEdge[];
   outbound: string[];
   inbound: string[];
@@ -2106,6 +2135,7 @@ function graphFileOf(f: StoredFile, location: Location, index: Map<string, numbe
     dependencies: f.dependencies.map((d) => (d.link !== undefined ? { label: d.label, link: d.link, qualifiers: d.qualifiers, ...(d.symbols ? { symbols: d.symbols } : {}) } : { label: d.label, qualifiers: d.qualifiers, ...(d.symbols ? { symbols: d.symbols } : {}) })),
     citedBy: f.citedBy,
     reExports: f.reExports,
+    ...(f.unreadLines !== undefined ? { unreadLines: f.unreadLines } : {}),
     edges,
     outbound,
     inbound

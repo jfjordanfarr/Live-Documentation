@@ -12,7 +12,7 @@ Holds the plain-text declarations oracle to what each language's text declares, 
 
 ### Notes
 - Written with [the oracle](declarations.ts.mdmd.md) on 2026-12-04 for the census of files the readers could not read ([its record](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/unread-files/README.md)). Each case states the exact list of keywords and names, so that a pattern that counts a comment's, a string's or a directive's word, or misses a declaration, fails here before it misleads a census.
-- A byte-order mark before `#if false` was found by the C# reader's test over this repository's samples (`ByteOrderMarkDirective.cs`, [the reader's test](../../packages/engine/src/live-docs/adapters/unreadLines.test.ts.mdmd.md)): the oracle took the line for no directive and counted the class the section holds.
+- A byte-order mark before `#if false` was found by the C# reader's test over this repository's samples (`ByteOrderMarkDirective.cs`, [the reader's test](unreadLines.test.ts.mdmd.md)): the oracle took the line for no directive and counted the class the section holds.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->

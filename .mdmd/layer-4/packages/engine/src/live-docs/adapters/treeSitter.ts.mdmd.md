@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/treeSitter.ts`
-- Generated At: 2026-11-24T07:54:04.073Z
+- Generated At: 2026-12-04T08:14:26.039Z
 
 ## Authored
 ### Purpose
@@ -19,17 +19,18 @@ Loads the tree-sitter grammars the adapters parse with: one `web-tree-sitter` pa
 - Since 2026-11-21 `rangesOf` and `writtenOver` are the shared step by which a reader that finds a construct by a pattern over a language's text reads nothing a comment holds, the grammar telling a comment from a string ([the comment guard](./commentGuard.test.ts.mdmd.md)): C#'s patterns and Ruby's use it.
 - Since the evening of 2026-11-21 `writtenOver` writes through `inSpaces` (`spaces.ts`), one space for each UTF-16 unit, and takes its ranges in order and apart, as `rangesOf` gives them ([the record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/readers-batch/README.md#the-second-round-after-an-independent-review)).
 - Since 2026-11-24 (Step 7 of [the road to one engine for a page and a command line](../../../../../../layer-3/engine-and-hosts.mdmd.md#6-the-road)) this module takes its runtime and language `.wasm` binaries solely as bytes from the active `GrammarHost` (`setGrammarHost` / `getGrammarHost`), holding no `node:fs`, `node:path`, `__dirname` or `require.resolve` calls. `Parser.init` receives `{ wasmBinary, locateFile: (name) => name }` so Emscripten never builds a URL from `import.meta.url` in a classic browser script; Node's disk loader lives in [`nodeGrammars.ts`](../../tooling/nodeGrammars.ts.mdmd.md).
+- Since 2026-12-04 `unreadLines` gives the lines of a tree its grammar could not read: each outermost `ERROR` node's, a supposed `MISSING` token's, and, where the token is one the grammar hides and no cursor visits, the line of the node that holds it; a root that is itself an error spans the whole text. Every reader that draws from a tree hands them on as its analysis's `unreadLines`, which the doc writes as its `Unread Lines`, after a WebsitePanel proxy read as no C# at all and nothing said so ([the census](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/unread-files/README.md); [its test](../../../../../scripts/oracle/unreadLines.test.ts.mdmd.md)). Ruby's reader takes only comments from its tree and draws by patterns, so it hands none on.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `GrammarHost` {#symbol-grammarhost}
 - Type: type (type-only)
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/treeSitter.ts#L14)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/treeSitter.ts#L15)
 
 #### `SyntaxNode` {#symbol-syntaxnode}
 - Type: type
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/treeSitter.ts#L17)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/treeSitter.ts#L18)
 - Returns: `Node`
 
 ##### `SyntaxNode` — Summary
@@ -37,7 +38,7 @@ A node of a parsed tree; the runtime's own name for it collides with the DOM typ
 
 #### `getGrammarHost` {#symbol-getgrammarhost}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/treeSitter.ts#L30)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/treeSitter.ts#L31)
 - Returns: [`GrammarHost`](../../tooling/workspaceFiles.ts.mdmd.md#symbol-grammarhost)
 
 ##### `getGrammarHost` — Summary
@@ -45,7 +46,7 @@ Returns the currently active {@link GrammarHost}, if one has been registered.
 
 #### `setGrammarHost` {#symbol-setgrammarhost}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/treeSitter.ts#L39)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/treeSitter.ts#L40)
 - Parameters: `host`: [`GrammarHost`](../../tooling/workspaceFiles.ts.mdmd.md#symbol-grammarhost)
 
 ##### `setGrammarHost` — Summary
@@ -55,7 +56,7 @@ Passing the host already active is a no-op so cached parsers stay warm across ru
 
 #### `grammarParser` {#symbol-grammarparser}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/treeSitter.ts#L52)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/treeSitter.ts#L53)
 
 ##### `grammarParser` — Summary
 One parser per grammar, created on first use and kept for the life of the process (or until the active
@@ -64,7 +65,7 @@ asks again and a process that lives across many generations never fails a file f
 
 #### `readTree` {#symbol-readtree}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/treeSitter.ts#L107)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/treeSitter.ts#L108)
 - Returns: `T`
 - Parameters: `root`: [`SyntaxNode`](#symbol-syntaxnode)
 
@@ -86,9 +87,23 @@ stack in the adapter's walk where this one does not, or the other way round. Unt
 thrown inside `parse` marked it, and the adapters walked and released their trees themselves (`parseSource`); the
 depth is measured since a later review of that day.
 
+#### `unreadLines` {#symbol-unreadlines}
+- Type: function
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/treeSitter.ts#L160)
+- Returns: [`LineSpan`](../coreTypes.ts.mdmd.md#symbol-linespan)[]
+- Parameters: `root`: [`SyntaxNode`](#symbol-syntaxnode)
+
+##### `unreadLines` — Summary
+The lines of a tree's text that its grammar could not read, as spans of line numbers counted from 1, in order and
+apart: the lines of each outermost `ERROR` node, where the parser met text it has no rule for and set it aside, and
+the line of each token it had to suppose was there (a `MISSING` node), which the text does not hold. Empty when the
+grammar read every line. A tree whose root is itself an error spans every line: nothing of the file was read.
+Walked by a cursor, as the depth's measure is, so that it needs no stack of its own. Since 2026-12-04, when a C#
+file of WebsitePanel's whose root was an error read as a file declaring nothing, and nothing said so.
+
 #### `COMMENT_NODES` {#symbol-comment_nodes}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/treeSitter.ts#L152)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/treeSitter.ts#L197)
 - Returns: `ReadonlySet`
 
 ##### `COMMENT_NODES` — Summary
@@ -96,7 +111,7 @@ The node a grammar gives a comment: C#'s, Ruby's (`#` and `=begin` … `=end` al
 
 #### `rangesOf` {#symbol-rangesof}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/treeSitter.ts#L161)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/treeSitter.ts#L206)
 - Parameters: `root`: [`SyntaxNode`](#symbol-syntaxnode); `types`: `ReadonlySet`
 
 ##### `rangesOf` — Summary
@@ -108,7 +123,7 @@ telling a comment from a string as the language does (the guard of 2026-11-21, `
 
 #### `writtenOver` {#symbol-writtenover}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/treeSitter.ts#L185)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/treeSitter.ts#L230)
 
 ##### `writtenOver` — Summary
 The text with each range of `ranges` (pairs of start and end, in order and apart, as {@link rangesOf} gives them)
@@ -119,6 +134,7 @@ the same in the text.
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - [`spaces.inSpaces`](./spaces.ts.mdmd.md#symbol-inspaces)
+- [`coreTypes.LineSpan`](../coreTypes.ts.mdmd.md#symbol-linespan) (type-only)
 - [`processMark.TREE_DEPTH`](../processMark.ts.mdmd.md#symbol-tree_depth)
 - [`processMark.markProcess`](../processMark.ts.mdmd.md#symbol-markprocess)
 - [`workspaceFiles.GrammarHost`](../../tooling/workspaceFiles.ts.mdmd.md#symbol-grammarhost) (type-only)

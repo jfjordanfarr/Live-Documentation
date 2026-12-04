@@ -34,9 +34,10 @@ import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText, type SourceReads } from "../../tooling/sourceText";
 import { folderChildren, type ListedFiles } from "../../tooling/workspaceProbes";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, SymbolDocumentation, TypeReference } from "../core";
+import type { LineSpan } from "../coreTypes";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { parseDocstring } from "./python.docstring";
-import { readTree, type SyntaxNode } from "./treeSitter";
+import { readTree, unreadLines, type SyntaxNode } from "./treeSitter";
 
 // ---------------------------------------------------------------------------
 // Facts about one module
@@ -70,6 +71,8 @@ interface Declared {
 }
 
 interface ModuleFacts {
+  /** The lines the grammar could not read (`unreadLines` of `treeSitter.ts`), which the file's doc names. */
+  unreadLines:  LineSpan[];
   imports:      ModuleImport[];
   declarations: Declared[];
   /** Every name bound at module level, public or not. */
@@ -353,8 +356,9 @@ function isMainGuard(condition: SyntaxNode | null): boolean {
 }
 
 async function extractFacts(source: string): Promise<ModuleFacts> {
-  const facts: ModuleFacts = { imports: [], declarations: [], boundNames: new Set(), identifiers: new Set(), chains: [], mainGuard: false };
+  const facts: ModuleFacts = { unreadLines: [], imports: [], declarations: [], boundNames: new Set(), identifiers: new Set(), chains: [], mainGuard: false };
   await readTree("python", source, (root) => {
+    facts.unreadLines = unreadLines(root);
     const visitImports = (node: SyntaxNode): void => {
       if (node.type === "import_statement" || node.type === "import_from_statement") {
         facts.imports.push(...readImport(node));
@@ -653,6 +657,8 @@ export const pythonAdapter: LanguageAdapter = {
     const facts = await moduleFacts(absolutePath, fileIndex);
     const { dependencies, bindings } = await toDependencies(facts, absolutePath, workspaceRoot, fileIndex);
     const symbols = toSymbols(facts, bindings);
-    return facts.mainGuard ? { symbols, dependencies, program: {} } : { symbols, dependencies };
+    const result: SourceAnalysisResult = facts.mainGuard ? { symbols, dependencies, program: {} } : { symbols, dependencies };
+    if (facts.unreadLines.length > 0) result.unreadLines = facts.unreadLines;
+    return result;
   }
 };

@@ -102,12 +102,12 @@ import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText, throwIfMachineFailure } from "../../tooling/sourceText";
 import { resolveArchetype } from "../archetype";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, SymbolDocumentation, SymbolDocumentationParameter } from "../core";
-import type { DeclaredEntry, ReExportedSymbolInfo, SourceNotice, WorkspaceSymbolIndex } from "../coreTypes";
+import type { DeclaredEntry, LineSpan, ReExportedSymbolInfo, SourceNotice, WorkspaceSymbolIndex } from "../coreTypes";
 import { procedureByName, sqlStringObjects } from "../openings";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { packageSymbols } from "./manifest";
 import { SHIPPED_ALIASES, SHIPPED_COMMANDS, SHIPPED_MODULES } from "./powershell.builtins";
-import { readTree, type SyntaxNode } from "./treeSitter";
+import { readTree, unreadLines, type SyntaxNode } from "./treeSitter";
 
 // ---------------------------------------------------------------------------
 // Facts about one file
@@ -176,6 +176,8 @@ interface ComputedLoad {
 const OTHER_VARIABLE = /\$(?!\{?PSScriptRoot\b)/i;
 
 interface FileFacts {
+  /** The lines the grammar could not read (`unreadLines` of `treeSitter.ts`), which the file's doc names. */
+  unreadLines:   LineSpan[];
   functions:     FunctionFact[];
   types:         TypeFact[];
   /** The `-Function` patterns of the file's `Export-ModuleMember` commands; undefined when it calls none, or one the grammar could not read in full or whose patterns are not all written out. */
@@ -1501,7 +1503,7 @@ async function extractFacts(content: string): Promise<FileFacts> {
     // The commands whose loads a loop reads, once for each file it lists or each name it writes out.
     const looped = new Set<number>();
     const facts: FileFacts = {
-      functions: [], types: [], dotSources: [], moduleImports: [], usingModules: [], requires: [], computed: [],
+      unreadLines: unreadLines(root), functions: [], types: [], dotSources: [], moduleImports: [], usingModules: [], requires: [], computed: [],
       listings: loopListings(root, scope, looped), calls: [], library: isLibrary(root), unfixed: [], strings: [], procedureTexts: []
     };
     const strings = (node: SyntaxNode): void => {
@@ -1839,6 +1841,8 @@ function listedFiles(listing: Listing, directory: string, files: WorkspaceFileIn
 
 /** What the table keeps of a module manifest or data file. */
 interface DataFacts {
+  /** The lines the grammar could not read (`unreadLines` of `treeSitter.ts`), which the file's doc names. */
+  unreadLines: LineSpan[];
   manifest:   boolean;
   /** The modules and scripts the manifest names, by key, the root module's first. */
   references: Array<{ key: string; name: string; version?: string }>;
@@ -2099,11 +2103,12 @@ function manifestEntries(value: DataValue): Array<{ name: string; version?: stri
 async function extractDataFacts(content: string): Promise<DataFacts> {
   return readTree("powershell", content, (root): DataFacts => {
     const table = dataFileTable(root);
-    if (!table || !MANIFEST_KEYS.some((key) => table.has(key))) return { manifest: false, references: [], exports: [] };
+    const unread = unreadLines(root);
+    if (!table || !MANIFEST_KEYS.some((key) => table.has(key))) return { unreadLines: unread, manifest: false, references: [], exports: [] };
     const references = MODULE_KEYS.flatMap((key) => manifestEntries(table.get(key)).map((entry) => ({ key, ...entry })));
     const exported   = table.get("functionstoexport");
     const exports    = (Array.isArray(exported) ? exported : [exported]).filter((name): name is string => typeof name === "string" && name.length > 0);
-    return { manifest: true, references, exports };
+    return { unreadLines: unread, manifest: true, references, exports };
   });
 }
 
@@ -2138,7 +2143,7 @@ function manifestReExports(workspace: Workspace, sourcePath: string, facts: Data
 
 /** Reads one `.psd1`: a module manifest's module, what it names, the root module it declares and the functions it offers; nothing of a data file. */
 function analyzeDataFile(facts: DataFacts, sourcePath: string, files: WorkspaceFileIndex | undefined, workspace: Workspace | undefined): SourceAnalysisResult {
-  if (!facts.manifest) return { symbols: [], dependencies: [] };
+  if (!facts.manifest) return facts.unreadLines.length > 0 ? { symbols: [], dependencies: [], unreadLines: facts.unreadLines } : { symbols: [], dependencies: [] };
   const directory = path.posix.dirname(sourcePath);
   const linked    = new Set<string>();
   const external  = new Set<string>();
@@ -2160,6 +2165,7 @@ function analyzeDataFile(facts: DataFacts, sourcePath: string, files: WorkspaceF
   const result: SourceAnalysisResult = declares.length > 0 ? { symbols, dependencies, declares } : { symbols, dependencies };
   const offered = workspace ? manifestReExports(workspace, sourcePath, facts) : [];
   if (offered.length > 0) result.reExportedSymbols = offered;
+  if (facts.unreadLines.length > 0) result.unreadLines = facts.unreadLines;
   return result;
 }
 
@@ -2187,6 +2193,7 @@ export async function analyzePowerShellSource(options: { content: string; absolu
   if (notices.length > 0) result.notices = notices;
   // A script is what PowerShell runs, so a `.ps1` is the program's entry unless running it would do nothing: a library, there to be dot-sourced. A module is not.
   if (extension === ".ps1" && !facts.library) result.program = {};
+  if (facts.unreadLines.length > 0) result.unreadLines = facts.unreadLines;
   return result;
 }
 

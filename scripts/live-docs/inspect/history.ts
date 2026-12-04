@@ -289,7 +289,7 @@ export function emitReachableAt(sequence: HistorySequence, step: number, config:
   for (const codePath of result.unreachable) {
     console.log(`  ${codePath}  ${shape.files.get(codePath)?.archetype ?? ""}`);
   }
-  console.log(`Not read, so neither reached nor unreachable (no reader handles their kind yet): ${count(result.unread.length, "file")}`);
+  console.log(`Not read, or not read whole, so neither reached nor unreachable: ${count(result.unread.length, "file")}`);
   for (const codePath of result.unread) {
     console.log(`  ${codePath}`);
   }

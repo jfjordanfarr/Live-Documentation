@@ -8,6 +8,7 @@
 import { Language, Parser, type Node, type Tree } from "web-tree-sitter";
 
 import type { GrammarHost } from "../../tooling/workspaceFiles";
+import type { LineSpan } from "../coreTypes";
 import { markProcess, TREE_DEPTH } from "../processMark";
 import { inSpaces } from "./spaces";
 
@@ -141,6 +142,50 @@ function beyondDepth(tree: Tree): boolean {
       while (!cursor.gotoNextSibling()) {
         if (!cursor.gotoParent()) return false;
         depth -= 1;
+      }
+    }
+  } finally {
+    cursor.delete();
+  }
+}
+
+/**
+ * The lines of a tree's text that its grammar could not read, as spans of line numbers counted from 1, in order and
+ * apart: the lines of each outermost `ERROR` node, where the parser met text it has no rule for and set it aside, and
+ * the line of each token it had to suppose was there (a `MISSING` node), which the text does not hold. Empty when the
+ * grammar read every line. A tree whose root is itself an error spans every line: nothing of the file was read.
+ * Walked by a cursor, as the depth's measure is, so that it needs no stack of its own. Since 2026-12-04, when a C#
+ * file of WebsitePanel's whose root was an error read as a file declaring nothing, and nothing said so.
+ */
+export function unreadLines(root: SyntaxNode): LineSpan[] {
+  const spans: LineSpan[] = [];
+  const add = (from: number, to: number): void => {
+    const last = spans[spans.length - 1];
+    if (last !== undefined && from <= last.to + 1) last.to = Math.max(last.to, to);
+    else spans.push({ from, to });
+  };
+  const cursor = root.walk();
+  try {
+    for (;;) {
+      const node = cursor.currentNode;
+      if (node.type === "ERROR") {
+        // The root's error is the whole text, from its first line; another holds its own lines, and one that ends at
+        // the start of a line holds nothing of that line.
+        const from = node.equals(root) ? 1 : node.startPosition.row + 1;
+        const end = node.endPosition;
+        add(from, Math.max(from, end.column === 0 && end.row + 1 > from ? end.row : end.row + 1));
+      } else {
+        if (node.isMissing) {
+          add(node.startPosition.row + 1, node.startPosition.row + 1);
+        } else if (node.hasError && !node.children.some((child) => child.hasError)) {
+          // A supposed token the grammar hides (C#'s `_identifier_token`) is no node a cursor visits: its error shows
+          // only as this node's, whose lines are the nearest the tree can name.
+          add(node.startPosition.row + 1, Math.max(node.startPosition.row + 1, node.endPosition.row + 1));
+        }
+        if (cursor.gotoFirstChild()) continue;
+      }
+      while (!cursor.gotoNextSibling()) {
+        if (!cursor.gotoParent()) return spans;
       }
     }
   } finally {

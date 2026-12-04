@@ -81,7 +81,7 @@ import type {
   SymbolDocumentationTarget,
   TypeReference
 } from "../core";
-import type { ProgramEntry, SourceNotice, WorkspaceSymbolIndex } from "../coreTypes";
+import type { LineSpan, ProgramEntry, SourceNotice, WorkspaceSymbolIndex } from "../coreTypes";
 import {
   DEFAULT_SERVICE_NAMESPACE,
   ROUTE_KIND,
@@ -105,7 +105,7 @@ import { buildDocumentationFromLines, crefName } from "./csharp.xmldoc";
 import { projectReach, type ProjectReach } from "./dotnetProjects";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { inSpaces } from "./spaces";
-import { rangesOf, readTree, writtenOver, type SyntaxNode } from "./treeSitter";
+import { rangesOf, readTree, unreadLines, writtenOver, type SyntaxNode } from "./treeSitter";
 
 // ---------------------------------------------------------------------------
 // What one file declares and names
@@ -221,6 +221,8 @@ interface FileFacts {
   program?:       ProgramEntry;
   /** Where the file's comments lie (`rangesOf`), so that the patterns of `csharp.dependencies` read the text with them written over. */
   comments:       number[];
+  /** The lines the grammar could not read (`unreadLines`), which the file's doc names. */
+  unreadLines:    LineSpan[];
   /** The plain strings that may be a stored procedure's name, by the by-name rule (`procedureNamePlaces`). */
   procedureNames: string[];
   /** The whole literal value of each string constant the file declares, for the configuration keys among them. */
@@ -802,6 +804,7 @@ class FileExtractor {
     sqlUses:        [],
     tableUses:      [],
     comments:       [],
+    unreadLines:    [],
     procedureNames: [],
     constantStrings: [],
     contractUses:    [],
@@ -1511,7 +1514,7 @@ async function fileFacts(absolutePath: string, reads: SourceReads | undefined): 
   const content = withoutFalseSections(await readSourceText(absolutePath, reads));
   const facts   = await readTree("c-sharp", content, (root) => {
     const places = procedureNamePlaces(root);
-    return { ...new FileExtractor().extract(root), comments: rangesOf(root), procedureNames: places.names, constantStrings: places.constants, declarations: declarationCounts(root) };
+    return { ...new FileExtractor().extract(root), comments: rangesOf(root), unreadLines: unreadLines(root), procedureNames: places.names, constantStrings: places.constants, declarations: declarationCounts(root) };
   });
   factsCache.set(absolutePath, facts);
   return facts;
@@ -2405,6 +2408,7 @@ export const csharpAdapter: LanguageAdapter = {
     };
     if (facts.program) result.program = facts.program;
     if (resolved.notices.length > 0) result.notices = resolved.notices;
+    if (facts.unreadLines.length > 0) result.unreadLines = facts.unreadLines;
     return result;
   }
 };

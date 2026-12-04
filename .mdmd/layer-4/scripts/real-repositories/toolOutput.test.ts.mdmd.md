@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/real-repositories/toolOutput.test.ts`
-- Generated At: 2026-11-27T15:15:40.444Z
+- Generated At: 2026-12-04T08:36:44.923Z
 
 ## Authored
 ### Purpose
@@ -23,6 +23,7 @@ _No public symbols detected_
 ### Dependencies
 - `@live-documentation/stored-form` - `StoredFile` (type-only)
 - [`scan.kindsOf`](./scan.ts.mdmd.md#symbol-kindsof)
+- [`scan.unreadLinesOf`](./scan.ts.mdmd.md#symbol-unreadlinesof)
 - [`toolOutput.endingOf`](./toolOutput.ts.mdmd.md#symbol-endingof)
 - [`toolOutput.readGeneratorOutput`](./toolOutput.ts.mdmd.md#symbol-readgeneratoroutput)
 - [`toolOutput.readLeaveOutOutput`](./toolOutput.ts.mdmd.md#symbol-readleaveoutoutput)

@@ -5,7 +5,8 @@
 - Archetype: implementation
 - Code Path: `scripts/oracle/sql-scriptdom.cs`
 - Entry: program
-- Generated At: 2026-11-21T04:55:42.513Z
+- Unread Lines: 1-4, 105, 117-119, 281-282, 328
+- Generated At: 2026-12-04T08:26:09.656Z
 
 ## Authored
 ### Purpose

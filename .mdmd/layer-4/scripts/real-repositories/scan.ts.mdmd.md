@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/scan.ts`
-- Generated At: 2026-12-04T05:11:38.010Z
+- Generated At: 2026-12-04T08:36:44.860Z
 
 ## Authored
 ### Purpose
@@ -21,21 +21,21 @@ Scans one folder for the standing run as a stranger would, from this checkout's 
 ### Public Symbols
 #### `ScanFacts` {#symbol-scanfacts}
 - Type: type
-- Source: [source](../../../../scripts/real-repositories/scan.ts#L27)
+- Source: [source](../../../../scripts/real-repositories/scan.ts#L28)
 
 ##### `ScanFacts` — Summary
 The facts of one scan: a corpus's result from the leave-out preview on.
 
 #### `STRANGER_COMMANDS` {#symbol-stranger_commands}
 - Type: const
-- Source: [source](../../../../scripts/real-repositories/scan.ts#L32)
+- Source: [source](../../../../scripts/real-repositories/scan.ts#L33)
 
 ##### `STRANGER_COMMANDS` — Summary
 The two command lines of a scan, as a stranger types them, with the folders named in angle brackets.
 
 #### `scanFolder` {#symbol-scanfolder}
 - Type: function
-- Source: [source](../../../../scripts/real-repositories/scan.ts#L44)
+- Source: [source](../../../../scripts/real-repositories/scan.ts#L45)
 
 ##### `scanFolder` — Summary
 Scans `workspace` with the tool of `checkout`, keeping its lists, its output and its stored form in `runFolder`,
@@ -43,12 +43,19 @@ which is emptied first. Every outcome of the tool's is a result; this throws onl
 
 #### `kindsOf` {#symbol-kindsof}
 - Type: function
-- Source: [source](../../../../scripts/real-repositories/scan.ts#L131)
+- Source: [source](../../../../scripts/real-repositories/scan.ts#L135)
 - Returns: [`KindCount`](./table.ts.mdmd.md#symbol-kindcount)[]
 
 ##### `kindsOf` — Summary
 The files of a stored form counted by kind: the extension in lower case, or the whole name of a file without one,
 as the tool's own count of what no reader reads names a kind. Most files first.
+
+#### `unreadLinesOf` {#symbol-unreadlinesof}
+- Type: function
+- Source: [source](../../../../scripts/real-repositories/scan.ts#L153)
+
+##### `unreadLinesOf` — Summary
+The files whose docs say their reader could not read some of their lines, in path order, each with those lines in words.
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
@@ -58,6 +65,7 @@ as the tool's own count of what no reader reads names a kind. Most files first.
 - `node:os` - `os`
 - `node:path` - `path`
 - `node:process` - `process`
+- [`document.lineSpansWords`](../../packages/engine/src/live-docs/document.ts.mdmd.md#symbol-linespanswords)
 - [`child.ChildOutcome`](./child.ts.mdmd.md#symbol-childoutcome) (type-only)
 - [`child.runChild`](./child.ts.mdmd.md#symbol-runchild)
 - [`corpora.RunLimits`](./corpora.ts.mdmd.md#symbol-runlimits) (type-only)

@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Procedures/LineSeparatorDirective.cs`
-- Generated At: 2026-12-03T20:09:45.178Z
+- Unread Lines: 12
+- Generated At: 2026-12-04T08:14:40.157Z
 
 ## Authored
 ### Purpose

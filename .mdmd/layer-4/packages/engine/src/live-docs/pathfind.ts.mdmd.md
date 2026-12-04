@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/pathfind.ts`
-- Generated At: 2026-11-22T07:12:53.345Z
+- Generated At: 2026-12-04T08:26:00.680Z
 
 ## Authored
 ### Purpose
@@ -153,7 +153,7 @@ What is reachable along dependencies from the graph's entry points, or from the 
 
 #### `reachability (function)` {#symbol-reachability-function}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L222)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L225)
 - Returns: [`Reachability`](#symbol-reachability-interface)
 - Parameters: `graph`: [`LiveDocGraph`](./graph.ts.mdmd.md#symbol-livedocgraph); `file`: [`GraphFile`](./graph.ts.mdmd.md#symbol-graphfile)
 
@@ -162,9 +162,10 @@ Walks from the graph's entry points, or from the files asked for, along what
 each depends on: one walk from every start, and, from the entries, a second
 from the entries that are not tests, so that what only a test reaches is told
 apart. A file asked for that the graph does not hold is left out. A file no
-path reaches whose kind no reader handles is listed as not read, apart from
-the unreachable: a workflow or a shell script is not dead code because
-nothing yet reads its wires.
+path reaches whose kind no reader handles, or some of whose lines its reader
+could not read, is listed as not read, apart from the unreachable: a workflow
+or a shell script is not dead code because nothing yet reads its wires, nor a
+C# file whose declarations the grammar could not read.
 
 ##### `reachability (function)` — Parameters
 - `asked`: The files to walk from; the graph's entry points when absent.
@@ -174,14 +175,14 @@ nothing yet reads its wires.
 
 #### `Component` {#symbol-component}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L255)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L259)
 
 ##### `Component` — Summary
 One connected component: files each joined to every other by some chain of links, whichever way each link runs.
 
 #### `components` {#symbol-components}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L271)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L275)
 - Returns: [`Component`](#symbol-component)[]
 - Parameters: `ids`: `Iterable`; `neighbours`: [`Neighbours`](#symbol-neighbours)
 
@@ -196,14 +197,14 @@ The components come largest first, then by seed; the seed is chosen by
 
 #### `FileGroups (interface)` {#symbol-filegroups-interface}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L302)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L306)
 
 ##### `FileGroups (interface)` — Summary
 A graph's files as its disconnected groups: the groups of two or more, and the files joined to none.
 
 #### `fileGroups (function)` {#symbol-filegroups-function}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L314)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L318)
 - Returns: [`FileGroups`](#symbol-filegroups-interface)
 - Parameters: `graph`: [`LiveDocGraph`](./graph.ts.mdmd.md#symbol-livedocgraph)
 
@@ -214,42 +215,42 @@ so that the two give one answer.
 
 #### `FrontierEntry` {#symbol-frontierentry}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L323)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L327)
 
 ##### `FrontierEntry` — Summary
 Entry in the search frontier, representing a node that couldn't be explored further.
 
 #### `PathSearchResult` {#symbol-pathsearchresult}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L331)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L335)
 
 ##### `PathSearchResult` — Summary
 Result of a file-level path search.
 
 #### `SymbolReference` {#symbol-symbolreference}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L338)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L342)
 
 ##### `SymbolReference` — Summary
 A reference that may include a symbol (e.g., "file.ts#SymbolName").
 
 #### `SymbolHop` {#symbol-symbolhop}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L344)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L348)
 
 ##### `SymbolHop` — Summary
 A node in a symbol-aware path, tracking both file and symbol at each hop.
 
 #### `SymbolPathSearchResult` {#symbol-symbolpathsearchresult}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L350)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L354)
 
 ##### `SymbolPathSearchResult` — Summary
 Result of a symbol-aware path search.
 
 #### `searchGraph` {#symbol-searchgraph}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L371)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L375)
 - Returns: [`PathSearchResult`](#symbol-pathsearchresult)
 - Parameters: `graph`: [`LiveDocGraph`](./graph.ts.mdmd.md#symbol-livedocgraph); `direction`: [`OneWay`](#symbol-oneway)
 
@@ -270,7 +271,7 @@ Search result with path (if found), visited nodes, and frontier
 
 #### `getNeighbors` {#symbol-getneighbors}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L423)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L427)
 - Parameters: `graph`: [`LiveDocGraph`](./graph.ts.mdmd.md#symbol-livedocgraph); `direction`: [`OneWay`](#symbol-oneway)
 
 ##### `getNeighbors` — Summary
@@ -286,7 +287,7 @@ The neighbouring code paths
 
 #### `searchSymbolPath` {#symbol-searchsymbolpath}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L450)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L454)
 - Returns: [`SymbolPathSearchResult`](#symbol-symbolpathsearchresult)
 - Parameters: `graph`: [`LiveDocGraph`](./graph.ts.mdmd.md#symbol-livedocgraph); `from`: [`SymbolReference`](#symbol-symbolreference); `to`: [`SymbolReference`](#symbol-symbolreference); `direction`: [`OneWay`](#symbol-oneway)
 
@@ -310,7 +311,7 @@ Search result with path and found status
 
 #### `symbolMatchesAnchor` {#symbol-symbolmatchesanchor}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L549)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L553)
 
 ##### `symbolMatchesAnchor` — Summary
 Whether a symbol name or anchor matches an anchor slug: exactly, or by name

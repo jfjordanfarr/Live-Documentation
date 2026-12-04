@@ -30,6 +30,8 @@ export interface KindCount {
   dependencyLines: number;
   /** Dependency lines that name a file of the corpus, rather than a name kept as written. */
   linkedLines: number;
+  /** Files of the kind whose doc says their reader could not read some of their lines (`Unread Lines`). */
+  withUnreadLines: number;
 }
 
 /** One corpus's row and section. */
@@ -73,6 +75,8 @@ export interface CorpusResult {
   /** How many more such lines there were. */
   warningsNotKept?: number;
   kinds: KindCount[];
+  /** Every file whose doc says its reader could not read some of its lines, in path order, with those lines in words (`3-40, 52`). */
+  unreadLines?: Array<{ path: string; lines: string }>;
   /** The paths of the corpus that differ from its commit after the scan: none when it wrote nothing there. */
   leftInCorpus?: { count: number; first: string[] };
   /** The scan held to the corpus's oracle of the places its C# names a stored procedure, where it has one. */
@@ -124,6 +128,9 @@ const ENDING_WORDS: Record<Ending, string> = {
   failed: "stopped with an error"
 };
 
+/** How many files with lines not read a corpus's section lists; the JSON holds them all. */
+const UNREAD_LISTED = 20;
+
 /** The report as Markdown: a summary of every corpus, then a section for each. */
 export function renderTable(report: RunReport): string {
   const out: string[] = [];
@@ -141,14 +148,14 @@ export function renderTable(report: RunReport): string {
   out.push("");
   out.push("No score is given and none is implied: these are what the tool did and said. MiB is 1,048,576 bytes; memory is the largest process's peak, which is the scan's.");
   out.push("");
-  out.push("| Corpus | Ended | Seconds | Peak MiB | Kept | Left out | Mapped | Not mapped | No reader |");
-  out.push("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
+  out.push("| Corpus | Ended | Seconds | Peak MiB | Kept | Left out | Mapped | Not mapped | No reader | Lines not read |");
+  out.push("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
   for (const corpus of report.corpora) {
     const notMapped = corpus.couldNotMap.length + corpus.couldNotRead.length;
-    out.push(`| ${cell(corpus.name)} | ${ENDING_WORDS[corpus.ending]} | ${seconds(corpus.wallSeconds)} | ${corpus.peakResidentBytes === undefined ? "" : mebibytes(corpus.peakResidentBytes)} | ${optional(corpus.leaveOut?.kept)} | ${optional(corpus.leaveOut?.leftOut)} | ${optional(corpus.mapped)} | ${corpus.processed === undefined ? "" : count(notMapped)} | ${corpus.processed === undefined ? "" : count(sum(corpus.notReadKinds.map((kind) => kind.files)))} |`);
+    out.push(`| ${cell(corpus.name)} | ${ENDING_WORDS[corpus.ending]} | ${seconds(corpus.wallSeconds)} | ${corpus.peakResidentBytes === undefined ? "" : mebibytes(corpus.peakResidentBytes)} | ${optional(corpus.leaveOut?.kept)} | ${optional(corpus.leaveOut?.leftOut)} | ${optional(corpus.mapped)} | ${corpus.processed === undefined ? "" : count(notMapped)} | ${corpus.processed === undefined ? "" : count(sum(corpus.notReadKinds.map((kind) => kind.files)))} | ${corpus.unreadLines === undefined ? "" : count(corpus.unreadLines.length)} |`);
   }
   out.push("");
-  out.push("*Kept* and *left out* are the leave-out preview's counts. Of the kept files the scan gives no doc to documents (Markdown, a readme, a licence) and lock files, which it reads as documentation, so *mapped*, what the stored form holds, is smaller by those and by the files it could not map. *Not mapped* is what the tool named as not mapped or not read; *no reader* is its own count of files no reader reads, pictures, fonts and recordings apart.");
+  out.push("*Kept* and *left out* are the leave-out preview's counts. Of the kept files the scan gives no doc to documents (Markdown, a readme, a licence) and lock files, which it reads as documentation, so *mapped*, what the stored form holds, is smaller by those and by the files it could not map. *Not mapped* is what the tool named as not mapped or not read; *no reader* is its own count of files no reader reads, pictures, fonts and recordings apart. *Lines not read* counts the files whose docs say their reader could not read some of their lines.");
 
   for (const corpus of report.corpora) {
     out.push("");
@@ -239,12 +246,22 @@ function renderCorpus(corpus: CorpusResult, limits: RunLimits): string[] {
     }
   }
 
+  if (corpus.unreadLines !== undefined && corpus.unreadLines.length > 0) {
+    out.push("");
+    out.push("| File with lines its reader could not read | Lines |");
+    out.push("| --- | --- |");
+    for (const file of corpus.unreadLines.slice(0, UNREAD_LISTED)) {
+      out.push(`| ${code(file.path)} | ${cell(file.lines)} |`);
+    }
+    if (corpus.unreadLines.length > UNREAD_LISTED) out.push(`| and ${count(corpus.unreadLines.length - UNREAD_LISTED)} more, in the JSON | |`);
+  }
+
   if (corpus.kinds.length > 0) {
     out.push("");
-    out.push("| Kind | Files | With symbols | Dependency lines | Linked to a file |");
-    out.push("| --- | ---: | ---: | ---: | ---: |");
+    out.push("| Kind | Files | With symbols | Dependency lines | Linked to a file | With lines not read |");
+    out.push("| --- | ---: | ---: | ---: | ---: | ---: |");
     for (const kind of corpus.kinds) {
-      out.push(`| ${cell(kind.kind)} | ${count(kind.files)} | ${count(kind.withSymbols)} | ${count(kind.dependencyLines)} | ${count(kind.linkedLines)} |`);
+      out.push(`| ${cell(kind.kind)} | ${count(kind.files)} | ${count(kind.withSymbols)} | ${count(kind.dependencyLines)} | ${count(kind.linkedLines)} | ${count(kind.withUnreadLines)} |`);
     }
   }
   return out;

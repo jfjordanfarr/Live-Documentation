@@ -29,9 +29,9 @@ import { readSourceText, type SourceReads, throwIfMachineFailure } from "../../t
 import { requireDiskFallback } from "../../tooling/workspaceFiles";
 import { type ListedFiles, pathKind } from "../../tooling/workspaceProbes";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, SymbolDocumentation, TypeReference } from "../core";
-import type { ProgramEntry } from "../coreTypes";
+import type { LineSpan, ProgramEntry } from "../coreTypes";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
-import { readTree, type SyntaxNode } from "./treeSitter";
+import { readTree, unreadLines, type SyntaxNode } from "./treeSitter";
 
 // ---------------------------------------------------------------------------
 // Facts about one file
@@ -64,6 +64,8 @@ interface NameUse {
 }
 
 interface FileFacts {
+  /** The lines the grammar could not read (`unreadLines` of `treeSitter.ts`), which the file's doc names. */
+  unreadLines: LineSpan[];
   packageName:   string;
   imports:       GoImport[];
   declarations:  Declared[];
@@ -103,9 +105,9 @@ function docCommentOf(node: SyntaxNode): SymbolDocumentation | undefined {
 }
 
 class FileExtractor {
-  private readonly facts: FileFacts = { packageName: "", imports: [], declarations: [], declaredNames: new Set(), hasInit: false, uses: [] };
+  private readonly facts: Omit<FileFacts, "unreadLines"> = { packageName: "", imports: [], declarations: [], declaredNames: new Set(), hasInit: false, uses: [] };
 
-  extract(root: SyntaxNode): FileFacts {
+  extract(root: SyntaxNode): Omit<FileFacts, "unreadLines"> {
     for (const child of root.namedChildren) {
       switch (child.type) {
         case "package_clause":
@@ -435,7 +437,7 @@ async function fileFacts(absolutePath: string, reads: SourceReads | undefined): 
   const cached = factsCache.get(absolutePath);
   if (cached) return cached;
   const content = await readSourceText(absolutePath, reads);
-  const facts   = await readTree("go", content, (root) => new FileExtractor().extract(root));
+  const facts   = await readTree("go", content, (root) => ({ ...new FileExtractor().extract(root), unreadLines: unreadLines(root) }));
   factsCache.set(absolutePath, facts);
   return facts;
 }
@@ -648,6 +650,7 @@ export const goAdapter: LanguageAdapter = {
     };
     const program = toProgram(facts);
     if (program) result.program = program;
+    if (facts.unreadLines.length > 0) result.unreadLines = facts.unreadLines;
     return result;
   }
 };

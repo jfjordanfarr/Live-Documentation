@@ -9,7 +9,7 @@
 
 import path from "node:path";
 
-import { entryWords, symbolName } from "@live-documentation/engine/live-docs/document";
+import { entryWords, lineSpansWords, symbolName } from "@live-documentation/engine/live-docs/document";
 import type { GraphFile, LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import {
   type Direction,
@@ -445,9 +445,11 @@ export function emitReachableFromEntries(result: Reachability, graph: LiveDocGra
   for (const codePath of result.unreachable) {
     console.log(`  ${where(codePath)}  ${graph.files[codePath]?.archetype ?? "implementation"}`);
   }
-  console.log(`Not read, so neither reached nor unreachable (no reader handles their kind yet): ${count(result.unread.length, "file")}`);
+  console.log(`Not read, or not read whole, so neither reached nor unreachable: ${count(result.unread.length, "file")}`);
   for (const codePath of result.unread) {
-    console.log(`  ${where(codePath)}`);
+    // Why: the lines its reader could not read, or else that no reader handles its kind.
+    const unreadLines = graph.files[codePath]?.unreadLines;
+    console.log(`  ${where(codePath)}  ${unreadLines?.length ? `lines ${lineSpansWords(unreadLines)} not read` : "no reader handles its kind yet"}`);
   }
   console.log(`Reached only from tests: ${count(result.testsOnly.length, "file")}`);
   for (const codePath of result.testsOnly) {

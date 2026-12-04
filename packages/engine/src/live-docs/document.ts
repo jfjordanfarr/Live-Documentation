@@ -35,6 +35,12 @@ export interface LiveDoc {
   archetype?: string;
   /** The `Entry` lines: why something outside the code starts this file; empty when nothing is known to. */
   entries: Entry[];
+  /**
+   * The `Unread Lines` line: the lines of the file its reader could not read, in order and apart, as runs of line
+   * numbers counted from 1; absent when the reader read every line, or no reader reads the file's kind. What the doc's
+   * generated sections say holds for the rest of the file only (2026-12-04).
+   */
+  unreadLines?: LineSpan[];
   /** When the generated sections last changed. */
   generatedAt?: string;
   /** The authored block, verbatim, with no leading or trailing blank lines. */
@@ -47,6 +53,12 @@ export interface LiveDoc {
   citedBy?: CitedBy[];
   /** The `Re-Exported Symbol Anchors` section, present only when the file re-exports. */
   reExports?: ReExport[];
+}
+
+/** A run of lines, counted from 1, `from` to `to` inclusive; one line where the two are equal. */
+export interface LineSpan {
+  from: number;
+  to: number;
 }
 
 /** One public symbol: a `####` heading, its detail lines and its documentation sections. */
@@ -434,6 +446,9 @@ export function renderLiveDoc(doc: LiveDoc): string {
   for (const entry of doc.entries) {
     lines.push(renderEntry(entry));
   }
+  if (doc.unreadLines && doc.unreadLines.length > 0) {
+    lines.push(`${UNREAD_LINES}${lineSpansWords(doc.unreadLines)}`);
+  }
   if (doc.generatedAt) {
     lines.push(`- Generated At: ${doc.generatedAt}`);
   }
@@ -452,6 +467,33 @@ export function renderLiveDoc(doc: LiveDoc): string {
     pushSection(lines, RE_EXPORTS, renderReExports(doc.reExports));
   }
   return `${lines.join("\n")}\n`;
+}
+
+/** The `Unread Lines` line's head. */
+const UNREAD_LINES = "- Unread Lines: ";
+
+/**
+ * Runs of lines in words, as the `Unread Lines` line writes them and the command line says them: each run as its first
+ * and last line joined by a hyphen, or the one line, the runs apart by a comma and a space (`3-40, 52`).
+ */
+export function lineSpansWords(spans: readonly LineSpan[]): string {
+  return spans.map((span) => (span.from === span.to ? `${span.from}` : `${span.from}-${span.to}`)).join(", ");
+}
+
+/** Reads the runs of an `Unread Lines` line: in order and apart, each from no later than its end, numbers from 1. */
+function parseLineSpans(text: string, lineNumber: number): LineSpan[] {
+  const spans: LineSpan[] = [];
+  for (const part of text.split(", ")) {
+    const match = /^([1-9]\d*)(?:-([1-9]\d*))?$/u.exec(part);
+    const from = match ? Number(match[1]) : NaN;
+    const to = match?.[2] !== undefined ? Number(match[2]) : from;
+    const previous = spans[spans.length - 1];
+    if (!match || !Number.isSafeInteger(to) || to <= from && match[2] !== undefined || (previous !== undefined && from <= previous.to + 1)) {
+      throw new LiveDocSyntaxError(lineNumber, `the Unread Lines are not runs of lines in order and apart: ${JSON.stringify(text)}`);
+    }
+    spans.push({ from, to });
+  }
+  return spans;
 }
 
 function renderEntry(entry: Entry): string {
@@ -782,6 +824,8 @@ export function parseLiveDoc(text: string): LiveDoc {
   for (let line = reader.take(ENTRY_LINE); line; line = reader.take(ENTRY_LINE)) {
     entries.push(parseEntry(line, reader.lineNumber() - 1));
   }
+  const unreadLine = reader.take(/^- Unread Lines: (.+)$/u)?.[1];
+  const unreadLines = unreadLine === undefined ? undefined : parseLineSpans(unreadLine, reader.lineNumber() - 1);
   const generatedAt = reader.take(/^- Generated At: (.+)$/u)?.[1];
   reader.expectBlank();
   reader.expectLine("## Authored");
@@ -812,7 +856,7 @@ export function parseLiveDoc(text: string): LiveDoc {
   if (!reader.atEnd()) {
     reader.fail("text after the last generated section");
   }
-  return { codePath, layer, archetype, entries, generatedAt, authored: authored.join("\n"), symbols, dependencies, citedBy, reExports };
+  return { codePath, layer, archetype, entries, ...(unreadLines !== undefined ? { unreadLines } : {}), generatedAt, authored: authored.join("\n"), symbols, dependencies, citedBy, reExports };
 }
 
 const CODE_PATH = "- Code Path: ";

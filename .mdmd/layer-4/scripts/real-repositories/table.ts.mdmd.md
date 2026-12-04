@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/table.ts`
-- Generated At: 2026-12-04T05:11:38.066Z
+- Generated At: 2026-12-04T08:36:44.902Z
 
 ## Authored
 ### Purpose
@@ -41,21 +41,21 @@ The files of one kind the scan mapped, by extension (or by name, for a file with
 
 #### `CorpusResult` {#symbol-corpusresult}
 - Type: interface
-- Source: [source](../../../../scripts/real-repositories/table.ts#L36)
+- Source: [source](../../../../scripts/real-repositories/table.ts#L38)
 
 ##### `CorpusResult` — Summary
 One corpus's row and section.
 
 #### `RunReport` {#symbol-runreport}
 - Type: interface
-- Source: [source](../../../../scripts/real-repositories/table.ts#L85)
+- Source: [source](../../../../scripts/real-repositories/table.ts#L89)
 
 ##### `RunReport` — Summary
 The whole report of one run of the command.
 
 #### `cutMessage` {#symbol-cutmessage}
 - Type: function
-- Source: [source](../../../../scripts/real-repositories/table.ts#L99)
+- Source: [source](../../../../scripts/real-repositories/table.ts#L103)
 - Returns: [`CutText`](#symbol-cuttext)
 
 ##### `cutMessage` — Summary
@@ -63,7 +63,7 @@ The first line of a message, at most {@link MESSAGE_LIMIT} characters, and wheth
 
 #### `renderTable` {#symbol-rendertable}
 - Type: function
-- Source: [source](../../../../scripts/real-repositories/table.ts#L128)
+- Source: [source](../../../../scripts/real-repositories/table.ts#L135)
 - Parameters: `report`: [`RunReport`](#symbol-runreport)
 
 ##### `renderTable` — Summary
