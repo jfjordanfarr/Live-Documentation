@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.ts`
-- Generated At: 2026-12-04T08:40:20.234Z
+- Generated At: 2026-12-04T08:47:09.979Z
 
 ## Authored
 ### Purpose
@@ -38,21 +38,21 @@ Harvests public symbols, XML doc comments, and dependency edges from C# sources,
 ### Public Symbols
 #### `TYPE_NAME_REASONS` {#symbol-type_name_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L1739)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L1778)
 
 ##### `TYPE_NAME_REASONS` — Summary
 Why a type name has no link although the workspace declares it.
 
 #### `SERVICE_CONTRACT_REASONS` {#symbol-service_contract_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2477)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2538)
 
 ##### `SERVICE_CONTRACT_REASONS` — Summary
 Why a service contract a proxy names has no link although the scan declares it.
 
 #### `resolveWorkspaceTypes` {#symbol-resolveworkspacetypes}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2505)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2566)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex)
 
 ##### `resolveWorkspaceTypes` — Summary
@@ -60,7 +60,7 @@ The workspace files that declare a qualified type name, for adapters of other fi
 
 #### `csharpAdapter` {#symbol-csharpadapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2516)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2577)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `csharpAdapter` — Summary

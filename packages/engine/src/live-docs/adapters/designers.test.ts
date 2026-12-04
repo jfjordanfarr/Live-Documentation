@@ -4,7 +4,8 @@ import * as path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import type { WorkspaceSymbolIndex } from "../coreTypes";
-import { entityModelAdapter, linqToSqlAdapter, readEntityModel, readLinqToSql, readTypedDataSet, typedDataSetAdapter, xmlElements, xmlText } from "./designers";
+import { entityModelAdapter, linqToSqlAdapter, readEntityModel, readLinqToSql, readTypedDataSet, typedDataSetAdapter } from "./designers";
+import { xmlElements, xmlText } from "./dotnetXml";
 
 const declared = (entries: Array<[string, string, string]>): WorkspaceSymbolIndex =>
   new Map(entries.map(([name, kind, sourcePath]) => [name, [{ liveDocPath: "d", sourcePath, anchor: `symbol-${name.toLowerCase()}`, kind }]]));

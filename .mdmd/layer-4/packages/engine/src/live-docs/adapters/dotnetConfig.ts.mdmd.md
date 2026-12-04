@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/dotnetConfig.ts`
-- Generated At: 2026-11-24T10:31:38.100Z
+- Generated At: 2026-12-04T08:30:44.117Z
 
 ## Authored
 ### Purpose
@@ -21,23 +21,56 @@ The adapter for .NET configuration files. A `Web.config` or `App.config` publish
 ### Public Symbols
 #### `dotnetConfigAdapter` {#symbol-dotnetconfigadapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetConfig.ts#L71)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetConfig.ts#L43)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `dotnetConfigAdapter` — Summary
 Language adapter for `.config` files: configuration names and service addresses as symbols; contracts, services and the files behind client addresses as dependencies.
+
+#### `entityModelNames` {#symbol-entitymodelnames}
+- Type: function
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetConfig.ts#L153)
+- Returns: `EntityModelName`[]
+
+##### `entityModelNames` — Summary
+The models an Entity Framework connection string's `metadata=` names, each by its conceptual part (`.csdl`): the
+designer writes `metadata=res://` then `*` and `/Model.csdl` (and the same for `.ssdl` and `.msl`) for a model embedded in an assembly, the
+resource's name being the `.edmx`'s path in its project with dots for its folders, and the files' paths when the
+model is copied to the output folder instead.
+
+#### `connectionStringValue` {#symbol-connectionstringvalue}
+- Type: function
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetConfig.ts#L176)
+
+##### `connectionStringValue` — Summary
+A connection string's value for a keyword, read as ADO.NET's connection string builder reads one: `keyword=value`
+pairs parted by `;`, the keyword in any case, a value in double or single quotes holding `;` and its own quote
+doubled, and the last of a keyword written twice winning (an independent review's cases of 2026-12-04: a quoted
+`metadata`, and `metadata=` inside another keyword's quoted value).
+
+#### `ENTITY_MODEL_REASONS` {#symbol-entity_model_reasons}
+- Type: const
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetConfig.ts#L211)
+
+##### `ENTITY_MODEL_REASONS` — Summary
+What this reader says it left unlinked of a connection string's model.
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - [`csharp.resolveWorkspaceTypes`](./csharp.ts.mdmd.md#symbol-resolveworkspacetypes)
-- [`dotnetXml.withoutXmlComments`](./dotnetXml.ts.mdmd.md#symbol-withoutxmlcomments)
+- [`dotnetProjects.projectReach`](./dotnetProjects.ts.mdmd.md#symbol-projectreach-function)
+- [`dotnetXml.XmlElement`](./dotnetXml.ts.mdmd.md#symbol-xmlelement) (type-only)
+- [`dotnetXml.xmlAncestor`](./dotnetXml.ts.mdmd.md#symbol-xmlancestor)
+- [`dotnetXml.xmlElements`](./dotnetXml.ts.mdmd.md#symbol-xmlelements)
 - [`index.LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter) (type-only)
+- [`index.WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex) (type-only)
 - [`core.DependencyEntry`](../core.ts.mdmd.md#symbol-dependencyentry) (type-only)
 - [`core.PublicSymbolEntry`](../core.ts.mdmd.md#symbol-publicsymbolentry) (type-only)
 - [`core.SourceAnalysisResult`](../core.ts.mdmd.md#symbol-sourceanalysisresult) (type-only)
 - [`core.WorkspaceSymbolIndex`](../core.ts.mdmd.md#symbol-workspacesymbolindex) (type-only)
 - [`openings.ADDRESS_KIND`](../openings.ts.mdmd.md#symbol-address_kind)
+- [`openings.PROJECT_KINDS`](../openings.ts.mdmd.md#symbol-project_kinds)
 - [`compareText`](../../tooling/compareText.ts.mdmd.md#symbol-comparetext)
 - [`enginePath.path`](../../tooling/enginePath.ts.mdmd.md)
 - [`pathUtils.normalizeWorkspacePath`](../../tooling/pathUtils.ts.mdmd.md#symbol-normalizeworkspacepath)

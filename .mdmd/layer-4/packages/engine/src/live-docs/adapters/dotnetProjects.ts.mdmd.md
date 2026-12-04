@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/dotnetProjects.ts`
-- Generated At: 2026-11-24T10:31:38.111Z
+- Generated At: 2026-12-04T08:30:44.144Z
 
 ## Authored
 ### Purpose
@@ -27,7 +27,7 @@ The projects of a workspace, and what a file's project lets it see.
 
 #### `projectReach (function)` {#symbol-projectreach-function}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetProjects.ts#L53)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetProjects.ts#L60)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex)
 
 ##### `projectReach (function)` — Summary
@@ -35,7 +35,7 @@ The workspace's project graph, read once per file index.
 
 #### `readProjectReferences` {#symbol-readprojectreferences}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetProjects.ts#L64)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetProjects.ts#L71)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex)
 
 ##### `readProjectReferences` — Summary

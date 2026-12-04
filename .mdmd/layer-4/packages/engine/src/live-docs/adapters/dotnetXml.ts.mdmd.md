@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/dotnetXml.ts`
-- Generated At: 2026-11-21T21:13:43.052Z
+- Generated At: 2026-12-04T08:30:44.172Z
 
 ## Authored
 ### Purpose
@@ -21,12 +21,56 @@ The one step every .NET reader that reads XML by pattern takes first: it writes 
 ### Public Symbols
 #### `withoutXmlComments` {#symbol-withoutxmlcomments}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetXml.ts#L17)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetXml.ts#L23)
 
 ##### `withoutXmlComments` — Summary
 The text with every XML comment (`<!-- … -->`) written over in spaces, its line breaks kept, so that a position
 found in the result is the same position in the text. A comment left open runs to the end. A CDATA section is
 passed over whole, since `<!--` inside one is its text, not a comment.
+
+#### `XmlElement` {#symbol-xmlelement}
+- Type: interface
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetXml.ts#L51)
+
+##### `XmlElement` — Summary
+One element of an XML file: its local name (its prefix off), its attributes as written, where it stands and what it holds.
+
+#### `xmlElements` {#symbol-xmlelements}
+- Type: function
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetXml.ts#L111)
+
+##### `xmlElements` — Summary
+The elements of an XML text, in document order, each with its parent. An XML comment is written over first
+({@link withoutXmlComments}), so nothing a comment holds is an element; a CDATA section, a processing instruction and
+a declaration are passed over whole, a document type's internal subset included. A tag ends at the `>` after its
+attributes, a `>` inside a quoted value being the value's; values are decoded. A close tag closes the nearest open
+element of its name; one that matches none is passed over.
+
+#### `xmlText` {#symbol-xmltext}
+- Type: function
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetXml.ts#L175)
+- Parameters: `element`: [`XmlElement`](#symbol-xmlelement)
+
+##### `xmlText` — Summary
+What an element holds as text, its CDATA sections' text as written and its entities decoded; its child elements' tags, if any, left in.
+
+#### `xmlAncestor` {#symbol-xmlancestor}
+- Type: function
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetXml.ts#L190)
+- Returns: [`XmlElement`](#symbol-xmlelement)
+- Parameters: `element`: [`XmlElement`](#symbol-xmlelement)
+
+##### `xmlAncestor` — Summary
+The nearest element above of that name, at any depth.
+
+#### `xmlChild` {#symbol-xmlchild}
+- Type: function
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetXml.ts#L196)
+- Returns: [`XmlElement`](#symbol-xmlelement)
+- Parameters: `element`: [`XmlElement`](#symbol-xmlelement)
+
+##### `xmlChild` — Summary
+The element's first child of that name.
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
