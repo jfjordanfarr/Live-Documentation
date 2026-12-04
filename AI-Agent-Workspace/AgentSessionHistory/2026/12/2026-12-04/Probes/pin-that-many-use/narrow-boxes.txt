@@ -1,0 +1,15 @@
+== old
+pressed {"look":"connections","counts":14,"found":["+10 of src/app/Modules outside its box","+10 of src/app/Utilities outside its box","+10 of src/app/Entities outside its box","+10 of src/app/Providers outside its box","+10 of src/app/Framework outside its box","+10 of src/app/Security outside its box"]}
+fit {"look":"connections","counts":14,"found":["+10 of src/app/Modules outside its box","+10 of src/app/Utilities outside its box","+10 of src/app/Entities outside its box","+10 of src/app/Providers outside its box","+10 of src/app/Framework outside its box","+10 of src/app/Security outside its box"]}
+out {"look":"connections","counts":14,"found":["+10 of src/app/Modules outside its box","+10 of src/app/Utilities outside its box","+10 of src/app/Entities outside its box","+10 of src/app/Providers outside its box","+10 of src/app/Framework outside its box","+10 of src/app/Security outside its box"]}
+== new
+pressed {"look":"connections","counts":8,"found":[]}
+fit {"look":"connections","counts":8,"found":[]}
+out {"look":"connections","counts":8,"found":[]}
+== narrow new
+pressed {"look":"connections","counts":14,"found":[]}
+fit {"look":"connections","counts":14,"found":[]}
+out {"look":"connections","counts":14,"found":[]}
+== dnn
+arrival {"cards":8,"inFrame":6,"readable":6,"minPx":9.6,"medianPx":9.6,"closed":30,"counts":["+1 9.5px area 18x28 hit true","+3 9.5px area 18x28 hit false","+1 9.5px area 18x28 hit false","+4 9.5px area 18x28 hit false","+1 9.5px area 18x28 hit false","+10 9.5px area 22x28 hit false","+8 9.5px area 18x28 hit false"],"look":"connections"}
+fit {"cards":8,"inFrame":8,"readable":8,"minPx":13.3,"medianPx":13.3,"closed":30,"counts":["+1 13.3px area 24x31 hit true","+3 12.2px area 22x31 hit true","+1 12.2px area 22x31 hit true","+4 12.2px area 22x31 hit true","+1 12.2px area 22x31 hit true","+10 12.0px area 28x31 hit true","+8 12.0px area 22x31 hit true","+2 13.3px area 24x31 hit true"],"look":"overview"}

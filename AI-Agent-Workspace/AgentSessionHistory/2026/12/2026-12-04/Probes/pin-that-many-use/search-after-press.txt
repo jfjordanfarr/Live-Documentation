@@ -1,0 +1,11 @@
+round 1 folded, first draw: {"ms":787,"status":"settled","cards":9} load 16.3
+pressing Open connected: the 3 files in packages/explorer/src/client/history that use the pinned files
+  zoomed in to connections
+  +1006 ms: settled tried 8 next 17 adopted 0 align 1/0 cycles 0/0 moving undefined cards 12
+round 2 folded, first draw: {"ms":784,"status":"settled","cards":9} load 15.1
+pressing Open connected: the 3 files in packages/explorer/src/client/history that use the pinned files
+  zoomed in to connections
+  +1008 ms: settled tried 8 next 17 adopted 0 align 1/0 cycles 0/0 moving undefined cards 12
+round 1 every card, first draw: {"ms":67611,"status":"settled","cards":92} load 16.8
+round 1 folded, first draw: {"ms":727,"status":"settled","cards":9} load 16.6
+pressing Open connected: the 3 files in packages/explorer/src/client/history that use the pinned files
