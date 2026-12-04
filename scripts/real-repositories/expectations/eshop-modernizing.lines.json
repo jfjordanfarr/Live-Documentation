@@ -130,6 +130,13 @@
    "why": "a generated WCF service reference is not joined to the service contract it was made from"
   },
   {
+   "from": "eShopModernizedNTier/src/eShopWinForms/Connected Services/eShopServiceReference/Reference.cs",
+   "to": "eShopModernizedNTier/src/eShopWCFService/ICatalogService.cs",
+   "truth": "expected",
+   "at": "Reference.cs:366 names the generated contract ICatalogService, of the default namespace; ICatalogService.cs:12 declares it",
+   "why": "the contract's name and namespace are declared by two services of the scan, the legacy copy and this one, and the files alone do not say which this client was made from (read 2026-12-04, Probes/service-proxies)"
+  },
+  {
    "from": "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/Models/Infrastructure/CatalogDBInitializer.cs",
    "to": "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/Models/Infrastructure/dbo.catalog_hilo.Sequence.sql",
    "truth": "expected",

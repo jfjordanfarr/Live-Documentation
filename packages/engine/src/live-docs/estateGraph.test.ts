@@ -149,6 +149,28 @@ describe("deriveEstateGraph", () => {
     expect(estate.files["Contracts/Contracts.csproj"].inbound).toEqual(["Gateway/Gateway.csproj", "Portal/Portal.csproj"]);
   });
 
+  it("links a service contract a scan kept by its name to the one file of another scan that declares it, and to none when two do", () => {
+    const contract = (name: string) => symbol(name, `symbol-${name.replace(/[^a-z]/giu, "").toLowerCase()}`, "service-contract");
+    const client = scan(doc("Connected Services/HubReference/Reference.cs", {
+      dependencies: [{ label: "{http://estate.example/hub}IPaymentHub", qualifiers: ["contract"] }, { label: "{http://tempuri.org/}ICatalogService", qualifiers: ["contract"] }]
+    }));
+    const hubScan = scan(doc("IPaymentHub.cs", { symbols: [contract("{http://estate.example/hub}IPaymentHub")] }));
+    const legacy = scan(doc("ICatalogService.cs", { symbols: [contract("{http://tempuri.org/}ICatalogService")] }));
+    const modern = scan(doc("ICatalogService.cs", { symbols: [contract("{http://tempuri.org/}ICatalogService")] }));
+    const joined = deriveEstateGraph([{ folder: "Client", graph: client }, { folder: "Hub", graph: hubScan }, { folder: "Legacy", graph: legacy }, { folder: "Modern", graph: modern }], location);
+    const edges = joined.files["Client/Connected Services/HubReference/Reference.cs"].edges;
+    expect(edges.find((edge) => edge.label === "{http://estate.example/hub}IPaymentHub")).toEqual({ kind: "import", label: "{http://estate.example/hub}IPaymentHub", basis: "contract", to: "Hub/IPaymentHub.cs", toSymbol: "symbol-httpestateexamplehubipaymenthub" });
+    expect(edges.find((edge) => edge.label === "{http://tempuri.org/}ICatalogService")?.to).toBeUndefined();
+  });
+
+  it("still links a database object whose name begins as a contract's does, when no contract door carries it", () => {
+    // The first review of 2026-12-04: `string.Format("SELECT COUNT(*) FROM [{0}]..Orders", db)` keeps `{0}..Orders`.
+    const reader = scan(doc("OrdersReader.cs", { dependencies: [{ label: "{0}..Orders", qualifiers: ["contract"] }] }));
+    const database = scan(doc("Orders.sql", { symbols: [symbol("dbo.Orders", "symbol-doboorders", "table")] }));
+    const joined = deriveEstateGraph([{ folder: "A", graph: reader }, { folder: "B", graph: database }], location);
+    expect(joined.files["A/OrdersReader.cs"].edges[0]).toEqual({ kind: "import", label: "{0}..Orders", basis: "contract", to: "B/Orders.sql", toSymbol: "symbol-doboorders" });
+  });
+
   it("refuses scans that nest or repeat", () => {
     expect(() => deriveEstateGraph([{ folder: "", graph: hub }, { folder: "Hub", graph: hub }], location)).toThrow("a scan lies inside another");
     expect(() => deriveEstateGraph([{ folder: "a", graph: hub }, { folder: "a/b", graph: hub }], location)).toThrow("a scan lies inside another");

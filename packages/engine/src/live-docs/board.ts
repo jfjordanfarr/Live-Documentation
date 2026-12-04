@@ -17,7 +17,7 @@
  */
 
 import { LiveDocSyntaxError, Reader } from "./document";
-import { ADDRESS_KIND, ROUTE_KIND, SQL_OBJECT_KINDS } from "./openings";
+import { OPENING_KINDS } from "./openings";
 
 // ============================================================================
 // The model
@@ -91,7 +91,7 @@ export const SHAPES: ReadonlySet<string> = new Set(["cube", "tile", "drum", "fig
 export const TINTS: ReadonlySet<string> = new Set(["blue", "orange", "green", "grey", "violet", "rose"]);
 
 /** The opening kinds a door may have: the kinds the docs already publish. */
-export const DOOR_KINDS: ReadonlySet<string> = new Set([ROUTE_KIND, ADDRESS_KIND, ...SQL_OBJECT_KINDS]);
+export const DOOR_KINDS: ReadonlySet<string> = OPENING_KINDS;
 
 /** How the tool draws the kinds it knows when the legend does not say. */
 export const DEFAULT_LEGEND: ReadonlyArray<LegendEntry> = [

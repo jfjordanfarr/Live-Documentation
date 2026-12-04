@@ -1,0 +1,2 @@
+WCF eShopLegacyNTier/src/eShopWinForms/Connected Services/eShopServiceReference/Reference.cs:498 {http://tempuri.org/}ICatalogService -> eShopLegacyNTier/src/eShopWCFService/ICatalogService.cs:12, eShopModernizedNTier/src/eShopWCFService/ICatalogService.cs:12
+WCF eShopModernizedNTier/src/eShopWinForms/Connected Services/eShopServiceReference/Reference.cs:366 {http://tempuri.org/}ICatalogService -> eShopLegacyNTier/src/eShopWCFService/ICatalogService.cs:12, eShopModernizedNTier/src/eShopWCFService/ICatalogService.cs:12

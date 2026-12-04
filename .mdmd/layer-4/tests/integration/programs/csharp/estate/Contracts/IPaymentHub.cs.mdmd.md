@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/estate/Contracts/IPaymentHub.cs`
-- Generated At: 2026-11-19T21:10:26.450Z
+- Entry: opening [`{http://estate.example/payments/hub}IPaymentHub`](#symbol-httpestateexamplepaymentshubipaymenthub)
+- Generated At: 2026-12-04T06:08:58.453Z
 
 ## Authored
 ### Purpose
@@ -16,6 +17,10 @@ The hub's WCF service contract: two operations, posting a payment and looking on
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
+#### `{http://estate.example/payments/hub}IPaymentHub` {#symbol-httpestateexamplepaymentshubipaymenthub}
+- Type: service-contract
+- Source: [source](../../../../../../../../tests/integration/programs/csharp/estate/Contracts/IPaymentHub.cs#L10)
+
 #### `IPaymentHub` {#symbol-ipaymenthub}
 - Type: interface
 - Source: [source](../../../../../../../../tests/integration/programs/csharp/estate/Contracts/IPaymentHub.cs#L11)
