@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/persistence/navigation.ts`
-- Generated At: 2026-11-19T21:10:14.271Z
+- Generated At: 2026-12-04T04:46:58.672Z
 
 ## Authored
 ### Purpose
@@ -37,11 +37,12 @@ Old Force Graph links are the Local Map in 3D; other old links open in 2D.
 
 #### `readSpatialLayout` {#symbol-readspatiallayout}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/persistence/navigation.ts#L15)
+- Source: [source](../../../../../../../packages/explorer/src/client/persistence/navigation.ts#L18)
 - Returns: [`SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout)
 
 ##### `readSpatialLayout` — Summary
-The 3D Local Map's layout; anything but the declared structure is the connectivity layout.
+The 3D Local Map's layout; anything but the declared structure is Flow, the connectivity layout, so that an address or
+saved place written before 2026-12-04, when Flow was called "connections", opens as what it meant.
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->

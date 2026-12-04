@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/icon-button.ts`
-- Generated At: 2026-11-21T09:00:28.949Z
+- Generated At: 2026-12-04T04:46:57.104Z
 
 ## Authored
 ### Purpose
@@ -61,9 +61,25 @@ Retain the file or symbol's connections.
 ##### `CENTRE_ICON` — Summary
 Bring the named item to the centre of the map.
 
+#### `STRUCTURE_ICON` {#symbol-structure_icon}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/icon-button.ts#L30)
+
+##### `STRUCTURE_ICON` — Summary
+Structure, how a picture is arranged by its folders, in the 2D map and the 3D map alike (2026-12-04): a folder and the
+two it holds, on the straight elbows of a file tree.
+
+#### `FLOW_ICON` {#symbol-flow_icon}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/icon-button.ts#L36)
+
+##### `FLOW_ICON` — Summary
+Flow, how a picture is arranged by the connections among its files, in the 2D map and the 3D map alike (2026-12-04):
+one file offering to two that use it, on curved wires, left to right as the 2D map draws them.
+
 #### `MORE_ICON` {#symbol-more_icon}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/icon-button.ts#L27)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/icon-button.ts#L39)
 
 ##### `MORE_ICON` — Summary
 The item's additional commands.

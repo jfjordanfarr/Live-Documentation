@@ -31,7 +31,7 @@ describe("relatedDocLinksOf", () => {
   });
 
   it("draws a moment's documents as the 3D picture draws today's: one node each, wired to every file that links to it", () => {
-    const spatial = spatialGraphOf(snapshotGraphOf(shape), () => true, relatedDocLinksOf(shape), "connections");
+    const spatial = spatialGraphOf(snapshotGraphOf(shape), () => true, relatedDocLinksOf(shape), "flow");
     expect(spatial.nodes.filter((node) => node.archetype === "related-doc").map((node) => node.id).sort()).toEqual(["related:README.md", "related:docs/plan.md"]);
     // The view keeps a wire as an unordered pair of files, as it does today's.
     expect(spatial.links.filter((link) => link.kind === "related-doc").map((link) => [link.source, link.target].sort()).sort()).toEqual([

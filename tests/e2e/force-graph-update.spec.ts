@@ -24,7 +24,7 @@ type Point = { x: number; y: number; z: number };
 const entry = (updateEnergy: number, showTests: boolean): string => `/?s=${compressSnapshot({
   ...DEFAULT_SNAPSHOT,
   perspective: "3d",
-  spatialLayout: "connections",
+  spatialLayout: "flow",
   filters: { showTests, showAssets: false },
   openDirectories: new Set([""]),
   layout: { forceGraph: { updateEnergy } }
@@ -243,7 +243,7 @@ test("a Display switch at full energy comes to rest and stays still, switching b
 
 /** The owner's picture of 2026-12-02: `types.ts` pinned in 3D Connections at one hop, Show Tests as given. */
 const ownersPicture = (showTests: boolean): string => `/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "connections", selectedNodeId: "packages/explorer/src/shared/types.ts",
+  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", selectedNodeId: "packages/explorer/src/shared/types.ts",
   layout: { forceGraph: { hops: 1 } }, filters: { showTests, showAssets: false, showRelatedDocs: false, showCitingDocs: false },
   pinSet: { entries: [{ nodeId: "packages/explorer/src/shared/types.ts", symbol: "*" }] }
 })}`;
@@ -384,7 +384,7 @@ for (const shown of [true, false]) {
 
 /** A file of the estate sample pinned in 3D Connections at one hop, the tests shown. */
 const estatePinned = (file: string): string => `/samples/estate/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "connections", selectedNodeId: file,
+  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", selectedNodeId: file,
   layout: { forceGraph: { hops: 1 } }, filters: { showTests: true, showAssets: false, showRelatedDocs: false, showCitingDocs: false },
   pinSet: { entries: [{ nodeId: file, symbol: "*" }] }
 })}`;

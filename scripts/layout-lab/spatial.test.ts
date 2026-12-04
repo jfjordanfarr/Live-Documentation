@@ -79,9 +79,9 @@ describe("the spatial report's correspondence to the page", () => {
 
   it("reveals a whole root as directory members, keeping disconnected files without turning all members into direct pins", () => {
     const tuning = getDefaultTuning().forceGraph;
-    const report = spatialReport(graph, run, tuning, 500, { showTests: true, showAssets: true }, [], "connections", true);
-    const data = spatialGraphOf(graph, () => true, [], "connections");
-    const expected = easeSpatialLayout(data.nodes, data.links, tuning, "connections", { maxTicks: 500,
+    const report = spatialReport(graph, run, tuning, 500, { showTests: true, showAssets: true }, [], "flow", true);
+    const data = spatialGraphOf(graph, () => true, [], "flow");
+    const expected = easeSpatialLayout(data.nodes, data.links, tuning, "flow", { maxTicks: 500,
       reveal: { asked: new Set(), members: new Set(data.nodes.map(node => node.id)) } });
     expect(report.nodes.map(node => node.id)).toEqual(graph.nodes.map(node => node.id));
     expect(report.nodes.map(node => [node.x, node.y, node.z])).toEqual(expected.nodes.map(node => [node.x, node.y, node.z]));

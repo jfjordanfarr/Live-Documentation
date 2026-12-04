@@ -37,7 +37,7 @@ async function lastCommit(page: Page): Promise<string> {
 
 /** The sample in 3D at a step, or today with no commit. */
 const entry = (commit: string | null): string => `/samples/history/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "connections", filters: { showTests: true, showAssets: false },
+  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", filters: { showTests: true, showAssets: false },
   openDirectories: new Set([""]), commit, layout: { forceGraph: { updateEnergy: 0 } }
 })}`;
 
@@ -236,7 +236,7 @@ for (const mode of ["dim", "both"] as const) {
     // At one hop, the default the case was written at: main.ts stands a hop from the pin, at the frontier, among the rest
     // the step left, each a sphere of its own (zero, the default since 2026-11-27, holds them in bubbles).
     const pinned = (commit: string): string => `/samples/history/?s=${compressSnapshot({
-      ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "connections", filters: { showTests: true, showAssets: false },
+      ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", filters: { showTests: true, showAssets: false },
       pinSet: { entries: [{ nodeId: util, symbol: "*" }] }, commit, layout: { forceGraph: { updateEnergy: 0, hops: 1 } }
     })}`;
     const drawn = async (target: Page): Promise<void> => {
@@ -284,7 +284,7 @@ for (const mode of ["dim", "both"] as const) {
  * and the deleted file, which has no dot, lights the innermost thing drawn for its directory, `lib`'s own skin. In the
  * Connections layout the sample is one island wrapped about its seed, main.ts. Read from the uploaded unit and skin buffers.
  */
-const wrapped = (commit: string | null, spatialLayout: "structure" | "connections" = "structure"): string => `/samples/history/?s=${compressSnapshot({
+const wrapped = (commit: string | null, spatialLayout: "structure" | "flow" = "structure"): string => `/samples/history/?s=${compressSnapshot({
   ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout, filters: { showTests: true, showAssets: false },
   commit, layout: { forceGraph: { updateEnergy: 0 } }
 } as Parameters<typeof compressSnapshot>[0])}`;
@@ -451,10 +451,10 @@ test.describe("inside the wrappers", () => {
     expect(drawn.skins.every(item => item.lit === 0 && Math.abs(item.alpha - 1) < 1e-6)).toBe(true);
   });
 
-  test("in the Connections layout a changed file's dot inside an island's skin is rimmed; the island's seed glows as a sphere", async ({ page, context }) => {
+  test("in the Flow layout a changed file's dot inside an island's skin is rimmed; the island's seed glows as a sphere", async ({ page, context }) => {
     await emphasis("glow")({ context });
     await observeGraph(page);
-    await page.goto(wrapped(await commitWith(page, "Teach the engine to smooth"), "connections"));
+    await page.goto(wrapped(await commitWith(page, "Teach the engine to smooth"), "flow"));
     await bubblesDrawn(page, ["src/engine/util.ts", "src/engine/model.ts"], ["src/app/main.ts"]);
     const drawn = await drawnBubbles(page);
     expect(unit(drawn.files, "src/engine/util.ts").lit).toBe(1);

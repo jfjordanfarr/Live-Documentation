@@ -35,7 +35,7 @@ async function cameraPose(page: Page): Promise<number[]> {
 test("orbit preserves uploaded body sizes and wire surface endpoints at the default zoom resistance", async ({ page }) => {
   test.setTimeout(60_000);
   await observeGraph(page);
-  await page.goto("/samples/estate/?view=local&mode=3d&layout=connections&dir=");
+  await page.goto("/samples/estate/?view=local&mode=3d&layout=flow&dir=");
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
   await page.mouse.move(5, 5);
   const bodies = await renderedNodes(page), wires = await renderedLinks(page), camera = await cameraPose(page);

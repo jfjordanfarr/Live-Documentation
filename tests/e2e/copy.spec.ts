@@ -244,13 +244,13 @@ test("on a page opened from disk, under its policy, Ctrl+C on a card copies its 
 });
 
 /** `types.ts` pinned at one hop in 3D, in this layout. */
-const spatialPicture = (layout: "structure" | "connections"): string => `/?s=${compressSnapshot({
+const spatialPicture = (layout: "structure" | "flow"): string => `/?s=${compressSnapshot({
   ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: layout, selectedNodeId: "packages/explorer/src/shared/types.ts",
   pinSet: { entries: [{ nodeId: "packages/explorer/src/shared/types.ts", symbol: "*" }] },
   layout: { forceGraph: { hops: 1 } }
 } as UrlStateSnapshot)}`;
 
-async function openSpatial(page: Page, layout: "structure" | "connections"): Promise<void> {
+async function openSpatial(page: Page, layout: "structure" | "flow"): Promise<void> {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await observeGraph(page);
   await page.goto(spatialPicture(layout));
@@ -279,7 +279,7 @@ async function sphereAt(page: Page, wanted: (id: string) => boolean): Promise<{ 
  * A sphere or a bubble on the 3D canvas has no element of its own (2026-12-02): while the pointer rests on one, the canvas
  * carries the marks its name would, so Ctrl+C copies a file's path and a bubble's directory as its name does.
  */
-for (const layout of ["structure", "connections"] as const) {
+for (const layout of ["structure", "flow"] as const) {
   test(`in 3D ${layout}, Ctrl+C with the pointer on a sphere copies its file's path, and on a bubble its directory`, async ({ page }) => {
     test.setTimeout(240_000);
     await openSpatial(page, layout);
@@ -294,7 +294,7 @@ for (const layout of ["structure", "connections"] as const) {
 
 test("in 3D, Ctrl+C with the pointer on a popped directory's name copies its directory", async ({ page }) => {
   test.setTimeout(240_000);
-  await openSpatial(page, "connections");
+  await openSpatial(page, "flow");
   const shell = await sphereAt(page, id => id.startsWith("shell:"));
   await page.mouse.move(shell.x, shell.y);
   await page.mouse.down();

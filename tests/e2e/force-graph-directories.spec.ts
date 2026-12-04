@@ -51,7 +51,7 @@ test("the structure layout preserves files, uses uniform directory junctions, an
   test.setTimeout(90_000); // Two complete settlings of the native simulation and a hover search.
   await observeGraph(page);
   // Uniform junctions and subtree membership are the explicit bare-hub representation.
-  await page.goto(entry("connections", { ...whole, layout: { forceGraph: { groupWrappers: "off" } } }));
+  await page.goto(entry("flow", { ...whole, layout: { forceGraph: { groupWrappers: "off" } } }));
   // Uniform directory size is physical, with the same perspective treatment as files. Read the actual rendered
   // radii under explicit perspective sizing so different depths do not disguise unequal directory geometry.
   await page.getByText("Tuning", { exact: true }).click();
@@ -70,7 +70,7 @@ test("the structure layout preserves files, uses uniform directory junctions, an
   expect(await expectDrawnBetweenSpheres(page)).toBe(references.length);
   const structure = page.getByRole("button", { name: "Structure", exact: true });
   await expect(structure).toHaveAttribute("aria-pressed", "false");
-  await expect(page.getByRole("button", { name: "Connections", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Flow", exact: true })).toHaveAttribute("aria-pressed", "true");
 
   await structure.click();
   await expect(structure).toHaveAttribute("aria-pressed", "true");
@@ -142,7 +142,7 @@ test("the structure layout preserves files, uses uniform directory junctions, an
   // The choice rides the address as a step in the history and comes back with Back.
   expect(decompressSnapshot(new URL(page.url()).searchParams.get("s")!).spatialLayout).toBe("structure");
   await page.goBack();
-  await expect(page.getByRole("button", { name: "Connections", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Flow", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect.poll(async () => (await renderedNodes(page)).filter(node => node.directory !== undefined).length).toBe(0);
   expect(referenceFacts(await renderedLinks(page))).toEqual(references);
   await expect.poll(async () => (await renderedLinks(page)).every(link => link.visible)).toBe(true);
@@ -205,10 +205,11 @@ test("a directory hub inspects, its Open action frames its members, and the shar
   await page.getByRole("button", { name: "2D", exact: true }).click();
   await localMapSettled(page);
   await expect(page.locator(`.local-directory-label[data-directory="${directory}"] .local-directory-close`)).toBeVisible();
-  // Per-view independent layout buttons (2026-11-25): 2D shows Flow/Folder Grid while 3D's Connections/Structure stays hidden,
-  // and returning to 3D retains 3D's Structure pressed state independently.
-  await expect(page.getByRole("button", { name: "Structure", exact: true })).toBeHidden();
-  await expect(page.getByRole("button", { name: "Folder Grid", exact: true })).toBeVisible();
+  // One pair of names in both maps (2026-12-04), each map's pair its own (2026-11-25): in 2D only the 2D pair is shown,
+  // the 3D pair hidden beside it, and returning to 3D retains 3D's Structure pressed state independently.
+  await expect(page.locator('.perspective-controls button[aria-label="Structure"]')).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "Structure", exact: true })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Flow", exact: true })).toHaveCount(1);
   await page.getByRole("button", { name: "3D", exact: true }).click();
   await expect(page.getByRole("button", { name: "Structure", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: `Release directory ${directory}`, exact: true }).click();

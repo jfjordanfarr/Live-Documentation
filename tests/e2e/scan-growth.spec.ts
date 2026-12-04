@@ -16,7 +16,7 @@ import { observeGraph, renderedNodes } from "./force-graph-observation";
 test.use({ viewport: { width: 1440, height: 900 } });
 
 const entry = (base: string, growth: ScanGrowth, pace: ScanPace = "measured"): string => `${base}?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "connections",
+  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow",
   ...(growth === "off" ? {} : { layout: { forceGraph: { scanGrowth: growth, ...(pace === "measured" ? {} : { scanPace: pace }) } } })
 })}`;
 

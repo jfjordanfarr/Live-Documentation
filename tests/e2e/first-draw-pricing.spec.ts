@@ -22,7 +22,7 @@ import { AT_READING_SIZE, localMapStill, localMapUrl, localRetainUrl } from "./s
 
 const LIVE_DOCS = "packages/engine/src/live-docs";
 const GRAPH = `${LIVE_DOCS}/graph.ts`;
-const opened = (directory: string, layout: "flow" | "grid"): string => `/?s=${compressSnapshot({
+const opened = (directory: string, layout: "flow" | "structure"): string => `/?s=${compressSnapshot({
   ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", openDirectories: new Set([directory]), layout: { localMap: { directoryLayout: layout } }
 })}`;
 
@@ -75,7 +75,7 @@ const openPinClose: Presses = async page => {
 const PICTURES: Array<{ name: string; address: string; presses: Presses; repository: boolean }> = [
   { name: "this repository's map, two retained files", address: localRetainUrl("/", [GRAPH, "packages/explorer/src/shared/staticBuilder.ts"]), presses: openPinClose, repository: true },
   { name: "this repository's map, one file landed on", address: localMapUrl("/", GRAPH), presses: pinTwice, repository: true },
-  { name: "this repository's map, a directory opened in the folder grid", address: opened(LIVE_DOCS, "grid"), presses: pinTwice, repository: true },
+  { name: "this repository's map, a directory opened in the folder grid", address: opened(LIVE_DOCS, "structure"), presses: pinTwice, repository: true },
   { name: "this repository's map, a directory opened in Flow", address: opened(LIVE_DOCS, "flow"), presses: pinTwice, repository: true },
   { name: "the estate sample", address: localRetainUrl("/samples/estate/", FIVE_ESTATE), presses: pinTwice, repository: false },
   { name: "the tidepool sample", address: localMapUrl("/samples/tidepool/", "src/pool.ts"), presses: pinTwice, repository: false },

@@ -749,7 +749,7 @@ export function poppedAfter(popped: ReadonlySet<string>, directory: string, open
  * What a body's pop releases, about the place the body stood (2026-11-05; the third round's bodies, 2026-11-07): each of
  * its files where its packing held it, and each bubble of its own skin where the skin showed it, as the body of its
  * directory, its packing taken from the popped body's (`innerShape`). A bubble is named by `bubbleId`: a directory
- * shell's id in the Connections layout, the directory's hub's in the Structure layout, where the bubbles are hubs.
+ * shell's id in the Flow layout, the directory's hub's in the Structure layout, where the bubbles are hubs.
  */
 export function releaseOf(shape: GroupShape, place: Placed, bubbleId: (directory: string) => string = shellId): { born: Map<string, Placed>; bodies: Map<string, GroupShape> } {
   const born = new Map<string, Placed>(), bodies = new Map<string, GroupShape>();

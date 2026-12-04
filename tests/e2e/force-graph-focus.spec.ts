@@ -871,10 +871,10 @@ test("hover peeks outside the retained scope, leaving restores it, and clearing 
   expect(currentSnapshot(page)).toMatchObject({ pinSet: { entries: [] } });
   const graph = explorerGraphOf((await (await page.request.get("/explorer-data.json")).json() as StaticExplorerData).graph);
   // The retain link carries no filters, which its old grammar reads as tests and assets both shown: every file is in the picture.
-  const data = spatialGraphOf(graph, () => true, [], "connections");
-  const pulls = (link: { kind?: string }): boolean => linkPulls(link, "connections");
-  // The start shows what a start shows: in Connections the archipelago of seeds, nothing grown (2026-11-02).
-  const start = spatialScope(data.nodes, data.links, startOf(data.nodes, data.links, "connections", pulls), startHops("connections", getDefaultTuning().forceGraph), pulls);
+  const data = spatialGraphOf(graph, () => true, [], "flow");
+  const pulls = (link: { kind?: string }): boolean => linkPulls(link, "flow");
+  // The start shows what a start shows: in Flow the archipelago of seeds, nothing grown (2026-11-02).
+  const start = spatialScope(data.nodes, data.links, startOf(data.nodes, data.links, "flow", pulls), startHops("flow", getDefaultTuning().forceGraph), pulls);
   expect((await renderedNodes(page)).map(node => node.id).sort()).toEqual([...start.hops.keys()].sort());
 });
 

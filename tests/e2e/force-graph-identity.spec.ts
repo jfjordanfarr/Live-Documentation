@@ -10,9 +10,9 @@ const names = [".force-graph-focus", ".force-graph-label"];
 test("a fresh 3D visit without declared entries starts in Structure and remembers a deliberate layout choice", async ({ page }) => {
   await page.goto("/samples/estate/?view=local&mode=3d");
   await expect(page.getByRole("button", { name: "Structure", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Connections", exact: true }).click();
+  await page.getByRole("button", { name: "Flow", exact: true }).click();
   await page.goto("/samples/estate/?view=local&mode=3d");
-  await expect(page.getByRole("button", { name: "Connections", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Flow", exact: true })).toHaveAttribute("aria-pressed", "true");
 });
 
 /** Inspect compositor pixels, since correct scene objects cannot prove that an idle canvas stayed painted. */
@@ -127,7 +127,7 @@ test("Portal keeps readable directory and file identities through layouts and in
   expect(currentSnapshot(page).openDirectories).toEqual(before.openDirectories);
   expect(currentSnapshot(page).selectedNodeId).toBe(before.selectedNodeId);
   await page.getByRole("button", { name: "Close details", exact: true }).click();
-  await page.getByRole("button", { name: "Connections", exact: true }).click();
+  await page.getByRole("button", { name: "Flow", exact: true }).click();
   await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25000 });
   await expect(gateway).toBeVisible();
@@ -238,7 +238,7 @@ test.describe("names beside visible rings", () => {
     await settled();
     await switchTo("2D");
     await switchTo("3D");
-    await page.getByRole("button", { name: "Connections", exact: true }).click();
+    await page.getByRole("button", { name: "Flow", exact: true }).click();
     await settled();
     await checkRings("connections-ending", "skin");
 

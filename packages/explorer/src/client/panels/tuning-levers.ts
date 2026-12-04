@@ -45,7 +45,7 @@ export const TUNING_HELP: Readonly<Record<string, string>> = {
   "tuning-hold-still":                "Which card stays put on screen while the picture moves around it.",
   "tuning-card-text":                 "How a card shows its text: every symbol has a fixed slot cut with an ellipsis, or a description opens on a tap.",
   "tuning-zoom-looks":                "With fixed slots, how cards change as the map zooms out: at every press, or only twice, between three looks.",
-  "tuning-directory-layout":          "How an opened directory stands: a grid with no lines, or in order of use with a line for each pair of files.",
+  "tuning-directory-layout":          "How an opened directory stands: Structure, a grid with no lines, or Flow, in order of use with a line for each pair.",
   "tuning-flow-ancestors":            "In Flow, whether opening a connected folder rearranges ancestor folders or keeps each folder's own items local.",
   "tuning-closed-directory":          "How a closed directory is drawn: a skin of cells, a plain box, or a stack of cards; its size stays.",
   "tuning-closed-shape":              "The shape of a closed directory's skin: a folder with its name on its tab, a capsule, or a card's corners.",

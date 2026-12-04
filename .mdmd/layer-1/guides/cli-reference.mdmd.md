@@ -244,8 +244,9 @@ npm run live-docs:link -- --pin scripts/live-docs/generate.ts --to packages/engi
 | `--subject <path>` | The map's subject (default: the newest pinned file). A subject given alone is not pinned, as the page holds it |
 | `--to <path[#symbol]>` | The end of a path from the newest pin or opened directory: a file, a symbol or a directory; refused without a pin, or when it is the newest pin itself |
 | `--3d` | The 3D Local Map (default: 2D, as a fresh page opens) |
-| `--layout <connections\|structure>` | With `--3d`, the layout (default: `connections`) |
-| `--hops <0-4>` | With `--3d`, the Hops shown (default: the fewest the layout draws). Structure draws at least one hop, so `--hops 0` there is refused rather than shown as 1 |
+| `--layout <structure\|flow>` | With `--3d`, how the picture is arranged: `structure`, by folder (default, as a fresh page opens), or `flow`, by the connections among the files. A 2D link carries `structure` for the press of its 3D button. Until December 4, 2026 Flow was called `connections`; a link written before then still opens as it was |
+| `--hops <0-4>` | With `--3d`, the Hops shown (default: the fewest the layout draws, 1 in Structure and 0 in Flow). Structure draws at least one hop, so `--hops 0` there is refused rather than shown as 1 |
+| `--pop <directory>` | With `--3d --layout flow`, pop a directory's bubble open (`.` for the scan root); repeat for more. Refused in Structure, where `--open` opens a folder |
 | `--tests <shown\|hidden>`, `--assets <shown\|hidden>` | Show Tests (default: shown) and Show Assets (default: hidden) |
 | `--unread <shown\|hidden>` | Show Unsupported Files (default: shown), the 2D map's alone: hidden, an opened folder's unsupported files (those no reader reads yet) are counted among its cells, unless a pin holds one or a link joins one to a file drawn; refused hidden with `--3d` |
 | `--related-docs <shown\|hidden>`, `--citing-docs <shown\|hidden>` | Show Related Docs and Show Citing Docs (default: hidden); shown only with `--3d`, the map that draws them |

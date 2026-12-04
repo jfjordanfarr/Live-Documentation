@@ -46,7 +46,7 @@ describe("the approximation's measure", () => {
     // The tests hidden but the pinned one, the files all shown.
     expect(picture.nodes.map(file => file.id).sort()).toEqual(["a/one.test.ts", "a/one.ts", "a/three.ts", "a/two.ts", "b/five.ts", "b/four.ts", "b/six.ts"]);
     expect(picture.tuning).toMatchObject({ charge: 30, approximation: 0.45, gravity: getDefaultTuning().forceGraph.gravity });
-    expect(picture.layout).toBe("connections");
+    expect(picture.layout).toBe("flow");
     expect(() => savedPicture(bundle(), "http://lab.local/")).toThrow("no state");
     // Seated where D3 seats a first picture, with the links among the spheres kept and the rest left out.
     const seated = seatedPrefix(picture, 3);
@@ -68,34 +68,34 @@ describe("the approximation's measure", () => {
   });
 
   it("measures a setting's error against the exact repulsion, nothing when every cell is opened", () => {
-    const { rows, resolution, rest } = restPictures(ring, run, getDefaultTuning().forceGraph, "connections", [1e-9, 0.9], 5_000);
+    const { rows, resolution, rest } = restPictures(ring, run, getDefaultTuning().forceGraph, "flow", [1e-9, 0.9], 5_000);
     expect(rows.map(row => row.approximation)).toEqual([0, 1e-9, 0.9]);
     expect(rows[0]).toMatchObject({ meanShift: 0, maxShift: 0, spheres: 64 });
     expect(rows[1].maxShift).toBeLessThan(1e-9);
     expect(rows.every(row => row.ticks > 0 && row.bounds.width > 0)).toBe(true);
-    expect(resolution).toMatchObject({ bundle: "repository", layout: "connections" });
+    expect(resolution).toMatchObject({ bundle: "repository", layout: "flow" });
     expect(resolution.maxShift).toBeGreaterThanOrEqual(resolution.meanShift);
-    const errors = forceErrors(restSubject(run, "connections"), rest.nodes, rest.links, rest.positions, getDefaultTuning().forceGraph, "connections", [1e-9, 0.9]);
+    const errors = forceErrors(restSubject(run, "flow"), rest.nodes, rest.links, rest.positions, getDefaultTuning().forceGraph, "flow", [1e-9, 0.9]);
     expect(errors[0].relativeRms).toBeLessThan(1e-12);
     expect(errors[1].relativeRms).toBeGreaterThan(errors[0].relativeRms);
     expect(errors[1].maxRelative).toBeGreaterThanOrEqual(errors[1].relativeRms);
-    expect(errors[0].subject).toBe("repository connections at rest");
+    expect(errors[0].subject).toBe("repository flow at rest");
   });
 
   it("renders the tables a person reads, a picture that never fell still said so", () => {
     const report: ApproximationReport = {
       measuredAt: "2026-10-28T00:00:00.000Z", scopes: ["repository/ring"], tuning: getDefaultTuning().forceGraph, maxTicks: 5_000,
-      errors: [{ subject: "repository connections at rest", spheres: 24, approximation: 0.5, relativeRms: 0.012, maxRelative: 0.2, maxOfScale: 0.02 }],
+      errors: [{ subject: "repository flow at rest", spheres: 24, approximation: 0.5, relativeRms: 0.012, maxRelative: 0.2, maxOfScale: 0.02 }],
       rests: [
-        { bundle: "repository", layout: "connections", approximation: 0, spheres: 24, ticks: 300, still: true, overlaps: 0, worstOverlap: 0, bounds: { width: 1, height: 2, depth: 3 }, ms: 1200, meanShift: 0, maxShift: 0 },
-        { bundle: "repository", layout: "connections", approximation: 0.9, spheres: 24, ticks: 5_000, still: false, overlaps: 1, worstOverlap: 0.5, bounds: { width: 1, height: 2, depth: 3 }, ms: 9000, meanShift: 0.029, maxShift: 0.094 }
+        { bundle: "repository", layout: "flow", approximation: 0, spheres: 24, ticks: 300, still: true, overlaps: 0, worstOverlap: 0, bounds: { width: 1, height: 2, depth: 3 }, ms: 1200, meanShift: 0, maxShift: 0 },
+        { bundle: "repository", layout: "flow", approximation: 0.9, spheres: 24, ticks: 5_000, still: false, overlaps: 1, worstOverlap: 0.5, bounds: { width: 1, height: 2, depth: 3 }, ms: 9000, meanShift: 0.029, maxShift: 0.094 }
       ],
-      resolutions: [{ bundle: "repository", layout: "connections", ticks: 90, still: true, meanShift: 0.0038, maxShift: 0.018 }]
+      resolutions: [{ bundle: "repository", layout: "flow", ticks: 90, still: true, meanShift: 0.0038, maxShift: 0.018 }]
     };
     const table = renderApproximationReport(report);
-    expect(table).toContain("| repository connections at rest | 24 | 0.5 | 0.0120 | 0.200 | 0.0200 |");
-    expect(table).toContain("| repository | connections | 0 (exact) | 24 | 300 | 0 | 0.00 | 1.0 × 2.0 × 3.0 | 1.2 | 0.0% | 0.0% |");
-    expect(table).toContain("| repository | connections | 0, its rest eased again | 24 | 90 | | | | | 0.38% | 1.8% |");
+    expect(table).toContain("| repository flow at rest | 24 | 0.5 | 0.0120 | 0.200 | 0.0200 |");
+    expect(table).toContain("| repository | flow | 0 (exact) | 24 | 300 | 0 | 0.00 | 1.0 × 2.0 × 3.0 | 1.2 | 0.0% | 0.0% |");
+    expect(table).toContain("| repository | flow | 0, its rest eased again | 24 | 90 | | | | | 0.38% | 1.8% |");
     expect(table).toContain("| not still after 5000 |");
     expect(table).not.toContain("One evaluation at D3's seed");
   });

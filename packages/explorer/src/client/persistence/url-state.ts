@@ -37,10 +37,10 @@ export function parseNavigation(search: string): InitialUrlState {
   return {
     view: readView(view),
     perspective: local || mode !== null ? readPerspective(mode, view) : null,
-    // Existing subject/directory links named a Connections scope before layout was explicit. Preserve those places;
-    // only a fresh arrival with no requested subject chooses the bundle's entry-aware default.
+    // Existing subject/directory links named a Flow scope (then called Connections) before layout was explicit. Preserve
+    // those places; only a fresh arrival with no requested subject takes the remembered choice or Structure, the default.
     spatialLayout: layout !== null ? readSpatialLayout(layout)
-      : view === "graph" || view === "force" || node !== null || directory !== null ? "connections" : null,
+      : view === "graph" || view === "force" || node !== null || directory !== null ? "flow" : null,
     nodeId: node,
     openDirectories: new Set(directory !== null ? [directory.replace(/\/+$/u, "")] : []),
     hasUrlState

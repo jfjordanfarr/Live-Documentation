@@ -120,7 +120,7 @@ describe("spatial layout grammar", () => {
     const reference: SpatialLink = { source: "a", target: "b", count: 50, kind: "dependency" };
     const all = [...containment, reference];
     expect(all.map(link => linkPulls(link, "structure"))).toEqual([true, true, false]);
-    expect(all.map(link => linkPulls(link, "connections"))).toEqual([false, false, true]);
+    expect(all.map(link => linkPulls(link, "flow"))).toEqual([false, false, true]);
     const tuning = getDefaultTuning().forceGraph;
     const nodes: SpatialNode[] = [{ id: "directory:", directoryPath: "", publicSymbols: [] }, node("a", 3), node("b", 7)];
     const declared = easeSpatialLayout(nodes, all, tuning, "structure");
@@ -128,7 +128,7 @@ describe("spatial layout grammar", () => {
     expect(declared.nodes).toEqual(easeSpatialLayout(nodes, containment, tuning, "structure").nodes);
     // ...and runs between its two spheres, since three-forcegraph draws no line whose ends are still ids (2026-10-16).
     expect(declared.links.every(link => typeof link.source !== "string" && typeof link.target !== "string")).toBe(true);
-    const analyzed = easeSpatialLayout(nodes, all, tuning, "connections");
+    const analyzed = easeSpatialLayout(nodes, all, tuning, "flow");
     expect(separation(analyzed.nodes.slice(1))).toBeLessThan(separation(declared.nodes.slice(1)));
     expect(nodes.every(file => file.x === undefined)).toBe(true);
   });
@@ -144,12 +144,12 @@ describe("spatial layout grammar", () => {
     /** The extent after each of twenty toggle cycles, over the first picture's. */
     const growth = (forces: ForceGraphTuning): number[] => {
       // The first picture whole as one piece: the measure is of the forces over the cycles, not of the reveal.
-      let placed = easeSpatialLayout(files, links, forces, "connections", { reveal: { asked: new Set(files.map(file => file.id)) } }).nodes;
+      let placed = easeSpatialLayout(files, links, forces, "flow", { reveal: { asked: new Set(files.map(file => file.id)) } }).nodes;
       const start = extent(placed);
       const series: number[] = [];
       for (let cycle = 1; cycle <= 20; cycle++) {
-        const reduced = easeSpatialLayout(placed.filter(file => !isTest(file)), untested, forces, "connections", { start: "hold" }).nodes;
-        placed = easeSpatialLayout([...reduced, ...placed.filter(isTest)], links, forces, "connections", { start: "hold" }).nodes;
+        const reduced = easeSpatialLayout(placed.filter(file => !isTest(file)), untested, forces, "flow", { start: "hold" }).nodes;
+        placed = easeSpatialLayout([...reduced, ...placed.filter(isTest)], links, forces, "flow", { start: "hold" }).nodes;
         series.push(extent(placed) / start);
       }
       return series;
@@ -175,7 +175,7 @@ describe("spatial layout grammar", () => {
     const relaxed = getDefaultTuning().forceGraph;
     const compact = applyLayoutPreset(getDefaultTuning(), "compact").forceGraph;
     const nodes = [node("a", 3), node("b", 7)];
-    const run = (count: number, tuning = relaxed) => easeSpatialLayout(nodes, [{ source: "a", target: "b", count }], tuning, "connections");
+    const run = (count: number, tuning = relaxed) => easeSpatialLayout(nodes, [{ source: "a", target: "b", count }], tuning, "flow");
     expect(separation(run(8).nodes)).toBeLessThan(separation(run(1).nodes));
     expect(separation(run(8, compact).nodes)).toBeLessThan(separation(run(8).nodes));
     expect(run(8)).toEqual(run(8));
@@ -185,18 +185,18 @@ describe("spatial layout grammar", () => {
   it("keeps unequal-size spheres apart even from coincident positions and high coupling", () => {
     const tuning = { ...getDefaultTuning().forceGraph, linkGap: 8, coupling: 3 };
     const nodes = [node("a", 0), node("b", 63)].map(file => ({ ...file, x: 0, y: 0, z: 0 }));
-    const result = easeSpatialLayout(nodes, [{ source: "a", target: "b", count: 500 }], tuning, "connections");
+    const result = easeSpatialLayout(nodes, [{ source: "a", target: "b", count: 500 }], tuning, "flow");
     const clearance = spatialNodeRadius(nodes[0], tuning) + spatialNodeRadius(nodes[1], tuning) + tuning.collisionGap;
     expect(result.still).toBe(true);
     expect(separation(result.nodes)).toBeGreaterThanOrEqual(clearance - 0.01);
     expect(result.nodes.every(file => [file.x, file.y, file.z].every(Number.isFinite))).toBe(true);
-    expect(() => easeSpatialLayout(nodes, [], tuning, "connections", { maxTicks: -1 })).toThrow("nonnegative integer");
+    expect(() => easeSpatialLayout(nodes, [], tuning, "flow", { maxTicks: -1 })).toThrow("nonnegative integer");
   });
 
   it("rejects non-finite supplied positions and velocities instead of reseeding them or reporting stillness", () => {
     const tuning = getDefaultTuning().forceGraph;
     for (const invalid of [{ x: NaN }, { z: Infinity }, { vx: NaN }, { fx: Infinity }]) {
-      expect(() => easeSpatialLayout([{ ...node("broken", 1), ...invalid }], [], tuning, "connections")).toThrow("finite coordinates and velocities");
+      expect(() => easeSpatialLayout([{ ...node("broken", 1), ...invalid }], [], tuning, "flow")).toThrow("finite coordinates and velocities");
     }
   });
 });
@@ -247,7 +247,7 @@ describe("the update energy, the constant strength of a change's motion (ticket 
     // placed sphere that has a placed partner, in its seeded direction, and its members beside it.
     const network = [file("x.ts", 1, { x: 0, y: 0, z: 0 }), file("y.ts", 1, { x: 60, y: 0, z: 0 }), file("z.ts", 1), file("island.ts", 1), file("w.ts", 1), file("far.ts", 1, { x: -500, y: 0, z: 0 })];
     const references: SpatialLink<PlaceableNode>[] = [{ source: "z.ts", target: "x.ts", count: 1, kind: "dependency" }, { source: "y.ts", target: "z.ts", count: 3, kind: "dependency" }, { source: "island.ts", target: "w.ts", count: 1, kind: "dependency" }];
-    const beside = placeNewSpheres(network, references, tuning, "connections");
+    const beside = placeNewSpheres(network, references, tuning, "flow");
     const reach = (spatialLinkDistance({ source: network[2], target: network[0], count: 1 }, tuning) + spatialLinkDistance({ source: network[2], target: network[1], count: 3 }, tuning)) / 2;
     expect(distance(beside.get("z.ts")!, { x: 30, y: 0, z: 0 })).toBeCloseTo(reach, 9);
     // far.ts stands 500 units out but has no partner, so the mass it does not belong to ends at the farthest partnered sphere.
@@ -259,19 +259,19 @@ describe("the update energy, the constant strength of a change's motion (ticket 
     // Containment pulls nothing in the connections layout, so nothing is placed by it there: the hub's centroid needs no
     // link, and the rest, partnerless, is born on the outside of a mass that has no partnered sphere, a spring's length
     // from the origin.
-    const unpulled = placeNewSpheres(nodes, links, tuning, "connections");
+    const unpulled = placeNewSpheres(nodes, links, tuning, "flow");
     expect([...unpulled.keys()].sort()).toEqual(["a/born.ts", "alone.ts", "b/new.ts", "directory:a", "directory:b"]);
     expect(distance(unpulled.get("alone.ts")!, { x: 0, y: 0, z: 0 })).toBeCloseTo(tuning.linkGap + 2 * spatialNodeRadius(nodes[7], tuning), 9);
   });
 
   it("eases a change headlessly as the page does: held where it stands, more gently and for longer at a lower strength, and not at all at zero", () => {
     const tuning = getDefaultTuning().forceGraph;
-    const settled = easeSpatialLayout(files, links, tuning, "connections").nodes;
-    const reduced = easeSpatialLayout(settled.filter(file => !isTest(file)), untested, tuning, "connections", { start: "hold" }).nodes;
+    const settled = easeSpatialLayout(files, links, tuning, "flow").nodes;
+    const reduced = easeSpatialLayout(settled.filter(file => !isTest(file)), untested, tuning, "flow", { start: "hold" }).nodes;
     // The test files come back where they stood; the others carry their reduced places.
     const restored = [...reduced, ...settled.filter(isTest)];
     const given = JSON.stringify(placesOf(restored));
-    const ease = (strength: number, maxTicks?: number) => easeSpatialLayout(restored, links, tuning, "connections", { start: "hold", strength, maxTicks });
+    const ease = (strength: number, maxTicks?: number) => easeSpatialLayout(restored, links, tuning, "flow", { start: "hold", strength, maxTicks });
     const full = ease(1), tenth = ease(0.1), none = ease(0);
     expect(full.still).toBe(true);
     expect(tenth.still).toBe(true);
@@ -288,8 +288,8 @@ describe("the update energy, the constant strength of a change's motion (ticket 
   it("keeps the spheres a change leaves alone nearer where they stood with the tether than without it", () => {
     const tuning = getDefaultTuning().forceGraph;
     const moveOfUnchanged = (forces: ForceGraphTuning): number => {
-      const settled = easeSpatialLayout(files, links, forces, "connections").nodes;
-      const reduced = easeSpatialLayout(settled.filter(file => !isTest(file)), untested, forces, "connections", { start: "hold" }).nodes;
+      const settled = easeSpatialLayout(files, links, forces, "flow").nodes;
+      const reduced = easeSpatialLayout(settled.filter(file => !isTest(file)), untested, forces, "flow", { start: "hold" }).nodes;
       return reduced.reduce((sum, file) => sum + distance(file, settled.find(other => other.id === file.id)!), 0) / reduced.length;
     };
     // Measured 2026-10-21: a mean of 17.8 units held by the shipped tether, 32.1 without it.
@@ -301,10 +301,10 @@ describe("a sphere's clearance, the room a wrapped group's seed keeps (2026-11-0
   it("is its own radius unless more is asked, and a larger clearance pushes apart a pair that would otherwise rest touching", () => {
     const pair: SpatialNode[] = [node("a", 1), node("b", 1)];
     const tuning = { ...getDefaultTuning().forceGraph, charge: 0, gravity: 0, tether: 0 };
-    const own = spatialFieldOf(pair, [], tuning, "connections");
-    expect(Array.from(spatialFieldOf(pair, [], tuning, "connections", () => undefined).radii)).toEqual(Array.from(own.radii));
-    expect(Array.from(spatialFieldOf(pair, [], tuning, "connections", () => 1).radii), "a smaller clearance keeps the sphere's own").toEqual(Array.from(own.radii));
-    const roomy = spatialFieldOf(pair, [], tuning, "connections", item => item.id === "a" ? 80 : undefined);
+    const own = spatialFieldOf(pair, [], tuning, "flow");
+    expect(Array.from(spatialFieldOf(pair, [], tuning, "flow", () => undefined).radii)).toEqual(Array.from(own.radii));
+    expect(Array.from(spatialFieldOf(pair, [], tuning, "flow", () => 1).radii), "a smaller clearance keeps the sphere's own").toEqual(Array.from(own.radii));
+    const roomy = spatialFieldOf(pair, [], tuning, "flow", item => item.id === "a" ? 80 : undefined);
     expect(roomy.radii[0]).toBe(80);
     expect(roomy.radii[1]).toBe(own.radii[1]);
     const at = Float64Array.from([-20, 0, 0, 20, 0, 0]);
@@ -321,10 +321,10 @@ describe("a directory shell in the field (2026-11-06)", () => {
 
   it("is soft: a sphere closer than their clearance is pushed back by its share of the collision, its stiffness less, and a picture without shells is the field it was", () => {
     const files: SpatialNode[] = [node("a", 1), node("b", 1)];
-    const plain = spatialFieldOf(files, [], tuning, "connections");
+    const plain = spatialFieldOf(files, [], tuning, "flow");
     expect(plain.softness, "no shell, no softness").toBeUndefined();
     const radius = spatialNodeRadius(shell("shell:s", 20), tuning);
-    const soft = spatialFieldOf([shell("shell:s", 20), node("b", 1)], [], tuning, "connections");
+    const soft = spatialFieldOf([shell("shell:s", 20), node("b", 1)], [], tuning, "flow");
     expect(Array.from(soft.softness!)).toEqual([SHELL_SOFTNESS, 1]);
     // Two files and a file against the shell, each pair one unit inside its clearance.
     const gap = tuning.collisionGap, r = spatialNodeRadius(node("b", 1), tuning);
@@ -336,8 +336,8 @@ describe("a directory shell in the field (2026-11-06)", () => {
   });
 
   it("weighs the cube root of the files it holds, a file one, and a picture without shells weighs nothing extra (third round)", () => {
-    expect(spatialFieldOf([node("a", 1), node("b", 1)], [], tuning, "connections").mass, "no shell, no weights").toBeUndefined();
-    const field = spatialFieldOf([shell("shell:s", 64), node("b", 1), shell("shell:t", 1)], [], tuning, "connections");
+    expect(spatialFieldOf([node("a", 1), node("b", 1)], [], tuning, "flow").mass, "no shell, no weights").toBeUndefined();
+    const field = spatialFieldOf([shell("shell:s", 64), node("b", 1), shell("shell:t", 1)], [], tuning, "flow");
     expect(Array.from(field.mass!)).toEqual([4, 1, 1]);
     expect(shellMass(1000)).toBeCloseTo(10, 12);
   });
@@ -346,13 +346,13 @@ describe("a directory shell in the field (2026-11-06)", () => {
     const mass: Array<SpatialNode & PlaceableNode> = [-60, -30, 0, 30, 60].map((x, i) => ({ ...node(`m${i}`, 0), x, y: 0, z: 0 }));
     const born = shell("shell:s", 30);
     const links: SpatialLink[] = [{ source: "m3", target: "shell:s", count: 4 }, { source: "m4", target: "shell:s", count: 1 }];
-    const start = placeNewSpheres([...mass, born], links, tuning, "connections").get("shell:s")!;
+    const start = placeNewSpheres([...mass, born], links, tuning, "flow").get("shell:s")!;
     // The mass's centroid is the origin, its wired files to the right: the shell stands on the x axis beyond the farthest file.
     expect(start.y).toBeCloseTo(0, 9); expect(start.z).toBeCloseTo(0, 9);
     expect(start.x).toBeCloseTo(60 + spatialNodeRadius(mass[4], tuning) + tuning.collisionGap + spatialNodeRadius(born, tuning), 9);
     // A file in its place is born beside what it is wired to, as before.
     const file = { ...node("f", 0) };
-    const beside = placeNewSpheres([...mass, file], links.map(link => ({ ...link, target: "f" })), tuning, "connections").get("f")!;
+    const beside = placeNewSpheres([...mass, file], links.map(link => ({ ...link, target: "f" })), tuning, "flow").get("f")!;
     expect(distance(beside, { x: 45, y: 0, z: 0 })).toBeLessThan(80);
   });
 
@@ -365,7 +365,7 @@ describe("a directory shell in the field (2026-11-06)", () => {
     const shells = Array.from({ length: 12 }, (_, i) => shell(`shell:s${String(i).padStart(2, "0")}`, 10 + 15 * i));
     const links: SpatialLink[] = shells.flatMap((born, i) => [{ source: "f0", target: born.id, count: 2 }, { source: "f7", target: born.id, count: 1 },
       ...(i ? [{ source: shells[i - 1].id, target: born.id, count: 1 }] : [])]);
-    const starts = placeNewSpheres([...files, ...shells], links, tuning, "connections");
+    const starts = placeNewSpheres([...files, ...shells], links, tuning, "flow");
     const at = shells.map(born => ({ ...starts.get(born.id)!, radius: spatialNodeRadius(born, tuning) }));
     for (let i = 0; i < at.length; i++) {
       for (const file of files) expect(distance(at[i], file), `${shells[i].id} outside ${file.id}`).toBeGreaterThanOrEqual(at[i].radius + spatialNodeRadius(file, tuning) + tuning.collisionGap - 1e-9);
@@ -384,7 +384,7 @@ describe("the springs' strength, the lever on the pull between connected neighbo
     const pair: SpatialNode[] = [node("a", 1), node("b", 1)];
     const tuning = { ...getDefaultTuning().forceGraph, charge: 0, gravity: 0, tether: 0, linkStrength };
     const force = new Float64Array(6);
-    spatialFieldOf(pair, [{ source: "a", target: "b", count: 1 }], tuning, "connections").forces(Float64Array.from([-100, 0, 0, 100, 0, 0]), force);
+    spatialFieldOf(pair, [{ source: "a", target: "b", count: 1 }], tuning, "flow").forces(Float64Array.from([-100, 0, 0, 100, 0, 0]), force);
     return force[0];
   };
 
@@ -415,7 +415,7 @@ describe("the easing: one motion through a conservative field, until the spheres
   const tuning = getDefaultTuning().forceGraph;
 
   it("lets a single isolated file settle using its physical extent, even though its centers-only diagonal is zero", () => {
-    const result = easeSpatialLayout([node("isolated", 0)], [], tuning, "connections", { maxTicks: 1500 });
+    const result = easeSpatialLayout([node("isolated", 0)], [], tuning, "flow", { maxTicks: 1500 });
     expect(result.still).toBe(true);
     expect(result.nodes).toHaveLength(1);
     expect(Math.hypot(result.nodes[0].x!, result.nodes[0].y!, result.nodes[0].z!)).toBeLessThan(tuning.nodeSize);
@@ -427,7 +427,7 @@ describe("the easing: one motion through a conservative field, until the spheres
     }));
     const simulation = forceSimulation(nodes, 3).stop();
     const motion = motionForce<SpatialNode>({
-      tuning: () => tuning, layout: () => "connections", links: () => [], strength: () => 1, budget: () => .001
+      tuning: () => tuning, layout: () => "flow", links: () => [], strength: () => 1, budget: () => .001
     });
     simulation.force("motion", motion);
     let changed = 0, unchanged = 0;
@@ -449,7 +449,7 @@ describe("the easing: one motion through a conservative field, until the spheres
     }));
     const run = (budget?: number): { calls: number; places: number[][]; still: boolean; evaluations: number } => {
       const nodes = crowd(), simulation = forceSimulation(nodes, 3).stop();
-      const motion = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "connections", links: () => [], strength: () => 1,
+      const motion = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "flow", links: () => [], strength: () => 1,
         ...(budget === undefined ? {} : { budget: () => budget }) });
       simulation.force("motion", motion);
       let calls = 0;
@@ -475,7 +475,7 @@ describe("the easing: one motion through a conservative field, until the spheres
     }));
     let shown = 60;
     const simulation = forceSimulation(crowd.slice(0, shown), 3).stop();
-    const motion = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "connections", links: () => [], strength: () => 1,
+    const motion = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "flow", links: () => [], strength: () => 1,
       budget: () => 1e9, readyToAnchor: () => shown >= crowd.length });
     simulation.force("motion", motion);
     const calls: Array<{ entering: boolean; evaluated: number; count: number }> = [];
@@ -510,7 +510,7 @@ describe("the easing: one motion through a conservative field, until the spheres
       ...node(`crowd-${index}`, index % 4), x: (index % 10) * 3, y: Math.floor(index / 10) % 10 * 3, z: Math.floor(index / 100) * 3
     }));
     const simulation = forceSimulation(crowd, 3).stop();
-    const motion = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "connections", links: () => [], strength: () => 1, budget: () => 1e9 });
+    const motion = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "flow", links: () => [], strength: () => 1, budget: () => 1e9 });
     simulation.force("motion", motion);
     const evaluated: Array<{ evaluated: number; count: number; whole: boolean }> = [];
     const advance = SpatialMotion.prototype.advance;
@@ -552,10 +552,10 @@ describe("the easing: one motion through a conservative field, until the spheres
     const group = [node("seed", 3), ...Array.from({ length: 20 }, (_, i) => node(`spoke-${i}`, i % 5)), ...Array.from({ length: 20 }, (_, i) => node(`leaf-${i}`, 1))];
     const wires: SpatialLink[] = Array.from({ length: 20 }, (_, i) => [{ source: "seed", target: `spoke-${i}`, count: 1 + (i % 3) }, { source: `spoke-${i}`, target: `leaf-${i}`, count: 1 },
       ...(i % 4 === 0 ? [{ source: `leaf-${i}`, target: `spoke-${(i + 7) % 20}`, count: 1 }] : [])]).flat();
-    const alone = easeSpatialLayout(group, wires, tuning, "connections", { reveal: { asked: new Set(["seed"]) } });
+    const alone = easeSpatialLayout(group, wires, tuning, "flow", { reveal: { asked: new Set(["seed"]) } });
     const placed = new Map(alone.nodes.map(file => [file.id, file]));
     const carried = group.map(file => ({ ...file, ...placed.get(file.id) }));
-    const grow = (settleHold: number) => easeSpatialLayout(carried, wires, { ...tuning, hops: 2, settleHold }, "connections", { start: "hold", reveal: { asked: new Set(["seed"]) } });
+    const grow = (settleHold: number) => easeSpatialLayout(carried, wires, { ...tuning, hops: 2, settleHold }, "flow", { start: "hold", reveal: { asked: new Set(["seed"]) } });
     const glides = grow(0), held = grow(0.02);
     expect(glides.still && held.still).toBe(true);
     expect(glides.nodes).toHaveLength(41);
@@ -563,13 +563,13 @@ describe("the easing: one motion through a conservative field, until the spheres
     expect(held.ticks).toBeLessThan(0.7 * glides.ticks);
     // Since 2026-11-25, Settle Hold defaults to 0.02 so overdamped repulsive transverse modes settle cleanly above critical damping.
     expect(tuning.settleHold).toBe(0.02);
-    expect(easeSpatialLayout(carried, wires, { ...tuning, hops: 2 }, "connections", { start: "hold", reveal: { asked: new Set(["seed"]) } })).toEqual(held);
+    expect(easeSpatialLayout(carried, wires, { ...tuning, hops: 2 }, "flow", { start: "hold", reveal: { asked: new Set(["seed"]) } })).toEqual(held);
   });
 
   it("engages Settle Hold 0.02 with zero initial force discontinuity and settles a dense repulsive cluster well under 1,000 substeps (2026-11-25)", () => {
     // 1. Verify exact zero initial force discontinuity when `settleHere(0.02)` engages on moved spheres.
     const pair = [node("a", 2), node("b", 2)];
-    const pairField = spatialFieldOf(pair, [{ source: "a", target: "b", count: 1 }], tuning, "connections");
+    const pairField = spatialFieldOf(pair, [{ source: "a", target: "b", count: 1 }], tuning, "flow");
     const initialPos = Float64Array.from([-50, 0, 0, 50, 0, 0]);
     const pairMotion = new SpatialMotion(pairField, initialPos.slice(), { step: 0.5, drag: 0.2 });
     pairMotion.anchorHere();
@@ -605,7 +605,7 @@ describe("the easing: one motion through a conservative field, until the spheres
       const sim = forceSimulation(cloned, 3).stop();
       const m = motionForce<SpatialNode>({
         tuning: () => ({ ...tuning, settleHold }),
-        layout: () => "connections",
+        layout: () => "flow",
         links: () => denseLinks,
         strength: () => 1
       });
@@ -624,12 +624,12 @@ describe("the easing: one motion through a conservative field, until the spheres
   it("comes to rest headlessly, the same way every time, and stays put when eased again from there", () => {
     // The whole toy as one piece: the physics is measured, not the reveal, which has its own tests below.
     const whole = { reveal: { asked: new Set(files.map(file => file.id)) } };
-    const first = easeSpatialLayout(files, links, tuning, "connections", whole);
+    const first = easeSpatialLayout(files, links, tuning, "flow", whole);
     expect(first.still).toBe(true);
     expect(first.ticks).toBeGreaterThan(QUIET_TICKS);
-    expect(easeSpatialLayout(files, links, tuning, "connections", whole)).toEqual(first);
+    expect(easeSpatialLayout(files, links, tuning, "flow", whole)).toEqual(first);
     // Held where it stands, a still picture is let only a little further toward the field's own rest.
-    const again = easeSpatialLayout(first.nodes, links, tuning, "connections", { start: "hold" });
+    const again = easeSpatialLayout(first.nodes, links, tuning, "flow", { start: "hold" });
     expect(again.still).toBe(true);
     expect(Math.max(...again.nodes.map((file, i) => distance(file, first.nodes[i])))).toBeLessThan(0.01 * sizeOf(first.nodes));
     expect(files.every(file => file.x === undefined)).toBe(true);
@@ -639,37 +639,37 @@ describe("the easing: one motion through a conservative field, until the spheres
   const whole = { reveal: { asked: new Set(files.map(file => file.id)) } };
 
   it("unfolds a first picture freely to the forces' own size, where a picture held from its seed stays near the seed", () => {
-    const unfolded = easeSpatialLayout(files, links, tuning, "connections", whole);
-    const held = easeSpatialLayout(files, links, tuning, "connections", { ...whole, start: "hold" });
+    const unfolded = easeSpatialLayout(files, links, tuning, "flow", whole);
+    const held = easeSpatialLayout(files, links, tuning, "flow", { ...whole, start: "hold" });
     expect(unfolded.still && held.still).toBe(true);
     // The seed is where the spheres are born (2026-11-02: the first on the outside of an empty mass, the rest beside
     // their partners), and a picture held there is kept near it by the tether, while the unfolded one is let go to
     // the forces' own size: without the tether the forces alone shape it, within a few percent of the unfolded.
-    const seed = placeNewSpheres(files, links.map(link => ({ ...link })), tuning, "connections");
+    const seed = placeNewSpheres(files, links.map(link => ({ ...link })), tuning, "flow");
     const seeded = files.map(file => ({ ...file, ...seed.get(file.id)! }));
     expect(seeded.every(file => Number.isFinite(file.x))).toBe(true);
     expect(Math.abs(sizeOf(held.nodes) / sizeOf(seeded) - 1)).toBeLessThan(0.25);
-    const free = easeSpatialLayout(files, links, { ...tuning, tether: 0 }, "connections", whole);
+    const free = easeSpatialLayout(files, links, { ...tuning, tether: 0 }, "flow", whole);
     expect(Math.abs(sizeOf(unfolded.nodes) / sizeOf(free.nodes) - 1)).toBeLessThan(0.05);
     expect(sizeOf(held.nodes)).not.toBeCloseTo(sizeOf(unfolded.nodes), 0);
   });
 
   it("ticks nothing at zero strength, and stops at the bound it is given", () => {
-    const placed = easeSpatialLayout(files, links, tuning, "connections").nodes;
-    const none = easeSpatialLayout(placed, links, tuning, "connections", { strength: 0 });
+    const placed = easeSpatialLayout(files, links, tuning, "flow").nodes;
+    const none = easeSpatialLayout(placed, links, tuning, "flow", { strength: 0 });
     expect(none.ticks).toBe(0);
     expect(placesOf(none.nodes)).toEqual(placesOf(placed));
-    const bounded = easeSpatialLayout(files, links, tuning, "connections", { maxTicks: 5 });
+    const bounded = easeSpatialLayout(files, links, tuning, "flow", { maxTicks: 5 });
     expect(bounded).toMatchObject({ ticks: 5, still: false });
   });
 
   it("carries each sphere's velocity and anchor through a rebuilt field, so that the motion goes on as if nothing were rebuilt", () => {
-    const settled = easeSpatialLayout(files, links, tuning, "connections").nodes;
+    const settled = easeSpatialLayout(files, links, tuning, "flow").nodes;
     const run = (rebuildAt: number | null): number[][] => {
       const nodes = settled.map(file => ({ ...file }));
       nodes[0].x! += 60;
       const simulation = forceSimulation(nodes, 3).stop().force("link", forceLink<SpatialNode, SpatialLink>(links.map(link => ({ ...link }))).id(file => file.id).strength(0));
-      const motion = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "connections", links: () => links, strength: () => 1 });
+      const motion = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "flow", links: () => links, strength: () => 1 });
       motion.wake("hold");
       simulation.force("motion", motion);
       for (let tick = 0; tick < 200; tick++) { if (tick === rebuildAt) motion.invalidate(); simulation.tick(); }
@@ -691,7 +691,7 @@ describe("the easing: one motion through a conservative field, until the spheres
       const chain: SpatialNode[] = Array.from({ length: 8 }, (_, i) => ({ ...node(`chain/f${i}`, 1), x: 0, y: (i - 3.5) * step, z: 0 }));
       const ties: SpatialLink[] = chain.slice(1).map((file, i) => ({ source: chain[i].id, target: file.id, count: 1 }));
       const simulation = forceSimulation(chain, 3).stop();
-      const motion = motionForce<SpatialNode>({ tuning: () => ({ ...tuning, tether }), layout: () => "connections", links: () => ties, strength: () => 1 });
+      const motion = motionForce<SpatialNode>({ tuning: () => ({ ...tuning, tether }), layout: () => "flow", links: () => ties, strength: () => 1 });
       motion.wake("hold");
       simulation.force("motion", motion);
       // The picture comes to rest held where it stands, as a picture a person drags in has.
@@ -716,7 +716,7 @@ describe("the easing: one motion through a conservative field, until the spheres
   });
 
   it("holds a sphere a hand has fixed, falls still once and wakes again", () => {
-    const nodes = easeSpatialLayout(files, links, tuning, "connections", whole).nodes.map(file => ({ ...file }));
+    const nodes = easeSpatialLayout(files, links, tuning, "flow", whole).nodes.map(file => ({ ...file }));
     const held = nodes[0], partner = nodes[1];
     const partnerFrom = { ...partner }, apart = distance(held, partner);
     // Stretch the actual spring by half its length. An arbitrary +X drag can instead swing around the partner and
@@ -726,7 +726,7 @@ describe("the easing: one motion through a conservative field, until the spheres
     held.fz = held.z! + (held.z! - partner.z!) / 2;
     const simulation = forceSimulation(nodes, 3).stop().force("link", forceLink<SpatialNode, SpatialLink>(links.map(link => ({ ...link }))).id(file => file.id).strength(0));
     let stillCalls = 0;
-    const motion = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "connections", links: () => links, strength: () => 1, onStill: () => { stillCalls++; } });
+    const motion = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "flow", links: () => links, strength: () => 1, onStill: () => { stillCalls++; } });
     motion.wake("hold");
     simulation.force("motion", motion);
     for (let tick = 0; tick < 400; tick++) simulation.tick();
@@ -753,8 +753,8 @@ describe("the reveal of a picture", () => {
 
   it("eases a picture asked about whole as one piece, the same at any pace, since nothing is left to enter", () => {
     const asked = new Set(crowd.map(file => file.id));
-    const quick = easeSpatialLayout(crowd, ring, { ...tuning, revealFrames: 1 }, "connections", { maxTicks: 400, reveal: { asked } });
-    const slow = easeSpatialLayout(crowd, ring, { ...tuning, revealFrames: 240 }, "connections", { maxTicks: 400, reveal: { asked } });
+    const quick = easeSpatialLayout(crowd, ring, { ...tuning, revealFrames: 1 }, "flow", { maxTicks: 400, reveal: { asked } });
+    const slow = easeSpatialLayout(crowd, ring, { ...tuning, revealFrames: 240 }, "flow", { maxTicks: 400, reveal: { asked } });
     expect(placesOf(slow.nodes)).toEqual(placesOf(quick.nodes));
     expect(slow.ticks).toBe(quick.ticks);
     expect(slow.nodes.length).toBe(24);
@@ -762,7 +762,7 @@ describe("the reveal of a picture", () => {
 
   it("enters the rest a share of the whole at a tick after the first piece's hidden ticks, places every sphere and comes to rest", () => {
     // The ring is twelve hops across: twelve hops around n5 show it whole, and six frames enter four spheres a tick.
-    const result = easeSpatialLayout(crowd, ring, { ...tuning, hops: 12, revealFrames: 6 }, "connections", { maxTicks: 4000, reveal: { asked: new Set(["n5"]), warmup: 3 } });
+    const result = easeSpatialLayout(crowd, ring, { ...tuning, hops: 12, revealFrames: 6 }, "flow", { maxTicks: 4000, reveal: { asked: new Set(["n5"]), warmup: 3 } });
     expect(result.still).toBe(true);
     expect(result.nodes.every(file => Number.isFinite(file.x) && Number.isFinite(file.y) && Number.isFinite(file.z))).toBe(true);
     // Pieces of 1, 5, 9, 13, 17, 21 and 24 spheres: six entries after the third tick, then the easing to stillness.
@@ -771,15 +771,15 @@ describe("the reveal of a picture", () => {
   });
 
   it("shows the tuning's hops around what was asked about, the archipelago when nothing in the picture was, and the whole when asked for as members", () => {
-    const around = easeSpatialLayout(crowd, ring, { ...tuning, hops: 1 }, "connections", { maxTicks: 400, reveal: { asked: new Set(["n5"]) } });
+    const around = easeSpatialLayout(crowd, ring, { ...tuning, hops: 1 }, "flow", { maxTicks: 400, reveal: { asked: new Set(["n5"]) } });
     expect(around.nodes.map(file => file.id)).toEqual(["n4", "n5", "n6"]);
     expect(around.links.length, "the wires among the spheres shown at one hop").toBe(2);
     // At the default of zero hops (since 2026-11-27) what was asked about stands alone.
-    expect(easeSpatialLayout(crowd, ring, tuning, "connections", { maxTicks: 400, reveal: { asked: new Set(["n5"]) } }).nodes.map(file => file.id)).toEqual(["n5"]);
+    expect(easeSpatialLayout(crowd, ring, tuning, "flow", { maxTicks: 400, reveal: { asked: new Set(["n5"]) } }).nodes.map(file => file.id)).toEqual(["n5"]);
     // The ring is one group: its seed alone, nothing grown (2026-11-02); every sphere has two neighbours, ties by id.
-    const start = easeSpatialLayout(crowd, ring, tuning, "connections", { maxTicks: 400, reveal: { asked: new Set(["elsewhere"]) } });
+    const start = easeSpatialLayout(crowd, ring, tuning, "flow", { maxTicks: 400, reveal: { asked: new Set(["elsewhere"]) } });
     expect(start.nodes.map(file => file.id)).toEqual(["n0"]);
-    const whole = easeSpatialLayout(crowd, ring, tuning, "connections", { maxTicks: 400, reveal: { asked: new Set(), members: new Set(crowd.map(file => file.id)) } });
+    const whole = easeSpatialLayout(crowd, ring, tuning, "flow", { maxTicks: 400, reveal: { asked: new Set(), members: new Set(crowd.map(file => file.id)) } });
     expect(whole.nodes.length).toBe(24);
   });
 
@@ -787,7 +787,7 @@ describe("the reveal of a picture", () => {
     const pair = [node("a", 1), node("b", 1)].map(file => ({ ...file }));
     const spring: SpatialLink[] = [{ source: "a", target: "b", count: 1 }];
     const simulation = forceSimulation(pair, 3).stop().force("link", forceLink<SpatialNode, SpatialLink>(spring).id(file => file.id).strength(0));
-    const motion = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "connections", links: () => spring, strength: () => 1 });
+    const motion = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "flow", links: () => spring, strength: () => 1 });
     motion.wake("unfold");
     simulation.force("motion", motion);
     let ticks = 0;
@@ -856,7 +856,7 @@ describe("pure Display filter toggle motion cure (2026-12-01)", () => {
       allLinks.filter(l => visible.has(String(l.source)) && visible.has(String(l.target))).map(l => ({ ...l }));
     const onIds = new Set([hub, ...impls, ...shells, ...tests].map(n => n.id));
     const offIds = new Set([hub, ...impls, ...shells].map(n => n.id));
-    const settledOn = easeSpatialLayout(allNodes.filter(n => onIds.has(n.id)), linksFor(onIds), tuning, "connections", { reveal: { asked: onIds } });
+    const settledOn = easeSpatialLayout(allNodes.filter(n => onIds.has(n.id)), linksFor(onIds), tuning, "flow", { reveal: { asked: onIds } });
     return { hub, impls, tests, docs, linksFor, onIds, offIds, settledOn };
   };
   const snapshotPos = (nodes: readonly SpatialNode[]): Map<string, { x: number; y: number; z: number }> =>
@@ -879,7 +879,7 @@ describe("pure Display filter toggle motion cure (2026-12-01)", () => {
       let currentLinks = linksFor(offIds);
       const offNodes = settledOn.nodes.filter(n => offIds.has(n.id)).map(n => ({ ...n }));
       const sim = forceSimulation(offNodes, 3).stop();
-      const m = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "connections", links: () => currentLinks, strength: () => tuning.updateEnergy });
+      const m = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "flow", links: () => currentLinks, strength: () => tuning.updateEnergy });
       m.wake("hold");
       sim.force("motion", m);
       let maxStepOff = 0;
@@ -892,7 +892,7 @@ describe("pure Display filter toggle motion cure (2026-12-01)", () => {
       // Toggle back ON: newly revealed tests placed beside staying partners, ordinary wake("hold").
       const onAgain: SpatialNode[] = [...offNodes.map(n => ({ ...n })), ...tests.map(t => ({ ...t }))];
       currentLinks = linksFor(onIds);
-      for (const [id, at] of placeNewSpheres(onAgain, currentLinks, tuning, "connections")) {
+      for (const [id, at] of placeNewSpheres(onAgain, currentLinks, tuning, "flow")) {
         const n = onAgain.find(item => item.id === id)!;
         n.x = at.x; n.y = at.y; n.z = at.z;
       }
@@ -910,7 +910,7 @@ describe("pure Display filter toggle motion cure (2026-12-01)", () => {
       const beforeDocs = snapshotPos(settledOn.nodes);
       const withDocsNodes: SpatialNode[] = [...settledOn.nodes.map(n => ({ ...n })), ...docs.map(d => ({ ...d }))];
       currentLinks = linksFor(withDocsIds);
-      for (const [id, at] of placeNewSpheres(withDocsNodes, currentLinks, tuning, "connections")) {
+      for (const [id, at] of placeNewSpheres(withDocsNodes, currentLinks, tuning, "flow")) {
         const n = withDocsNodes.find(item => item.id === id)!;
         n.x = at.x; n.y = at.y; n.z = at.z;
       }
@@ -943,7 +943,7 @@ describe("pure Display filter toggle motion cure (2026-12-01)", () => {
       let currentLinks = linksFor(offIds);
       const offNodes = settledOn.nodes.filter(n => offIds.has(n.id)).map(n => ({ ...n }));
       const sim = forceSimulation(offNodes, 3).stop();
-      const m = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "connections", links: () => currentLinks, strength: () => tuning.updateEnergy });
+      const m = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "flow", links: () => currentLinks, strength: () => tuning.updateEnergy });
       sim.force("motion", m);
       m.wakeFilterToggle(offIds);
       let maxStepOff = 0, ticksOff = 0;
@@ -979,7 +979,7 @@ describe("pure Display filter toggle motion cure (2026-12-01)", () => {
       const withDocsIds = new Set([...onIds, ...docs.map(d => d.id)]);
       const withDocsNodes: SpatialNode[] = [...onAgain.map(n => ({ ...n })), ...docs.map(d => ({ ...d }))];
       currentLinks = linksFor(withDocsIds);
-      for (const [id, at] of placeNewSpheres(withDocsNodes, currentLinks, tuning, "connections")) {
+      for (const [id, at] of placeNewSpheres(withDocsNodes, currentLinks, tuning, "flow")) {
         const n = withDocsNodes.find(item => item.id === id)!;
         n.x = at.x; n.y = at.y; n.z = at.z;
       }
@@ -1046,7 +1046,7 @@ describe("pure Display filter toggle motion cure (2026-12-01)", () => {
     const baseline = snapshotPos(settledOn.nodes);
     const press = (nodes: SpatialNode[], wakeUp: (force: ReturnType<typeof motionForce<SpatialNode>>) => void, links: SpatialLink[]) => {
       const sim = forceSimulation(nodes, 3).stop();
-      const force = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "connections", links: () => links, strength: () => tuning.updateEnergy });
+      const force = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "flow", links: () => links, strength: () => tuning.updateEnergy });
       sim.force("motion", force);
       wakeUp(force);
       const started = snapshotPos(nodes);
@@ -1106,7 +1106,7 @@ describe("pure Display filter toggle motion cure (2026-12-01)", () => {
       const nodes = offNodes.map(n => ({ ...n }));
       const sim = forceSimulation(nodes, 3).stop();
       // A budget too small for a second tick: each call takes one whole tick ahead, as a slow frame would.
-      const force = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "connections", links: () => links, strength: () => 1, budget: () => 1e-9 });
+      const force = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "flow", links: () => links, strength: () => 1, budget: () => 1e-9 });
       sim.force("motion", force);
       force.wakeFilterToggle(offIds);
       const drawn = snapshotPos(nodes);
@@ -1156,7 +1156,7 @@ describe("pure Display filter toggle motion cure (2026-12-01)", () => {
     // Where the motion rests headlessly, ahead of the drawing until it is still.
     const restNodes = offNodes.map(n => ({ ...n }));
     const restSim = forceSimulation(restNodes, 3).stop();
-    const restForce = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "connections", links: () => links, strength: () => 1 });
+    const restForce = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "flow", links: () => links, strength: () => 1 });
     restSim.force("motion", restForce);
     restForce.wakeFilterToggle(offIds);
     for (let tick = 0; tick < 2000 && !restForce.still; tick++) restSim.tick();
@@ -1168,7 +1168,7 @@ describe("pure Display filter toggle motion cure (2026-12-01)", () => {
     const now = vi.spyOn(performance, "now").mockImplementation(() => (clock += 0.01));
     const nodes = offNodes.map(n => ({ ...n }));
     const sim = forceSimulation(nodes, 3).stop();
-    const force = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "connections", links: () => links, strength: () => 1, budget: () => 1e-9 });
+    const force = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "flow", links: () => links, strength: () => 1, budget: () => 1e-9 });
     sim.force("motion", force);
     const pressedAt = clock;
     force.wakeFilterToggle(offIds);
@@ -1200,7 +1200,7 @@ describe("pure Display filter toggle motion cure (2026-12-01)", () => {
   it("damps a staying sphere critically on its tether, which changes the path and not where the forces balance (2026-12-02)", () => {
     const { linksFor, offIds, settledOn } = typesScene();
     const offNodes = settledOn.nodes.filter(n => offIds.has(n.id)).map(n => ({ ...n }));
-    const field = spatialFieldOf(offNodes, linksFor(offIds), tuning, "connections");
+    const field = spatialFieldOf(offNodes, linksFor(offIds), tuning, "flow");
     const start = Float64Array.from(placesOf(offNodes).flat());
     const tethers = Float64Array.from(offNodes.map((_, i) => FILTER_STAYING_TETHER * (field.mass?.[i] ?? 1)));
     // Each sphere damped for its tether and its springs together, as the page damps it.
@@ -1276,7 +1276,7 @@ describe("the motion's part of a frame while the picture arrives", () => {
     const nodes: SpatialNode[] = [{ ...node("a", 0), x: 0, y: 0, z: 0 }, { ...node("b", 0), x: 4, y: 0, z: 0 }];
     const tuning = getDefaultTuning().forceGraph;
     const simulation = forceSimulation(nodes, 3).stop();
-    const force = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "connections", links: () => [], strength: () => 1 });
+    const force = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "flow", links: () => [], strength: () => 1 });
     simulation.force("motion", force);
     expect(force.pace).toBe(Infinity);
     force.wake("unfold");

@@ -10,10 +10,14 @@ export type ViewName = "map" | "sources" | "world";
 export type LocalMapPerspective = "2d" | "3d";
 
 /**
- * How the 3D Local Map places its files: by their analyzed references, the emergent network of what the code does, or by
- * their declared directories, the emergent tree of what the file system says (the owner's distinction, 2026-10-14).
+ * How the 3D Local Map places its files: by their declared directories ("structure"), the emergent tree of what the file
+ * system says, or by their analyzed references ("flow"), the emergent network of what the code does (the owner's
+ * distinction, 2026-10-14). The 2D map's {@link DirectoryLayout} is the same pair of arrangements, under the same names
+ * and icons since 2026-12-04 (the owner: "call them "Structure" and "Flow", with "Structure" as the default"); until
+ * that day this one was "connections" and "structure", and an address or saved place that says "connections" reads as
+ * "flow" (`readSpatialLayout`).
  */
-export type SpatialLayout = "connections" | "structure";
+export type SpatialLayout = "structure" | "flow";
 
 /** Toggle flags for the Explorer filter panel. */
 export interface ExplorerFilters {
@@ -115,9 +119,9 @@ export interface LocalMapTuning {
    */
   zoomLooks: ZoomLooks;
   /**
-   * How an opened directory stands: "grid" (Folder Grid), the default since 2026-11-25, its files about as wide as tall
-   * with no pair lines until a file is pinned (the calm design from 2026-10-07 to 2026-11-13, restored as default); or
-   * "flow" (Flow), its files in the order the code flows, a file left of the files that use it, one line for each pair of
+   * How an opened directory stands: "structure" (Structure; "grid" and Folder Grid until 2026-12-04), the default since
+   * 2026-11-25, its files about as wide as tall with no pair lines until a file is pinned (the calm design from
+   * 2026-10-07 to 2026-11-13, restored as default); or "flow" (Flow), its files in the order the code flows, a file left of the files that use it, one line for each pair of
    * cards where one uses the other, and how its boxes, its files no line joins and its tall ranks stand chosen by the
    * picture's price.
    */
@@ -440,7 +444,7 @@ export type GroupWrappers = "off" | "skin" | "cloud" | "cloud-rim";
 export const GROUP_WRAPPERS: readonly GroupWrappers[] = ["off", "skin", "cloud", "cloud-rim"];
 
 /**
- * What the 3D Local Map draws of the files beyond the hops shown, with Group Wrappers on in the Connections layout while
+ * What the 3D Local Map draws of the files beyond the hops shown, with Group Wrappers on in the Flow layout while
  * something is asked about (a trial of 2026-11-18, default Next step since 2026-11-24): "next-step", the horizon, only
  * the files one step past what stands in the picture, in shells or alone, and nothing farther until a step brings it to
  * the edge (`forceGraphShells.ts`); or "everything", every other file of a group shown in part held in a shell and every
@@ -478,14 +482,18 @@ export type ZoomLooks = "stepped" | "three";
  */
 export const ZOOM_LOOKS: readonly ZoomLooks[] = ["three", "stepped"];
 
-/** How an opened directory stands in the 2D map: the flow order and pair lines first tried on 2026-11-12, or the grid. */
-export type DirectoryLayout = "grid" | "flow";
+/**
+ * How an opened directory stands in the 2D map: by its folder, a grid with no line at rest ("structure"), or in the flow
+ * order and pair lines first tried on 2026-11-12 ("flow"); the same two arrangements as the 3D map's
+ * {@link SpatialLayout}. A saved "grid" was the default and is read as the default.
+ */
+export type DirectoryLayout = "structure" | "flow";
 
 /**
- * Every Opened Directory choice, in the order the control offers them, the default first: Grid (Folder Grid) since
- * 2026-11-25, keeping opened directories calm with no resting pair lines; Flow one choice away.
+ * Every Opened Directory choice, in the order the control offers them, the default first: Structure since 2026-11-25,
+ * keeping opened directories calm with no resting pair lines; Flow one choice away.
  */
-export const DIRECTORY_LAYOUTS: readonly DirectoryLayout[] = ["grid", "flow"];
+export const DIRECTORY_LAYOUTS: readonly DirectoryLayout[] = ["structure", "flow"];
 
 /** Whether Flow propagates to ancestor folders ("whole-tree") or keeps each folder's own span local ("local"). */
 export type FlowAncestors = "whole-tree" | "local";
@@ -810,7 +818,7 @@ export interface ForceGraphTuning {
    */
   shellDepth: number;
   /**
-   * What stands beyond the hops shown, with Group Wrappers on in the Connections layout while something is asked about (a
+   * What stands beyond the hops shown, with Group Wrappers on in the Flow layout while something is asked about (a
    * trial, 2026-11-18): everything, today's picture, or the next step alone (`BeyondHops`).
    */
   beyondHops: BeyondHops;

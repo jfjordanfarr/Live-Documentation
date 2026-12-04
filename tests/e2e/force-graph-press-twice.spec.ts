@@ -46,7 +46,7 @@ async function press(page: Page, id: string, label: string): Promise<void> {
 
 async function arrive(page: Page, state: Partial<UrlStateSnapshot>, label: string): Promise<void> {
   await observeGraph(page);
-  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "connections", ...state })}`);
+  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", ...state })}`);
   await settled(page, label);
   await page.mouse.move(5, 5);
 }

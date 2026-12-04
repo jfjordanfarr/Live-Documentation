@@ -127,8 +127,7 @@ export function explorerGraphOf(graph: LiveDocGraph): ExplorerGraphPayload {
             dependents: file.inbound,
             missingDependencies,
             publicSymbols: file.symbols.map(symbol => symbol.name),
-            publicSymbolsExtended: publicSymbolsExtendedOf(file),
-            ...(file.entries.length ? { entryReasons: file.entries.map(entry => entry.reason) } : {})
+            publicSymbolsExtended: publicSymbolsExtendedOf(file)
         };
     });
 

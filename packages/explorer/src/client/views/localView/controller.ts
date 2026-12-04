@@ -946,7 +946,7 @@ export class LocalViewController implements LocalViewApi {
 
   private structureGridHoverActive(): boolean {
     const branches = this.branches;
-    return !!branches && !branches.flow && this.options.state.tuning.localMap.directoryLayout === "grid" && !this.getActivePath()
+    return !!branches && !branches.flow && this.options.state.tuning.localMap.directoryLayout === "structure" && !this.getActivePath()
       && (branches.unshownPairs.length > 0 || this.openDirectories.size > 0 || branches.subgraph.center === null);
   }
 

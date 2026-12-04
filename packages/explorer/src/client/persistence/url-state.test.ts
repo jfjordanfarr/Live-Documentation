@@ -4,14 +4,18 @@ import { compressSnapshot, DEFAULT_SNAPSHOT } from "./compressed-url-state";
 import { parseNavigation } from "./url-state";
 
 describe("navigation and representation", () => {
-  it("leaves an omitted layout to the bundle while preserving explicit, legacy and shared choices", () => {
+  it("leaves an omitted layout to the remembered choice or the default while preserving explicit, legacy and shared choices", () => {
     expect(parseNavigation("?view=local&mode=3d").spatialLayout).toBeNull();
-    expect(parseNavigation("?view=local&mode=3d&layout=connections").spatialLayout).toBe("connections");
+    expect(parseNavigation("?view=local&mode=3d&layout=flow").spatialLayout).toBe("flow");
     expect(parseNavigation("?view=local&layout=structure").spatialLayout).toBe("structure");
-    expect(parseNavigation("?view=graph").spatialLayout).toBe("connections");
-    expect(parseNavigation("?view=local&mode=3d&node=src/a.ts").spatialLayout).toBe("connections");
-    expect(parseNavigation("?view=local&mode=3d&dir=src").spatialLayout).toBe("connections");
-    expect(parseNavigation(`?s=${compressSnapshot(DEFAULT_SNAPSHOT)}`).spatialLayout).toBe("connections");
+    // Flow was called Connections until 2026-12-04; an address written before then opens as what it meant.
+    expect(parseNavigation("?view=local&mode=3d&layout=connections").spatialLayout).toBe("flow");
+    expect(parseNavigation("?view=graph").spatialLayout).toBe("flow");
+    expect(parseNavigation("?view=local&mode=3d&node=src/a.ts").spatialLayout).toBe("flow");
+    expect(parseNavigation("?view=local&mode=3d&dir=src").spatialLayout).toBe("flow");
+    // A shared link that omits its layout meant Flow before Structure became the default, and means it still.
+    expect(parseNavigation(`?s=${compressSnapshot(DEFAULT_SNAPSHOT)}`).spatialLayout).toBe("flow");
+    expect(parseNavigation(`?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, spatialLayout: "structure" })}`).spatialLayout).toBe("structure");
   });
 
   it.each(["local", "map", "membrane", "circuit"])("migrates %s to the 2D Local Map", view => {

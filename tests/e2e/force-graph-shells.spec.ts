@@ -26,7 +26,7 @@ const REPO_PIN = "packages/explorer/src/client/views/forceGraphView.ts";
 /** The shells around a pin are held at one hop, the default these cases were written at until zero became it (2026-11-27). */
 const HOPS = 1;
 const ESTATE_PIN = "PaymentService/PaymentService.cs";
-const entry = (base: string, pin: string): string => `${base}?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "connections",
+const entry = (base: string, pin: string): string => `${base}?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow",
   filters: { showTests: true, showAssets: false }, pinSet: { entries: [{ nodeId: pin, symbol: "*" }] } })}`;
 
 /** Choose the wrappers and the shells' depth before the page starts, as saved Tuning choices, keeping the suite's still Local Map search, its arrival at reading size, full-group shells (beyondHops: "everything") for full-tree shell geometry checks, and one hop. */
@@ -39,8 +39,8 @@ async function choose(page: Page, look: GroupWrappers, shellDepth = getDefaultTu
 /** The shells a pinned picture holds, by the page's own pure functions over the bundle, with some directories popped. */
 async function expectedShells(page: Page, base: string, pin: string, depth: number, popped: readonly string[] = []): Promise<ShellPicture> {
   const graph = await loadGraph(page, base);
-  const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], "connections");
-  const pulls = (link: { kind?: string }): boolean => linkPulls(link, "connections");
+  const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], "flow");
+  const pulls = (link: { kind?: string }): boolean => linkPulls(link, "flow");
   const scope = spatialScope(data.nodes, data.links, new Set([pin]), HOPS, pulls);
   return shellPicture({ nodes: data.nodes, links: data.links, shown: new Set(scope.hops.keys()), hidden: scope.hidden, depth, popped: new Set(popped),
     beside: connectedNeighbours(data.nodes, data.links, pulls), bundles: link => pulls(link) && link.kind !== "related-doc" && link.kind !== "cited-by" });
@@ -257,8 +257,8 @@ test("the one file of a directory beyond the hops stands as itself, dimmed like 
   // Dimmer than both the pinned subject and its direct 1-hop partners, sitting at the quiet beyond-hop frontier alpha (0.36 * 0.94, 2026-11-25).
   const pinned = nodes.find(node => node.id === pin)!;
   const graph = await loadGraph(page, "/");
-  const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], "connections");
-  const scope = spatialScope(data.nodes, data.links, new Set([pin]), HOPS, link => linkPulls(link, "connections"));
+  const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], "flow");
+  const scope = spatialScope(data.nodes, data.links, new Set([pin]), HOPS, link => linkPulls(link, "flow"));
   const frontier = nodes.find(node => scope.hops.get(node.id) === HOPS && node.id !== pin && !node.id.startsWith("shell:"))!;
   for (const id of expected.lone) {
     const lone = nodes.find(node => node.id === id)!;
@@ -301,8 +301,8 @@ test("Beyond the Hops at the next step (default) holds only what is one step pas
   await page.goto(entry("/", REPO_PIN));
   await expect(page.locator("#tuning-force-beyond-hops")).toHaveValue("next-step");
   const graph = await loadGraph(page, "/");
-  const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], "connections");
-  const pulls = (link: { kind?: string }): boolean => linkPulls(link, "connections");
+  const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], "flow");
+  const pulls = (link: { kind?: string }): boolean => linkPulls(link, "flow");
   const hops = HOPS;
   const reached = spatialScope(data.nodes, data.links, new Set([REPO_PIN]), hops, pulls);
   const scope = withoutUnreachedSeeds(reached, hops);
