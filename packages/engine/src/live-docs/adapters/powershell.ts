@@ -67,6 +67,16 @@
  * barrel re-exports. Any other `.psd1` is a data file, of which nothing is
  * read.
  *
+ * A PowerShell script is joined to a procedure, table or view when a string
+ * of its own holds SQL with a verb naming it (`sqlDependencies`), read by the
+ * function the C# reader shares (`sqlStringObjects` in `openings.ts`): a
+ * variable or sub-expression in the string is a hole, never resolved, and a
+ * name it touches is no name. A name no script declares draws nothing. A bare
+ * name, a string that only is a procedure's name, is not read: measured on
+ * 2026-12-03, such strings in real scripts are allowed values, comparisons and
+ * test expectations (AI-Agent-Workspace/AgentSessionHistory/2026/12/
+ * 2026-12-03/Probes/csharp-to-procedures/README.md, sections 13 and 14).
+ *
  * A file's text is taken through the engine's one reading step
  * (`sourceText.ts`), the workspace's other PowerShell files' too. A
  * dot-source or import whose path the text does not fix, and no loop reads,
@@ -79,12 +89,14 @@
 
 import { DEFAULT_LIVE_DOCUMENTATION_CONFIG } from "../../config/liveDocumentationConfig";
 import { powershellSyntax } from "../../languages";
+import { compareText } from "../../tooling/compareText";
 import path from "../../tooling/enginePath";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText, throwIfMachineFailure } from "../../tooling/sourceText";
 import { resolveArchetype } from "../archetype";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, SymbolDocumentation, SymbolDocumentationParameter } from "../core";
-import type { DeclaredEntry, ReExportedSymbolInfo, SourceNotice } from "../coreTypes";
+import type { DeclaredEntry, ReExportedSymbolInfo, SourceNotice, WorkspaceSymbolIndex } from "../coreTypes";
+import { sqlStringObjects } from "../openings";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { packageSymbols } from "./manifest";
 import { SHIPPED_ALIASES, SHIPPED_COMMANDS, SHIPPED_MODULES } from "./powershell.builtins";
@@ -175,6 +187,8 @@ interface FileFacts {
   library:       boolean;
   /** The dot-sources and imports whose path the text does not fix and no loop reads, each as `line N: <command>`, said as notices. */
   unfixed:       string[];
+  /** Every string the file writes, in pieces ({@link stringPieces}), for the strings of SQL among them. */
+  strings:       Array<Array<string | null>>;
 }
 
 /** Whether a node lies inside a string; a comment found there is the grammar's misreading of the string's text, as a here-string's `#` lines are. */
@@ -251,6 +265,25 @@ function constantString(node: SyntaxNode): string | undefined {
   const text = literal.type === "expandable_string_literal" ? stringValue(node).replace(/""/g, "\"") : stringValue(node);
   return text.replace(/`(u\{[0-9a-fA-F]+\}|[\s\S])/g, (_, escaped: string) =>
     escaped.startsWith("u{") ? String.fromCodePoint(parseInt(escaped.slice(2, -1), 16)) : ESCAPES[escaped] ?? escaped);
+}
+
+/**
+ * A string's own text in pieces, for the reader of a string of SQL ({@link sqlStringObjects}): the text between holes,
+ * its quotes off and its escapes read as {@link constantString} reads them, and `null` for each hole PowerShell fills
+ * in when it runs, a variable (`$table`) or a sub-expression (`$($table)`).
+ */
+function stringPieces(node: SyntaxNode): Array<string | null> {
+  const literal = node.namedChildren[0] ?? node;
+  if (!literal.type.startsWith("expandable")) return [stringValue(node)];
+  const HOLE = "\u0001";
+  let text = literal.text;
+  const holes = literal.namedChildren.filter((child) => child.type === "variable" || child.type === "sub_expression").sort((left, right) => right.startIndex - left.startIndex);
+  for (const hole of holes) text = text.slice(0, hole.startIndex - literal.startIndex) + HOLE + text.slice(hole.endIndex - literal.startIndex);
+  let value = literal.type.includes("here_string") ? text.replace(/^@["'][^\n]*\n/, "").replace(/\r?\n["']@$/, "") : text.slice(1, -1);
+  if (literal.type === "expandable_string_literal") value = value.replace(/""/g, "\"");
+  value = value.replace(/`(u\{[0-9a-fA-F]+\}|[\s\S])/g, (_, escaped: string) =>
+    escaped.startsWith("u{") ? String.fromCodePoint(parseInt(escaped.slice(2, -1), 16)) : ESCAPES[escaped] ?? escaped);
+  return value.split(HOLE).flatMap((piece, index) => (index === 0 ? [piece] : [null, piece]));
 }
 
 /** A value written in the restricted language of a data file: a string, a list, or a table keyed without regard to case; undefined for anything a reading of the text cannot fix. */
@@ -1406,8 +1439,13 @@ async function extractFacts(content: string): Promise<FileFacts> {
     const looped = new Set<number>();
     const facts: FileFacts = {
       functions: [], types: [], dotSources: [], moduleImports: [], usingModules: [], requires: [], computed: [],
-      listings: loopListings(root, scope, looped), calls: [], library: isLibrary(root), unfixed: []
+      listings: loopListings(root, scope, looped), calls: [], library: isLibrary(root), unfixed: [], strings: []
     };
+    const strings = (node: SyntaxNode): void => {
+      if (node.type === "string_literal") { facts.strings.push(stringPieces(node)); return; }
+      for (const child of node.namedChildren) strings(child);
+    };
+    strings(root);
     const listed = listLoads(root, scope, looped);
     const unfixed = (command: SyntaxNode): void => {
       if (!looped.has(command.startIndex)) facts.unfixed.push(`line ${command.startPosition.row + 1}: ${briefly(command.text)}`);
@@ -2076,7 +2114,7 @@ function analyzeDataFile(facts: DataFacts, sourcePath: string, files: WorkspaceF
  * what it names and the root module it declares. Paths are resolved against
  * `fileIndex`, the workspace's files; without one, nothing resolves.
  */
-export async function analyzePowerShellSource(options: { content: string; absolutePath: string; workspaceRoot: string; fileIndex?: WorkspaceFileIndex }): Promise<SourceAnalysisResult> {
+export async function analyzePowerShellSource(options: { content: string; absolutePath: string; workspaceRoot: string; fileIndex?: WorkspaceFileIndex; symbolIndex?: WorkspaceSymbolIndex }): Promise<SourceAnalysisResult> {
   const sourcePath = normalizeWorkspacePath(path.relative(options.workspaceRoot, options.absolutePath));
   const extension  = path.extname(options.absolutePath).toLowerCase();
   const workspace  = options.fileIndex ? await workspaceOf(options.workspaceRoot, options.fileIndex) : undefined;
@@ -2084,11 +2122,31 @@ export async function analyzePowerShellSource(options: { content: string; absolu
   if (entry.kind === "data") return analyzeDataFile(entry.facts, sourcePath, options.fileIndex, workspace);
   const facts  = entry.facts;
   const { dependencies, notices } = toDependencies(facts, sourcePath, options.fileIndex, workspace);
+  dependencies.push(...sqlDependencies(facts, sourcePath, options.symbolIndex));
   const result: SourceAnalysisResult = { symbols: toSymbols(facts), dependencies };
   if (notices.length > 0) result.notices = notices;
   // A script is what PowerShell runs, so a `.ps1` is the program's entry unless running it would do nothing: a library, there to be dot-sourced. A module is not.
   if (extension === ".ps1" && !facts.library) result.program = {};
   return result;
+}
+
+/**
+ * The procedures, tables and views the file's strings of SQL name, by the rule shared with the C# reader
+ * ({@link sqlStringObjects}): a PowerShell script is joined to a procedure, table or view when a string of its own holds
+ * SQL with a verb naming it. Each line is observed from a contract. A name no script declares draws nothing and is kept
+ * as no name: a script's messages are often English that reads like SQL, and a kept name would be a word of a sentence.
+ */
+function sqlDependencies(facts: FileFacts, sourcePath: string, symbolIndex: WorkspaceSymbolIndex | undefined): DependencyEntry[] {
+  const byTarget = new Map<string, Set<string>>();
+  for (const pieces of facts.strings) {
+    for (const target of sqlStringObjects(pieces, symbolIndex)?.declared ?? []) {
+      if (target.location.sourcePath === sourcePath) continue;
+      byTarget.set(target.location.sourcePath, (byTarget.get(target.location.sourcePath) ?? new Set()).add(target.name));
+    }
+  }
+  return Array.from(byTarget.entries())
+    .sort(([left], [right]) => compareText(left, right))
+    .map(([file, symbols]) => ({ specifier: file, resolvedPath: file, symbols: Array.from(symbols).sort(), kind: "import" as const, basis: "contract" as const }));
 }
 
 /**
@@ -2120,8 +2178,8 @@ async function admit(workspace: Workspace | undefined, sourcePath: string, exten
 export const powershellAdapter: LanguageAdapter = {
   id: "powershell-basic",
   extensions: powershellSyntax.extensions,
-  async analyze({ absolutePath, workspaceRoot, fileIndex }): Promise<SourceAnalysisResult | null> {
+  async analyze({ absolutePath, workspaceRoot, fileIndex, symbolIndex }): Promise<SourceAnalysisResult | null> {
     const content = await readSourceText(absolutePath, fileIndex);
-    return analyzePowerShellSource({ content, absolutePath, workspaceRoot, fileIndex });
+    return analyzePowerShellSource({ content, absolutePath, workspaceRoot, fileIndex, symbolIndex });
   }
 };

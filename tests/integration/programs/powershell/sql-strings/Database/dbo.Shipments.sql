@@ -1,4 +1,4 @@
-CREATE TABLE dbo.Orders
+CREATE TABLE dbo.Shipments
 (
     Id int NOT NULL
 );

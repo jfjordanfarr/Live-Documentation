@@ -1107,5 +1107,37 @@ export function bindSqlName<Declared extends { parts: string[] }>(reference: Pic
   return [];
 }
 
+/** The verbs by which a string of a source language reads as SQL: a string none of whose own text holds one is no SQL. */
+export const SQL_STRING_VERB = /\b(?:EXEC(?:UTE)?|INSERT\s+INTO|DELETE\s+FROM|UPDATE|FROM|JOIN|MERGE\s+INTO|TRUNCATE\s+TABLE)\s/iu;
+
+/** What stands for a hole while the SQL is read: an identifier no database names, so that a name it touches is no name. */
+const SQL_STRING_HOLE = "__live_documentation_hole__";
+
+/** The objects a string of SQL names: those the scan declares, and the names as written of those it does not. */
+export interface SqlStringObjects {
+  declared:   DeclaredSqlObject[];
+  unresolved: string[];
+}
+
+/**
+ * The objects a source language's string of SQL names, read from what the string itself holds and nothing else, by
+ * C#'s and PowerShell's readers alike. Each reader gives the string's own text in pieces, with `null` for each hole
+ * the language fills in when it runs: a C# interpolation's expression or a name a concatenation joins, a PowerShell
+ * variable or sub-expression. A hole is never resolved to what it may hold, and a name it touches (`usp_{suffix}`,
+ * `{schema}.Orders`) is no name. A string none of whose own text holds a SQL verb is undefined. A name in a string is no
+ * module's, so a one-part name binds as a loose script's does, to `dbo`'s object ({@link bindSqlName}).
+ */
+export function sqlStringObjects(pieces: ReadonlyArray<string | null>, index: WorkspaceSymbolIndex | undefined): SqlStringObjects | undefined {
+  if (!SQL_STRING_VERB.test(pieces.map((piece) => piece ?? " ").join(""))) return undefined;
+  const objects: SqlStringObjects = { declared: [], unresolved: [] };
+  for (const reference of sqlReferences(pieces.map((piece) => piece ?? SQL_STRING_HOLE).join(""))) {
+    if (reference.raw.toLowerCase().includes(SQL_STRING_HOLE)) continue;
+    const declared = bindSqlName({ name: reference.name }, index ? matchSqlObject(reference.name, index) : []);
+    if (declared.length === 0) objects.unresolved.push(reference.raw);
+    else objects.declared.push(...declared);
+  }
+  return objects;
+}
+
 /** The declared objects by the last part of their name, so that a name is matched only against those it could match; read once per index. */
 const sqlObjectsByNameCache = new WeakMap<WorkspaceSymbolIndex, Map<string, DeclaredSqlObject[]>>();

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/webforms/src/App_Code/Globals.cs`
-- Generated At: 2026-11-19T21:10:27.031Z
+- Generated At: 2026-12-03T23:39:41.776Z
 
 ## Authored
 ### Purpose
@@ -35,5 +35,6 @@ Keep the keys synchronized with the Web.config fixture; renaming them breaks the
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-_No dependencies documented yet_
+- [`Web.ClientConfig`](../Web.config.mdmd.md#symbol-clientconfig)
+- [`Web.EnableWidget`](../Web.config.mdmd.md#symbol-enablewidget)
 <!-- LIVE-DOC:END Dependencies -->

@@ -16,7 +16,8 @@ import {
   sqlDeclarations,
   sqlNameParts,
   sqlObjectName,
-  sqlReferences
+  sqlReferences,
+  sqlStringObjects
 } from "./openings";
 
 describe("routes", () => {
@@ -561,6 +562,35 @@ describe("database objects in PostgreSQL's and MySQL's spellings", () => {
   // `\'` in every value that holds an apostrophe. T-SQL reads `'C:\Backup\'` as a whole string: the same text, two rules.
   ledgered("reads past MySQL's backslash-escaped quote", () => {
     expect(declared("INSERT INTO t VALUES ('it\\'s');\nCREATE TABLE after_it (id int);\n")).toEqual(["table after_it"]);
+  });
+});
+
+// The one reading of a source language's string of SQL, shared by the C# and PowerShell readers: what its own text holds,
+// a hole (a name, a variable, an expression the language fills in) never resolved.
+describe("a string of SQL in a source language (sqlStringObjects)", () => {
+  const index: WorkspaceSymbolIndex = new Map([
+    ["Ops.Reset", [{ liveDocPath: "d", sourcePath: "Database/Ops.Reset.sql", anchor: "symbol-opsreset", kind: "procedure" }]],
+    ["dbo.Orders", [{ liveDocPath: "d", sourcePath: "Database/dbo.Orders.sql", anchor: "symbol-doborders", kind: "table" }]],
+    ["dbo.Orders_2026", [{ liveDocPath: "d", sourcePath: "Database/dbo.Orders_2026.sql", anchor: "symbol-doborders_2026", kind: "table" }]]
+  ]);
+  const files = (pieces: Array<string | null>) => sqlStringObjects(pieces, index)?.declared.map((object) => object.location.sourcePath);
+
+  it("names what a string of SQL with a verb holds, and keeps a name the scan does not declare as written", () => {
+    expect(files(["EXEC Ops.Reset; SELECT * FROM Orders"])).toEqual(["Database/Ops.Reset.sql", "Database/dbo.Orders.sql"]);
+    expect(sqlStringObjects(["SELECT * FROM Missing"], index)?.unresolved).toEqual(["Missing"]);
+  });
+
+  it("reads no string without a SQL verb in its own text", () => {
+    expect(sqlStringObjects(["Ops.Reset"], index)).toBeUndefined();
+    expect(sqlStringObjects([null, " Orders"], index)).toBeUndefined();
+  });
+
+  it("never resolves a hole, and reads no name a hole touches", () => {
+    expect(files(["SELECT * FROM ", null, " WHERE Id = 1"])).toEqual([]);
+    expect(files(["SELECT * FROM Orders_", null])).toEqual([]);
+    expect(files(["SELECT * FROM ", null, ".Orders"])).toEqual([]);
+    expect(sqlStringObjects(["SELECT * FROM ", null, " WHERE Id = 1"], index)?.unresolved).toEqual([]);
+    expect(files(["SELECT * FROM Orders WHERE Id = ", null])).toEqual(["Database/dbo.Orders.sql"]);
   });
 });
 

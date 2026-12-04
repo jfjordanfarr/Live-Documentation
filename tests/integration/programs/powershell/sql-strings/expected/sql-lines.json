@@ -17,6 +17,6 @@
     "scripts/English.ps1": { "joins": [], "why": "English beginning with a verb SQL has; SQL would read \"the\" as the object, which the scan does not hold" }
   },
   "knownFaults": {
-    "scripts/EnglishNamed.ps1": { "mustNotJoin": "Database/dbo.Orders.sql", "why": "\"Update Orders from the old list\" is English whose words read as SQL updating a table the scan holds; the text alone does not tell the two apart" }
+    "scripts/EnglishNamed.ps1": { "mustNotJoin": "Database/dbo.Shipments.sql", "why": "\"Update Shipments from the old list\" is English whose words read as SQL updating a table the scan holds; the text alone does not tell the two apart" }
   }
 }
