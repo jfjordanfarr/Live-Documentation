@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/html.ts`
-- Generated At: 2026-11-24T10:31:38.149Z
+- Generated At: 2026-12-04T13:41:52.898Z
 
 ## Authored
 ### Purpose
@@ -24,25 +24,9 @@ Language adapter that extracts dependency relationships from HTML files by parsi
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
-#### `withoutHtmlComments` {#symbol-withouthtmlcomments}
-- Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/html.ts#L68)
-
-##### `withoutHtmlComments` — Summary
-The markup with what HTML makes no element of written over in spaces ({@link inSpaces}), so that positions keep:
-each comment, as HTML parses one, from `<!--` to the first `-->` or `--!>` after it, or at once when it is `<!-->`
-or `<!--->`, so that the content a downlevel-revealed conditional comment (`<!--[if !IE]><!--> … <!--<![endif]-->`)
-leaves outside every comment is kept, and a comment left open runs to the end; and the text of each `<script>`,
-`<style>`, `<textarea>` and `<title>`, which HTML reads as text to that element's end tag, so that an `id=`, `src=`
-or `href=` a script's code or comment writes is no element's (mojoPortal's ckeditor samples write `// Replace the
-\<textarea id="editor"> …`; a script's own references are the DOM heuristic's, read from its syntax tree). `<!--`
-opens a comment only where a tag may start: never inside a tag's quoted attribute value. No browser runs a script,
-loads a style sheet or makes an element that a comment holds, so the readers of markup read none (the comment guard
-of 2026-11-21, `commentGuard.test.ts`). A `<noscript>`'s text, raw to a browser that runs scripts, is read as markup.
-
 #### `extractElementIds` {#symbol-extractelementids}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/html.ts#L408)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/html.ts#L320)
 
 ##### `extractElementIds` — Summary
 Every element id in a markup file, sorted and unique. Shared with the ASP.NET
@@ -51,7 +35,7 @@ target doc actually publishes, whatever the markup dialect.
 
 #### `htmlAdapter` {#symbol-htmladapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/html.ts#L429)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/html.ts#L341)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `htmlAdapter` — Summary
@@ -61,7 +45,9 @@ Language adapter for HTML (`.html`, `.htm`). Extracts resource attributes such a
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - [`index.LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter) (type-only)
-- [`spaces.inSpaces`](./spaces.ts.mdmd.md#symbol-inspaces)
+- [`markupText.withoutHtmlComments`](./markupText.ts.mdmd.md#symbol-withouthtmlcomments)
+- [`scriptBlocks.pageScriptBlocks`](./scriptBlocks.ts.mdmd.md#symbol-pagescriptblocks)
+- [`scriptBlocks.pageScriptRoutes`](./scriptBlocks.ts.mdmd.md#symbol-pagescriptroutes)
 - [`core.DependencyEntry`](../core.ts.mdmd.md#symbol-dependencyentry) (type-only)
 - [`core.SourceAnalysisResult`](../core.ts.mdmd.md#symbol-sourceanalysisresult) (type-only)
 - [`compareText`](../../tooling/compareText.ts.mdmd.md#symbol-comparetext)

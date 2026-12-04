@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/containedSphere.ts`
-- Generated At: 2026-11-27T19:37:57.738Z
+- Generated At: 2026-12-04T13:34:44.131Z
 
 ## Authored
 ### Purpose

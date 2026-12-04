@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphShells.ts`
-- Generated At: 2026-12-04T04:47:03.690Z
+- Generated At: 2026-12-04T13:34:45.425Z
 
 ## Authored
 ### Purpose

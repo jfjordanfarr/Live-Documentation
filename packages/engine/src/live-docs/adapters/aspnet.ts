@@ -4,12 +4,12 @@ import { readSourceText, throwIfMachineFailure } from "../../tooling/sourceText"
 import type { DependencyEntry, SourceAnalysisResult } from "../core";
 import type { SourceNotice } from "../coreTypes";
 import { folderOf, isProjectFile, joinWorkspacePath, lookUpWorkspaceFile, nearestProjectFolder, workspaceFile } from "./dotnetPaths";
-import { extractElementIds, withoutHtmlComments } from "./html";
+import { extractElementIds } from "./html";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
+import { scriptElements, withoutHtmlComments, type ScriptElement } from "./markupText";
 import { projectKind, projectSdk } from "./project";
+import { pageScriptBlocks, pageScriptRoutes, tagAttributes } from "./scriptBlocks";
 import { inSpaces } from "./spaces";
-
-const SCRIPT_SRC_PATTERN = /<script[^>]*?src\s*=\s*"([^"]+)"[^>]*?>/gi;
 const SERVER_COMMENT = /<%--[\s\S]*?--%>/gu;
 const DIRECTIVE = /<%@([\s\S]*?)%>/gu;
 const DIRECTIVE_NAME = /^\s*([A-Za-z]+)\b(?!\s*=)/u;
@@ -65,19 +65,24 @@ const FILE_ATTRIBUTES: ReadonlyMap<string, readonly string[]> = new Map(Object.e
 export const aspNetMarkupAdapter: LanguageAdapter = {
   id: "aspnet-markup",
   extensions: [".aspx", ".ascx", ".master", ".ashx", ".asmx", ".asax", ".svc", ".cshtml", ".razor"],
-  async analyze({ absolutePath, workspaceRoot, fileIndex }): Promise<SourceAnalysisResult | null> {
+  async analyze({ absolutePath, workspaceRoot, fileIndex, symbolIndex }): Promise<SourceAnalysisResult | null> {
     const content = await readSourceText(absolutePath, fileIndex);
     const thisFile = normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath));
     const extension = path.extname(absolutePath).toLowerCase();
     // Each `notices` says why each path left unlinked has no link, for the run to count at its end.
     const razor = RAZOR_EXTENSIONS.has(extension);
     // What a browser is sent and builds a page of: no script runs and no element is made inside a comment.
-    const markup = withoutMarkupComments(content, razor);
-    const scripts = await resolveScriptDependencies(markup, razor, thisFile, workspaceRoot, fileIndex);
+    const served = withoutServerComments(content, razor);
+    const markup = withoutHtmlComments(served);
+    const elements = scriptElements(served);
+    const scripts = await resolveScriptDependencies(elements, razor, thisFile, workspaceRoot, fileIndex);
     const directives = await resolveDirectiveDependencies(content, thisFile, extension, workspaceRoot, fileIndex);
+    // The page's own blocks of script, read as its own script (2026-12-04).
+    const blocks = pageScriptBlocks(served, razor ? "razor" : "webforms", absolutePath);
     const dependencies: DependencyEntry[] = [
       ...scripts.dependencies,
-      ...directives.dependencies
+      ...directives.dependencies,
+      ...pageScriptRoutes(blocks, thisFile, fileIndex, symbolIndex)
     ];
     const notices = [...scripts.notices, ...directives.notices];
 
@@ -104,12 +109,17 @@ export const aspNetMarkupAdapter: LanguageAdapter = {
  * literal text to it ({@link readDirectives}).
  */
 export function withoutMarkupComments(text: string, razor: boolean): string {
+  return withoutHtmlComments(withoutServerComments(text, razor));
+}
+
+/** The markup with the comments the server removes before it parses anything else written over, Web Forms' `<%-- … --%>` or Razor's `@* … *@`, wherever they stand. */
+function withoutServerComments(text: string, razor: boolean): string {
   const server = razor ? { open: "@*", close: "*@" } : { open: "<%--", close: "--%>" };
   let result = "";
   let at = 0;
   for (;;) {
     const start = text.indexOf(server.open, at);
-    if (start === -1) return withoutHtmlComments(result + text.slice(at));
+    if (start === -1) return result + text.slice(at);
     const close = text.indexOf(server.close, start + server.open.length);
     const until = close === -1 ? text.length : close + server.close.length;
     result += text.slice(at, start) + inSpaces(text.slice(start, until));
@@ -152,7 +162,7 @@ const REMOTE_ADDRESS = /^(?:[a-z][a-z\d+.-]*:)?\/\//iu;
  * in DNN's or mojoPortal's markup on 2026-11-21.
  */
 async function resolveScriptDependencies(
-  content: string,
+  elements: readonly ScriptElement[],
   razor: boolean,
   thisFile: string,
   workspaceRoot: string,
@@ -160,8 +170,8 @@ async function resolveScriptDependencies(
 ): Promise<{ dependencies: DependencyEntry[]; notices: SourceNotice[] }> {
   const dependencies: DependencyEntry[] = [];
   const notices: SourceNotice[] = [];
-  for (const match of content.matchAll(SCRIPT_SRC_PATTERN)) {
-    const written = match[1]?.trim();
+  for (const element of elements) {
+    const written = tagAttributes(element.attributes).get("src")?.trim();
     if (!written || REMOTE_ADDRESS.test(written)) continue;
     const bare = written.replace(/\\/gu, "/").replace(/[?#].*$/su, "");
     // Razor's code starts at `@` followed by a name or a parenthesis, anywhere in the value: `summernote-@(language).js`.

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/scanner-ui.ts`
-- Generated At: 2026-12-04T05:39:12.744Z
+- Generated At: 2026-12-04T13:34:43.646Z
 
 ## Authored
 ### Purpose

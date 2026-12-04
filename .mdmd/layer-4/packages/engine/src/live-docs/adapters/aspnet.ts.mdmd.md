@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/aspnet.ts`
-- Generated At: 2026-12-04T06:51:26.958Z
+- Generated At: 2026-12-04T13:34:35.343Z
 
 ## Authored
 ### Purpose
@@ -40,7 +40,7 @@ symbols are element ids, server controls and plain HTML alike.
 
 #### `withoutMarkupComments` {#symbol-withoutmarkupcomments}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L106)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L111)
 
 ##### `withoutMarkupComments` — Summary
 The markup with every comment written over in spaces, its line breaks kept, so that positions keep: first the
@@ -52,7 +52,7 @@ literal text to it ({@link readDirectives}).
 
 #### `markupWithoutComments` {#symbol-markupwithoutcomments}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L128)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L138)
 
 ##### `markupWithoutComments` — Summary
 A markup file's text with its comments written over, by its kind: Web Forms' and Razor's markup by
@@ -61,14 +61,14 @@ not read itself, as the DOM heuristic looks for an element's id.
 
 #### `Directive` {#symbol-directive}
 - Type: interface
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L185)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L195)
 
 ##### `Directive` — Summary
 One `<%@ … %>` directive: its name, lowercased, and its attributes by lowercased name.
 
 #### `readDirectives` {#symbol-readdirectives}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L191)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L201)
 - Returns: [`Directive`](#symbol-directive)[]
 
 ##### `readDirectives` — Summary
@@ -76,21 +76,21 @@ The directives of a markup file, by Microsoft's documented syntax; a directive w
 
 #### `DIRECTIVE_REASONS` {#symbol-directive_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L234)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L244)
 
 ##### `DIRECTIVE_REASONS` — Summary
 Why a directive's path has no link.
 
 #### `DirectivePath` {#symbol-directivepath}
 - Type: type
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L242)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L252)
 
 ##### `DirectivePath` — Summary
 A directive's path, resolved to a workspace file or left unlinked for a reason.
 
 #### `resolveDirectivePath` {#symbol-resolvedirectivepath}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L267)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L277)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex)
 
 ##### `resolveDirectivePath` — Summary
@@ -126,11 +126,16 @@ from the web roots of the applications it may be deployed into, as above.
 - [`dotnetPaths.nearestProjectFolder`](./dotnetPaths.ts.mdmd.md#symbol-nearestprojectfolder)
 - [`dotnetPaths.workspaceFile`](./dotnetPaths.ts.mdmd.md#symbol-workspacefile)
 - [`html.extractElementIds`](./html.ts.mdmd.md#symbol-extractelementids)
-- [`html.withoutHtmlComments`](./html.ts.mdmd.md#symbol-withouthtmlcomments)
 - [`index.LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter) (type-only)
 - [`index.WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex) (type-only)
+- [`markupText.ScriptElement`](./markupText.ts.mdmd.md#symbol-scriptelement) (type-only)
+- [`markupText.scriptElements`](./markupText.ts.mdmd.md#symbol-scriptelements)
+- [`markupText.withoutHtmlComments`](./markupText.ts.mdmd.md#symbol-withouthtmlcomments)
 - [`project.projectKind`](./project.ts.mdmd.md#symbol-projectkind)
 - [`project.projectSdk`](./project.ts.mdmd.md#symbol-projectsdk)
+- [`scriptBlocks.pageScriptBlocks`](./scriptBlocks.ts.mdmd.md#symbol-pagescriptblocks)
+- [`scriptBlocks.pageScriptRoutes`](./scriptBlocks.ts.mdmd.md#symbol-pagescriptroutes)
+- [`scriptBlocks.tagAttributes`](./scriptBlocks.ts.mdmd.md#symbol-tagattributes)
 - [`spaces.inSpaces`](./spaces.ts.mdmd.md#symbol-inspaces)
 - [`core.DependencyEntry`](../core.ts.mdmd.md#symbol-dependencyentry) (type-only)
 - [`core.SourceAnalysisResult`](../core.ts.mdmd.md#symbol-sourceanalysisresult) (type-only)

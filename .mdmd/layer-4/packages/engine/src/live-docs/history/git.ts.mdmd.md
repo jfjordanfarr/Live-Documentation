@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/git.ts`
-- Generated At: 2026-11-20T15:53:16.824Z
+- Generated At: 2026-12-04T13:34:39.276Z
 
 ## Authored
 ### Purpose

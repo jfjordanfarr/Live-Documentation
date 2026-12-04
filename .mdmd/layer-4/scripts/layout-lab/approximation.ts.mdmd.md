@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/approximation.ts`
-- Generated At: 2026-11-22T07:12:57.423Z
+- Generated At: 2026-12-04T13:34:51.596Z
 
 ## Authored
 ### Purpose

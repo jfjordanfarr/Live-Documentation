@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/workspaceFiles.ts`
-- Generated At: 2026-12-04T05:23:37.154Z
+- Generated At: 2026-12-04T13:34:41.103Z
 
 ## Authored
 ### Purpose

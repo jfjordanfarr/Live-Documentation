@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/restarts.ts`
-- Generated At: 2026-11-22T07:12:57.605Z
+- Generated At: 2026-12-04T13:34:52.079Z
 
 ## Authored
 ### Purpose

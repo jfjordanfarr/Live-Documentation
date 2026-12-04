@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/bundledMarkdownScanner.ts`
-- Generated At: 2026-11-22T07:12:56.892Z
+- Generated At: 2026-12-04T13:34:49.848Z
 
 ## Authored
 ### Purpose

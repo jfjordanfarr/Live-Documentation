@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/pathfind.ts`
-- Generated At: 2026-12-04T09:18:09.406Z
+- Generated At: 2026-12-04T13:34:40.050Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/generator/src/history/computeHistory.ts`
-- Generated At: 2026-11-22T07:12:57.044Z
+- Generated At: 2026-12-04T13:34:50.475Z
 
 ## Authored
 ### Purpose

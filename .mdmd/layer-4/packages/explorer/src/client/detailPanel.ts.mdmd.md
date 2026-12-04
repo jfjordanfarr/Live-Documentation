@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/detailPanel.ts`
-- Generated At: 2026-12-03T18:02:54.653Z
+- Generated At: 2026-12-04T13:34:41.356Z
 
 ## Authored
 ### Purpose

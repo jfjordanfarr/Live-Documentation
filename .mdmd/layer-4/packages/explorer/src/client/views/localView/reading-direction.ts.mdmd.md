@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/reading-direction.ts`
-- Generated At: 2026-11-24T11:19:16.998Z
+- Generated At: 2026-12-04T13:34:48.549Z
 
 ## Authored
 ### Purpose

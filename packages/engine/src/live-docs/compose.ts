@@ -282,6 +282,13 @@ function resolveTypeToLiveDoc(
   return here.length > 0 ? { location: here[0], isSelfReference: true } : undefined;
 }
 
+/** A type the file itself declares: its own symbol when the file publishes it, else no link, never a namesake elsewhere. */
+function resolveLocalType(typeName: string, index: WorkspaceSymbolIndex, currentSourcePath: string): ResolvedTypeLocation | undefined {
+  const root = typeName.split(".")[0];
+  const declared = (index.get(typeName) ?? index.get(root) ?? []).find((location) => location.sourcePath === currentSourcePath && !location.isReExport);
+  return declared ? { location: declared, isSelfReference: true } : undefined;
+}
+
 /** Resolve only recorded import/re-export providers; an unresolved import never falls back to a namesake. */
 function resolveImportedType(
   binding: Extract<NonNullable<TypeReference["binding"]>, { kind: "import" }>,
@@ -396,10 +403,12 @@ function composeTypeRef(
 ): TypeRef {
   const type: TypeRef = { name: ref.name };
 
-  const resolved = args.symbolIndex && ref.binding?.kind !== "bound"
+  const resolved = args.symbolIndex && ref.binding?.kind !== "bound" && ref.binding?.kind !== "global"
     ? ref.binding?.kind === "import"
       ? resolveImportedType(ref.binding, args.dependencies ?? [], args.symbolIndex)
-      : resolveTypeToLiveDoc(ref.name, args.symbolIndex, args.sourceRelativePath)
+      : ref.binding?.kind === "local"
+        ? resolveLocalType(ref.name, args.symbolIndex, args.sourceRelativePath)
+        : resolveTypeToLiveDoc(ref.name, args.symbolIndex, args.sourceRelativePath)
     : undefined;
 
   if (resolved && args.liveDocsRootAbsolute) {

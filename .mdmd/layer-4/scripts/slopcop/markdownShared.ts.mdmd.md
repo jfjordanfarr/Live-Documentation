@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/slopcop/markdownShared.ts`
-- Generated At: 2026-11-19T22:40:13.455Z
+- Generated At: 2026-12-04T13:34:54.253Z
 
 ## Authored
 ### Purpose

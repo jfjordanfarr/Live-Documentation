@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/design-audit.ts`
-- Generated At: 2026-11-25T16:48:29.372Z
+- Generated At: 2026-12-04T13:34:55.534Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/spatial.ts`
-- Generated At: 2026-11-27T18:29:55.733Z
+- Generated At: 2026-12-04T13:34:52.212Z
 
 ## Authored
 ### Purpose

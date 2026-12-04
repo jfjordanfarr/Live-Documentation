@@ -225,10 +225,26 @@ export function collectExportedSymbols(sourceFile: ts.SourceFile): PublicSymbolE
 
 type TypeBindingResolver = (node: ts.Node, name: string) => TypeReference["binding"];
 
+/**
+ * Whether a binding names a declaration the file reaches (a type parameter, its own, an import): such a name is kept
+ * whatever the language also supplies under it. A global's is the language's or an ambient declaration's, which the
+ * list of primitive and built-in names stands for, as for a name of unknown binding.
+ */
+function declares(binding: TypeReference["binding"]): boolean {
+  return binding !== undefined && binding.kind !== "global";
+}
+
 /** Read import identities once; lexical type parameters shadow them at each individual reference. */
 function typeBindings(sourceFile: ts.SourceFile): TypeBindingResolver {
   const imports = new Map<string, { specifier: string; exportedName: string }>();
+  const local = new Set<string>();
+  let isModule = false;
   for (const statement of sourceFile.statements) {
+    if (ts.isImportDeclaration(statement) || ts.isImportEqualsDeclaration(statement) || ts.isExportDeclaration(statement) || ts.isExportAssignment(statement)
+      || (ts.canHaveModifiers(statement) && ts.getModifiers(statement)?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword))) isModule = true;
+    if ((ts.isInterfaceDeclaration(statement) || ts.isTypeAliasDeclaration(statement) || ts.isClassDeclaration(statement) || ts.isEnumDeclaration(statement)) && statement.name) local.add(statement.name.text);
+    if (ts.isModuleDeclaration(statement) && ts.isIdentifier(statement.name)) local.add(statement.name.text);
+    if (ts.isImportEqualsDeclaration(statement)) local.add(statement.name.text);
     if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier) || !statement.importClause) continue;
     const specifier = statement.moduleSpecifier.text, clause = statement.importClause;
     if (clause.name) imports.set(clause.name.text, { specifier, exportedName: "default" });
@@ -258,7 +274,14 @@ function typeBindings(sourceFile: ts.SourceFile): TypeBindingResolver {
       }
     }
     const imported = imports.get(root);
-    if (!imported) return undefined;
+    if (!imported) {
+      // Declared by the file itself, exported or not: it is that declaration, whatever other files name the same
+      // (2026-12-04; before, an unexported local type was linked to a namesake another file exports).
+      if (local.has(root)) return { kind: "local" };
+      // In a module, a name neither imported nor declared here is a global the language or an ambient declaration
+      // gives, never another module's export, which only an import brings into reach.
+      return isModule ? { kind: "global" } : undefined;
+    }
     const exportedName = imported.exportedName === "*" ? tail.join(".") || "*" : [imported.exportedName, ...tail].join(".");
     return { kind: "import", specifier: imported.specifier, exportedName };
   };
@@ -490,9 +513,9 @@ function extractTypeReferencesFromTypeNode(
 
     const binding = bindingOf(typeNode, name);
     // A known binding takes precedence over names usually supplied by the language.
-    if (binding || !PRIMITIVE_TYPE_NAMES.has(name)) {
+    if (declares(binding) || !PRIMITIVE_TYPE_NAMES.has(name)) {
       // Special handling for Promise<T> - extract the resolution type
-      if (!binding && name === "Promise" && typeNode.typeArguments && typeNode.typeArguments.length > 0) {
+      if (!declares(binding) && name === "Promise" && typeNode.typeArguments && typeNode.typeArguments.length > 0) {
         references.push(
           ...extractTypeReferencesFromTypeNode(typeNode.typeArguments[0], role, bindingOf, {
             ...options,
@@ -677,7 +700,7 @@ function collectTypeReferencesFromClass(declaration: ts.ClassDeclaration, bindin
         const typeName = type.expression;
         if (ts.isIdentifier(typeName)) {
           const binding = bindingOf(typeName, typeName.text);
-          if (binding || !PRIMITIVE_TYPE_NAMES.has(typeName.text)) {
+          if (declares(binding) || !PRIMITIVE_TYPE_NAMES.has(typeName.text)) {
             references.push({ name: typeName.text, role, ...(binding ? { binding } : {}) });
           }
         } else if (ts.isPropertyAccessExpression(typeName)) {
@@ -733,7 +756,7 @@ function collectTypeReferencesFromInterface(
         const typeName = type.expression;
         if (ts.isIdentifier(typeName)) {
           const binding = bindingOf(typeName, typeName.text);
-          if (binding || !PRIMITIVE_TYPE_NAMES.has(typeName.text)) {
+          if (declares(binding) || !PRIMITIVE_TYPE_NAMES.has(typeName.text)) {
             references.push({ name: typeName.text, role: "extends", ...(binding ? { binding } : {}) });
           }
         } else if (ts.isPropertyAccessExpression(typeName)) {

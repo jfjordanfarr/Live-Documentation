@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/windows-proof/copies.ts`
-- Generated At: 2026-12-04T04:40:43.296Z
+- Generated At: 2026-12-04T13:34:54.328Z
 
 ## Authored
 ### Purpose

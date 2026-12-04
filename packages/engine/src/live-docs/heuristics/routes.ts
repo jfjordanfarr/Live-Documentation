@@ -52,7 +52,9 @@ export function inferRouteDependencies(params: {
   const external = new Set<string>();
   for (const call of calls) {
     const pattern: RoutePattern = { method: call.method, segments: routeSegments(call.url) };
-    if (pattern.segments.length === 0) {
+    // A URL of holes alone names nothing, as one the script computes whole: `fetch(\`${url}\`)`, or a page's
+    // `$.post("<%= Url %>")`, whose server expression is a hole (`adapters/scriptBlocks.ts`).
+    if (pattern.segments.every((segment) => /^\{[^}]*\}$/u.test(segment))) {
       continue;
     }
     // A URL with a host of its own is never this site's: it is joined only to a server away from the script's home (the

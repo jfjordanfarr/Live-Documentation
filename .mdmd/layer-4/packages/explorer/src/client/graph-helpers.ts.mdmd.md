@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/graph-helpers.ts`
-- Generated At: 2026-11-27T16:24:30.211Z
+- Generated At: 2026-12-04T13:34:41.456Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/scripted-repository.ts`
-- Generated At: 2026-11-22T18:35:35.873Z
+- Generated At: 2026-12-04T13:35:01.689Z
 
 ## Authored
 ### Purpose

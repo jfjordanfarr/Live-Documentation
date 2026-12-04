@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/history/textStore.ts`
-- Generated At: 2026-11-19T21:10:12.348Z
+- Generated At: 2026-12-04T13:34:39.635Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/card-reading.ts`
-- Generated At: 2026-12-04T07:34:32.177Z
+- Generated At: 2026-12-04T13:34:47.158Z
 
 ## Authored
 ### Purpose

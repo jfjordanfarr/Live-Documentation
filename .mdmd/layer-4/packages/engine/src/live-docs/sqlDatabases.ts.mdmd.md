@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/sqlDatabases.ts`
-- Generated At: 2026-12-04T08:27:37.269Z
+- Generated At: 2026-12-04T13:34:40.207Z
 
 ## Authored
 ### Purpose

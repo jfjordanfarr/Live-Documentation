@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/slopcop/config.ts`
-- Generated At: 2026-11-19T21:10:19.631Z
+- Generated At: 2026-12-04T13:34:54.219Z
 
 ## Authored
 ### Purpose

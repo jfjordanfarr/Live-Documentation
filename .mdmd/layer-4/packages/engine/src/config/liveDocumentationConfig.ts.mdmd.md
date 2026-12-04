@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/config/liveDocumentationConfig.ts`
-- Generated At: 2026-12-04T07:04:43.090Z
+- Generated At: 2026-12-04T13:34:35.109Z
 
 ## Authored
 ### Purpose

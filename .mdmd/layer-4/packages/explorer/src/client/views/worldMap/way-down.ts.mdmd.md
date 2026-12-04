@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/worldMap/way-down.ts`
-- Generated At: 2026-11-22T02:19:05.347Z
+- Generated At: 2026-12-04T13:34:49.799Z
 
 ## Authored
 ### Purpose

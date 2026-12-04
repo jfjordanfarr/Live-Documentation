@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/real-repositories.ts`
 - Entry: command `proof:real-repositories` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-12-04T10:09:16.837Z
+- Generated At: 2026-12-04T13:31:16.571Z
 
 ## Authored
 ### Purpose
@@ -40,11 +40,13 @@ _No public symbols detected_
 - [`expectations.LineOracle`](./expectations.ts.mdmd.md#symbol-lineoracle) (type-only)
 - [`expectations.ProcedureOracle`](./expectations.ts.mdmd.md#symbol-procedureoracle) (type-only)
 - [`expectations.strictFindings`](./expectations.ts.mdmd.md#symbol-strictfindings)
+- [`appleseed.lines.appleseedLines`](./expectations/appleseed.lines.json.mdmd.md)
 - [`appleseed.procedures.appleseedProcedures`](./expectations/appleseed.procedures.json.mdmd.md)
 - [`bitwarden-sql.lines.bitwardenSqlLines`](./expectations/bitwarden-sql.lines.json.mdmd.md)
 - [`blogengine.lines.blogengineLines`](./expectations/blogengine.lines.json.mdmd.md)
 - [`bugnet.procedures.bugnetProcedures`](./expectations/bugnet.procedures.json.mdmd.md)
 - [`dbatools.lines.dbatoolsLines`](./expectations/dbatools.lines.json.mdmd.md)
+- [`dnn-platform.lines.dnnPlatformLines`](./expectations/dnn-platform.lines.json.mdmd.md)
 - [`eshop-modernizing.lines.eshopModernizingLines`](./expectations/eshop-modernizing.lines.json.mdmd.md)
 - [`lazywinadmin-powershell.lines.lazywinadminPowershellLines`](./expectations/lazywinadmin-powershell.lines.json.mdmd.md)
 - [`mojoportal.lines.mojoportalLines`](./expectations/mojoportal.lines.json.mdmd.md)

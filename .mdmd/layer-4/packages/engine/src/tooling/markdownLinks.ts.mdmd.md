@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/markdownLinks.ts`
-- Generated At: 2026-11-19T22:40:10.857Z
+- Generated At: 2026-12-04T13:34:40.941Z
 
 ## Authored
 ### Purpose

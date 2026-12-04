@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/oracle/compare.ts`
 - Entry: command `oracle:compare` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-11-22T07:12:57.870Z
+- Generated At: 2026-12-04T13:34:53.190Z
 
 ## Authored
 ### Purpose
