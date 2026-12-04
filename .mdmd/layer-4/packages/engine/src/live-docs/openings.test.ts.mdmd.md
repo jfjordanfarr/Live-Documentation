@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/openings.test.ts`
-- Generated At: 2026-12-03T23:39:28.538Z
+- Generated At: 2026-12-04T06:51:31.809Z
 
 ## Authored
 ### Purpose
@@ -28,6 +28,7 @@ _No public symbols detected_
 - [`coreTypes.WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex) (type-only)
 - [`openings.bindSqlName`](./openings.ts.mdmd.md#symbol-bindsqlname)
 - [`openings.chooseServers`](./openings.ts.mdmd.md#symbol-chooseservers)
+- [`openings.expandRouteTemplate`](./openings.ts.mdmd.md#symbol-expandroutetemplate)
 - [`openings.homeOf`](./openings.ts.mdmd.md#symbol-homeof)
 - [`openings.isToolingFile`](./openings.ts.mdmd.md#symbol-istoolingfile)
 - [`openings.matchRoute`](./openings.ts.mdmd.md#symbol-matchroute)

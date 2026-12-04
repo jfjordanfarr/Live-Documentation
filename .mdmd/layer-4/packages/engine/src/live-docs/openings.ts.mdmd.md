@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/openings.ts`
-- Generated At: 2026-12-03T23:39:28.599Z
+- Generated At: 2026-12-04T06:51:31.897Z
 
 ## Authored
 ### Purpose
@@ -134,9 +134,31 @@ True when the text looks like an HTTP method.
 ##### `routeSymbolName` — Summary
 The name of a route symbol: the method, when known, then the normalised path.
 
+#### `expandRouteTemplate` {#symbol-expandroutetemplate}
+- Type: function
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L137)
+- Parameters: `optional`: `ReadonlySet`
+
+##### `expandRouteTemplate` — Summary
+The paths a convention route template serves for one controller and, when the template names one, one action: each
+`{controller}` and `{action}` segment written as the given name, and, from the end, each parameter the template's
+defaults make optional left off in turn, as Web API 2's router matches a URL without it (`api/{controller}/{id}` with
+`id` optional serves `api/Lookups/{id}` and `api/Lookups`; `optional` holds names in lower case, as route values
+are compared without case). Undefined when the template names `{controller}` or
+`{action}` other than as a whole segment, or names an action and none is given: the reader does not guess at it.
+
+#### `routeShapesOverlap` {#symbol-routeshapesoverlap}
+- Type: function
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L161)
+
+##### `routeShapesOverlap` — Summary
+Whether some URL path could match both route shapes, each a template's segments as written (`api`, `{id}`, `{*rest}`,
+`{resource}.axd`): segment by segment, a whole parameter matches anything, a segment mixing text and a parameter
+matches what its text allows, and two literals only each other, without case; a catch-all at the end takes the rest.
+
 #### `parseRouteSymbol` {#symbol-parseroutesymbol}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L130)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L187)
 - Returns: [`RoutePattern`](#symbol-routepattern)
 
 ##### `parseRouteSymbol` — Summary
@@ -144,7 +166,7 @@ Reads a route symbol's name back into a pattern.
 
 #### `routesMatch` {#symbol-routesmatch}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L140)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L197)
 - Parameters: `call`: [`RoutePattern`](#symbol-routepattern); `served`: [`RoutePattern`](#symbol-routepattern)
 
 ##### `routesMatch` — Summary
@@ -152,14 +174,14 @@ True when a call names the served route: the same method when both are known, th
 
 #### `ServedRoute` {#symbol-servedroute}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L163)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L220)
 
 ##### `ServedRoute` — Summary
 A route some file serves, as the symbol index records it.
 
 #### `servedRoutes` {#symbol-servedroutes}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L172)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L229)
 - Returns: [`ServedRoute`](#symbol-servedroute)[]
 - Parameters: `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 
@@ -168,7 +190,7 @@ Every route symbol of the workspace, read once per index.
 
 #### `matchRoute` {#symbol-matchroute}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L189)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L246)
 - Returns: [`ServedRoute`](#symbol-servedroute)[]
 - Parameters: `call`: [`RoutePattern`](#symbol-routepattern); `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 
@@ -177,7 +199,7 @@ The served routes a call matches, in index order.
 
 #### `homeOf` {#symbol-homeof}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L222)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L279)
 - Parameters: `fileIndex`: `Iterable`
 
 ##### `homeOf` — Summary
@@ -186,7 +208,7 @@ among the workspace's files, or the workspace root when there is none.
 
 #### `chooseServers` {#symbol-chooseservers}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L249)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L306)
 - Returns: [`ServedRoute`](#symbol-servedroute)[]
 - Parameters: `matches`: [`ServedRoute`](#symbol-servedroute)[]; `fileIndex`: `Iterable`
 
@@ -202,21 +224,21 @@ cannot say which one answers.
 
 #### `SqlObjectName (interface)` {#symbol-sqlobjectname-interface}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L262)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L319)
 
 ##### `SqlObjectName (interface)` — Summary
 An object a database script declares or names: its last two name parts, lowercased, and whether a linked server carries it.
 
 #### `sqlNameParts` {#symbol-sqlnameparts}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L268)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L325)
 
 ##### `sqlNameParts` — Summary
 The parts of a written name, split at the dots outside its quoted names, each quoted name unquoted.
 
 #### `sqlWrittenName` {#symbol-sqlwrittenname}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L298)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L355)
 
 ##### `sqlWrittenName` — Summary
 A name's parts written as one name: joined by dots, a part bare unless it
@@ -228,7 +250,7 @@ back into the same parts.
 
 #### `sqlObjectName (function)` {#symbol-sqlobjectname-function}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L308)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L365)
 - Returns: [`SqlObjectName`](#symbol-sqlobjectname-interface)
 
 ##### `sqlObjectName (function)` — Summary
@@ -239,21 +261,21 @@ schema to its default, a user's in that database, which no text gives and is tak
 
 #### `SqlDeclaration` {#symbol-sqldeclaration}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L768)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L825)
 
 ##### `SqlDeclaration` — Summary
 One object a script declares.
 
 #### `SqlReference` {#symbol-sqlreference}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L777)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L834)
 
 ##### `SqlReference` — Summary
 One object a script or a query names.
 
 #### `readSql` {#symbol-readsql}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L804)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L861)
 
 ##### `readSql` — Summary
 What a script creates and what it names, read from its tokens batch by
@@ -274,7 +296,7 @@ built-in table function, or a method of the `xml` type.
 
 #### `tsqltTestClasses` {#symbol-tsqlttestclasses}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L819)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L876)
 
 ##### `tsqltTestClasses` — Summary
 The schemas a script makes tSQLt test classes, case folded: `EXEC tSQLt.NewTestClass 'Name'`, the name given as a
@@ -283,7 +305,7 @@ procedures of such a schema whose names begin with `test` (tsqlt.org, NewTestCla
 
 #### `sqlDeclarations` {#symbol-sqldeclarations}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1026)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1083)
 - Returns: [`SqlDeclaration`](#symbol-sqldeclaration)[]
 
 ##### `sqlDeclarations` — Summary
@@ -291,7 +313,7 @@ Every object a script creates.
 
 #### `sqlReferences` {#symbol-sqlreferences}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1031)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1088)
 - Returns: [`SqlReference`](#symbol-sqlreference)[]
 
 ##### `sqlReferences` — Summary
@@ -299,14 +321,14 @@ Every object the text names after a verb that reads, writes, calls or alters it.
 
 #### `DeclaredSqlObject` {#symbol-declaredsqlobject}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1036)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1093)
 
 ##### `DeclaredSqlObject` — Summary
 A database object some script declares, as the symbol index records it.
 
 #### `declaredSqlObjects` {#symbol-declaredsqlobjects}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1045)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1102)
 - Returns: [`DeclaredSqlObject`](#symbol-declaredsqlobject)[]
 - Parameters: `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 
@@ -315,7 +337,7 @@ Every procedure, table, view and function symbol of the workspace, read once per
 
 #### `sqlNameMatches` {#symbol-sqlnamematches}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1066)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1123)
 - Parameters: `name`: [`SqlObjectName`](#symbol-sqlobjectname-interface); `declared`: [`SqlObjectName`](#symbol-sqlobjectname-interface)
 
 ##### `sqlNameMatches` — Summary
@@ -325,7 +347,7 @@ a declared `X`.
 
 #### `matchSqlObject` {#symbol-matchsqlobject}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1075)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1132)
 - Returns: [`DeclaredSqlObject`](#symbol-declaredsqlobject)[]
 - Parameters: `name`: [`SqlObjectName`](#symbol-sqlobjectname-interface); `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 
@@ -334,7 +356,7 @@ The declared objects a name matches, by {@link sqlNameMatches}.
 
 #### `bindSqlName` {#symbol-bindsqlname}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1099)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1156)
 - Returns: `Declared`[]
 - Parameters: `matches`: `Declared`[]
 
@@ -351,21 +373,21 @@ and an object declared without a schema, in its creator's default schema, as `db
 
 #### `SQL_STRING_VERB` {#symbol-sql_string_verb}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1111)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1168)
 
 ##### `SQL_STRING_VERB` — Summary
 The verbs by which a string of a source language reads as SQL: a string none of whose own text holds one is no SQL.
 
 #### `SqlStringObjects (interface)` {#symbol-sqlstringobjects-interface}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1117)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1174)
 
 ##### `SqlStringObjects (interface)` — Summary
 The objects a string of SQL names: those the scan declares, and the names as written of those it does not.
 
 #### `sqlStringObjects (function)` {#symbol-sqlstringobjects-function}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1130)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1187)
 - Returns: [`SqlStringObjects`](#symbol-sqlstringobjects-interface)
 - Parameters: `pieces`: `ReadonlyArray`; `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 

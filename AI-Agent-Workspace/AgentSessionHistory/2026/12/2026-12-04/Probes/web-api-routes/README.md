@@ -1,0 +1,106 @@
+# A page's call to its own API, and the Web API 2 controller that answers it
+
+Historical: a measurement of 2026-12-04, made by a builder (Claude Opus 5.5, label `routes`) for the root (Claude Fable 5.2), on a worktree reset to `196213b4a`. It answers the brief of [the day's record, turn 1](../../2026-12-04.1.record.md#turn-1): a census of how .NET Framework projects declare Web API 2 and MVC 5 routes, the rules that are certain from the text with an oracle committed before the mend, the sibling of the morning's prototype-lookup defect, and an independent review. It continues [the wild and legacy record](../wild-and-legacy/README.md), whose BlogEngine section found `LookupsController.cs` carrying only the route "PUT " and a script's call to `api/lookups` landing nowhere.
+
+No source text of another repository is in this folder: paths, names, counts and line numbers only. The oracle's cases are made code.
+
+## What changed, in one paragraph
+
+A Web API 2 controller with no attribute routes now serves the routes its project registers by convention, as symbols a person can pin (`GET api/Lookups`, `PUT api/Lookups/Update/{id}`), and a script or C# client calling one is joined to it by the reader that already matched routes. The untrue "PUT " is gone with its cause: a bare `[HttpPut]` was read as an attribute route of an empty path (or of the `RoutePrefix` alone), and Web API 2 answers neither. Every route the reader gives on the oracle's cases reaches the controller it is given to, by Web API 2's own answer.
+
+## The oracle: Web API 2 itself, in memory
+
+[oracle/](oracle/) is a .NET 10 console program hosting ASP.NET Web API 2 (`Microsoft.AspNet.WebApi.Core` 5.3.0, the estate's version) in memory with `HttpServer`: each case under `oracle/cases/` is made C# (controllers and a `Registration.Register(HttpConfiguration)`), and its `.requests` file lists `METHOD path` lines. It records the controller Web API 2's own selector chose and the action that answered, or the status and message. Nothing of anyone's project is built or run; the framework is the ground truth, the cases are ours.
+
+- `node oracle/run.mjs <build folder outside the repository> [case]` builds and runs each case, writing `oracle/results/<case>.jsonl`.
+- `node oracle/judge.mjs` holds the reader's routes to the answers: the lines of a `.requests` file before `# What the reader gives no route` are the routes the reader gives (each a value for each parameter), and each must reach a controller and not be refused as no resource (404) or no such method (405). The lines after are what the reader leaves, so a miss shows as a miss.
+- Result at the last run: **every route the reader gives reaches its controller** (cases `shelves`, `prefixed`, `registrations`, `controllers`, `review`); two given routes reach it with a 500 because two actions fit (said below).
+
+Each case mirrors a test of `packages/engine/src/live-docs/adapters/csharp.test.ts` ("Web API 2 convention routes"); the test's expectations were written from the oracle's answers.
+
+## The census
+
+Read by hand and by an independent count (regular expressions over the text, comments blanked; not the product), on the standing run's repositories that have controllers and three of my choosing. `aspnet/samples` is Microsoft's own samples (how Microsoft writes Web API 2), Rock RMS is a .NET Framework Web Forms application with Web API 2 and jQuery (the owner's shape at scale), MVCForum is MVC 5.
+
+| Corpus | Web API 2 controllers | of them by convention only / attribute only / both | through a base of the project's own | `MapHttpRoute` calls (of them the plain form) | MVC controllers | `MapRoute` calls |
+| --- | ---: | --- | --- | --- | ---: | ---: |
+| BlogEngine (`95c84261ed94`) | 27 | 27 / 0 / 0 | 0 | 22 (22): 2 in the web project, 20 inside the test project's test methods | 0 | 0 |
+| eShopModernizing (`63bc9ec4414d`) | 2 | 2 / 0 / 0 | 0 | 1 (1) | 9 (5 attribute-routed) | 3 |
+| mojoPortal (`ecbaf7f406ad`) | 7 | 3 / 2 / 2 | 0 | 5 (1): the other 4 name the controller in their defaults | 4 | 2 |
+| DNN Platform (`9bc6b06f4f15`) | 62 | all by DNN's own `MapHttpRoute(moduleFolder, name, url, namespaces)` | 62 (`DnnApiController`) | 30 (0): DNN's mapper, not Web API's | 4 | 3 |
+| Rock RMS (shallow, `develop` of 2026-12-04) | 304 classes | attribute routes with `RoutePrefix` on 324 classes; convention routes with the action fixed in defaults | all (Rock's own `ApiController<T>`, `ApiControllerBase`) | 18 (0): every one fixes the action in its defaults, constrains the method, or builds its template | 0 | 0 |
+| aspnet/samples, `samples/aspnet` (shallow, `main` of 2026-12-04) | 50 | 37 / 7 / 6 | 0 | 34 (28) | 44 (7 attribute-routed) | 25, 5 areas |
+| MVCForum (shallow, `master` of 2026-12-04) | 1 | 0 / 1 / 0 | 0 | 1 (1) | 43 | 10, 1 area |
+| BugNet, Appleseed (standing run) | 0 | | | 0 | 0 and 24 | 0 and 35 (portable areas) |
+
+"The plain form" is a `MapHttpRoute` whose template is a plain string holding `{controller}` and whose defaults only make parameters optional, with no constraints or handler. Of the 61 registrations outside BlogEngine's tests and DNN's own mapper, **33 are plain**; every other one names a controller or an action in its defaults (mojoPortal 4, aspnet/samples 6), constrains the method (Rock), or builds its template at run time (Rock).
+
+**What the scripts write**, counted over every non-vendor `.js` and markup file: each string beginning `api/` or `/api/`, by the call it stands in.
+
+| Corpus | Strings naming `api/` | a call the reader reads, with the URL written from its start | the same, after a base the script computes | through a function of the project's own | in a variable or data object first |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| BlogEngine | 134 | 0 | 6 (`SiteVars.ApplicationRelativeWebRoot + "api/posts/"`) | 106 (`dataService.getItems('/api/lookups')`) | 22 |
+| Rock RMS | 57 | 1 | 54 (`Rock.settings.get('baseUrl') + 'api/…'`) | 1 | 1 |
+| aspnet/samples | 11 | 1 (inline in `TouristAttractions/Views/Home/Index.cshtml:16`, which no reader reads for routes) | 0 | 0 | 10 |
+| DNN Platform | 5 | 0 | 2 | 0 | 3 |
+| MVCForum | 1 | 0 | 1 | 0 | 0 |
+
+So on real code the served side is where the rule earns its keep: **the symbols become true and pinnable**, and a colleague sees what each controller answers. The join itself reaches almost no real call today, and the reason is not the server side: the scripts write their URL after a base they compute (61) or through a wrapper of their own (107). Both are said below as forks, not built.
+
+### What each plain rule would get wrong
+
+Measured on the oracle; each is a clause of the rule now, or a miss said:
+
+- **Shadowing.** Web API 2 takes a URL by the first registration that matches it and does not try the next, even when no controller then answers (`api/admin/Values` after `api/{controller}/{id}` is "No type was found that matches the controller named 'admin'"). The order across files is not in the text (`Global.asax` calls `WebApiConfig.Register` and `RouteConfig.RegisterRoutes` by name). So a path another registration of the project could also take is left. On BlogEngine's two templates (`api/{controller}/{id}` optional, `api/{controller}/{action}/{id}` required) no path is shared and nothing is lost; on eShopModernizing's legacy MVC project the MVC route `{controller}/{action}/{id}` (all defaulted) could take every `api/…` path, so its two Web API controllers now serve nothing the docs can see (in truth `WebApiConfig` registers first, but that is only in the order of two calls in `Global.asax.cs`).
+- **Parameters.** An action is selected only if each parameter of a simple type with no default and no `[FromBody]` is among the route values (`[HttpPut] Update(string item)` answers no `PUT api/Shelves`; `[FromUri]` and `[ModelBinder]` do not exempt a value); a value given only in the query string is a miss. A parameter of a type of the project's own may be an enum, bound from the URI: such an action is not read.
+- **The method.** Attribute first, else the one the method's name starts with in any case (`Header` answers HEAD, `Getall` GET), else POST; `[ActionName]` renames the action but not this (`[ActionName("renamed")] Original` answers POST).
+- **What is a controller.** Public, not abstract, not generic, named `…Controller` in any case and longer than the suffix (`lowercasecontroller` is one); a nested one is visible only if every enclosing type is public, and a partial one may be made abstract by another part (neither is read); a name two controllers of the loaded assemblies share is refused with a 500 (so any name two classes of the scan bear as `…Controller` serves nothing).
+
+## The rules, each in a sentence
+
+1. **Web API 2 convention routes** (`adapters/csharp.ts`, `webApiConventionRoutes`): *A Web API 2 controller serves each route its own project registers with `MapHttpRoute` as a plain string, `{controller}` read as its name less `Controller` and `{action}` as each action's name, and each action answers the HTTP method its attribute names, or the one its name starts with, or else POST; a path another registration of the project could also take is left.* The fine print is in [the design](../../../../../../../.mdmd/layer-3/openings.mdmd.md), each clause measured above.
+2. **Attribute routes**: *an action's routes are its own `[Route]` templates under the prefix, or the class's `[Route]` when it has none; a bare verb attribute is no route.* Which framework's joining applies is read from the base class, the file's `using` and `RoutePrefix`/`RouteArea`: Web API 2 and MVC 5 put the prefix (and MVC 5's area prefix) first and let an action's route replace the class's; ASP.NET Core joins the class's route before the action's.
+3. **A script's call** (`heuristics/routes.ts`): the method is upper case, GET where an options object written whole names none, and unknown where the script computes it.
+
+The mend of the untrue symbol: `LookupsController` now carries `GET api/Lookups`, `GET api/Lookups/{id}`, `GET api/Lookups/Get/{id}`, `PUT api/Lookups`, `PUT api/Lookups/{id}`, `PUT api/Lookups/Update/{id}`; BlogEngine's 27 controllers carry 201 routes on 26 files, none of an empty path (`SetupController` serves none: its one action needs `version`, which no route gives). Read with [routes-in-scan.mts](routes-in-scan.mts).
+
+## The sibling defect: names looked up through a prototype
+
+The route reader threw on `$.hasOwnProperty(…)` this morning because jQuery's verbs were an object literal. Swept, with a test that failed first for each before its mend (commit `e294b653d`):
+
+- `adapters/csharp.ts`: `HTTP_VERB_ATTRIBUTES[attribute.name]` (a `[constructor]` attribute on a controller's action threw "toUpperCase is not a function") and `name in HTTP_CLIENT_METHODS` (`http.toString("api/x")` threw the same): both Maps.
+- `adapters/aspnet.ts`: `FILE_ATTRIBUTES[directive.name]`: `<%@ constructor %>` threw "function is not iterable", so the page went unmapped. A Map.
+- `adapters/pom.ts`: `ENTITIES[entity]`: `&constructor;` decoded to the source text of `Object`. A Map.
+- `adapters/csharp.ts`: `TYPE_KEYWORDS[last]` a Map too, though no wrong outcome could be shown (the garbage was the same on both sides of the comparison).
+- Not mended, for whoever owns it: `packages/engine/src/tooling/leaveOut.ts` about line 234, `CLASSES[name]` for a glob's character class: `[[:constructor:]]` would find `Object` and match any character. Tree-sitter node types looked up by `in` (`TYPE_KINDS`, `MEMBER_KINDS`, Java's `TYPE_DECLARATIONS`, Rust's `ITEM_KINDS`) come from the grammar, not the code, and are safe.
+
+## The independent review
+
+One subagent of the builder's tier, given the code, the rules' sentences and the oracle, none of the builder's conclusions, told to draw a false line in made code and find one in real code.
+
+**First round** (on `c93520cbb`): 13 false lines or untrue symbols, two of them new in that commit; all but one proved on the oracle. Mended in `213c71877`, each now a test: a class `[Route]` under `[RoutePrefix]` (it lost the prefix and gave `GET {id}`, matching any one-segment call; found too in aspnet/samples `WebApiAttributeRoutingSample/.../Controllers/Api/OrdersController.cs` lines 19-21), an action's own `[Route]` joined to the class's, a class-level route on a class not named `…Controller` (eShopModernizing `eShopLegacyMVC/Controllers/Api/CatalogController.cs`), shadowing by an earlier registration (two shapes), `[FromUri]`/`[ModelBinder]` values, nested and partial controllers, a name shared through a project's own base or across projects, MVC 5's `HttpGet` taken for Web API's, Web API 2 attribute routes with no verb matching any method, inline constraints in a convention template, files no project holds sharing one table, and a script's computed method read as GET. MVC 5's `RouteArea` prefix and `{action=Index}` were found by the builder's own scan of aspnet/samples after the round and mended in the same commit.
+
+**Not mended, said:**
+
+- **Two actions that both fit.** BlogEngine's `PUT api/Comments` (and the same on ten more of its controllers) is answered by Web API 2 with a 500, "Multiple actions were found", since `Put`, `ProcessChecked` and `DeleteAll` all answer PUT from the body. The request reaches the file the line is drawn to; the symbol sits on the first action's line. A defect of the code read, shown truly at the file.
+- **Whether a project maps its attribute routes at all.** Web API 2 serves `[Route]` only after `config.MapHttpAttributeRoutes()`. The estate fixture's portal and gateway carry attribute routes and never call it, so the estate, as code, serves none of its routes; reading the call would take the estate's hand-verified script-to-controller edge away. A fork for root: mend the estate (a `WebApiConfig.cs` each), then read the call.
+
+**Second round**: see the handback; its result decides whether this rule stands or is cut back to the simplest one that needs no guarantee.
+
+## Misses, by size, and whether a plain rule closes them
+
+| Miss | Where, how many | A plain rule? |
+| --- | --- | --- |
+| A URL written after a base the script computes | Rock 54, BlogEngine 6, DNN 2, MVCForum 1 | **A fork.** "A hole at the start of a script's URL is its own site's root" would join them, and is false exactly in the owner's architecture: the estate's portal script holds the gateway's base (`gatewayBaseUrl`), and its own site serves `api/payments` too, so the call would land on the portal. Not built. |
+| A call through a function of the project's own | BlogEngine 106 | No: following a name through code, which the readers' rule forbids. Counted. |
+| A script inline in markup (`.aspx`, `.ascx`, `.cshtml`) | aspnet/samples 1 of 1 direct call | Yes, by reading a markup file's `<script>` blocks with the script reader; the JavaScript reader's and the markup reader's (not this builder's files). |
+| A registration that names its controller or action in its defaults | mojoPortal 4, aspnet/samples 6 | Yes: the default controller (or action) serves the path without its segment. Not built. |
+| The MVC route of an MVC + Web API project shadowing every convention path | eShopModernizing's legacy project | Only by the order of two calls in `Global.asax`, which is following names. |
+| A required value given in the query string | mojoPortal `FileServiceController` | Yes, by reading the call's query keys. Not built. |
+| A controller in a library that another project hosts and registers | mojoPortal's plugins | Yes, with the reach of the hosting project. Not built. |
+
+## Instruments
+
+- [oracle/](oracle/): `Program.cs`, `Oracle.csproj`, `run.mjs`, `judge.mjs`, `cases/`, `results/`.
+- [routes-in-scan.mts](routes-in-scan.mts): every route symbol and every route line of a stored form, from the facts the tool wrote.
+- [census.mjs](census.mjs): the census's independent count, `node census.mjs <name>=<folder> ...`, printing JSON; the tables above were read from its output and checked by hand on BlogEngine, eShopModernizing, mojoPortal and Rock. The clones were removed.

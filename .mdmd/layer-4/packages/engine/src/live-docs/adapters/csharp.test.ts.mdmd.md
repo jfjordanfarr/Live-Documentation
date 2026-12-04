@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.test.ts`
-- Generated At: 2026-12-03T20:09:33.468Z
+- Generated At: 2026-12-04T06:51:27.601Z
 
 ## Authored
 ### Purpose
@@ -28,6 +28,8 @@ _No public symbols detected_
 - `node:path`
 - [`csharp.csharpAdapter`](./csharp.ts.mdmd.md#symbol-csharpadapter)
 - [`coreTypes.ResolvedSymbolLocation`](../coreTypes.ts.mdmd.md#symbol-resolvedsymbollocation) (type-only)
+- [`routes.inferRouteDependencies`](../heuristics/routes.ts.mdmd.md#symbol-inferroutedependencies)
+- `typescript` - `ts`
 - `vitest` - `afterEach`, `beforeEach`, `describe`, `expect`, `it`, `vi`
 <!-- LIVE-DOC:END Dependencies -->
 
