@@ -128,6 +128,13 @@
       "path": "src/Sql"
     },
     {
+      "name": "bitwarden-whole",
+      "url": "https://github.com/bitwarden/server",
+      "commit": "72b095edc6e012c1d1ff8da1341430603ef7c57c",
+      "licence": "AGPL 3.0 and the Bitwarden License, in LICENSE_AGPL.txt and LICENSE_BITWARDEN.txt",
+      "standsFor": "the same repository whole: C# repositories that call procedures by name through Dapper, the SQL Server database project that creates them as they now stand, the Migrator's dated scripts that are their history, and Entity Framework migrations for MySQL, PostgreSQL and SQLite"
+    },
+    {
       "name": "wcf-samples",
       "url": "https://github.com/dotnet/samples",
       "commit": "3810558800760fc39282cc939bac645735514209",

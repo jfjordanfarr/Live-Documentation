@@ -1,6 +1,6 @@
 {
  "repository": "bugnet",
- "sampled": "Every reference a page's ScriptManager makes by Path, found by a text search of 2026-12-04 and read by hand in the source (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md)",
+ "sampled": "Every reference a page's ScriptManager makes by Path, found by a text search of 2026-12-04 and read by hand in the source (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); then eight joins of names several scripts create, drawn by project-sample.py (seed 20261204) and read by hand on 2026-12-04 (the eighth milestone of the sql-database-bounds record)",
  "lines": [
   {
    "from": "src/BugNET_WAP/Issues/IssueSearch.aspx",
@@ -36,6 +36,62 @@
    "truth": "true",
    "at": "ProjectCategories.ascx:7 <asp:ScriptReference Path=\"~/Scripts/jquery.cookie.js\">, a script the page loads",
    "why": "a ScriptManager's reference by its Path, `~/` the web application's root (the folder of the page's project file), read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); no reader read a ScriptManager's references before; drawn since the ASP.NET reader reads a ScriptManager's references (2026-12-04)"
+  },
+  {
+   "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProviderConstants.cs",
+   "to": "src/BugNET.Database/Stored Procedures/BugNet_Role_GetRoleById.sql",
+   "truth": "expected",
+   "at": "SqlDataProviderConstants.cs:42 private const string SP_ROLE_GETROLEBYID = \"BugNet_Role_GetRoleById\", a procedure's name the data provider runs",
+   "why": "a procedure three scripts create: the database project BugNET.Database as it now stands, the install script BugNet.Schema.SqlDataProvider.sql, and the upgrade scripts the installer sorts by version (Install/Install.aspx.cs, lines 308 to 335); read by hand on 2026-12-04 (the eighth milestone of AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md): the constant's string is the procedure's name, and the project's script creates it; the line says the project's script creates the procedure the code calls, true whichever way a database was built, and not which definition a running database holds (the project's equals the upgrade path's last for 125 of 160 names compared); left unlinked as a name several scripts create until a caller is joined to the one creator a database project lists"
+  },
+  {
+   "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProviderConstants.cs",
+   "to": "src/BugNET.Database/Stored Procedures/BugNet_ProjectIssueTypes_CanDeleteIssueType.sql",
+   "truth": "expected",
+   "at": "SqlDataProviderConstants.cs:172 private const string SP_ISSUETYPE_CANDELETE = \"BugNet_ProjectIssueTypes_CanDeleteIssueType\", a procedure's name the data provider runs",
+   "why": "a procedure three scripts create: the database project BugNET.Database as it now stands, the install script BugNet.Schema.SqlDataProvider.sql, and the upgrade scripts the installer sorts by version (Install/Install.aspx.cs, lines 308 to 335); read by hand on 2026-12-04 (the eighth milestone of AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md): the constant's string is the procedure's name, and the project's script creates it; the line says the project's script creates the procedure the code calls, true whichever way a database was built, and not which definition a running database holds (the project's equals the upgrade path's last for 125 of 160 names compared); left unlinked as a name several scripts create until a caller is joined to the one creator a database project lists"
+  },
+  {
+   "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProviderConstants.cs",
+   "to": "src/BugNET.Database/Stored Procedures/BugNet_Permission_GetPermissionsByRole.sql",
+   "truth": "expected",
+   "at": "SqlDataProviderConstants.cs:36 private const string SP_PERMISSION_GETPERMISSIONSBYROLE = \"BugNet_Permission_GetPermissionsByRole\", a procedure's name the data provider runs",
+   "why": "a procedure three scripts create: the database project BugNET.Database as it now stands, the install script BugNet.Schema.SqlDataProvider.sql, and the upgrade scripts the installer sorts by version (Install/Install.aspx.cs, lines 308 to 335); read by hand on 2026-12-04 (the eighth milestone of AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md): the constant's string is the procedure's name, and the project's script creates it; the line says the project's script creates the procedure the code calls, true whichever way a database was built, and not which definition a running database holds (the project's equals the upgrade path's last for 125 of 160 names compared); left unlinked as a name several scripts create until a caller is joined to the one creator a database project lists"
+  },
+  {
+   "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProviderConstants.cs",
+   "to": "src/BugNET.Database/Stored Procedures/BugNet_Issue_GetIssuesByOwnerUserName.sql",
+   "truth": "expected",
+   "at": "SqlDataProviderConstants.cs:76 private const string SP_ISSUE_GETISSUESBYOWNERUSERNAME = \"BugNet_Issue_GetIssuesByOwnerUserName\", a procedure's name the data provider runs",
+   "why": "a procedure three scripts create: the database project BugNET.Database as it now stands, the install script BugNet.Schema.SqlDataProvider.sql, and the upgrade scripts the installer sorts by version (Install/Install.aspx.cs, lines 308 to 335); read by hand on 2026-12-04 (the eighth milestone of AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md): the constant's string is the procedure's name, and the project's script creates it; the line says the project's script creates the procedure the code calls, true whichever way a database was built, and not which definition a running database holds (the project's equals the upgrade path's last for 125 of 160 names compared); left unlinked as a name several scripts create until a caller is joined to the one creator a database project lists"
+  },
+  {
+   "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProviderConstants.cs",
+   "to": "src/BugNET.Database/Stored Procedures/BugNet_Issue_CreateNewIssue.sql",
+   "truth": "expected",
+   "at": "SqlDataProviderConstants.cs:69 private const string SP_ISSUE_CREATE = \"BugNet_Issue_CreateNewIssue\", a procedure's name the data provider runs",
+   "why": "a procedure three scripts create: the database project BugNET.Database as it now stands, the install script BugNet.Schema.SqlDataProvider.sql, and the upgrade scripts the installer sorts by version (Install/Install.aspx.cs, lines 308 to 335); read by hand on 2026-12-04 (the eighth milestone of AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md): the constant's string is the procedure's name, and the project's script creates it; the line says the project's script creates the procedure the code calls, true whichever way a database was built, and not which definition a running database holds (the project's equals the upgrade path's last for 125 of 160 names compared); left unlinked as a name several scripts create until a caller is joined to the one creator a database project lists"
+  },
+  {
+   "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProviderConstants.cs",
+   "to": "src/BugNET.Database/Stored Procedures/BugNet_ProjectMailbox_GetProjectByMailbox.sql",
+   "truth": "expected",
+   "at": "SqlDataProviderConstants.cs:22 private const string SP_PROJECTMAILBOX_GETPROJECTBYMAILBOX = \"BugNet_ProjectMailbox_GetProjectByMailbox\", a procedure's name the data provider runs",
+   "why": "a procedure three scripts create: the database project BugNET.Database as it now stands, the install script BugNet.Schema.SqlDataProvider.sql, and the upgrade scripts the installer sorts by version (Install/Install.aspx.cs, lines 308 to 335); read by hand on 2026-12-04 (the eighth milestone of AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md): the constant's string is the procedure's name, and the project's script creates it; the line says the project's script creates the procedure the code calls, true whichever way a database was built, and not which definition a running database holds (the project's equals the upgrade path's last for 125 of 160 names compared); left unlinked as a name several scripts create until a caller is joined to the one creator a database project lists"
+  },
+  {
+   "from": "src/BugNET.Models/ApplicationLog.cs",
+   "to": "src/BugNET.Database/Tables/BugNet_ApplicationLog.sql",
+   "truth": "expected",
+   "at": "ApplicationLog.cs:9 [Table(\"BugNet_ApplicationLog\")], an Entity Framework model's table",
+   "why": "a table three scripts create (the database project, the install script, an upgrade); a table's name is left several by the rule's bound to what code runs (a procedure or a function), since a table of that name may stand in another engine's database the product keeps: a known miss of that bound, read by hand on 2026-12-04 (the eighth milestone of the sql-database-bounds record)"
+  },
+  {
+   "from": "src/Library/Providers/DataProviders/SqlDataProvider/SqlDataProviderIssueQuery.cs",
+   "to": "src/BugNET.Database/Views/BugNet_GetIssuesByProjectIdAndCustomFieldView.sql",
+   "truth": "expected",
+   "at": "SqlDataProviderIssueQuery.cs:237 \"SELECT DISTINCT * FROM BugNet_GetIssuesByProjectIdAndCustomFieldView WHERE …\"",
+   "why": "a view three scripts create (the database project, the install script, an upgrade); a view's name is left several by the rule's bound to what code runs (a procedure or a function), since a table of that name may stand in another engine's database the product keeps: a known miss of that bound, read by hand on 2026-12-04 (the eighth milestone of the sql-database-bounds record)"
   }
  ]
 }

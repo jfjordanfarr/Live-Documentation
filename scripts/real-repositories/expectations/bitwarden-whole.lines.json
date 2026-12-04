@@ -1,0 +1,153 @@
+{
+ "repository": "bitwarden-whole",
+ "sampled": "twenty joins a caller outside SQL would get under 'the one creator a database project lists', drawn at random by project-sample.py (seed 20261204) from project-creator.mts's list over a scan made with every creator joined, each read by hand at the caller's line and in the creating scripts; then the EF repository's one procedure call; on 2026-12-04, the eighth milestone of AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md",
+ "lines": [
+  {
+   "from": "src/Infrastructure.Dapper/Repositories/UserRepository.cs",
+   "to": "src/Sql/dbo/Stored Procedures/User_UpdateKeys.sql",
+   "truth": "expected",
+   "at": "UserRepository.cs:253 new SqlCommand(\"[dbo].[User_UpdateKeys]\", \u2026) run as a procedure",
+   "why": "a procedure the database project creates as it now stands, which the Migrator's dated scripts create again as its history (util/Migrator/DbScripts, run by DbUp in the order of their names); read by hand on 2026-12-04 (the eighth milestone of AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md): the project's definition equals the last migration's for 184 of 184 names compared; left unlinked as a name several scripts create until a caller is joined to the one creator a database project lists"
+  },
+  {
+   "from": "src/Infrastructure.Dapper/Pam/Repositories/PamRotationJobRepository.cs",
+   "to": "src/Sql/dbo/Pam/Stored Procedures/PamRotationAttempt_UpdateCipherData.sql",
+   "truth": "expected",
+   "at": "PamRotationJobRepository.cs:157 \"[dbo].[PamRotationAttempt_UpdateCipherData]\" with commandType: CommandType.StoredProcedure",
+   "why": "a procedure the database project creates as it now stands, which the Migrator's dated scripts create again as its history (util/Migrator/DbScripts, run by DbUp in the order of their names); read by hand on 2026-12-04 (the eighth milestone of AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md): the project's definition equals the last migration's for 184 of 184 names compared; left unlinked as a name several scripts create until a caller is joined to the one creator a database project lists"
+  },
+  {
+   "from": "src/Infrastructure.Dapper/AdminConsole/Repositories/CollectionRepository.cs",
+   "to": "src/Sql/dbo/AdminConsole/Stored Procedures/Collection_DeleteByIds.sql",
+   "truth": "expected",
+   "at": "CollectionRepository.cs:350 ExecuteAsync(\"[dbo].[Collection_DeleteByIds]\", \u2026) as a procedure",
+   "why": "a procedure the database project creates as it now stands, which the Migrator's dated scripts create again as its history (util/Migrator/DbScripts, run by DbUp in the order of their names); read by hand on 2026-12-04 (the eighth milestone of AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md): the project's definition equals the last migration's for 184 of 184 names compared; left unlinked as a name several scripts create until a caller is joined to the one creator a database project lists"
+  },
+  {
+   "from": "src/Infrastructure.Dapper/Billing/Repositories/OrganizationInstallationRepository.cs",
+   "to": "src/Sql/dbo/Billing/Stored Procedures/OrganizationInstallation_ReadByInstallationId.sql",
+   "truth": "expected",
+   "at": "OrganizationInstallationRepository.cs:24 \"[dbo].[OrganizationInstallation_ReadByInstallationId]\" as a procedure",
+   "why": "a procedure the database project creates as it now stands, which the Migrator's dated scripts create again as its history (util/Migrator/DbScripts, run by DbUp in the order of their names); read by hand on 2026-12-04 (the eighth milestone of AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md): the project's definition equals the last migration's for 184 of 184 names compared; left unlinked as a name several scripts create until a caller is joined to the one creator a database project lists"
+  },
+  {
+   "from": "src/Infrastructure.Dapper/AdminConsole/Repositories/OrganizationRepository.cs",
+   "to": "src/Sql/dbo/Stored Procedures/Organization_ReadSelfHostedDetailsById.sql",
+   "truth": "expected",
+   "at": "OrganizationRepository.cs:196 \"[dbo].[Organization_ReadSelfHostedDetailsById]\" as a procedure",
+   "why": "a procedure the database project creates as it now stands, which the Migrator's dated scripts create again as its history (util/Migrator/DbScripts, run by DbUp in the order of their names); read by hand on 2026-12-04 (the eighth milestone of AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md): the project's definition equals the last migration's for 184 of 184 names compared; left unlinked as a name several scripts create until a caller is joined to the one creator a database project lists"
+  },
+  {
+   "from": "src/Infrastructure.Dapper/AdminConsole/Repositories/OrganizationUserRepository.cs",
+   "to": "src/Sql/dbo/AdminConsole/Stored Procedures/OrganizationUser_UpdateManyClaimInviteReminderSequences.sql",
+   "truth": "expected",
+   "at": "OrganizationUserRepository.cs:695 \"[dbo].[OrganizationUser_UpdateManyClaimInviteReminderSequences]\" as a procedure",
+   "why": "a procedure the database project creates as it now stands, which the Migrator's dated scripts create again as its history (util/Migrator/DbScripts, run by DbUp in the order of their names); read by hand on 2026-12-04 (the eighth milestone of AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md): the project's definition equals the last migration's for 184 of 184 names compared; left unlinked as a name several scripts create until a caller is joined to the one creator a database project lists"
+  },
+  {
+   "from": "src/Infrastructure.Dapper/AdminConsole/Repositories/OrganizationUserRepository.cs",
+   "to": "src/Sql/dbo/AdminConsole/Stored Procedures/OrganizationUser_ReadManyAccountRecoveryDetailsByOrganizationUserIds.sql",
+   "truth": "expected",
+   "at": "OrganizationUserRepository.cs:604 \"[dbo].[OrganizationUser_ReadManyAccountRecoveryDetailsByOrganizationUserIds]\" as a procedure",
+   "why": "a procedure the database project creates as it now stands, which the Migrator's dated scripts create again as its history (util/Migrator/DbScripts, run by DbUp in the order of their names); read by hand on 2026-12-04 (the eighth milestone of AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md): the project's definition equals the last migration's for 184 of 184 names compared; left unlinked as a name several scripts create until a caller is joined to the one creator a database project lists"
+  },
+  {
+   "from": "src/Infrastructure.Dapper/AdminConsole/Repositories/OrganizationRepository.cs",
+   "to": "src/Sql/dbo/KeyManagement/Stored Procedures/Organization_UpdateOrganizationKeyIdIfNotPresent.sql",
+   "truth": "expected",
+   "at": "OrganizationRepository.cs:393 \"[dbo].[Organization_UpdateOrganizationKeyIdIfNotPresent]\" with commandType: CommandType.StoredProcedure",
+   "why": "a procedure the database project creates as it now stands, which the Migrator's dated scripts create again as its history (util/Migrator/DbScripts, run by DbUp in the order of their names); read by hand on 2026-12-04 (the eighth milestone of AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md): the project's definition equals the last migration's for 184 of 184 names compared; left unlinked as a name several scripts create until a caller is joined to the one creator a database project lists"
+  },
+  {
+   "from": "src/Infrastructure.Dapper/Pam/Repositories/PamRotationJobRepository.cs",
+   "to": "src/Sql/dbo/Pam/Stored Procedures/PamRotationJobTimeoutSweep_CreateManyDue.sql",
+   "truth": "expected",
+   "at": "PamRotationJobRepository.cs:213 \"[dbo].[PamRotationJobTimeoutSweep_CreateManyDue]\" as a procedure",
+   "why": "a procedure the database project creates as it now stands, which the Migrator's dated scripts create again as its history (util/Migrator/DbScripts, run by DbUp in the order of their names); read by hand on 2026-12-04 (the eighth milestone of AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md): the project's definition equals the last migration's for 184 of 184 names compared; left unlinked as a name several scripts create until a caller is joined to the one creator a database project lists"
+  },
+  {
+   "from": "src/Infrastructure.Dapper/Providers/Repositories/ProviderRepository.cs",
+   "to": "src/Sql/dbo/Stored Procedures/Provider_Search.sql",
+   "truth": "expected",
+   "at": "ProviderRepository.cs:68 \"[dbo].[Provider_Search]\" as a procedure",
+   "why": "a procedure the database project creates as it now stands, which the Migrator's dated scripts create again as its history (util/Migrator/DbScripts, run by DbUp in the order of their names); read by hand on 2026-12-04 (the eighth milestone of AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md): the project's definition equals the last migration's for 184 of 184 names compared; left unlinked as a name several scripts create until a caller is joined to the one creator a database project lists"
+  },
+  {
+   "from": "src/Infrastructure.Dapper/Billing/Repositories/ProviderPlanRepository.cs",
+   "to": "src/Sql/dbo/Billing/Stored Procedures/ProviderPlan_ReadByProviderId.sql",
+   "truth": "expected",
+   "at": "ProviderPlanRepository.cs:22 \"[dbo].[ProviderPlan_ReadByProviderId]\" as a procedure",
+   "why": "a procedure the database project creates as it now stands, which the Migrator's dated scripts create again as its history (util/Migrator/DbScripts, run by DbUp in the order of their names); read by hand on 2026-12-04 (the eighth milestone of AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md): the project's definition equals the last migration's for 184 of 184 names compared; left unlinked as a name several scripts create until a caller is joined to the one creator a database project lists"
+  },
+  {
+   "from": "src/Infrastructure.Dapper/AdminConsole/Repositories/OrganizationUserRepository.cs",
+   "to": "src/Sql/dbo/Stored Procedures/OrganizationUser_ReadManyByOrganizationIdEmails.sql",
+   "truth": "expected",
+   "at": "OrganizationUserRepository.cs:479 \"[dbo].[OrganizationUser_ReadManyByOrganizationIdEmails]\" as a procedure",
+   "why": "a procedure the database project creates as it now stands, which the Migrator's dated scripts create again as its history (util/Migrator/DbScripts, run by DbUp in the order of their names); read by hand on 2026-12-04 (the eighth milestone of AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md): the project's definition equals the last migration's for 184 of 184 names compared; left unlinked as a name several scripts create until a caller is joined to the one creator a database project lists"
+  },
+  {
+   "from": "src/Infrastructure.Dapper/Providers/Repositories/ProviderRepository.cs",
+   "to": "src/Sql/dbo/Stored Procedures/Provider_ReadByGatewaySubscriptionId.sql",
+   "truth": "expected",
+   "at": "ProviderRepository.cs:42 \"[dbo].[Provider_ReadByGatewaySubscriptionId]\" as a procedure",
+   "why": "a procedure the database project creates as it now stands, which the Migrator's dated scripts create again as its history (util/Migrator/DbScripts, run by DbUp in the order of their names); read by hand on 2026-12-04 (the eighth milestone of AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md): the project's definition equals the last migration's for 184 of 184 names compared; left unlinked as a name several scripts create until a caller is joined to the one creator a database project lists"
+  },
+  {
+   "from": "src/Infrastructure.Dapper/Repositories/CollectionCipherRepository.cs",
+   "to": "src/Sql/dbo/Stored Procedures/CollectionCipher_ReadUserIdsByCollectionIds.sql",
+   "truth": "expected",
+   "at": "CollectionCipherRepository.cs:105 \"[dbo].[CollectionCipher_ReadUserIdsByCollectionIds]\" as a procedure",
+   "why": "a procedure the database project creates as it now stands, which the Migrator's dated scripts create again as its history (util/Migrator/DbScripts, run by DbUp in the order of their names); read by hand on 2026-12-04 (the eighth milestone of AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md): the project's definition equals the last migration's for 184 of 184 names compared; left unlinked as a name several scripts create until a caller is joined to the one creator a database project lists"
+  },
+  {
+   "from": "src/Infrastructure.Dapper/Auth/Repositories/TwoFactorRememberTokenRepository.cs",
+   "to": "src/Sql/dbo/Auth/Stored Procedures/TwoFactorRememberToken_Update.sql",
+   "truth": "expected",
+   "at": "TwoFactorRememberTokenRepository.cs:75 \"[dbo].[TwoFactorRememberToken_Update]\" as a procedure",
+   "why": "a procedure the database project creates as it now stands, which the Migrator's dated scripts create again as its history (util/Migrator/DbScripts, run by DbUp in the order of their names); read by hand on 2026-12-04 (the eighth milestone of AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md): the project's definition equals the last migration's for 184 of 184 names compared; left unlinked as a name several scripts create until a caller is joined to the one creator a database project lists"
+  },
+  {
+   "from": "src/Infrastructure.Dapper/Repositories/CollectionCipherRepository.cs",
+   "to": "src/Sql/dbo/Stored Procedures/CollectionCipher_ReadByUserId.sql",
+   "truth": "expected",
+   "at": "CollectionCipherRepository.cs:27 \"[dbo].[CollectionCipher_ReadByUserId]\" as a procedure",
+   "why": "a procedure the database project creates as it now stands, which the Migrator's dated scripts create again as its history (util/Migrator/DbScripts, run by DbUp in the order of their names); read by hand on 2026-12-04 (the eighth milestone of AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md): the project's definition equals the last migration's for 184 of 184 names compared; left unlinked as a name several scripts create until a caller is joined to the one creator a database project lists"
+  },
+  {
+   "from": "src/Infrastructure.EntityFramework/Dirt/OrganizationMemberBaseDetailRepository.cs",
+   "to": "src/Sql/dbo/Dirt/Stored Procedures/MemberAccessDetail_GetMemberAccessDetailByOrganizationId.sql",
+   "truth": "expected",
+   "at": "OrganizationMemberBaseDetailRepository.cs:26 FromSqlRaw(\"EXEC [dbo].[MemberAccessReport_GetMemberAccessCipherDetailsByOrganizationId] @OrganizationId\", new SqlParameter(\u2026)), SQL Server's own call; the file creates that procedure though named otherwise",
+   "why": "a procedure the database project creates as it now stands, which the Migrator's dated scripts create again as its history (util/Migrator/DbScripts, run by DbUp in the order of their names); read by hand on 2026-12-04 (the eighth milestone of AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md): the project's definition equals the last migration's for 184 of 184 names compared; left unlinked as a name several scripts create until a caller is joined to the one creator a database project lists"
+  },
+  {
+   "from": "test/Infrastructure.IntegrationTest/Pam/Repositories/AccessLeaseExpiryRaceTests.cs",
+   "to": "src/Sql/dbo/Pam/Tables/AccessLease.sql",
+   "truth": "expected",
+   "at": "AccessLeaseExpiryRaceTests.cs:53 \"SELECT 1 FROM [dbo].[AccessLease] WITH (UPDLOCK, HOLDLOCK) \u2026\", SQL Server's syntax",
+   "why": "a table the database project creates, named in a SQL Server string; a table's name is left several by the rule's bound to what code runs (a procedure or a function), since the same table stands in every engine's database the product keeps (Entity Framework makes MySQL's, PostgreSQL's and SQLite's without a script): a known miss of that bound, read by hand on 2026-12-04 (the eighth milestone of the sql-database-bounds record)"
+  },
+  {
+   "from": "src/Infrastructure.Dapper/AdminConsole/Repositories/CollectionRepository.cs",
+   "to": "src/Sql/dbo/Tables/OrganizationUser.sql",
+   "truth": "expected",
+   "at": "CollectionRepository.cs:536 FROM OrganizationUser ou, in a query the Dapper repository runs on SQL Server",
+   "why": "a table the database project creates, named in a SQL Server string; a table's name is left several by the rule's bound to what code runs (a procedure or a function), since the same table stands in every engine's database the product keeps (Entity Framework makes MySQL's, PostgreSQL's and SQLite's without a script): a known miss of that bound, read by hand on 2026-12-04 (the eighth milestone of the sql-database-bounds record)"
+  },
+  {
+   "from": "util/PostgresMigrations/Migrations/20260508004730_SendKeyAndDataNotNull.cs",
+   "to": "src/Sql/dbo/Tools/Tables/Send.sql",
+   "truth": "false",
+   "at": "20260508004730_SendKeyAndDataNotNull.cs:13 migrationBuilder.Sql(\"UPDATE \\\"Send\\\" SET \\\"Key\\\" = '' \u2026\"), PostgreSQL's table",
+   "why": "another engine's table of the same name: an Entity Framework migration for PostgreSQL changes PostgreSQL's table, which that migration's own project makes without a script; the SQL Server database project's script is not it, read by hand on 2026-12-04 (the eighth milestone of the sql-database-bounds record); a line here is the rule's first false line, measured on 28 such callers before the rule was bound to what code runs"
+  },
+  {
+   "from": "util/SqliteMigrations/Migrations/20260723180308_AddRenewalNotificationSentDateToOrganizationPlanMigrationCohortAssignment.cs",
+   "to": "src/Sql/dbo/Billing/Tables/OrganizationPlanMigrationCohortAssignment.sql",
+   "truth": "false",
+   "at": "20260723180308_AddRenewalNotificationSentDateToOrganizationPlanMigrationCohortAssignment.cs:20 migrationBuilder.Sql(\"UPDATE OrganizationPlanMigrationCohortAssignment \u2026\"), SQLite's table",
+   "why": "another engine's table of the same name: an Entity Framework migration for SQLite changes SQLite's table, which that migration's own project makes without a script; the SQL Server database project's script is not it, read by hand on 2026-12-04 (the eighth milestone of the sql-database-bounds record); a line here is the rule's first false line, measured on 28 such callers before the rule was bound to what code runs"
+  }
+ ]
+}
