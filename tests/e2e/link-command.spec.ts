@@ -85,7 +85,9 @@ async function atRest(page: Page): Promise<void> {
 /** What the page shows, read from the page alone. */
 async function readPage(page: Page): Promise<Omit<Shown, "pins" | "destination"> & { tray: string[]; count: string; destination: { name: string; context: string } | null }> {
   return page.evaluate(() => {
-    const pressed = (name: string): boolean => document.querySelector(`.perspective-controls button[aria-label="${name}"], .perspective-controls button[title="${name}"]`)?.getAttribute("aria-pressed") === "true";
+    // The shown button of the name: each map has its own Structure and Flow, and the other map's pair stands hidden.
+    const pressed = (name: string): boolean => [...document.querySelectorAll<HTMLButtonElement>(`.perspective-controls button[aria-label="${name}"]`)]
+      .some(button => !button.hidden && button.getAttribute("aria-pressed") === "true");
     const perspectiveButton = (text: string) => [...document.querySelectorAll<HTMLButtonElement>(".perspective-controls button")].find(button => button.textContent === text);
     const threeD = perspectiveButton("3D")?.getAttribute("aria-pressed") === "true";
     const hops = document.querySelector<HTMLSelectElement>('select[aria-label="Hops shown"]');
