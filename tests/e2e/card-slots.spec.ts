@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
-import { AT_READING_SIZE, localMapSettled, panIntoView } from "./still-picture";
+import { askEveryCard, AT_READING_SIZE, localMapSettled, panIntoView } from "./still-picture";
 
 /**
  * The fixed-slot card composition of the November 5 comparison, behind the Card Text tuning switch: a card's box
@@ -485,6 +485,9 @@ test("unannotated slot cards omit the empty Purpose block and redundant director
 });
 
 test("zero-footer cards ending in Internals hold Internals at full connections-look scale inside the card box", async ({ page }) => {
+  // pathfind.ts's neighbours as cards: the picture with every connected file a card, which Pin That Many Use folds since
+  // its N became sixteen (2026-12-04), its test files then among their folder's cells.
+  await askEveryCard(page);
   await page.goto(url({ selectedNodeId: pathfind }));
   const subject = card(page, pathfind);
   await subject.waitFor();
