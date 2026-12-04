@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphBatches.ts`
-- Generated At: 2026-11-27T19:37:57.802Z
+- Generated At: 2026-12-04T15:48:50.453Z
 
 ## Authored
 ### Purpose
@@ -110,15 +110,17 @@ Pack documented nodes and wires straight into three instance buffers; camera cha
 
 #### `drawSpatialGraphOnChange` {#symbol-drawspatialgraphonchange}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L870)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L874)
 - Parameters: `camera`: `Camera`; `renderer`: `WebGLRenderer`
 
 ##### `drawSpatialGraphOnChange` — Summary
-Draw when the camera or the caller's picture revision changes, leaving stationary scenes out of the frame loop.
+Draw when the camera or the caller's picture revision changes, leaving stationary scenes out of the frame loop. Before
+each frame's comparison, `beforeDraw` is told whether the picture or the camera moved since the last frame, so that it
+may change the drawing buffer's size (the While Moving trial, 2026-12-04), which is drawn in the same frame.
 
 #### `screenWireIntersectsFrustum` {#symbol-screenwireintersectsfrustum}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L900)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L908)
 - Parameters: `clipMatrix`: `Matrix4`; `viewport`: `Vector2`
 
 ##### `screenWireIntersectsFrustum` — Summary
@@ -126,7 +128,7 @@ Clip a unit wire's axis in homogeneous coordinates, projecting its compensated w
 
 #### `pickedAt` {#symbol-pickedat}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L944)
+- Source: [source](../../../../../../../packages/explorer/src/client/views/forceGraphBatches.ts#L952)
 - Returns: `N`
 
 ##### `pickedAt` — Summary

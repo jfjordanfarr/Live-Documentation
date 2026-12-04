@@ -374,7 +374,19 @@ export interface AppearanceTuning {
    * Tuning nor taken by its Reset.
    */
   reads: MapReads;
+  /**
+   * How the 3D map draws while it moves (a trial of 2026-12-04, `forceGraphResolution.ts`): at full size always, today's
+   * and the default, or with its drawing buffer at half or two thirds each way while the drawing is slow, at full size
+   * again once still. The viewer's machine's matter, as the palette is: saved in the browser, never carried by a link.
+   */
+  whileMoving: WhileMoving;
 }
+
+/** How the 3D map draws while it moves: always at full size (today's), or at half or two thirds each way when slow. */
+export type WhileMoving = "full" | "half" | "two-thirds";
+
+/** Every While Moving choice, in the order Tuning offers them, the default first. */
+export const WHILE_MOVING: readonly WhileMoving[] = ["full", "half", "two-thirds"];
 
 /**
  * What frames the map (a trial, 2026-11-19, the owner's "That would be great!" to a page without its sidebar, judged in

@@ -8,7 +8,7 @@
 import { LAYOUT_PRESETS, readLayoutSettings, SEARCH_DEFAULTS } from "../layout-presets";
 import { DEFAULT_PALETTE, isPaletteName } from "../palette";
 import { readReadingChoices, type ReadingChoice } from "../reading-state";
-import { ARRIVAL_WAITS, ARRIVALS, BACKING_MARKS, BEYOND_HOPS, CUT_COUNTED, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, DIRECTION_MARKS, FLOW_ANCESTORS, MAP_READS, MIRROR_TURNS, STRUCTURE_LINES, STRUCTURE_MEMBERS, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, FRAMINGS, STEPS, CHANGE_EMPHASES, HIDDEN_FILES_LOOKS, FRAME_CHOICES, HISTORY_GRANULARITIES, HUB_PINS, MARBLE_CHOICES, MOVE_CLOCKS, type ChangeEmphasis, type DiscoveryTarget, type HistoryAxis, type HistoryGranularity, type InspectionTarget, type LocalMapPerspective, type ExplorerFilters, type SpatialLayout, type SymbolOrder, type TuningConfig, type ViewName } from "../types";
+import { ARRIVAL_WAITS, ARRIVALS, BACKING_MARKS, BEYOND_HOPS, CUT_COUNTED, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, DIRECTION_MARKS, FLOW_ANCESTORS, MAP_READS, MIRROR_TURNS, STRUCTURE_LINES, STRUCTURE_MEMBERS, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, FRAMINGS, STEPS, CHANGE_EMPHASES, HIDDEN_FILES_LOOKS, FRAME_CHOICES, HISTORY_GRANULARITIES, HUB_PINS, MARBLE_CHOICES, MOVE_CLOCKS, WHILE_MOVING, type ChangeEmphasis, type DiscoveryTarget, type HistoryAxis, type HistoryGranularity, type InspectionTarget, type LocalMapPerspective, type ExplorerFilters, type SpatialLayout, type SymbolOrder, type TuningConfig, type ViewName } from "../types";
 import { ARRIVAL_REST_S } from "../views/localView/camera-intent";
 import { DEFAULT_RETURN_COST } from "../views/localView/cycle-order";
 import { readPerspective, readSpatialLayout, readView } from "./navigation";
@@ -130,7 +130,7 @@ export const getDefaultTuning = (): TuningConfig => ({
   // Today's colours until a viewer chooses others (the colour pass, 2026-11-16), and no marbles until a viewer turns
   // them on (the marble trial, 2026-11-17; on was the default on 2026-11-18 and 19, off again since 2026-11-19, the
   // owner's "for immediate understandability of the system, Marbes Off is superior").
-  appearance: { palette: DEFAULT_PALETTE, marbles: MARBLE_CHOICES[0], frame: FRAME_CHOICES[0], reads: MAP_READS[0] }
+  appearance: { palette: DEFAULT_PALETTE, marbles: MARBLE_CHOICES[0], frame: FRAME_CHOICES[0], reads: MAP_READS[0], whileMoving: WHILE_MOVING[0] }
 });
 
 const isRecord = (value: unknown): value is Record<string, unknown> => {
@@ -345,11 +345,13 @@ export const readPersistedUi = (): PersistedUi | null => {
         const marbles = MARBLE_CHOICES.find(choice => choice === appearanceRaw.marbles);
         const frame = FRAME_CHOICES.find(choice => choice === appearanceRaw.frame);
         const reads = MAP_READS.find(choice => choice === appearanceRaw.reads);
+        const whileMoving = WHILE_MOVING.find(choice => choice === appearanceRaw.whileMoving);
         tuning.appearance = {
           ...(isPaletteName(appearanceRaw.palette) ? { palette: appearanceRaw.palette } : null),
           ...(marbles ? { marbles } : null),
           ...(frame ? { frame } : null),
-          ...(reads ? { reads } : null)
+          ...(reads ? { reads } : null),
+          ...(whileMoving ? { whileMoving } : null)
         };
       }
 

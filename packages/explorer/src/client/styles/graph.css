@@ -98,6 +98,11 @@
  * motion. The line says nothing in words: the container's aria-busy speaks for the settle.
  */
 #graph-svg[data-building] :is(.force-graph-label, .force-graph-focus, .force-graph-actions) { pointer-events: none; }
+/*
+ * While the browser holds the 3D map's WebGL context back (2026-12-04), nothing of the picture is shown and nothing of
+ * it takes a press: names floating over a blank, and a press pinning a sphere no one could see, were what it did before.
+ */
+#graph-svg[data-context-lost] > * { visibility: hidden; }
 #graph-svg[data-building="shown"],
 #graph-svg[data-building="shown"] canvas { cursor: progress; }
 #graph-svg::before {

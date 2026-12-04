@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/index.ts`
 - Entry: declared
-- Generated At: 2026-12-04T04:46:56.175Z
+- Generated At: 2026-12-04T15:48:46.796Z
 
 ## Authored
 ### Purpose
@@ -224,6 +224,8 @@ Mounts the Explorer over an already-loaded bundle without fetching from the netw
 - [`retained-state.subjectAfterRelease`](./views/retained-state.ts.mdmd.md#symbol-subjectafterrelease)
 - [`scanGrowth.birthSteps`](./views/scanGrowth.ts.mdmd.md#symbol-birthsteps)
 - [`scanGrowthPlay.createScanGrowthPlay`](./views/scanGrowthPlay.ts.mdmd.md#symbol-createscangrowthplay)
+- [`webgl-support.LOST_GRACE_MS`](./views/webgl-support.ts.mdmd.md#symbol-lost_grace_ms)
+- [`webgl-support.WEBGL_LOST`](./views/webgl-support.ts.mdmd.md#symbol-webgl_lost)
 - [`webgl-support.WEBGL_REFUSED`](./views/webgl-support.ts.mdmd.md#symbol-webgl_refused)
 - [`webgl-support.perspectiveRemembered`](./views/webgl-support.ts.mdmd.md#symbol-perspectiveremembered)
 - [`webgl-support.perspectiveShown`](./views/webgl-support.ts.mdmd.md#symbol-perspectiveshown)

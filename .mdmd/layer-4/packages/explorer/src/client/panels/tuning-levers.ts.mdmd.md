@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/tuning-levers.ts`
-- Generated At: 2026-12-04T13:34:42.762Z
+- Generated At: 2026-12-04T15:48:47.539Z
 
 ## Authored
 ### Purpose
@@ -43,7 +43,7 @@ One short sentence per tuning control, keyed by the control's element id.
 
 #### `FEWEST_HOPS_WITHOUT_WRAPPERS` {#symbol-fewest_hops_without_wrappers}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning-levers.ts#L131)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning-levers.ts#L132)
 
 ##### `FEWEST_HOPS_WITHOUT_WRAPPERS` — Summary
 Why zero hops is not offered in the connections layout while Group Wrappers is Off (2026-11-27, `leastHopsDrawn` in
@@ -52,14 +52,14 @@ not offered here says why on its control rather than on the page (`whyFewestHops
 
 #### `FEWEST_HOPS_IN_STRUCTURE` {#symbol-fewest_hops_in_structure}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning-levers.ts#L134)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning-levers.ts#L135)
 
 ##### `FEWEST_HOPS_IN_STRUCTURE` — Summary
 Why zero hops is not offered in the structure layout, whatever the wrappers (2026-11-27), said as Off's reason is.
 
 #### `whyFewestHops` {#symbol-whyfewesthops}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning-levers.ts#L140)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning-levers.ts#L141)
 - Parameters: `groupWrappers`: [`GroupWrappers`](../types.ts.mdmd.md#symbol-groupwrappers); `layout`: [`SpatialLayout`](../types.ts.mdmd.md#symbol-spatiallayout)
 
 ##### `whyFewestHops` — Summary
@@ -68,7 +68,7 @@ layout its own reason, which holds whatever the wrappers; in the connections lay
 
 #### `tuningHelpId` {#symbol-tuninghelpid}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning-levers.ts#L146)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/tuning-levers.ts#L147)
 
 ##### `tuningHelpId` — Summary
 The id of the visually hidden element that carries a control's sentence.

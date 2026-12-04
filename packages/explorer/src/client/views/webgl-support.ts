@@ -24,6 +24,19 @@ import type { LocalMapPerspective } from "../types";
  */
 export const WEBGL_REFUSED = "3D needs WebGL, which this browser does not offer";
 
+/**
+ * Why 3D is not offered while the browser holds the 3D map's WebGL context back (2026-12-04): a remote desktop session
+ * that disconnects, a driver reset, or a browser that takes the context from a tab it put away. Said, as the refusal is,
+ * by the 3D control; the browser may give the context back, and 3D is offered again then.
+ */
+export const WEBGL_LOST = "The browser has taken back 3D's drawing; 3D returns when the browser gives it back";
+
+/**
+ * How long a lost context is waited for before the person is shown the 2D map: a driver that resets gives it back within
+ * about a second, and a picture that comes straight back should not be traded for another and back again.
+ */
+export const LOST_GRACE_MS = 2_000;
+
 /** The WebGL 2 context's attributes `SpatialRenderer` asks for; Three adds only its defaults beside them. */
 const RENDERER_CONTEXT: WebGLContextAttributes = { antialias: true, alpha: true };
 

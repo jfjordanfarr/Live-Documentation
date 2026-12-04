@@ -866,12 +866,17 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   } };
 }
 
-/** Draw when the camera or the caller's picture revision changes, leaving stationary scenes out of the frame loop. */
+/**
+ * Draw when the camera or the caller's picture revision changes, leaving stationary scenes out of the frame loop. Before
+ * each frame's comparison, `beforeDraw` is told whether the picture or the camera moved since the last frame, so that it
+ * may change the drawing buffer's size (the While Moving trial, 2026-12-04), which is drawn in the same frame.
+ */
 export function drawSpatialGraphOnChange(camera: Camera, renderer: WebGLRenderer, composer: { render(delta?: number): void }, picture: () => readonly number[],
-  onFrame: () => void = () => {}): void {
+  onFrame: () => void = () => {}, beforeDraw: (moving: boolean) => void = () => {}): void {
   const render = composer.render.bind(composer);
   const clear = new Color();
   let previousCamera: number[] = [];
+  let previousLook: number[] = [];
   renderer.domElement.addEventListener("webglcontextrestored", () => { previousCamera = []; });
   // Setting a canvas size clears its drawing buffer even when rounded pixel dimensions stay the same.
   const setSize = renderer.setSize.bind(renderer);
@@ -879,12 +884,15 @@ export function drawSpatialGraphOnChange(camera: Camera, renderer: WebGLRenderer
   // Guard the whole pass: RenderPass clears before invoking renderer.render, even if that inner draw is skipped.
   composer.render = (delta): void => {
     camera.updateMatrixWorld();
-    renderer.getClearColor(clear);
     // WebGL uploads these matrices as Float32. Damping continues in doubles long after the uploaded picture is
     // identical; compare at the actual upload precision, against the last drawn frame so small moves accumulate.
     // Keep revision counters at full precision; only uploaded camera values are rounded.
-    const view = [...picture(), ...[...camera.matrixWorld.elements, ...camera.matrixWorldInverse.elements, ...camera.projectionMatrix.elements,
-      renderer.domElement.width, renderer.domElement.height, clear.r, clear.g, clear.b, renderer.getClearAlpha()].map(Math.fround)];
+    const look = [...picture(), ...[...camera.matrixWorld.elements, ...camera.matrixWorldInverse.elements, ...camera.projectionMatrix.elements].map(Math.fround)];
+    const moving = look.length !== previousLook.length || look.some((value, i) => value !== previousLook[i]);
+    previousLook = look;
+    beforeDraw(moving);
+    renderer.getClearColor(clear);
+    const view = [...look, ...[renderer.domElement.width, renderer.domElement.height, clear.r, clear.g, clear.b, renderer.getClearAlpha()].map(Math.fround)];
     const changed = view.length !== previousCamera.length || view.some((value, i) => value !== previousCamera[i]);
     if (changed) {
       previousCamera = view;

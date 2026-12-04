@@ -196,6 +196,12 @@ export interface ForceGraphViewOptions {
   /** Called whenever the user pops or wraps a 3D directory bubble so the URL stays in sync (2026-12-01). */
   onPoppedChange?: (popped: ReadonlySet<string>) => void;
   /**
+   * The browser took the 3D map's WebGL context back (`webglcontextlost`: a remote desktop that disconnects, a driver
+   * reset, a tab put away), or gave it back (`webglcontextrestored`), 2026-12-04. While it is lost the picture is not
+   * shown and takes no press; the page decides where the person stands meanwhile.
+   */
+  onContextLost?: (lost: boolean) => void;
+  /**
    * The tests that use each file and the documentation that backs it, today's: the very maps the 2D cards read their
    * marks from, for the spheres' backing marks (the trial of 2026-11-27, `forceGraphBackingMarks.ts`).
    */
@@ -2790,7 +2796,23 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       },
       onDragEnd: () => { draggingNode = false; pointerPickNeeded = true; refreshActionStrip(); move(1, "hold"); },
       // A sphere is not grabbed while the map builds: the press turns the camera instead (2026-11-15).
-      grabs: () => !isBuilding()
+      grabs: () => !isBuilding(),
+      // While Moving, a trial of 2026-12-04 (`forceGraphResolution.ts`): paced by the drawing's own time a frame.
+      drawScale: () => ({ choice: state.tuning.appearance.whileMoving, drawingMs })
+    });
+    // A context taken back by the browser (2026-12-04): Three keeps the context restorable and builds every buffer again
+    // when it returns, and the next frame draws, since a restore clears the last frame's record. Meanwhile the picture and
+    // its names are hidden, so that nothing invisible takes a press, and the page is told.
+    const canvas = forceGraphInstance.renderer().domElement;
+    canvas.addEventListener("webglcontextlost", () => {
+      container.dataset.contextLost = "true";
+      releasePointerHover();
+      options.onContextLost?.(true);
+    });
+    canvas.addEventListener("webglcontextrestored", () => {
+      delete container.dataset.contextLost;
+      pictureChanged();
+      options.onContextLost?.(false);
     });
     updateAttention();
     updateForces(true);
