@@ -79,8 +79,10 @@ test.afterAll(() => {
 });
 
 /** The counts on the picture's folders, by side, summed. */
+// A folder opened by its count counts its part again with a minus, the press that folds it back (2026-12-04): that is
+// no place a file stands, and is not summed.
 const counted = (page: Page) => page.evaluate(() => {
-  const sum = (selector: string): number => [...document.querySelectorAll(`#map-container ${selector}`)].reduce((total, button) => total + Number((button.textContent ?? "").replace(/[^\d]/gu, "")), 0);
+  const sum = (selector: string): number => [...document.querySelectorAll(`#map-container ${selector}:not([aria-pressed="true"])`)].reduce((total, button) => total + Number((button.textContent ?? "").replace(/[^\d]/gu, "")), 0);
   return { users: sum(".local-directory-joined__users"), used: sum(".local-directory-joined__used") };
 });
 
