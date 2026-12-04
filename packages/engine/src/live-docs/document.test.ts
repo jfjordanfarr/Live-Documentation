@@ -196,6 +196,24 @@ describe("the Live Doc grammar", () => {
     ]);
   });
 
+  it("writes the lines its reader could not read after the Entry lines, and reads them back; none, no line", () => {
+    const doc: LiveDoc = { ...EMPTY, entries: [{ reason: "program" }], unreadLines: [{ from: 1, to: 1 }, { from: 3, to: 40 }, { from: 52, to: 52 }] };
+    const text = renderLiveDoc(doc);
+    expect(text).toContain("- Entry: program\n- Unread Lines: 1, 3-40, 52\n");
+    expect(parseLiveDoc(text)).toEqual(doc);
+    expect(renderLiveDoc({ ...EMPTY, unreadLines: [] })).toBe(renderLiveDoc(EMPTY));
+    expect(renderLiveDoc(EMPTY)).not.toContain("Unread Lines");
+  });
+
+  it("refuses Unread Lines that are not runs of lines in order and apart, each written in its one form", () => {
+    const text = renderLiveDoc(EMPTY);
+    const withLine = (line: string): string => text.replace("- Code Path: `assets/logo.png`\n", `- Code Path: \`assets/logo.png\`\n${line}\n`);
+    expect(parseLiveDoc(withLine("- Unread Lines: 7, 9-12")).unreadLines).toEqual([{ from: 7, to: 7 }, { from: 9, to: 12 }]);
+    for (const runs of ["0", "3-3", "5-4", "9, 3", "3-5, 6", "3-5,7", "x", "03", "3 - 5"]) {
+      expect(() => parseLiveDoc(withLine(`- Unread Lines: ${runs}`)), runs).toThrow(/line 7: the Unread Lines are not runs of lines in order and apart/u);
+    }
+  });
+
   it("reads a program entry with a bare symbol, or with none, back as written", () => {
     const forms: LiveDoc["entries"][] = [[{ reason: "program" }], [{ reason: "program", symbol: { name: "main" } }]];
     for (const entries of forms) {

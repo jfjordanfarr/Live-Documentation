@@ -9,7 +9,7 @@
 
 import path from "node:path";
 
-import { entryWords, symbolName } from "@live-documentation/engine/live-docs/document";
+import { entryWords, lineSpansWords, symbolName } from "@live-documentation/engine/live-docs/document";
 import type { GraphFile, LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import {
   type Direction,
@@ -448,6 +448,10 @@ export function emitReachableFromEntries(result: Reachability, graph: LiveDocGra
   console.log(`Not read, so neither reached nor unreachable (no reader handles their kind yet): ${count(result.unread.length, "file")}`);
   for (const codePath of result.unread) {
     console.log(`  ${where(codePath)}`);
+  }
+  console.log(`Partly read, so neither reached nor unreachable (lines their reader could not read): ${count(result.partlyRead.length, "file")}`);
+  for (const codePath of result.partlyRead) {
+    console.log(`  ${where(codePath)}  lines ${lineSpansWords(graph.files[codePath]?.unreadLines ?? [])}`);
   }
   console.log(`Reached only from tests: ${count(result.testsOnly.length, "file")}`);
   for (const codePath of result.testsOnly) {

@@ -153,6 +153,7 @@ export function deriveLiveDocGraph(docs: Iterable<{ docPath: string; doc: LiveDo
       layer: doc.layer,
       archetype: doc.archetype,
       entries: doc.entries,
+      ...(doc.unreadLines !== undefined ? { unreadLines: doc.unreadLines } : {}),
       generatedAt: doc.generatedAt,
       authored: doc.authored,
       symbols: doc.symbols,

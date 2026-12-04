@@ -28,7 +28,10 @@ export interface KnownCause {
  * mend takes it out of the ledger in the same change, and a failing case this ledger does not list fails. Each case is
  * `<test file> > <the test's full name>`. Every cause here waits on one of two designs, measured before it is built: a
  * dialect for each SQL script, or a markup reader that reads the code a page holds by that code's own parse
- * (2026-11-21, the second review that broke the comment guard by new means).
+ * (2026-11-21, the second review that broke the comment guard by new means). The C# cause of 2026-12-04 is the
+ * grammar's own, a file the compiler parses whole and the grammar does not, each line of it the doc names as not read
+ * (`unreadLines.test.ts`); the other causes of that day's census the engine's build of the grammar mended
+ * (`packages/engine/grammars/c-sharp`), and this one waits on a grammar that reads a directive between any two tokens.
  */
 export const KNOWN_CAUSES: readonly KnownCause[] = [
   {
@@ -130,6 +133,15 @@ export const KNOWN_CAUSES: readonly KnownCause[] = [
     cases: [
       "commentGuard.test.ts > no reader reads what a comment holds > PowerShell: a dot-source > reads on past `<#` and `#>` inside expandable here-strings around it",
       "commentGuard.test.ts > no reader reads what a comment holds > PowerShell: a function defined > reads on past `<#` and `#>` inside expandable here-strings around it"
+    ]
+  },
+  {
+    cause: "C#, a conditional section inside a declaration or an expression: the grammar reads `#if` … `#endif` only between whole declarations, members and statements, so a section between a class's name and its base list, around attributes, inside an argument list or splitting a `try` from its `catch` is an error, and so are the lines its recovery passes over.",
+    truth: "C#'s preprocessing directives may stand between any two tokens (\"Preprocessing directives\", the C# specification); Roslyn parses every such file with no error.",
+    corpora: "The census of 2026-12-04: 30 files, 1,948 lines: 29 of the log4net Dnn.Platform holds (`LoggingEvent.cs` 1,249 of its 1,520 lines, `OptionConverter.cs` 609 of 639) and mojoPortal's `ModuleWrapper.ascx.cs`. Not mended: every line is said unread.",
+    cases: [
+      "unreadLines.test.ts > C# the compiler reads whole, read whole > in a type's header in each branch of a conditional section",
+      "unreadLines.test.ts > C# the compiler reads whole, read whole > in a conditional section inside a declaration"
     ]
   }
 ];

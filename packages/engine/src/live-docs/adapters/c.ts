@@ -45,9 +45,9 @@ import type {
   SymbolDocumentationLink,
   SymbolDocumentationParameter
 } from "../core";
-import type { ProgramEntry } from "../coreTypes";
+import type { LineSpan, ProgramEntry } from "../coreTypes";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
-import { readTree, type SyntaxNode } from "./treeSitter";
+import { readTree, unreadLines, type SyntaxNode } from "./treeSitter";
 
 // ---------------------------------------------------------------------------
 // Facts about one file
@@ -72,6 +72,8 @@ interface Include {
 }
 
 interface FileFacts {
+  /** The lines the grammar could not read (`unreadLines` of `treeSitter.ts`), which the file's doc names. */
+  unreadLines: LineSpan[];
   includes: Include[];
   declarations: Declared[];
   /** Every identifier the file's code mentions, outside comments and strings. */
@@ -193,12 +195,12 @@ function macroBodyIdentifiers(body: string): string[] {
 }
 
 class FileExtractor {
-  private readonly facts: FileFacts = { includes: [], declarations: [], identifiers: new Set() };
+  private readonly facts: Omit<FileFacts, "unreadLines"> = { includes: [], declarations: [], identifiers: new Set() };
 
   /** @param cpp - Whether the file is C++, whose structs and unions have members to list. */
   constructor(private readonly cpp: boolean) {}
 
-  extract(root: SyntaxNode): FileFacts {
+  extract(root: SyntaxNode): Omit<FileFacts, "unreadLines"> {
     this.readScope(root.namedChildren, FILE_SCOPE);
     this.collectIdentifiers(root);
     return this.facts;
@@ -616,7 +618,7 @@ function beginRun(fileIndex: WorkspaceFileIndex | undefined): void {
 }
 
 async function extractFacts(content: string, absolutePath: string): Promise<FileFacts> {
-  return readTree("cpp", content, (root) => new FileExtractor(isCppFile(absolutePath)).extract(root));
+  return readTree("cpp", content, (root) => ({ ...new FileExtractor(isCppFile(absolutePath)).extract(root), unreadLines: unreadLines(root) }));
 }
 
 async function fileFacts(absolutePath: string, reads: (SourceReads & ListedFiles) | undefined): Promise<FileFacts> {
@@ -805,6 +807,7 @@ export async function analyzeCSource(options: { content: string; absolutePath: s
   if (facts.program && PROGRAM_FILE_EXTENSIONS.has(path.extname(options.absolutePath).toLowerCase())) {
     result.program = facts.program;
   }
+  if (facts.unreadLines.length > 0) result.unreadLines = facts.unreadLines;
   return result;
 }
 

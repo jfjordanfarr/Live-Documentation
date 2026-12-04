@@ -55,6 +55,7 @@ import {
   authoredBlockOf,
   parseLiveDoc,
   renderLiveDoc,
+  type LineSpan,
   type LiveDoc
 } from "@live-documentation/engine/live-docs/document";
 import { readLiveDocGraphWithHost, writeLiveDocGraphWithHost } from "@live-documentation/engine/live-docs/graphFilesCore";
@@ -169,6 +170,8 @@ export interface LiveDocGeneratorResult {
   readings: SourceReadings;
   /** What the readers said they left undrawn, a reason at a time in the order first met, each subject as `<source path>: <subject>`. */
   notices: Array<{ reason: string; subjects: string[] }>;
+  /** The files whose docs say their reader could not read some of their lines (`LiveDoc.unreadLines`), in the order read, with those lines. */
+  unreadLines: Array<{ sourcePath: string; lines: LineSpan[] }>;
   /** Compact binary stored-form bytes produced when `options.storedForm` is provided. */
   storedFormBytes?: Uint8Array;
 }
@@ -353,6 +356,7 @@ export async function runLiveDocs(
   const failed: Array<{ sourcePath: string; reason: string; error: unknown }> = [];
   const readings: SourceReadings = { utf16: [], windows1252: [], unread: [] };
   const notices = new Map<string, string[]>();
+  const unreadLines: LiveDocGeneratorResult["unreadLines"] = [];
   let written = 0;
   let skipped = 0;
   const generatedDocPaths = new Set(allTargetFiles.map((absolute) =>
@@ -496,6 +500,7 @@ export async function runLiveDocs(
           written += 1;
         }
       }
+      if (generated.unreadLines !== undefined) unreadLines.push({ sourcePath: normalizedSourcePath, lines: generated.unreadLines });
     } catch (error) {
       // Whatever was thrown, a stack run short among it, a process that lives across generations may have read the file
       // where a fresh one would not, or the other way round (`processMark.ts`).
@@ -557,6 +562,7 @@ export async function runLiveDocs(
     failed,
     readings,
     notices: [...notices].map(([reason, subjects]) => ({ reason, subjects })),
+    unreadLines,
     ...(storedFormBytes !== undefined ? { storedFormBytes } : {})
   };
 }
@@ -776,7 +782,7 @@ function composeGenerated(params: {
   /** The workspace-relative paths of the documents whose links name the file. */
   citedBy: readonly string[];
   config: LiveDocumentationConfig;
-}): Pick<LiveDoc, "entries" | "symbols" | "dependencies" | "citedBy" | "reExports"> {
+}): Pick<LiveDoc, "entries" | "unreadLines" | "symbols" | "dependencies" | "citedBy" | "reExports"> {
   const docDir = path.dirname(params.docAbsolutePath);
   const sourceAbsolute = path.resolve(params.workspaceRoot, params.sourceRelativePath);
   const headings = computePublicSymbolHeadingInfo(params.analysis.symbols);
@@ -822,8 +828,10 @@ function composeGenerated(params: {
 
   const citedBy = composeCitedBy({ documents: params.citedBy, docDir, workspaceRoot: params.workspaceRoot });
 
+  const unreadLines = params.analysis.unreadLines ?? [];
   return {
     entries,
+    ...(unreadLines.length > 0 ? { unreadLines: unreadLines.map((span) => ({ ...span })) } : {}),
     symbols,
     dependencies,
     ...(citedBy.length > 0 ? { citedBy } : {}),

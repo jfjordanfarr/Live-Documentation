@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/scannerBuilder.ts`
-- Generated At: 2026-12-03T19:37:08.834Z
+- Generated At: 2026-12-04T08:14:33.111Z
 
 ## Authored
 ### Purpose
@@ -18,46 +18,48 @@ Created on `day/2026-11-25` (Turn 4, Track 4; see `2026-11-25.1.record.md`). Use
 ### Public Symbols
 #### `ScannerEmbeddedMeta` {#symbol-scannerembeddedmeta}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L31)
+- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L32)
 
 ##### `ScannerEmbeddedMeta` — Summary
 Metadata embedded alongside a stored-form scan inside `#live-docs-scan-meta`.
 
 #### `BuildScannerHtmlOptions` {#symbol-buildscannerhtmloptions}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L45)
+- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L46)
 
 ##### `BuildScannerHtmlOptions` — Summary
 Options controlling {@link buildScannerHtml}.
 
 #### `BuildScannerHtmlResult` {#symbol-buildscannerhtmlresult}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L57)
+- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L58)
 
 ##### `BuildScannerHtmlResult` — Summary
 Result returned by {@link buildScannerHtml}.
 
 #### `SCANNER_GRAMMARS` {#symbol-scanner_grammars}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L84)
+- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L87)
 
 ##### `SCANNER_GRAMMARS` — Summary
 The 9 `.wasm` files inlined as gzipped base64 `<script data-grammar="...">` payloads, as absolute paths: the
-tree-sitter runtime, PowerShell, and the 7 bundled language grammars (`c-sharp`, `cpp`, `go`, `java`, `python`,
-`ruby`, `rust`). The packages' files are found by Node's resolution; until 2026-11-30 they were read from a
-`node_modules` under the checkout, which a git worktree does not have, so the scanning page could not be built there
+tree-sitter runtime and the 8 language grammars the readers name (`readTree("<grammar>", …)`), each the engine's
+own build under `packages/engine/grammars/<grammar>/` where there is one (PowerShell's since 2026-10-16, C#'s since
+2026-12-04), as the command line's host prefers it (`nodeGrammars.ts`), and otherwise `@vscode/tree-sitter-wasm`'s.
+The packages' files are found by Node's resolution; until 2026-11-30 they were read from a `node_modules` under the
+checkout, which a git worktree does not have, so the scanning page could not be built there
 (`tests/page-scan/build-page.mjs` was mended the same way that afternoon).
 
 #### `scannerCspForHash` {#symbol-scannercspforhash}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L100)
+- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L103)
 
 ##### `scannerCspForHash` — Summary
 Formats the strict `file://`-verified Content-Security-Policy header for a given script SHA-256 hash.
 
 #### `buildScannerHtml` {#symbol-buildscannerhtml}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L219)
+- Source: [source](../../../../../../packages/explorer/src/shared/scannerBuilder.ts#L222)
 - Parameters: `options`: [`BuildScannerHtmlOptions`](#symbol-buildscannerhtmloptions)
 
 ##### `buildScannerHtml` — Summary
@@ -68,6 +70,7 @@ Builds the single self-contained HTML scanning page and writes it to `options.ou
 ### Dependencies
 - `esbuild` - `Metafile`, `Plugin`, `build`
 - `node:crypto` - `createHash`
+- `node:fs` - `existsSync`
 - `node:fs/promises`
 - `node:module` - `createRequire`, `isBuiltin`
 - `node:path`

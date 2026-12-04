@@ -30,11 +30,11 @@ import { readSourceText, type SourceReads, throwIfMachineFailure } from "../../t
 import { requireDiskFallback } from "../../tooling/workspaceFiles";
 import { type ListedFiles, pathKind } from "../../tooling/workspaceProbes";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, SymbolDocumentation, TypeReference } from "../core";
-import type { ProgramEntry } from "../coreTypes";
+import type { LineSpan, ProgramEntry } from "../coreTypes";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { readToml, stringOf, tableOf } from "./manifest";
 import { parseRustDocumentation } from "./rust.rustdoc";
-import { readTree, type SyntaxNode } from "./treeSitter";
+import { readTree, unreadLines, type SyntaxNode } from "./treeSitter";
 
 // ---------------------------------------------------------------------------
 // Facts about one file, module by module
@@ -78,6 +78,8 @@ interface Declared {
 }
 
 interface FileFacts {
+  /** The lines the grammar could not read (`unreadLines` of `treeSitter.ts`), which the file's doc names. */
+  unreadLines: LineSpan[];
   module:       ModuleFacts;
   declarations: Declared[];
 }
@@ -171,7 +173,7 @@ function docOf(node: SyntaxNode): SymbolDocumentation | undefined {
 class FileExtractor {
   private readonly declarations: Declared[] = [];
 
-  extract(root: SyntaxNode): FileFacts {
+  extract(root: SyntaxNode): Omit<FileFacts, "unreadLines"> {
     const module = newModule();
     this.readModule(root, module, [], true);
     return { module, declarations: this.declarations };
@@ -564,7 +566,7 @@ async function fileFacts(absolutePath: string, reads: SourceReads | undefined): 
   const cached = factsCache.get(absolutePath);
   if (cached) return cached;
   const content = await readSourceText(absolutePath, reads);
-  const facts   = await readTree("rust", content, (root) => new FileExtractor().extract(root));
+  const facts   = await readTree("rust", content, (root) => ({ ...new FileExtractor().extract(root), unreadLines: unreadLines(root) }));
   factsCache.set(absolutePath, facts);
   return facts;
 }
@@ -925,6 +927,7 @@ export const rustAdapter: LanguageAdapter = {
     if (program) result.program = program;
     const testOnly = testOnlyFiles(thisFile, table);
     if (testOnly.length > 0) result.tests = { files: testOnly };
+    if (facts.unreadLines.length > 0) result.unreadLines = facts.unreadLines;
     return result;
   }
 };

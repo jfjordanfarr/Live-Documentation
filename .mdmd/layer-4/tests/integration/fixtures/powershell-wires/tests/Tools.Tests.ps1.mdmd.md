@@ -5,7 +5,8 @@
 - Archetype: test
 - Code Path: `tests/integration/fixtures/powershell-wires/tests/Tools.Tests.ps1`
 - Entry: program
-- Generated At: 2026-11-21T02:25:26.190Z
+- Unread Lines: 2
+- Generated At: 2026-12-04T08:14:39.024Z
 
 ## Authored
 ### Purpose

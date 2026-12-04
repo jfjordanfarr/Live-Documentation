@@ -25,10 +25,10 @@ import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText, type SourceReads, throwIfMachineFailure } from "../../tooling/sourceText";
 import { requireDiskFallback } from "../../tooling/workspaceFiles";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, SymbolDocumentation, TypeReference } from "../core";
-import type { ProgramEntry } from "../coreTypes";
+import type { LineSpan, ProgramEntry } from "../coreTypes";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { parseJavaDoc } from "./java.javadoc";
-import { readTree, type SyntaxNode } from "./treeSitter";
+import { readTree, unreadLines, type SyntaxNode } from "./treeSitter";
 
 // ---------------------------------------------------------------------------
 // Facts about one compilation unit
@@ -71,6 +71,8 @@ interface TypeUse {
 }
 
 interface FileFacts {
+  /** The lines the grammar could not read (`unreadLines` of `treeSitter.ts`), which the file's doc names. */
+  unreadLines: LineSpan[];
   package:  string;
   imports:  JavaImport[];
   types:    DeclaredType[];
@@ -201,11 +203,11 @@ interface Container {
 }
 
 class FileExtractor {
-  private readonly facts: FileFacts = { package: "", imports: [], types: [], typeUses: [] };
+  private readonly facts: Omit<FileFacts, "unreadLines"> = { package: "", imports: [], types: [], typeUses: [] };
   /** Who declares the entry chosen so far, and whether it takes the arguments. */
   private programOwner?: { qualifiedName: string; takesArguments: boolean };
 
-  extract(root: SyntaxNode): FileFacts {
+  extract(root: SyntaxNode): Omit<FileFacts, "unreadLines"> {
     // A compact source file's top-level members belong to a class it declares implicitly, which `new` can make
     // and the launcher runs; its own `main` comes before any of the classes nested in it.
     const methods = root.namedChildren.filter((child) => child.type === "method_declaration");
@@ -506,7 +508,7 @@ async function fileFacts(absolutePath: string, reads: SourceReads | undefined): 
   const cached = factsCache.get(absolutePath);
   if (cached) return cached;
   const content = await readSourceText(absolutePath, reads);
-  const facts   = await readTree("java", content, (root) => new FileExtractor().extract(root));
+  const facts   = await readTree("java", content, (root) => ({ ...new FileExtractor().extract(root), unreadLines: unreadLines(root) }));
   factsCache.set(absolutePath, facts);
   return facts;
 }
@@ -701,6 +703,7 @@ export const javaAdapter: LanguageAdapter = {
       dependencies: toDependencies(facts, thisFile, table)
     };
     if (facts.program) result.program = facts.program;
+    if (facts.unreadLines.length > 0) result.unreadLines = facts.unreadLines;
     return result;
   }
 };

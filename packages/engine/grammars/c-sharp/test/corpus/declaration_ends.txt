@@ -1,0 +1,61 @@
+================================================================================
+A semicolon after a type's closing brace, after a space or on its own line
+================================================================================
+
+enum PageType
+{
+    Story = 4
+} ;
+class Key
+{
+}
+;
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (enum_declaration
+    name: (identifier)
+    body: (enum_member_declaration_list
+      (enum_member_declaration
+        name: (identifier)
+        value: (integer_literal))))
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list)))
+
+================================================================================
+A pragma on the file's last line, with no line break after it
+================================================================================
+
+class Proxy
+{
+}
+#pragma warning restore 1591
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list))
+  (preproc_pragma
+    (integer_literal)))
+
+================================================================================
+An endregion on the file's last line, with no line break after it
+================================================================================
+
+class Suppressions
+{
+}
+#region Kept
+#endregion
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list))
+  (preproc_region
+    content: (preproc_arg))
+  (preproc_endregion))

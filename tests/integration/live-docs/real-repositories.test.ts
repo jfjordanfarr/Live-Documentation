@@ -88,9 +88,9 @@ describe("the standing run's scan of a folder", () => {
 
   it("counts the stored form by kind, the UTF-16 script's function among its symbols", () => {
     expect(facts.kinds).toEqual(expect.arrayContaining([
-      { kind: ".ps1", files: 1, withSymbols: 1, dependencyLines: 0, linkedLines: 0 },
-      { kind: ".sql", files: 2, withSymbols: 1, dependencyLines: 0, linkedLines: 0 },
-      { kind: ".cs", files: 1, withSymbols: 1, dependencyLines: 0, linkedLines: 0 }
+      { kind: ".ps1", files: 1, withSymbols: 1, dependencyLines: 0, linkedLines: 0, withUnreadLines: 0 },
+      { kind: ".sql", files: 2, withSymbols: 1, dependencyLines: 0, linkedLines: 0, withUnreadLines: 0 },
+      { kind: ".cs", files: 1, withSymbols: 1, dependencyLines: 0, linkedLines: 0, withUnreadLines: 0 }
     ]));
   });
 

@@ -72,7 +72,7 @@ describe("the table", () => {
     processed: 1977,
     mapped: 1977,
     notReadKinds: [{ kind: ".yml", files: 28 }, { kind: ".sh", files: 22 }],
-    kinds: [{ kind: ".ps1", files: 1790, withSymbols: 970, dependencyLines: 8000, linkedLines: 7400 }],
+    kinds: [{ kind: ".ps1", files: 1790, withSymbols: 970, dependencyLines: 8000, linkedLines: 7400, withUnreadLines: 0 }],
     leftInCorpus: { count: 0, first: [] }
   });
   const crashed = corpus({

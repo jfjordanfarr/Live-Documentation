@@ -1,6 +1,6 @@
 import type { StoredFile } from "@live-documentation/stored-form";
 
-import { kindsOf } from "./scan";
+import { kindsOf, unreadLinesOf } from "./scan";
 import { endingOf, readGeneratorOutput, readLeaveOutOutput } from "./toolOutput";
 
 // Lines as `scripts/live-docs/generate.ts` prints them; the integration test of the run holds this reading to the
@@ -153,10 +153,20 @@ describe("counting a stored form by kind", () => {
       file(".gitignore", 0, []),
       file("x.sql", 1, [undefined])
     ])).toEqual([
-      { kind: ".ps1", files: 2, withSymbols: 1, dependencyLines: 2, linkedLines: 1 },
-      { kind: ".gitignore", files: 1, withSymbols: 0, dependencyLines: 0, linkedLines: 0 },
-      { kind: ".sql", files: 1, withSymbols: 1, dependencyLines: 1, linkedLines: 0 },
-      { kind: "dockerfile", files: 1, withSymbols: 0, dependencyLines: 0, linkedLines: 0 }
+      { kind: ".ps1", files: 2, withSymbols: 1, dependencyLines: 2, linkedLines: 1, withUnreadLines: 0 },
+      { kind: ".gitignore", files: 1, withSymbols: 0, dependencyLines: 0, linkedLines: 0, withUnreadLines: 0 },
+      { kind: ".sql", files: 1, withSymbols: 1, dependencyLines: 1, linkedLines: 0, withUnreadLines: 0 },
+      { kind: "dockerfile", files: 1, withSymbols: 0, dependencyLines: 0, linkedLines: 0, withUnreadLines: 0 }
     ]);
+  });
+
+  it("counts and names the files whose docs say their reader could not read some of their lines", () => {
+    const files = [
+      { ...file("a/Proxy.cs", 0, []), unreadLines: [{ from: 1, to: 350 }] },
+      file("a/Other.cs", 3, []),
+      { ...file("b/Script.ps1", 1, []), unreadLines: [{ from: 3, to: 3 }, { from: 9, to: 12 }] }
+    ];
+    expect(kindsOf(files).map((kind) => [kind.kind, kind.withUnreadLines])).toEqual([[".cs", 1], [".ps1", 1]]);
+    expect(unreadLinesOf(files)).toEqual([{ path: "a/Proxy.cs", lines: "1-350" }, { path: "b/Script.ps1", lines: "3, 9-12" }]);
   });
 });

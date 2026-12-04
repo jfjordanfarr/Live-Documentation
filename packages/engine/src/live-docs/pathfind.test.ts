@@ -121,6 +121,19 @@ describe("reachability", () => {
     expect([result.unreachable, result.unread]).toEqual([[], []]);
   });
 
+  it("counts a file whose reader could not read some of its lines as partly read where nothing reaches it, and as reached where a path does", () => {
+    // Proxy.cs declares what the lines its grammar could not read hold, so that what uses it is unknown: not dead code.
+    const partly = graphOf({ "main.ts": ["Used.cs"], "Proxy.cs": [], "Used.cs": [], "Dead.cs": [] });
+    partly.files["main.ts"].entries = [{ reason: "program" }];
+    partly.files["Proxy.cs"].unreadLines = [{ from: 1, to: 350 }];
+    partly.files["Used.cs"].unreadLines = [{ from: 12, to: 12 }];
+    const result = reachability(partly);
+    expect(result.reached).toEqual([{ codePath: "Used.cs", hops: 1 }]);
+    expect(result.unreachable).toEqual(["Dead.cs"]);
+    expect(result.unread).toEqual([]);
+    expect(result.partlyRead).toEqual(["Proxy.cs"]);
+  });
+
   it("holds the walk at the depth limit", () => {
     expect(reachability(entries, ["cli.ts"], 1).reached).toEqual([{ codePath: "core.ts", hops: 1 }]);
     expect(reachability(entries, ["cli.ts"], 1).unreachable).toContain("util.ts");

@@ -235,6 +235,26 @@ describe("csharpAdapter", () => {
       ];
       const links = async (file: string) => (await analyze(file)).dependencies.map((entry) => entry.resolvedPath ?? entry.specifier);
 
+      it("links a name to the one type a file declares in both branches of a conditional section (log4net's PropertiesDictionary)", async () => {
+        await write("Util/PropertiesDictionary.cs", [
+          "namespace Log.Util",
+          "{",
+          "#if NETCF",
+          "    public sealed class PropertiesDictionary : ReadOnlyPropertiesDictionary, IDictionary",
+          "    {",
+          "    }",
+          "#else",
+          "    public sealed class PropertiesDictionary : ReadOnlyPropertiesDictionary, ISerializable, IDictionary",
+          "    {",
+          "    }",
+          "#endif",
+          "}"
+        ]);
+        await write("Core/LoggingEvent.cs", ["using Log.Util;", "namespace Log.Core { public class LoggingEvent { PropertiesDictionary properties; } }"]);
+        expect((await analyze("Util/PropertiesDictionary.cs")).symbols.filter((symbol) => symbol.kind === "class").map((symbol) => symbol.name)).toEqual(["PropertiesDictionary", "PropertiesDictionary"]);
+        expect(await links("Core/LoggingEvent.cs")).toContain("Util/PropertiesDictionary.cs");
+      });
+
       it("links a name to the namesake in the file's own project or a project it references, never to one it cannot see (the estate's two PaymentsControllers)", async () => {
         await write("Contracts/Contracts.csproj", sdk());
         await write("Contracts/PaymentRequest.cs", ["namespace Estate.Contracts { public class PaymentRequest { } }"]);

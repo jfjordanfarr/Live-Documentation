@@ -10,6 +10,7 @@ import {
   noReaderHandles,
   normalizeLiveDocumentationConfig
 } from "@live-documentation/engine/config/liveDocumentationConfig";
+import { lineSpansWords } from "@live-documentation/engine/live-docs/document";
 import { machineFailure } from "@live-documentation/engine/live-docs/processMark";
 import { compareText } from "@live-documentation/engine/tooling/compareText";
 
@@ -416,6 +417,13 @@ async function main(): Promise<void> {
   }
   if (readings.unread.length > 0) {
     console.warn(`[live-docs] ${files(readings.unread.length)} not read, since ${readings.unread.length === 1 ? "its bytes are" : "their bytes are"} not text in UTF-8, UTF-16 or Windows-1252: ${readings.unread.map(({ sourcePath, reason }) => `${sourcePath} (${reason})`).join("; ")}.`);
+  }
+
+  // The files whose reader could not read some of their lines, each by name with those lines, as their docs say
+  // (`Unread Lines`): a file the reader could not read is never shown as one that declares and uses nothing (2026-12-04).
+  const { unreadLines } = layer4Result;
+  if (unreadLines.length > 0) {
+    console.log(`[live-docs] Lines a reader could not read, of which the docs say nothing, in ${files(unreadLines.length)}: ${unreadLines.map(({ sourcePath, lines }) => `${sourcePath} (${lineSpansWords(lines)})`).join("; ")}.`);
   }
 
   // What the readers said they left undrawn, a line a reason with its count; its subjects with --verbose.

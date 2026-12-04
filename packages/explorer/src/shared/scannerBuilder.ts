@@ -20,6 +20,7 @@
 
 import { build, type Metafile, type Plugin } from "esbuild";
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import * as fs from "node:fs/promises";
 import { createRequire, isBuiltin } from "node:module";
 import * as path from "node:path";
@@ -76,17 +77,19 @@ const resolvePackage = createRequire(__filename).resolve;
 
 /**
  * The 9 `.wasm` files inlined as gzipped base64 `<script data-grammar="...">` payloads, as absolute paths: the
- * tree-sitter runtime, PowerShell, and the 7 bundled language grammars (`c-sharp`, `cpp`, `go`, `java`, `python`,
- * `ruby`, `rust`). The packages' files are found by Node's resolution; until 2026-11-30 they were read from a
- * `node_modules` under the checkout, which a git worktree does not have, so the scanning page could not be built there
+ * tree-sitter runtime and the 8 language grammars the readers name (`readTree("<grammar>", …)`), each the engine's
+ * own build under `packages/engine/grammars/<grammar>/` where there is one (PowerShell's since 2026-10-16, C#'s since
+ * 2026-12-04), as the command line's host prefers it (`nodeGrammars.ts`), and otherwise `@vscode/tree-sitter-wasm`'s.
+ * The packages' files are found by Node's resolution; until 2026-11-30 they were read from a `node_modules` under the
+ * checkout, which a git worktree does not have, so the scanning page could not be built there
  * (`tests/page-scan/build-page.mjs` was mended the same way that afternoon).
  */
 export const SCANNER_GRAMMARS: readonly string[] = [
   resolvePackage("web-tree-sitter/web-tree-sitter.wasm"),
-  path.join(repoRoot, "packages/engine/grammars/powershell/tree-sitter-powershell.wasm"),
-  ...["c-sharp", "cpp", "go", "java", "python", "ruby", "rust"].map(
-    (grammar) => resolvePackage(`@vscode/tree-sitter-wasm/wasm/tree-sitter-${grammar}.wasm`)
-  )
+  ...["powershell", "c-sharp", "cpp", "go", "java", "python", "ruby", "rust"].map((grammar) => {
+    const own = path.join(repoRoot, "packages/engine/grammars", grammar, `tree-sitter-${grammar}.wasm`);
+    return existsSync(own) ? own : resolvePackage(`@vscode/tree-sitter-wasm/wasm/tree-sitter-${grammar}.wasm`);
+  })
 ];
 const clientRoot = path.join(explorerPackageRoot, "src", "client");
 const sharedRoot = path.join(explorerPackageRoot, "src", "shared");

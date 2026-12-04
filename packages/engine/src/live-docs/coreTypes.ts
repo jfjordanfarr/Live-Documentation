@@ -9,6 +9,10 @@
  * @module
  */
 
+import type { LineSpan } from "./document";
+
+export type { LineSpan };
+
 // ============================================================================
 // Source Analysis Result Types
 // ============================================================================
@@ -32,6 +36,12 @@ export interface SourceAnalysisResult {
   notices?: SourceNotice[];
   /** What the file says of which files exist for the tests, where their paths cannot show it ({@link TestFacts}). */
   tests?: TestFacts;
+  /**
+   * The lines of the file the reader could not read, in order and apart; absent when it read every line. A reader that
+   * parses with a grammar says where the grammar could not follow the text (`unreadLines` of `treeSitter.ts`), so that
+   * a file the reader could not read is never shown as one that declares and uses nothing (2026-12-04).
+   */
+  unreadLines?: LineSpan[];
 }
 
 /**

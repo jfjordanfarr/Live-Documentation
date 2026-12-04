@@ -86,7 +86,7 @@ import type {
   SymbolDocumentationTarget,
   TypeReference
 } from "../core";
-import type { ProgramEntry, SourceNotice, WorkspaceSymbolIndex } from "../coreTypes";
+import type { LineSpan, ProgramEntry, SourceNotice, WorkspaceSymbolIndex } from "../coreTypes";
 import {
   DEFAULT_SERVICE_NAMESPACE,
   ROUTE_KIND,
@@ -115,7 +115,7 @@ import { buildDocumentationFromLines, crefName } from "./csharp.xmldoc";
 import { projectReach, type ProjectReach } from "./dotnetProjects";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { inSpaces } from "./spaces";
-import { rangesOf, readTree, writtenOver, type SyntaxNode } from "./treeSitter";
+import { rangesOf, readTree, unreadLines, writtenOver, type SyntaxNode } from "./treeSitter";
 
 // ---------------------------------------------------------------------------
 // What one file declares and names
@@ -257,6 +257,8 @@ interface FileFacts {
   program?:       ProgramEntry;
   /** Where the file's comments lie (`rangesOf`), so that the patterns of `csharp.dependencies` read the text with them written over. */
   comments:       number[];
+  /** The lines the grammar could not read (`unreadLines`), which the file's doc names. */
+  unreadLines:    LineSpan[];
   /** The plain strings that may be a stored procedure's name, by the by-name rule (`procedureNamePlaces`). */
   procedureNames: string[];
   /** Of them, those standing where the code says outright that it runs a procedure (all but the constants' values). */
@@ -355,6 +357,35 @@ function modifiersOf(node: SyntaxNode): Set<string> {
 
 function fieldText(node: SyntaxNode, field: string): string {
   return node.childForFieldName(field)?.text.replace(/\s+/g, "") ?? "";
+}
+
+/** A conditional section's branches, as the grammar gives them: `#if`, then each `#elif` and `#else` as its alternative. */
+const CONDITIONAL_BRANCHES: ReadonlySet<string> = new Set(["preproc_if", "preproc_elif", "preproc_else"]);
+
+/**
+ * A node's named children, with each conditional section among them replaced by the declarations every one of its
+ * branches holds, in their place: the reader reads every branch whose condition names a symbol, as it reads every
+ * other construct (the C# grammar keeps a section's declarations under its `preproc_if`, and until 2026-12-04 a type or a
+ * member there was neither drawn nor said unread: log4net's `InterProcessLock` under `#if !NETCF`, an independent
+ * review's finding). A condition is no declaration and is left out.
+ */
+function sectionedChildren(node: SyntaxNode): SyntaxNode[] {
+  const children: SyntaxNode[] = [];
+  for (const child of node.namedChildren) {
+    if (!CONDITIONAL_BRANCHES.has(child.type)) {
+      children.push(child);
+      continue;
+    }
+    const condition = child.childForFieldName("condition");
+    children.push(...sectionedChildren(child).filter((inner) => !condition?.equals(inner)));
+  }
+  return children;
+}
+
+/** A type's members, those of a conditional section's every branch among them ({@link sectionedChildren}). */
+function sectionedBody(node: SyntaxNode): SyntaxNode[] {
+  const body = node.childForFieldName("body");
+  return body ? sectionedChildren(body) : [];
 }
 
 /** Directives that hold no code, which may stand between a documentation comment and its declaration. */
@@ -509,7 +540,12 @@ function attributesOf(node: SyntaxNode): DeclaredAttribute[] {
         if (argument.type !== "attribute_argument") continue;
         const expression = argument.namedChildren[argument.namedChildren.length - 1];
         if (!expression) continue;
-        if (expression.type === "assignment_expression") {
+        // The grammar of 2026-12-04 (tree-sitter-c-sharp 0.24) gives a named argument, `Namespace = "…"`, a `name` field
+        // and its `=`; one with a colon, `name: …`, names a parameter, and is positional.
+        const named = argument.childForFieldName("name");
+        if (named && named.nextSibling?.type === "=") {
+          declared.named.set(named.text, expression);
+        } else if (expression.type === "assignment_expression") {
           const left  = expression.childForFieldName("left") ?? expression.namedChildren[0];
           const right = expression.childForFieldName("right") ?? expression.namedChildren[1];
           if (left && right) declared.named.set(left.text, right);
@@ -918,6 +954,7 @@ class FileExtractor {
     sqlUses:        [],
     tableUses:      [],
     comments:       [],
+    unreadLines:    [],
     procedureNames: [],
     procedureCommands: [],
     constantStrings: [],
@@ -928,7 +965,7 @@ class FileExtractor {
 
   extract(root: SyntaxNode): FileFacts {
     let scope: Scope = { namespace: "", enclosingTypes: [], partial: false };
-    for (const child of root.namedChildren) {
+    for (const child of sectionedChildren(root)) {
       if (child.type === "file_scoped_namespace_declaration") {
         scope = { ...scope, namespace: joinNames(scope.namespace, fieldText(child, "name")) };
         this.facts.namespaces.add(scope.namespace);
@@ -948,7 +985,8 @@ class FileExtractor {
     if (node.type === "namespace_declaration") {
       const inner: Scope = { namespace: joinNames(scope.namespace, fieldText(node, "name")), enclosingTypes: [], partial: false };
       this.facts.namespaces.add(inner.namespace);
-      for (const child of node.childForFieldName("body")?.namedChildren ?? []) {
+      const body = node.childForFieldName("body");
+      for (const child of body ? sectionedChildren(body) : []) {
         this.visitDeclaration(child, inner);
       }
       return;
@@ -992,7 +1030,7 @@ class FileExtractor {
       return;
     }
     const constants = known?.constants ?? new Map<string, string>();
-    for (const field of node.childForFieldName("body")?.namedChildren.filter((child) => child.type === "field_declaration") ?? []) {
+    for (const field of sectionedBody(node).filter((child) => child.type === "field_declaration")) {
       if (!modifiersOf(field).has("const")) continue;
       const declaration = field.namedChildren.find((child) => child.type === "variable_declaration");
       const type = declaration?.childForFieldName("type")?.text.replace(/\s+/gu, "");
@@ -1087,7 +1125,7 @@ class FileExtractor {
           this.visitExpression(child, inner);
           break;
         case "declaration_list":
-          for (const member of child.namedChildren) {
+          for (const member of sectionedChildren(child)) {
             if (member.type in TYPE_KINDS) {
               this.visitType(member, inner, enclosedVisible && modifiers.has("public"));
             } else {
@@ -1315,7 +1353,7 @@ class FileExtractor {
     }
     const modifiers = modifiersOf(node);
     if (modifiers.has("abstract") || modifiers.has("partial")) return;
-    const methods = node.childForFieldName("body")?.namedChildren.filter((member) => member.type === "method_declaration") ?? [];
+    const methods = sectionedBody(node).filter((member) => member.type === "method_declaration");
     if (!methods.some((method) => !modifiersOf(method).has("static") && attributesOf(method).some((attribute) => attribute.name === "WebMethod"))) return;
     const service   = attributes.find((attribute) => attribute.name === "WebService");
     const name      = service ? argument(service, "Name") : undefined;
@@ -1671,7 +1709,7 @@ async function fileFacts(absolutePath: string, reads: SourceReads | undefined): 
   const content = withoutFalseSections(await readSourceText(absolutePath, reads));
   const facts   = await readTree("c-sharp", content, (root) => {
     const places = procedureNamePlaces(root);
-    return { ...new FileExtractor().extract(root), comments: rangesOf(root), procedureNames: places.names, procedureCommands: places.commands, constantStrings: places.constants, declarations: declarationCounts(root) };
+    return { ...new FileExtractor().extract(root), comments: rangesOf(root), unreadLines: unreadLines(root), procedureNames: places.names, procedureCommands: places.commands, constantStrings: places.constants, declarations: declarationCounts(root) };
   });
   factsCache.set(absolutePath, facts);
   return facts;
@@ -1805,8 +1843,12 @@ function oneType(records: TypeRecord[], reach: ProjectReach): boolean {
   const byArity = new Map<number, TypeRecord[]>();
   for (const record of records) byArity.set(record.type.arity, [...(byArity.get(record.type.arity) ?? []), record]);
   const project = reach.projectOf(records[0].file);
+  // One file's declarations of one name are one type: C# allows two only in the branches of a conditional section
+  // (`#if NETCF` … `#else` …), which the reader reads both of (log4net's `PropertiesDictionary`, 2026-12-04).
   return Array.from(byArity.values()).every((group) =>
-    group.length === 1 || group.every((record) => record.type.partial && reach.projectOf(record.file) === project));
+    group.length === 1 ||
+    group.every((record) => record.file === group[0].file) ||
+    group.every((record) => record.type.partial && reach.projectOf(record.file) === project));
 }
 
 /**
@@ -2608,6 +2650,7 @@ export const csharpAdapter: LanguageAdapter = {
     };
     if (facts.program) result.program = facts.program;
     if (resolved.notices.length > 0) result.notices = resolved.notices;
+    if (facts.unreadLines.length > 0) result.unreadLines = facts.unreadLines;
     return result;
   }
 };

@@ -195,6 +195,7 @@ record     = path:sid  layer:varint  fileMark
              list(dependency)
              [list(citedBy)]                      fileMark bit 2
              [list(reExport)]                     fileMark bit 3
+             [list(unreadRun)]                    fileMark bit 4
 
 entry      = reason:varint (0 program, 1 command, 2 module, 3 opening, 4 tooling, 5 declared)  entryMark
              [symbolName:sid]  [symbolLink:sid]   entryMark bits 0, 1 (bit 1 only with bit 0)
@@ -223,6 +224,9 @@ linked     = [link:sid]
 citedBy    = label:sid  link:sid
 reExport   = name:sid  reMark  [slug:sid]  [fromLabel:sid fromLink:sid]  list(flag:sid)
              reMark bit 0 the slug, bit 1 the origin
+unreadRun  = gap:varint  more:varint
+             the run's first line is the line after the previous run's last plus gap plus 1 (the first run's,
+             gap plus 1), and its last is its first plus more
 ```
 
 - The records' paths are in strict path order across all records sections. No path repeats.
@@ -241,6 +245,7 @@ reExport   = name:sid  reMark  [slug:sid]  [fromLabel:sid fromLink:sid]  list(fl
   - **Which a consumer uses:** a viewer shows the lines, among the symbol's sections, as the author's documentation. The graph reads only the references (section 5).
   - **If the two disagree,** it is the scanner's fault, and a reader cannot see it: a reader would have to read the lines by the scanner's own grammar to compare them, and the layout keeps no copy of that grammar. A check of agreement costs little time (DNN has 7,842 such lines) but a second implementation of the scanner's documentation grammar in every reader. That is why it is not made.
   - (**Provenance:** this repository's scanner reads them from a section titled `Links`.)
+- **A file's unread runs** (`unreadLines`) are the lines of the file its reader could not read, as its doc's `Unread Lines` line gives them: runs of line numbers counted from 1, in order and apart (a run begins at least two lines after the last one ends, or it would be part of it), none empty. The file's other facts hold for its other lines only. The mark is set only when there is a run; a writer refuses an empty list, and a reader refuses a mark with none. Added on 2026-12-04, when a C# file whose grammar could not read it showed as a file that declared and used nothing ([the census](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/unread-files/README.md)).
 - **What a link names** is derived from the link, the file's document path and the location, by the link rule (section 4.3.1), and is stored nowhere. So a file cannot show a person one use and wire another: a link and what it names are one fact in one place. (Until 2026-11-22 the layout stored the scanner's reading, unchecked; measured on this repository's scan, the estate sample's and DNN's, every stored reading equalled the rule's, and storing none makes the file 1.7 to 5.1 % smaller.)
 
 #### 4.3.1 The link rule
@@ -446,6 +451,7 @@ then for each file, in path order:
 [path,"dependency",{"label","link","symbols","qualifiers"}]                    each dependency
 [path,"cited-by",[{"label","link"},…]]                present when the record's mark says so
 [path,"re-exports",[{"name","slug","from":{"label","link"},"flags"},…]]                        likewise
+[path,"unread-lines",[[from,to],…]]                  present when the record's mark bit 4 says so
 [null,"end",numberOfFiles]
 ```
 
@@ -465,6 +471,7 @@ then for each file, in path order:
    - one `dependency` line for each dependency;
    - at most one `cited-by` line, there when the record's mark bit 2 is set, even if its list is empty;
    - at most one `re-exports` line, likewise for bit 3;
+   - at most one `unread-lines` line, there when bit 4 is set;
 6. last, the `end` line, whose number is the count of files.
 
 A line of any other kind, or a line after the end, is refused.

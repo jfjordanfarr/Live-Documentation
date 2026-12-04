@@ -571,3 +571,34 @@ describe("every check proved by its own refusal", () => {
     expect(linkNames({ root: ".mdmd", baseLayer: "layer-4", extension: ".md" }, "src/a.ts", "")).toBeUndefined();
   });
 });
+
+describe("the lines a file's reader could not read", () => {
+  const withUnread = (unreadLines: StoredFile["unreadLines"]): Scan => {
+    const scan = everyFact();
+    scan.files[0] = { ...scan.files[0], ...(unreadLines !== undefined ? { unreadLines } : {}) };
+    return scan;
+  };
+
+  it("are carried both ways, in the bytes, the text and the graph, and absent where there are none", async () => {
+    const scan = withUnread([{ from: 1, to: 1 }, { from: 3, to: 40 }, { from: 52, to: 52 }]);
+    const bytes = await writeScan(scan);
+    if (!bytes.ok) throw new Error(bytes.reason);
+    const read = await readScan(bytes.value);
+    if (!read.ok) throw new Error(read.reason);
+    expect(read.value.files[0].unreadLines).toEqual([{ from: 1, to: 1 }, { from: 3, to: 40 }, { from: 52, to: 52 }]);
+    expect(read.value.files[1].unreadLines).toBeUndefined();
+    const text = textOfScan(scan);
+    expect(text).toContain(`[${JSON.stringify(scan.files[0].codePath)},"unread-lines",[[1,1],[3,40],[52,52]]]`);
+    const back = scanOfText(text);
+    if (!back.ok) throw new Error(back.reason);
+    expect(back.value.files[0].unreadLines).toEqual(scan.files[0].unreadLines);
+    expect((graphOf(read.value).files[scan.files[0].codePath] as { unreadLines?: unknown }).unreadLines).toEqual(scan.files[0].unreadLines);
+  });
+
+  it("are refused when the runs are none, empty, out of order, or not apart", async () => {
+    for (const runs of [[], [{ from: 0, to: 2 }], [{ from: 5, to: 4 }], [{ from: 5, to: 9 }, { from: 3, to: 4 }], [{ from: 5, to: 9 }, { from: 10, to: 12 }]]) {
+      const written = await writeScan(withUnread(runs));
+      expect(written.ok, JSON.stringify(runs)).toBe(false);
+    }
+  });
+});

@@ -1,0 +1,145 @@
+================================================================================
+A parameter named async, passed on as an argument and in an array
+================================================================================
+
+class Proxy
+{
+    public int Backup(bool async, string taskId)
+    {
+        object[] results = this.Invoke("Backup", new object[] { async, taskId });
+        return Run(async);
+    }
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (method_declaration
+        (modifier)
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list
+          (parameter
+            type: (predefined_type)
+            name: (identifier))
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
+        body: (block
+          (local_declaration_statement
+            (variable_declaration
+              type: (array_type
+                type: (predefined_type)
+                rank: (array_rank_specifier))
+              (variable_declarator
+                name: (identifier)
+                (invocation_expression
+                  function: (member_access_expression
+                    name: (identifier))
+                  arguments: (argument_list
+                    (argument
+                      (string_literal
+                        (string_literal_content)))
+                    (argument
+                      (array_creation_expression
+                        type: (array_type
+                          type: (predefined_type)
+                          rank: (array_rank_specifier))
+                        (initializer_expression
+                          (identifier)
+                          (identifier)))))))))
+          (return_statement
+            (invocation_expression
+              function: (identifier)
+              arguments: (argument_list
+                (argument
+                  (identifier))))))))))
+
+================================================================================
+A parameter named await, and a control named required
+================================================================================
+
+class Settings
+{
+    void Load(int await)
+    {
+        required.Checked = field.Required;
+    }
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (method_declaration
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
+        body: (block
+          (expression_statement
+            (assignment_expression
+              left: (member_access_expression
+                expression: (identifier)
+                name: (identifier))
+              right: (member_access_expression
+                expression: (identifier)
+                name: (identifier)))))))))
+
+================================================================================
+A pattern's designation named with
+================================================================================
+
+class Tables
+{
+    string Kind(object ancestor)
+    {
+        if (ancestor is Statement { Ctes: { } with } && with.Count > 0)
+            return "cte";
+        return null;
+    }
+}
+
+--------------------------------------------------------------------------------
+
+(compilation_unit
+  (class_declaration
+    name: (identifier)
+    body: (declaration_list
+      (method_declaration
+        returns: (predefined_type)
+        name: (identifier)
+        parameters: (parameter_list
+          (parameter
+            type: (predefined_type)
+            name: (identifier)))
+        body: (block
+          (if_statement
+            condition: (binary_expression
+              left: (is_pattern_expression
+                expression: (identifier)
+                pattern: (recursive_pattern
+                  type: (identifier)
+                  (property_pattern_clause
+                    (subpattern
+                      (identifier)
+                      (recursive_pattern
+                        (property_pattern_clause)
+                        name: (identifier))))))
+              right: (binary_expression
+                left: (member_access_expression
+                  expression: (identifier)
+                  name: (identifier))
+                right: (integer_literal)))
+            consequence: (return_statement
+              (string_literal
+                (string_literal_content))))
+          (return_statement
+            (null_literal)))))))
