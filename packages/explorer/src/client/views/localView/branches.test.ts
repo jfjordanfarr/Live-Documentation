@@ -982,6 +982,17 @@ describe("a pin on a file that many use (the hub trial, 2026-12-03)", () => {
     holdsTheOracle(graph, result, ["lib/hub.ts"]);
   });
 
+  it("draws the connected files of a folder opened whole as cards, wired to the pin, beside its other files as members", () => {
+    const graph = hubGraph("src/core/hub.ts", [...range("src/app/u", N + 2), ...range("tools/t", 3)], [], ["src/app/quiet.ts"]);
+    const opened = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "src/core/hub.ts", "*"), () => true, { openDirectories: new Set(["src/app"]), hub: { limit: N } });
+    expect(cardsOf(opened)).toEqual(expect.arrayContaining(range("src/app/u", N + 2)));
+    expect([...opened.members]).toEqual(["src/app/quiet.ts"]);
+    expect(opened.subgraph.links.some(link => link.sourceId.startsWith("src/app/u") && link.targetId === "src/core/hub.ts")).toBe(true);
+    // The folder not opened stands closed and counted as before.
+    expect(opened.closed.get("tools")!.joined).toEqual({ users: 3, used: 0 });
+    holdsTheOracle(graph, opened, ["src/core/hub.ts"]);
+  });
+
   it("folds a hub at the scan's root", () => {
     const graph = hubGraph("hub.ts", [...range("a/u", 3), ...range("b/c/u", 3), "top.ts"]);
     const result = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "hub.ts", "*"), () => true, { hub: { limit: N } });

@@ -329,7 +329,8 @@ export interface HubFold {
  * - A directory whose joined files the person asked for (`openConnected`, a closed directory's counts pressed) is
  *   disclosed by the same rule one level down, with a budget of N of its own: its own joined files as cards while at
  *   most N, else among its cells; its subdirectories holding joined files closed, with their counts.
- * - A directory opened whole is as before: its own files are its compact members, joined or not.
+ * - A directory opened whole draws its connected files as cards, wired to the pins, as before the fold, and its other
+ *   files as its compact members (2026-12-04: they had become members too, unwired, with their connected rows drawn).
  * Pure: the caller removes `folded` from what it retains and draws `boxes` closed.
  */
 export function foldHub(input: HubInput): HubFold {
@@ -355,7 +356,8 @@ export function foldHub(input: HubInput): HubFold {
     const directory = directoryOf(file);
     // Every directory asked for that holds it counts it, so that its handle can fold the part back.
     for (const step of ancestors(directory)) if (openConnected.has(step)) count(asked, step, file);
-    if (opened.has(directory)) { folded.add(file); continue; }
+    // A directory the person opened whole draws its connected files as cards, wired to the pins, as every card did.
+    if (opened.has(directory)) continue;
     if (pinPath.has(directory) || openConnected.has(directory)) { (own.get(directory) ?? own.set(directory, []).get(directory)!).push(file); continue; }
     // The child, toward the file, of the deepest disclosed directory above it: the box that counts it.
     const chain = ancestors(directory);

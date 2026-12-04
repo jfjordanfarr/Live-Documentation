@@ -7,8 +7,8 @@ import path from "node:path";
 
 import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { HUB_LIMIT } from "../../packages/explorer/src/client/views/localView/branches";
-import { addPin, EMPTY_PIN_SET } from "../../packages/explorer/src/client/views/pin-state";
 import { seamsOf } from "../../packages/explorer/src/client/views/localView/word-seams";
+import { addPin, EMPTY_PIN_SET } from "../../packages/explorer/src/client/views/pin-state";
 import { localMapSettled } from "./still-picture";
 
 /**
