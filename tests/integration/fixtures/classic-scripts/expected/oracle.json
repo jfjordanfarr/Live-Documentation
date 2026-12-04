@@ -1,0 +1,31 @@
+{
+ "folder": "classic-scripts",
+ "scripts": 9,
+ "classic": 7,
+ "nearMisses": {
+  "severalDeclare": 2,
+  "throughGlobalObject": 1,
+  "browserNameDeclared": 1
+ },
+ "lines": [
+  {
+   "from": "site/js/own-copy.js",
+   "to": "site/js/common.js",
+   "names": [
+    "settings"
+   ]
+  },
+  {
+   "from": "site/js/page.js",
+   "to": "site/js/common.js",
+   "names": [
+    "VERSION",
+    "Widget",
+    "apiRoot",
+    "bumpCounter",
+    "firstRetry",
+    "settings"
+   ]
+  }
+ ]
+}
