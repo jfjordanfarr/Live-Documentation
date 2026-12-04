@@ -22,7 +22,7 @@ also: It meets you where you are
 ### The run, as one command over a pinned list
 - state: active
 - holds: the command and its first table are on the day branch of 2026-11-27 (`55d071480`), on Linux; not yet scheduled in CI, not yet run on Windows, and with no column for agreement with each language's own parser
-- evidence: `npm run proof:real-repositories` and [its first table and notes](../AgentSessionHistory/2026/11/2026-11-27/Probes/real-repositories/README.md), reviewed by root on 2026-11-27 ([the day's record](../AgentSessionHistory/2026/11/2026-11-27/2026-11-27.1.record.md#work-notes-turn-4))
+- evidence: `npm run proof:real-repositories` and [its first table and notes](../AgentSessionHistory/2026/11/2026-11-27/Probes/real-repositories/README.md), reviewed by root on 2026-11-27 ([the day's record](../AgentSessionHistory/2026/11/2026-11-27/2026-11-27.1.record.md#work-notes-turn-4)); since 2026-12-04, written and not yet run, `.github/workflows/windows.yml` runs it daily and on demand on Windows and Linux, each corpus held to finish with every file mapped and its stored form held byte for byte across the two ([the builder's account](../AgentSessionHistory/2026/12/2026-12-04/Probes/windows-proof/README.md))
 
 Begin with the corpora already used: dbatools (1,790 PowerShell scripts), tSQLt, DNN Platform (.NET Framework, 10,776 docs), the second Web Forms application of the .NET record, and utPLSQL. Anonymous shallow clones at pinned commits, nothing of this project in any request. Scheduled in CI and run before a landing of reader code, never on every push.
 
