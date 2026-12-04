@@ -141,6 +141,31 @@ describe("database objects", () => {
     ]);
   });
 
+  it("reads an UPDATE or a DELETE right after SET NOCOUNT ON, and an UPDATE's alias past a CASE in its SET, but no foreign key's action", () => {
+    // Bitwarden's procedures, graded by ScriptDom on 2026-12-04: 64 begin `SET NOCOUNT ON` and then `UPDATE`, which
+    // was read as a foreign key's `ON UPDATE`; one updates by an alias whose SET holds a CASE … END.
+    const script = [
+      "CREATE PROCEDURE dbo.Collection_Update @Id UNIQUEIDENTIFIER AS",
+      "BEGIN",
+      "    SET NOCOUNT ON",
+      "    UPDATE [dbo].[Collection] SET [Name] = N'x' WHERE [Id] = @Id",
+      "    SET XACT_ABORT ON",
+      "    DELETE FROM dbo.CollectionUser WHERE CollectionId = @Id",
+      "    UPDATE c SET [Email] = CASE WHEN c.[Email] IS NULL THEN u.[Email] ELSE c.[Email] END, [Type] = 0",
+      "    FROM [dbo].[Collection] c INNER JOIN [dbo].[User] u ON u.[Id] = c.[UserId]",
+      "END",
+      "GO",
+      "CREATE TABLE dbo.Line (Id INT, OrderId INT REFERENCES dbo.Orders (Id) ON DELETE NO ACTION ON UPDATE NO ACTION);"
+    ].join("\n");
+    expect(sqlReferences(script).map((reference) => `${reference.verb} ${reference.raw}`)).toEqual([
+      "UPDATE dbo.Collection",
+      "DELETE FROM dbo.CollectionUser",
+      "FROM dbo.Collection",
+      "JOIN dbo.User",
+      "REFERENCES dbo.Orders"
+    ]);
+  });
+
   it("reads no name a statement or its batch defines, nor a word T-SQL reserves, as an object", () => {
     const script = [
       "CREATE TYPE dbo.Money FROM DECIMAL(18, 2);",

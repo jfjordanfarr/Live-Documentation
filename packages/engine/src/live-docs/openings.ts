@@ -738,6 +738,16 @@ function itemEnd(tokens: SqlToken[], start: number, close: number): number {
   return close;
 }
 
+/**
+ * Whether an `UPDATE` or a `DELETE` between `before` and `after` is a foreign key's action, `ON DELETE NO ACTION`, or
+ * MySQL's column default `ON UPDATE CURRENT_TIMESTAMP`, and no statement: an `ON` before it and an action after it.
+ * The other actions (`CASCADE`, `SET NULL`, `SET DEFAULT`, `RESTRICT`) are words T-SQL reserves, which no name is.
+ * An `ON` alone is not enough: `SET NOCOUNT ON` stands right before many a procedure's `UPDATE`.
+ */
+function foreignKeyAction(before: SqlToken | undefined, after: SqlToken | undefined): boolean {
+  return isWord(before, "ON") && isWord(after, "NO", "CASCADE", "SET", "RESTRICT", "CURRENT_TIMESTAMP");
+}
+
 /** The index just past the parenthesised group opening at `open`. */
 function groupEnd(tokens: SqlToken[], open: number): number {
   let depth = 0;
@@ -832,6 +842,8 @@ function statementSources(tokens: SqlToken[], start: number): Set<string> {
   const names = new Set<string>();
   let depth = 0;
   let setSeen = false;
+  /** The `CASE` expressions open at the statement's own depth, whose `END` ends no statement. */
+  let cases = 0;
   for (let index = start; index < tokens.length; index += 1) {
     const token = tokens[index];
     if (isSymbol(token, "(")) depth += 1;
@@ -840,7 +852,10 @@ function statementSources(tokens: SqlToken[], start: number): Set<string> {
     else if (token.kind === "word" && depth === 0) {
       const word = token.value.toUpperCase();
       if (word === "SET" && !setSeen) { setSeen = true; continue; }
-      if (SQL_STATEMENT_STARTS.has(word)) break;
+      if (word === "CASE") { cases += 1; continue; }
+      if (word === "END" && cases > 0) { cases -= 1; continue; }
+      // Inside a `CASE`, its `ELSE` begins no statement.
+      if (cases === 0 && SQL_STATEMENT_STARTS.has(word)) break;
     }
     if (!isWord(token, "FROM", "JOIN")) continue;
     for (const source of tableSources(tokens, index + 1, isWord(token, "FROM"))) {
@@ -1095,13 +1110,13 @@ function readSqlText(text: string, place: SqlPlace, into: SqlReading): void {
         continue;
       } else if (word === "REFERENCES") {
         verb = word;
-      } else if (word === "UPDATE" && !isWord(previous, "ON")) {
+      } else if (word === "UPDATE" && !foreignKeyAction(previous, tokens[at])) {
         verb = word;
         target = true;
       } else if (word === "INSERT" || word === "MERGE") {
         verb = isWord(tokens[at], "INTO") ? `${word} INTO` : word;
         at += verb === word ? 0 : 1;
-      } else if (word === "DELETE" && !isWord(previous, "ON")) {
+      } else if (word === "DELETE" && !foreignKeyAction(previous, tokens[at])) {
         verb = isWord(tokens[at], "FROM") ? "DELETE FROM" : word;
         at += verb === word ? 0 : 1;
         target = true;
