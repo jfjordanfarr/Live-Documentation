@@ -34,6 +34,12 @@ describe("readXmlElements", () => {
     expect(textAt(project, "missing")).toBeUndefined();
   });
 
+  it("keeps as written an entity named after a property every object inherits", () => {
+    const document = readXmlElements("<project><name>&constructor;&toString;&amp;</name></project>");
+
+    expect(textAt(childAt(document, "project"), "name")).toBe("&constructor;&toString;&");
+  });
+
   it("closes the nearest open element of a close tag's name, so that a stray close tag leaves the rest in place", () => {
     const project = childAt(readXmlElements("<project><build><plugins></build><version>1</version></project>"), "project");
     expect(project?.children.map((child) => child.name)).toEqual(["build", "version"]);

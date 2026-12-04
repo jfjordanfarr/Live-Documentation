@@ -18,6 +18,17 @@ describe("aspNetMarkupAdapter", () => {
     }
   });
 
+  // A directive's name is read lowercased and of letters alone, so `constructor` is the one inherited name it can be.
+  it("reads no file from a directive named after a property every object inherits, and does not throw", async () => {
+    const pagePath = path.join(workspaceRoot, "Odd.aspx");
+    await fs.writeFile(pagePath, ["<%@ constructor Src=\"Odd.cs\" %>", "<%@ Constructor Src=\"Odd.cs\" %>"].join("\n"), "utf8");
+    await fs.writeFile(path.join(workspaceRoot, "Odd.cs"), "class Odd {}", "utf8");
+
+    const result = await aspNetMarkupAdapter.analyze({ absolutePath: pagePath, workspaceRoot, fileIndex: new Set(["Odd.aspx", "Odd.cs"]) });
+
+    expect(result?.dependencies ?? []).toEqual([]);
+  });
+
   it("connects Blazor host markup to its code-behind and bundled script", async () => {
     const pagesDir = path.join(workspaceRoot, "Pages");
     const webRootDir = path.join(workspaceRoot, "wwwroot", "js");

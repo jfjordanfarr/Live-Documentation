@@ -30,10 +30,33 @@ describe("collectRouteCalls", () => {
       { method: "GET",  url: "api/payments/{}/receipt" },
       { method: "GET",  url: "/api/status" },
       { method: "DELETE", url: "api/payments/1" },
-      { method: "put",  url: "api/other" },
+      { method: "PUT",  url: "api/other" },
       { method: "GET",  url: "api/list" },
       { method: "POST", url: "api/save" },
       { method: "GET",  url: "api/poll" }
+    ]);
+  });
+
+  // The independent review of 2026-12-04 joined a POST through a variable of options to a GET route.
+  it("reads a method the script computes, or an options object not written whole, as unknown, and a written one in upper case", () => {
+    const calls = collectRouteCalls(parse([
+      "fetch(\"api/a\", options);",
+      "fetch(\"api/b\", { method });",
+      "fetch(\"api/c\", { method: verb });",
+      "fetch(\"api/d\", { ...defaults, body: x });",
+      "fetch(\"api/e\", { headers: h });",
+      "$.ajax({ url: \"api/f\", type: verb });",
+      "$.ajax({ url: \"api/g\", type: \"put\" });",
+      "$.ajax({ url: \"api/h\", [key]: \"POST\" });",
+      "axios({ url: \"api/i\", method: \"delete\" });",
+      "fetch(\"api/j\", { method: \"FETCH\" });",
+      // jQuery reads `method` before `type` (the third review of 2026-12-04).
+      "$.ajax({ url: \"api/k\", method: \"GET\", type: \"POST\" });",
+      "$.ajax({ url: \"api/l\", type: \"POST\", method: \"GET\" });"
+    ].join("\n")));
+
+    expect(calls.map((call) => `${call.method ?? "?"} ${call.url}`)).toEqual([
+      "? api/a", "? api/b", "? api/c", "? api/d", "GET api/e", "? api/f", "PUT api/g", "? api/h", "DELETE api/i", "? api/j", "GET api/k", "GET api/l"
     ]);
   });
 
@@ -83,6 +106,15 @@ describe("inferRouteDependencies", () => {
 
     expect(inferRouteDependencies({ sourceFile, sourcePath: "Portal/Scripts/portal.js", fileIndex, symbolIndex })).toEqual([
       { specifier: "Gateway/Controllers/PaymentsController.cs", resolvedPath: "Gateway/Controllers/PaymentsController.cs", symbols: ["POST api/payments"], kind: "import", basis: "contract" }
+    ]);
+  });
+
+  // The independent review of 2026-12-04 found a partner's absolute URL joined to the script's own controller.
+  it("never joins an absolute URL to a server at the script's own home, and keeps it by its name", () => {
+    const sourceFile = parse("fetch(\"https://partner.example.com/api/payments/7\");");
+
+    expect(inferRouteDependencies({ sourceFile, sourcePath: "Portal/Scripts/portal.js", fileIndex, symbolIndex })).toEqual([
+      { specifier: "GET api/payments/7", symbols: [], kind: "import", basis: "contract" }
     ]);
   });
 });

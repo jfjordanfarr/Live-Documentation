@@ -172,7 +172,7 @@ Builder `wild` scanned seven legacy repositories whole the same day and noted th
 
 ## 9. English read as SQL, measured and mended
 
-*Added later on 2026-12-04 (handed back at 08:09 UTC), the second milestone, at root's word: settle the false lines English draws by measurement, the owner's order of values first ("without sacrificing on accuracy (not getting tons of false positives", "Shallow but at least reliable"): no false line on any real place read, then the fewest true lines lost, then a sentence a colleague can be told.*
+*Added later on 2026-12-04 (handed back at 08:10 UTC), the second milestone, at root's word: settle the false lines English draws by measurement, the owner's order of values first ("without sacrificing on accuracy (not getting tons of false positives", "Shallow but at least reliable"): no false line on any real place read, then the fewest true lines lost, then a sentence a colleague can be told.*
 
 **How it was measured.** Thirty-seven repositories (the census's 21 clones and the standing run's 16 corpora, dbatools and tSQLt among them and `wild`'s seven; the commit of the measurement says 39, a miscount) were scanned once with a measurement switch in both readers, taken out after, that wrote every string of SQL the readers read, as they assembled it, where it stood, and what it named or kept. [`english-rules.mts`](english-rules.mts) then applied each candidate to those strings. Totals ([`english-rules-result.json`](english-rules-result.json); 2,527 lines from strings of SQL today, 726 names kept by C#):
 

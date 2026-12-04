@@ -1,0 +1,31 @@
+# Each route the reader gives ShelvesController, a value for each parameter
+GET api/Shelves
+GET api/Shelves/Get/1
+GET api/Shelves/1
+HEAD api/Shelves
+HEAD api/Shelves/Header/1
+HEAD api/Shelves/1
+POST api/Shelves
+POST api/Shelves/Archive/1
+POST api/Shelves/1
+POST api/Shelves/renamed/1
+PUT api/Shelves
+PUT api/Shelves/Put/1
+PUT api/Shelves/1
+DELETE api/Shelves/Delete/1
+DELETE api/Shelves/1
+# What the reader gives no route
+PUT api/Shelves/Update/1
+DELETE api/Shelves
+PATCH api/Shelves
+PATCH api/Shelves/1
+PATCH api/Shelves/Patch/1
+GET api/Shelves/Hidden/1
+POST api/Shelves/Hidden/1
+GET api/Shelves/GetStatic/1
+POST api/Shelves/ToString/1
+GET api/Shelves/GetInternal/1
+POST api/Shelves/Generic/1
+GET api/Shelves/renamed/1
+POST api/Shelves/Original/1
+GET api/Shelves/Update/1

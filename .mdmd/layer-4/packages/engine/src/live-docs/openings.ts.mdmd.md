@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/openings.ts`
-- Generated At: 2026-12-04T08:12:26.006Z
+- Generated At: 2026-12-04T07:27:21.692Z
 
 ## Authored
 ### Purpose

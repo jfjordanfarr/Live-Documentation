@@ -805,6 +805,277 @@ describe("csharpAdapter", () => {
       ]);
     });
 
+    // Attribute routes as the text settles them. The Web API 2 expectations were asked of Web API 2 itself
+    // (System.Web.Http 5.3, in memory): AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-api-routes/.
+    describe("attribute routes", () => {
+      const routesOf = async (file: string) => (await analyze(file)).symbols.filter((symbol) => symbol.kind === "route").map((symbol) => `${symbol.name} @${symbol.location?.line}`);
+
+      // BlogEngine's `LookupsController` carried the route "PUT ": a bare `[HttpPut]` read as a route of an empty path.
+      it("gives a bare verb attribute no route, under a prefix or none, and a template that is not a plain string none", async () => {
+        await write("Site/Api/PrefixedController.cs", [
+          "using System.Web.Http;",
+          "[RoutePrefix(\"api/other\")]",
+          "public class PrefixedController : ApiController",
+          "{",
+          "    public const string Path = \"items\";",
+          "    [HttpPut] public string Update() => \"\";",
+          "    [HttpGet] [Route(\"listed\")] public string Listed() => \"\";",
+          "    [Route(Path)] public string Items() => \"\";",
+          "    [Route(\"\")] public string Post() => \"\";",
+          "}",
+          "public class BareController : ApiController { [HttpPut] public bool Update() => true; }"
+        ]);
+
+        expect(await routesOf("Site/Api/PrefixedController.cs")).toEqual(["GET api/other/listed @7", "POST api/other @9"]);
+      });
+
+      // The independent review of 2026-12-04, round 1: a class `Route` under a `RoutePrefix` lost the prefix (`GET {id}`).
+      it("puts Web API 2's prefix before the class's route, lets an action's own route replace it, and takes no class for a controller without the name", async () => {
+        await write("Site/Api/OrdersController.cs", [
+          "using System.Web.Http;",
+          "[RoutePrefix(\"api/orders\")] [Route(\"{id?}\")]",
+          "public class OrdersController : ApiController",
+          "{",
+          "    public string GetOrders() => \"\";",
+          "    [Route(\"{id}/details\")] public string GetDetails(int id) => \"\";",
+          "    [Route(\"~/api/all-orders\")] public string Everything() => \"\";",
+          "    protected string GetProtected() => \"\";",
+          "}",
+          "[Route(\"api/items/{id?}\")] public class ItemsController : ApiController { public string Get() => \"\"; [Route(\"api/items/{id}/parts\")] public string GetParts(int id) => \"\"; }",
+          "[Route(\"api\")] public class CatalogController2 : ApiController { [HttpGet] public string Index() => \"\"; }"
+        ]);
+
+        expect(await routesOf("Site/Api/OrdersController.cs")).toEqual([
+          "GET api/orders/{id} @5",
+          "GET api/orders/{id}/details @6",
+          "POST api/all-orders @7",
+          "GET api/items/{id} @10",
+          "GET api/items/{id}/parts @10"
+        ]);
+      });
+
+      it("answers by an action's name in Web API 2, the method it starts with in any case, else POST", async () => {
+        await write("Site/Api/SearchController.cs", [
+          "using System.Web.Http;",
+          "public class SearchController : ApiController",
+          "{",
+          "    [Route(\"api/find\")] public string Find() => \"\";",
+          "    [Route(\"api/names/getall\")] public string Getall() => \"\";",
+          "    [Route(\"api/names/{name}\")] [ActionName(nameof(Getall))] public string Named(string name) => \"\";",
+          "    [Route(\"api/do/{action}\")] [ActionName(nameof(Getall))] public string Unnamed() => \"\";",
+          "}"
+        ]);
+
+        expect(await routesOf("Site/Api/SearchController.cs")).toEqual(["POST api/find @4", "GET api/names/getall @5", "POST api/names/{name} @6"]);
+      });
+
+      // Round 2: a prefix held in a constant was dropped, leaving `GET {id}`.
+      it("draws nothing under a prefix or area that is not a plain string, but a route set apart from it", async () => {
+        await write("Site/Api/ConstantController.cs", [
+          "using System.Web.Http;",
+          "public static class ApiRoutes { public const string Orders = \"api/orders\"; }",
+          "[RoutePrefix(ApiRoutes.Orders)]",
+          "public class ConstantController : ApiController",
+          "{",
+          "    [Route(\"{id:int}\")] public string GetOrder(int id) => \"\";",
+          "    [Route(\"~/api/recent\")] public string GetRecent() => \"\";",
+          "}",
+          "[RouteArea(AreaName)] [RoutePrefix(\"about\")] public class AboutController : ApiController { [Route(\"\")] public string Get() => \"\"; }"
+        ]);
+
+        expect(await routesOf("Site/Api/ConstantController.cs")).toEqual(["GET api/recent @7"]);
+      });
+
+      it("puts MVC 5's area prefix before the route prefix, and answers any method where neither an attribute nor the name as a word says", async () => {
+        await write("Site/Areas/Admin/RolesController.cs", [
+          "using System.Web.Mvc;",
+          "[RouteArea(\"Administration\", AreaPrefix = \"Admin\")] [RoutePrefix(\"Roles\")] [Route(\"{action=Index}\")]",
+          "public class RolesController : Controller",
+          "{",
+          "    public ActionResult Index() => null;",
+          "    [HttpPost] [Route(\"save/{id}\")] public ActionResult Save(int id) => null;",
+          "}"
+        ]);
+
+        expect(await routesOf("Site/Areas/Admin/RolesController.cs")).toEqual(["Admin/Roles/Index @5", "POST Admin/Roles/save/{id} @6"]);
+      });
+
+      // Round 2: an ASP.NET Core project's own base named `ApiController` was taken for Web API 2's.
+      it("joins the class's route before an action's own, as ASP.NET Core does, where the scan names a type `ApiController` of its own", async () => {
+        await write("Web/Controllers/ApiController.cs", ["using Microsoft.AspNetCore.Mvc;", "public abstract class ApiController : ControllerBase { }"]);
+        await write("Web/Controllers/TodosController.cs", [
+          "using Microsoft.AspNetCore.Mvc;",
+          "[Route(\"api/[controller]\")]",
+          "public class TodosController : ApiController",
+          "{",
+          "    [HttpGet(\"{id}\")] public int Get(int id) => id;",
+          "    [HttpPost] public void Create() { }",
+          "    [HttpGet(\"search\")] public void Search(string term) { }",
+          "}"
+        ]);
+
+        expect(await routesOf("Web/Controllers/TodosController.cs")).toEqual(["GET api/Todos/{id} @5", "POST api/Todos @6", "GET api/Todos/search @7"]);
+      });
+
+      // Round 2: a Web API 2 controller through a base of the project's own, in a file that opens no namespace, lost its GET.
+      it("reads the method from the name as a word where the base is the project's own, and leaves it open otherwise", async () => {
+        await write("Rest/Controllers/ReportsController.cs", [
+          "public class ReportsController : BaseApiController",
+          "{",
+          "    [System.Web.Http.Route(\"api/reports/children\")] public string GetChildren() => \"\";",
+          "    [System.Web.Http.Route(\"api/reports/run\")] public string Run() => \"\";",
+          "}"
+        ]);
+
+        expect(await routesOf("Rest/Controllers/ReportsController.cs")).toEqual(["GET api/reports/children @3", "api/reports/run @4"]);
+      });
+
+      // The third review of 2026-12-04, each answer Web API 2's own (or ASP.NET Core's documented one, where said).
+      it("gives no route to a member that is not a public instance action, even with a route of its own", async () => {
+        await write("Site/Api/OrdersController.cs", [
+          "using System.Web.Http;",
+          "[RoutePrefix(\"api/orders\")]",
+          "public class OrdersController : ApiController",
+          "{",
+          "    [Route(\"internal\")] internal string GetInternal() => \"\";",
+          "    [Route(\"protected\")] protected string GetProtected() => \"\";",
+          "    [Route(\"static\")] public static string GetStatic() => \"\";",
+          "    [Route(\"nonaction\"), NonAction] public string GetNonAction() => \"\";",
+          "    [Route(\"real\")] public string GetReal() => \"\";",
+          "}"
+        ]);
+
+        expect(await routesOf("Site/Api/OrdersController.cs")).toEqual(["GET api/orders/real @9"]);
+      });
+
+      it("gives no route to a class that is not a public, concrete, non-generic controller", async () => {
+        await write("Site/Api/BaseControllers.cs", [
+          "using System.Web.Http;",
+          "public abstract class BaseOrdersController : ApiController { [Route(\"api/base/ping\")] public string GetPing() => \"\"; }",
+          "public class OrdersController : BaseOrdersController { }",
+          "public abstract class CrudController<T> : ApiController { [Route(\"{id}\")] public string GetOne(int id) => \"\"; }",
+          "[RoutePrefix(\"api/hidden\")] internal class HiddenController : ApiController { [Route(\"x\")] public string GetX() => \"\"; }",
+          "internal static class Outer { [RoutePrefix(\"api/inner\")] public class InnerController : ApiController { [Route(\"y\")] public string GetY() => \"\"; } }",
+          "public class GenericController<T> : ApiController { [Route(\"api/generic\")] public string GetAll() => \"\"; }",
+          "public class Shell { [RoutePrefix(\"api/nested\")] public class NestedController : ApiController { [Route(\"z\")] public string GetZ() => \"\"; } }"
+        ]);
+        await write("Web/Controllers/CrudController.cs", [
+          "using Microsoft.AspNetCore.Mvc;",
+          "public abstract class CrudController<T> : ControllerBase",
+          "{",
+          "    [HttpGet(\"{id}\")] public T Get(int id) => default;",
+          "}"
+        ]);
+
+        expect(await routesOf("Site/Api/BaseControllers.cs")).toEqual(["GET api/nested/z @8"]);
+        expect(await routesOf("Web/Controllers/CrudController.cs")).toEqual([]);
+      });
+
+      it("replaces ASP.NET Core's tokens only under its own joining: Web API 2 knows none", async () => {
+        await write("Site/Api/OrdersController.cs", [
+          "using System.Web.Http;",
+          "[RoutePrefix(\"api/[controller]\")]",
+          "public class OrdersController : ApiController",
+          "{",
+          "    [Route(\"[action]\")] public string GetAll() => \"\";",
+          "}"
+        ]);
+
+        // Web API 2's own route table holds `api/[controller]/[action]` as written.
+        expect(await routesOf("Site/Api/OrdersController.cs")).toEqual(["GET api/[controller]/[action] @5"]);
+      });
+
+      // ASP.NET Core, from its documented rules.
+      it("reads ASP.NET Core's other ways of writing an action's template", async () => {
+        await write("Web/Controllers/TodosController.cs", [
+          "using Microsoft.AspNetCore.Mvc;",
+          "[Route(\"api/todos\")]",
+          "public class TodosController : ControllerBase",
+          "{",
+          "    [AcceptVerbs(\"GET\", Route = \"items\")] public int Items() => 0;",
+          "    [HttpGet(\"/health\")] public int Health() => 0;",
+          "    [HttpGet(\"[controller]/count\")] public int Count() => 0;",
+          "}"
+        ]);
+
+        expect(await routesOf("Web/Controllers/TodosController.cs")).toEqual(["GET api/todos/items @5", "GET health @6", "GET api/todos/Todos/count @7"]);
+      });
+
+      it("joins no absolute URL a C# client calls to a server at its own home", async () => {
+        const partnerPath = await write("Gateway/Services/Partner.cs", [
+          "using System.Net.Http;",
+          "public class Partner { private static readonly HttpClient Http = new HttpClient(); public async System.Threading.Tasks.Task Get(string id) { await Http.GetAsync(\"https://partner.example.com/api/orders/\" + id); } }"
+        ]);
+        const server = "Gateway/Controllers/OrdersController.cs";
+        const symbolIndex = new Map([["GET api/orders/{id}", [{ liveDocPath: "d", sourcePath: server, anchor: "a", kind: "route" }]]]);
+        const fileIndex = new Set(["Gateway/Gateway.csproj", server, "Gateway/Services/Partner.cs"]);
+
+        const result = await csharpAdapter.analyze({ absolutePath: partnerPath, workspaceRoot, fileIndex, symbolIndex });
+
+        expect(result?.dependencies.filter((entry) => entry.basis === "contract")).toEqual([{ specifier: "GET api/orders/{}", symbols: [], kind: "import", basis: "contract" }]);
+      });
+
+      // Known false lines the third review drew by means the rules do not close; handed back, not mended.
+      it.fails("a known false route: a partial controller's prefix, written on another part, is lost (`GET {id}`)", async () => {
+        await write("Site/Api/OrdersController.cs", [
+          "using System.Web.Http;",
+          "[RoutePrefix(\"api/orders\")]",
+          "public partial class OrdersController : ApiController { }",
+          "public partial class OrdersController",
+          "{",
+          "    [Route(\"{id}\")] public string GetOrder(int id) => \"\";",
+          "}"
+        ]);
+
+        expect(await routesOf("Site/Api/OrdersController.cs")).not.toContain("GET {id} @6");
+      });
+
+      it.fails("a known false line: a cache's GetStringAsync is read as an HTTP call", async () => {
+        const cachePath = await write("Gateway/Services/Cache.cs", [
+          "using Microsoft.Extensions.Caching.Distributed;",
+          "public class Cache { private readonly IDistributedCache cache; public async System.Threading.Tasks.Task<string> Read() => await cache.GetStringAsync(\"orders\"); }"
+        ]);
+        const server = "Gateway/Controllers/OrdersController.cs";
+        const symbolIndex = new Map([["GET Orders", [{ liveDocPath: "d", sourcePath: server, anchor: "a", kind: "route" }]]]);
+
+        const result = await csharpAdapter.analyze({ absolutePath: cachePath, workspaceRoot, fileIndex: new Set(["Gateway/Gateway.csproj", server, "Gateway/Services/Cache.cs"]), symbolIndex });
+
+        expect(result?.dependencies.filter((entry) => entry.resolvedPath === server)).toEqual([]);
+      });
+    });
+
+    // A name every JavaScript object inherits is no HTTP verb and no HTTP client method: the route reader threw on
+    // `$.hasOwnProperty(...)` in bootstrap.js on 2026-12-04, and the C# reader looked verbs up the same way.
+    const INHERITED = ["constructor", "toString", "valueOf", "hasOwnProperty", "isPrototypeOf", "propertyIsEnumerable", "toLocaleString", "__proto__", "__defineGetter__", "__lookupGetter__"];
+
+    it("reads no verb from an attribute named after a property every object inherits, and does not throw", async () => {
+      await write("Api/OddController.cs", [
+        "using System.Web.Http;",
+        "public class OddController : ApiController",
+        "{",
+        ...INHERITED.map((name, index) => `    [${name}] [Route("api/odd/${index}")] public string Action${index}() => "";`),
+        "}"
+      ]);
+
+      const { symbols } = await analyze("Api/OddController.cs");
+
+      // Web API 2 lets an action no verb attribute names answer the method its name starts with, else POST.
+      expect(symbols.filter((symbol) => symbol.kind === "route").map((symbol) => symbol.name)).toEqual(INHERITED.map((_, index) => `POST api/odd/${index}`));
+    });
+
+    it("reads no HTTP call from a method named after a property every object inherits, and does not throw", async () => {
+      await write("Client/OddClient.cs", [
+        "public class OddClient",
+        "{",
+        ...INHERITED.map((name, index) => `    public void Call${index}(dynamic http) { http.${name}("api/odd/${index}"); }`),
+        "}"
+      ]);
+
+      const { dependencies } = await analyze("Client/OddClient.cs", new Map());
+
+      expect(dependencies.filter((entry) => entry.basis === "contract")).toEqual([]);
+    });
+
     it("links a client to the controller that serves what it calls, away from home, observed from a contract", async () => {
       const clientPath = await write("Portal/Services/GatewayClient.cs", [
         "using System;",

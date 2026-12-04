@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/openings.test.ts`
-- Generated At: 2026-12-04T07:26:18.385Z
+- Generated At: 2026-12-04T07:27:21.633Z
 
 ## Authored
 ### Purpose
