@@ -550,7 +550,10 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
 
   const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const moveMs = reduced ? 0 : Math.max(0, tuning.moveMs);
-  const measuredRows = chosen === outcomes[0] ? measured.rows : rowsOf(controller, stage, scale, branches);
+  // The rows as the first start measured them serve the search for the chosen start too: its trials are priced from them
+  // for every order (`answersMeasurer`), as the chosen start itself was. Until 2026-12-03 a chosen start other than the
+  // first read every card's rows again, a layout of the page and about 30 ms of a pin of 25 cards' first task.
+  const measuredRows = measured.rows;
   showScene(controller, stage, scene, sceneTuning, previous ? moveMs : 0, leaving, entering, oldRows);
   for (const [id, target] of refocusDisclosure) {
     const wrapper = stage.wrappers.get(id);
@@ -1045,14 +1048,16 @@ function pageMeasurer(controller: LocalViewController, stage: BranchStage, plan:
 
 /**
  * Stands each card's node-level hubs at the middle of its header's first line as the card is laid out (2026-11-19,
- * `hubLine` of wire-gathering.ts), below the card's padding edge in the map's own units, written on the card's wrapper as
- * `--hub-y`, which the stylesheet places the hubs by (view-shared.css). The line is not a constant: a name of one line
- * shares it with the room the node's controls keep, which makes it taller, and a longer name's first line does not. Every
- * header is read before any hub is written, so that the page lays itself out once for them. A growing card's hubs keep
- * their own place (reading.css).
+ * `hubLine` of wire-gathering.ts), below the card's padding edge in the map's own units, written on each hub as `--hub-y`,
+ * which the stylesheet places the hubs by (view-shared.css). The line is not a constant: a name of one line shares it with
+ * the room the node's controls keep, which makes it taller, and a longer name's first line does not. Every header is read
+ * before any hub is written, so that the page lays itself out once for them. A growing card's hubs keep their own place
+ * (reading.css). Until 2026-12-03 the value was written on the card's wrapper, for the hubs to inherit: a custom property
+ * written there is inherited by everything on the card, and the page then worked every card's style out afresh, about
+ * 100 ms of a pin of 19 cards' first task (the pin-on-a-hub record's fifth section). Only the hubs read it.
  */
 function standHubs(stage: BranchStage, scale: number): void {
-  const lines: Array<[HTMLElement, number]> = [];
+  const lines: Array<[NodeListOf<HTMLElement>, number]> = [];
   const range = document.createRange();
   for (const wrapper of stage.wrappers.values()) {
     const card = wrapper.querySelector<HTMLElement>(".node-card:not(.local-reading-card)");
@@ -1066,9 +1071,9 @@ function standHubs(stage: BranchStage, scale: number): void {
     if (!Number.isFinite(stated) && text) range.selectNodeContents(text);
     const lineHeight = Number.isFinite(stated) ? stated : (range.getClientRects()[0]?.height ?? 0) / scale;
     const middle = hubLine(box.height / scale, lineHeight, room.getBoundingClientRect().height / scale);
-    lines.push([wrapper, onLayoutGrid((box.top - padding) / scale + middle)]);
+    lines.push([card.querySelectorAll<HTMLElement>(".symbol-anchor.hub"), onLayoutGrid((box.top - padding) / scale + middle)]);
   }
-  for (const [wrapper, y] of lines) wrapper.style.setProperty("--hub-y", String(y));
+  for (const [hubs, y] of lines) for (const hub of hubs) hub.style.setProperty("--hub-y", String(y));
 }
 
 /** One measurement of the page kept: its answers that no start changes, and each card's rows as they then stood. */

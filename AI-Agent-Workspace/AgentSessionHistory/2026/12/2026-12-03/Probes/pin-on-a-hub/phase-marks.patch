@@ -1,0 +1,256 @@
+diff --git a/packages/explorer/src/client/views/localView/branch-renderer.ts b/packages/explorer/src/client/views/localView/branch-renderer.ts
+index 6600b586c..21adc0083 100644
+--- a/packages/explorer/src/client/views/localView/branch-renderer.ts
++++ b/packages/explorer/src/client/views/localView/branch-renderer.ts
+@@ -30,6 +30,7 @@ import type { LocalEdge } from "./types";
+ import { symbolDisclosurePlan, unconnectedRow, unconnectedSymbols, type CardExpansionLevel } from "./unconnected-symbols";
+ import { hubLine, NODE_HUB } from "./wire-gathering";
+ import { countOf } from "./word-seams";
++const span = <T>(name: string, run: () => T): T => { const t = performance.now(); try { return run(); } finally { performance.measure(name, { start: t, end: performance.now() }); } };
+ 
+ const SVG_NS = "http://www.w3.org/2000/svg";
+ 
+@@ -407,14 +408,14 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
+   const path = controller.getActivePath();
+   const scale = controller.runtime.mapTransform.k || 1;
+   // Capture the visible rows before ending an interrupted move removes their current displacement.
+-  const oldRows = stage.pose ? rowOffsets(stage, scale) : null;
++  const oldRows = span("lp:oldRows", () => stage.pose ? rowOffsets(stage, scale) : null);
+   // A move still running ends where it stands, and the search for the previous picture ends: the new picture starts
+   // from the frame the page shows and searches anew.
+   stopSearch(stage);
+   endMove(stage, false);
+   const previous = stage.pose;
+ 
+-  const explored = explorationOf(controller);
++  const explored = span("lp:explore", () => explorationOf(controller));
+   // Every drawn directory's label says what this picture makes of it; the labels already made are refilled.
+   stage.disclosures = explored.directories;
+   for (const [directory, label] of stage.labels) fillLabel(controller, label, directory, explored.directories.get(directory));
+@@ -428,6 +429,7 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
+   // before, or a new one; in the root to be measured, hosted by the chosen scene's boxes after. Each card keeps its
+   // column wrapper: the page's hover rules, the router and the deck find a card through it. A closed directory's box
+   // takes a wrapper of the same kind, by its path, and no card.
++  const cardsAt = performance.now();
+   const entering: HTMLElement[] = [];
+   const kept = new Set<string>();
+   const refocusDisclosure = new Map<string, string | null>();
+@@ -475,7 +477,8 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
+     stage.wrappers.delete(id);
+     leaving.push(wrapper);
+   }
+-  dressCards(controller, cardsOf(stage), explored);
++  performance.measure("lp:cards", { start: cardsAt, end: performance.now() });
++  span("lp:dress", () => dressCards(controller, cardsOf(stage), explored));
+   for (const [id, symbol] of [[path?.nodeIds[0], path?.fromSymbol], [path?.nodeIds[path.nodeIds.length - 1], path?.toSymbol]]) {
+     if (!id || !symbol) continue;
+     stage.wrappers.get(id)?.querySelectorAll<HTMLElement>(".symbol-row").forEach(row => {
+@@ -522,19 +525,19 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
+   // repository's map).
+   const measured: KeptAnswers = { answers, rows: new Map() };
+   const { chosen, outcomes } = layoutStarts(starts, start => {
+-    const branches = orderExploration(exploration, { sweeps: tuning.orderSweeps, ...startOrder(start) });
+-    const plan = planBranches(branches, sceneTuning.bandPadding);
+-    if (start !== starts[0]) return { branches, scene: layoutScene(plan, branches, answersMeasurer(measured, plan, branches), sceneTuning) };
+-    orderRows(cardsOf(stage), branches.rows);
+-    const scene = layoutScene(plan, branches, pageMeasurer(controller, stage, plan, scale, answers), sceneTuning);
+-    measured.rows = rowsOf(controller, stage, scale, branches);
++    const branches = span("lp:order", () => orderExploration(exploration, { sweeps: tuning.orderSweeps, ...startOrder(start) }));
++    const plan = span("lp:plan", () => planBranches(branches, sceneTuning.bandPadding));
++    if (start !== starts[0]) return { branches, scene: span("lp:place-priced", () => layoutScene(plan, branches, answersMeasurer(measured, plan, branches), sceneTuning)) };
++    span("lp:orderRows", () => orderRows(cardsOf(stage), branches.rows));
++    const scene = span("lp:place-measured", () => layoutScene(plan, branches, pageMeasurer(controller, stage, plan, scale, answers), sceneTuning));
++    measured.rows = span("lp:rows", () => rowsOf(controller, stage, scale, branches));
+     return { branches, scene };
+   }, costs, tuning.returnCost, controller.previousTops);
+   const { branches, scene } = chosen;
+   // The chosen start's rows stand on the cards; its pins are where its price put them.
+-  if (chosen !== outcomes[0]) orderRows(cardsOf(stage), branches.rows);
++  if (chosen !== outcomes[0]) span("lp:orderRows-chosen", () => orderRows(cardsOf(stage), branches.rows));
+   // Drawn files only, the picture with its rows is laid out once more for its size, which Fit frames (2026-11-13).
+-  const rowsPicture = controller.getContainer().hasAttribute(OVERVIEW_FILES_ATTRIBUTE) ? rowsPictureOf(controller, stage, branches, sceneTuning, scale, answers.natural) : null;
++  const rowsPicture = span("lp:rowsPicture", () => controller.getContainer().hasAttribute(OVERVIEW_FILES_ATTRIBUTE) ? rowsPictureOf(controller, stage, branches, sceneTuning, scale, answers.natural) : null);
+   controller.branches = branches;
+   controller.currentSubgraph = branches.subgraph;
+   controller.previousTops = scene.tops;
+@@ -548,8 +551,9 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
+ 
+   const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+   const moveMs = reduced ? 0 : Math.max(0, tuning.moveMs);
+-  const measuredRows = chosen === outcomes[0] ? measured.rows : rowsOf(controller, stage, scale, branches);
+-  showScene(controller, stage, scene, sceneTuning, previous ? moveMs : 0, leaving, entering, oldRows);
++  const measuredRows = chosen === outcomes[0] ? measured.rows : span("lp:rows-chosen", () => rowsOf(controller, stage, scale, branches));
++  span("lp:show", () => showScene(controller, stage, scene, sceneTuning, previous ? moveMs : 0, leaving, entering, oldRows));
++  const searchAt = performance.now();
+   for (const [id, target] of refocusDisclosure) {
+     const wrapper = stage.wrappers.get(id);
+     const button = (target ? wrapper?.querySelector<HTMLElement>(`[data-disclosure-target="${CSS.escape(target)}"]`) : null)
+@@ -574,6 +578,7 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
+   };
+   stage.search = search;
+   writeSearch(stage);
++  performance.measure("lp:search-setup", { start: searchAt, end: performance.now() });
+   if (!stage.move) scheduleSearch(controller, stage);
+ }
+ 
+@@ -998,7 +1003,7 @@ function pageMeasurer(controller: LocalViewController, stage: BranchStage, plan:
+       if (files !== null) container.removeAttribute(OVERVIEW_FILES_ATTRIBUTE);
+       for (const wrapper of stage.wrappers.values()) Object.assign(wrapper.style, { width: "max-content", maxWidth: cardMaxWidth === null ? "" : `${cardMaxWidth}px` });
+       const widths = new Map<string, number>();
+-      for (const [id, wrapper] of stage.wrappers) widths.set(id, naturalWidthOf(wrapper, scale));
++      span("lp:m:widths", () => { for (const [id, wrapper] of stage.wrappers) widths.set(id, naturalWidthOf(wrapper, scale)); });
+       if (files !== null) container.setAttribute(OVERVIEW_FILES_ATTRIBUTE, files);
+       answers.natural = widths;
+       return widths;
+@@ -1006,11 +1011,11 @@ function pageMeasurer(controller: LocalViewController, stage: BranchStage, plan:
+     measure(cardWidths, labelWidths) {
+       const boxes = new Map(plan.boxes.map(box => [box.key, box]));
+       for (const [id, width] of cardWidths) { const wrapper = stage.wrappers.get(id); if (wrapper) wrapper.style.width = `${width}px`; }
+-      controller.reading?.measure();
+-      measureDisclosureGroups(controller, stage);
++      span("lp:m:reading", () => controller.reading?.measure());
++      span("lp:m:disclosure", () => measureDisclosureGroups(controller, stage));
+       for (const [key, width] of labelWidths) { const box = boxes.get(key)!; Object.assign(labelFor(controller, stage, box.directory).style, { left: `${box.inset}px`, width: `${width}px` }); }
+       const heights = new Map<string, number>();
+-      for (const [id, wrapper] of stage.wrappers) heights.set(id, wrapper.offsetHeight);
++      span("lp:m:heights", () => { for (const [id, wrapper] of stage.wrappers) heights.set(id, wrapper.offsetHeight); });
+       const labelHeights = new Map<string, number>();
+       for (const key of labelWidths.keys()) {
+         const directory = boxes.get(key)!.directory;
+@@ -1019,10 +1024,10 @@ function pageMeasurer(controller: LocalViewController, stage: BranchStage, plan:
+         answers.labelHeights.set(directory, height);
+       }
+       answers.heights = heights;
+-      standHubs(stage, scale);
++      span("lp:m:hubs", () => standHubs(stage, scale));
+       // With files only at the overview every wire is laid out between the two cards' node-level hubs, as Flow's lines are.
+       const filesOnly = controller.getContainer().hasAttribute(OVERVIEW_FILES_ATTRIBUTE);
+-      const pin = (id: string, direction: "inbound" | "outbound", symbol: string | undefined): number | null => {
++      const pin = (id: string, direction: "inbound" | "outbound", symbol: string | undefined): number | null => span("lp:pin", () => {
+         const anchor = controller.getAnchor(id, "center", direction, filesOnly ? NODE_HUB : symbol);
+         const card = stage.wrappers.get(id);
+         if (!anchor || !card) return null;
+@@ -1031,7 +1036,7 @@ function pageMeasurer(controller: LocalViewController, stage: BranchStage, plan:
+         // A pin centred on a half pixel, as a dot in a row of odd height is, rounds up whatever the floating noise of
+         // the page's transform, so the placement's input is the same wherever the card stood when it was measured.
+         return Math.round(anchorCentre(anchor, card, scale) + 1e-3);
+-      };
++      });
+       return { heights, pin, labelHeights };
+     }
+   };
+@@ -1190,7 +1195,7 @@ function showScene(controller: LocalViewController, stage: BranchStage, scene: S
+   // Every element at its place, at once for the first picture, else moved there from where the previous one stood it.
+   if (!previous || moveMs <= 0) {
+     for (const element of leaving) element.remove();
+-    applyPose(stage, pose, sceneTuning.bandPadding);
++    span("lp:show:pose", () => applyPose(stage, pose, sceneTuning.bandPadding));
+     stage.pose = pose;
+     if (instantHeld && instantAnchor) {
+       const rect = instantHeld.getBoundingClientRect();
+@@ -1198,12 +1203,12 @@ function showScene(controller: LocalViewController, stage: BranchStage, scene: S
+       controller.mapTransform = { ...camera, x: camera.x + instantAnchor.left - rect.left, y: camera.y + instantAnchor.top - rect.top };
+       controller.updateMapTransform();
+     }
+-    controller.drawConnections();
++    span("lp:show:wires", () => controller.drawConnections());
+     return;
+   }
+   // A foot that follows its growing rows in the card's own flow needs no motion of its own.
+-  const rows = (oldRows ? rowMotions(stage, oldRows, scale) : []).filter(motion => !(motion.foot && footFlows.has(motion.element.parentElement)));
+-  startMove(controller, stage, previous, pose, moveMs, { to: pose, bandPadding: sceneTuning.bandPadding, leaving, entering, rows, frame: 0, ...reading });
++  const rows = span("lp:show:rowMotions", () => oldRows ? rowMotions(stage, oldRows, scale) : []).filter(motion => !(motion.foot && footFlows.has(motion.element.parentElement)));
++  span("lp:show:moveStart", () => startMove(controller, stage, previous, pose, moveMs, { to: pose, bandPadding: sceneTuning.bandPadding, leaving, entering, rows, frame: 0, ...reading }));
+ }
+ 
+ /**
+@@ -1465,7 +1470,7 @@ function scheduleSearch(controller: LocalViewController, stage: BranchStage): vo
+     search.handle = 0;
+     // A step whose moment comes after the map was hidden does nothing; the controller's resume schedules the next.
+     if (stage.search !== search || !searchAllowed(controller)) return;
+-    searchStep(controller, stage, search);
++    span("lp:search-step", () => searchStep(controller, stage, search));
+     scheduleSearch(controller, stage);
+   };
+   search.handle = typeof requestIdleCallback === "function" ? requestIdleCallback(run, { timeout: 1000 }) : window.setTimeout(run, 32);
+diff --git a/packages/explorer/src/client/views/localView/card-reading.ts b/packages/explorer/src/client/views/localView/card-reading.ts
+index 176bbb5af..5544b23da 100644
+--- a/packages/explorer/src/client/views/localView/card-reading.ts
++++ b/packages/explorer/src/client/views/localView/card-reading.ts
+@@ -22,6 +22,7 @@ import { COMPACT_AIR, filesNameScale, OVERVIEW_FILES_ATTRIBUTE, pinnedRowScales,
+ import { READS_ATTRIBUTE } from "./reading-direction";
+ import type { LocalEdge, ReadingControl } from "./types";
+ import { seamsOf } from "./word-seams";
++const span = <T>(name: string, run: () => T): T => { const t = performance.now(); try { return run(); } finally { performance.measure(name, { start: t, end: performance.now() }); } };
+ 
+ /**
+  * What the card ladder's stylesheet reads, measured for one element and written after every reading: a custom property
+@@ -361,13 +362,15 @@ export class CardReading {
+       for (const count of card.querySelectorAll(":scope > button.local-disclosure")) count.classList.remove("local-foot-held");
+       for (const row of card.querySelectorAll(".symbol-row")) row.classList.remove(...HELD_LOOKS.map(look => `local-name-lines-${look}`), ...HELD_LOOKS.map(look => `local-name-clamped-${look}`), "local-row-kept-on", "local-name-cut");
+     }
+-    const rooms = [...this.cards.values()].flatMap(({ card }) => measureRooms(card, resistances, looks, keep));
+-    if (looks) rooms.push(...closedBoxWrites([...this.container.querySelectorAll<HTMLElement>(".local-directory-closed")]));
+-    for (const write of rooms) applyRoomWrite(write);
++    const rooms = span("lp:r:rooms-read", () => [...this.cards.values()].flatMap(({ card }) => measureRooms(card, resistances, looks, keep)));
++    if (looks) rooms.push(...span("lp:r:closed-read", () => closedBoxWrites([...this.container.querySelectorAll<HTMLElement>(".local-directory-closed")])));
++    span("lp:r:rooms-write", () => { for (const write of rooms) applyRoomWrite(write); });
++    const skinsAt = performance.now();
+     for (const box of this.container.querySelectorAll<HTMLElement>(".local-closed--cells")) {
+       drawClosedSkin(box);
+       if (looks) drawHeldLooks(box);
+     }
++    performance.measure("lp:r:skins", { start: skinsAt, end: performance.now() });
+   }
+ 
+   /** Every kept-visible description shows; the books and the names say what each one would do next. */
+diff --git a/packages/explorer/src/client/views/localView/controller.ts b/packages/explorer/src/client/views/localView/controller.ts
+index b7ff769a5..c094c8392 100644
+--- a/packages/explorer/src/client/views/localView/controller.ts
++++ b/packages/explorer/src/client/views/localView/controller.ts
+@@ -100,6 +100,7 @@ import type {
+ import type { CardExpansionLevel, StoredExpansionLevel } from "./unconnected-symbols";
+ import { WireAnswers } from "./wire-answers";
+ import { atScale, CLOSEST_SCALE, farthestScale } from "./zoom-limits";
++const span = <T>(name: string, run: () => T): T => { const t = performance.now(); try { return run(); } finally { performance.measure(name, { start: t, end: performance.now() }); } };
+ 
+ /** Whether the person prefers reduced motion: a step's pan is then a cut, and an arrival rests on its end at once. */
+ function prefersReducedMotion(): boolean {
+@@ -926,7 +927,8 @@ export class LocalViewController implements LocalViewApi {
+       this.mirrorMotion?.end();
+       writeReads(layer, effectiveReads(this.options.state));
+     }
+-    renderBranches(this, stage);
++    span("lp:render", () => renderBranches(this, stage));
++    const afterAt = performance.now();
+     this.applyHistoryEmphasis();
+     // On an initial root or single-directory landing (no subject, pins, or path), populate `cutStep` so off-screen
+     // items immediately advertise their edge cut count (`> N`) and let the reader pan directly to them (2026-12-01).
+@@ -942,6 +944,7 @@ export class LocalViewController implements LocalViewApi {
+     else this.updateMapTransform();
+     this.sayCut();
+     this.scheduleConnectionRedraw();
++    performance.measure("lp:after-render", { start: afterAt, end: performance.now() });
+   }
+ 
+   private structureGridHoverActive(): boolean {
+diff --git a/packages/explorer/src/client/views/localView/network-simplex.ts b/packages/explorer/src/client/views/localView/network-simplex.ts
+index 023e33268..0b5a67115 100644
+--- a/packages/explorer/src/client/views/localView/network-simplex.ts
++++ b/packages/explorer/src/client/views/localView/network-simplex.ts
+@@ -44,12 +44,15 @@ export function rankByNetworkSimplex(count: number, constraints: readonly Constr
+   const key = systemKey(count, constraints);
+   const known = solved.get(key);
+   if (known) {
++    performance.mark("lp:solve-memo");
+     solved.delete(key);
+     solved.set(key, known);
+     return { position: [...known.position], cost: known.cost, optimal: known.optimal };
+   }
++  const solveAt = performance.now();
+   const solve = new NetworkSimplexSolve(count, constraints);
+   solve.pivot(Number.POSITIVE_INFINITY);
++  performance.measure("lp:solve", { start: solveAt, end: performance.now() });
+   networkSimplexStats.solves++;
+   networkSimplexStats.pivots += solve.pivots;
+   const ranking = solve.ranking();
