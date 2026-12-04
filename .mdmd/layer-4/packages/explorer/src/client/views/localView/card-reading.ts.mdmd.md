@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/card-reading.ts`
-- Generated At: 2026-12-04T05:33:37.723Z
+- Generated At: 2026-12-04T07:34:32.177Z
 
 ## Authored
 ### Purpose
@@ -117,7 +117,7 @@ while names open full descriptions in the reader.
 
 #### `textMeasure` {#symbol-textmeasure}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L1151)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L1153)
 - Parameters: `style`: `CSSStyleDeclaration`
 
 ##### `textMeasure` — Summary
@@ -127,7 +127,7 @@ and step, mostly in the same pieces.
 
 #### `markFirstPin` {#symbol-markfirstpin}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L1213)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L1215)
 
 ##### `markFirstPin` — Summary
 Write the pin depths for a card whose rows were just ordered, and its held name's lines at the overview band, whose
