@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/sql-schemas/notes.sql`
 - Entry: opening [`dbo.ListNotes`](#symbol-dbolistnotes)
-- Generated At: 2026-11-21T05:00:41.285Z
+- Generated At: 2026-12-04T13:37:08.257Z
 
 ## Authored
 ### Purpose
@@ -24,5 +24,5 @@ A one-part name that neither the module's schema nor dbo holds binds to nothing 
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- `Notes` (contract)
+- `Notes` (contract, database-object)
 <!-- LIVE-DOC:END Dependencies -->

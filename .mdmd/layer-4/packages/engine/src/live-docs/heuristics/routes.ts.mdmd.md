@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/heuristics/routes.ts`
-- Generated At: 2026-12-04T07:27:20.936Z
+- Generated At: 2026-12-04T13:36:47.810Z
 
 ## Authored
 ### Purpose
@@ -47,6 +47,7 @@ Every route call in the script, in source order.
 - [`index.WorkspaceFileIndex`](../adapters/index.ts.mdmd.md#symbol-workspacefileindex) (type-only)
 - [`coreTypes.DependencyEntry`](../coreTypes.ts.mdmd.md#symbol-dependencyentry) (type-only)
 - [`coreTypes.WorkspaceSymbolIndex`](../coreTypes.ts.mdmd.md#symbol-workspacesymbolindex) (type-only)
+- [`openings.ROUTE_KIND`](../openings.ts.mdmd.md#symbol-route_kind)
 - [`openings.RoutePattern`](../openings.ts.mdmd.md#symbol-routepattern) (type-only)
 - [`openings.ServedRoute`](../openings.ts.mdmd.md#symbol-servedroute) (type-only)
 - [`openings.chooseServers`](../openings.ts.mdmd.md#symbol-chooseservers)

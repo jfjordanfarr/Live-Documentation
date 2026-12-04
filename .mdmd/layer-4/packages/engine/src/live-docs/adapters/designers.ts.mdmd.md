@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/designers.ts`
-- Generated At: 2026-12-04T10:09:10.658Z
+- Generated At: 2026-12-04T13:36:44.784Z
 
 ## Authored
 ### Purpose
@@ -85,6 +85,7 @@ Language adapter for Entity Framework models (`.edmx`): its entity types and fun
 - [`core.SourceAnalysisResult`](../core.ts.mdmd.md#symbol-sourceanalysisresult) (type-only)
 - [`core.WorkspaceSymbolIndex`](../core.ts.mdmd.md#symbol-workspacesymbolindex) (type-only)
 - [`coreTypes.SourceNotice`](../coreTypes.ts.mdmd.md#symbol-sourcenotice) (type-only)
+- [`openings.DATABASE_OBJECT_KIND`](../openings.ts.mdmd.md#symbol-database_object_kind)
 - [`openings.DeclaredSqlObject`](../openings.ts.mdmd.md#symbol-declaredsqlobject) (type-only)
 - [`openings.bindSqlName`](../openings.ts.mdmd.md#symbol-bindsqlname)
 - [`openings.matchSqlObject`](../openings.ts.mdmd.md#symbol-matchsqlobject)

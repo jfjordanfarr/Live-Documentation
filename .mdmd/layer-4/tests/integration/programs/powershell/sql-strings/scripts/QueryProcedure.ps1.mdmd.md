@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/sql-strings/scripts/QueryProcedure.ps1`
-- Generated At: 2026-12-04T07:26:38.017Z
+- Generated At: 2026-12-04T13:37:11.376Z
 
 ## Authored
 ### Purpose
@@ -31,7 +31,7 @@
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- `[audit].[WriteOutside]` (contract)
-- `dbo.ProcedureElsewhere` (contract)
+- `[audit].[WriteOutside]` (contract, procedure)
+- `dbo.ProcedureElsewhere` (contract, procedure)
 - [`dbo.RegisterExecution`](../Database/dbo.RegisterExecution.sql.mdmd.md#symbol-dboregisterexecution) (contract)
 <!-- LIVE-DOC:END Dependencies -->

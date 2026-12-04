@@ -97,7 +97,7 @@ describe("inferRouteDependencies", () => {
     const sourceFile = parse("fetch(\"api/missing\"); fetch(\"./data.json\");");
 
     expect(inferRouteDependencies({ sourceFile, sourcePath: "Portal/Scripts/portal.js", fileIndex, symbolIndex })).toEqual([
-      { specifier: "GET api/missing", symbols: [], kind: "import", basis: "contract" }
+      { specifier: "GET api/missing", symbols: [], kind: "import", basis: "contract", opening: "route" }
     ]);
   });
 
@@ -114,7 +114,7 @@ describe("inferRouteDependencies", () => {
     const sourceFile = parse("fetch(\"https://partner.example.com/api/payments/7\");");
 
     expect(inferRouteDependencies({ sourceFile, sourcePath: "Portal/Scripts/portal.js", fileIndex, symbolIndex })).toEqual([
-      { specifier: "GET api/payments/7", symbols: [], kind: "import", basis: "contract" }
+      { specifier: "GET api/payments/7", symbols: [], kind: "import", basis: "contract", opening: "route" }
     ]);
   });
 });

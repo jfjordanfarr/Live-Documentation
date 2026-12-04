@@ -93,6 +93,7 @@ import {
   SERVICE_CONTRACT_KIND,
   SQL_STRING_VERB,
   bindSqlName,
+  DATABASE_OBJECT_KIND,
   chooseServers,
   homeOf,
   matchRoute,
@@ -110,8 +111,10 @@ import {
   sqlStringObjects,
   type SqlObjectName
 } from "../openings";
+import { readDirectives, resolveDirectivePath } from "./aspnet";
 import { extractDynamicDependencies, type ConfigReference, type ResolvedTypeTarget } from "./csharp.dependencies";
 import { buildDocumentationFromLines, crefName } from "./csharp.xmldoc";
+import { nearestProjectFolder } from "./dotnetPaths";
 import { projectReach, type ProjectReach } from "./dotnetProjects";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { inSpaces } from "./spaces";
@@ -197,6 +200,8 @@ interface DeclaredType {
   frameworkFile:   boolean;
   /** The attribute-routed actions it declares, read from their own text; their routes are named in `attributeRoutes`, which knows the scan. */
   routedActions:   RoutedAction[];
+  /** What it serves were an `.asmx` file to name it: its contract's name, at its `[WebService]` attribute or its name (`recordServiceContracts`). */
+  asmx?:           DeclaredRoute;
   /** The SOAP service contracts it declares (`recordServiceContracts`), each at the attribute that names it. */
   serviceContracts: DeclaredRoute[];
   /** The scope its documentation's references are resolved from: inside the type, where its own members are in scope. */
@@ -1306,10 +1311,12 @@ class FileExtractor {
    * - an interface or a class with `[ServiceContract]` declares its `Name` (else the type's name) in its `Namespace`
    *   (else `http://tempuri.org/`); one the generator marked `[GeneratedCode]` is a client's copy, and names it
    *   instead;
-   * - a class with a `[WebMethod]` instance method of its own is an ASMX service and declares its `[WebService]` `Name`
-   *   (else the class's name) followed by `Soap`, in its `[WebService]` `Namespace` (else `http://tempuri.org/`); a page
-   *   method is static and serves no SOAP, and an abstract or a partial class is not read, since the service is then
-   *   another class, or another half may hold its attribute;
+   * - a class an `.asmx` file's directive names (`<%@ WebService Class="…" CodeBehind="…" %>`) is an ASMX service, and
+   *   declares its `[WebService]` `Name` (else the class's name) followed by `Soap`, in its `[WebService]` `Namespace`
+   *   (else `http://tempuri.org/`): the attribute is read here, for every class (`DeclaredType.asmx`), and the door
+   *   given where an `.asmx` names the class (`asmxServices`, `asmxDoors`). Since the third milestone of 2026-12-04; before,
+   *   a class with a non-static `[WebMethod]` of its own was taken for one, which two reviews broke (a page, an abstract
+   *   base, a partial half, inherited methods, an attribute under `#if`);
    * - a class deriving from `SoapHttpClientProtocol` or WSE's `WebServicesClientProtocol` is an ASMX proxy, and names
    *   each `[WebServiceBinding]`'s `Name` in its `Namespace`.
    * Each value is a string literal written in the attribute. One written otherwise, a constant or an expression, is not
@@ -1322,9 +1329,21 @@ class FileExtractor {
    */
   private recordServiceContracts(node: SyntaxNode, declared: DeclaredType): void {
     const attributes = attributesOf(node);
-    /** A named or positional argument's literal: undefined when the attribute does not write it, null when it writes something else. */
-    const argument = (attribute: DeclaredAttribute, name: string, position?: number): string | null | undefined => {
-      const written = attribute.named.get(name) ?? (position === undefined ? undefined : attribute.positional[position]);
+    /**
+     * An argument's literal, by the property it sets (`Name = "…"`), by the constructor's parameter it names (`name: "…"`)
+     * or by its place among the arguments that name none: undefined when the attribute does not write it, null when it
+     * writes something else than a string literal.
+     */
+    const argument = (attribute: DeclaredAttribute, name: string, position?: number, parameter?: string): string | null | undefined => {
+      const parameterOf = (value: SyntaxNode): string | undefined => {
+        // The grammar gives `name: …` a `name` field followed by its `:` (and `Name = …` the same field followed by `=`).
+        const named = value.parent?.type === "attribute_argument" ? value.parent.childForFieldName("name") : null;
+        return named && named.nextSibling?.type === ":" ? named.text : undefined;
+      };
+      const byPlace = attribute.positional.filter((value) => parameterOf(value) === undefined);
+      const written = attribute.named.get(name)
+        ?? (parameter === undefined ? undefined : attribute.positional.find((value) => parameterOf(value) === parameter))
+        ?? (position === undefined ? undefined : byPlace[position]);
       return written === undefined ? undefined : (wholeLiteral(written) ?? null);
     };
     const at = (attribute: DeclaredAttribute | undefined): Pick<DeclaredRoute, "line" | "character"> => {
@@ -1345,21 +1364,18 @@ class FileExtractor {
     if (declared.kind !== "class") return;
     if (declared.bases.some((base) => SOAP_CLIENT_BASES.has(base.chain[base.chain.length - 1]))) {
       for (const binding of attributes.filter((attribute) => attribute.name === "WebServiceBinding")) {
-        const name      = argument(binding, "Name", 0);
-        const namespace = argument(binding, "Namespace", 1);
+        const name      = argument(binding, "Name", 0, "name");
+        const namespace = argument(binding, "Namespace", 1, "ns");
         if (name && namespace !== null) this.facts.contractUses.push(serviceContractName(namespace ?? DEFAULT_SERVICE_NAMESPACE, name));
       }
       return;
     }
-    const modifiers = modifiersOf(node);
-    if (modifiers.has("abstract") || modifiers.has("partial")) return;
-    const methods = sectionedBody(node).filter((member) => member.type === "method_declaration");
-    if (!methods.some((method) => !modifiersOf(method).has("static") && attributesOf(method).some((attribute) => attribute.name === "WebMethod"))) return;
+    // What the class would serve were an `.asmx` to name it; whether one does is the scan's to say (`asmxDoors`).
     const service   = attributes.find((attribute) => attribute.name === "WebService");
     const name      = service ? argument(service, "Name") : undefined;
     const namespace = service ? argument(service, "Namespace") : undefined;
     if (name === null || namespace === null) return;
-    declared.serviceContracts.push({ name: serviceContractName(namespace ?? DEFAULT_SERVICE_NAMESPACE, `${xmlLocalName(name ?? typeName)}Soap`), ...at(service) });
+    declared.asmx = { name: serviceContractName(namespace ?? DEFAULT_SERVICE_NAMESPACE, `${xmlLocalName(name ?? typeName)}Soap`), ...at(service) };
   }
 
   /** A string expression that reads like SQL is kept, to be folded and searched for the objects it names. */
@@ -2229,9 +2245,10 @@ function toSymbols(
   facts: FileFacts,
   resolve: (documentation: SymbolDocumentation | undefined, scope: Scope) => SymbolDocumentation | undefined,
   bind: (references: TypeReference[] | undefined, scope: Scope) => TypeReference[] | undefined,
-  scanNamesApiController: boolean
+  scanNamesApiController: boolean,
+  asmxDoors: readonly DeclaredRoute[] = []
 ): PublicSymbolEntry[] {
-  const entries: PublicSymbolEntry[] = [];
+  const entries: PublicSymbolEntry[] = asmxDoors.map((door) => ({ name: door.name, kind: SERVICE_CONTRACT_KIND, location: { line: door.line, character: door.character } }));
   for (const type of facts.types) {
     // A type's base list and constraints are read where the type stands, outside it.
     const outside: Scope = { ...type.docScope, enclosingTypes: type.docScope.enclosingTypes.slice(1) };
@@ -2507,7 +2524,9 @@ function contractDependencies(
   noticed: Map<string, SourceNotice>
 ): DependencyEntry[] {
   const byTarget = new Map<string, Set<string>>();
-  const unresolved = new Set<string>();
+  /** Each name kept without a link, with the kind of opening it names (`KEPT_NAME_KINDS`): a route, a procedure, or a database's object of a kind SQL does not say. */
+  const unresolved = new Map<string, string>();
+  const keep = (name: string, kind: string): void => { if (!unresolved.has(name)) unresolved.set(name, kind); };
   // A SQL name two or more scripts create is joined to none, and said, as the SQL reader says it.
   const sayUnlinked = (name: string): void => { const notice = sqlSeveralNotice(name); noticed.set(`${notice.reason}\u0000${name}`, notice); };
   const link = (file: string, symbol: string) => {
@@ -2530,7 +2549,7 @@ function contractDependencies(
       ? matches.filter((route) => homeOf(route.location.sourcePath, fileIndex) !== homeOf(thisFile, fileIndex))
       : chooseServers(matches, thisFile, fileIndex, false);
     if (servers.length === 0) {
-      if (!/\.[a-z0-9]{1,5}$/iu.test(segments[segments.length - 1])) unresolved.add(routeSymbolName(use.method, url));
+      if (!/\.[a-z0-9]{1,5}$/iu.test(segments[segments.length - 1])) keep(routeSymbolName(use.method, url), ROUTE_KIND);
       continue;
     }
     for (const server of servers) link(server.location.sourcePath, server.name);
@@ -2545,7 +2564,7 @@ function contractDependencies(
     for (const raw of named?.several ?? []) sayUnlinked(raw);
     // A name nothing declares is kept only from a string with no hole: an interpolated sentence of English
     // (`$"Please wait while {x} is sent from page {n}"`) reads like SQL around its holes, and its words are no names.
-    if (pieces.every((piece) => piece !== null)) for (const raw of named?.unresolved ?? []) unresolved.add(raw);
+    if (pieces.every((piece) => piece !== null)) for (const raw of named?.unresolved ?? []) keep(raw, DATABASE_OBJECT_KIND);
   }
   const objects: Array<{ name: SqlObjectName; raw: string; kinds?: ReadonlySet<string> }> = [];
   for (const use of facts.tableUses) {
@@ -2564,13 +2583,13 @@ function contractDependencies(
   }
   for (const text of new Set(facts.procedureCommands)) {
     const kept = procedureNameKept(text, symbolIndex);
-    if (kept !== undefined) unresolved.add(kept);
+    if (kept !== undefined) keep(kept, "procedure");
   }
   for (const object of objects) {
     // A name in a C# string is no module's, so a one-part name binds as a loose script's does: to `dbo`'s object.
     const declared = bindSqlName({ name: object.name }, symbolIndex ? matchSqlObject(object.name, symbolIndex).filter((match) => !object.kinds || object.kinds.has(match.location.kind)) : []);
     if (declared.length === 0) {
-      unresolved.add(object.raw);
+      keep(object.raw, object.kinds?.size === 1 ? [...object.kinds][0] : DATABASE_OBJECT_KIND);
       continue;
     }
     // Joined to the one script that creates it, as every reader joins a SQL name (`soleCreator` in `openings.ts`).
@@ -2582,38 +2601,95 @@ function contractDependencies(
   const dependencies: DependencyEntry[] = Array.from(byTarget.entries())
     .sort(([left], [right]) => compareText(left, right))
     .map(([file, symbols]) => ({ specifier: file, resolvedPath: file, symbols: Array.from(symbols).sort(), kind: "import" as const, basis: "contract" as const }));
-  for (const name of Array.from(unresolved).sort()) {
-    dependencies.push({ specifier: name, symbols: [], kind: "import", basis: "contract" });
+  for (const [name, kind] of Array.from(unresolved).sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))) {
+    dependencies.push({ specifier: name, symbols: [], kind: "import", basis: "contract", opening: kind });
   }
   return dependencies;
 }
 
 /** Why a service contract a proxy names has no link although the scan declares it. */
 export const SERVICE_CONTRACT_REASONS = {
-  several: "service contracts two or more files of the scan declare, left unlinked",
-  none:    "service contracts no file of the scan declares, left unlinked"
+  several: "service contracts two or more files of the scan declare, left unlinked"
 } as const;
 
 /**
  * The SOAP service contracts the file's generated proxies name, each joined, observed from a contract, to the one file
- * that declares it (`serviceContractDeclarers`); one two or more files declare, or none, is joined to nothing and said.
- * A contract no file declares is not kept as a line by its name: the join of separately scanned folders reads a kept
- * name of a contract's basis as a route or a database object, and two reviews of 2026-12-04 broke that join twice by
- * different means (a SQL name lost, then a contract name drawn to a catch-all route).
+ * that declares it (`serviceContractDeclarers`); one two or more files declare is joined to nothing and said; one no file
+ * declares is kept by its name, its line saying it names a service contract, so that a join of several scans matches it
+ * only against another scan's contract doors. Between the second and the third milestone of 2026-12-04 such a name was
+ * said and not kept: a kept line did not say its kind, and the join read a contract's name as a route of three segments.
  */
 function serviceContractDependencies(facts: FileFacts, thisFile: string, symbolIndex: WorkspaceSymbolIndex | undefined): { dependencies: DependencyEntry[]; notices: SourceNotice[] } {
   const byTarget = new Map<string, string[]>();
+  const kept: string[] = [];
   const notices: SourceNotice[] = [];
   for (const name of [...new Set(facts.contractUses)].sort(compareText)) {
     const declarers = serviceContractDeclarers(name, symbolIndex);
-    if (declarers.length === 0) notices.push({ reason: SERVICE_CONTRACT_REASONS.none, subject: name });
+    if (declarers.length === 0) kept.push(name);
     else if (declarers.length > 1) notices.push({ reason: SERVICE_CONTRACT_REASONS.several, subject: name });
     else if (declarers[0] !== thisFile) byTarget.set(declarers[0], [...(byTarget.get(declarers[0]) ?? []), name]);
   }
   const dependencies: DependencyEntry[] = [...byTarget.entries()]
     .sort(([left], [right]) => compareText(left, right))
     .map(([file, symbols]) => ({ specifier: file, resolvedPath: file, symbols, kind: "import" as const, basis: "contract" as const }));
+  for (const name of kept) dependencies.push({ specifier: name, symbols: [], kind: "import", basis: "contract", opening: SERVICE_CONTRACT_KIND });
   return { dependencies, notices };
+}
+
+/** The classes the scan's `.asmx` files name: by the code-behind file each names, and, for one that names none, by its project. */
+interface AsmxServices {
+  /** The qualified class names each code-behind file is named with. */
+  byFile:    Map<string, Set<string>>;
+  /** `project folder` NUL `class`, for an `.asmx` with no code-behind (`""` for a file in no project). */
+  byProject: Set<string>;
+}
+
+const asmxCache = new WeakMap<WorkspaceFileIndex, Promise<AsmxServices>>();
+
+/**
+ * The classes the scan's `.asmx` files name, read once per run: each file's `WebService` directive, its `Class` (an
+ * assembly after a comma dropped) and its `CodeBehind`, resolved as the ASP.NET reader resolves a directive's path
+ * (`resolveDirectivePath`). An `.asmx` is ASP.NET's own word that the class answers SOAP at that address; a class no
+ * `.asmx` names serves none, whatever methods it marks (the third milestone of 2026-12-04).
+ */
+function asmxServices(workspaceRoot: string, fileIndex: WorkspaceFileIndex | undefined): Promise<AsmxServices> {
+  if (!fileIndex) return Promise.resolve({ byFile: new Map(), byProject: new Set() });
+  let pending = asmxCache.get(fileIndex);
+  if (!pending) {
+    pending = (async () => {
+      const services: AsmxServices = { byFile: new Map(), byProject: new Set() };
+      for (const file of Array.from(fileIndex).filter((candidate) => /\.asmx$/iu.test(candidate)).sort(compareText)) {
+        let text: string;
+        try {
+          text = await readSourceText(path.join(workspaceRoot, file), fileIndex);
+        } catch (error) {
+          // A failure of the machine's is thrown on; a file that cannot be read for a cause of its own names no class.
+          throwIfMachineFailure(error);
+          continue;
+        }
+        for (const directive of readDirectives(text, "webservice").filter((candidate) => candidate.name === "webservice")) {
+          const written = directive.attributes.get("class")?.split(",")[0]?.trim();
+          if (!written) continue;
+          const codeBehind = directive.attributes.get("codebehind")?.trim();
+          const resolved = codeBehind ? await resolveDirectivePath(codeBehind, file, workspaceRoot, fileIndex) : undefined;
+          if (resolved && "file" in resolved) services.byFile.set(resolved.file, new Set([...(services.byFile.get(resolved.file) ?? []), written]));
+          else services.byProject.add(`${nearestProjectFolder(file, fileIndex) ?? ""}\u0000${written}`);
+        }
+      }
+      return services;
+    })();
+    asmxCache.set(fileIndex, pending);
+  }
+  return pending;
+}
+
+/** The ASMX doors of a file: each class an `.asmx` names, by this file as its code-behind or, with none named, by the project they share. */
+function asmxDoors(facts: FileFacts, thisFile: string, services: AsmxServices, fileIndex: WorkspaceFileIndex | undefined): DeclaredRoute[] {
+  const named = services.byFile.get(thisFile);
+  const project = fileIndex ? (nearestProjectFolder(thisFile, fileIndex) ?? "") : "";
+  return facts.types
+    .filter((type) => type.asmx && (named?.has(type.qualifiedName) || services.byProject.has(`${project}\u0000${type.qualifiedName}`)))
+    .map((type) => type.asmx!);
 }
 
 /** The workspace files that declare a qualified type name, for adapters of other file kinds. */
@@ -2645,7 +2721,7 @@ export const csharpAdapter: LanguageAdapter = {
     const seen     = withProjectUsings(facts, thisFile, table, reach);
     const narrow   = narrowFor(thisFile, reach);
     const result: SourceAnalysisResult = {
-      symbols:      toSymbols(facts, (documentation, scope) => withTargets(documentation, scope, seen, table, narrow), (references, scope) => boundReferences(references, scope, seen, table, narrow, thisFile), table.lastSegments.has("ApiController")),
+      symbols:      toSymbols(facts, (documentation, scope) => withTargets(documentation, scope, seen, table, narrow), (references, scope) => boundReferences(references, scope, seen, table, narrow, thisFile), table.lastSegments.has("ApiController"), asmxDoors(facts, thisFile, await asmxServices(workspaceRoot, fileIndex), fileIndex)),
       dependencies: resolved.dependencies
     };
     if (facts.program) result.program = facts.program;

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/sql.ts`
-- Generated At: 2026-12-04T08:27:35.829Z
+- Generated At: 2026-12-04T13:36:46.650Z
 
 ## Authored
 ### Purpose
@@ -39,6 +39,7 @@ Language adapter for SQL scripts: created objects as symbols, named objects as d
 - [`core.DependencyEntry`](../core.ts.mdmd.md#symbol-dependencyentry) (type-only)
 - [`core.PublicSymbolEntry`](../core.ts.mdmd.md#symbol-publicsymbolentry) (type-only)
 - [`core.SourceAnalysisResult`](../core.ts.mdmd.md#symbol-sourceanalysisresult) (type-only)
+- [`openings.DATABASE_OBJECT_KIND`](../openings.ts.mdmd.md#symbol-database_object_kind)
 - [`openings.SQL_SEVERAL_CREATORS`](../openings.ts.mdmd.md#symbol-sql_several_creators)
 - [`openings.SQL_TYPE_KIND`](../openings.ts.mdmd.md#symbol-sql_type_kind)
 - [`openings.SQL_TYPE_VERB`](../openings.ts.mdmd.md#symbol-sql_type_verb)

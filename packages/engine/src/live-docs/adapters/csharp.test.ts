@@ -1032,7 +1032,7 @@ describe("csharpAdapter", () => {
 
         const result = await csharpAdapter.analyze({ absolutePath: partnerPath, workspaceRoot, fileIndex, symbolIndex });
 
-        expect(result?.dependencies.filter((entry) => entry.basis === "contract")).toEqual([{ specifier: "GET api/orders/{}", symbols: [], kind: "import", basis: "contract" }]);
+        expect(result?.dependencies.filter((entry) => entry.basis === "contract")).toEqual([{ specifier: "GET api/orders/{}", symbols: [], kind: "import", basis: "contract", opening: "route" }]);
       });
 
       // Known false lines the third review drew by means the rules do not close; handed back, not mended.
@@ -1133,7 +1133,7 @@ describe("csharpAdapter", () => {
       // names no route of its own and is held below as a known miss.
       expect(result?.dependencies).toEqual([
         { specifier: gateway, resolvedPath: gateway, symbols: ["GET api/payments/{paymentId}", "HEAD api/health", "POST api/payments"], kind: "import", basis: "contract" },
-        { specifier: "DELETE api/nothing/1", symbols: [], kind: "import", basis: "contract" }
+        { specifier: "DELETE api/nothing/1", symbols: [], kind: "import", basis: "contract", opening: "route" }
       ]);
     });
 
@@ -1187,7 +1187,7 @@ describe("csharpAdapter", () => {
         { specifier: "PaymentService/App.config",       resolvedPath: "PaymentService/App.config",       symbols: ["PaymentsDb"],          kind: "import" },
         { specifier: "Database/dbo.Payment.sql",         resolvedPath: "Database/dbo.Payment.sql",         symbols: ["dbo.Payment"],         kind: "import", basis: "contract" },
         { specifier: "Database/dbo.usp_PostPayment.sql", resolvedPath: "Database/dbo.usp_PostPayment.sql", symbols: ["dbo.usp_PostPayment"], kind: "import", basis: "contract" },
-        { specifier: "dbo.Audit",                        symbols: [], kind: "import", basis: "contract" }
+        { specifier: "dbo.Audit",                        symbols: [], kind: "import", basis: "contract", opening: "database-object" }
       ]);
     });
 
@@ -1216,7 +1216,7 @@ describe("csharpAdapter", () => {
       expect(result?.dependencies).toEqual([
         { specifier: "Database/archive.sql", resolvedPath: "Database/archive.sql", symbols: ["archive.OrdersKept"], kind: "import", basis: "contract" },
         { specifier: "Database/procs.sql",   resolvedPath: "Database/procs.sql",   symbols: ["CountOrders"],        kind: "import", basis: "contract" },
-        { specifier: "PurgeOrders",          symbols: [], kind: "import", basis: "contract" }
+        { specifier: "PurgeOrders",          symbols: [], kind: "import", basis: "contract", opening: "database-object" }
       ]);
     });
 

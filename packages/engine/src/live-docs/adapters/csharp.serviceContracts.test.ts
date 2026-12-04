@@ -84,6 +84,19 @@ describe("csharpAdapter: SOAP service contracts", () => {
     ];
   }
 
+  /** An ASMX service as a site holds one: its code-behind, and the `.asmx` whose directive names the class and the file. */
+  async function service(codeBehind: string, className: string, attribute: string): Promise<void> {
+    await write(codeBehind, asmxService(className, attribute));
+    await asmxFile(codeBehind, `WebsitePanel.EnterpriseServer.${className}`);
+  }
+
+  /** The `.asmx` beside a code-behind, naming the class (`Class=`) and the code-behind (`CodeBehind=`, left out when `codeBehind` is false). */
+  async function asmxFile(codeBehindPath: string, qualifiedClass: string, codeBehind = true): Promise<void> {
+    const file = codeBehindPath.replace(/\.cs$/u, "");
+    const behind = codeBehind ? ` CodeBehind="${file.slice(file.lastIndexOf("/") + 1)}.cs"` : "";
+    await write(file, [`<%@ WebService Language="C#"${behind} Class="${qualifiedClass}" %>`]);
+  }
+
   /** An ASMX proxy as `wsdl.exe` writes one, over WSE 3's base. */
   function asmxProxy(className: string, binding: string, base = "Microsoft.Web.Services3.WebServicesClientProtocol"): string[] {
     return [
@@ -136,8 +149,8 @@ describe("csharpAdapter: SOAP service contracts", () => {
 
   describe("what a service declares", () => {
     it("an ASMX service declares its name followed by Soap in its namespace, at its WebService attribute; a WCF contract its name in its namespace", async () => {
-      await write("EnterpriseServer/esPackages.asmx.cs", asmxService("esPackages", `[WebService(Namespace = "${ES}")]`));
-      await write("EnterpriseServer/esOCS.asmx.cs", asmxService("esOCS", "[WebService(Namespace = \"http://tempuri.org/\", Name = \"OCS\")]"));
+      await service("EnterpriseServer/esPackages.asmx.cs", "esPackages", `[WebService(Namespace = "${ES}")]`);
+      await service("EnterpriseServer/esOCS.asmx.cs", "esOCS", "[WebService(Namespace = \"http://tempuri.org/\", Name = \"OCS\")]");
       await write("Service/ICatalogService.cs", wcfContract("ICatalogService"));
       await write("Hub/IPaymentHub.cs", wcfContract("IPaymentHub", "[ServiceContract(Namespace = \"http://estate.example/payments/hub\", Name = \"PaymentHub\")]"));
 
@@ -148,6 +161,7 @@ describe("csharpAdapter: SOAP service contracts", () => {
     });
 
     it("an ASMX service with no WebService attribute declares its class's name in the default namespace, at its name", async () => {
+      await asmxFile("Service/Plain.asmx.cs", "Plain");
       await write("Service/Plain.asmx.cs", [
         "public class Plain : HostingServiceProviderWebService",
         "{",
@@ -169,21 +183,21 @@ describe("csharpAdapter: SOAP service contracts", () => {
       await write("Client/Reference.cs", wcfReference("ICatalogService", "[System.ServiceModel.ServiceContractAttribute(ConfigurationName=\"eShopServiceReference.ICatalogService\")]"));
       await write("Service/IRepository.cs", ["[System.ServiceModel.ServiceContract]", "public interface IRepository<T> { [OperationContract] T Get(int id); }"]);
       await write("Service/Named.cs", ["[ServiceContract(Namespace = Namespaces.Hub)]", "public interface INamed { }"]);
-      await write("Service/Named.asmx.cs", asmxService("Named", "[WebService(Namespace = Namespaces.Hub)]"));
+      await service("Service/Named.asmx.cs", "Named", "[WebService(Namespace = Namespaces.Hub)]");
       for (const file of ["Web/SiteMap.ashx.cs", "Client/Reference.cs", "Service/IRepository.cs", "Service/Named.cs", "Service/Named.asmx.cs"]) {
         expect(await declared(file)).toEqual([]);
       }
     });
 
-    describe("what the first review of 2026-12-04 found claimed falsely", () => {
-      it("a Web Forms page method is static and serves no SOAP: the page declares nothing", async () => {
+    describe("what the first review of 2026-12-04 found claimed falsely: a class no `.asmx` names serves no SOAP, whatever it marks", () => {
+      it("a Web Forms page method serves no SOAP: the page declares nothing", async () => {
         await write("Default.aspx.cs", ["public partial class Checkout : Page { [WebMethod] public static string GetPrice(int id) { return \"1\"; } }"]);
         await write("Checkout.cs", ["public class Checkout : System.Web.UI.Page { [System.Web.Services.WebMethod] public static string GetPrice(int id) { return \"1\"; } }"]);
         expect(await declared("Default.aspx.cs")).toEqual([]);
         expect(await declared("Checkout.cs")).toEqual([]);
       });
 
-      it("an abstract service or a half of a partial one declares nothing, since the service is another class or the other half holds its attribute", async () => {
+      it("an abstract base, or a half of a partial class, that no `.asmx` names declares nothing", async () => {
         await write("ServiceBase.cs", ["[WebService(Namespace = \"urn:billing\")]", "public abstract class ServiceBase : WebService { [WebMethod] public string Ping() { return \"\"; } }"]);
         await write("Orders.Methods.cs", ["public partial class Orders { [WebMethod] public int Count() { return 0; } }"]);
         expect(await declared("ServiceBase.cs")).toEqual([]);
@@ -217,39 +231,53 @@ describe("csharpAdapter: SOAP service contracts", () => {
         expect(await joined("App/Both.cs")).toEqual({ lines: [], notices: [] });
       });
 
-      it("a contract no file declares draws no line and is said: a kept name read as a route or a table by the estate's join drew false lines (the review's e03, e04)", async () => {
+      it("a contract no file declares is kept by its name, its line saying it names a service contract, for a join of several scans to match like to like (the review's e03, e04)", async () => {
         await write("Gateways.PayPal/Reference.cs", asmxProxy("PayPalAPISoapBinding", "[System.Web.Services.WebServiceBindingAttribute(Name=\"PayPalAPISoapBinding\", Namespace=\"urn:ebay:api:PayPalAPI\")]", "System.Web.Services.Protocols.SoapHttpClientProtocol"));
         const result = await analyze("Gateways.PayPal/Reference.cs", await symbolIndex());
-        expect(result.dependencies.filter((entry) => entry.basis === "contract")).toEqual([]);
-        expect(result.notices).toEqual([{ reason: SERVICE_CONTRACT_REASONS.none, subject: "{urn:ebay:api:PayPalAPI}PayPalAPISoapBinding" }]);
+        expect(result.dependencies.filter((entry) => entry.basis === "contract")).toEqual([{ specifier: "{urn:ebay:api:PayPalAPI}PayPalAPISoapBinding", symbols: [], kind: "import", basis: "contract", opening: "service-contract" }]);
       });
 
-      // Known false doors of the rule "a class with a non-static [WebMethod] of its own is an ASMX service", held here as
-      // misses until a surer sign is read: the class an `.asmx` file's directive names (`Class=`).
-      it.fails("a known false door: a non-static [WebMethod] on a page, which ASP.NET ignores (the review's a13)", async () => {
+      // The three false doors of the rule "a class with a non-static [WebMethod] of its own is an ASMX service", held as
+      // known failing cases until the third milestone of 2026-12-04 read the class an `.asmx` file's directive names.
+      it("a non-static [WebMethod] on a page no `.asmx` names declares nothing (the review's a13)", async () => {
         await write("Web/Default.aspx.cs", ["public class DefaultPage : System.Web.UI.Page { [WebMethod] public string Hello() { return \"x\"; } }"]);
         expect(await declared("Web/Default.aspx.cs")).toEqual([]);
       });
 
-      it.fails("a known false door and a miss: a service whose [WebMethod]s are all inherited (the review's a14)", async () => {
+      it("a service whose [WebMethod]s are all inherited is the class its `.asmx` names, and its base declares nothing (the review's a14)", async () => {
         await write("Web/Base.cs", ["public class A14Base : WebService { [WebMethod] public int Op() { return 1; } }"]);
         await write("Web/A14Svc.asmx.cs", ["[WebService(Namespace = \"urn:a14\")] public class A14Svc : A14Base { }"]);
+        await asmxFile("Web/A14Svc.asmx.cs", "A14Svc");
         expect([...(await declared("Web/Base.cs")), ...(await declared("Web/A14Svc.asmx.cs"))]).toEqual(["{urn:a14}A14SvcSoap @1"]);
       });
 
       it.fails("a known false door: a [WebService] attribute inside a conditional section is not read, so the default namespace is claimed (the review's p13)", async () => {
+        await asmxFile("Web/Svc.asmx.cs", "Svc");
         await write("Web/Svc.asmx.cs", ["#if DEBUG", "[WebService(Namespace = \"urn:p13-debug\")]", "#else", "[WebService(Namespace = \"urn:p13\")]", "#endif", "public class Svc : WebService { [WebMethod] public int Op() { return 1; } }"]);
         expect(await declared("Web/Svc.asmx.cs")).not.toContain("{http://tempuri.org/}SvcSoap @6");
       });
     });
 
     it("writes a name as XML does, and reads a raw string and a contract on a class", async () => {
+      await write("Service/Spaced.asmx", ["<%@ WebService Language=\"C#\" Class=\"Spaced\" %>"]);
       await write("Service/Names.cs", [
         "[ServiceContract(Namespace = \"urn:d8\")] public interface @IEight { }",
         "[WebService(Name = \"My Service\", Namespace = \"urn:d10\")] public class Spaced : WebService { [WebMethod] public int A() { return 1; } }",
         "[ServiceContract(Namespace = \"\"\"urn:d3\"\"\")] public class Ajax { [OperationContract] public int B() { return 1; } }"
       ]);
       expect(await declared("Service/Names.cs")).toEqual(["{urn:d8}IEight @1", "{urn:d10}My_x0020_ServiceSoap @2", "{urn:d3}Ajax @3"]);
+    });
+
+    it("gives the door to the half of a partial class the `.asmx` names as its code-behind, and to a class an `.asmx` names with no code-behind by the project they share", async () => {
+      await write("Web/Orders.asmx.cs", ["[WebService(Namespace = \"urn:shop\")] public partial class Orders : WebService { }"]);
+      await write("Web/Orders.Methods.cs", ["public partial class Orders { [WebMethod] public int Count() { return 0; } }"]);
+      await asmxFile("Web/Orders.asmx.cs", "Orders");
+      await write("Site/Site.csproj", ["<Project />"]);
+      await write("Site/App_Code/Billing.cs", ["namespace Shop { [WebService(Namespace = \"urn:shop\")] public class Billing : WebService { } }"]);
+      await write("Site/Billing.asmx", ["<%@ WebService Language=\"C#\" Class=\"Shop.Billing, Shop\" %>"]);
+      expect(await declared("Web/Orders.asmx.cs")).toEqual(["{urn:shop}OrdersSoap @1"]);
+      expect(await declared("Web/Orders.Methods.cs")).toEqual([]);
+      expect(await declared("Site/App_Code/Billing.cs")).toEqual(["{urn:shop}BillingSoap @1"]);
     });
 
     it("reads no attribute inside a comment or a section the compiler leaves out", async () => {
@@ -269,17 +297,25 @@ describe("csharpAdapter: SOAP service contracts", () => {
   describe("the join", () => {
     it("joins an ASMX proxy to the one service that declares the binding it names, and not to another of the same namespace", async () => {
       // WebsitePanel: the enterprise server's esOrganizations and the server's Organizations, both of the default namespace.
-      await write("EnterpriseServer/esOrganizations.asmx.cs", asmxService("esOrganizations", "[WebService(Namespace = \"http://tempuri.org/\")]"));
-      await write("Server/Organizations.asmx.cs", asmxService("Organizations", "[WebService(Namespace = \"http://tempuri.org/\")]"));
+      await service("EnterpriseServer/esOrganizations.asmx.cs", "esOrganizations", "[WebService(Namespace = \"http://tempuri.org/\")]");
+      await service("Server/Organizations.asmx.cs", "Organizations", "[WebService(Namespace = \"http://tempuri.org/\")]");
       await write("EnterpriseServer.Client/OrganizationProxy.cs", asmxProxy("esOrganizations", "[System.Web.Services.WebServiceBindingAttribute(Name=\"esOrganizationsSoap\", Namespace=\"http://tempuri.org/\")]"));
       await write("Server.Client/OrganizationProxy.cs", asmxProxy("Organizations", "[System.Web.Services.WebServiceBindingAttribute(Name = \"OrganizationsSoap\", Namespace = \"http://tempuri.org/\")]", "System.Web.Services.Protocols.SoapHttpClientProtocol"));
 
+      // The proxy's class has the service's qualified name, as WebsitePanel's do; the `.asmx` names the service's file alone.
+      expect(await declared("EnterpriseServer.Client/OrganizationProxy.cs")).toEqual([]);
       expect(await joined("EnterpriseServer.Client/OrganizationProxy.cs")).toEqual({ lines: [{ specifier: "EnterpriseServer/esOrganizations.asmx.cs", symbols: ["{http://tempuri.org/}esOrganizationsSoap"] }], notices: [] });
       expect(await joined("Server.Client/OrganizationProxy.cs")).toEqual({ lines: [{ specifier: "Server/Organizations.asmx.cs", symbols: ["{http://tempuri.org/}OrganizationsSoap"] }], notices: [] });
     });
 
+    it("reads a binding's name and namespace by the constructor's parameters they are given to (the second review's A5)", async () => {
+      await service("EnterpriseServer/esPackages.asmx.cs", "esPackages", `[WebService(Namespace = "${ES}")]`);
+      await write("Client/PackagesProxy.cs", asmxProxy("esPackages", `[WebServiceBinding(ns: "${ES}", name: "esPackagesSoap")]`, "SoapHttpClientProtocol"));
+      expect((await joined("Client/PackagesProxy.cs")).lines).toEqual([{ specifier: "EnterpriseServer/esPackages.asmx.cs", symbols: [`{${ES}}esPackagesSoap`] }]);
+    });
+
     it("reads a binding's name and namespace given by position", async () => {
-      await write("EnterpriseServer/esPackages.asmx.cs", asmxService("esPackages", `[WebService(Namespace = "${ES}")]`));
+      await service("EnterpriseServer/esPackages.asmx.cs", "esPackages", `[WebService(Namespace = "${ES}")]`);
       await write("Client/PackagesProxy.cs", asmxProxy("esPackages", `[WebServiceBinding("esPackagesSoap", "${ES}")]`, "SoapHttpClientProtocol"));
       expect((await joined("Client/PackagesProxy.cs")).lines).toEqual([{ specifier: "EnterpriseServer/esPackages.asmx.cs", symbols: [`{${ES}}esPackagesSoap`] }]);
     });
@@ -295,7 +331,7 @@ describe("csharpAdapter: SOAP service contracts", () => {
 
     it("joins a WCF client of an ASMX service, which names the service's port type", async () => {
       // The WCF samples' Basic/Client/Interop/ASMX: an ASMX CalculatorService, and its WCF client contract CalculatorServiceSoap.
-      await write("service/service.asmx.cs", asmxService("CalculatorService", "[WebService(Namespace = \"http://Microsoft.Samples.WCFClientInteropASMX\")]"));
+      await service("service/service.asmx.cs", "CalculatorService", "[WebService(Namespace = \"http://Microsoft.Samples.WCFClientInteropASMX\")]");
       await write("client/generatedClient.cs", wcfReference("CalculatorServiceSoap", "[System.ServiceModel.ServiceContractAttribute(Namespace=\"http://Microsoft.Samples.WCFClientInteropASMX\", ConfigurationName=\"CalculatorServiceSoap\")]", "System.ServiceModel"));
       expect((await joined("client/generatedClient.cs")).lines).toEqual([{ specifier: "service/service.asmx.cs", symbols: ["{http://Microsoft.Samples.WCFClientInteropASMX}CalculatorServiceSoap"] }]);
     });
@@ -309,7 +345,7 @@ describe("csharpAdapter: SOAP service contracts", () => {
     });
 
     it("names nothing from a WebServiceBinding on a class that is no SOAP client, nor from a binding whose name is a constant", async () => {
-      await write("EnterpriseServer/esPackages.asmx.cs", asmxService("esPackages", `[WebService(Namespace = "${ES}")]`));
+      await service("EnterpriseServer/esPackages.asmx.cs", "esPackages", `[WebService(Namespace = "${ES}")]`);
       await write("Client/Lookalike.cs", [`[WebServiceBinding(Name = "esPackagesSoap", Namespace = "${ES}")]`, "public class Lookalike : Helper { }"]);
       await write("Client/Constant.cs", asmxProxy("Constant", `[WebServiceBinding(Name = Bindings.Packages, Namespace = "${ES}")]`, "SoapHttpClientProtocol"));
       expect((await joined("Client/Lookalike.cs")).lines).toEqual([]);

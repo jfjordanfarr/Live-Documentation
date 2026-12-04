@@ -23,7 +23,7 @@ import path from "../../tooling/enginePath";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText } from "../../tooling/sourceText";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult } from "../core";
-import { bindSqlName, matchSqlObject, readSql, SQL_SEVERAL_CREATORS, SQL_TYPE_KIND, SQL_TYPE_VERB, sqlCreators, sqlNameMatches, sqlObjectName, tsqltTestClasses } from "../openings";
+import { bindSqlName, DATABASE_OBJECT_KIND, matchSqlObject, readSql, SQL_SEVERAL_CREATORS, SQL_TYPE_KIND, SQL_TYPE_VERB, sqlCreators, sqlNameMatches, sqlObjectName, tsqltTestClasses } from "../openings";
 import { sqlScriptBounds } from "../sqlDatabases";
 import type { LanguageAdapter } from "./index";
 
@@ -77,7 +77,7 @@ export const sqlAdapter: LanguageAdapter = {
         .sort(([left], [right]) => compareText(left, right))
         .map(([file, names]) => ({ specifier: file, resolvedPath: file, symbols: Array.from(names).sort(), kind: "import" as const, ...(basis ? { basis } : {}) }));
 
-    const named = Array.from(unresolved).sort().map((specifier): DependencyEntry => ({ specifier, symbols: [], kind: "import", basis: "contract" }));
+    const named = Array.from(unresolved).sort().map((specifier): DependencyEntry => ({ specifier, symbols: [], kind: "import", basis: "contract", opening: DATABASE_OBJECT_KIND }));
     const result: SourceAnalysisResult = { symbols, dependencies: [...entries(source), ...entries(contract, "contract"), ...named] };
     // Each name several other scripts create, said once for the run to count at its end; the generator names the file.
     if (several.size > 0) result.notices = Array.from(several).sort().map((subject) => ({ reason: SQL_SEVERAL_CREATORS, subject }));

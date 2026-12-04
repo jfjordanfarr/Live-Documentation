@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/App/Orders/OrderReader.cs`
-- Generated At: 2026-12-04T07:26:37.492Z
+- Generated At: 2026-12-04T13:37:10.843Z
 
 ## Authored
 ### Purpose
@@ -76,7 +76,7 @@ A procedure no script of the workspace creates: kept as a name, with no wire.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- `MissingOrder` (contract)
+- `MissingOrder` (contract, procedure)
 - [`dbo.CancelOrder`](../../Database/dbo.CancelOrder.sql.mdmd.md#symbol-dbocancelorder) (contract)
 - [`dbo.GetOrder`](../../Database/dbo.GetOrder.sql.mdmd.md#symbol-dbogetorder) (contract)
 - [`dbo.ListParcels`](../../Database/dbo.ListParcels.sql.mdmd.md#symbol-dbolistparcels) (contract)

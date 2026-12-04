@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/sql-server/Procedures/Billing.usp_Settle.sql`
 - Entry: opening [`Billing.usp_Settle`](#symbol-billingusp_settle)
-- Generated At: 2026-11-21T02:15:35.135Z
+- Generated At: 2026-12-04T13:37:08.282Z
 
 ## Authored
 ### Purpose
@@ -24,8 +24,8 @@ A procedure of the SQL Server fixture deployed as an idempotent script does it: 
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- `Billing.vw_Legacy` (contract)
-- `sp_executesql` (contract)
+- `Billing.vw_Legacy` (contract, database-object)
+- `sp_executesql` (contract, database-object)
 - [`Billing.Customer`](../Schema/Billing.Customer.sql.mdmd.md#symbol-billingcustomer)
 - [`Billing.Invoice`](../Schema/Billing.Invoice.sql.mdmd.md#symbol-billinginvoice)
 - [`CENTRAL.ACCOUNT`](../../../programs/csharp/estate/Database/Oracle/CENTRAL.ACCOUNT.sql.mdmd.md#symbol-centralaccount) (contract)

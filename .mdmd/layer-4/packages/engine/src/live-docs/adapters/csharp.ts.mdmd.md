@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.ts`
-- Generated At: 2026-12-04T10:17:34.875Z
+- Generated At: 2026-12-04T13:36:44.642Z
 
 ## Authored
 ### Purpose
@@ -38,21 +38,21 @@ Harvests public symbols, XML doc comments, and dependency edges from C# sources,
 ### Public Symbols
 #### `TYPE_NAME_REASONS` {#symbol-type_name_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L1819)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L1835)
 
 ##### `TYPE_NAME_REASONS` — Summary
 Why a type name has no link although the workspace declares it.
 
 #### `SERVICE_CONTRACT_REASONS` {#symbol-service_contract_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2592)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2611)
 
 ##### `SERVICE_CONTRACT_REASONS` — Summary
 Why a service contract a proxy names has no link although the scan declares it.
 
 #### `resolveWorkspaceTypes` {#symbol-resolveworkspacetypes}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2620)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2696)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex)
 
 ##### `resolveWorkspaceTypes` — Summary
@@ -60,7 +60,7 @@ The workspace files that declare a qualified type name, for adapters of other fi
 
 #### `csharpAdapter` {#symbol-csharpadapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2631)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2707)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `csharpAdapter` — Summary
@@ -69,11 +69,14 @@ Language adapter for C# (`.cs`): tree-sitter symbols and compiler-style name res
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`aspnet.readDirectives`](./aspnet.ts.mdmd.md#symbol-readdirectives)
+- [`aspnet.resolveDirectivePath`](./aspnet.ts.mdmd.md#symbol-resolvedirectivepath)
 - [`csharp.dependencies.ConfigReference`](./csharp.dependencies.ts.mdmd.md#symbol-configreference) (type-only)
 - [`csharp.dependencies.ResolvedTypeTarget`](./csharp.dependencies.ts.mdmd.md#symbol-resolvedtypetarget) (type-only)
 - [`csharp.dependencies.extractDynamicDependencies`](./csharp.dependencies.ts.mdmd.md#symbol-extractdynamicdependencies)
 - [`csharp.xmldoc.buildDocumentationFromLines`](./csharp.xmldoc.ts.mdmd.md#symbol-builddocumentationfromlines)
 - [`csharp.xmldoc.crefName`](./csharp.xmldoc.ts.mdmd.md#symbol-crefname-function)
+- [`dotnetPaths.nearestProjectFolder`](./dotnetPaths.ts.mdmd.md#symbol-nearestprojectfolder)
 - [`dotnetProjects.ProjectReach`](./dotnetProjects.ts.mdmd.md#symbol-projectreach-interface) (type-only)
 - [`dotnetProjects.projectReach`](./dotnetProjects.ts.mdmd.md#symbol-projectreach-function)
 - [`index.LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter) (type-only)
@@ -94,6 +97,7 @@ Language adapter for C# (`.cs`): tree-sitter symbols and compiler-style name res
 - [`coreTypes.ProgramEntry`](../coreTypes.ts.mdmd.md#symbol-programentry) (type-only)
 - [`coreTypes.SourceNotice`](../coreTypes.ts.mdmd.md#symbol-sourcenotice) (type-only)
 - [`coreTypes.WorkspaceSymbolIndex`](../coreTypes.ts.mdmd.md#symbol-workspacesymbolindex) (type-only)
+- [`openings.DATABASE_OBJECT_KIND`](../openings.ts.mdmd.md#symbol-database_object_kind)
 - [`openings.DEFAULT_SERVICE_NAMESPACE`](../openings.ts.mdmd.md#symbol-default_service_namespace)
 - [`openings.ROUTE_KIND`](../openings.ts.mdmd.md#symbol-route_kind)
 - [`openings.SERVICE_CONTRACT_KIND`](../openings.ts.mdmd.md#symbol-service_contract_kind)

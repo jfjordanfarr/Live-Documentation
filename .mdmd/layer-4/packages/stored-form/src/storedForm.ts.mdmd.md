@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/stored-form/src/storedForm.ts`
 - Entry: module of [`packages/stored-form/package.json`](../package.json.mdmd.md)
-- Generated At: 2026-12-04T08:14:33.595Z
+- Generated At: 2026-12-04T13:36:58.823Z
 
 ## Authored
 ### Purpose
@@ -314,16 +314,26 @@ How an edge arose.
 ##### `GraphEdge` — Summary
 One reference a file makes, with the scanned file it lands on, if any.
 
+#### `KEPT_NAME_KINDS` {#symbol-kept_name_kinds}
+- Type: const
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1948)
+- Returns: `ReadonlySet`
+
+##### `KEPT_NAME_KINDS` — Summary
+The words a dependency line may give after its basis to say what kind of opening a name kept without a link names: the
+same as the engine's `KEPT_NAME_KINDS` (`openings.ts`), which this package does not depend on; an integration test,
+`kept-name-kinds.test.ts`, holds the two equal.
+
 #### `GraphFile` {#symbol-graphfile}
 - Type: interface
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1942)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1951)
 
 ##### `GraphFile` — Summary
 One file of the graph: its facts without what its links name, and its edges and wires.
 
 #### `DocumentationEdge` {#symbol-documentationedge}
 - Type: interface
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1968)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1977)
 
 ##### `DocumentationEdge` — Summary
 One reference a symbol's documentation makes to a scanned file: the author's word that the two are related, which
@@ -331,7 +341,7 @@ is not a use, so that nothing that follows the edges or the wires follows it.
 
 #### `Graph` {#symbol-graph}
 - Type: interface
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1978)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1987)
 - Extends: [`Location`](#symbol-location)
 
 ##### `Graph` — Summary
@@ -339,7 +349,7 @@ The graph of a scan: its location and every file keyed by path, in path order.
 
 #### `docPathOf` {#symbol-docpathof}
 - Type: function
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1985)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1994)
 - Parameters: `location`: [`Location`](#symbol-location)
 
 ##### `docPathOf` — Summary
@@ -347,7 +357,7 @@ Where a file's document is: the location's root, its base layer, and the path wi
 
 #### `GraphView` {#symbol-graphview}
 - Type: interface
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1998)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2007)
 - Extends: [`Location`](#symbol-location)
 
 ##### `GraphView` — Summary
@@ -355,7 +365,7 @@ The graph of a scan, each file's part built only when it is asked for.
 
 #### `graphViewOf` {#symbol-graphviewof}
 - Type: function
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2011)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2020)
 - Returns: [`GraphView`](#symbol-graphview)
 - Parameters: `scan`: [`Scan`](#symbol-scan)
 
@@ -367,7 +377,7 @@ rest wait until it is asked for. A link lands on a file when what it names was s
 
 #### `graphOf` {#symbol-graphof}
 - Type: function
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2162)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2173)
 - Returns: [`Graph`](#symbol-graph)
 - Parameters: `scan`: [`Scan`](#symbol-scan)
 

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/App/Orders/EnterpriseReader.cs`
-- Generated At: 2026-12-04T07:26:37.486Z
+- Generated At: 2026-12-04T13:37:10.836Z
 
 ## Authored
 ### Purpose
@@ -52,7 +52,7 @@ A bare name given for SQL text names no procedure.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- `ListArchivedLines` (contract)
+- `ListArchivedLines` (contract, procedure)
 - `Microsoft.Practices.EnterpriseLibrary.Data`
 - [`dbo.ListOrderLines`](../../Database/dbo.ListOrderLines.sql.mdmd.md#symbol-dbolistorderlines) (contract)
 <!-- LIVE-DOC:END Dependencies -->

@@ -15,6 +15,7 @@
 
 import { linkPath } from "../tooling/markdownLinks";
 import { LINKS_SECTION, readDocumentationReference, type LiveDoc, type SymbolBlock, type TypeRef } from "./document";
+import { KEPT_NAME_KINDS } from "./openings";
 
 // ============================================================================
 // The model
@@ -99,6 +100,8 @@ export interface GraphEdge {
   typeOnly?: boolean;
   /** The dependency was observed from a contract or from configuration rather than from source. */
   basis?: EdgeBasis;
+  /** For a name kept without a link, the kind of opening it names, as its line says (`KEPT_NAME_KINDS` in `openings.ts`). */
+  opening?: string;
 }
 
 /** The name of the file the generator writes the graph to, under the docs root. */
@@ -185,6 +188,10 @@ export function deriveLiveDocGraph(docs: Iterable<{ docPath: string; doc: LiveDo
       const basis = dependency.qualifiers.find((qualifier): qualifier is EdgeBasis => qualifier === "contract" || qualifier === "configuration");
       if (basis) {
         edge.basis = basis;
+      }
+      const opening = dependency.link ? undefined : dependency.qualifiers.find((qualifier) => KEPT_NAME_KINDS.has(qualifier));
+      if (opening) {
+        edge.opening = opening;
       }
       file.edges.push(edge);
     }

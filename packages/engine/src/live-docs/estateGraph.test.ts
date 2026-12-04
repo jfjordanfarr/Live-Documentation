@@ -149,6 +149,63 @@ describe("deriveEstateGraph", () => {
     expect(estate.files["Contracts/Contracts.csproj"].inbound).toEqual(["Gateway/Gateway.csproj", "Portal/Portal.csproj"]);
   });
 
+  describe("a kept name joins like to like: its line says the kind of opening it names (2026-12-04, the third milestone of Probes/service-proxies)", () => {
+    const contract = (name: string, slug: string) => symbol(name, slug, "service-contract");
+    // Another scan serving a catch-all, a three-segment and a one-segment route, a table, a procedure, and two contracts.
+    const routes = scan(doc("FallbackController.cs", { symbols: [symbol("GET {*url}", "symbol-get-url", "route"), symbol("GET {a}/{b}/{c}", "symbol-get-abc", "route"), symbol("GET {slug}", "symbol-get-slug", "route")] }));
+    const database = scan(
+      doc("dbo.Orders.sql", { symbols: [symbol("dbo.Orders", "symbol-dboorders", "table")] }),
+      doc("dbo.usp_Orders.sql", { symbols: [symbol("dbo.usp_Orders", "symbol-dbousp_orders", "procedure")] }),
+      doc("dbo.Twin.sql", { symbols: [symbol("dbo.Twin", "symbol-dbotwin", "table")] }),
+      doc("dbo.Lines.sql", { symbols: [symbol("dbo.Lines", "symbol-dbolines", "table")] }),
+      doc("dbo.Items.sql", { symbols: [symbol("dbo.Items", "symbol-dboitems", "table")] })
+    );
+    const hub = scan(doc("Contracts/IPaymentHub.cs", { symbols: [contract("{urn:hub}IPaymentHub", "symbol-hub")] }));
+    const gateway = scan(doc("Connected Services/Hub/Reference.cs", {
+      dependencies: [
+        { label: "{urn:hub}IPaymentHub", qualifiers: ["contract", "service-contract"] },
+        { label: "{http://tempuri.org/}GoneSoap", qualifiers: ["contract", "service-contract"] },
+        { label: "{urn:e04}IE04Gone", qualifiers: ["contract", "service-contract"] },
+        { label: "dbo.Twin", qualifiers: ["contract", "procedure"] },
+        { label: "dbo.usp_Orders", qualifiers: ["contract", "procedure"] },
+        { label: "dbo.Orders", qualifiers: ["contract", "database-object"] },
+        { label: "{0}..Lines", qualifiers: ["contract"] },
+        { label: "{1}..Items", qualifiers: ["contract", "database-object"] },
+        { label: "GET a/b/c", qualifiers: ["contract", "route"] }
+      ]
+    }));
+    const joined = deriveEstateGraph([{ folder: "Gateway", graph: gateway }, { folder: "Hub", graph: hub }, { folder: "Routes", graph: routes }, { folder: "Database", graph: database }], location);
+    const landed = (label: string) => [...new Set(joined.files["Gateway/Connected Services/Hub/Reference.cs"].edges.filter((edge) => edge.label === label).map((edge) => edge.to))];
+
+    it("joins a gateway's proxy to the hub's contract in another scan, the one file that declares it", () => {
+      expect(landed("{urn:hub}IPaymentHub")).toEqual(["Hub/Contracts/IPaymentHub.cs"]);
+    });
+
+    it("draws a contract no scan declares to no route, however many segments its name reads as (the second review's e03 and e04)", () => {
+      expect(landed("{http://tempuri.org/}GoneSoap")).toEqual([undefined]);
+      expect(landed("{urn:e04}IE04Gone")).toEqual([undefined]);
+    });
+
+    it("joins a procedure only to a procedure, and a database object to any object of a database", () => {
+      expect(landed("dbo.usp_Orders")).toEqual(["Database/dbo.usp_Orders.sql"]);
+      expect(landed("dbo.Twin")).toEqual([undefined]);
+      expect(landed("dbo.Orders")).toEqual(["Database/dbo.Orders.sql"]);
+    });
+
+    it("joins a route only to a route, and a line of the old form, which says no kind, to a route or a database object as before (the first review's `{0}..Orders`)", () => {
+      expect(landed("GET a/b/c")).toEqual(["Routes/FallbackController.cs"]);
+      // The old form keeps its old meaning, a route or a table, the catch-all route among them; written today, the C# reader says `database-object`.
+      expect(landed("{0}..Lines").sort()).toEqual(["Database/dbo.Lines.sql", "Routes/FallbackController.cs"]);
+      expect(landed("{1}..Items")).toEqual(["Database/dbo.Items.sql"]);
+    });
+
+    it("reads the kind from the line and keeps it on the edge, and the old form reads as it did", () => {
+      const edges = gateway.files["Connected Services/Hub/Reference.cs"].edges;
+      expect(edges.find((edge) => edge.label === "{urn:hub}IPaymentHub")?.opening).toBe("service-contract");
+      expect(edges.find((edge) => edge.label === "{0}..Lines")).toEqual({ kind: "import", label: "{0}..Lines", basis: "contract" });
+    });
+  });
+
   it("matches a service contract a scan joined to no door of another scan, a route's or a table's least of all", () => {
     // The second review of 2026-12-04: `{http://tempuri.org/}ISvc` reads as a route of three segments, which a catch-all
     // or `{a}/{b}/{c}` takes; a contract's door is no door of the estate's join.

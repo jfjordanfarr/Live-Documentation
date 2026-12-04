@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/designers/Model/Store.edmx`
-- Generated At: 2026-12-04T07:08:09.146Z
+- Generated At: 2026-12-04T13:37:09.989Z
 
 ## Authored
 ### Purpose
@@ -27,7 +27,7 @@ An Entity Framework model of version 3.0 whose storage model holds every form me
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- `StoreModelStoreContainer.Patrons` (contract)
+- `StoreModelStoreContainer.Patrons` (contract, database-object)
 - [`dbo.Orders.dbo.Consignments`](../Database/dbo.Orders.sql.mdmd.md#symbol-dboconsignments) (contract)
 - [`dbo.Orders.dbo.vw_OrderSummary`](../Database/dbo.Orders.sql.mdmd.md#symbol-dbovw_ordersummary) (contract)
 - [`dbo.Procedures.dbo.Sales by Year`](../Database/dbo.Procedures.sql.mdmd.md#symbol-dbosales-by-year) (contract)
