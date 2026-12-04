@@ -54,7 +54,13 @@ const read = (page: Page) => page.evaluate(() => {
 
 test("with the search on, a picture with a cycle arrives in the greedy order, moves once to the cheaper order, and the cue and the feet follow", async ({ page }) => {
   test.setTimeout(90_000);
-  await open(page, { searchStarts: 4, searchPatience: 4, moveMs: 0 });
+  // At a Return Cost of 4,000 px, the third case's "adopted" on its fixed program. Since 2026-12-04 the manifest's
+  // picture is no longer the cheaper one at any Return Cost: as this repository's adapters grew that day, at the default
+  // 1,500 the other order is 1,027 px cheaper before its move and 673 px dearer with it (the move's churn, 1,700), so the
+  // search keeps the greedy order, rightly by its rule; it moves from about 1,725. Read on 2026-12-04, Pin That Many Use
+  // on and off alike (15 cards, no folder closed): the fold has no part in it. The move and the cue following it are this
+  // case's subject, not where the cost's line falls, which the last case reads.
+  await open(page, { searchStarts: 4, searchPatience: 4, moveMs: 0 }, link(4000));
   const searched = await read(page);
   expect(searched.tried, "the cycle's other order was tried").toBeGreaterThanOrEqual(1);
   expect(searched.adopted, "and adopted once").toBe(1);
