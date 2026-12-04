@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/leaveOutModel.ts`
-- Generated At: 2026-12-03T23:50:04.462Z
+- Generated At: 2026-12-04T05:39:11.819Z
 
 ## Authored
 ### Purpose
@@ -266,18 +266,18 @@ Computes top-level totals from an evaluation result's `kept`, `lines`, and `fixe
 - Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L428)
 
 ##### `asWalkedWhole` — Summary
-What one rule left out, as the whole walk with the list as it stands would say it: the files it left out and the
-folders it left out whole without looking inside. Over a source listed on demand (`lazy`), the whole walk never lists
-a folder it leaves out whole, so such a folder is not looked inside even where a walk on the way, before the list left
-it out, happened to list all of it and so counts its files. Over a source listed ahead, every walk knows every count.
-
-What a scan saves is this, never the walk's own counts: the same folder and the same list give the same saved scan
-whenever Scan was pressed and whatever was typed and undone before (root, 2026-12-03). The screen may say what it
-happens to know.
+What one rule left out, as a scan says it: the files it left out one by one, and the folders it left out whole, which
+a scan never looks inside. A walk may know a folder's count all the same: the browser lists every file of a folder
+chosen through its input before the page sees any, and a walk on the way may have listed a folder before the list
+left it out. That knowledge depends on the road the folder came in by and on what the person did on the way, so it is
+never what a scan saves: the same folder and the same list give the same saved scan whichever way the folder was handed
+in, whenever Scan was pressed and whatever was typed and undone before (root, 2026-12-03; the road, 2026-12-04, when
+the Windows proof found a folder chosen counting its left-out folder's five files where the same folder dropped said
+one folder not looked inside). The screen may say what it happens to know.
 
 #### `createFileHostLeaveOutSource` {#symbol-createfilehostleaveoutsource}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L442)
+- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L441)
 - Returns: [`LeaveOutSource`](#symbol-leaveoutsource)
 
 ##### `createFileHostLeaveOutSource` — Summary
@@ -287,7 +287,7 @@ Uses `enginePath` only (zero Node imports), so it works over both `NODE_FILE_HOS
 
 #### `createMemoryLeaveOutSource` {#symbol-creatememoryleaveoutsource}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L477)
+- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L476)
 - Returns: [`LeaveOutSource`](#symbol-leaveoutsource)
 
 ##### `createMemoryLeaveOutSource` — Summary
@@ -297,7 +297,7 @@ Useful for `<input webkitdirectory>` listings, unit tests, and synthetic large-t
 
 #### `createLeaveOutSession` {#symbol-createleaveoutsession}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L1217)
+- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L1216)
 - Returns: [`LeaveOutSession`](#symbol-leaveoutsession)
 - Parameters: `options`: [`LeaveOutSessionOptions`](#symbol-leaveoutsessionoptions)
 
@@ -308,7 +308,7 @@ superseding cancellation, and path explanations.
 
 #### `formatLeaveOutSummary` {#symbol-formatleaveoutsummary}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L1573)
+- Source: [source](../../../../../../packages/engine/src/tooling/leaveOutModel.ts#L1572)
 - Parameters: `result`: [`LeaveOutEvaluation`](#symbol-leaveoutevaluation); `options`: [`FormatLeaveOutSummaryOptions`](#symbol-formatleaveoutsummaryoptions)
 
 ##### `formatLeaveOutSummary` — Summary

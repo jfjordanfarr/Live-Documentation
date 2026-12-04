@@ -12,7 +12,7 @@ The scanning page the owner will open, opened from disk, scanning five sample fo
 
 ### Notes
 - The drop is the browser's own (`Input.dispatchDragEvent` naming the folder), which hands the page a real directory handle on the disk, the road Pick Folder also takes, as `tests/e2e/scanner-listing.spec.ts` drops one.
-- Its first run, on Linux, found the two roads recording what was left out differently for a folder holding the page's own output folder; the facts of the files were the same. `ROAD_LEDGER` lists it as the page's to mend and fails when it no longer occurs ([the builder's account](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/windows-proof/README.md)).
+- Its first run, on Linux, found the two roads recording what was left out differently for a folder holding the page's own output folder; the facts of the files were the same. `ROAD_LEDGER` listed it as the page's to mend and failed when it no longer occurred ([the builder's account](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/windows-proof/README.md)). The page's owner mended it the same day, a scan recording a folder left out whole as not looked inside on every road, and removed the entry with the mend; the ledger is empty.
 - The folders are the languages of the owner's work (C# with Web Forms, PowerShell, SQL Server) and one TypeScript program with pictures and sounds beside its code.
 
 ## Generated

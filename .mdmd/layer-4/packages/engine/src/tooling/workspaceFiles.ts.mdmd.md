@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/workspaceFiles.ts`
-- Generated At: 2026-12-03T18:02:54.566Z
+- Generated At: 2026-12-04T05:23:37.154Z
 
 ## Authored
 ### Purpose
@@ -131,29 +131,34 @@ inspect ancestors (Node), or `undefined` when the host cannot see above the work
 
 #### `FileHost` {#symbol-filehost}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L172)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L177)
 
 ##### `FileHost` — Summary
 What runs the engine gives it of a workspace: a file's bytes, its first bytes, a folder's entries, and optional
 ports for grammars, git, ancestor scans, and generated-doc output. Paths are absolute, as the readers hold them.
 
+The engine runs on a thread of its own wherever it runs: Node's, or a worker's in the scanning page
+(`scan-worker.ts`), which asks the page for what it reads. From 2026-12-03 to 2026-12-04 a host whose thread was also
+a page's offered a `pause` that the engine called between one file and the next; one file's read still held the page
+for seconds, so the page's scan moved to a worker and the turns went.
+
 #### `WorkspaceReads (interface)` {#symbol-workspacereads-interface}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L199)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L195)
 
 ##### `WorkspaceReads (interface)` — Summary
 A run's reads: each file read once through the host, decoded once, and kept for the run.
 
 #### `ReadsWatch` {#symbol-readswatch}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L209)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L203)
 
 ##### `ReadsWatch` — Summary
 What a run's reads tell of themselves as they go.
 
 #### `workspaceReads (function)` {#symbol-workspacereads-function}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L227)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L221)
 - Returns: [`WorkspaceReads`](#symbol-workspacereads-interface)
 - Parameters: `watch`: [`ReadsWatch`](#symbol-readswatch)
 

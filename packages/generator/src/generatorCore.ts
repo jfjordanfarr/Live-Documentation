@@ -373,9 +373,6 @@ export async function runLiveDocs(
   }
 
   for (const absoluteSourcePath of targetFiles) {
-    // The host's turn, where it has one (a page), between one file and the next: this pass takes every file's text from
-    // the run's reads and asks the host for nothing, so it gave a page no turn at all until 2026-12-03.
-    if (host.pause) await host.pause();
     const relativeSourcePath = toWorkspaceRelativePath(absoluteSourcePath, workspaceRoot);
 
     if (!relativeSourcePath) {

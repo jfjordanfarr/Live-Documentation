@@ -763,3 +763,83 @@ The model now waits, before the next part, at least four times what the last one
 - The strip was first deferred: the DNN clone had gone with the scratch folder at the sixth milestone's end, and the gate's quiet window came before it could be taken again. It was walked after the gate, above, and is for root's and the owner's eye.
 - Suggestions stay stable across parts only because the card stands. The lines a press takes are those of that moment.
 - The folder rows that re-sort under the pointer while the walk goes, and the 5.5 s task in the slowed scan's "Connecting Files...", are seen and not mended.
+
+## 2026-12-04: rows that hold their places while the folder is listed
+
+Historical, added on 2026-12-04 by the listing builder (Claude Opus 5.5) for root, from `2b6ea2b3e`. The oracle is `8028d4855`; the mend follows it.
+
+### The fault, measured
+
+Root found it on the built page the evening before: "The folder rows re-sort as their counts grow, so a row can move under your pointer, and each row has a control that leaves its folder out." Measured on the page at `2b6ea2b3e`, three faults stood behind it, not one:
+
+- **Rows moved.** Each part of the walk sorted Will Be Read's folders and kinds, and Left Out's blocks and lines, by counts that grow as the walk goes. On the scale-shaped sample (`makeScaleShapedSample`, every folder listing slowed 60 ms), with the hand away from the lists, 65 buttons moved between two parts of one walk.
+- **A press held across a part was lost.** Each part drew every list afresh, so the button a press began on was gone when it ended: a mouse press aimed at `Contoso.Part0`'s "Leave out" with a part drawn while the hand travelled and another while the button was held down left out nothing.
+- **Keyboard focus was lost at every part,** for the same reason: a button reached by Tab was replaced at the next part, and Enter then pressed nothing.
+
+### What the mend does
+
+All in `scanner-ui.ts`, and one rule of the stylesheet.
+
+- **The lists are drawn into the rows already on screen** (`drawInto`): a row stands for its folder, kind, line or block by a key, and a part changes its counts in place. A button stays the same button from one part to the next, so a press held down and a keyboard's focus both survive a part.
+- **Each list keeps the order its rows were first drawn in** (`inPlace`) while the walk goes, and while the hand is on its column: the pointer over it, or the keyboard's focus in it. A new row comes after the rows already drawn; only counts change.
+- **Will Be Read shows a folder's row as soon as its parent is listed,** by name as a file explorer orders them (case aside, numbers by value), faded and with no count until the walk reaches it. So no folder's row comes in among the rows drawn, the whole top level of the folder is on screen from the first part, and a folder can be left out before the walk enters it.
+- **A list takes its order by size, largest first, once the walk has ended and the hand is away** (`holdFor`); its rows glide there in 240 ms (`drawGliding`, none under reduced motion). With the hand on the column at the walk's end, the order waits for it to leave.
+- **A change of height above the row under the pointer is taken up by scrolling its column** (`keepUnderHand`): a name that wraps, the found-files banner shown, the totals line wrapping.
+- **Will Be Read's counts keep their room** (`.scanner-will-read .scanner-counts`, 7 em, figures of one width), so a name beside a count does not wrap anew when its count arrives.
+
+### The alternatives weighed
+
+| How rows keep their places | What it holds | What it costs |
+| --- | --- | --- |
+| Hold each list's drawn order while the walk goes and while the hand is on its column; by size at the end, gliding (built) | A press aimed from anywhere lands, mouse and keys; the size order the screen had, once there is one | One reorder at the walk's end, seen as motion; while the walk goes, the order is by name, not size |
+| Hold only while the hand is on the column (re-sort freely otherwise) | A press from a hand already resting in the list | A row read from elsewhere moves while the hand travels to it: the case's mouse press fails this way |
+| Freeze the column under the hand entirely, counts too | The same, simplest | The list stops growing while the person reads it, which is when they want it to |
+| Name order always, size shown only by the counts | Nothing ever reorders | Changes what the screen shows after the walk: the largest folders are no longer first, and the owner's `packages` is found by reading, not at the top |
+| Keep the drawn order forever, appending | Nothing ever reorders | After the walk the order is the walk's accident: neither by name nor by size |
+
+The first is built. The fourth is the one a product choice would turn on, and is root's and the owner's: it is a smaller rule ("nothing ever moves"), at the cost of the size order.
+
+### The scan's longest silence, and its cause
+
+Yesterday's slowed scan at the owner's scale left the page unanswering for 5.5 s inside "Connecting Files...". The engine has given a page its turn between one file and the next since the third milestone, so the silence is one file: MonacoEditor's `editor.main.js` (2.3 MB), as the second milestone found.
+
+- **Where the time goes in one file.** A minified TypeScript compiler (3.6 MB, made by esbuild from `node_modules/typescript/lib/typescript.js`) scanned alone by the command line, under `--cpu-prof`: 8.8 s of 17.3 s inside `ts.createSourceFile`, of which 7.5 s in the mapping pass's `analyzeSourceFile` and 5.0 s in the index pass. Each parse is one synchronous call, and alone it took 9.7 to 11.6 s on this machine at a load average of 45. Nothing inside it can give a turn.
+- **So the mend is the thread, not the turns.** The scan now runs in a worker (`scan-worker.ts`), made from the page's own script as a `blob:` URL (the page's policy has allowed `worker-src blob:` since it was written). The worker runs `runLiveDocs` and asks the page for every folder's entries, every file's bytes and first bytes, and every grammar; the page answers from the same host it used to hand the engine, so the engine is handed the same answers. The page's thread only answers the worker and draws the progress.
+- **The page's script runs in the worker unchanged but for its entry.** Checked before the browser was free by running the built script in a Node context with a worker's globals and no document ([worker-sim](#repeating-the-days-checks)): the only module that touched the page at load was `index.ts` (its error handler and the Explorer's boot), now guarded, and the entry branches on `document`.
+- **The same answers give the same facts.** The protocol run offline on `tests/integration/fixtures/powershell-compendium` (copied outside the repository) gave a stored form whose text is line for line the command line's `--stored-form-only` of the same copy: 162 lines, 9 files.
+- **The engine's turns are gone.** No host offers `FileHost.pause` now: the four loops that called it and `WorkspaceReads.pause` are removed, and `FileHost`'s comment says why.
+
+### Repeating the day's checks
+
+- **The rows.** `tests/e2e/scanner-rows-hold.spec.ts` through the lane. To see it fail on a page kept from before a mend, name the kept page in `LIVE_DOCS_SCANNER_HTML` (read by `tests/e2e/scanner-drop.ts`) and run the spec with a configuration that has no bundle check, since the suite's own refuses bundles older than the client's sources.
+- **The worker, without a browser.** `node worker-sim.mjs dist/scanner/live-documentation-scanner.html <folder> <out.fpk>` runs the built page's script as the scan's worker in a Node context with no document, answering its questions from the disk; compare its stored form with `npm run live-docs:generate -- --workspace <folder> --stored-form <file> --stored-form-only`, by their text forms (`textOf`).
+- **Where one file's time goes.** `node --cpu-prof --cpu-prof-dir <dir> --import tsx scripts/live-docs/generate.ts --workspace <folder> --stored-form <file> --stored-form-only`, then `node cpu-profile-summary.mjs <profile>` for the self and inclusive times by function.
+- **Whether the page's script can be a worker, in the browser.** `npx tsx worker-probe.mts` opens the built page from disk, makes a worker from its script and reports the first error the worker meets, or none in 8 s.
+### The answering case, before and after the worker
+
+`tests/e2e/scanner-answers.spec.ts`: a made folder of 47 files (two C# projects, a PowerShell module) with one bundled script of 3 MB on one line, dropped and scanned with the page's processor slowed four times. The machine was shared throughout, its load average 45 to 51.
+
+| | Before (`2b6ea2b3e`) | After (the worker) |
+| --- | ---: | ---: |
+| Longest task of the page from Scan pressed to "Opening Map..." | 49,649 ms, under "Connecting Files... (46/47)" | 548 ms, under "Listing Files... (0)" |
+| Long tasks in that time | 70 | 7 |
+
+The slowest answer to a question every 250 ms was reported as 1,086 ms before and 120 ms after, but that first form of the case read the progress heading untimed before its timed question, so a blocked page was spent in the read: the case now times the one question whole. Chromium's `Emulation.setCPUThrottlingRate` slows the page's thread; whether it slows a dedicated worker's was not measured, so the worker's own time is not compared here.
+
+### The same folder by either road: one saved scan
+
+Found by the `windows` builder's proof (`scripts/windows-proof/scanning-page.spec.ts`): on `tests/integration/programs/typescript/tidepool`, Choose Folder gave a stored form of 4,894 bytes and a drop 4,912. Only the head's record of what was left out differed: chosen `[null,"left-out","own output",5,"1 folder"]`, dropped `[null,"left-out","own output, folders not looked inside",1,"1 folder"]`. The sample keeps a `.live-documentation` folder, left out by a fixed rule; chosen through the input, the browser lists every file before the page sees any, so the walk knew the folder's five files.
+
+- **Which is true.** Both: the browser did list five files, and the scan did not look inside the folder. What a saved scan says must not depend on the road, so it says what the scan did. A folder left out whole is recorded as a folder not looked inside on every road (`asWalkedWhole`, now one form with no road). The other choice, counting files on every road, would have the drop list every left-out folder whole, which is the walk a suggestion taken early spares (100 listings against 547 on the scale-shaped sample).
+- **What a person is told.** On the leave-out screen, what the walk knows, as before. In Knowledge Sources, from the saved scan, "folders not looked inside" with the count of folders, on every road.
+- **Held by** the model's case ("says what a rule left out as a scan says it, whatever the walk knew and however the folder was listed": a source listed ahead and one listed on demand give the same record), and by the Windows proof's spec, whose `ROAD_LEDGER` entry for `tidepool` went with the mend.
+### Seen in the browser, after the mends
+
+At a load average of 8 (05:41 UTC):
+
+- **The page's script as a worker** (`worker-probe.mts`): a worker made from the built page's script met no error in 8 s: it waits for the page's request, as it should.
+- **The minified TypeScript compiler alone** (3.6 MB, one file), dropped and scanned with the page slowed four times, by `walk.mts --road drag --throttle 4 --scan-only`: Scan pressed to "Saving... (100%)" 9.3 s, of which "Reading File Text..." 6.9 s. The page's long tasks from Scan pressed to the first picture: 2, 1,325 ms in all, the longest 1,016 ms, both after "Saving... (100%)", in "Opening Map...". The slowest of the walk's questions every 500 ms: 1,066 ms, also in "Opening Map..."; every question during the scan itself answered within 116 ms. The browser's processes peaked at 656 MiB by PSS.
+- **The leave-out screen on DNN, slowed four times**: the stills and what they show are in [the day's screenshots](../../../2026-12-04/Screenshots/leave-out-screen/README.md).
+- **The scanner's browser cases**, through the lane: `scanner-answers`, `scanner-rows-hold`, `scanner-leave-out-early`, `scanner-scan-while-listing` (6 of 6), then `scanner-listing`, `scanner-page`, `scanner-left-out-names`, `scanner-same-bytes`, `scanner-progress` and `copy` (23 of 23). In `scanner-progress` the longest task from Scan pressed to the first picture was 1,932 ms, in "Opening Map...".
+
+What is left on the page's thread is "Opening Map...": the stored form read back and the Explorer drawn, in two steps, up to about 2 s on the made sample slowed.

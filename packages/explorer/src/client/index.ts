@@ -65,7 +65,9 @@ import { createScanGrowthPlay } from "./views/scanGrowthPlay";
 import { perspectiveRemembered, perspectiveShown, WEBGL_REFUSED, webglKnown, webglOffered, whenIdle } from "./views/webgl-support";
 import { createWorldMapView, heldFiles, type OpenedThing } from "./views/worldMap";
 
-attachGlobalErrorHandler();
+// The scanning page's scan runs in a worker made from the page's own script, which holds this module too and has no
+// document (`scan-worker.ts`, 2026-12-04): there this module only declares.
+if (typeof document !== "undefined") attachGlobalErrorHandler();
 
 /** Options for mounting an already-loaded Explorer bundle (for example from the single-file scanning page). */
 export interface MountExplorerOptions {
@@ -77,7 +79,7 @@ export interface MountExplorerOptions {
   freshNavigation?: boolean;
 }
 
-if (document.body?.dataset.scannerPage !== "true") {
+if (typeof document !== "undefined" && document.body?.dataset.scannerPage !== "true") {
   void bootstrapExplorer();
 }
 

@@ -793,6 +793,17 @@ body[data-scanner-mode="explorer"] #scanner-shell {
     flex: none;
 }
 
+/*
+ * Will Be Read's counts keep their room as they grow while the walk goes, so that a folder's name beside them does not
+ * wrap anew when its count arrives and push the rows below it down (2026-12-04: a count growing from nothing to
+ * "4,735 +3,101" wrapped "Dnn.AdminExperience" onto two lines).
+ */
+.scanner-will-read .scanner-counts {
+    min-width: 7em;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
 .scanner-quiet {
     color: var(--text-muted);
     font-size: 12px;

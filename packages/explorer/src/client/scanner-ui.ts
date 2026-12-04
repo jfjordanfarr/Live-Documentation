@@ -10,8 +10,9 @@
  *   with `getAsFileSystemHandle` + `webkitGetAsEntry` fallback, and `<input type="file" webkitdirectory>`) plus
  *   opening a saved `.fpk` scan directly.
  * - Drives leave-out selection from `@live-documentation/engine/tooling/leaveOutModel` (`createLeaveOutSession`),
- *   runs `runLiveDocs` from `@live-documentation/generator/generatorCore` with `storedForm.skipMarkdownOutput: true`,
- *   verifies the emitted bytes via `hydrateStoredScan`, and hands off to the Explorer.
+ *   runs `runLiveDocs` from `@live-documentation/generator/generatorCore` with `storedForm.skipMarkdownOutput: true` in a
+ *   worker made from the page's own script (`scan-worker.ts`), verifies the emitted bytes via `hydrateStoredScan`, and
+ *   hands off to the Explorer.
  *
  * @module scanner-ui
  */
@@ -38,12 +39,13 @@ import {
 } from "@live-documentation/engine/tooling/leaveOutModel";
 import { decodeSourceText } from "@live-documentation/engine/tooling/sourceText";
 import type { FileHost, FolderEntries, GrammarHost } from "@live-documentation/engine/tooling/workspaceFiles";
-import { runLiveDocs, type ScanProgressEvent } from "@live-documentation/generator/generatorCore";
+import type { ScanProgressEvent } from "@live-documentation/generator/generatorCore";
 import type { LeftOut } from "@live-documentation/stored-form";
 
 import type { StaticExplorerData } from "../shared/staticExplorerData";
 import { writeClipboard } from "./copy/clipboard";
 import { NOT_READ_COUNT, UNREAD_SENTENCE, UNSUPPORTED } from "./panels/sources-facts";
+import { answerFrom, type ScanRequest, type WorkerNews } from "./scan-worker";
 import {
   base64ToBytes,
   hydrateStoredScan,
@@ -95,6 +97,8 @@ export interface ScannerControllerOptions {
   shell: HTMLElement;
   /** Pristine clone of `document.documentElement` captured before any runtime DOM mutation. */
   pristineRoot: HTMLElement;
+  /** The page's own executable script, from which a scan's worker is made (`scan-worker.ts`). */
+  ownScript: () => string;
   /** Callback that mounts the hydrated Explorer bundle and reveals `#sidebar` + `#main`. */
   onOpenExplorer: (payload: OpenExplorerPayload) => void;
   /** Callback that cleanly resets back to a fresh scan session. */
@@ -397,6 +401,71 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
+/**
+ * Where a child stands among its siblings for {@link drawInto}: its `data-key` where it has one, else its tag and its
+ * place among its siblings of that tag that have none (text by its place among text).
+ */
+function identities(nodes: readonly Node[]): string[] {
+  const seen = new Map<string, number>();
+  return nodes.map((node) => {
+    const key = node instanceof Element ? node.getAttribute("data-key") : null;
+    if (key !== null) return `key ${key}`;
+    const tag = node instanceof Element ? node.tagName : `#${node.nodeType}`;
+    const n = seen.get(tag) ?? 0;
+    seen.set(tag, n + 1);
+    return `${tag} ${n}`;
+  });
+}
+
+/** Makes `old` what `next` describes, in place, when the two are the same kind of node; false when they are not. */
+function patchNode(old: Node, next: Node): boolean {
+  if (old.nodeType !== next.nodeType) return false;
+  if (!(old instanceof Element) || !(next instanceof Element)) {
+    if (old.nodeValue !== next.nodeValue) old.nodeValue = next.nodeValue;
+    return true;
+  }
+  if (old.tagName !== next.tagName || old.getAttribute("data-key") !== next.getAttribute("data-key")) return false;
+  for (const name of old.getAttributeNames()) if (!next.hasAttribute(name)) old.removeAttribute(name);
+  for (const name of next.getAttributeNames()) {
+    const value = next.getAttribute(name)!;
+    if (old.getAttribute(name) !== value) old.setAttribute(name, value);
+  }
+  if (old instanceof HTMLInputElement && next instanceof HTMLInputElement && old.checked !== next.checked) old.checked = next.checked;
+  drawInto(old, [...next.childNodes]);
+  return true;
+}
+
+/**
+ * Draws `next` as `parent`'s children, keeping every node already there that stands for the same thing (the same
+ * `data-key`, or the same tag at the same place) and changing it in place, so that a button under the pointer or with
+ * the keyboard's focus stays the same button while what is around it is drawn again: a press held across a redraw lands
+ * on what it began on, and focus is not lost. Nodes that go are taken out before any is moved, so a kept node moves
+ * only when the order asks it to. A kept node keeps its own listeners, and those of `next`'s copy are dropped: a
+ * listener on a drawn node must therefore depend only on what its key names, and read the rest when it runs.
+ *
+ * Until 2026-12-04 the leave-out screen's lists were drawn afresh at every part of its walk, so a button pressed or
+ * focused while the walk went was replaced under the hand.
+ */
+function drawInto(parent: Element, next: readonly Node[]): void {
+  const oldNodes = [...parent.childNodes];
+  const byIdentity = new Map<string, Node>();
+  identities(oldNodes).forEach((identity, i) => byIdentity.set(identity, oldNodes[i]));
+  const wanted = identities(next).map((identity, i) => {
+    const old = byIdentity.get(identity);
+    if (old !== undefined && patchNode(old, next[i])) {
+      byIdentity.delete(identity);
+      return old;
+    }
+    return next[i];
+  });
+  for (const gone of byIdentity.values()) gone.parentNode?.removeChild(gone);
+  let cursor = parent.firstChild;
+  for (const node of wanted) {
+    if (node === cursor) cursor = cursor.nextSibling;
+    else parent.insertBefore(node, cursor);
+  }
+}
+
 function breakableText(tag: "code" | "span", className: string, text: string): HTMLElement {
   const node = el(tag, { class: className });
   for (const part of text.split(/(?<=\/|\.(?=[A-Za-z]))/u)) {
@@ -500,11 +569,18 @@ const TURN_MS = 36;
 /** The least time between two parts of the leave-out screen's walk drawn while it goes, in milliseconds. */
 const PART_EVERY_MS = 400;
 
+/** How long a leave-out list's rows glide to the places a new order gives them, in milliseconds. */
+const GLIDE_MS = 240;
+
+/** Folder names as a file explorer orders them: case aside, and numbers by their value ("Part2" before "Part10"). */
+const byName = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+
 /**
  * The page's one way of giving its thread back while it works: a function to await between steps, which yields once
- * {@link TURN_MS} have passed since the last turn and otherwise returns at once. The scan's host offers it to the engine
- * as `FileHost.pause`, which the engine calls between files wherever it goes file by file, and calls it before each
- * folder listing and each read; the listing of a chosen folder takes its turns from it too.
+ * {@link TURN_MS} have passed since the last turn and otherwise returns at once. The folder's host calls it before each
+ * folder listing and each read, and the listing of a chosen folder takes its turns from it too. The scan itself runs in
+ * a worker since 2026-12-04 (`scan-worker.ts`); until then the host offered this to the engine as `FileHost.pause`,
+ * between one file and the next, and one file's read still held the page for seconds.
  */
 function pageTurns(everyMs = TURN_MS): () => Promise<void> {
   let lastTurn = performance.now();
@@ -515,12 +591,11 @@ function pageTurns(everyMs = TURN_MS): () => Promise<void> {
   };
 }
 
-/** Gives a `FileHost` the page's turns: before each listing and read, and as the `pause` the engine calls between files. */
+/** Gives a `FileHost` the page's turns before each listing and read. */
 function withPageTurns(host: FileHost): FileHost {
   const turn = pageTurns();
   return {
     ...host,
-    pause: turn,
     async entries(folder: string): Promise<FolderEntries> {
       await turn();
       return host.entries(folder);
@@ -1032,16 +1107,18 @@ export const NOT_LOOKED_INSIDE = "folders not looked inside";
  * entry ("leave-out list, folders not looked inside"), since their files were never counted. Until 2026-12-03 a fixed
  * rule's detail was the left-out folders' paths.
  *
- * The counts are those the whole walk with the list as it stands would give (`asWalkedWhole`), never the walk's own: a
- * folder the list leaves out whole is not looked inside, over a folder listed on demand, even where the leave-out
- * screen had listed it before the list left it out. So the same folder and the same list give the same saved scan
- * whatever the person did on the way (root, 2026-12-03); the screen goes on counting what it happens to know.
+ * The counts are as a scan says them (`asWalkedWhole`), never the walk's own: a folder the list leaves out whole is not
+ * looked inside, even where the browser had listed it (a folder chosen through the input) or the leave-out screen had
+ * listed it before the list left it out. So the same folder and the same list give the same saved scan whatever the
+ * person did on the way (root, 2026-12-03) and whichever way the folder came in (2026-12-04: chosen, the sample
+ * `tidepool` recorded its own-output folder's five files; dropped, one folder not looked inside). The screen goes on
+ * counting what it happens to know.
  */
-function summarizeLeftOut(evaluation: LeaveOutEvaluation | undefined, lazy: boolean): LeftOut[] {
+function summarizeLeftOut(evaluation: LeaveOutEvaluation | undefined): LeftOut[] {
   if (!evaluation) return [];
   const entries: LeftOut[] = [];
-  const record = (reason: string, groups: ReadonlyArray<Pick<LeaveOutGroup, "files" | "folders" | "leftOut">>, detail: string): void => {
-    const whole = groups.map((group) => asWalkedWhole(group, lazy));
+  const record = (reason: string, groups: ReadonlyArray<Pick<LeaveOutGroup, "files" | "folders">>, detail: string): void => {
+    const whole = groups.map((group) => asWalkedWhole(group));
     const files = whole.reduce((sum, group) => sum + group.files, 0);
     const unlisted = whole.reduce((sum, group) => sum + group.notLookedInside, 0);
     if (files > 0) entries.push({ reason, count: files, detail });
@@ -1363,6 +1440,74 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     let writeTextarea = true;
     let typingTimer: number | undefined;
     let latestResult: LeaveOutEvaluation | undefined;
+    /** What the screen last drew, a walk's part or its end: what a list drawn again on its own draws from. */
+    let shownResult: LeaveOutEvaluation | undefined;
+
+    // Rows hold their places (2026-12-04). Since 2026-12-03 the screen is drawn and used while its walk goes, and its
+    // lists were sorted by counts that grow as it goes, so a row moved under the pointer and a press could leave out
+    // another folder than the one aimed at. Now each list remembers the order its rows were drawn in: while the walk
+    // goes, and while the hand is on the list's column (the pointer over it, or the keyboard's focus in it), a row keeps
+    // its place, a new row comes after the rows already drawn, and only counts change; a list takes its order by size
+    // when its walk has ended and the hand is away, and its rows glide there.
+    const places = new Map<string, Map<string, number>>();
+    const wasPlaced = (list: string, key: string): boolean => places.get(list)?.has(key) ?? false;
+    const inPlace = <T,>(list: string, rows: readonly T[], keyOf: (row: T) => string, hold: boolean): T[] => {
+      const before = places.get(list);
+      const ordered = hold && before !== undefined
+        ? [
+            ...rows.filter((row) => before.has(keyOf(row))).sort((a, b) => before.get(keyOf(a))! - before.get(keyOf(b))!),
+            ...rows.filter((row) => !before.has(keyOf(row)))
+          ]
+        : [...rows];
+      places.set(list, new Map(ordered.map((row, i) => [keyOf(row), i])));
+      return ordered;
+    };
+    /** The hand on a column: the pointer over it, or the keyboard's focus in it. */
+    const handOn = (column: HTMLElement): boolean => column.matches(":hover") || column.querySelector(":focus-visible") !== null;
+    /** Columns whose lists wait, for the hand to leave, to take their order by size. */
+    const waitingToSort = new Set<HTMLElement>();
+    const holdFor = (column: HTMLElement, result: LeaveOutEvaluation): boolean => {
+      const hold = !result.ended || handOn(column);
+      if (result.ended && hold) waitingToSort.add(column);
+      else waitingToSort.delete(column);
+      return hold;
+    };
+    const motionOk = (): boolean => !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    /**
+     * Draws a column's list, and glides each row that the drawing moved from where it stood to where it now stands, so
+     * that a list taking its order by size is seen to do so (the design's rule: transitions explain spatial change).
+     */
+    const drawGliding = (column: HTMLElement, box: Element, next: readonly Node[]): void => {
+      const before = new Map<string, number>();
+      if (motionOk()) for (const row of box.querySelectorAll<HTMLElement>("li[data-key]")) before.set(row.dataset.key!, row.getBoundingClientRect().top);
+      drawInto(box, next);
+      if (before.size === 0) return;
+      const moved = new Map<Element, number>();
+      for (const row of box.querySelectorAll<HTMLElement>("li[data-key]")) {
+        const was = before.get(row.dataset.key!);
+        if (was === undefined) continue;
+        const by = was - row.getBoundingClientRect().top;
+        moved.set(row, by);
+        const outer = row.parentElement?.closest("li[data-key]");
+        const own = by - (outer && column.contains(outer) ? moved.get(outer) ?? 0 : 0);
+        if (Math.abs(own) >= 1) row.animate([{ transform: `translateY(${own}px)` }, { transform: "translateY(0)" }], { duration: GLIDE_MS, easing: "ease-out" });
+      }
+    };
+    const toggleIn = (set: Set<string>, key: string): void => {
+      if (set.has(key)) set.delete(key);
+      else set.add(key);
+    };
+    const redrawLeftOut = (): void => {
+      if (shownResult) renderLeftOutColumn(shownResult);
+    };
+    const redrawWillRead = (): void => {
+      if (shownResult) renderWillReadColumn(shownResult);
+    };
+    /**
+     * Where the pointer last was over the screen, to keep what is under it where it stands when a part changes a height
+     * above it (a count that wraps a name, the found-files banner shown, the totals line wrapping).
+     */
+    let pointerAt: { x: number; y: number } | undefined;
 
     // Header elements
     const folderHeading = el("h1", {
@@ -1516,7 +1661,27 @@ export function createScannerController(options: ScannerControllerOptions): Scan
 
     // Column 2 & Column 3
     const leftOutList = el("ul", { id: "scanner-left-out", class: "scanner-tree-list" });
-    const willReadBox = el("div", { id: "scanner-will-read" });
+    const willReadBox = el("div", { id: "scanner-will-read", class: "scanner-will-read" });
+    const leftOutColumn = el(
+      "section",
+      { class: "scanner-column", "aria-label": "Left Out" },
+      el("h2", { class: "scanner-column-title", text: "Left Out" }),
+      el("div", { class: "scanner-column-body" }, leftOutList)
+    );
+    const willReadColumn = el(
+      "section",
+      { class: "scanner-column", "aria-label": "Will Be Read" },
+      el("h2", { class: "scanner-column-title", text: "Will Be Read" }),
+      el("div", { class: "scanner-column-body" }, willReadBox)
+    );
+    // The hand leaving a column whose lists wait to take their order by size: they take it now.
+    for (const [column, redraw] of [[leftOutColumn, redrawLeftOut], [willReadColumn, redrawWillRead]] as const) {
+      const leave = (): void => {
+        if (waitingToSort.has(column) && !handOn(column)) redraw();
+      };
+      column.addEventListener("pointerleave", () => window.setTimeout(leave, 0));
+      column.addEventListener("focusout", () => window.setTimeout(leave, 0));
+    }
 
     const syncGutter = (): void => {
       const lines = textarea.value.split("\n").length;
@@ -1651,10 +1816,10 @@ export function createScannerController(options: ScannerControllerOptions): Scan
           text: `${remaining.toLocaleString()} more not shown \u2014 show ${step}`
         });
         moreBtn.addEventListener("click", () => {
-          shownCounts.set(key, shown + PAGE_SIZE);
+          shownCounts.set(key, (shownCounts.get(key) ?? initial) + PAGE_SIZE);
           redraw();
         });
-        container.append(el("li", {}, moreBtn));
+        container.append(el("li", { "data-key": `more:${key}` }, moreBtn));
       }
     };
 
@@ -1680,8 +1845,9 @@ export function createScannerController(options: ScannerControllerOptions): Scan
               : `Found ${filesText} in this folder`;
       foundWhat.textContent = statusText;
 
+      // Read when pressed, from what the screen shows then: the walk finds more ignore files as it goes.
       const selectedPaths = (): string[] =>
-        result.found.filter((file) => !leftAsideIgnorePaths.has(file.path)).map((file) => file.path);
+        (shownResult ?? result).found.filter((file) => !leftAsideIgnorePaths.has(file.path)).map((file) => file.path);
 
       const useBtn = el("button", {
         type: "button",
@@ -1722,14 +1888,15 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         })
       );
 
-      foundChoices.replaceChildren(useBtn, addBtn, ignoreBtn);
+      drawInto(foundChoices, [useBtn, addBtn, ignoreBtn]);
       foundOpenBtn.setAttribute("aria-expanded", String(foundExpanded));
       foundOpenBtn.setAttribute("aria-label", foundExpanded ? "Hide discovered ignore files" : "Show discovered ignore files");
-      foundOpenBtn.replaceChildren(svgIcon(foundExpanded ? "open" : "closed"));
+      drawInto(foundOpenBtn, [svgIcon(foundExpanded ? "open" : "closed")]);
       foundFilesList.hidden = !foundExpanded;
 
-      foundFilesList.replaceChildren(
-        ...result.found.map((file) => {
+      drawInto(
+        foundFilesList,
+        result.found.map((file) => {
           const cb = el("input", { type: "checkbox", "aria-label": `Include ${file.path}` });
           cb.checked = !leftAsideIgnorePaths.has(file.path);
           cb.addEventListener("change", () => {
@@ -1739,7 +1906,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
           const lines = actingLineCount(file.text);
           return el(
             "li",
-            {},
+            { "data-key": file.path },
             cb,
             el("code", { class: "scanner-code-path", text: file.path }),
             el("span", { class: "scanner-quiet", text: countLabel(lines, "line") })
@@ -1779,6 +1946,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
           {
             type: "button",
             class: `scanner-btn scanner-offer-card${taken ? " is-taken" : ""}`,
+            "data-key": heading,
             disabled: taken
           },
           svgIcon(taken ? "tick" : "prefill"),
@@ -1806,7 +1974,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       });
 
       const cache = offersCache;
-      offersBox.replaceChildren(
+      drawInto(offersBox, [
         el(
           "div",
           { class: "scanner-offers-head" },
@@ -1828,7 +1996,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
           `${countLabel(cache.visualStudio.lines, "line")} \u00b7 ${countLabel(cache.visualStudio.files, "file")} left out`,
           () => commitSessionEdit(() => { session.addBlock(VISUAL_STUDIO_HEADING, VISUAL_STUDIO_IGNORE.split("\n")); })
         )
-      );
+      ]);
     };
 
     const renderNotes = (result: LeaveOutEvaluation): void => {
@@ -1837,11 +2005,10 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       const open = openedKeys.has("notes");
       const head = el(
         "li",
-        { class: "scanner-row" },
+        { class: "scanner-row", "data-key": "notes" },
         renderOpener("notes", "negation notes", open, () => {
-          if (open) openedKeys.delete("notes");
-          else openedKeys.add("notes");
-          renderNotes(result);
+          toggleIn(openedKeys, "notes");
+          if (shownResult) renderNotes(shownResult);
         }),
         el("span", {
           class: "scanner-row-grow scanner-quiet",
@@ -1852,7 +2019,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         ? result.notes.map((note) =>
             el(
               "li",
-              { class: "scanner-notes-item" },
+              { class: "scanner-notes-item", "data-key": `note:${note.number}:${note.text}` },
               el("span", { class: "scanner-line-num", text: String(note.number) }),
               " ",
               el("code", { class: "scanner-code-path", text: note.text }),
@@ -1863,10 +2030,10 @@ export function createScannerController(options: ScannerControllerOptions): Scan
             )
           )
         : [];
-      notesList.replaceChildren(head, ...items);
+      drawInto(notesList, [head, ...items]);
     };
 
-    const renderLineGroup = (group: LeaveOutLineGroup, redraw: () => void): HTMLLIElement => {
+    const renderLineGroup = (group: LeaveOutLineGroup, going: boolean, hold: boolean): HTMLLIElement => {
       const key = `line:${group.line.number}`;
       const open = openedKeys.has(key);
       const countsText = [
@@ -1875,7 +2042,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         group.folders.some((f) => f.files === null) ? "not looked inside" : ""
       ]
         .filter(Boolean)
-        .join(" \u00b7 ");
+        .join(" · ");
 
       const removeBtn = el(
         "button",
@@ -1895,14 +2062,13 @@ export function createScannerController(options: ScannerControllerOptions): Scan
 
       const row = el(
         "li",
-        {},
+        { "data-key": `${key}:${group.line.text}` },
         el(
           "div",
           { class: "scanner-row" },
           renderOpener(key, `line ${group.line.number}`, open, () => {
-            if (open) openedKeys.delete(key);
-            else openedKeys.add(key);
-            redraw();
+            toggleIn(openedKeys, key);
+            redrawLeftOut();
           }),
           el("span", { class: "scanner-line-num", text: String(group.line.number) }),
           el("span", { class: "scanner-row-grow" }, breakableText("code", "scanner-code-path", group.line.text), renderKinds(group.kinds)),
@@ -1927,10 +2093,11 @@ export function createScannerController(options: ScannerControllerOptions): Scan
             files: null as number | null,
             restCode: restSet.has(file) ? 1 : 0
           }))
-        ].sort((a, b) => b.restCode - a.restCode);
+        ];
+        const natural = going ? members : [...members].sort((a, b) => b.restCode - a.restCode);
 
         const inner = el("ul", { class: "scanner-members" });
-        const memberRows = members.map((member) => {
+        const memberRows = inPlace(`members:${key}:${group.line.text}`, natural, (member) => member.path, hold).map((member) => {
           const display = member.isFolder ? `${member.path}/` : member.path;
           const keepBtn = el(
             "button",
@@ -1954,14 +2121,14 @@ export function createScannerController(options: ScannerControllerOptions): Scan
             : "";
           return el(
             "li",
-            { class: "scanner-row" },
+            { class: "scanner-row", "data-key": `m:${display}` },
             el("span", { class: "scanner-row-grow" }, breakableText("code", "scanner-code-path", display)),
             renderCodeBadge(member.restCode),
             el("span", { class: "scanner-counts", text: countDesc }),
             keepBtn
           );
         });
-        renderPaged(inner, key, memberRows, redraw);
+        renderPaged(inner, key, memberRows, redrawLeftOut);
         row.append(inner);
       }
 
@@ -1969,10 +2136,11 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     };
 
     const renderLeftOutColumn = (result: LeaveOutEvaluation): void => {
-      const redraw = (): void => renderLeftOutColumn(result);
-      leftOutList.replaceChildren();
+      const going = !result.ended;
+      const hold = holdFor(leftOutColumn, result);
+      const rows: HTMLLIElement[] = [];
 
-      for (const fixedGroup of result.fixed) {
+      for (const fixedGroup of inPlace("fixed", result.fixed, (group) => group.fixed, hold)) {
         const fixedTitle =
           fixedGroup.fixed === "version control" ? "Version control's own folder" : "Live Documentation's own output";
         const countsText = [
@@ -1981,11 +2149,11 @@ export function createScannerController(options: ScannerControllerOptions): Scan
           fixedGroup.folders.some((f) => f.files === null) ? "not looked inside" : ""
         ]
           .filter(Boolean)
-          .join(" \u00b7 ");
-        leftOutList.append(
+          .join(" · ");
+        rows.push(
           el(
             "li",
-            { class: "scanner-line-group" },
+            { class: "scanner-line-group", "data-key": `fixed:${fixedGroup.fixed}` },
             el(
               "div",
               { class: "scanner-row" },
@@ -1998,17 +2166,21 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         );
       }
 
+      // While the walk goes, lines stand as written and blocks as the list has them, each new one after those drawn;
+      // once it has ended, as they leave out most.
       const blocks = blocksOf(result.list)
         .map((block) => {
-          const lines = result.lines
-            .filter((group) => group.line.number >= block.first && group.line.number <= block.last)
-            .sort(
-              (a, b) =>
-                b.restCode - a.restCode
-                || codeInKinds(b.kinds) - codeInKinds(a.kinds)
-                || b.leftOut - a.leftOut
-                || b.folders.length - a.folders.length
-            );
+          const inBlock = result.lines.filter((group) => group.line.number >= block.first && group.line.number <= block.last);
+          const natural = going
+            ? inBlock
+            : [...inBlock].sort(
+                (a, b) =>
+                  b.restCode - a.restCode
+                  || codeInKinds(b.kinds) - codeInKinds(a.kinds)
+                  || b.leftOut - a.leftOut
+                  || b.folders.length - a.folders.length
+              );
+          const lines = inPlace(`lines:${block.first}:${block.title}`, natural, (group) => `${group.line.number}:${group.line.text}`, hold);
           const kinds = new Map<string, number>();
           for (const group of lines) {
             for (const [kind, n] of group.kinds) kinds.set(kind, (kinds.get(kind) ?? 0) + n);
@@ -2022,10 +2194,10 @@ export function createScannerController(options: ScannerControllerOptions): Scan
             folders: lines.flatMap((g) => g.folders)
           };
         })
-        .filter((block) => block.lines.length > 0)
-        .sort((a, b) => b.leftOut - a.leftOut || b.folders.length - a.folders.length);
+        .filter((block) => block.lines.length > 0);
+      const blocksNatural = going ? blocks : [...blocks].sort((a, b) => b.leftOut - a.leftOut || b.folders.length - a.folders.length);
 
-      for (const block of blocks) {
+      for (const block of inPlace("blocks", blocksNatural, (b) => `${b.first}:${b.last}:${b.title}`, hold)) {
         const key = `block:${block.first}`;
         const open = !closedBlocks.has(key);
         const title = block.title || (blocks.length === 1 ? "Your list" : "Lines above the first heading");
@@ -2034,7 +2206,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
           block.leftOut ? countLabel(block.leftOut, "file") : ""
         ]
           .filter(Boolean)
-          .join(" \u00b7 ");
+          .join(" · ");
 
         const removeBlockBtn = el(
           "button",
@@ -2042,7 +2214,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
             type: "button",
             class: "scanner-icon-btn scanner-row-act",
             "aria-label": `Remove block ${title} (lines ${block.first} to ${block.last})`,
-            title: `Remove block (lines ${block.first}\u2013${block.last})`
+            title: `Remove block (lines ${block.first}–${block.last})`
           },
           svgIcon("clear")
         );
@@ -2054,14 +2226,13 @@ export function createScannerController(options: ScannerControllerOptions): Scan
 
         const blockItem = el(
           "li",
-          { class: "scanner-line-group" },
+          { class: "scanner-line-group", "data-key": `${key}:${block.last}:${title}` },
           el(
             "div",
             { class: "scanner-row" },
             renderOpener(key, title, open, () => {
-              if (open) closedBlocks.add(key);
-              else closedBlocks.delete(key);
-              redraw();
+              toggleIn(closedBlocks, key);
+              redrawLeftOut();
             }),
             el("span", { class: "scanner-row-grow" }, el("span", { class: "scanner-block-title", text: title }), renderKinds(block.kinds)),
             renderCodeBadge(block.restCode),
@@ -2075,32 +2246,36 @@ export function createScannerController(options: ScannerControllerOptions): Scan
           renderPaged(
             inner,
             key,
-            block.lines.map((lineGroup) => renderLineGroup(lineGroup, redraw)),
-            redraw
+            block.lines.map((lineGroup) => renderLineGroup(lineGroup, going, hold)),
+            redrawLeftOut
           );
           blockItem.append(inner);
         }
-        leftOutList.append(blockItem);
+        rows.push(blockItem);
       }
 
       const written = actingLineCount(result.list);
       const deciding = result.lines.length;
       if (written > deciding) {
         const unused = written - deciding;
-        leftOutList.append(
+        rows.push(
           el("li", {
             class: "scanner-row scanner-quiet",
+            "data-key": "unused",
             text: `${countLabel(unused, "other line")} in your list ${unused === 1 ? "leaves" : "leave"} out nothing here`
           })
         );
       }
       if (written === 0 && result.fixed.length === 0) {
-        leftOutList.append(el("li", { class: "scanner-row scanner-quiet", text: "Nothing is left out." }));
+        rows.push(el("li", { class: "scanner-row scanner-quiet", "data-key": "nothing", text: "Nothing is left out." }));
       }
+      if (hold) drawInto(leftOutList, rows);
+      else drawGliding(leftOutColumn, leftOutList, rows);
     };
 
     const renderWillReadColumn = (result: LeaveOutEvaluation): void => {
-      const redraw = (): void => renderWillReadColumn(result);
+      const going = !result.ended;
+      const hold = holdFor(willReadColumn, result);
       // Each kept folder's files a reader will read, and the rest (unsupported, or nothing to read), told apart.
       const readIn = new Map<string, number>();
       const restIn = new Map<string, number>();
@@ -2114,61 +2289,68 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       const folderCounts = (path: string): HTMLElement => {
         const read = readIn.get(path) ?? 0;
         const rest = restIn.get(path) ?? 0;
+        // A folder the walk has not yet counted anything in says no number: none is known yet.
         return el(
           "span",
           { class: "scanner-counts" },
-          el("span", { class: read > 0 ? "scanner-count-read" : undefined, text: read.toLocaleString() }),
+          going && read === 0 && rest === 0 ? null : el("span", { class: read > 0 ? "scanner-count-read" : undefined, text: read.toLocaleString() }),
           rest > 0 ? el("span", { class: "scanner-faded", title: `${rest.toLocaleString()} more kept: ${KEPT_WORDS.notReadShort} or ${KEPT_WORDS.nothingShort}`, text: ` +${rest.toLocaleString()}` }) : null
         );
       };
+      // While the walk goes, a folder's row stands from the moment its parent is listed, by name, as a file explorer
+      // shows them: its count fills in when the walk gets there, and no row comes in among rows already drawn. Once the
+      // walk has ended, the folders a reader will find nothing kept in go, and the rest stand largest first.
+      const shownIn = (node: KeptFolderNode): KeptFolderNode[] => {
+        const list = `read:${node.path}`;
+        const shown = node.folders.filter((child) => child.filesKept > 0 || (hold && (going || wasPlaced(list, child.path))));
+        const natural = going ? [...shown].sort((a, b) => byName.compare(a.name, b.name)) : shown;
+        return inPlace(list, natural, (child) => child.path, hold);
+      };
       const folderRows = (node: KeptFolderNode, depth: number): HTMLLIElement[] =>
-        node.folders
-          .filter((child) => child.filesKept > 0)
-          .map((child) => {
-            const key = `read:${child.path}`;
-            const open = openedKeys.has(key);
-            const hasSubfolders = child.folders.some((grand) => grand.filesKept > 0);
-            const leaveBtn = el(
-              "button",
-              {
-                type: "button",
-                class: "scanner-icon-btn scanner-row-act",
-                "aria-label": `Leave out ${child.path}/`,
-                title: `Leave out ${child.path}/`
-              },
-              svgIcon("leave")
-            );
-            leaveBtn.addEventListener("click", () =>
-              commitSessionEdit(() => {
-                session.addYours([folderPattern(child.path)]);
-              })
-            );
+        shownIn(node).map((child) => {
+          const key = `read:${child.path}`;
+          const open = openedKeys.has(key);
+          const subfolders = child.folders.length > 0 ? shownIn(child) : [];
+          const leaveBtn = el(
+            "button",
+            {
+              type: "button",
+              class: "scanner-icon-btn scanner-row-act",
+              "aria-label": `Leave out ${child.path}/`,
+              title: `Leave out ${child.path}/`
+            },
+            svgIcon("leave")
+          );
+          leaveBtn.addEventListener("click", () =>
+            commitSessionEdit(() => {
+              session.addYours([folderPattern(child.path)]);
+            })
+          );
 
-            const item = el(
-              "li",
-              {},
-              el(
-                "div",
-                { class: "scanner-row" },
-                hasSubfolders
-                  ? renderOpener(key, child.path, open, () => {
-                      if (open) openedKeys.delete(key);
-                      else openedKeys.add(key);
-                      redraw();
-                    })
-                  : el("span", { class: "scanner-twisty-space" }),
-                breakableText("span", `scanner-row-grow${(readIn.get(child.path) ?? 0) === 0 ? " scanner-faded" : ""}`, depth === 0 ? child.name : `${child.name}/`),
-                folderCounts(child.path),
-                leaveBtn
-              )
-            );
-            if (hasSubfolders && open) {
-              const inner = el("ul", { class: "scanner-members" });
-              renderPaged(inner, key, folderRows(child, depth + 1), redraw);
-              item.append(inner);
-            }
-            return item;
-          });
+          const item = el(
+            "li",
+            { "data-key": `f:${child.path}` },
+            el(
+              "div",
+              { class: "scanner-row" },
+              subfolders.length > 0
+                ? renderOpener(key, child.path, open, () => {
+                    toggleIn(openedKeys, key);
+                    redrawWillRead();
+                  })
+                : el("span", { class: "scanner-twisty-space" }),
+              breakableText("span", `scanner-row-grow${(readIn.get(child.path) ?? 0) === 0 ? " scanner-faded" : ""}`, depth === 0 ? child.name : `${child.name}/`),
+              folderCounts(child.path),
+              leaveBtn
+            )
+          );
+          if (subfolders.length > 0 && open) {
+            const inner = el("ul", { class: "scanner-members" });
+            renderPaged(inner, key, folderRows(child, depth + 1), redrawWillRead);
+            item.append(inner);
+          }
+          return item;
+        });
 
       const foldersUl = el("ul", { class: "scanner-tree-list" });
       const topRows = folderRows(result.root, 0);
@@ -2176,21 +2358,21 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         topRows.push(
           el(
             "li",
-            { class: "scanner-row" },
+            { class: "scanner-row", "data-key": "At the top folder" },
             el("span", { class: "scanner-twisty-space" }),
             el("span", { class: "scanner-row-grow scanner-quiet", text: "At the top folder" }),
             el("span", { class: "scanner-counts", text: result.root.looseKept.toLocaleString() })
           )
         );
       }
-      renderPaged(foldersUl, "read-root", topRows, redraw);
+      renderPaged(foldersUl, "read-root", topRows, redrawWillRead);
 
       const kindsUl = el("ul", { class: "scanner-tree-list" });
       const kindOrder: Record<KeptAs, number> = { read: 0, notRead: 1, nothing: 2 };
-      const kinds = byKind(result.kept)
+      const kindsNatural = byKind(result.kept)
         .map(([kind, n]) => ({ kind, n, as: keptAs(kind.startsWith(".") ? `file${kind}` : kind) }))
         .sort((a, b) => kindOrder[a.as] - kindOrder[b.as] || b.n - a.n);
-      const kindRows = kinds.map(({ kind, n, as }) => {
+      const kindRows = inPlace("kinds", kindsNatural, (row) => row.kind, hold).map(({ kind, n, as }) => {
         const leaveKindBtn = kind.startsWith(".")
           ? el(
               "button",
@@ -2212,26 +2394,51 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         }
         return el(
           "li",
-          { class: `scanner-row${as === "read" ? "" : " scanner-faded"}`, "data-kept-as": as },
+          { class: `scanner-row${as === "read" ? "" : " scanner-faded"}`, "data-kept-as": as, "data-key": `k:${kind}` },
           el("span", { class: "scanner-row-grow scanner-code-path", text: kind }),
           as === "read" ? null : el("span", { class: "scanner-quiet", title: as === "notRead" ? KEPT_WORDS.notReadWhy(kind) : KEPT_WORDS.nothingWhy, text: as === "notRead" ? KEPT_WORDS.notReadShort : KEPT_WORDS.nothingShort }),
           el("span", { class: "scanner-counts", text: n.toLocaleString() }),
           leaveKindBtn
         );
       });
-      renderPaged(kindsUl, "read-kinds", kindRows, redraw, 12);
+      renderPaged(kindsUl, "read-kinds", kindRows, redrawWillRead, 12);
 
-      willReadBox.replaceChildren(
+      const next = [
         el("h3", { class: "scanner-column-subhead", text: "By folder" }),
         foldersUl,
         el("h3", { class: "scanner-column-subhead", text: "By kind" }),
         kindsUl
-      );
+      ];
+      if (hold) drawInto(willReadBox, next);
+      else drawGliding(willReadColumn, willReadBox, next);
+    };
+
+    /**
+     * What the hand is on in the lists, and where it stands: the row under the pointer, else the control with the
+     * keyboard's focus.
+     */
+    const anchorOfHand = (): { node: Element; top: number } | undefined => {
+      const under = pointerAt ? document.elementFromPoint(pointerAt.x, pointerAt.y)?.closest(".scanner-column-body [data-key]") : null;
+      const focused = document.activeElement?.matches(".scanner-column-body :focus-visible") ? document.activeElement : null;
+      const node = under ?? focused;
+      return node ? { node, top: node.getBoundingClientRect().top } : undefined;
+    };
+    /**
+     * Keeps what the hand is on where it stood, when a drawing changed a height above it, by scrolling its column: the
+     * row the pointer is on stays under the pointer.
+     */
+    const keepUnderHand = (anchor: { node: Element; top: number } | undefined): void => {
+      if (!anchor?.node.isConnected) return;
+      const by = anchor.node.getBoundingClientRect().top - anchor.top;
+      const body = anchor.node.closest(".scanner-column-body");
+      if (body && Math.abs(by) >= 0.5) body.scrollTop += by;
     };
 
     const renderLeaveOut = (result: LeaveOutEvaluation): void => {
       const snap = session.getState();
       const t = result.totals;
+      shownResult = result;
+      const anchor = anchorOfHand();
 
       let readCount = 0;
       let notReadCount = 0;
@@ -2277,6 +2484,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       renderNotes(result);
       renderLeftOutColumn(result);
       renderWillReadColumn(result);
+      keepUnderHand(anchor);
 
       // How the listing went, for whoever measures the page (a probe, a builder): kept off the screen, where it was
       // workshop talk ("Walked lazily · 2,254 folder listings · 2923 ms") on the owner's screen until 2026-12-03.
@@ -2433,18 +2641,8 @@ export function createScannerController(options: ScannerControllerOptions): Scan
               ignoreCaseLabel
             )
           ),
-          el(
-            "section",
-            { class: "scanner-column", "aria-label": "Left Out" },
-            el("h2", { class: "scanner-column-title", text: "Left Out" }),
-            el("div", { class: "scanner-column-body" }, leftOutList)
-          ),
-          el(
-            "section",
-            { class: "scanner-column", "aria-label": "Will Be Read" },
-            el("h2", { class: "scanner-column-title", text: "Will Be Read" }),
-            el("div", { class: "scanner-column-body" }, willReadBox)
-          )
+          leftOutColumn,
+          willReadColumn
         )
       ),
       el(
@@ -2453,6 +2651,13 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         el("span", { text: `${TRUST_LOCAL} ${TRUST_READ_ONLY}` })
       )
     );
+
+    layout.addEventListener("pointermove", (event) => {
+      pointerAt = { x: event.clientX, y: event.clientY };
+    });
+    layout.addEventListener("pointerleave", () => {
+      pointerAt = undefined;
+    });
 
     shell.replaceChildren(folderInput, fpkInput, layout);
     syncGutter();
@@ -2519,6 +2724,39 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     return mountProgressView(TRUST_OPENING_SAVED);
   }
 
+  /**
+   * Runs the scan in a worker made from the page's own script (`scan-worker.ts`), answering what it asks of the folder
+   * from `host`, and resolves with the stored form's bytes. The page's thread only answers and draws while it runs.
+   */
+  function scanInWorker(host: FileHost, request: ScanRequest, onProgress: (event: ScanProgressEvent) => void): Promise<Uint8Array> {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(new Blob([options.ownScript()], { type: "text/javascript" }));
+      const worker = new Worker(url);
+      const end = (): void => {
+        worker.terminate();
+        URL.revokeObjectURL(url);
+      };
+      worker.addEventListener("error", (event) => {
+        event.preventDefault();
+        end();
+        reject(new Error(event.message || "The scan's worker stopped."));
+      });
+      worker.addEventListener("message", (event: MessageEvent<WorkerNews>) => {
+        const news = event.data;
+        if (news.kind === "ask") void answerFrom(host, news).then((answer) => worker.postMessage(answer));
+        else if (news.kind === "progress") onProgress(news.event);
+        else if (news.kind === "done") {
+          end();
+          resolve(news.bytes);
+        } else {
+          end();
+          reject(new Error(news.message));
+        }
+      });
+      worker.postMessage(request);
+    });
+  }
+
   async function runScanWorkflow(
     adapter: FolderAdapter,
     list: string,
@@ -2536,41 +2774,29 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     let lastPaint = 0;
 
     try {
-      const leftOut = summarizeLeftOut(evaluation, adapter.source.lazy);
-      const result = await runLiveDocs({
+      const storedFormBytes = await scanInWorker(adapter.host, {
+        kind: "scan",
         workspaceRoot: WORKSPACE_ROOT,
-        host: adapter.host,
-        leaveOut: { list, ignoreCase, ownOutput: [OWN_OUTPUT] },
-        storedForm: {
-          scanner: SCANNER_IDENTITY,
-          leftOut,
-          skipMarkdownOutput: true
-        },
-        logger: {
-          info: () => undefined,
-          warn: () => undefined,
-          error: () => undefined
-        },
-        onProgress: (event) => {
-          const now = performance.now();
-          if (event.phase === lastPhase && now - lastPaint < 48) return;
-          lastPhase = event.phase;
-          lastPaint = now;
-          const formatted = formatScanProgress(event);
-          progressUi.update(formatted.heading, formatted.percent, formatted.detail);
-        }
+        list,
+        ignoreCase,
+        ownOutput: [OWN_OUTPUT],
+        scanner: SCANNER_IDENTITY,
+        leftOut: summarizeLeftOut(evaluation)
+      }, (event) => {
+        const now = performance.now();
+        if (event.phase === lastPhase && now - lastPaint < 48) return;
+        lastPhase = event.phase;
+        lastPaint = now;
+        const formatted = formatScanProgress(event);
+        progressUi.update(formatted.heading, formatted.percent, formatted.detail);
       });
-
-      if (!result.storedFormBytes) {
-        throw new Error("The scan finished without producing stored-form facts.");
-      }
 
       progressUi.update(SCAN_WORDS.saving(100), SCAN_BAR.saving[1]);
       await yieldFrame();
       // The stored form read back and the Explorer drawn: said as work, in steps that each give the page a turn.
       progressUi.update(SCAN_WORDS.opening, SCAN_BAR.opening[0]);
       await yieldFrame();
-      const { data } = await hydrateStoredScan(result.storedFormBytes, {
+      const { data } = await hydrateStoredScan(storedFormBytes, {
         step: async (done, total) => {
           progressUi.update(SCAN_WORDS.opening, along("opening", done, total));
           await yieldFrame();
@@ -2583,7 +2809,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         scanner: SCANNER_IDENTITY,
         source: "scanned"
       };
-      openExplorerWith({ data, bytes: result.storedFormBytes, meta, leaveOutList: list });
+      openExplorerWith({ data, bytes: storedFormBytes, meta, leaveOutList: list });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       showWelcome(`Scan could not be completed: ${message}`);

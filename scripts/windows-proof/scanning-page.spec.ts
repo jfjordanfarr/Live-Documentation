@@ -153,11 +153,12 @@ test.describe("the scanning page, opened from disk, on this machine", () => {
  * folder's five files and the record counts them; dropped, the folder is not looked inside and the record says "1
  * folder, not looked inside". The page's own rule (`summarizeLeftOut` in `packages/explorer/src/client/scanner-ui.ts`)
  * is that the same folder and list give the same saved scan "whatever the person did on the way"; the road is such a
- * way, so this is a fault of the page's, left to its owner and listed here so that its mend is seen.
+ * way, so this was a fault of the page's, listed here so that its mend would be seen. Mended the same day by the
+ * page's owner: a scan records a folder left out whole as not looked inside on every road, never the count the browser
+ * happened to know (`asWalkedWhole` in `packages/engine/src/tooling/leaveOutModel.ts`), and the entry went with the
+ * mend. The ledger is empty: the two roads record what was left out alike.
  */
-const ROAD_LEDGER: Readonly<Record<string, string>> = {
-  "typescript/tidepool": "own output: 5 files counted when chosen, 1 folder not looked inside when dropped"
-};
+const ROAD_LEDGER: Readonly<Record<string, string>> = {};
 
 /** A head line of what a scan left out (`[null,"left-out",reason,count,detail]` in the stored form's text). */
 const isLeftOutLine = (line: string): boolean => line.startsWith('[null,"left-out",');

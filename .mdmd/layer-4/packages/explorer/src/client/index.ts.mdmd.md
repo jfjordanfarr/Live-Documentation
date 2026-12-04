@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/index.ts`
 - Entry: declared
-- Generated At: 2026-12-03T18:38:45.899Z
+- Generated At: 2026-12-04T05:23:37.628Z
 
 ## Authored
 ### Purpose
@@ -15,6 +15,7 @@ Bootstrap entry point for the Explorer client: loads the bundle, projects its gr
 - The [November 5 reading repair](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-04/2026-11-04.1.record.md#turn-9) identifies which file or symbol a pin transition newly retains and passes that target through the 2D capture boundary. The view can reveal that target at the working zoom without opening unrelated retained cards. Releasing an existing pin is not a reading request, and explicit folded reading choices still override pin defaults.
 - A shared path, the pins and the destination of the address, is resolved before the first render. Perspective switches use the compact 2D/3D buttons; scrolling stays within the active view. The [owner’s walkthrough](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-12/2026-10-12.1.record.md#turn-3) removed the automatic wheel boundary and unsolicited density message.
 - Created 2025-11-21 when the monolithic `visualize-explorer.ts` was modularised.
+- Since 2026-12-04 the module's two statements that run at load (the global error handler, and booting the Explorer where the page is not the scanning page) run only where there is a document: the scanning page makes its scan's worker from its own script, which holds this module too (`scan-worker.ts`; [the day's record](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/2026-12-04.1.record.md#turn-1)).
 - Since 2026-09-28 the bundle is loaded from `explorer-data.json` beside the page, or from the path named by `?data=`; the fetches from the retired server and their lazy loader are gone. Since 2026-10-21 `?data=` and the history file the bundle names must lie on the page's own site (`onOwnSite`), and the page says so in words when they do not; the page's Content-Security-Policy refuses the same ([Turn 12 of the October 20 session](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-20/2026-10-20.1.record.md#turn-12)).
 - Wires the template's controls (the view buttons, the zoom controls, the sidebar toggle and Download Markdown) with listeners. Until 2026-10-21 the template called functions this module put on `window` from `onclick` attributes, which the page's Content-Security-Policy now refuses to run.
 - The initial node (from the address, the stored place or the heuristic) is selected before the first drawing (`markSelected`, the selection's bookkeeping without a drawing, which `selectNode` also uses), so the page draws the focused picture once. Until 2026-10-06 it drew a default picture and then, a hundred milliseconds later, the focused one, and every load paid the Local Map's layout twice; found when the layout lab's verify pass read the page's second drawing ([Turn 12](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-06/2026-10-06.1.record.md#turn-12)).
@@ -62,14 +63,14 @@ Since 2026-11-29 ([Turn 5 of that day's record](../../../../../../AI-Agent-Works
 ### Public Symbols
 #### `MountExplorerOptions` {#symbol-mountexploreroptions}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L71)
+- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L73)
 
 ##### `MountExplorerOptions` — Summary
 Options for mounting an already-loaded Explorer bundle (for example from the single-file scanning page).
 
 #### `mountExplorerBundle` {#symbol-mountexplorerbundle}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L87)
+- Source: [source](../../../../../../packages/explorer/src/client/index.ts#L89)
 - Parameters: `bundle`: [`StaticExplorerData`](../shared/staticExplorerData.ts.mdmd.md#symbol-staticexplorerdata); `options`: [`MountExplorerOptions`](#symbol-mountexploreroptions)
 
 ##### `mountExplorerBundle` — Summary
