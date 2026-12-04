@@ -1826,13 +1826,9 @@ function callName(name: string): string {
 async function buildWorkspace(workspaceRoot: string, files: WorkspaceFileIndex): Promise<Workspace> {
   const workspace: Workspace = { files, entries: new Map(), definers: new Map(), loads: new Map(), members: new Map(), reach: new Map() };
   const extensions = new Set(powershellSyntax.extensions);
-  const pause = files.pause;
   for (const file of Array.from(files).sort()) {
     const extension = path.posix.extname(file).toLowerCase();
     if (!extensions.has(extension)) continue;
-    // The host's turn, where it has one (a page), between one script and the next: this table is built over every
-    // script on the first one's analysis, and a slowed page held still through it (2026-12-03).
-    if (pause) await pause();
     try {
       const content = await readSourceText(path.join(workspaceRoot, file), files);
       workspace.entries.set(file, extension === ".psd1"

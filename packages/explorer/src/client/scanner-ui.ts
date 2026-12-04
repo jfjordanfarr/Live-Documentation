@@ -10,8 +10,9 @@
  *   with `getAsFileSystemHandle` + `webkitGetAsEntry` fallback, and `<input type="file" webkitdirectory>`) plus
  *   opening a saved `.fpk` scan directly.
  * - Drives leave-out selection from `@live-documentation/engine/tooling/leaveOutModel` (`createLeaveOutSession`),
- *   runs `runLiveDocs` from `@live-documentation/generator/generatorCore` with `storedForm.skipMarkdownOutput: true`,
- *   verifies the emitted bytes via `hydrateStoredScan`, and hands off to the Explorer.
+ *   runs `runLiveDocs` from `@live-documentation/generator/generatorCore` with `storedForm.skipMarkdownOutput: true` in a
+ *   worker made from the page's own script (`scan-worker.ts`), verifies the emitted bytes via `hydrateStoredScan`, and
+ *   hands off to the Explorer.
  *
  * @module scanner-ui
  */
@@ -38,12 +39,13 @@ import {
 } from "@live-documentation/engine/tooling/leaveOutModel";
 import { decodeSourceText } from "@live-documentation/engine/tooling/sourceText";
 import type { FileHost, FolderEntries, GrammarHost } from "@live-documentation/engine/tooling/workspaceFiles";
-import { runLiveDocs, type ScanProgressEvent } from "@live-documentation/generator/generatorCore";
+import type { ScanProgressEvent } from "@live-documentation/generator/generatorCore";
 import type { LeftOut } from "@live-documentation/stored-form";
 
 import type { StaticExplorerData } from "../shared/staticExplorerData";
 import { writeClipboard } from "./copy/clipboard";
 import { NOT_READ_COUNT, UNREAD_SENTENCE, UNSUPPORTED } from "./panels/sources-facts";
+import { answerFrom, type ScanRequest, type WorkerNews } from "./scan-worker";
 import {
   base64ToBytes,
   hydrateStoredScan,
@@ -95,6 +97,8 @@ export interface ScannerControllerOptions {
   shell: HTMLElement;
   /** Pristine clone of `document.documentElement` captured before any runtime DOM mutation. */
   pristineRoot: HTMLElement;
+  /** The page's own executable script, from which a scan's worker is made (`scan-worker.ts`). */
+  ownScript: () => string;
   /** Callback that mounts the hydrated Explorer bundle and reveals `#sidebar` + `#main`. */
   onOpenExplorer: (payload: OpenExplorerPayload) => void;
   /** Callback that cleanly resets back to a fresh scan session. */
@@ -573,9 +577,10 @@ const byName = new Intl.Collator(undefined, { numeric: true, sensitivity: "base"
 
 /**
  * The page's one way of giving its thread back while it works: a function to await between steps, which yields once
- * {@link TURN_MS} have passed since the last turn and otherwise returns at once. The scan's host offers it to the engine
- * as `FileHost.pause`, which the engine calls between files wherever it goes file by file, and calls it before each
- * folder listing and each read; the listing of a chosen folder takes its turns from it too.
+ * {@link TURN_MS} have passed since the last turn and otherwise returns at once. The folder's host calls it before each
+ * folder listing and each read, and the listing of a chosen folder takes its turns from it too. The scan itself runs in
+ * a worker since 2026-12-04 (`scan-worker.ts`); until then the host offered this to the engine as `FileHost.pause`,
+ * between one file and the next, and one file's read still held the page for seconds.
  */
 function pageTurns(everyMs = TURN_MS): () => Promise<void> {
   let lastTurn = performance.now();
@@ -586,12 +591,11 @@ function pageTurns(everyMs = TURN_MS): () => Promise<void> {
   };
 }
 
-/** Gives a `FileHost` the page's turns: before each listing and read, and as the `pause` the engine calls between files. */
+/** Gives a `FileHost` the page's turns before each listing and read. */
 function withPageTurns(host: FileHost): FileHost {
   const turn = pageTurns();
   return {
     ...host,
-    pause: turn,
     async entries(folder: string): Promise<FolderEntries> {
       await turn();
       return host.entries(folder);
@@ -2718,6 +2722,39 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     return mountProgressView(TRUST_OPENING_SAVED);
   }
 
+  /**
+   * Runs the scan in a worker made from the page's own script (`scan-worker.ts`), answering what it asks of the folder
+   * from `host`, and resolves with the stored form's bytes. The page's thread only answers and draws while it runs.
+   */
+  function scanInWorker(host: FileHost, request: ScanRequest, onProgress: (event: ScanProgressEvent) => void): Promise<Uint8Array> {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(new Blob([options.ownScript()], { type: "text/javascript" }));
+      const worker = new Worker(url);
+      const end = (): void => {
+        worker.terminate();
+        URL.revokeObjectURL(url);
+      };
+      worker.addEventListener("error", (event) => {
+        event.preventDefault();
+        end();
+        reject(new Error(event.message || "The scan's worker stopped."));
+      });
+      worker.addEventListener("message", (event: MessageEvent<WorkerNews>) => {
+        const news = event.data;
+        if (news.kind === "ask") void answerFrom(host, news).then((answer) => worker.postMessage(answer));
+        else if (news.kind === "progress") onProgress(news.event);
+        else if (news.kind === "done") {
+          end();
+          resolve(news.bytes);
+        } else {
+          end();
+          reject(new Error(news.message));
+        }
+      });
+      worker.postMessage(request);
+    });
+  }
+
   async function runScanWorkflow(
     adapter: FolderAdapter,
     list: string,
@@ -2735,41 +2772,29 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     let lastPaint = 0;
 
     try {
-      const leftOut = summarizeLeftOut(evaluation, adapter.source.lazy);
-      const result = await runLiveDocs({
+      const storedFormBytes = await scanInWorker(adapter.host, {
+        kind: "scan",
         workspaceRoot: WORKSPACE_ROOT,
-        host: adapter.host,
-        leaveOut: { list, ignoreCase, ownOutput: [OWN_OUTPUT] },
-        storedForm: {
-          scanner: SCANNER_IDENTITY,
-          leftOut,
-          skipMarkdownOutput: true
-        },
-        logger: {
-          info: () => undefined,
-          warn: () => undefined,
-          error: () => undefined
-        },
-        onProgress: (event) => {
-          const now = performance.now();
-          if (event.phase === lastPhase && now - lastPaint < 48) return;
-          lastPhase = event.phase;
-          lastPaint = now;
-          const formatted = formatScanProgress(event);
-          progressUi.update(formatted.heading, formatted.percent, formatted.detail);
-        }
+        list,
+        ignoreCase,
+        ownOutput: [OWN_OUTPUT],
+        scanner: SCANNER_IDENTITY,
+        leftOut: summarizeLeftOut(evaluation, adapter.source.lazy)
+      }, (event) => {
+        const now = performance.now();
+        if (event.phase === lastPhase && now - lastPaint < 48) return;
+        lastPhase = event.phase;
+        lastPaint = now;
+        const formatted = formatScanProgress(event);
+        progressUi.update(formatted.heading, formatted.percent, formatted.detail);
       });
-
-      if (!result.storedFormBytes) {
-        throw new Error("The scan finished without producing stored-form facts.");
-      }
 
       progressUi.update(SCAN_WORDS.saving(100), SCAN_BAR.saving[1]);
       await yieldFrame();
       // The stored form read back and the Explorer drawn: said as work, in steps that each give the page a turn.
       progressUi.update(SCAN_WORDS.opening, SCAN_BAR.opening[0]);
       await yieldFrame();
-      const { data } = await hydrateStoredScan(result.storedFormBytes, {
+      const { data } = await hydrateStoredScan(storedFormBytes, {
         step: async (done, total) => {
           progressUi.update(SCAN_WORDS.opening, along("opening", done, total));
           await yieldFrame();
@@ -2782,7 +2807,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         scanner: SCANNER_IDENTITY,
         source: "scanned"
       };
-      openExplorerWith({ data, bytes: result.storedFormBytes, meta, leaveOutList: list });
+      openExplorerWith({ data, bytes: storedFormBytes, meta, leaveOutList: list });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       showWelcome(`Scan could not be completed: ${message}`);

@@ -430,10 +430,11 @@ Counted in the client source and the template on 2026-11-18: 236 `aria-` attribu
 - Checked by: `tests/e2e/scanner-rows-hold.spec.ts` (a press aimed at a named row while counts grow lands on it, by mouse and by keyboard; no button moves between parts with the hand away; the order by size waits for the hand to leave).
 - Status: added 2026-12-04 by the listing builder; not yet judged by root or the owner. A row that the person's own press leaves out goes, and the rows below it move up into its place.
 
-**Rule: the main thread never blocks long enough for the browser to offer to kill the page.** Heavy work runs in slices across frames.
+**Rule: the main thread never blocks long enough for the browser to offer to kill the page.** Heavy work runs in slices across frames, or off the page's thread where one piece of it cannot be sliced.
 - Why: the owner's decision of 2026-10-28 ([direction, Forces, motion and rest](../../../AI-Agent-Workspace/Memory/direction.md#forces-motion-and-rest)).
-- Checked by: nothing measures a long task directly; the 3D specs bound time.
-- Status: holds as far as the record shows.
+- Where: the scanning page's scan runs in a worker made from the page's own script (`scan-worker.ts`, since 2026-12-04): one file is read in one piece, and a bundled script of a few megabytes held the page for 5.5 s on a slowed machine in "Connecting Files...", between the turns the engine gives between files.
+- Checked by: `tests/e2e/scanner-answers.spec.ts` bounds the scanning page's longest task while a large bundled script is scanned, slowed four times; the 3D specs bound time.
+- Status: holds for a scan. The stored form read back and the Explorer drawn ("Opening Map...") still run on the page's thread, in two steps.
 
 ### 6.2 Transitions explain spatial change
 

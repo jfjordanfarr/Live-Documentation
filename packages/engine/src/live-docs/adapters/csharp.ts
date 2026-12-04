@@ -1428,11 +1428,7 @@ async function buildTypeTable(workspaceRoot: string, fileIndex: WorkspaceFileInd
     facts:             new Map(),
     reach:             await projectReach(workspaceRoot, fileIndex)
   };
-  const pause = fileIndex?.pause;
   for (const file of await listCSharpFiles(workspaceRoot, fileIndex)) {
-    // The host's turn, where it has one (a page), between one file and the next: this table is built over every `.cs`
-    // file on the first one's analysis, and a slowed page held still through it (2026-12-03).
-    if (pause) await pause();
     let facts: FileFacts;
     try {
       facts = await fileFacts(path.join(workspaceRoot, file), fileIndex);

@@ -556,10 +556,7 @@ export async function buildWorkspaceIndexes(options: {
     options.onProgress?.(0, 0);
   }
 
-  const pause = options.fileIndex?.pause;
   for (const absolutePath of options.targetFiles) {
-    // The host's turn, where it has one (a page): between files, never inside one.
-    if (pause) await pause();
     const sourcePath = normalizeWorkspacePath(
       path.relative(options.workspaceRoot, absolutePath)
     );

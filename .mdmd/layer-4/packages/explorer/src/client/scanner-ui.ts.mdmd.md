@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/scanner-ui.ts`
-- Generated At: 2026-12-04T04:48:52.413Z
+- Generated At: 2026-12-04T05:23:38.300Z
 
 ## Authored
 ### Purpose
@@ -20,42 +20,42 @@ The leave-out screen is drawn while its walk of the folder goes (since 2026-12-0
 ### Public Symbols
 #### `ScannerUiState` {#symbol-scanneruistate}
 - Type: type
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L59)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L61)
 
 ##### `ScannerUiState` — Summary
 High-level UI phase of the single-file scanning page.
 
 #### `OpenExplorerPayload` {#symbol-openexplorerpayload}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L62)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L64)
 
 ##### `OpenExplorerPayload` — Summary
 Result passed when the scanning page hands off a verified scan to the Explorer.
 
 #### `LiveDocsScannerHandle` {#symbol-livedocsscannerhandle}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L77)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L79)
 
 ##### `LiveDocsScannerHandle` — Summary
 Diagnostic handle exposed on `window.__liveDocsScanner` for browser verification.
 
 #### `ScannerControllerOptions` {#symbol-scannercontrolleroptions}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L93)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L95)
 
 ##### `ScannerControllerOptions` — Summary
 Configuration for {@link createScannerController}.
 
 #### `ScannerController` {#symbol-scannercontroller}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L105)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L109)
 
 ##### `ScannerController` — Summary
 Controller returned by {@link createScannerController}.
 
 #### `KEPT_WORDS` {#symbol-kept_words}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L342)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L346)
 
 ##### `KEPT_WORDS` — Summary
 The leave-out screen's words for what becomes of the files it keeps, in one place. A kind of file no reader handles
@@ -67,7 +67,7 @@ read .yml files yet."), and the totals, which gather every such kind, say "these
 
 #### `createPageGrammars` {#symbol-createpagegrammars}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L525)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L529)
 - Returns: [`GrammarHost`](../../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-grammarhost)
 
 ##### `createPageGrammars` — Summary
@@ -75,7 +75,7 @@ Lazily inflates gzipped base64 tree-sitter `.wasm` payloads embedded in `<script
 
 #### `SCAN_WORDS` {#symbol-scan_words}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1054)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1058)
 
 ##### `SCAN_WORDS` — Summary
 The words the page says while it works, in one place. "Listing Files...", "Reading File Text..." and "Saving..." are
@@ -86,7 +86,7 @@ same words, as the first pass's did under the second's until 2026-12-03.
 
 #### `SCAN_BAR` {#symbol-scan_bar}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1068)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1072)
 
 ##### `SCAN_BAR` — Summary
 Where each stage of a scan starts and ends on the one bar, which runs once from empty to full across the whole scan.
@@ -96,7 +96,7 @@ owner's) with the processor slowed four times, 2026-12-03: listing 0.8 s, readin
 
 #### `formatScanProgress` {#symbol-formatscanprogress}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1082)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1086)
 - Parameters: `event`: [`ScanProgressEvent`](../../../generator/src/generatorCore.ts.mdmd.md#symbol-scanprogressevent)
 
 ##### `formatScanProgress` — Summary
@@ -104,14 +104,14 @@ Formats a {@link ScanProgressEvent} in the owner's plain phrases, with where the
 
 #### `NOT_LOOKED_INSIDE` {#symbol-not_looked_inside}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1097)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1101)
 
 ##### `NOT_LOOKED_INSIDE` — Summary
 The reason a scan's record gives for folders it left out whole without ever listing them, after the rule's own.
 
 #### `createScannerController` {#symbol-createscannercontroller}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1135)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1139)
 - Returns: [`ScannerController`](#symbol-scannercontroller)
 - Parameters: `options`: [`ScannerControllerOptions`](#symbol-scannercontrolleroptions)
 
@@ -150,6 +150,9 @@ editor, live Scanning Progress, the Explorer sidebar Scan Bar, and the Save Copy
 - [`sources-facts.NOT_READ_COUNT`](./panels/sources-facts.ts.mdmd.md#symbol-not_read_count)
 - [`sources-facts.UNREAD_SENTENCE`](./panels/sources-facts.ts.mdmd.md#symbol-unread_sentence)
 - [`sources-facts.UNSUPPORTED`](./panels/sources-facts.ts.mdmd.md#symbol-unsupported)
+- [`scan-worker.ScanRequest`](./scan-worker.ts.mdmd.md#symbol-scanrequest) (type-only)
+- [`scan-worker.WorkerNews`](./scan-worker.ts.mdmd.md#symbol-workernews) (type-only)
+- [`scan-worker.answerFrom`](./scan-worker.ts.mdmd.md#symbol-answerfrom)
 - [`stored-scan.EmbeddedScanMeta`](./stored-scan.ts.mdmd.md#symbol-embeddedscanmeta) (type-only)
 - [`stored-scan.base64ToBytes`](./stored-scan.ts.mdmd.md#symbol-base64tobytes)
 - [`stored-scan.hydrateStoredScan`](./stored-scan.ts.mdmd.md#symbol-hydratestoredscan)
@@ -157,5 +160,4 @@ editor, live Scanning Progress, the Explorer sidebar Scan Bar, and the Save Copy
 - [`StaticExplorerData`](../shared/staticExplorerData.ts.mdmd.md#symbol-staticexplorerdata) (type-only)
 - [`template.sidebar`](../shared/template.html.mdmd.md#symbol-sidebar)
 - [`generatorCore.ScanProgressEvent`](../../../generator/src/generatorCore.ts.mdmd.md#symbol-scanprogressevent) (type-only)
-- [`generatorCore.runLiveDocs`](../../../generator/src/generatorCore.ts.mdmd.md#symbol-runlivedocs)
 <!-- LIVE-DOC:END Dependencies -->
