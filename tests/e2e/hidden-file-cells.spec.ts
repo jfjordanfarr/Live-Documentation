@@ -3,7 +3,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { decompressSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import type { HiddenFilesLook } from "../../packages/explorer/src/client/types";
-import { AT_READING_SIZE, localMapSettled } from "./still-picture";
+import { AT_READING_SIZE, EVERY_CARD, localMapSettled } from "./still-picture";
 
 /**
  * Hidden Files, a trial of 2026-11-17 behind Tuning → 2D Layout (the owner: "Could those be represented as cute little
@@ -12,7 +12,9 @@ import { AT_READING_SIZE, localMapSettled } from "./still-picture";
  * (>= 34 px) buttons rather than exposing 7 px micro-buttons. Looks only: every card, box, membrane and handle stands
  * where it stands with the count, at every look. Choosing a file pins it, choosing a subdirectory opens it, and neither
  * opens or closes the handle they sit beside; the trigger is one stop in the tab order, opening a keyboard-navigable
- * picker. Read on this repository's picture of `pathfind.ts`, the owner's picture.
+ * picker. Read on this repository's picture of `pathfind.ts`, the owner's picture, with every connected file a card
+ * (`EVERY_CARD`): its nineteen connected files are folded by Pin That Many Use since its N became sixteen (2026-12-04),
+ * and the handles whose cells these cases read then stand closed and counted.
  */
 
 const SUBJECT = "packages/engine/src/live-docs/pathfind.ts";
@@ -29,7 +31,7 @@ async function still(page: Page): Promise<void> {
 async function visit(browser: Browser, hiddenFiles: HiddenFilesLook, address = `/?view=local&node=${SUBJECT}`) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, hiddenFiles } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0, hiddenFiles } } })
   });
   const page = await context.newPage();
   await page.goto(address);

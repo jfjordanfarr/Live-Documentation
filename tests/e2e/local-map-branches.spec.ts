@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { channels, DEFAULT_PALETTE, PALETTES } from "../../packages/explorer/src/client/palette";
 import { PERSISTED_UI_KEY } from "../../packages/explorer/src/client/persistence/local-storage";
 import { framePadding } from "../../packages/explorer/src/client/views/localView/layout-measure";
-import { AT_READING_SIZE, displayNames, gesture, keepGrowingComposition, loadGraph, LOCAL_MAP, localMapSettled, localRetainUrl, panIntoView, readPicture, scoreExpanded, scoreForeign, scoreOcclusion, symbolCounts } from "./still-picture";
+import { askEveryCard, AT_READING_SIZE, displayNames, gesture, keepGrowingComposition, loadGraph, LOCAL_MAP, localMapSettled, localRetainUrl, panIntoView, readPicture, scoreExpanded, scoreForeign, scoreOcclusion, symbolCounts } from "./still-picture";
 
 /** These journeys read the growing composition's recorded facts and in-place descriptions, so they keep it (2026-11-05). */
 test.beforeEach(async ({ page }) => { await keepGrowingComposition(page); });
@@ -330,6 +330,9 @@ test("a retained exploration threads skipped references through lanes: nothing o
     saved.tuning.localMap = { ...saved.tuning.localMap, ...arrival };
     localStorage.setItem(key, JSON.stringify(saved));
   }, { key: PERSISTED_UI_KEY, arrival: AT_READING_SIZE });
+  // The five files with every connected file a card, the picture of a hundred and more wires this case reads: folded by
+  // Pin That Many Use, the default since 2026-12-04, it draws 35.
+  await askEveryCard(page);
   await page.setViewportSize({ width: 1600, height: 1000 });
   const files = [
     "packages/engine/src/live-docs/graph.ts",
@@ -497,6 +500,9 @@ test("a recorded type inspects the referenced file without pinning or changing t
 test("a card's rows stand where their wires lead by default, and Tuning offers the alphabetical order and the file's own", async ({ page }) => {
   // Four renders of a five-file scope and a reload: the suite's half minute is not enough.
   test.setTimeout(240_000);
+  // document.ts's rows among the five files with every connected file a card: folded, few of its wires lead anywhere
+  // drawn, and the rows' order has little to follow.
+  await askEveryCard(page);
   await page.setViewportSize({ width: 1600, height: 1000 });
   const subject = "packages/engine/src/live-docs/document.ts";
   const files = [
