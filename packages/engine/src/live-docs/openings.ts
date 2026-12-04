@@ -620,7 +620,9 @@ function sqlTokens(text: string): SqlToken[] {
     if (isSpace(code)) { advance(index + 1); continue; }
     const char = text[index];
     const next = text[index + 1];
-    if (char === "-" && next === "-") {
+    // MySQL's `#` comment runs to the line's end. A `#` that a space, a tab or the line's end follows begins no T-SQL
+    // name (`#work`), so only such a one is read as a comment.
+    if ((char === "-" && next === "-") || (char === "#" && (next === undefined || next === " " || next === "\t" || next === "\r" || next === "\n"))) {
       let end = index;
       while (end < text.length && text[end] !== "\n" && text[end] !== "\r") end += 1;
       advance(end);
@@ -683,7 +685,8 @@ function isSymbol(token: SqlToken | undefined, symbol: string): boolean {
 
 /** A dotted name starting at `start`: up to four parts, a part left empty between two dots (`server..schema.name`). */
 function readName(tokens: SqlToken[], start: number): { parts: string[]; end: number } | undefined {
-  if (!isNameToken(tokens[start])) return undefined;
+  // PostgreSQL's default schema `public` is a schema's name before a dot, though T-SQL reserves the word.
+  if (!isNameToken(tokens[start]) && !(isWord(tokens[start], "PUBLIC") && isSymbol(tokens[start + 1], "."))) return undefined;
   const parts = [tokens[start].value];
   let end = start + 1;
   while (parts.length < 4 && isSymbol(tokens[end], ".")) {
@@ -779,6 +782,22 @@ function itemEnd(tokens: SqlToken[], start: number, close: number): number {
  */
 function foreignKeyAction(before: SqlToken | undefined, after: SqlToken | undefined): boolean {
   return isWord(before, "ON") && isWord(after, "NO", "CASCADE", "SET", "RESTRICT", "CURRENT_TIMESTAMP");
+}
+
+/** The functions whose arguments a `FROM` separates: `TRIM(' ' FROM x)`, `EXTRACT(YEAR FROM x)`, `SUBSTRING(x FROM 1)`, `POSITION(a IN b)`'s kin. */
+const SQL_FUNCTIONS_WITH_FROM: readonly string[] = ["TRIM", "LTRIM", "RTRIM", "BTRIM", "EXTRACT", "SUBSTRING", "SUBSTR", "OVERLAY", "POSITION"];
+
+/** Whether the `FROM` at `at` stands inside the parentheses of a call of {@link SQL_FUNCTIONS_WITH_FROM}, at that call's own depth. */
+function fromOfAFunction(tokens: SqlToken[], at: number): boolean {
+  let depth = 0;
+  for (let index = at - 1; index >= 0; index -= 1) {
+    if (isSymbol(tokens[index], ")")) depth += 1;
+    else if (isSymbol(tokens[index], "(")) {
+      if (depth === 0) return isWord(tokens[index - 1], ...SQL_FUNCTIONS_WITH_FROM);
+      depth -= 1;
+    } else if (isSymbol(tokens[index], ";")) return false;
+  }
+  return false;
 }
 
 /** The index past T-SQL's `TOP (n) [PERCENT]` of an `UPDATE`, a `DELETE`, an `INSERT` or a `MERGE` at `at`, or `at` itself where none stands. */
@@ -897,7 +916,8 @@ function statementSources(tokens: SqlToken[], start: number): Set<string> {
       // Inside a `CASE`, its `ELSE` begins no statement.
       if (cases === 0 && SQL_STATEMENT_STARTS.has(word)) break;
     }
-    if (!isWord(token, "FROM", "JOIN")) continue;
+    // A subquery's own table sources stand for nothing the statement updates or deletes: only the statement's own FROM.
+    if (depth !== 0 || !isWord(token, "FROM", "JOIN")) continue;
     for (const source of tableSources(tokens, index + 1, isWord(token, "FROM"))) {
       if (source.parts) names.add(source.parts[source.parts.length - 1].toLowerCase());
       if (source.alias) names.add(source.alias.toLowerCase());
@@ -1108,6 +1128,14 @@ function readSqlText(text: string, place: SqlPlace, into: SqlReading): void {
         index = name.end - 1;
         continue;
       }
+      if (word === "REVOKE") {
+        // `REVOKE … FROM principal`: the FROM names whom the permission is taken from, no table; the statement's own
+        // object, after its `ON`, is no use either, as a GRANT's is not.
+        let at = index + 1;
+        while (at < tokens.length && !isWord(tokens[at], "FROM") && !isSymbol(tokens[at], ";")) at += 1;
+        index = isWord(tokens[at], "FROM") ? at : index;
+        continue;
+      }
       if (word === "DECLARE") {
         for (const type of declaredTypes(tokens, index + 1)) refer(SQL_TYPE_VERB, type.parts, type.end, false);
         continue;
@@ -1142,6 +1170,9 @@ function readSqlText(text: string, place: SqlPlace, into: SqlReading): void {
           const literal = isSymbol(tokens[statement + 1], "+") ? undefined : literalText(tokens, statement, statement + 1);
           if (literal) execute(literal);
         }
+      } else if (word === "FROM" && (isWord(previous, "DISTINCT") || fromOfAFunction(tokens, index))) {
+        // `IS [NOT] DISTINCT FROM x` compares; `TRIM(' ' FROM x)`, `EXTRACT(YEAR FROM x)` and their kin take a value.
+        continue;
       } else if (word === "FROM" || word === "JOIN" || word === "APPLY" || (word === "USING" && !isWord(tokens[at + 1], "INDEX"))) {
         const sources = tableSources(tokens, at, word === "FROM");
         for (const source of sources) {
@@ -1302,9 +1333,9 @@ export function sqlCreators<Declared extends { sourcePath: string }>(bound: Decl
   return left.length === 1 ? { linked: bound.filter((object) => object.sourcePath === left[0]), several: false } : { linked: [], several: true };
 }
 
-/** What the scan's text says of a script's database: the SQL Server database project (`.sqlproj`) that lists it, if one does. */
+/** What the scan's text says of a script's database: the SQL Server database projects (`.sqlproj`) that list it, none when no project does. */
 export interface SqlScriptBounds {
-  projectOf(file: string): string | undefined;
+  projectsOf(file: string): readonly string[];
 }
 
 /**
@@ -1317,10 +1348,11 @@ export interface SqlScriptBounds {
  * (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md).
  */
 function sameDatabase(files: string[], thisFile: string, bounds: SqlScriptBounds): string[] {
-  const mine = bounds.projectOf(thisFile);
-  if (mine === undefined) return files;
-  const listed = files.filter((file) => bounds.projectOf(file) !== undefined);
-  return listed.length === 1 && bounds.projectOf(listed[0]) === mine ? listed : files;
+  const mine = bounds.projectsOf(thisFile);
+  if (mine.length === 0) return files;
+  const listed = files.filter((file) => bounds.projectsOf(file).length > 0);
+  // A script two projects list is each one's: its own project is any of them.
+  return listed.length === 1 && bounds.projectsOf(listed[0]).some((project) => mine.includes(project)) ? listed : files;
 }
 
 /** The verbs by which a string of a source language reads as SQL: a string none of whose own text holds one is no SQL. */
@@ -1369,8 +1401,7 @@ const SQL_STRING_HOLE = "__live_documentation_hole__";
  * `several` set, when two or more scripts create it (another engine's setup, an archived version, a migration's copy).
  * Code that is no SQL script creates no SQL object and is in no database project, so neither of those bounds applies.
  */
-export function soleCreator(declared: DeclaredSqlObject[]): { linked: DeclaredSqlObject[]; several: boolean } {
-  const chosen = sqlCreators(declared.map((object) => ({ object, sourcePath: object.location.sourcePath })), "");
+export function soleCreator(declared: DeclaredSqlObject[]): { linked: DeclaredSqlObject[]; several: boolean } {  const chosen = sqlCreators(declared.map((object) => ({ object, sourcePath: object.location.sourcePath })), "");
   return { linked: chosen.linked.map(({ object }) => object), several: chosen.several };
 }
 
@@ -1416,7 +1447,7 @@ export function sqlStringObjects(pieces: ReadonlyArray<string | null>, index: Wo
 }
 
 /** A stored procedure's name as written: one or two parts, each a plain or bracketed identifier, and nothing else. */
-const PROCEDURE_NAME = /^(?:\[[^\]]+\]|[A-Za-z_@#][\w@#$]*)(?:\s*\.\s*(?:\[[^\]]+\]|[A-Za-z_@#][\w@#$]*))?$/u;
+const PROCEDURE_NAME = /^(?:\[[^\]]+\]|[\p{L}_@#][\p{L}\p{N}_@#$]*)(?:\s*\.\s*(?:\[[^\]]+\]|[\p{L}_@#][\p{L}\p{N}_@#$]*))?$/u;
 
 /**
  * The scripts that create the one stored procedure a plain string names, by the by-name rule C#'s and PowerShell's
@@ -1434,7 +1465,9 @@ export function procedureCreatedBySeveral(text: string, index: WorkspaceSymbolIn
   return procedureCreators(text, index).several ? text.trim() : undefined;
 }
 
-function procedureCreators(text: string, index: WorkspaceSymbolIndex | undefined): { linked: DeclaredSqlObject[]; several: boolean } {
+function procedureCreators(raw: string, index: WorkspaceSymbolIndex | undefined): { linked: DeclaredSqlObject[]; several: boolean } {
+  // A name is read as written, the spaces about it aside, as `procedureNameKept` reads it.
+  const text = raw.trim();
   if (!index || !PROCEDURE_NAME.test(text)) return { linked: [], several: false };
   const name     = sqlObjectName(text);
   const declared = bindSqlName({ name }, matchSqlObject(name, index).filter((object) => object.location.kind === "procedure"));

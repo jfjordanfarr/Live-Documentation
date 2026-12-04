@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/sqlDatabases.ts`
-- Generated At: 2026-12-04T08:27:37.269Z
+- Generated At: 2026-12-04T13:52:40.908Z
 
 ## Authored
 ### Purpose
@@ -30,10 +30,12 @@ The database projects of the run's workspace and the scripts each lists; a run w
 
 #### `projectScripts` {#symbol-projectscripts}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/sqlDatabases.ts#L50)
+- Source: [source](../../../../../../packages/engine/src/live-docs/sqlDatabases.ts#L54)
 
 ##### `projectScripts` — Summary
-The scripts of `scripts` a database project at `project`, of the given text, lists.
+The scripts of `scripts` a database project at `project`, of the given text, lists: an item's path is the project's
+folder and the item joined, so that an item linked from outside the folder (`..\Shared\Orders.sql`) is found; an
+attribute is read in double quotes or single, as MSBuild reads both.
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->

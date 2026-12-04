@@ -19,7 +19,7 @@ const runs = new WeakMap<WorkspaceFileIndex, Promise<SqlScriptBounds>>();
 
 /** The database projects of the run's workspace and the scripts each lists; a run with no file index lists none. */
 export function sqlScriptBounds(workspaceRoot: string, fileIndex: WorkspaceFileIndex | undefined): Promise<SqlScriptBounds> {
-  if (!fileIndex) return Promise.resolve({ projectOf: () => undefined });
+  if (!fileIndex) return Promise.resolve({ projectsOf: () => [] });
   let pending = runs.get(fileIndex);
   if (!pending) {
     pending = readProjects(workspaceRoot, fileIndex);
@@ -31,7 +31,7 @@ export function sqlScriptBounds(workspaceRoot: string, fileIndex: WorkspaceFileI
 async function readProjects(workspaceRoot: string, fileIndex: WorkspaceFileIndex): Promise<SqlScriptBounds> {
   const all = Array.from(fileIndex);
   const scripts = all.filter((file) => /\.sql$/iu.test(file));
-  const projects = new Map<string, string>();
+  const projects = new Map<string, string[]>();
   for (const project of all.filter((file) => /\.sqlproj$/iu.test(file)).sort()) {
     let text: string;
     try {
@@ -41,26 +41,41 @@ async function readProjects(workspaceRoot: string, fileIndex: WorkspaceFileIndex
       throwIfMachineFailure(error);
       continue;
     }
-    for (const script of projectScripts(project, text, scripts)) if (!projects.has(script)) projects.set(script, project);
+    for (const script of projectScripts(project, text, scripts)) projects.set(script, [...(projects.get(script) ?? []), project]);
   }
-  return { projectOf: (file) => projects.get(file) };
+  return { projectsOf: (file) => projects.get(file) ?? [] };
 }
 
-/** The scripts of `scripts` a database project at `project`, of the given text, lists. */
+/**
+ * The scripts of `scripts` a database project at `project`, of the given text, lists: an item's path is the project's
+ * folder and the item joined, so that an item linked from outside the folder (`..\Shared\Orders.sql`) is found; an
+ * attribute is read in double quotes or single, as MSBuild reads both.
+ */
 export function projectScripts(project: string, text: string, scripts: readonly string[]): Set<string> {
   const folder = project.includes("/") ? project.slice(0, project.lastIndexOf("/") + 1) : "";
-  const under = scripts.filter((script) => script.toLowerCase().startsWith(folder.toLowerCase())).map((script) => script.slice(folder.length));
   const items = (element: string, attribute: string): string[] =>
-    [...text.matchAll(new RegExp(`<${element}\\s[^>]*?\\b${attribute}\\s*=\\s*"([^"]+)"`, "giu"))].flatMap((match) => match[1].split(";")).map((item) => item.trim()).filter(Boolean);
-  const matching = (globs: string[]): string[] => under.filter((script) => globs.some((glob) => globPattern(glob).test(script)));
+    [...text.matchAll(new RegExp(`<${element}\\s[^>]*?\\b${attribute}\\s*=\\s*(?:"([^"]+)"|'([^']+)')`, "giu"))].flatMap((match) => (match[1] ?? match[2]).split(";")).map((item) => item.trim()).filter(Boolean);
+  const matching = (globs: string[]): string[] => scripts.filter((script) => globs.some((glob) => globPattern(joined(folder, glob)).test(script)));
   const sdk = /Microsoft\.Build\.Sql/iu.test(text);
-  const included = new Set(sdk ? under.filter((script) => !/^(?:bin|obj)\//iu.test(script)) : matching(items("Build", "Include")));
+  const included = new Set(sdk
+    ? scripts.filter((script) => script.toLowerCase().startsWith(folder.toLowerCase()) && !/^(?:bin|obj)\//iu.test(script.slice(folder.length)))
+    : matching(items("Build", "Include")));
   for (const removed of matching([...items("Build", "Remove"), ...(sdk ? items("None", "Include") : [])])) included.delete(removed);
   for (const added of matching([...(sdk ? items("Build", "Include") : []), ...items("PreDeploy", "Include"), ...items("PostDeploy", "Include")])) included.add(added);
-  return new Set([...included].map((script) => folder + script));
+  return included;
 }
 
-/** An MSBuild item's path or glob as a pattern over a path below the project's folder: `\` or `/`, `**` any folders, `*` and `?` within one, case aside, as on Windows. */
+/** A project's folder and an item's path or glob joined, `\` read as `/`, each `..` taking a folder off and each `.` none. */
+function joined(folder: string, item: string): string {
+  const parts: string[] = [];
+  for (const part of `${folder}${item.replace(/\\/gu, "/")}`.split("/")) {
+    if (part === "..") parts.pop();
+    else if (part !== "." && part !== "") parts.push(part);
+  }
+  return parts.join("/");
+}
+
+/** An MSBuild item's path or glob, joined to its project's folder, as a pattern over a workspace path: `**` any folders, `*` and `?` within one, case aside, as on Windows. */
 function globPattern(glob: string): RegExp {
   const pieces = glob.replace(/\\/gu, "/").replace(/^\.\//u, "").match(/\*\*\/|\*\*|\*|\?|[^*?]+/gu) ?? [];
   const source = pieces.map((piece) => piece === "**/" ? "(?:.*/)?" : piece === "**" ? ".*" : piece === "*" ? "[^/]*" : piece === "?" ? "[^/]" : piece.replace(/[.+^${}()|[\]\\]/gu, "\\$&")).join("");
