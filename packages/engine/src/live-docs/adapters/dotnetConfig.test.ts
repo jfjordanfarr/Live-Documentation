@@ -143,4 +143,79 @@ describe("dotnetConfigAdapter", () => {
     await fs.writeFile(packagesPath, "<packages><!-- <package id=\"EntityFramework\" version=\"6.5.1\" /> --><package id=\"Newtonsoft.Json\" /></packages>\n", "utf8");
     expect((await dotnetConfigAdapter.analyze({ absolutePath: packagesPath, workspaceRoot }))?.dependencies.map((entry) => entry.specifier)).toEqual(["Newtonsoft.Json"]);
   });
+
+  // What the configuration reader's own walker got wrong until 2026-12-04, when it took the .NET readers' one walker.
+  it("reads a > inside a value as the value's, no tag a CDATA section holds, and a value's entities decoded", async () => {
+    const configPath = path.join(workspaceRoot, "Web.config");
+    await fs.writeFile(configPath, [
+      "<configuration>",
+      "  <appSettings>",
+      "    <add key=\"Rule\" value=\"a > b\" />",
+      "    <add key=\"After.Rule\" value=\"c\" />",
+      "    <add key=\"Script\" value=\"x\"><![CDATA[ <add key=\"Hidden\" value=\"y\" /> ]]></add>",
+      "  </appSettings>",
+      "  <system.serviceModel><client>",
+      "    <endpoint name=\"Search\" address=\"http://search.example/find?a=1&amp;b=2\" contract=\"ISearch\" />",
+      "  </client></system.serviceModel>",
+      "</configuration>"
+    ].join("\n"), "utf8");
+    const result = await dotnetConfigAdapter.analyze({ absolutePath: configPath, workspaceRoot });
+    expect(result?.symbols.map((symbol) => `${symbol.kind} ${symbol.name}`)).toEqual(["setting Rule", "setting After.Rule", "setting Script", "endpoint Search"]);
+    expect(result?.dependencies.map((entry) => entry.specifier)).toEqual(["http://search.example/find?a=1&b=2"]);
+  });
+
+  describe("an Entity Framework connection string's model", () => {
+    const connection = (metadata: string) =>
+      `<configuration><connectionStrings><add name="ShopEntities" connectionString="metadata=${metadata};provider=System.Data.SqlClient;provider connection string=&quot;data source=.;initial catalog=Shop&quot;" providerName="System.Data.EntityClient" /></connectionStrings></configuration>`;
+    const files = async (entries: Record<string, string>) => {
+      for (const [relative, content] of Object.entries(entries)) {
+        await fs.mkdir(path.dirname(path.join(workspaceRoot, relative)), { recursive: true });
+        await fs.writeFile(path.join(workspaceRoot, relative), content, "utf8");
+      }
+      return new Set(Object.keys(entries));
+    };
+    const project = (references: string[] = []) => `<Project><ItemGroup>${references.map((reference) => `<ProjectReference Include="${reference}" />`).join("")}</ItemGroup></Project>`;
+
+    it("is joined where exactly one .edmx in the configuration's project or a project it references answers the name, and not to a same-named model out of reach", async () => {
+      const fileIndex = await files({
+        "App/App.csproj": project(["..\\Models\\Models.csproj"]),
+        "App/App.config": connection("res://*/Model.csdl|res://*/Model.ssdl|res://*/Model.msl"),
+        "Models/Models.csproj": project(),
+        "Models/Model.edmx": "<edmx:Edmx />",
+        "Other/Other.csproj": project(),
+        "Other/Model.edmx": "<edmx:Edmx />"
+      });
+      const result = await dotnetConfigAdapter.analyze({ absolutePath: path.join(workspaceRoot, "App/App.config"), workspaceRoot, fileIndex });
+      expect(result?.dependencies).toEqual([{ specifier: "Models/Model.edmx", resolvedPath: "Models/Model.edmx", symbols: [], kind: "import", basis: "configuration" }]);
+      expect(result?.notices).toBeUndefined();
+    });
+
+    it("reads an embedded resource's name as the model's path in its project, folders joined by dots", async () => {
+      const fileIndex = await files({
+        "Web/Web.csproj": project(),
+        "Web/Web.config": connection("res://*/Data.Shop.csdl|res://*/Data.Shop.ssdl|res://*/Data.Shop.msl"),
+        "Web/Data/Shop.edmx": "<edmx:Edmx />",
+        "Web/Shop.edmx": "<edmx:Edmx />"
+      });
+      const result = await dotnetConfigAdapter.analyze({ absolutePath: path.join(workspaceRoot, "Web/Web.config"), workspaceRoot, fileIndex });
+      expect(result?.dependencies.map((entry) => entry.specifier)).toEqual(["Web/Data/Shop.edmx"]);
+    });
+
+    it("draws nothing and says so where several models answer, or none", async () => {
+      const fileIndex = await files({
+        "Web/Web.csproj": project(),
+        "Web/Web.config": connection("res://*/"),
+        "Web/A.edmx": "<edmx:Edmx />",
+        "Web/B.edmx": "<edmx:Edmx />",
+        "Lone/Lone.csproj": project(),
+        "Lone/App.config": connection("res://*/Missing.csdl|res://*/Missing.ssdl|res://*/Missing.msl")
+      });
+      const several = await dotnetConfigAdapter.analyze({ absolutePath: path.join(workspaceRoot, "Web/Web.config"), workspaceRoot, fileIndex });
+      expect(several?.dependencies).toEqual([]);
+      expect(several?.notices).toEqual([{ reason: "Entity Framework models several .edmx files in reach answer, left unlinked", subject: "res://*/" }]);
+      const none = await dotnetConfigAdapter.analyze({ absolutePath: path.join(workspaceRoot, "Lone/App.config"), workspaceRoot, fileIndex });
+      expect(none?.dependencies).toEqual([]);
+      expect(none?.notices).toEqual([{ reason: "Entity Framework models no .edmx file in reach answers, left unlinked", subject: "res://*/Missing" }]);
+    });
+  });
 });

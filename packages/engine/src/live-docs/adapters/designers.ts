@@ -42,156 +42,16 @@ import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText } from "../../tooling/sourceText";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, WorkspaceSymbolIndex } from "../core";
 import { bindSqlName, matchSqlObject, procedureByName, sqlNameParts, sqlObjectName, sqlStringObjects, sqlWrittenName, type DeclaredSqlObject } from "../openings";
-import { withoutXmlComments } from "./dotnetXml";
+import { xmlAncestor, xmlChild, xmlElements, xmlText, type XmlElement } from "./dotnetXml";
 import type { LanguageAdapter } from "./index";
 
 // ---------------------------------------------------------------------------
-// The elements of an XML file
+// The elements of an XML file, read by the .NET readers' one walker (`dotnetXml.ts`)
 // ---------------------------------------------------------------------------
-
-/** One element of an XML file: its local name (its prefix off), its attributes as written, where it stands and what it holds. */
-export interface XmlElement {
-  name: string;
-  attributes: Map<string, string>;
-  line: number;
-  parent?: XmlElement;
-  children: XmlElement[];
-  /** Where its content begins and ends in the text; equal for an empty element. */
-  contentStart: number;
-  contentEnd: number;
-}
-
-const TAG = /<(\/?)([A-Za-z_][\w.:-]*)((?:\s+[^\s=/>]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>/uy;
-const ATTRIBUTE = /([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/gu;
-
-/** XML's five named entities and its character references, decoded; a reference to no character of Unicode is left as written. */
-function decodeEntities(text: string): string {
-  return text.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(lt|gt|amp|quot|apos));/giu, (whole, hex: string | undefined, decimal: string | undefined, named: string | undefined) => {
-    if (hex !== undefined || decimal !== undefined) {
-      const code = hex !== undefined ? Number.parseInt(hex, 16) : Number.parseInt(decimal!, 10);
-      return code <= 0x10ffff ? String.fromCodePoint(code) : whole;
-    }
-    return { lt: "<", gt: ">", amp: "&", quot: "\"", apos: "'" }[named!.toLowerCase() as "lt"] ?? whole;
-  });
-}
-
-/**
- * The index just past a declaration opening at `at` (`<!DOCTYPE …>`, `<!ENTITY …>`): its quoted literals passed over
- * whole, and a document type's internal subset (`[ … ]`) with its own declarations, so that a `>` or a tag written
- * inside either is no end and no element. The text's end when it never closes.
- */
-function declarationEnd(text: string, at: number): number {
-  let depth = 0;
-  for (let index = at + 2; index < text.length; index += 1) {
-    const char = text[index];
-    if (char === "\"" || char === "'") {
-      const close = text.indexOf(char, index + 1);
-      if (close === -1) return text.length;
-      index = close;
-    } else if (char === "[") {
-      depth += 1;
-    } else if (char === "]") {
-      depth -= 1;
-    } else if (char === ">" && depth <= 0) {
-      return index + 1;
-    }
-  }
-  return text.length;
-}
-
-/**
- * The elements of an XML text, in document order, each with its parent. An XML comment is written over first
- * (`withoutXmlComments`), so nothing a comment holds is an element; a CDATA section, a processing instruction and a
- * declaration are passed over whole. A close tag closes the nearest open element of its name; one that matches none is
- * passed over.
- */
-export function xmlElements(source: string): { elements: XmlElement[]; text: string } {
-  const text = withoutXmlComments(source);
-  const lineStarts = [0];
-  for (let index = text.indexOf("\n"); index !== -1; index = text.indexOf("\n", index + 1)) lineStarts.push(index + 1);
-  const lineOf = (at: number): number => {
-    let low = 0;
-    let high = lineStarts.length - 1;
-    while (low < high) {
-      const middle = (low + high + 1) >> 1;
-      if (lineStarts[middle] <= at) low = middle;
-      else high = middle - 1;
-    }
-    return low + 1;
-  };
-  const elements: XmlElement[] = [];
-  const open: XmlElement[] = [];
-  let at = text.indexOf("<");
-  while (at !== -1) {
-    if (text.startsWith("<![CDATA[", at)) {
-      const end = text.indexOf("]]>", at);
-      at = end === -1 ? -1 : text.indexOf("<", end + 3);
-      continue;
-    }
-    if (text.startsWith("<?", at)) {
-      const end = text.indexOf("?>", at);
-      at = end === -1 ? -1 : text.indexOf("<", end + 2);
-      continue;
-    }
-    if (text.startsWith("<!", at)) {
-      at = text.indexOf("<", declarationEnd(text, at));
-      continue;
-    }
-    TAG.lastIndex = at;
-    const match = TAG.exec(text);
-    if (!match) {
-      at = text.indexOf("<", at + 1);
-      continue;
-    }
-    const [whole, closing, qualified, attributeText, selfClosing] = match;
-    const name = qualified.slice(qualified.indexOf(":") + 1);
-    const after = at + whole.length;
-    if (closing) {
-      let depth = open.length - 1;
-      while (depth >= 0 && open[depth].name !== name) depth -= 1;
-      if (depth !== -1) {
-        open[depth].contentEnd = at;
-        open.length = depth;
-      }
-    } else {
-      const attributes = new Map<string, string>();
-      for (const attribute of attributeText.matchAll(ATTRIBUTE)) attributes.set(attribute[1], decodeEntities(attribute[2] ?? attribute[3]));
-      const parent = open[open.length - 1];
-      const element: XmlElement = { name, attributes, line: lineOf(at), parent, children: [], contentStart: after, contentEnd: after };
-      parent?.children.push(element);
-      elements.push(element);
-      if (!selfClosing) open.push(element);
-    }
-    at = text.indexOf("<", after);
-  }
-  return { elements, text };
-}
-
-/** What an element holds as text, its CDATA sections' text as written and its entities decoded; its child elements' tags, if any, left in. */
-export function xmlText(text: string, element: XmlElement): string {
-  const raw = text.slice(element.contentStart, element.contentEnd);
-  let result = "";
-  let at = 0;
-  for (;;) {
-    const cdata = raw.indexOf("<![CDATA[", at);
-    if (cdata === -1) return result + decodeEntities(raw.slice(at));
-    const end = raw.indexOf("]]>", cdata);
-    result += decodeEntities(raw.slice(at, cdata)) + raw.slice(cdata + 9, end === -1 ? raw.length : end);
-    if (end === -1) return result;
-    at = end + 3;
-  }
-}
 
 /** True when the element stands under an element of that name, at any depth. */
 function under(element: XmlElement, name: string): boolean {
-  for (let parent = element.parent; parent; parent = parent.parent) if (parent.name === name) return true;
-  return false;
-}
-
-/** The nearest element above of that name. */
-function ancestor(element: XmlElement, name: string): XmlElement | undefined {
-  for (let parent = element.parent; parent; parent = parent.parent) if (parent.name === name) return parent;
-  return undefined;
+  return xmlAncestor(element, name) !== undefined;
 }
 
 /** The element's attribute of that name, as written, its prefix included (`msdata:IsDataSet`); an empty value is none, as Entity Framework and the designers read one. */
@@ -204,11 +64,6 @@ function attribute(element: XmlElement, name: string): string | undefined {
 function flag(element: XmlElement, name: string): boolean | undefined {
   const value = element.attributes.get(name)?.trim();
   return value === "true" || value === "1" ? true : value === "false" || value === "0" ? false : undefined;
-}
-
-/** The element's first child of that name. */
-function childOf(element: XmlElement, name: string): XmlElement | undefined {
-  return element.children.find((child) => child.name === name);
 }
 
 // ---------------------------------------------------------------------------
@@ -328,13 +183,13 @@ export function readTypedDataSet(source: string): { symbols: Array<{ name: strin
     } else if (element.name === "DbSource" && element.parent?.name === "Sources" && element.parent.parent?.name === "DataSource") {
       symbols.push({ name: attribute(element, "Name"), kind: "query", line: element.line });
     } else if (element.name === "DbCommand" && under(element, "DataSource")) {
-      const commandText = childOf(element, "CommandText");
+      const commandText = xmlChild(element, "CommandText");
       const value = commandText ? xmlText(text, commandText).trim() : "";
       if (value === "") continue;
       const commandType = attribute(element, "CommandType");
       if (commandType === "StoredProcedure") {
         // A source's object type is the object its select reads; its insert, update and delete commands are their own.
-        const owner = element.parent?.name === "SelectCommand" ? ancestor(element, "DbSource") : undefined;
+        const owner = element.parent?.name === "SelectCommand" ? xmlAncestor(element, "DbSource") : undefined;
         const kinds = owner && attribute(owner, "DbObjectType") === "Function" ? "sql-function" : "procedure";
         uses.push({ object: sqlNameParts(value), kinds });
       } else if (commandType === "TableDirect") {
@@ -398,7 +253,7 @@ export function readEntityModel(source: string): { symbols: Array<{ name: string
     }
     if (!under(element, "StorageModels") || element.parent?.name === undefined) continue;
     if (element.name === "EntitySet" && element.parent.name === "EntityContainer") {
-      const definingQuery = childOf(element, "DefiningQuery");
+      const definingQuery = xmlChild(element, "DefiningQuery");
       if (definingQuery) {
         uses.push({ sql: xmlText(text, definingQuery) });
         continue;
@@ -408,7 +263,7 @@ export function readEntityModel(source: string): { symbols: Array<{ name: string
       if (table) uses.push({ object: schema ? [schema, table] : [table], kinds: "table-or-view" });
     } else if (element.name === "Function" && element.parent.name === "Schema") {
       if (flag(element, "BuiltIn") === true) continue;
-      const commandText = childOf(element, "CommandText");
+      const commandText = xmlChild(element, "CommandText");
       if (commandText) {
         uses.push({ sql: xmlText(text, commandText) });
         continue;
