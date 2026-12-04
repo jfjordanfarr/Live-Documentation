@@ -2706,8 +2706,10 @@ export function createScannerController(options: ScannerControllerOptions): Scan
 
     return {
       update(heading: string, percent: number | null, detail = ""): void {
-        headingEl.textContent = heading;
-        fileEl.textContent = detail;
+        // Words set only when they change: setting the same words again replaces their text and costs the page a layout,
+        // at each of the hundreds of turns a large scan's opening takes (2026-12-04).
+        if (headingEl.textContent !== heading) headingEl.textContent = heading;
+        if (fileEl.textContent !== detail) fileEl.textContent = detail;
         if (percent === null) {
           fillEl.classList.add("is-indeterminate");
           fillEl.style.width = "";

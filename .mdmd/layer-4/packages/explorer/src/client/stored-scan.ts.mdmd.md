@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/stored-scan.ts`
-- Generated At: 2026-12-04T17:18:43.715Z
+- Generated At: 2026-12-04T17:50:22.593Z
 
 ## Authored
 ### Purpose
@@ -18,42 +18,42 @@ Created on `day/2026-11-25` (Turn 4, Track 4; see `2026-11-25.1.record.md`). Sha
 ### Public Symbols
 #### `EmbeddedScanMeta` {#symbol-embeddedscanmeta}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L25)
+- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L30)
 
 ##### `EmbeddedScanMeta` — Summary
 Metadata stored alongside an embedded stored-form scan in `#live-docs-scan-meta`.
 
 #### `STORED_SCAN_ELEMENT_ID` {#symbol-stored_scan_element_id}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L39)
+- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L44)
 
 ##### `STORED_SCAN_ELEMENT_ID` — Summary
 DOM id of the non-executable data block holding base64-encoded stored-form bytes.
 
 #### `SCAN_META_ELEMENT_ID` {#symbol-scan_meta_element_id}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L42)
+- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L47)
 
 ##### `SCAN_META_ELEMENT_ID` — Summary
 DOM id of the non-executable JSON block holding {@link EmbeddedScanMeta}.
 
 #### `bytesToBase64` {#symbol-bytestobase64}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L56)
+- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L61)
 
 ##### `bytesToBase64` — Summary
 Encodes raw bytes to standard base64 in fixed-size chunks without spreading onto the call stack.
 
 #### `base64ToBytes` {#symbol-base64tobytes}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L73)
+- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L78)
 
 ##### `base64ToBytes` — Summary
 Decodes standard base64 (ignoring ASCII whitespace) into a `Uint8Array` without using call-stack spreads.
 
 #### `hydrateStoredScan` {#symbol-hydratestoredscan}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L90)
+- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L95)
 
 ##### `hydrateStoredScan` — Summary
 Verifies raw stored-form (`.fpk`) bytes with {@link readScan} and projects them to {@link StaticExplorerData}, the
@@ -63,7 +63,7 @@ bytes are refused.
 
 #### `readEmbeddedScan` {#symbol-readembeddedscan}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L165)
+- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L170)
 
 ##### `readEmbeddedScan` — Summary
 Reads an embedded stored-form scan and its metadata from `#live-docs-stored-scan` and `#live-docs-scan-meta`, or
@@ -71,7 +71,7 @@ returns `null` when no embedded scan bytes are present.
 
 #### `serializeSelfContainedHtml` {#symbol-serializeselfcontainedhtml}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L194)
+- Source: [source](../../../../../../packages/explorer/src/client/stored-scan.ts#L199)
 
 ##### `serializeSelfContainedHtml` — Summary
 Produces a complete self-contained HTML document from the startup pristine root clone: populates `#live-docs-stored-scan`

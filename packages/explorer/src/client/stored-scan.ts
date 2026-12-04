@@ -18,8 +18,13 @@ import { explorerGraphInTurns, STEPS_A_FILE } from "../shared/graph";
 import type { StaticExplorerData } from "../shared/staticExplorerData";
 import { ExplorerRefusal } from "./errors";
 
-/** How long a slice of the graph's making runs before the page is given a turn: under a frame, and under the 50 ms a task is long from. */
-const SLICE_MS = 30;
+/**
+ * How long a slice of the graph's making runs before the page is given a turn: the 50 ms of work at a time in which a
+ * page still answers a person within a tenth of a second (RAIL's budget for idle work). Each turn costs the page a
+ * timer and a frame of the progress drawn: in slices of 30 ms, on two cores with the processor slowed four times,
+ * WebsitePanel's trunk opened in 17.0 s where it had taken 13.3 s in one piece (2026-12-04).
+ */
+const SLICE_MS = 50;
 
 /** Metadata stored alongside an embedded stored-form scan in `#live-docs-scan-meta`. */
 export interface EmbeddedScanMeta {
