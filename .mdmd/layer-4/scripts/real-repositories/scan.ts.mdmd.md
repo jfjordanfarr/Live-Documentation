@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/scan.ts`
-- Generated At: 2026-12-03T12:02:37.324Z
+- Generated At: 2026-12-04T05:11:38.010Z
 
 ## Authored
 ### Purpose
@@ -43,7 +43,7 @@ which is emptied first. Every outcome of the tool's is a result; this throws onl
 
 #### `kindsOf` {#symbol-kindsof}
 - Type: function
-- Source: [source](../../../../scripts/real-repositories/scan.ts#L128)
+- Source: [source](../../../../scripts/real-repositories/scan.ts#L131)
 - Returns: [`KindCount`](./table.ts.mdmd.md#symbol-kindcount)[]
 
 ##### `kindsOf` — Summary
@@ -61,8 +61,11 @@ as the tool's own count of what no reader reads names a kind. Most files first.
 - [`child.ChildOutcome`](./child.ts.mdmd.md#symbol-childoutcome) (type-only)
 - [`child.runChild`](./child.ts.mdmd.md#symbol-runchild)
 - [`corpora.RunLimits`](./corpora.ts.mdmd.md#symbol-runlimits) (type-only)
+- [`expectations.LineOracle`](./expectations.ts.mdmd.md#symbol-lineoracle) (type-only)
+- [`expectations.LineVerdict`](./expectations.ts.mdmd.md#symbol-lineverdict) (type-only)
 - [`expectations.ProcedureOracle`](./expectations.ts.mdmd.md#symbol-procedureoracle) (type-only)
 - [`expectations.ProcedureVerdict`](./expectations.ts.mdmd.md#symbol-procedureverdict) (type-only)
+- [`expectations.checkLines`](./expectations.ts.mdmd.md#symbol-checklines)
 - [`expectations.checkProcedures`](./expectations.ts.mdmd.md#symbol-checkprocedures)
 - [`table.CorpusResult`](./table.ts.mdmd.md#symbol-corpusresult) (type-only)
 - [`table.KindCount`](./table.ts.mdmd.md#symbol-kindcount) (type-only)

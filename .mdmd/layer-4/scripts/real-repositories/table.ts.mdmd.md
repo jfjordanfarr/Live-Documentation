@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/table.ts`
-- Generated At: 2026-12-03T12:02:37.341Z
+- Generated At: 2026-12-04T05:11:38.066Z
 
 ## Authored
 ### Purpose
@@ -48,14 +48,14 @@ One corpus's row and section.
 
 #### `RunReport` {#symbol-runreport}
 - Type: interface
-- Source: [source](../../../../scripts/real-repositories/table.ts#L83)
+- Source: [source](../../../../scripts/real-repositories/table.ts#L85)
 
 ##### `RunReport` — Summary
 The whole report of one run of the command.
 
 #### `cutMessage` {#symbol-cutmessage}
 - Type: function
-- Source: [source](../../../../scripts/real-repositories/table.ts#L97)
+- Source: [source](../../../../scripts/real-repositories/table.ts#L99)
 - Returns: [`CutText`](#symbol-cuttext)
 
 ##### `cutMessage` — Summary
@@ -63,7 +63,7 @@ The first line of a message, at most {@link MESSAGE_LIMIT} characters, and wheth
 
 #### `renderTable` {#symbol-rendertable}
 - Type: function
-- Source: [source](../../../../scripts/real-repositories/table.ts#L126)
+- Source: [source](../../../../scripts/real-repositories/table.ts#L128)
 - Parameters: `report`: [`RunReport`](#symbol-runreport)
 
 ##### `renderTable` — Summary
@@ -73,6 +73,7 @@ The report as Markdown: a summary of every corpus, then a section for each.
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - [`corpora.RunLimits`](./corpora.ts.mdmd.md#symbol-runlimits) (type-only)
+- [`expectations.LineVerdict`](./expectations.ts.mdmd.md#symbol-lineverdict) (type-only)
 - [`expectations.ProcedureVerdict`](./expectations.ts.mdmd.md#symbol-procedureverdict) (type-only)
 - [`toolOutput.Ending`](./toolOutput.ts.mdmd.md#symbol-ending) (type-only)
 <!-- LIVE-DOC:END Dependencies -->

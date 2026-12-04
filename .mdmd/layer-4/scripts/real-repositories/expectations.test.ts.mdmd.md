@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/real-repositories/expectations.test.ts`
-- Generated At: 2026-12-03T12:02:37.270Z
+- Generated At: 2026-12-04T05:11:37.814Z
 
 ## Authored
 ### Purpose
@@ -22,7 +22,9 @@ _No public symbols detected_
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - `@live-documentation/stored-form` - `StoredFile` (type-only)
+- [`expectations.LineOracle`](./expectations.ts.mdmd.md#symbol-lineoracle) (type-only)
 - [`expectations.ProcedureOracle`](./expectations.ts.mdmd.md#symbol-procedureoracle) (type-only)
+- [`expectations.checkLines`](./expectations.ts.mdmd.md#symbol-checklines)
 - [`expectations.checkProcedures`](./expectations.ts.mdmd.md#symbol-checkprocedures)
 - [`expectations.resolveDocLink`](./expectations.ts.mdmd.md#symbol-resolvedoclink)
 - `vitest` - `describe`, `expect`, `it`
