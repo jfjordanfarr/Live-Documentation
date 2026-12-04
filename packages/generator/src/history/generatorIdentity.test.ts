@@ -365,15 +365,24 @@ function packageOf(specifier: string): string {
   return specifier.startsWith("@") ? segments.slice(0, 2).join("/") : segments[0];
 }
 
+/** A package one source file of the two packages loads, and the folder of the package the file belongs to. */
+interface LoadedPackage {
+  folder: string;
+  file: string;
+  name: string;
+}
+
+let loaded: LoadedPackage[] | undefined;
+
 /**
- * Each package the code of the two packages loads, tests aside, by an import or by `require.resolve`, that its own
- * manifest does not declare and `roots` does not name from its folder: a package found only because npm hoists it.
+ * Each package the code of the two packages loads, tests aside, by an import or by `require.resolve`. Read once for the
+ * file: the reading parses every source file of both packages, and the case that asks asks three times with different
+ * roots, which on a loaded machine took the whole of its five seconds (2026-12-04).
  */
-function undeclaredImports(roots: ReadonlyArray<{ from: string; name: string }>): string[] {
-  const found: string[] = [];
+function loadedPackages(): LoadedPackage[] {
+  if (loaded) return loaded;
+  loaded = [];
   for (const folder of ["packages/engine", "packages/generator"]) {
-    const manifest = JSON.parse(readFileSync(path.join(repository, folder, "package.json"), "utf8")) as { name: string; dependencies?: Record<string, string>; optionalDependencies?: Record<string, string>; peerDependencies?: Record<string, string> };
-    const declared = new Set([manifest.name, ...Object.keys({ ...manifest.dependencies, ...manifest.optionalDependencies, ...manifest.peerDependencies }), ...roots.filter((root) => root.from === folder).map((root) => root.name)]);
     const files = readdirSync(path.join(repository, folder, "src"), { recursive: true, encoding: "utf8" })
       .filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"))
       .map((file) => `${folder}/src/${file.split(path.sep).join("/")}`);
@@ -382,11 +391,26 @@ function undeclaredImports(roots: ReadonlyArray<{ from: string; name: string }>)
       const resolved = [...text.matchAll(/require\.resolve\(\s*["'`]([^"'`]+)["'`]/gu)].map((match) => match[1]);
       for (const specifier of [...runtimeImports(file, text).specifiers, ...resolved]) {
         if (specifier.startsWith(".") || isBuiltin(specifier)) continue;
-        const name = packageOf(specifier);
-        // The workspaces' own aliases, which the base configuration's paths resolve to their sources.
-        if (name === "@live-documentation/engine" && folder === "packages/engine") continue;
-        if (!declared.has(name)) found.push(`${file} loads ${name}`);
+        loaded.push({ folder, file, name: packageOf(specifier) });
       }
+    }
+  }
+  return loaded;
+}
+
+/**
+ * Each package the code of the two packages loads that its own manifest does not declare and `roots` does not name from
+ * its folder: a package found only because npm hoists it.
+ */
+function undeclaredImports(roots: ReadonlyArray<{ from: string; name: string }>): string[] {
+  const found: string[] = [];
+  for (const folder of ["packages/engine", "packages/generator"]) {
+    const manifest = JSON.parse(readFileSync(path.join(repository, folder, "package.json"), "utf8")) as { name: string; dependencies?: Record<string, string>; optionalDependencies?: Record<string, string>; peerDependencies?: Record<string, string> };
+    const declared = new Set([manifest.name, ...Object.keys({ ...manifest.dependencies, ...manifest.optionalDependencies, ...manifest.peerDependencies }), ...roots.filter((root) => root.from === folder).map((root) => root.name)]);
+    for (const { file, name } of loadedPackages().filter((entry) => entry.folder === folder)) {
+      // The workspaces' own aliases, which the base configuration's paths resolve to their sources.
+      if (name === "@live-documentation/engine" && folder === "packages/engine") continue;
+      if (!declared.has(name)) found.push(`${file} loads ${name}`);
     }
   }
   return [...new Set(found)].sort();
