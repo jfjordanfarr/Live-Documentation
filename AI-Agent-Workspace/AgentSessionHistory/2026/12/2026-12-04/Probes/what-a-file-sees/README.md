@@ -70,17 +70,22 @@ Run it with `npx tsx --tsconfig ./tsconfig.base.json unseen-lines.mts <folder> <
    - So the corpora show no false line from a file no project holds, and give nothing to choose a Web Site's reach by. The reading is left as it is: the whole scan, unless there are several namesakes. Where the owner's code has Web Sites, the first scan of one is the measurement to make.
 6. **The rest within reach** (DNN's 335) is the compiler's blindness, not the reader's fault: with no framework references the compiler cannot bind a member reached through a framework type. A sample of eight was read, and none is of the causes above. Not read further.
 
-## The mends
+## The mends, as they stand after the third review
 
-- **A name in a string or a configuration is the declaration nearest the file, as a running program loads it** (`nearestFor` in `csharp.ts`, used by the reflection road and by `resolveWorkspaceTypes` for `dotnetConfig.ts`).
-  - The search runs nearest first: the file's own project; else a project its compiler sees (the tiers); else one whose assembly stands in its project's output (`outputOf`); else anywhere in the scan, because a program loads types from assemblies deployed beside it.
-  - The first place that declares the name is taken.
-  - Several declarations there that are not one type are said ("type names several projects in reach declare, left unlinked") and not drawn.
-- **A name written where a value stands is the file's variable of that name, where the file declares one** (a field, property, event, local, parameter or other variable).
-  - "Where a value stands" means a member access's first name, an argument, a returned or assigned value and the like (`VALUE_PLACES`).
-  - It is read for the file, not the scope. A type of the variable's name is also written where a variable of it is declared or made, and stays linked there. A member declared in another half of a partial class, or in a base, is still taken for a type (the known miss of 2026-11-21).
+- **A type named as text is the one the running program loads** (`nearestFor` in `csharp.ts`, used by the reflection road and by `resolveWorkspaceTypes` for `dotnetConfig.ts`). Text means a string reflection loads by name, or a configuration's `service name` or `contract`.
+  - It is read by its full name as written, never relative to a namespace or a `using`, as reflection reads it. A job's type written in code (`BackgroundJob.Enqueue<T>`) is bound as code is.
+  - A name qualified by its assembly (`"DotNetNuke.Common.Globals, DotNetNuke"`) is taken from a project that builds that assembly, and from no other.
+  - Any other name is taken, in order, from:
+    - the file's own project;
+    - else the projects whose assemblies stand in its output, all at once, as a search of the loaded assemblies finds them;
+    - else the one declaration of the scan, but not where the own project holds code no reader reads: a VB.NET file or project, or a `.svc` holding its code after its directive.
+  - Several declarations at the place found are said ("type names several projects in reach declare, left unlinked"). A declaration only where the name may not be loaded from is said too ("type names declared only outside the project's reach, left unlinked"). Neither is drawn.
+- **A name written where a value stands is a variable in scope there, not a type.** This holds for a variable whose declaration writes another type: one of the enclosing member's parameters and locals, or one of the enclosing types' own fields, properties and events.
+  - "Where a value stands" means a member access's first name, an argument, a returned, assigned, awaited or cast value, a lambda's body, the collection of a `foreach`, the receiver of `?.`, the left of `is` and `as`, and the like (`VALUE_PLACES`).
+  - A variable whose declaration writes no type (`var`) or the type's own name (`Status Status`) may stand for the type, as C#'s "Color Color" rule allows, and the type is kept.
+  - A member declared in another half of a partial class, or in a base, is still taken for a type (the known miss of 2026-11-21).
 
-Tests: `csharp.test.ts`, "a name in a string or a variable", three cases, each failing on the reader before the mend; `dotnetConfig.test.ts`, the configuration's nearest declaration and the notice for several.
+Tests in `csharp.test.ts`, under "a name in a string or a variable": five cases. The first three failed on the reader before the first mend. The last two hold the third review's cases, each Roslyn's answer. In `dotnetConfig.test.ts`: the configuration's nearest declaration, the notice for several, and the VB and `.svc` cases.
 
 ## The measurement, after
 
@@ -140,6 +145,48 @@ Not mended, and for root:
 - **The join of several scans** (`estateGraph.ts`, not this builder's) draws an unjoined assembly reference, said or a vendor's, to every project of that name in another scan. The reviewer drew branch 1.2.0's said reference to both Trunk's and Release 1.1.0's `Providers.Base.csproj` with three scans side by side: the false cross-copy lines the shared Bin record set out to prevent, one layer up. It is the estate's join by name, older than this rule.
 - **A path that climbs above the scan and comes back in by the scan folder's own name** is said, not joined.
 - **A `<Reference Include="..\Bin\Core.dll">` with no `HintPath`** is not read.
+
+## The third review: both new rules, and the shared Bin rule's new form
+
+The same reviewer was given the three rules as written at `a632e17e3`, and none of this record.
+
+**A, the shared Bin rule's new form, holds on real code:** the same counts on all eleven corpora. Its made-code breaks are mended and tested:
+- a reference naming a version without `<SpecificVersion>False` is not joined, since MSBuild checks the file's version and the text does not give it;
+- a project whose output the text does not place counts against the uniqueness of a placed one of its name.
+
+Left, and said here:
+- an `AssemblyName` written with another property gives no name, so a reference to it is a vendor's;
+- a hint to `Core.exe` joins a library that builds `Core.dll`, which is the price of not asking the extension.
+
+**B broke on real code.**
+- 23 VB samples' configurations fell through to their C# twins, and one service's contract sat in its `.svc`.
+- The assembly-qualified form was not read at all. DNN's `Type.GetType("DotNetNuke.Common.Globals, DotNetNuke")` and `"…PortalController, DotNetNuke"`, from a project that does not reference the library, drew nothing.
+- A string was read relative to the file's namespaces, as reflection does not read it.
+- The search between the compiler's tiers and the output set matches no loader.
+
+Each is mended as the rule above now says. This was the first break of B, so it was mended rather than redesigned.
+
+**C broke in made code.** Reading for the file, not the scope, lost three kinds of true line, Roslyn's:
+- a local in another method;
+- a property of another class in the file;
+- a `var` local of the type's own name.
+
+Six value places were missing: `?.`, a lambda's body, `foreach … in`, a cast, `is`, `new { }`. Mended to the variable in scope, as the rule above now says. On WebsitePanel's trunk the old form also gave wrong notices ("declared only outside the project's reach: list" for a `foreach … in list`); those places are now read as the variable.
+
+The numbers in "The measurement, after" above were taken with the first form of B and C. The form after this review was run again on the five corpora, and that is the form committed. The `lost-*.txt` files hold its lost pairs (WCF's sampled), [gained-dnn-platform.txt](gained-dnn-platform.txt) its gains, and `unseen-*-after-review.txt` its causes.
+
+| Corpus | Lines to C# files, before → after | Outside the reach | File pairs lost | Of them drawn by the compiler | Gained |
+| --- | --- | --- | ---: | ---: | ---: |
+| WCF samples | 29,297 → 1,233 | 28,049 → 4 (1 from a configuration, 3 the compiler draws too) | 27,969 | 10, the duplicated declarations above | 0 |
+| WebsitePanel trunk | 9,351 → 9,341 | 1 → 0 | 10 | 0 | 0 |
+| DNN Platform | 21,047 → 21,041 | 6 → 9 | 27 | 3 | **21** |
+| mojoPortal | 7,398 → 7,391 | 0 → 0 | 7 | 0 | 0 |
+| Appleseed | 2,205 → 2,204 | 0 → 0 | 1 | 1 | 0 |
+
+- **DNN's 21 gained lines** are strings naming a type with its assembly. They were not read before. Among them are the reviewer's two (`DependencyInjection.cs` → `Globals.cs`, `ClientResourceSettings.cs` → `PortalController.cs`), a provider's default type (`ServerController.cs:29` `"DotNetNuke.Entities.Host.ServerWebRequestAdapter, DotNetNuke"`), the client resource providers named in `ClientResourceManager.cs`'s default configuration, and a test's fake controller named with its assembly. Each read in the source is a type the program loads by that name.
+- **DNN's 3 lost pairs the compiler draws** are the two of `Logger` above and `DnnModuleDto.cs` → `ModuleInfo.cs`. The reader had drawn this last one by the string `"ModuleInfo.Text"`, a localisation key it took for a type. The compiler binds `ModuleInfo` through a `var`. The pair is real; the reason drawn was not.
+- **WebsitePanel's 10 lost**: the five CRM proxy lines, `AWStats` from an application setting's key taken for a type, `Domains.ascx.cs` → `DomainType.cs` and `UserAccountChangePassword.ascx.cs` → `LoggedUserEditDetails.ascx.cs` by strings that are no type's full name, and `ExchangeServerHostedEdition.asmx.cs` → `ExchangeServer.asmx.cs` by a variable. The compiler draws none.
+- **Lines read by hand in the standing run's oracle:** WCF 3 false drawn → 0, 6 true held; WebsitePanel trunk 2 false → 0, 50 true held; mojoPortal 2 false → 0; DNN's 2 true reflection lines held. No true line read by hand lost.
 
 ## Not this builder's, read for root
 

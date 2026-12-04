@@ -1,0 +1,18 @@
+{"folder":"dnn-platform","projects":82,"filesInNoProject":1,"linesToCs":21041,"contractLines":3,"unseen":9,"unbound":9,"within-reach-unbound":328,"within-reach-namesake":1}
+unbound	DNN Platform/DotNetNuke.Instrumentation/DnnLog.cs -> DNN Platform/Library/Services/Exceptions/Exceptions.cs	[Exceptions]
+unbound	DNN Platform/DotNetNuke.Instrumentation/DnnLogger.cs -> DNN Platform/Library/Services/Exceptions/Exceptions.cs	[Exceptions]
+unbound	DNN Platform/DotNetNuke.Web.Client/ClientResourceSettings.cs -> DNN Platform/Library/Entities/Portals/PortalController.cs	[PortalController]
+unbound	DNN Platform/DotNetNuke.Web.Client/DependencyInjection.cs -> DNN Platform/Library/Common/Globals.cs	[Globals]
+unbound	DNN Platform/Library/UI/Modules/ModuleControlFactory.cs -> DNN Platform/DotNetNuke.Web.Mvc/MvcModuleControlFactory.cs	[MvcModuleControlFactory]
+unbound	DNN Platform/Library/UI/Modules/ModuleControlFactory.cs -> DNN Platform/DotNetNuke.Web.Razor/RazorModuleControlFactory.cs	[RazorModuleControlFactory]
+unbound	DNN Platform/Tests/DotNetNuke.Tests.Web/InternalServices/SearchServiceControllerTests.cs -> DNN Platform/Modules/HTML/Components/HtmlTextController.cs	[HtmlTextController]
+unbound	DotNetNuke.Internal.SourceGenerators/DnnDeprecatedGenerator.cs -> DNN Platform/DotNetNuke.Abstractions/DnnDeprecatedAttribute.cs	[DnnDeprecatedAttribute]
+within-reach-namesake	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/SiteSettingsController.cs -> DNN Platform/Library/Entities/Urls/BrowserTypes.cs	[BrowserTypes]	compiler: DNN Platform/DotNetNuke.Abstractions/Urls/BrowserTypes.cs
+within-reach-unbound	DNN Platform/DotNetNuke.Web/Api/PortalAliasRouteManager.cs -> DNN Platform/DotNetNuke.Abstractions/DnnDeprecatedAttribute.cs	[DnnDeprecatedAttribute]
+within-reach-unbound	DNN Platform/DotNetNuke.Web/Mvp/AttributeBasedViewStateSerializer.cs -> DNN Platform/DotNetNuke.Abstractions/DnnDeprecatedAttribute.cs	[DnnDeprecatedAttribute]
+within-reach-unbound	DNN Platform/Library/Common/Utilities/CryptographyUtils.cs -> DNN Platform/DotNetNuke.Abstractions/DnnDeprecatedAttribute.cs	[DnnDeprecatedAttribute]
+within-reach-unbound	DNN Platform/Library/Entities/Urls/UrlEnumHelpers.cs -> DNN Platform/DotNetNuke.Abstractions/DnnDeprecatedAttribute.cs	[DnnDeprecatedAttribute]
+within-reach-unbound	DNN Platform/Library/Services/Cryptography/FipsCompilanceCryptographyProvider.cs -> DNN Platform/DotNetNuke.Abstractions/DnnDeprecatedAttribute.cs	[DnnDeprecatedAttribute]
+within-reach-unbound	DNN Platform/Library/Services/Personalization/Personalization.cs -> DNN Platform/DotNetNuke.Abstractions/DnnDeprecatedAttribute.cs	[DnnDeprecatedAttribute]
+within-reach-unbound	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/ExtensionsController.cs -> DNN Platform/Library/UI/Skins/SkinType.cs	[SkinType]
+within-reach-unbound	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/TaskSchedulerController.cs -> DNN Platform/Library/Services/Localization/Locale.cs	[Locale]

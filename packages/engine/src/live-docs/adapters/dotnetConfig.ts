@@ -16,7 +16,7 @@ import { readSourceText } from "../../tooling/sourceText";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, WorkspaceSymbolIndex } from "../core";
 import type { SourceNotice } from "../coreTypes";
 import { ADDRESS_KIND, PROJECT_KINDS } from "../openings";
-import { resolveWorkspaceTypes, TYPE_NAME_REASONS } from "./csharp";
+import { resolveWorkspaceTypes } from "./csharp";
 import { projectReach } from "./dotnetProjects";
 import { xmlAncestor, xmlElements, type XmlElement } from "./dotnetXml";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
@@ -115,14 +115,14 @@ export const dotnetConfigAdapter: LanguageAdapter = {
       }
     }
 
-    // A type or contract the file names is the declaration nearest it, as the running program loads it (`nearestFor` in
-    // `csharp.ts`): its own project's, else one its project's output holds, else one anywhere in the scan; several
-    // there that are not one type are said, not drawn.
+    // A type or contract the file names is the declaration the running program loads (`nearestFor` in `csharp.ts`): its
+    // own project's, else one its project's output holds, else the one of the scan unless its project holds code no
+    // reader reads; several, or none it may load, are said, not drawn.
     const byFile = new Map<string, Set<string>>();
     const typeNotices: SourceNotice[] = [];
     for (const typeName of typeNames) {
-      const { targets, ambiguous } = await resolveWorkspaceTypes(workspaceRoot, fileIndex, typeName, thisFile);
-      if (ambiguous) typeNotices.push({ reason: TYPE_NAME_REASONS.ambiguous, subject: typeName });
+      const { targets, reason } = await resolveWorkspaceTypes(workspaceRoot, fileIndex, typeName, thisFile);
+      if (reason) typeNotices.push({ reason, subject: typeName });
       for (const target of targets) {
         const names = byFile.get(target.file) ?? new Set<string>();
         names.add(target.name);

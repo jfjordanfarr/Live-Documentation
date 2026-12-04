@@ -1,4 +1,4 @@
-file pairs before 24408, after 24389, added 0, lost 19
+file pairs before 24408, after 24402, added 21, lost 27
 not-compiler	DNN Platform/DotNetNuke.Web/Api/Auth/ApiTokens/ApiTokenController.cs -> DNN Platform/Library/Entities/Portals/PortalSettings.cs
 not-compiler	DNN Platform/Library/Common/Utilities/UrlUtils.cs -> DNN Platform/Library/Common/NavigationManager.cs
 not-compiler	DNN Platform/Library/Entities/Modules/Settings/SettingsRepository.cs -> DNN Platform/Library/Entities/Modules/Settings/SerializationManager.cs
@@ -8,7 +8,14 @@ not-compiler	DNN Platform/Library/Services/Installer/Log/Logger.cs -> DNN Platfo
 not-compiler	DNN Platform/Library/Services/Installer/Packages/PackageInfo.cs -> DNN Platform/Library/Services/Installer/Packages/PackageType.cs
 not-compiler	DNN Platform/Library/Services/Search/Controllers/UserResultController.cs -> DNN Platform/Library/Entities/Portals/PortalSettings.cs
 COMPILER {"type":[],"member":["Logger.Logs"]}	DNN Platform/Library/Services/Upgrade/Upgrade.cs -> DNN Platform/Library/Services/Installer/Log/Logger.cs
-not-compiler	DNN Platform/Tests/DotNetNuke.Tests.AspNetCCP/AspNetClientCapabilityTest.cs -> DNN Platform/Providers/ClientCapabilityProviders/Provider.AspNetCCP/AspNetClientCapability.cs
+not-compiler	DNN Platform/Modules/HTML/HtmlModule.ascx.cs -> DNN Platform/Modules/HTML/MyWork.ascx.cs
+not-compiler	DNN Platform/Modules/HTML/HtmlModule.ascx.cs -> DNN Platform/Modules/HTML/MyWork.ascx.designer.cs
+not-compiler	DNN Platform/Modules/RazorHost/RazorHost.ascx.cs -> DNN Platform/Modules/RazorHost/CreateModule.ascx.cs
+not-compiler	DNN Platform/Modules/RazorHost/RazorHost.ascx.cs -> DNN Platform/Modules/RazorHost/CreateModule.ascx.designer.cs
+not-compiler	DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/Web/EditorControl.cs -> DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/Options.aspx.cs
+not-compiler	DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/Web/EditorControl.cs -> DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/Options.aspx.designer.cs
+not-compiler	DNN Platform/Website/DesktopModules/Admin/Security/ManageUsers.ascx.cs -> DNN Platform/Website/DesktopModules/Admin/Security/Register.ascx.cs
+not-compiler	DNN Platform/Website/DesktopModules/Admin/Security/ManageUsers.ascx.cs -> DNN Platform/Website/DesktopModules/Admin/Security/Register.ascx.designer.cs
 not-compiler	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/AdminLogs/AdminLogsController.cs -> DNN Platform/Library/Entities/Portals/PortalSettings.cs
 not-compiler	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/BulkInstall/PackageDependency.cs -> Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/Extensions/Constants.cs
 not-compiler	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/Extensions/Dto/PackageInfoDto.cs -> DNN Platform/Library/Services/Installer/Packages/PackageType.cs
@@ -17,4 +24,5 @@ not-compiler	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/Pages/Conv
 not-compiler	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/Security/SecurityController.cs -> DNN Platform/Library/Entities/Portals/PortalSettings.cs
 not-compiler	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/Users/Dto/UserBasicDto.cs -> DNN Platform/Library/Entities/Portals/PortalSettings.cs
 not-compiler	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/Users/Dto/UserDetailDto.cs -> DNN Platform/Library/Common/NavigationManager.cs
+COMPILER {"type":["ModuleInfo"],"member":["ModuleInfo.IsDeleted","ModuleInfo.ModuleDefinition","ModuleInfo.ModuleTitle","ModuleInfo.PaneName"]}	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/DTO/DnnModuleDto.cs -> DNN Platform/Library/Entities/Modules/ModuleInfo.cs
 not-compiler	Dnn.AdminExperience/Library/Dnn.PersonaBar.Library/Controllers/TabsController.cs -> DNN Platform/Library/Entities/Portals/PortalSettings.cs

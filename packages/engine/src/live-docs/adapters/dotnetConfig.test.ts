@@ -190,6 +190,30 @@ describe("dotnetConfigAdapter", () => {
     expect(result?.notices).toEqual([{ reason: "type names several projects in reach declare, left unlinked", subject: "Samples.ITwice" }]);
   });
 
+  // The third review: a VB sample's configuration was linked to its C# twin, the program's own declaration being in a
+  // `.vb` file no reader reads; and a service whose contract its `.svc` holds itself.
+  it("says, and does not draw, a name its project may declare in code no reader reads, rather than take one from elsewhere", async () => {
+    const files: Record<string, string> = {
+      "VB/service/service.vbproj": "<Project></Project>",
+      "VB/service/App.config": "<configuration><system.serviceModel><services><service name=\"Samples.CalculatorService\" /></services></system.serviceModel></configuration>",
+      "VB/service/service.vb": "Namespace Samples\nPublic Class CalculatorService\nEnd Class\nEnd Namespace",
+      "Host/Host.csproj": "<Project></Project>",
+      "Host/Web.config": "<configuration><system.serviceModel><client><endpoint address=\"http://localhost/x\" contract=\"Samples.ICalculator\" /></client></system.serviceModel></configuration>",
+      "Host/service.svc": "<%@ ServiceHost Language=\"C#\" Service=\"Samples.CalculatorService\" %>\nnamespace Samples { public interface ICalculator { } }",
+      "CS/service/service.csproj": "<Project></Project>",
+      "CS/service/service.cs": "namespace Samples { public class CalculatorService { } public interface ICalculator { } }"
+    };
+    for (const [relative, content] of Object.entries(files)) {
+      await fs.mkdir(path.dirname(path.join(workspaceRoot, relative)), { recursive: true });
+      await fs.writeFile(path.join(workspaceRoot, relative), content, "utf8");
+    }
+    for (const config of ["VB/service/App.config", "Host/Web.config"]) {
+      const result = await dotnetConfigAdapter.analyze({ absolutePath: path.join(workspaceRoot, config), workspaceRoot, fileIndex: new Set(Object.keys(files)) });
+      expect(result?.dependencies.filter((entry) => entry.resolvedPath)).toEqual([]);
+      expect(result?.notices?.map((notice) => notice.reason)).toEqual(["type names declared only outside the project's reach, left unlinked"]);
+    }
+  });
+
   describe("an Entity Framework connection string's model", () => {
     const connection = (metadata: string) =>
       `<configuration><connectionStrings><add name="ShopEntities" connectionString="metadata=${metadata};provider=System.Data.SqlClient;provider connection string=&quot;data source=.;initial catalog=Shop&quot;" providerName="System.Data.EntityClient" /></connectionStrings></configuration>`;

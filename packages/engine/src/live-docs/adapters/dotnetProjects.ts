@@ -98,13 +98,20 @@ export interface ProjectReach {
   outputOf(file: string): string[] | undefined;
   /** What a project file references by a `HintPath`, each joined to the one project that builds it or not; empty for a file that is no project. */
   assemblyReferencesOf(projectFile: string): AssemblyReference[];
+  /** The folders of the projects that may build an assembly of that name (`readProjectBuild`'s names), without regard to case. */
+  projectsBuilding(assembly: string): string[];
+  /**
+   * Whether a project holds code no reader of the scan reads as C#, where a type may be declared that the scan does not
+   * know: a VB.NET file or project, or a `.svc` that holds its code itself (no `CodeBehind`).
+   */
+  holdsUnreadCode(project: string): boolean;
 }
 
 const reachCache = new WeakMap<WorkspaceFileIndex, Promise<ProjectReach>>();
 
 /** The workspace's project graph, read once per file index. */
 export function projectReach(workspaceRoot: string, fileIndex: WorkspaceFileIndex | undefined): Promise<ProjectReach> {
-  if (!fileIndex) return Promise.resolve({ projectOf: () => undefined, tiersOf: () => undefined, outputOf: () => undefined, assemblyReferencesOf: () => [] });
+  if (!fileIndex) return Promise.resolve({ projectOf: () => undefined, tiersOf: () => undefined, outputOf: () => undefined, assemblyReferencesOf: () => [], projectsBuilding: () => [], holdsUnreadCode: () => false });
   let pending = reachCache.get(fileIndex);
   if (!pending) {
     pending = buildReach(workspaceRoot, fileIndex);
@@ -183,7 +190,7 @@ function assemblyStem(file: string): string | undefined {
  * answers otherwise (a name or an `OutDir` under a condition, a classic project's default `Exe`, an SDK `Exe` that
  * builds a `.dll`, a `.winmd`), the second time a review broke that promise; this reading does not make it.
  */
-export function readProjectBuild(projectFile: string, text: string): { names: string[]; builds: string[]; hinted: Array<{ name: string; hint: string; target: string | undefined }> } {
+export function readProjectBuild(projectFile: string, text: string): { names: string[]; builds: string[]; unplaced: boolean; hinted: Array<{ name: string; hint: string; target: string | undefined; versioned: boolean }> } {
   const { elements, text: content } = xmlElements(text);
   const written = (name: string): string[] => elements.filter((element) => element.name.toLowerCase() === name).map((element) => xmlText(content, element).trim());
   const folder  = folderOf(projectFile);
@@ -207,20 +214,27 @@ export function readProjectBuild(projectFile: string, text: string): { names: st
       : [outputPath]))
   ];
   const builds = new Set<string>();
+  // A project whose file writes no folder for its output, or one the text does not place, may build anywhere.
+  let unplaced = folders.length === 0;
   for (const at of folders.map((written) => builtPath(folder, written))) {
-    if (at === undefined) continue;
+    if (at === undefined) { unplaced = true; continue; }
     for (const name of names) builds.add(at === "" ? name : `${at.toLowerCase()}/${name}`);
   }
 
-  const hinted: Array<{ name: string; hint: string; target: string | undefined }> = [];
+  const hinted: Array<{ name: string; hint: string; target: string | undefined; versioned: boolean }> = [];
   for (const element of elements) {
     if (element.name.toLowerCase() !== "reference") continue;
     const hints = element.children.filter((child) => child.name.toLowerCase() === "hintpath");
     if (hints.length === 0) continue;
     const hint = xmlText(content, hints[hints.length - 1]).trim();
-    hinted.push({ name: (element.attributes.get("Include") ?? "").split(",")[0].trim(), hint, target: builtPath(folder, hint) });
+    const include = element.attributes.get("Include") ?? "";
+    // MSBuild takes a hint's file for an `Include` that names a version only where the file is of that version, unless
+    // the reference says `SpecificVersion` false; the version a project builds is in its code, which this does not read.
+    const specific = element.children.filter((child) => child.name.toLowerCase() === "specificversion").map((child) => xmlText(content, child).trim().toLowerCase()).pop();
+    const versioned = /,\s*Version\s*=/iu.test(include) && specific !== "false";
+    hinted.push({ name: include.split(",")[0].trim(), hint, target: builtPath(folder, hint), versioned });
   }
-  return { names: [...names], builds: [...builds], hinted };
+  return { names: [...names], builds: [...builds], unplaced, hinted };
 }
 
 async function buildReach(workspaceRoot: string, fileIndex: WorkspaceFileIndex): Promise<ProjectReach> {
@@ -229,7 +243,8 @@ async function buildReach(workspaceRoot: string, fileIndex: WorkspaceFileIndex):
   // Who builds what, without regard to case, as Windows finds a file: by the built file's whole path, and by its name.
   const buildersOf  = new Map<string, Set<string>>();
   const namesakesOf = new Map<string, Set<string>>();
-  const add = (map: Map<string, Set<string>>, key: string, projectFile: string): void => {
+  const unplacedOf  = new Map<string, Set<string>>();
+  const add =(map: Map<string, Set<string>>, key: string, projectFile: string): void => {
     map.set(key, (map.get(key) ?? new Set<string>()).add(projectFile));
   };
   for (const projectFile of Array.from(fileIndex).filter(isProjectFile).sort()) {
@@ -249,25 +264,54 @@ async function buildReach(workspaceRoot: string, fileIndex: WorkspaceFileIndex):
     node.transitive ||= transitive;
     nodes.set(folder, node);
 
-    const { names, builds, hinted } = readProjectBuild(projectFile, content);
+    const { names, builds, unplaced, hinted } = readProjectBuild(projectFile, content);
     for (const built of builds) add(buildersOf, built, projectFile);
     // A project builds an assembly of its name wherever its folder is, read or not: one whose output the text does not
-    // place is still a namesake, so that a reference to it is said and not taken for a vendor's.
-    for (const name of names) add(namesakesOf, name, projectFile);
+    // place is still a namesake, so that a reference to it is said and not taken for a vendor's; and it may build the
+    // very file a reference names, so that no other project is the one that does.
+    for (const name of names) {
+      add(namesakesOf, name, projectFile);
+      if (unplaced) add(unplacedOf, name, projectFile);
+    }
     read.push({ projectFile, hinted });
+  }
+
+  // The projects that hold code no reader reads as C#: a VB.NET project or file, or a `.svc` holding its own code.
+  const unread = new Set<string>();
+  for (const file of fileIndex) {
+    const lower = file.toLowerCase();
+    if (!lower.endsWith(".vb") && !lower.endsWith(".vbproj") && !lower.endsWith(".svc")) continue;
+    const project = nearestProjectFolder(file, fileIndex);
+    if (project === undefined || unread.has(project)) continue;
+    if (lower.endsWith(".svc")) {
+      let text: string;
+      try {
+        text = await readSourceText(path.join(workspaceRoot, file), fileIndex);
+      } catch (error) {
+        throwIfMachineFailure(error);
+        continue;
+      }
+      // A `.svc` holds its own code where text follows its `<%@ ServiceHost … %>` directive (WCF compiles it).
+      const after = text.indexOf("%>");
+      if (after === -1 || !/\S/u.test(text.slice(after + 2))) continue;
+    }
+    unread.add(project);
   }
 
   const assemblyReferences = new Map<string, AssemblyReference[]>();
   for (const { projectFile, hinted } of read) {
     const node = nodes.get(folderOf(projectFile))!;
     const joined: AssemblyReference[] = [];
-    for (const { name, hint, target } of hinted) {
+    for (const { name, hint, target, versioned } of hinted) {
       const others   = (projects: Set<string> | undefined): string[] => Array.from(projects ?? []).filter((other) => other !== projectFile).sort();
       const built    = target === undefined ? undefined : assemblyStem(target);
       const named    = assemblyStem(path.posix.basename(target ?? hint.replace(/\\/gu, "/")));
-      // MSBuild takes a hint path's file only when its assembly is the one the reference names.
-      const builders = built === undefined || named === undefined || named !== name.toLowerCase() ? [] : others(buildersOf.get(built));
-      if (builders.length === 1) {
+      // MSBuild takes a hint path's file only when its assembly is the one the reference names, of the version it names
+      // where it names one (`versioned`, which the text cannot check); a project that may build anywhere may build it.
+      const builders = built === undefined || named === undefined || named !== name.toLowerCase() || versioned
+        ? []
+        : Array.from(new Set([...others(buildersOf.get(built)), ...others(unplacedOf.get(named))])).sort();
+      if (builders.length === 1 && !unplacedOf.get(named!)?.has(builders[0])) {
         joined.push({ name, hint, project: builders[0] });
         if (folderOf(builders[0]) !== folderOf(projectFile)) node.assemblies.add(folderOf(builders[0]));
         continue;
@@ -333,6 +377,8 @@ async function buildReach(workspaceRoot: string, fileIndex: WorkspaceFileIndex):
       const project = nearestProjectFolder(file, fileIndex);
       return project === undefined ? undefined : outputOfProject(project);
     },
-    assemblyReferencesOf: (projectFile) => assemblyReferences.get(projectFile) ?? []
+    assemblyReferencesOf: (projectFile) => assemblyReferences.get(projectFile) ?? [],
+    projectsBuilding:     (assembly) => Array.from(new Set(Array.from(namesakesOf.get(assembly.toLowerCase()) ?? []).map(folderOf))).sort(),
+    holdsUnreadCode:      (project) => unread.has(project)
   };
 }

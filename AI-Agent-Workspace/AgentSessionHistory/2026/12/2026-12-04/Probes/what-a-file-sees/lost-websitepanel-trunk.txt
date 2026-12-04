@@ -1,7 +1,11 @@
-file pairs before 10712, after 10706, added 0, lost 6
+file pairs before 10712, after 10702, added 0, lost 10
+not-compiler	Sources/Tools/WebsitePanel.AWStats.Viewer/Providers/WebsitePanel/WebsitePanelAuthenticationProvider.cs -> Sources/WebsitePanel.Providers.Statistics.AWStats/AWStats.cs
 not-compiler	Sources/WebsitePanel.Providers.HostedSolution/Exchange2007.cs -> Sources/WebsitePanel.Providers.HostedSolution/CRMProxy.cs
 not-compiler	Sources/WebsitePanel.Providers.HostedSolution/ExchangeTransaction.cs -> Sources/WebsitePanel.Providers.HostedSolution/CRMProxy.cs
 not-compiler	Sources/WebsitePanel.Providers.HostedSolution/HostedSharePointServer.cs -> Sources/WebsitePanel.Providers.HostedSolution/CRMProxy.cs
 not-compiler	Sources/WebsitePanel.Providers.HostedSolution/HostedSharePointServerImpl.cs -> Sources/WebsitePanel.Providers.HostedSolution/CRMProxy.cs
 not-compiler	Sources/WebsitePanel.Providers.HostedSolution/OrganizationProvider.cs -> Sources/WebsitePanel.Providers.HostedSolution/CRMProxy.cs
 not-compiler	Sources/WebsitePanel.Server/ExchangeServerHostedEdition.asmx.cs -> Sources/WebsitePanel.Server/ExchangeServer.asmx.cs
+not-compiler	Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/Domains.ascx.cs -> Sources/WebsitePanel.EnterpriseServer.Base/Servers/DomainType.cs
+not-compiler	Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/UserAccountChangePassword.ascx.cs -> Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/LoggedUserEditDetails.ascx.cs
+not-compiler	Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/UserAccountChangePassword.ascx.cs -> Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/LoggedUserEditDetails.ascx.designer.cs

@@ -1,0 +1,9 @@
+{"folder":"Trunk","projects":61,"filesInNoProject":1,"linesToCs":9341,"contractLines":253,"unseen":0,"within-reach-unbound":23}
+within-reach-unbound	Sources/WebsitePanel.Providers.DNS.Nettica/Properties/AssemblyInfo.cs -> Sources/WebsitePanel.Providers.DNS.Nettica/Nettica.cs	[Nettica]
+within-reach-unbound	Sources/WebsitePanel.Providers.FTP.Gene6/Properties/AssemblyInfo.cs -> Sources/WebsitePanel.Providers.FTP.Gene6/Gene6FTP.cs	[Gene6]
+within-reach-unbound	Sources/WebsitePanel.Providers.Mail.AbilityMailServer/Properties/AssemblyInfo.cs -> Sources/WebsitePanel.Providers.Mail.AbilityMailServer/AbilityMailServer.cs	[AbilityMailServer]
+within-reach-unbound	Sources/WebsitePanel.Providers.OS.Windows2003/Properties/AssemblyInfo.cs -> Sources/WebsitePanel.Providers.OS.Windows2003/Windows2003.cs	[Windows2003]
+within-reach-unbound	Sources/WebsitePanel.Providers.OS.Windows2008/Properties/AssemblyInfo.cs -> Sources/WebsitePanel.Providers.OS.Windows2008/Windows2008.cs	[Windows2008]
+within-reach-unbound	Sources/WebsitePanel.Providers.SharePoint.Sps20/Properties/AssemblyInfo.cs -> Sources/WebsitePanel.Providers.SharePoint.Sps20/Sps20.cs	[Sps20]
+within-reach-unbound	Sources/WebsitePanel.Providers.Statistics.AWStats/Properties/AssemblyInfo.cs -> Sources/WebsitePanel.Providers.Statistics.AWStats/AWStats.cs	[AWStats]
+within-reach-unbound	Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/WebApplicationGalleryParamControl.ascx.cs -> Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/UserControls/PasswordControl.ascx.designer.cs	[PasswordControl]

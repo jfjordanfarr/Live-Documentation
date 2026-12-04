@@ -1,0 +1,55 @@
+file pairs before 24408, after 24402, added 21, lost 27
+  into DNN Platform/Library: 9
+  into DNN Platform/Tests: 5
+  into DNN Platform/DotNetNuke.Web.Client: 4
+  into DNN Platform/Modules: 2
+  into Dnn.AdminExperience/Library: 1
+  lost DNN Platform/DotNetNuke.Web/Api/Auth/ApiTokens/ApiTokenController.cs -> DNN Platform/Library/Entities/Portals/PortalSettings.cs
+  lost DNN Platform/Library/Common/Utilities/UrlUtils.cs -> DNN Platform/Library/Common/NavigationManager.cs
+  lost DNN Platform/Library/Entities/Modules/Settings/SettingsRepository.cs -> DNN Platform/Library/Entities/Modules/Settings/SerializationManager.cs
+  lost DNN Platform/Library/Obsolete/SerializationController.cs -> DNN Platform/Library/Entities/Modules/Settings/SerializationManager.cs
+  lost DNN Platform/Library/Services/Installer/Installer.cs -> DNN Platform/Library/Services/Installer/Log/Logger.cs
+  lost DNN Platform/Library/Services/Installer/Log/Logger.cs -> DNN Platform/DotNetNuke.Instrumentation/DnnLogger.cs
+  lost DNN Platform/Library/Services/Installer/Packages/PackageInfo.cs -> DNN Platform/Library/Services/Installer/Packages/PackageType.cs
+  lost DNN Platform/Library/Services/Search/Controllers/UserResultController.cs -> DNN Platform/Library/Entities/Portals/PortalSettings.cs
+  lost DNN Platform/Library/Services/Upgrade/Upgrade.cs -> DNN Platform/Library/Services/Installer/Log/Logger.cs
+  lost DNN Platform/Modules/HTML/HtmlModule.ascx.cs -> DNN Platform/Modules/HTML/MyWork.ascx.cs
+  lost DNN Platform/Modules/HTML/HtmlModule.ascx.cs -> DNN Platform/Modules/HTML/MyWork.ascx.designer.cs
+  lost DNN Platform/Modules/RazorHost/RazorHost.ascx.cs -> DNN Platform/Modules/RazorHost/CreateModule.ascx.cs
+  lost DNN Platform/Modules/RazorHost/RazorHost.ascx.cs -> DNN Platform/Modules/RazorHost/CreateModule.ascx.designer.cs
+  lost DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/Web/EditorControl.cs -> DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/Options.aspx.cs
+  lost DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/Web/EditorControl.cs -> DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/Options.aspx.designer.cs
+  lost DNN Platform/Website/DesktopModules/Admin/Security/ManageUsers.ascx.cs -> DNN Platform/Website/DesktopModules/Admin/Security/Register.ascx.cs
+  lost DNN Platform/Website/DesktopModules/Admin/Security/ManageUsers.ascx.cs -> DNN Platform/Website/DesktopModules/Admin/Security/Register.ascx.designer.cs
+  lost Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/AdminLogs/AdminLogsController.cs -> DNN Platform/Library/Entities/Portals/PortalSettings.cs
+  lost Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/BulkInstall/PackageDependency.cs -> Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/Extensions/Constants.cs
+  lost Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/Extensions/Dto/PackageInfoDto.cs -> DNN Platform/Library/Services/Installer/Packages/PackageType.cs
+  lost Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/Extensions/Editors/AuthSystemPackageEditor.cs -> DNN Platform/Library/Common/NavigationManager.cs
+  lost Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/Pages/Converters.cs -> DNN Platform/Library/Common/NavigationManager.cs
+  lost Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/Security/SecurityController.cs -> DNN Platform/Library/Entities/Portals/PortalSettings.cs
+  lost Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/Users/Dto/UserBasicDto.cs -> DNN Platform/Library/Entities/Portals/PortalSettings.cs
+  lost Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/Users/Dto/UserDetailDto.cs -> DNN Platform/Library/Common/NavigationManager.cs
+  lost Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/DTO/DnnModuleDto.cs -> DNN Platform/Library/Entities/Modules/ModuleInfo.cs
+  lost Dnn.AdminExperience/Library/Dnn.PersonaBar.Library/Controllers/TabsController.cs -> DNN Platform/Library/Entities/Portals/PortalSettings.cs
+sample of 21 added, seed 20261204:
+DNN Platform/DotNetNuke.Web.Client/ClientResourceManager.cs -> DNN Platform/DotNetNuke.Web.Client/Providers/DnnBodyProvider.cs  [DnnBodyProvider]
+DNN Platform/DotNetNuke.Web.Client/ClientResourceManager.cs -> DNN Platform/DotNetNuke.Web.Client/Providers/DnnCompositeFileProcessingProvider.cs  [DnnCompositeFileProcessingProvider]
+DNN Platform/DotNetNuke.Web.Client/ClientResourceManager.cs -> DNN Platform/DotNetNuke.Web.Client/Providers/DnnFormBottomProvider.cs  [DnnFormBottomProvider]
+DNN Platform/DotNetNuke.Web.Client/ClientResourceManager.cs -> DNN Platform/DotNetNuke.Web.Client/Providers/DnnPageHeaderProvider.cs  [DnnPageHeaderProvider]
+DNN Platform/DotNetNuke.Web.Client/ClientResourceSettings.cs -> DNN Platform/Library/Entities/Portals/PortalController.cs  [PortalController]
+DNN Platform/DotNetNuke.Web.Client/DependencyInjection.cs -> DNN Platform/Library/Common/Globals.cs  [Globals]
+DNN Platform/Library/Entities/Host/ServerController.cs -> DNN Platform/Library/Entities/Host/ServerWebRequestAdapter.cs  [ServerWebRequestAdapter]
+DNN Platform/Library/Entities/Modules/DesktopModuleController.cs -> DNN Platform/Library/Entities/Modules/EventMessageProcessor.cs  [EventMessageProcessor]
+DNN Platform/Library/Entities/Profile/ProfilePropertyDefinition.cs -> DNN Platform/Library/UI/WebControls/PropertyEditor/Edit Controls/DNN Edit Controls/DNNListEditControl.cs  [DNNListEditControl]
+DNN Platform/Library/Services/Installer/Installers/ModuleInstaller.cs -> DNN Platform/Library/Entities/Modules/EventMessageProcessor.cs  [EventMessageProcessor]
+DNN Platform/Library/Services/Installer/Writers/ModulePackageWriter.cs -> DNN Platform/Library/Entities/Modules/EventMessageProcessor.cs  [EventMessageProcessor]
+DNN Platform/Library/UI/WebControls/PropertyEditor/Adapters/CollectionEditorInfoAdapter.cs -> DNN Platform/Library/UI/WebControls/PropertyEditor/Edit Controls/TextEditControl.cs  [TextEditControl]
+DNN Platform/Modules/DDRMenu/Controller.cs -> DNN Platform/Modules/DDRMenu/DDRMenuNavigationProvider.cs  [DDRMenuNavigationProvider]
+DNN Platform/Tests/DotNetNuke.Tests.Core/Controllers/Search/InternalSearchControllerTests.cs -> DNN Platform/Tests/DotNetNuke.Tests.Core/Controllers/Search/FakeModuleCrawlerController.cs  [FakeModuleCrawlerController.FakeResultController, FakeModuleCrawlerController.NoPermissionFakeResultController]
+DNN Platform/Tests/DotNetNuke.Tests.Core/Entities/Modules/Settings/ModuleSettingsTests.cs -> DNN Platform/Tests/DotNetNuke.Tests.Core/Entities/Modules/Settings/ComplexTypeSerializer.cs  [ComplexTypeSerializer]
+DNN Platform/Tests/DotNetNuke.Tests.Core/Entities/Modules/Settings/PortalSettingsTests.cs -> DNN Platform/Tests/DotNetNuke.Tests.Core/Entities/Modules/Settings/ComplexTypeSerializer.cs  [ComplexTypeSerializer]
+DNN Platform/Tests/DotNetNuke.Tests.Core/Entities/Modules/Settings/TabModuleSettingsTests.cs -> DNN Platform/Tests/DotNetNuke.Tests.Core/Entities/Modules/Settings/ComplexTypeSerializer.cs  [ComplexTypeSerializer]
+DNN Platform/Tests/DotNetNuke.Tests.Core/Providers/Folder/FileManagerTests.cs -> DNN Platform/Library/Services/FileSystem/Internal/SecurityCheckers/SvgFileChecker.cs  [SvgFileChecker]
+DNN Platform/Tests/DotNetNuke.Tests.Web/InternalServices/SearchServiceControllerTests.cs -> DNN Platform/Modules/HTML/Components/HtmlTextController.cs  [HtmlTextController]
+DNN Platform/Tests/DotNetNuke.Tests.Web/InternalServices/SearchServiceControllerTests.cs -> DNN Platform/Tests/DotNetNuke.Tests.Web/InternalServices/FakeModuleCrawlerController.cs  [FakeModuleCrawlerController.FakeResultController]
+Dnn.AdminExperience/Library/Dnn.PersonaBar.UI/Components/Controllers/AdminMenuController.cs -> Dnn.AdminExperience/Library/Dnn.PersonaBar.UI/MenuControllers/LinkMenuController.cs  [LinkMenuController]

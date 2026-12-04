@@ -600,6 +600,26 @@ describe("csharpAdapter", () => {
           expect(await links("App/User.cs")).toEqual(["Lib/Widget.cs"]);
         });
 
+        // The third review: MSBuild takes a hint's file for a reference naming a version only where the file is of it,
+        // which the text does not say; and a project that may build anywhere may build the very file a reference names.
+        it("joins no reference that names a version it does not let go of, nor one a project of unplaced output may build", async () => {
+          await write("Core/Core.csproj", built("..\\Bin\\"));
+          await write("Core/Thing.cs", ["namespace Shop { public class Thing { } }"]);
+          await write("Pinned/Pinned.csproj", ["<Project ToolsVersion=\"4.0\"><ItemGroup><Reference Include=\"Core, Version=1.0.0.0, Culture=neutral\"><HintPath>..\\Bin\\Core.dll</HintPath></Reference></ItemGroup></Project>"]);
+          await write("Pinned/Uses.cs", ["namespace Shop { class Uses { Thing thing; } }"]);
+          await write("Loose/Loose.csproj", ["<Project ToolsVersion=\"4.0\"><ItemGroup><Reference Include=\"Core, Version=1.0.0.0, Culture=neutral\"><SpecificVersion>False</SpecificVersion><HintPath>..\\Bin\\Core.dll</HintPath></Reference></ItemGroup></Project>"]);
+          await write("Loose/Uses.cs", ["namespace Shop { class Uses { Thing thing; } }"]);
+          await write("Shared/Shared.csproj", built("$(SolutionDir)Bin\\", [], ["  <PropertyGroup><AssemblyName>Shared</AssemblyName></PropertyGroup>"]));
+          await write("Shared/Part.cs", ["namespace Shop { public class Part { } }"]);
+          await write("Old/Old.csproj", built("..\\Bin\\", [], ["  <PropertyGroup><AssemblyName>Shared</AssemblyName></PropertyGroup>"]));
+          await write("Old/Part.cs", ["namespace Shop { public class Part { } }"]);
+          await write("App/App.csproj", built("bin\\", [["Shared", "..\\Bin\\Shared.dll"]]));
+          await write("App/Uses.cs", ["namespace Shop { class Uses { Part part; } }"]);
+          expect(await links("Pinned/Uses.cs")).toEqual([]);
+          expect(await links("Loose/Uses.cs")).toEqual(["Core/Thing.cs"]);
+          expect(await links("App/Uses.cs")).toEqual([]);
+        });
+
         it("reads no reference a comment holds, and follows no path written with a property", async () => {
           await write("Core/Core.csproj", built("..\\Bin\\"));
           await write("Core/Thing.cs", ["namespace Shop { public class Thing { } }"]);
@@ -654,6 +674,46 @@ describe("csharpAdapter", () => {
           await write("Crm/Maker.cs", ["namespace Hosting { class Maker { object Make() { var made = new site(); return made; } } }"]);
           expect(await links("Crm/Provider.cs")).toEqual(["Crm/MailList.cs"]);
           expect(await links("Crm/Maker.cs")).toEqual(["Crm/CRMProxy.cs"]);
+        });
+
+        // The third review of 2026-12-04, each answer Roslyn's: a variable shadows a type only in its own scope; one whose
+        // declaration writes no type (`var`) or the type's own name may stand for the type; and a value stands in more places.
+        it("reads a value's name as a variable only where one is in scope, and in every place a value stands", async () => {
+          await write("P/P.csproj", sdk());
+          await write("P/site.cs", ["namespace N { public class site { public static int Count; public static site Active; } public class Status { public static Status Active; } }"]);
+          await write("P/Repo.cs", ["namespace N { public static class Repo { public static Status Load() => null; } }"]);
+          await write("P/OtherMethod.cs", ["namespace N { class OtherMethod { void A() { int site = 1; } int B() { return site.Count; } } }"]);
+          await write("P/OtherClass.cs", ["namespace N { class Holder { public string site { get; set; } } class User { int B() { return site.Count; } } }"]);
+          await write("P/Inferred.cs", ["namespace N { class Inferred { bool B() { var Status = Repo.Load(); return Status == Status.Active; } } }"]);
+          await write("P/Places.cs", [
+            "namespace N {",
+            "  class Places {",
+            "    async System.Threading.Tasks.Task M(object site, object[] list) {",
+            "      var a = site?.ToString(); System.Func<object> f = () => site; foreach (var x in (object[])site) { }",
+            "      var c = (int)site; var d = site is null; var e = new { site }; await (System.Threading.Tasks.Task)site;",
+            "    }",
+            "  }",
+            "}"
+          ]);
+          expect(await links("P/OtherMethod.cs")).toEqual(["P/site.cs"]);
+          expect(await links("P/OtherClass.cs")).toEqual(["P/site.cs"]);
+          expect(await links("P/Inferred.cs")).toEqual(["P/Repo.cs", "P/site.cs"]);
+          expect(await links("P/Places.cs")).toEqual([]);
+        });
+
+        // The third review: reflection loads by the full name as written, and an assembly-qualified name from that
+        // assembly (DNN's `Type.GetType("DotNetNuke.Common.Globals, DotNetNuke")`, the library its caller does not reference).
+        it("reads a type named in a string by its full name, from the assembly it names where it names one", async () => {
+          await write("Web/Web.csproj", sdk());
+          await write("Web/Models.cs", ["namespace App.Models { public class User { } }"]);
+          await write("Web/Page.cs", ["namespace App.Web { class Page { object a = System.Type.GetType(\"Models.User\"); object b = System.Type.GetType(\"Dnn.Common.Globals, DnnLib\"); } }"]);
+          await write("Far/Far.csproj", sdk());
+          await write("Far/User.cs", ["namespace Models { public class User { } }"]);
+          await write("Lib/Lib.csproj", ["<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><AssemblyName>DnnLib</AssemblyName></PropertyGroup></Project>"]);
+          await write("Lib/Globals.cs", ["namespace Dnn.Common { public class Globals { } }"]);
+          await write("Copy/Copy.csproj", sdk());
+          await write("Copy/Globals.cs", ["namespace Dnn.Common { public class Globals { } }"]);
+          expect(await links("Web/Page.cs")).toEqual(["Far/User.cs", "Lib/Globals.cs"]);
         });
       });
 

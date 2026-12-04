@@ -1,4 +1,4 @@
-file pairs before 30182, after 2237, added 0, lost 27945
+file pairs before 30182, after 2213, added 0, lost 27969
 (every 500th lost line, and every one the compiler draws)
 not-compiler	Basic/Ajax/ComplexTypeAjaxService/CS/service/Properties/Resources.cs -> Basic/Ajax/ConfigFreeAjaxService/CS/service/Properties/Resources.cs
 not-compiler	Basic/Ajax/PostAjaxService/CS/service/Properties/Resources.cs -> Basic/Binding/Net/MSMQ/Two-way/CS/client/properties/Resources.Designer.cs
@@ -7,62 +7,62 @@ COMPILER {"type":["ICalculator"],"member":[]}	Basic/Binding/Basic/Http/CS/client
 not-compiler	Basic/Binding/Basic/MessageSecurity/CS/client/Properties/Resources.cs -> Basic/Binding/WS/MessageSecurity/Username/CS/client/Properties/Resources.cs
 COMPILER {"type":["CalculatorClient","ICalculator"],"member":[]}	Basic/Binding/Basic/TransportSecurity/CS/client/Connected Services/Microsoft.Samples.TransportSecurity/Reference.cs -> Basic/Binding/Basic/TransportSecurity/CS/client/generatedClient.cs
 COMPILER {"type":["ICalculator"],"member":[]}	Basic/Binding/Basic/TransportSecurity/CS/client/generatedClient.cs -> Basic/Binding/Basic/TransportSecurity/CS/client/Connected Services/Microsoft.Samples.TransportSecurity/Reference.cs
-not-compiler	Basic/Binding/Custom/Imperative/CS/service/Properties/Resources.cs -> Basic/Binding/WS/TransactionFlow/CS/service/Properties/Resources.cs
-not-compiler	Basic/Binding/Custom/Transport/CS/client/Properties/Resources.cs -> Basic/Binding/Net/MSMQ/MessageSecurity/CS/client/Properties/Resources.cs
+not-compiler	Basic/Binding/Custom/Imperative/CS/service/Properties/Resources.cs -> Basic/Binding/WS/TransactionFlow/CS/client/Properties/Resources.cs
+not-compiler	Basic/Binding/Custom/Transport/CS/client/Properties/Resources.cs -> Basic/Binding/Custom/Transport/CS/service/Properties/Resources.cs
 COMPILER {"type":["Resources"],"member":[]}	Basic/Binding/Net/MSMQ/MessageSecurity/CS/client/Properties/Resources.Designer.cs -> Basic/Binding/Net/MSMQ/MessageSecurity/CS/client/Properties/Resources.cs
-not-compiler	Basic/Binding/Net/MSMQ/MessageSecurity/CS/client/Properties/Resources.Designer.cs -> Basic/Contract/Message/Unwrapped/CS/client/Properties/Resources.cs
+not-compiler	Basic/Binding/Net/MSMQ/MessageSecurity/CS/client/Properties/Resources.Designer.cs -> Basic/Contract/Message/Untyped/CS/client/Properties/Resources.cs
 COMPILER {"type":["Resources"],"member":[]}	Basic/Binding/Net/MSMQ/MessageSecurity/CS/client/Properties/Resources.cs -> Basic/Binding/Net/MSMQ/MessageSecurity/CS/client/Properties/Resources.Designer.cs
-not-compiler	Basic/Binding/Net/MSMQ/Srmp/CS/client/Properties/Resources.Designer.cs -> Basic/Contract/Service/Faults/CS/client/Properties/Resources.cs
-not-compiler	Basic/Binding/Net/MSMQ/Transacted/CS/service/Properties/Resources.cs -> Basic/Management/WMIProvider/CS/client/Properties/Resources.cs
-not-compiler	Basic/Binding/Net/NamedPipe/CS/client/Properties/Resources.cs -> Basic/Contract/Service/Session/CS/client/Properties/Resources.cs
+not-compiler	Basic/Binding/Net/MSMQ/Srmp/CS/client/Properties/Resources.Designer.cs -> Basic/Contract/Service/Duplex/CS/client/Properties/Resources.cs
+not-compiler	Basic/Binding/Net/MSMQ/Transacted/CS/service/Properties/Resources.cs -> Basic/Management/TracingAndLogging/CS/client/Properties/Resources.cs
+not-compiler	Basic/Binding/Net/NamedPipe/CS/client/Properties/Resources.cs -> Basic/Contract/Service/Oneway/CS/client/Properties/Resources.Designer.cs
 COMPILER {"type":["CalculatorClient","ICalculator"],"member":[]}	Basic/Binding/Net/Tcp/Default/CS/client/Connected Services/Microsoft.Samples.NetTcp/Reference.cs -> Basic/Binding/Net/Tcp/Default/CS/client/generatedClient.cs
 COMPILER {"type":["ICalculator"],"member":[]}	Basic/Binding/Net/Tcp/Default/CS/client/generatedClient.cs -> Basic/Binding/Net/Tcp/Default/CS/client/Connected Services/Microsoft.Samples.NetTcp/Reference.cs
-not-compiler	Basic/Binding/WS/MessageSecurity/Anonymous/CS/client/Properties/Resources.cs -> Basic/Services/Hosting/WASHost/TCPActivation/CS/service/Properties/Resources.cs
-not-compiler	Basic/Binding/WS/MessageSecurity/Certificate/CS/service/Properties/Resources.cs -> Extensibility/Instancing/Durable/CS/service/Properties/Resources.cs
-not-compiler	Basic/Binding/WS/MessageSecurity/Windows/CS/client/Properties/Resources.cs -> Extensibility/Security/X509CertificateValidator/CS/client/Properties/Resources.Designer.cs
-not-compiler	Basic/Binding/WS/TransactionFlow/CS/service/Properties/Resources.cs -> Basic/Services/Imperative/CS/service/Properties/Resources.cs
-not-compiler	Basic/Client/ChannelFactory/CS/client/Properties/Resources.cs -> Basic/Contract/Service/Session/CS/service/Properties/Resources.cs
-not-compiler	Basic/Client/ExpectedExceptions/CS/service/Properties/Resources.cs -> Basic/Services/Behaviors/Default/CS/service/Properties/Resources.cs
-not-compiler	Basic/Client/Interop/XmlSerializer/CS/client/Properties/Resources.cs -> Basic/Services/Hosting/ASPNetCompatibility/CS/client/Properties/Resources.cs
-not-compiler	Basic/Client/RetrieveMetadata/CS/service/Properties/Resources.cs -> Basic/Services/MultipleEndpoints/CS/service/Properties/Resources.cs
-not-compiler	Basic/Client/UsingUsing/CS/client/Properties/Resources.cs -> Extensibility/Security/TokenAuthenticator/CS/service/Properties/Resources.cs
-not-compiler	Basic/Contract/Data/DataContractSerializer/CS/client/Properties/Resources.Designer.cs -> Basic/Binding/Custom/Imperative/CS/service/Properties/Resources.cs
-not-compiler	Basic/Contract/Data/ObjectReferences/CS/client/Properties/Resources.cs -> Basic/Binding/WS/MessageSecurity/Certificate/CS/service/Properties/Resources.cs
-not-compiler	Basic/Contract/Message/Default/CS/client/Properties/Resources.cs -> Basic/Client/TypedClient/CS/client/Properties/Resources.cs
-not-compiler	Basic/Contract/Message/Untyped/CS/service/Properties/Resources.cs -> Basic/Contract/Data/KnownTypes/CS/service/Properties/Resources.cs
-not-compiler	Basic/Contract/Message/UseAndStyle/CS/client/Properties/Resources.cs -> Basic/Contract/Service/Oneway/CS/service/Properties/Resources.cs
-not-compiler	Basic/Contract/Message/XmlReader/CS/service/Properties/Resources.cs -> Basic/Services/Behaviors/Concurrency/CS/service/Properties/Resources.cs
-not-compiler	Basic/Contract/Service/Faults/CS/client/Properties/Resources.cs -> Basic/Services/Behaviors/Throttling/CS/service/Properties/Resources.cs
-not-compiler	Basic/Contract/Service/Oneway/CS/service/Properties/Resources.cs -> Basic/Services/Interop/COM/CS/service/Properties/Resources.cs
-not-compiler	Basic/Contract/Service/Stream/CS/client/Properties/Resources.Designer.cs -> Extensibility/Security/SamlTokenProvider/CS/client/Properties/Resources.Designer.cs
-not-compiler	Basic/Contract/Service/XmlSerializerFaults/CS/service/Properties/Resources.cs -> Extensibility/Security/UserNamePasswordValidator/CS/service/Properties/Resources.cs
+not-compiler	Basic/Binding/WS/MessageSecurity/Anonymous/CS/client/Properties/Resources.cs -> Basic/Services/Hosting/WASHost/NamedPipeActivation/CS/service/Properties/Resources.cs
+not-compiler	Basic/Binding/WS/MessageSecurity/Certificate/CS/service/Properties/Resources.cs -> Extensibility/ErrorHandling/ErrorLogging/CS/client/Properties/Resources.cs
+not-compiler	Basic/Binding/WS/MessageSecurity/Windows/CS/client/Properties/Resources.cs -> Extensibility/Security/UserNamePasswordValidator/CS/client/Properties/Resources.Designer.cs
+not-compiler	Basic/Binding/WS/TransactionFlow/CS/service/Properties/Resources.cs -> Basic/Services/Hosting/WindowsService/CS/service/Properties/Resources.cs
+not-compiler	Basic/Client/ChannelFactory/CS/client/Properties/Resources.cs -> Basic/Contract/Service/Duplex/CS/client/Properties/Resources.cs
+not-compiler	Basic/Client/ExpectedExceptions/CS/service/Properties/Resources.cs -> Basic/Management/WMIProvider/CS/client/Properties/Resources.cs
+not-compiler	Basic/Client/Interop/XmlSerializer/CS/client/Properties/Resources.cs -> Basic/Services/Behaviors/Security/PrincipalPermissionAuthorization/CS/service/Properties/Resources.cs
+not-compiler	Basic/Client/RetrieveMetadata/CS/service/Properties/Resources.cs -> Basic/Services/Hosting/WindowsService/CS/service/Properties/Resources.cs
+not-compiler	Basic/Client/UsingUsing/CS/client/Properties/Resources.cs -> Extensibility/MessageInspectors/SchemaValidation/CS/client/Properties/Resources.cs
+not-compiler	Basic/Contract/Data/DataContractSerializer/CS/client/Properties/Resources.Designer.cs -> Basic/Ajax/JsonSerialization/CS/client/Properties/Resources.cs
+not-compiler	Basic/Contract/Data/ObjectReferences/CS/client/Properties/Resources.cs -> Basic/Binding/Net/MSMQ/Two-way/CS/client/properties/Resources.Designer.cs
+not-compiler	Basic/Contract/Message/Default/CS/client/Properties/Resources.cs -> Basic/Client/ExpectedExceptions/CS/service/Properties/Resources.cs
+not-compiler	Basic/Contract/Message/Untyped/CS/service/Properties/Resources.cs -> Basic/Client/TypedClient/CS/service/Properties/Resources.cs
+not-compiler	Basic/Contract/Message/UseAndStyle/CS/client/Properties/Resources.cs -> Basic/Contract/Message/XmlReader/CS/client/Properties/Resources.cs
+not-compiler	Basic/Contract/Message/XmlReader/CS/service/Properties/Resources.cs -> Basic/Management/TracingAndLogging/CS/client/Properties/Resources.cs
+not-compiler	Basic/Contract/Service/Faults/CS/client/Properties/Resources.cs -> Basic/Services/Behaviors/Security/MembershipAndRoleProvider/CS/client/Properties/Resources.cs
+not-compiler	Basic/Contract/Service/Oneway/CS/service/Properties/Resources.cs -> Basic/Services/Hosting/WASHost/NamedPipeActivation/CS/service/Properties/Resources.cs
+not-compiler	Basic/Contract/Service/Stream/CS/client/Properties/Resources.Designer.cs -> Extensibility/ErrorHandling/ErrorLogging/CS/service/Properties/Resources.cs
+not-compiler	Basic/Contract/Service/XmlSerializerFaults/CS/service/Properties/Resources.cs -> Extensibility/Security/SamlTokenProvider/CS/client/Properties/Resources.Designer.cs
 COMPILER {"type":["CalculatorClient","ICalculator"],"member":[]}	Basic/GettingStarted/GettingStarted/CS/client/Connected Services/Microsoft.Samples.GettingStarted/Reference.cs -> Basic/GettingStarted/GettingStarted/CS/client/generatedClient.cs
 COMPILER {"type":["ICalculator"],"member":[]}	Basic/GettingStarted/GettingStarted/CS/client/generatedClient.cs -> Basic/GettingStarted/GettingStarted/CS/client/Connected Services/Microsoft.Samples.GettingStarted/Reference.cs
-not-compiler	Basic/Management/ExtendingTracing/CS/client/Properties/Resources.cs -> Basic/Contract/Data/Basic/CS/service/Properties/Resources.cs
-not-compiler	Basic/Management/SecurityLockdown/CS/client/Properties/Resources.cs -> Extensibility/Security/X509CertificateValidator/CS/service/Properties/Resources.cs
-not-compiler	Basic/Management/WMIProvider/CS/client/Properties/Resources.cs -> Basic/Binding/WS/MessageSecurity/Anonymous/CS/service/Properties/Resources.cs
-not-compiler	Basic/Services/Addressing/CS/client/Properties/Resources.Designer.cs -> Basic/Services/Security/Identity/CS/service/Properties/Resources.cs
-not-compiler	Basic/Services/Behaviors/Concurrency/CS/service/Properties/Resources.cs -> Extensibility/Security/X509CertificateValidator/CS/client/Properties/Resources.Designer.cs
-not-compiler	Basic/Services/Behaviors/Instancing/CS/service/Properties/Resources.cs -> Basic/Binding/Custom/Transport/CS/service/Properties/Resources.cs
-not-compiler	Basic/Services/Behaviors/Security/Auditing/CS/client/Properties/Resources.cs -> Basic/Binding/WS/MessageSecurity/Username/CS/service/Properties/Resources.cs
-not-compiler	Basic/Services/Behaviors/Security/Impersonation/CS/service/Properties/Resources.cs -> Basic/Client/RetrieveMetadata/CS/service/Properties/Resources.cs
-not-compiler	Basic/Services/Behaviors/Security/PrincipalPermissionAuthorization/CS/client/Properties/Resources.cs -> Basic/Contract/Message/Default/CS/client/Properties/Resources.cs
-not-compiler	Basic/Services/Behaviors/ServiceDebug/CS/service/Properties/Resources.cs -> Basic/Binding/Net/MSMQ/Two-way/CS/service/properties/Resources.cs
-not-compiler	Basic/Services/Behaviors/Throttling/CS/service/Properties/Resources.cs -> Basic/Services/Hosting/SelfHost/CS/service/Properties/Resources.cs
-not-compiler	Basic/Services/ConfigSimplificationIn40/Web-Hosted/CS/Client/App.config -> Basic/Services/Imperative/CS/client/client.cs
-not-compiler	Basic/Services/Hosting/InlineCode/CS/service/Properties/Resources.cs -> Basic/Binding/Custom/Security/CS/service/Properties/Resources.cs
-not-compiler	Basic/Services/Hosting/SelfHost/CS/service/Properties/Resources.cs -> Basic/Services/Behaviors/Security/Impersonation/CS/service/Properties/Resources.cs
-not-compiler	Basic/Services/Hosting/WASHost/NamedPipeActivation/CS/client/Properties/Resources.cs -> Basic/Contract/Data/ObjectReferences/CS/client/Properties/Resources.cs
-not-compiler	Basic/Services/Hosting/WASHost/TCPActivation/CS/service/Properties/Resources.cs -> Basic/Contract/Service/Session/CS/client/Properties/Resources.cs
-not-compiler	Basic/Services/Imperative/CS/client/Properties/Resources.cs -> Basic/Services/Behaviors/Concurrency/CS/service/Properties/Resources.cs
-not-compiler	Basic/Services/MultipleContracts/CS/client/Properties/Resources.cs -> Basic/Binding/Net/MSMQ/Srmp/CS/service/Properties/Resources.cs
-not-compiler	Basic/Services/MultipleEndpoints/CS/client/Properties/Resources.cs -> Basic/Client/TypedClient/CS/client/Properties/Resources.cs
-not-compiler	Basic/Services/MultipleEndpointsSingleUri/CS/client/Properties/Resources.cs -> Basic/Services/Behaviors/Concurrency/CS/client/Properties/Resources.Designer.cs
-not-compiler	Basic/Services/ServiceDescription/CS/client/Properties/Resources.cs -> Basic/Binding/Custom/Security/CS/service/Properties/Resources.cs
-not-compiler	Extensibility/ErrorHandling/ErrorLogging/CS/service/Properties/Resources.cs -> Basic/Binding/WS/MessageSecurity/Anonymous/CS/client/Properties/Resources.cs
-not-compiler	Extensibility/Interop/AdvancedDispatchByBody/CS/client/Properties/Resources.cs -> Basic/Services/Behaviors/Transactions/CS/client/Properties/Resources.cs
-not-compiler	Extensibility/Security/AuthorizationPolicy/CS/client/Properties/Resources.Designer.cs -> Basic/Contract/Data/ObjectReferences/CS/client/Properties/Resources.cs
-not-compiler	Extensibility/Security/SamlTokenProvider/CS/service/Properties/Resources.cs -> Basic/Contract/Service/Oneway/CS/client/Properties/Resources.Designer.cs
-not-compiler	Extensibility/Security/TokenProvider/CS/client/Properties/Resources.Designer.cs -> Basic/Services/Addressing/CS/client/Properties/Resources.Designer.cs
-not-compiler	Extensibility/Security/UserNamePasswordValidator/CS/service/Properties/Resources.cs -> Basic/Services/Behaviors/Security/PrincipalPermissionAuthorization/CS/service/Properties/Resources.cs
-not-compiler	Scenario/DesignPatterns/ListBasedPublishSubscribe/CS/client/Properties/Resources.cs -> Basic/Contract/Service/Oneway/CS/client/Properties/Resources.Designer.cs
+not-compiler	Basic/Management/ExtendingTracing/CS/client/Properties/Resources.cs -> Basic/Client/RetrieveMetadata/CS/client/Properties/Resources.cs
+not-compiler	Basic/Management/SecurityLockdown/CS/client/Properties/Resources.cs -> Extensibility/Security/TokenAuthenticator/CS/client/Properties/Resources.Designer.cs
+not-compiler	Basic/Management/WMIProvider/CS/client/Properties/Resources.cs -> Basic/Binding/Net/MSMQ/Transacted/CS/client/Properties/Resources.Designer.cs
+not-compiler	Basic/Services/Addressing/CS/client/Properties/Resources.Designer.cs -> Basic/Services/Interop/COM/CS/service/Properties/Resources.cs
+not-compiler	Basic/Services/Behaviors/Concurrency/CS/service/Properties/Resources.cs -> Extensibility/Security/SamlTokenProvider/CS/service/Properties/Resources.cs
+not-compiler	Basic/Services/Behaviors/Instancing/CS/service/Properties/Resources.cs -> Basic/Binding/Basic/MessageSecurity/CS/client/Properties/Resources.cs
+not-compiler	Basic/Services/Behaviors/Security/Auditing/CS/client/Properties/Resources.cs -> Basic/Binding/Net/NamedPipe/CS/client/Properties/Resources.cs
+not-compiler	Basic/Services/Behaviors/Security/Impersonation/CS/service/Properties/Resources.cs -> Basic/Client/ExpectedExceptions/CS/client/Properties/Resources.cs
+not-compiler	Basic/Services/Behaviors/Security/PrincipalPermissionAuthorization/CS/client/Properties/Resources.cs -> Basic/Contract/Data/Basic/CS/client/Properties/Resources.cs
+not-compiler	Basic/Services/Behaviors/ServiceDebug/CS/service/Properties/Resources.cs -> Basic/Binding/Net/MSMQ/MessageSecurity/CS/client/Properties/Resources.Designer.cs
+not-compiler	Basic/Services/Behaviors/Throttling/CS/service/Properties/Resources.cs -> Basic/Services/Behaviors/Throttling/CS/client/Properties/Resources.cs
+not-compiler	Basic/Services/ConfigSimplificationIn40/Self-Hosted/CS/Client/App.config -> Extensibility/Metadata/CustomMexEndpoint/CS/SvcutilClient/generatedCalculatorService.cs
+not-compiler	Basic/Services/Hosting/InlineCode/CS/service/Properties/Resources.cs -> Basic/Ajax/PostAjaxService/CS/service/Properties/Resources.cs
+not-compiler	Basic/Services/Hosting/SelfHost/CS/service/Properties/Resources.cs -> Basic/Services/Behaviors/Default/CS/service/Properties/Resources.cs
+not-compiler	Basic/Services/Hosting/WASHost/NamedPipeActivation/CS/client/Properties/Resources.cs -> Basic/Client/TypedClient/CS/service/Properties/Resources.cs
+not-compiler	Basic/Services/Hosting/WASHost/TCPActivation/CS/service/Properties/Resources.cs -> Basic/Contract/Message/XmlReader/CS/client/Properties/Resources.cs
+not-compiler	Basic/Services/Imperative/CS/client/Properties/Resources.cs -> Basic/Management/SecurityLockdown/CS/client/Properties/Resources.cs
+not-compiler	Basic/Services/MultipleContracts/CS/client/Properties/Resources.cs -> Basic/Binding/Custom/Security/CS/client/Properties/Resources.cs
+not-compiler	Basic/Services/MultipleEndpoints/CS/client/Properties/Resources.cs -> Basic/Client/ExpectedExceptions/CS/client/Properties/Resources.cs
+not-compiler	Basic/Services/MultipleEndpointsSingleUri/CS/client/Properties/Resources.cs -> Basic/Management/PerfCounters/CS/client/Properties/Resources.cs
+not-compiler	Basic/Services/Security/Identity/VB/service/App.config -> Basic/Services/Security/Identity/CS/client/generatedclient.cs
+not-compiler	Extensibility/ErrorHandling/ErrorLogging/CS/service/Properties/Resources.cs -> Basic/Binding/Custom/Security/CS/service/Properties/Resources.cs
+not-compiler	Extensibility/Interop/AdvancedDispatchByBody/CS/client/Properties/Resources.cs -> Basic/Services/Behaviors/Instancing/CS/service/Properties/Resources.cs
+not-compiler	Extensibility/Security/AuthorizationPolicy/CS/client/Properties/Resources.Designer.cs -> Basic/Client/Interop/ASMX/CS/client/Properties/Resources.cs
+not-compiler	Extensibility/Security/SamlTokenProvider/CS/service/Properties/Resources.cs -> Basic/Contract/Data/POCO/CS/service/Properties/Resources.cs
+not-compiler	Extensibility/Security/TokenProvider/CS/client/Properties/Resources.Designer.cs -> Basic/Contract/Service/Session/CS/client/Properties/Resources.cs
+not-compiler	Extensibility/Security/UserNamePasswordValidator/CS/service/Properties/Resources.cs -> Basic/Services/Behaviors/Concurrency/CS/client/Properties/Resources.Designer.cs
+not-compiler	Scenario/DesignPatterns/ListBasedPublishSubscribe/CS/client/Properties/Resources.cs -> Basic/Contract/Data/KnownTypes/CS/service/Properties/Resources.cs

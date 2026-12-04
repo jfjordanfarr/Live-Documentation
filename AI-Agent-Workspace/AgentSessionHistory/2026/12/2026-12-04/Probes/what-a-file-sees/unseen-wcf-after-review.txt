@@ -1,0 +1,10 @@
+{"folder":"wcf","projects":397,"filesInNoProject":3,"linesToCs":1233,"contractLines":136,"unseen":4,"compiler-agrees":3,"not-code":1,"within-reach-unbound":5}
+compiler-agrees	Scenario/DataBinding/WebForms/CS/client/App_Code/Global.asax.cs -> Scenario/DataBinding/WebForms/CS/client/App_Code/generatedClient.cs	[WeatherServiceClient]
+compiler-agrees	Scenario/DataBinding/WebForms/CS/client/Default.aspx.cs -> Scenario/DataBinding/WebForms/CS/client/App_Code/Global.asax.cs	[Global]
+compiler-agrees	Scenario/DataBinding/WebForms/CS/client/Default.aspx.cs -> Scenario/DataBinding/WebForms/CS/client/App_Code/generatedClient.cs	[GetWeatherDataCompletedEventArgs,WeatherServiceClient]
+not-code	Scenario/DataBinding/WebForms/CS/client/Default.aspx -> Scenario/DataBinding/WebForms/CS/client/Default.aspx.cs	[Default]
+within-reach-unbound	Basic/Binding/Basic/TransportSecurity/CS/client/CalculatorClientConstructor.cs -> Basic/Binding/Basic/TransportSecurity/CS/client/Connected Services/Microsoft.Samples.TransportSecurity/Reference.cs	[EndpointConfiguration]
+within-reach-unbound	Extensibility/Instancing/Durable/CS/extensions/DurableInstanceContextUtility.cs -> Extensibility/Instancing/Durable/CS/extensions/Properties/Resources.Designer.cs	[Resources]
+within-reach-unbound	Extensibility/Instancing/Initialization/CS/extensions/ResourceHelper.cs -> Extensibility/Instancing/Initialization/CS/extensions/Properties/Resources.Designer.cs	[Resources]
+within-reach-unbound	Extensibility/Instancing/Lifetime/CS/extensions/ResourceHelper.cs -> Extensibility/Instancing/Lifetime/CS/extensions/Properties/Resources.Designer.cs	[Resources]
+within-reach-unbound	Extensibility/Instancing/Pooling/CS/extensions/ResourceHelper.cs -> Extensibility/Instancing/Pooling/CS/extensions/Properties/Resources.Designer.cs	[Resources]
