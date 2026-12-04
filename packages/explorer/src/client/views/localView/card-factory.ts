@@ -393,7 +393,7 @@ function joinedCounts(context: CardContext, closed: ClosedDirectory): HTMLElemen
  * directory's box, and on a drawn directory's handle line where the budget left its joined files among its cells, the
  * pin's own folder among them (root, 2026-12-03: what is folded is counted on its folder, and nowhere else).
  */
-export function createJoinedCounts(path: string, joined: JoinedCounts, press: (path: string) => void, tag: "div" | "span" = "span"): HTMLElement {
+export function createJoinedCounts(path: string, joined: JoinedCounts, press: (path: string) => void, tag: "div" | "span" = "span", fold = false): HTMLElement {
   const row = document.createElement(tag);
   row.className = "local-directory-joined";
   for (const [side, count, words] of [["users", joined.users, "that use the pinned files"], ["used", joined.used, "that the pinned files use"]] as const) {
@@ -401,8 +401,11 @@ export function createJoinedCounts(path: string, joined: JoinedCounts, press: (p
     const button = document.createElement("button");
     button.type = "button";
     button.className = `local-disclosure local-reveal-connections local-directory-joined__${side}`;
-    button.textContent = `+${count.toLocaleString()}`;
-    const said = `Open connected: the ${count.toLocaleString()} ${count === 1 ? "file" : "files"} in ${path || "the scan root"} ${words}`;
+    // Folded back, in a card's manner ("−C connected", unconnected-symbols.ts): the count the press opened, with a minus,
+    // on the line of the folder it opened, the press that takes it back (2026-12-04).
+    button.textContent = `${fold ? "−" : "+"}${count.toLocaleString()}`;
+    if (fold) button.setAttribute("aria-pressed", "true");
+    const said = `${fold ? "Fold connected" : "Open connected"}: the ${count.toLocaleString()} ${count === 1 ? "file" : "files"} in ${path || "the scan root"} ${words}`;
     button.setAttribute("aria-label", said);
     button.title = said;
     button.addEventListener("click", event => { event.stopPropagation(); press(path); });

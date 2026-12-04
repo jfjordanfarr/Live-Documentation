@@ -881,8 +881,11 @@ function fillLabel(controller: LocalViewController, label: HTMLElement, director
   controls.className = "local-directory-controls";
   // Under the hub trial, the files joined to the pins that this directory holds among its cells, counted by side, each a
   // press of Open Connected on it, as a closed directory's box counts its own (2026-12-03).
-  const joined = disclosure?.hidden.joined;
-  if (joined) controls.append(createJoinedCounts(directory, joined, path => controller.options.onToggleOpenConnected(path)));
+  // A directory whose connected part the person opened by its count counts them again, with a minus, as the press that
+  // folds the part back (2026-12-04): what one press did, the same place undoes.
+  const asked = disclosure?.asked, joined = disclosure?.hidden.joined;
+  if (asked) controls.append(createJoinedCounts(directory, asked, path => controller.options.onToggleOpenConnected(path), "span", true));
+  else if (joined) controls.append(createJoinedCounts(directory, joined, path => controller.options.onToggleOpenConnected(path)));
   controls.append(more, ancestryButton(controller, directory));
   const row = document.createElement("span");
   row.className = "local-directory-row";

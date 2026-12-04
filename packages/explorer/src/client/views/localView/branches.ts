@@ -189,6 +189,12 @@ export interface DirectoryDisclosure {
    * cell and a directory as a small skin around its own files' cells. The count is the length of these lists.
    */
   hidden: HiddenContents;
+  /**
+   * Under Pin That Many Use, where the person asked for this directory's connected part by pressing its count: how many
+   * of the files under it are connected to the pins, by side, which its handle counts again as the press that folds the
+   * part back (2026-12-04). Absent otherwise.
+   */
+  asked?: JoinedCounts;
 }
 
 /** What a drawn directory does not draw: each file's and each directory's path, and the cells and skins that stand for them, index for index. */
@@ -299,6 +305,8 @@ export interface HubFold {
   folded: Set<string>;
   boxes: Map<string, JoinedCounts>;
   cells: Map<string, JoinedCounts>;
+  /** Each directory whose connected part the person asked for, with the connected files under it by side, drawn or not. */
+  asked: Map<string, JoinedCounts>;
 }
 
 /**
@@ -320,8 +328,8 @@ export interface HubFold {
 export function foldHub(input: HubInput): HubFold {
   const { retained, pinned, opened, limit, openConnected, directoryOf } = input;
   const joined = [...retained].filter(file => !pinned.has(file));
-  const folded = new Set<string>(), boxes = new Map<string, JoinedCounts>(), cells = new Map<string, JoinedCounts>();
-  if (joined.length <= limit) return { folded, boxes, cells };
+  const folded = new Set<string>(), boxes = new Map<string, JoinedCounts>(), cells = new Map<string, JoinedCounts>(), asked = new Map<string, JoinedCounts>();
+  if (joined.length <= limit) return { folded, boxes, cells, asked };
   const ancestors = (directory: string): string[] => {
     const chain = [directory];
     for (let at = directory; at !== ""; ) chain.push(at = parentDirectory(at));
@@ -338,6 +346,8 @@ export function foldHub(input: HubInput): HubFold {
   const own = new Map<string, string[]>();
   for (const file of joined) {
     const directory = directoryOf(file);
+    // Every directory asked for that holds it counts it, so that its handle can fold the part back.
+    for (const step of ancestors(directory)) if (openConnected.has(step)) count(asked, step, file);
     if (opened.has(directory)) { folded.add(file); continue; }
     if (pinPath.has(directory) || openConnected.has(directory)) { (own.get(directory) ?? own.set(directory, []).get(directory)!).push(file); continue; }
     // The child, toward the file, of the deepest disclosed directory above it: the box that counts it.
@@ -364,7 +374,7 @@ export function foldHub(input: HubInput): HubFold {
     const files = own.get(directory)!;
     if (files.length > limit) toCells(directory, files);
   }
-  return { folded, boxes, cells };
+  return { folded, boxes, cells, asked };
 
   /** Counts one joined file on a directory, by the side it stands on. */
   function count(counts: Map<string, JoinedCounts>, directory: string, file: string): void {
@@ -707,7 +717,8 @@ export function exploreBranches(
         hiddenDirectories: subdirectories.length,
         hidden: { files, directories: subdirectories,
           contents: { files: files.map(hiddenCellOf), subdirectories: subdirectories.map(subdirectory => nestedContents(subdirectory, 1, index, cellOf)) },
-          ...(cellCounts.has(directory) ? { joined: cellCounts.get(directory) } : null) }
+          ...(cellCounts.has(directory) ? { joined: cellCounts.get(directory) } : null) },
+        ...(fold?.asked.has(directory) ? { asked: fold.asked.get(directory) } : null)
       });
     }
   }
