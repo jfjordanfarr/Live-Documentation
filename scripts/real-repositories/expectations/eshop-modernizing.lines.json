@@ -137,6 +137,18 @@
    "why": "the contract's name and namespace are declared by two services of the scan, the legacy copy and this one, and the files alone do not say which this client was made from (read 2026-12-04, Probes/service-proxies)"
   },
   {
+   "from": "eShopLegacyNTier/src/eShopWinForms/Connected Services/eShopServiceReference/Reference.cs",
+   "to": "eShopModernizedNTier/src/eShopWCFService/ICatalogService.cs",
+   "truth": "false",
+   "at": "the modernized solution's copy of the contract the legacy client names; eShopLegacyNTier.sln lists the legacy client and the legacy service, and no solution lists this client beside this service (read 2026-12-04, Probes/service-proxies, fourth milestone)"
+  },
+  {
+   "from": "eShopModernizedNTier/src/eShopWinForms/Connected Services/eShopServiceReference/Reference.cs",
+   "to": "eShopLegacyNTier/src/eShopWCFService/ICatalogService.cs",
+   "truth": "false",
+   "at": "the legacy solution's copy of the contract the modernized client names; eShopModernizedNTier.sln lists the modernized client and service (read 2026-12-04, Probes/service-proxies, fourth milestone)"
+  },
+  {
    "from": "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/Models/Infrastructure/CatalogDBInitializer.cs",
    "to": "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/Models/Infrastructure/dbo.catalog_hilo.Sequence.sql",
    "truth": "expected",

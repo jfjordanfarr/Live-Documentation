@@ -1,0 +1,52 @@
+{
+ "repository": "websitepanel-branches",
+ "sampled": "read by hand on 2026-12-04 (Probes/service-proxies, fourth milestone) before the solution bound was built: the export's three branches (1.1.1, 1.2.0, SSL Cert Management) are each a whole copy of the product, so each generated proxy's contract is declared by three services, one a copy; each proxy is expected joined to its own copy's service, which its copy's WebsitePanel.EnterpriseServer.sln or WebsitePanel.Server.sln lists beside the proxies' project, and read as no use (false) to another copy's",
+ "lines": [
+  {
+   "from": "1.1.1/Sources/WebsitePanel.EnterpriseServer.Client/PackagesProxy.cs",
+   "to": "1.1.1/Sources/WebsitePanel.EnterpriseServer/esPackages.asmx.cs",
+   "truth": "expected",
+   "at": "PackagesProxy.cs:56 names the binding esPackagesSoap in http://smbsaas/websitepanel/enterpriseserver; esPackages.asmx names the class at esPackages.asmx.cs:45, whose WebService attribute is at line 41; 1.1.1's WebsitePanel.EnterpriseServer.sln lists both projects",
+   "why": "every branch holds a copy of the service, and the scan joins a proxy to one declarer only"
+  },
+  {
+   "from": "1.2.0/Sources/WebsitePanel.EnterpriseServer.Client/PackagesProxy.cs",
+   "to": "1.2.0/Sources/WebsitePanel.EnterpriseServer/esPackages.asmx.cs",
+   "truth": "expected",
+   "at": "as in 1.1.1, in 1.2.0's own copy (PackagesProxy.cs:56, esPackages.asmx.cs:41)",
+   "why": "every branch holds a copy of the service"
+  },
+  {
+   "from": "SSL Cert Management/Sources/WebsitePanel.EnterpriseServer.Client/PackagesProxy.cs",
+   "to": "SSL Cert Management/Sources/WebsitePanel.EnterpriseServer/esPackages.asmx.cs",
+   "truth": "expected",
+   "at": "as in 1.1.1, in the SSL Cert Management branch's own copy (PackagesProxy.cs:56, esPackages.asmx.cs:41)",
+   "why": "every branch holds a copy of the service"
+  },
+  {
+   "from": "1.2.0/Sources/WebsitePanel.Server.Client/OperatingSystemProxy.cs",
+   "to": "1.2.0/Sources/WebsitePanel.Server/OperatingSystem.asmx.cs",
+   "truth": "expected",
+   "at": "OperatingSystemProxy.cs:55 names the binding OperatingSystemSoap in http://smbsaas/websitepanel/server/; OperatingSystem.asmx.cs:47 declares that namespace; 1.2.0's WebsitePanel.Server.sln lists both projects",
+   "why": "every branch holds a copy of the service"
+  },
+  {
+   "from": "1.1.1/Sources/WebsitePanel.EnterpriseServer.Client/PackagesProxy.cs",
+   "to": "1.2.0/Sources/WebsitePanel.EnterpriseServer/esPackages.asmx.cs",
+   "truth": "false",
+   "at": "branch 1.2.0's copy of the service 1.1.1's proxy speaks to; no solution lists both"
+  },
+  {
+   "from": "1.2.0/Sources/WebsitePanel.EnterpriseServer.Client/PackagesProxy.cs",
+   "to": "SSL Cert Management/Sources/WebsitePanel.EnterpriseServer/esPackages.asmx.cs",
+   "truth": "false",
+   "at": "another branch's copy of the service; no solution lists both"
+  },
+  {
+   "from": "1.2.0/Sources/WebsitePanel.Server.Client/OperatingSystemProxy.cs",
+   "to": "1.1.1/Sources/WebsitePanel.Server/OperatingSystem.asmx.cs",
+   "truth": "false",
+   "at": "another branch's copy of the server's service; no solution lists both"
+  }
+ ]
+}
