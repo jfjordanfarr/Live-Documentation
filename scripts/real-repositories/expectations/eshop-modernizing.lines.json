@@ -148,7 +148,7 @@
    "to": "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/Models/Infrastructure/dbo.catalog_hilo.Sequence.sql",
    "truth": "expected",
    "at": "CatalogItemHiLoGenerator.cs:19 names the sequence catalog_hilo",
-   "why": "the SQL reader gives a CREATE SEQUENCE no symbol"
+   "why": "the sequence is a symbol since 2026-12-04, but the C# reader reads no string of SQL without a verb such as FROM, and four solutions each create catalog_hilo"
   }
  ]
 }

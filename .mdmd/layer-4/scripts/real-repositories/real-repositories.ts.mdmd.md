@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/real-repositories.ts`
 - Entry: command `proof:real-repositories` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-12-04T05:11:37.981Z
+- Generated At: 2026-12-04T06:05:42.357Z
 
 ## Authored
 ### Purpose
@@ -43,10 +43,13 @@ _No public symbols detected_
 - [`bitwarden-sql.lines.bitwardenSqlLines`](./expectations/bitwarden-sql.lines.json.mdmd.md)
 - [`blogengine.lines.blogengineLines`](./expectations/blogengine.lines.json.mdmd.md)
 - [`bugnet.procedures.bugnetProcedures`](./expectations/bugnet.procedures.json.mdmd.md)
+- [`dbatools.lines.dbatoolsLines`](./expectations/dbatools.lines.json.mdmd.md)
 - [`eshop-modernizing.lines.eshopModernizingLines`](./expectations/eshop-modernizing.lines.json.mdmd.md)
 - [`lazywinadmin-powershell.lines.lazywinadminPowershellLines`](./expectations/lazywinadmin-powershell.lines.json.mdmd.md)
+- [`mojoportal.lines.mojoportalLines`](./expectations/mojoportal.lines.json.mdmd.md)
 - [`news-articles.lines.newsArticlesLines`](./expectations/news-articles.lines.json.mdmd.md)
 - [`subtext.procedures.subtextProcedures`](./expectations/subtext.procedures.json.mdmd.md)
+- [`tsqlt.lines.tsqltLines`](./expectations/tsqlt.lines.json.mdmd.md)
 - [`websitepanel-trunk.lines.websitepanelTrunkLines`](./expectations/websitepanel-trunk.lines.json.mdmd.md)
 - [`fetch.fetchCorpus`](./fetch.ts.mdmd.md#symbol-fetchcorpus)
 - [`fetch.gitVersion`](./fetch.ts.mdmd.md#symbol-gitversion)

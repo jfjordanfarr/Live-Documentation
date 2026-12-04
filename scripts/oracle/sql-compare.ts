@@ -21,7 +21,17 @@
  *   - a use is an object executed, read from, inserted into, updated, deleted
  *     from, merged into, truncated, altered as a table, altered as a
  *     procedure, function, view or trigger, called as a function, read as a
- *     table-valued function, or referenced by a foreign key;
+ *     table-valued function, referenced by a foreign key, a sequence whose
+ *     next value is taken (`NEXT VALUE FOR`), or a type a parameter, a
+ *     variable or a column is declared with;
+ *   - a type lives apart from the other objects, as SQL Server keeps types
+ *     (`sys.types`) apart from tables, views, procedures, functions and
+ *     sequences (`sys.objects`): a type's use binds to a type, any other use
+ *     to any other object. A type's use that binds to no type of the folder
+ *     makes no line and keeps no name, and is set aside: SQL Server's own
+ *     types (`sysname`, `hierarchyid`, `geography`) and another engine's
+ *     (Oracle's `VARCHAR2`, in a table the parser reads) are written as any
+ *     other, and a reader of text cannot tell them from one the folder lacks;
  *   - a string the script executes (`EXEC('…')`, `sp_executesql N'…'`,
  *     `OPENQUERY(server, '…')`) is read when every part of it is written out,
  *     as the parser reads it: what it creates is the script's when the string
@@ -99,11 +109,17 @@
  *         on the remote server decides; its link is marked as reached through
  *         the linked server, as the adapter marks it a contract;
  *   - a name a file uses that binds to what it creates itself, at either
- *     scope, makes no line, as the adapter writes none;
- *   - the other ways a statement names an object (a drop, a grant, a type, a
- *     sequence, a synonym's target, a trigger's or an index's table,
- *     SELECT … INTO) are counted and not graded: the reader does not claim
- *     them.
+ *     scope, makes no line, as the adapter writes none, though other files
+ *     create it too: a script uses what it creates;
+ *   - a name a file uses that binds to what two or more other files create,
+ *     and to nothing it creates itself, makes no line and is set aside as
+ *     "created by several other files": nothing in a script's text says which
+ *     database it runs on, so which of them it uses is no fact of the text
+ *     (read by hand on 2026-12-04, AI-Agent-Workspace/AgentSessionHistory/
+ *     2026/12/2026-12-04/Probes/sql-own-creations/README.md);
+ *   - the other ways a statement names an object (a drop, a grant, a
+ *     synonym's target, a trigger's or an index's table, SELECT … INTO) are
+ *     counted and not graded: the reader does not claim them.
  *
  * Files the parser cannot read are listed and not graded; objects they create
  * are in neither side's index. It prints figures and lists and exits 0: the
@@ -141,7 +157,7 @@ import {
 
 /** The ways of naming an object the grading counts as a use. */
 export const GRADED_HOWS: ReadonlySet<ScriptDomHow> = new Set([
-  "execute", "select", "insert", "update", "delete", "merge", "truncate", "alter-table", "alter", "call", "table-function", "foreign-key"
+  "execute", "select", "insert", "update", "delete", "merge", "truncate", "alter-table", "alter", "call", "table-function", "foreign-key", "sequence", "type"
 ]);
 
 /** A file's facts with the strings it executes written out read into them: creates with where they take effect, and references with lines of the file. */
@@ -178,7 +194,7 @@ const SYSTEM_SCHEMAS = new Set(["sys", "information_schema"]);
 const XML_METHODS    = new Set(["value", "query", "exist", "nodes", "modify"]);
 
 /** The symbol kind the adapter gives each kind of object the parser says a script creates; a kind it has none for is absent. */
-const ADAPTER_KIND: Partial<Record<ScriptDomCreate["kind"], string>> = { procedure: "procedure", function: "sql-function", view: "view", table: "table" };
+const ADAPTER_KIND: Partial<Record<ScriptDomCreate["kind"], string>> = { procedure: "procedure", function: "sql-function", view: "view", table: "table", type: "sql-type", sequence: "sequence" };
 
 // ============================================================================
 // Names
@@ -263,8 +279,12 @@ export function isSqlServerOwn(reference: Pick<ScriptDomReference, "how" | "name
 /** The default schema the text never gives, taken as the one a user is created with. */
 const DEFAULT_SCHEMA = "dbo";
 
-/** The ways of naming an object that are DDL, which bind by the user's default schema even inside a module. */
-const DDL_HOWS: ReadonlySet<ScriptDomHow> = new Set(["truncate", "alter-table", "foreign-key", "alter", "drop", "index-on", "trigger-on"]);
+/**
+ * The ways of naming an object that bind by the user's default schema even inside a module: DDL's, and a type's, which
+ * Microsoft Learn's CREATE TABLE gives as looked up in "the default schema of the current user in the current database.
+ * The dbo schema." (type_schema_name), no module's.
+ */
+const DDL_HOWS: ReadonlySet<ScriptDomHow> = new Set(["truncate", "alter-table", "foreign-key", "alter", "drop", "index-on", "trigger-on", "type"]);
 
 /** The schema a module's one-part names bind by: its own, or a trigger's table's when the trigger's name writes none. */
 function moduleSchema(module: ScriptDomModule): string | undefined {
@@ -340,7 +360,9 @@ function expectations(record: ScriptDomRecord, graded: string[], reported: Reado
     const name = object.named.name.toLowerCase();
     byName.set(name, [...(byName.get(name) ?? []), object]);
   }
-  const candidates  = (reference: ScriptDomReference): CreatedObject[] => byName.get(reference.name.name.toLowerCase()) ?? [];
+  /** Whether an object is of the kind a use can bind to: a type for a type's use, any other object for any other use. */
+  const sameSpace   = (reference: ScriptDomReference, object: CreatedObject): boolean => (object.kind === "type") === (reference.how === "type");
+  const candidates  = (reference: ScriptDomReference): CreatedObject[] => (byName.get(reference.name.name.toLowerCase()) ?? []).filter((object) => sameSpace(reference, object));
   const createdHere = (reference: ScriptDomReference): boolean => bindName(reference, candidates(reference)).length > 0;
 
   const lines    = new Map<string, Map<Line, Set<ScriptDomHow>>>();
@@ -362,12 +384,13 @@ function expectations(record: ScriptDomRecord, graded: string[], reported: Reado
       }
       if (reference.standsFor) { count(reference.standsFor); continue; }
       if (isSqlServerOwn(reference)) { count("SQL Server's own"); continue; }
-      const bound   = bindName(reference, [...candidates(reference), ...own]);
-      const targets = bound.filter((object) => object.file !== file);
-      const made: Line[] = targets.length > 0
-        ? targets.map((object) => linkLine(object.file, object.name, reference.name.server !== undefined))
-        : bound.length > 0 ? [] : [keptLine(parts)];
-      if (made.length === 0) { count("the file's own"); continue; }
+      const bound   = bindName(reference, [...candidates(reference), ...own.filter((object) => sameSpace(reference, object))]);
+      if (bound.some((object) => object.file === file)) { count("the file's own"); continue; }
+      if (new Set(bound.map((object) => object.file)).size > 1) { count("created by several other files"); continue; }
+      if (bound.length === 0 && reference.how === "type") { count("a type no file of the folder creates"); continue; }
+      const made: Line[] = bound.length > 0
+        ? bound.map((object) => linkLine(object.file, object.name, reference.name.server !== undefined))
+        : [keptLine(parts)];
       for (const line of made) {
         const hows = mine.get(line) ?? new Set<ScriptDomHow>();
         hows.add(reference.how);

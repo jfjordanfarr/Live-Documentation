@@ -125,9 +125,9 @@
   {
    "from": "dbo/Pam/Stored Procedures/AccessLease_ReadManyActiveByCollectionIds.sql",
    "to": "dbo/User Defined Types/GuidIdArray.sql",
-   "truth": "expected",
+   "truth": "true",
    "at": "AccessLease_ReadManyActiveByCollectionIds.sql:2 names the table type dbo.GuidIdArray",
-   "why": "the SQL reader gives a CREATE TYPE no symbol"
+   "why": "drawn since 2026-12-04, when CREATE TYPE became a symbol and a parameter's type a use"
   }
  ]
 }

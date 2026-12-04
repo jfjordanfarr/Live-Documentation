@@ -130,7 +130,7 @@ function prepare(folder: string, work: string): string[] {
 }
 
 const OBJECT_KINDS = new Set(["package", "procedure", "function", "view", "table", "trigger", "type", "synonym", "sequence"]);
-const ADAPTER_KIND: Record<string, string> = { procedure: "procedure", function: "sql-function", view: "view", table: "table" };
+const ADAPTER_KIND: Record<string, string> = { procedure: "procedure", function: "sql-function", view: "view", table: "table", type: "sql-type", sequence: "sequence" };
 const GRADED = new Set(["select", "insert", "update", "delete", "merge", "foreign-key", "execute", "call"]);
 
 /** Grades the adapter's reading of the prepared files against the parser's record. */
