@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/classic-scripts/site/js/log-console.js`
-- Generated At: 2026-12-04T06:07:51.862Z
+- Generated At: 2026-12-04T07:14:15.611Z
 
 ## Authored
 ### Purpose
@@ -18,7 +18,7 @@ One of two scripts that declare `log`: a use of the name goes to neither.
 ### Public Symbols
 #### `log` {#symbol-log}
 - Type: function
-- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/log-console.js#L2)
+- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/log-console.js#L3)
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->

@@ -1,3 +1,4 @@
+/* eslint-disable -- a made site of scope traps that the classic-scripts oracle test reads; never run */
 // The page's own script: it uses what common.js declares, by name, with no import.
 // A comment that names formatDate() or Widget is no use of either.
 var title = "Orders, " + "formatDate(today)";

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/classic-scripts/site/vendor/json2.js`
-- Generated At: 2026-12-04T06:07:51.885Z
+- Generated At: 2026-12-04T07:14:15.634Z
 
 ## Authored
 ### Purpose
@@ -18,7 +18,7 @@ An old shim that declares `JSON`, a name the browser gives every script.
 ### Public Symbols
 #### `JSON` {#symbol-json}
 - Type: var
-- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/vendor/json2.js#L2)
+- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/vendor/json2.js#L3)
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->

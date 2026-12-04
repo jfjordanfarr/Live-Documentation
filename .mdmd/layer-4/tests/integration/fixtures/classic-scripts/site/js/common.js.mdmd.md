@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/classic-scripts/site/js/common.js`
-- Generated At: 2026-12-04T06:07:51.856Z
+- Generated At: 2026-12-04T07:14:15.602Z
 
 ## Authored
 ### Purpose
@@ -18,46 +18,46 @@ Declares at its own level every form a global takes: functions, a class, `var`, 
 ### Public Symbols
 #### `formatDate` {#symbol-formatdate}
 - Type: function
-- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/common.js#L2)
+- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/common.js#L3)
 
 ##### `formatDate` — Summary
 Formats a date the way every page of the site shows one.
 
 #### `settings` {#symbol-settings}
 - Type: var
-- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/common.js#L6)
+- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/common.js#L7)
 
 #### `VERSION` {#symbol-version}
 - Type: const
-- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/common.js#L7)
+- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/common.js#L8)
 
 #### `counter` {#symbol-counter}
 - Type: let
-- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/common.js#L8)
+- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/common.js#L9)
 
 #### `Widget` {#symbol-widget}
 - Type: class
-- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/common.js#L10)
+- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/common.js#L11)
 
 #### `apiRoot` {#symbol-apiroot}
 - Type: var
-- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/common.js#L16)
+- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/common.js#L17)
 
 #### `firstRetry` {#symbol-firstretry}
 - Type: var
-- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/common.js#L16)
+- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/common.js#L17)
 
 #### `greeting` {#symbol-greeting}
 - Type: var
-- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/common.js#L18)
+- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/common.js#L19)
 
 #### `helper` {#symbol-helper}
 - Type: function
-- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/common.js#L20)
+- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/common.js#L21)
 
 #### `bumpCounter` {#symbol-bumpcounter}
 - Type: function
-- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/common.js#L22)
+- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/common.js#L23)
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->

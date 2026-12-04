@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/classic-scripts/site/js/log-silent.js`
-- Generated At: 2026-12-04T06:07:51.865Z
+- Generated At: 2026-12-04T07:14:15.615Z
 
 ## Authored
 ### Purpose
@@ -18,7 +18,7 @@ The other script that declares `log`.
 ### Public Symbols
 #### `log` {#symbol-log}
 - Type: var
-- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/log-silent.js#L2)
+- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/log-silent.js#L3)
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/classic-scripts/site/js/page.js`
-- Generated At: 2026-12-04T06:46:52.513Z
+- Generated At: 2026-12-04T07:14:15.630Z
 
 ## Authored
 ### Purpose
@@ -18,27 +18,27 @@ The page's own script: uses the common script's globals by a call, a `new`, a re
 ### Public Symbols
 #### `title` {#symbol-title}
 - Type: var
-- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/page.js#L3)
+- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/page.js#L4)
 
 #### `showOrders` {#symbol-showorders}
 - Type: function
-- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/page.js#L5)
+- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/page.js#L6)
 
 #### `shadowed` {#symbol-shadowed}
 - Type: function
-- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/page.js#L14)
+- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/page.js#L15)
 
 #### `hoisted` {#symbol-hoisted}
 - Type: function
-- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/page.js#L19)
+- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/page.js#L20)
 
 #### `labels` {#symbol-labels}
 - Type: var
-- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/page.js#L25)
+- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/page.js#L26)
 
 #### `named` {#symbol-named}
 - Type: var
-- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/page.js#L42)
+- Source: [source](../../../../../../../../tests/integration/fixtures/classic-scripts/site/js/page.js#L43)
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->

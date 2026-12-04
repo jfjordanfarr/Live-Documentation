@@ -1,3 +1,4 @@
+/* eslint-disable -- a made site of scope traps that the classic-scripts oracle test reads; never run */
 /** Formats a date the way every page of the site shows one. */
 function formatDate(date) {
   return date.toISOString().slice(0, 10);
