@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/powershell.ts`
-- Generated At: 2026-12-04T07:36:52.595Z
+- Generated At: 2026-12-04T10:09:10.959Z
 
 ## Authored
 ### Purpose
@@ -48,7 +48,7 @@ what it names and the root module it declares. Paths are resolved against
 
 #### `powershellAdapter` {#symbol-powershelladapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/powershell.ts#L2310)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/powershell.ts#L2314)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `powershellAdapter` — Summary
@@ -78,7 +78,9 @@ Language adapter for PowerShell (`.ps1`, `.psm1`, `.psd1`): published functions 
 - [`coreTypes.SourceNotice`](../coreTypes.ts.mdmd.md#symbol-sourcenotice) (type-only)
 - [`coreTypes.WorkspaceSymbolIndex`](../coreTypes.ts.mdmd.md#symbol-workspacesymbolindex) (type-only)
 - [`openings.procedureByName`](../openings.ts.mdmd.md#symbol-procedurebyname)
+- [`openings.procedureCreatedBySeveral`](../openings.ts.mdmd.md#symbol-procedurecreatedbyseveral)
 - [`openings.procedureNameKept`](../openings.ts.mdmd.md#symbol-procedurenamekept)
+- [`openings.sqlSeveralNotice`](../openings.ts.mdmd.md#symbol-sqlseveralnotice)
 - [`openings.sqlStringObjects`](../openings.ts.mdmd.md#symbol-sqlstringobjects-function)
 - [`compareText`](../../tooling/compareText.ts.mdmd.md#symbol-comparetext)
 - [`enginePath.path`](../../tooling/enginePath.ts.mdmd.md)

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `scripts/real-repositories/expectations.test.ts`
-- Generated At: 2026-12-04T05:11:37.814Z
+- Generated At: 2026-12-04T10:09:16.778Z
 
 ## Authored
 ### Purpose
@@ -27,5 +27,6 @@ _No public symbols detected_
 - [`expectations.checkLines`](./expectations.ts.mdmd.md#symbol-checklines)
 - [`expectations.checkProcedures`](./expectations.ts.mdmd.md#symbol-checkprocedures)
 - [`expectations.resolveDocLink`](./expectations.ts.mdmd.md#symbol-resolvedoclink)
+- [`expectations.strictFindings`](./expectations.ts.mdmd.md#symbol-strictfindings)
 - `vitest` - `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->

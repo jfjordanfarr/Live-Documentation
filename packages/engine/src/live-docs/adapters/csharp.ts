@@ -98,6 +98,7 @@ import {
   matchRoute,
   matchSqlObject,
   procedureByName,
+  procedureCreatedBySeveral,
   procedureNameKept,
   routeSegments,
   routeSymbolName,
@@ -105,6 +106,7 @@ import {
   serviceContractName,
   soleCreator,
   sqlObjectName,
+  sqlSeveralNotice,
   sqlStringObjects,
   type SqlObjectName
 } from "../openings";
@@ -2407,7 +2409,7 @@ function toDependencies(
     .sort(([left], [right]) => compareText(left, right))
     .map(([file, symbols]) => ({ specifier: file, resolvedPath: file, symbols: Array.from(symbols).sort(), kind: "import" as const }));
 
-  dependencies.push(...contractDependencies(seen, thisFile, table, narrow, fileIndex, symbolIndex));
+  dependencies.push(...contractDependencies(seen, thisFile, table, narrow, fileIndex, symbolIndex, noticed));
   // A service contract's line to a file the file's other contracts already reach is one line, its names together.
   const contracts = serviceContractDependencies(facts, thisFile, symbolIndex);
   for (const entry of contracts.dependencies) {
@@ -2459,10 +2461,13 @@ function contractDependencies(
   table: TypeTable,
   narrow: Narrow,
   fileIndex: WorkspaceFileIndex | undefined,
-  symbolIndex: WorkspaceSymbolIndex | undefined
+  symbolIndex: WorkspaceSymbolIndex | undefined,
+  noticed: Map<string, SourceNotice>
 ): DependencyEntry[] {
   const byTarget = new Map<string, Set<string>>();
   const unresolved = new Set<string>();
+  // A SQL name two or more scripts create is joined to none, and said, as the SQL reader says it.
+  const sayUnlinked = (name: string): void => { const notice = sqlSeveralNotice(name); noticed.set(`${notice.reason}\u0000${name}`, notice); };
   const link = (file: string, symbol: string) => {
     if (file === thisFile) return;
     const symbols = byTarget.get(file) ?? new Set<string>();
@@ -2495,6 +2500,7 @@ function contractDependencies(
     const pieces = use.parts.map((part) => ("literal" in part ? part.literal : ownConstantValue(part.chain, use.scope, facts) ?? null));
     const named  = sqlStringObjects(pieces, symbolIndex);
     for (const target of named?.declared ?? []) link(target.location.sourcePath, target.name);
+    for (const raw of named?.several ?? []) sayUnlinked(raw);
     // A name nothing declares is kept only from a string with no hole: an interpolated sentence of English
     // (`$"Please wait while {x} is sent from page {n}"`) reads like SQL around its holes, and its words are no names.
     if (pieces.every((piece) => piece !== null)) for (const raw of named?.unresolved ?? []) unresolved.add(raw);
@@ -2511,6 +2517,8 @@ function contractDependencies(
   // is), a name nothing of the scan is called is kept as written, so that a map of several scans can match it.
   for (const text of new Set(facts.procedureNames)) {
     for (const target of procedureByName(text, symbolIndex)) link(target.location.sourcePath, target.name);
+    const several = procedureCreatedBySeveral(text, symbolIndex);
+    if (several !== undefined) sayUnlinked(several);
   }
   for (const text of new Set(facts.procedureCommands)) {
     const kept = procedureNameKept(text, symbolIndex);
@@ -2524,7 +2532,9 @@ function contractDependencies(
       continue;
     }
     // Joined to the one script that creates it, as every reader joins a SQL name (`soleCreator` in `openings.ts`).
-    for (const target of soleCreator(declared).linked) link(target.location.sourcePath, target.name);
+    const chosen = soleCreator(declared);
+    for (const target of chosen.linked) link(target.location.sourcePath, target.name);
+    if (chosen.several) sayUnlinked(object.raw);
   }
 
   const dependencies: DependencyEntry[] = Array.from(byTarget.entries())

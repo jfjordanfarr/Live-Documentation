@@ -108,7 +108,7 @@ import { readSourceText, throwIfMachineFailure } from "../../tooling/sourceText"
 import { resolveArchetype } from "../archetype";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, SymbolDocumentation, SymbolDocumentationParameter } from "../core";
 import type { DeclaredEntry, ReExportedSymbolInfo, SourceNotice, WorkspaceSymbolIndex } from "../coreTypes";
-import { procedureByName, procedureNameKept, sqlStringObjects } from "../openings";
+import { procedureByName, procedureCreatedBySeveral, procedureNameKept, sqlSeveralNotice, sqlStringObjects } from "../openings";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { packageSymbols } from "./manifest";
 import { SHIPPED_ALIASES, SHIPPED_COMMANDS, SHIPPED_MODULES } from "./powershell.builtins";
@@ -2244,7 +2244,7 @@ export async function analyzePowerShellSource(options: { content: string; absolu
   if (entry.kind === "data") return analyzeDataFile(entry.facts, sourcePath, options.fileIndex, workspace);
   const facts  = entry.facts;
   const { dependencies, notices } = toDependencies(facts, sourcePath, options.fileIndex, workspace);
-  dependencies.push(...sqlDependencies(facts, sourcePath, options.symbolIndex));
+  dependencies.push(...sqlDependencies(facts, sourcePath, options.symbolIndex, notices));
   const result: SourceAnalysisResult = { symbols: toSymbols(facts), dependencies };
   if (notices.length > 0) result.notices = notices;
   // A script is what PowerShell runs, so a `.ps1` is the program's entry unless running it would do nothing: a library, there to be dot-sourced. A module is not.
@@ -2259,13 +2259,17 @@ export async function analyzePowerShellSource(options: { content: string; absolu
  * command to run a stored procedure ({@link procedureTexts}). Each line is observed from a contract. A name no script declares draws nothing and is kept
  * as no name: a script's messages are often English that reads like SQL, and a kept name would be a word of a sentence.
  */
-function sqlDependencies(facts: FileFacts, sourcePath: string, symbolIndex: WorkspaceSymbolIndex | undefined): DependencyEntry[] {
+function sqlDependencies(facts: FileFacts, sourcePath: string, symbolIndex: WorkspaceSymbolIndex | undefined, notices: SourceNotice[]): DependencyEntry[] {
   const byTarget = new Map<string, Set<string>>();
+  const named = facts.strings.map((pieces) => sqlStringObjects(pieces, symbolIndex));
   const targets = [
-    ...facts.strings.flatMap((pieces) => sqlStringObjects(pieces, symbolIndex)?.declared ?? []),
+    ...named.flatMap((objects) => objects?.declared ?? []),
     // The by-name rule, shared with the C# reader: a command's text that is, whole, one procedure's name.
     ...facts.procedureTexts.flatMap((text) => procedureByName(text, symbolIndex))
   ];
+  // A name two or more scripts create is joined to none, and said, as the SQL reader says it.
+  const several = new Set([...named.flatMap((objects) => objects?.several ?? []), ...facts.procedureTexts.map((text) => procedureCreatedBySeveral(text, symbolIndex)).filter((name): name is string => name !== undefined)]);
+  for (const name of Array.from(several).sort(compareText)) notices.push(sqlSeveralNotice(name));
   for (const target of targets) {
     if (target.location.sourcePath === sourcePath) continue;
     byTarget.set(target.location.sourcePath, (byTarget.get(target.location.sourcePath) ?? new Set()).add(target.name));

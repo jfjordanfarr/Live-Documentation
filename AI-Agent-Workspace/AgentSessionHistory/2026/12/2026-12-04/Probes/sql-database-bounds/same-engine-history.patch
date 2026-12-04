@@ -1,0 +1,260 @@
+diff --git a/packages/engine/src/live-docs/adapters/csharp.ts b/packages/engine/src/live-docs/adapters/csharp.ts
+index 05d69d527..65cc1a645 100644
+--- a/packages/engine/src/live-docs/adapters/csharp.ts
++++ b/packages/engine/src/live-docs/adapters/csharp.ts
+@@ -108,6 +108,7 @@ import {
+   sqlStringObjects,
+   type SqlObjectName
+ } from "../openings";
++import { prepareSqlCallers } from "../sqlDatabases";
+ import { extractDynamicDependencies, type ConfigReference, type ResolvedTypeTarget } from "./csharp.dependencies";
+ import { buildDocumentationFromLines, crefName } from "./csharp.xmldoc";
+ import { projectReach, type ProjectReach } from "./dotnetProjects";
+@@ -2524,7 +2525,7 @@ function contractDependencies(
+       continue;
+     }
+     // Joined to the one script that creates it, as every reader joins a SQL name (`soleCreator` in `openings.ts`).
+-    for (const target of soleCreator(declared).linked) link(target.location.sourcePath, target.name);
++    for (const target of soleCreator(declared, symbolIndex).linked) link(target.location.sourcePath, target.name);
+   }
+ 
+   const dependencies: DependencyEntry[] = Array.from(byTarget.entries())
+@@ -2580,6 +2581,8 @@ export const csharpAdapter: LanguageAdapter = {
+   id:         "csharp",
+   extensions: [".cs"],
+   async analyze({ absolutePath, workspaceRoot, fileIndex, symbolIndex }): Promise<SourceAnalysisResult | null> {
++    // What a name several SQL scripts create needs, made ready once a run (`prepareSqlCallers`).
++    await prepareSqlCallers(workspaceRoot, fileIndex, symbolIndex);
+     beginRun(fileIndex);
+     const facts    = await fileFacts(absolutePath, fileIndex);
+     const table    = await typeTable(workspaceRoot, fileIndex);
+diff --git a/packages/engine/src/live-docs/adapters/designers.ts b/packages/engine/src/live-docs/adapters/designers.ts
+index 4882893a8..bc161d914 100644
+--- a/packages/engine/src/live-docs/adapters/designers.ts
++++ b/packages/engine/src/live-docs/adapters/designers.ts
+@@ -42,6 +42,7 @@ import { normalizeWorkspacePath } from "../../tooling/pathUtils";
+ import { readSourceText } from "../../tooling/sourceText";
+ import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, WorkspaceSymbolIndex } from "../core";
+ import { bindSqlName, matchSqlObject, procedureByName, soleCreator, sqlNameParts, sqlObjectName, sqlStringObjects, sqlWrittenName, type DeclaredSqlObject } from "../openings";
++import { prepareSqlCallers } from "../sqlDatabases";
+ import { xmlAncestor, xmlChild, xmlElements, xmlText, type XmlElement } from "./dotnetXml";
+ import type { LanguageAdapter } from "./index";
+ 
+@@ -128,7 +129,7 @@ function bindUses(uses: DatabaseUse[], index: WorkspaceSymbolIndex | undefined):
+       const name = sqlObjectName(sqlWrittenName(parts));
+       const kinds = use.kinds === "sql-function" ? new Set(["sql-function"]) : TABLE_OR_VIEW;
+       const all = bindSqlName({ name }, index ? matchSqlObject(name, index).filter((object) => kinds.has(object.location.kind)) : []);
+-      bound = soleCreator(all).linked;
++      bound = soleCreator(all, index).linked;
+       created = all.length > 0;
+     }
+     if (!created) unresolved.push(written);
+@@ -295,6 +296,8 @@ function designerAdapter(id: string, extension: string, read: (source: string) =
+     id,
+     extensions: [extension],
+     async analyze({ absolutePath, workspaceRoot, fileIndex, symbolIndex }): Promise<SourceAnalysisResult | null> {
++      // What a name several SQL scripts create needs, made ready once a run (`prepareSqlCallers`).
++      await prepareSqlCallers(workspaceRoot, fileIndex, symbolIndex);
+       const reading = read(await readSourceText(absolutePath, fileIndex));
+       const thisFile = normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath));
+       return { symbols: offered(reading.symbols), dependencies: databaseDependencies(reading.uses, thisFile, symbolIndex) };
+diff --git a/packages/engine/src/live-docs/adapters/powershell.ts b/packages/engine/src/live-docs/adapters/powershell.ts
+index 5fca258a6..5a2b7d615 100644
+--- a/packages/engine/src/live-docs/adapters/powershell.ts
++++ b/packages/engine/src/live-docs/adapters/powershell.ts
+@@ -109,6 +109,7 @@ import { resolveArchetype } from "../archetype";
+ import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, SymbolDocumentation, SymbolDocumentationParameter } from "../core";
+ import type { DeclaredEntry, ReExportedSymbolInfo, SourceNotice, WorkspaceSymbolIndex } from "../coreTypes";
+ import { procedureByName, procedureNameKept, sqlStringObjects } from "../openings";
++import { prepareSqlCallers } from "../sqlDatabases";
+ import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
+ import { packageSymbols } from "./manifest";
+ import { SHIPPED_ALIASES, SHIPPED_COMMANDS, SHIPPED_MODULES } from "./powershell.builtins";
+@@ -2311,6 +2312,8 @@ export const powershellAdapter: LanguageAdapter = {
+   id: "powershell-basic",
+   extensions: powershellSyntax.extensions,
+   async analyze({ absolutePath, workspaceRoot, fileIndex, symbolIndex }): Promise<SourceAnalysisResult | null> {
++    // What a name several SQL scripts create needs, made ready once a run (`prepareSqlCallers`).
++    await prepareSqlCallers(workspaceRoot, fileIndex, symbolIndex);
+     const content = await readSourceText(absolutePath, fileIndex);
+     return analyzePowerShellSource({ content, absolutePath, workspaceRoot, fileIndex, symbolIndex });
+   }
+diff --git a/packages/engine/src/live-docs/openings.test.ts b/packages/engine/src/live-docs/openings.test.ts
+index ac0121e28..1f04afc62 100644
+--- a/packages/engine/src/live-docs/openings.test.ts
++++ b/packages/engine/src/live-docs/openings.test.ts
+@@ -11,6 +11,8 @@ import {
+   matchSqlObject,
+   parseRouteSymbol,
+   procedureByName,
++  SQL_CALLER_ENGINES,
++  sqlEngine,
+   procedureNameKept,
+   routeSegments,
+   routesMatch,
+@@ -652,6 +654,31 @@ describe("a procedure named by a plain string (procedureByName)", () => {
+   ]);
+   const files = (text: string) => procedureByName(text, index).map((object) => object.location.sourcePath);
+ 
++  it("joins every script of one database's history that creates the procedure, and none when they are written for two engines or one says nothing", () => {
++    // Appleseed's shape, an install and its upgrades side by side, against mojoPortal's, one engine a folder: measured on
++    // 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md).
++    const history: WorkspaceSymbolIndex = new Map(index);
++    SQL_CALLER_ENGINES.set(history, (file) => ({ "Database/install.sql": "sqlserver", "Database/upgrade.sql": "sqlserver" } as Record<string, string>)[file]);
++    expect(procedureByName("GetOrder", history).map((object) => object.location.sourcePath)).toEqual(["Database/install.sql", "Database/upgrade.sql"]);
++    const engines: WorkspaceSymbolIndex = new Map(index);
++    SQL_CALLER_ENGINES.set(engines, (file) => ({ "Database/install.sql": "sqlserver", "Database/upgrade.sql": "mysql" } as Record<string, string>)[file]);
++    expect(procedureByName("GetOrder", engines)).toEqual([]);
++    const unsaid: WorkspaceSymbolIndex = new Map(index);
++    SQL_CALLER_ENGINES.set(unsaid, (file) => ({ "Database/install.sql": "sqlserver" } as Record<string, string>)[file]);
++    expect(procedureByName("GetOrder", unsaid)).toEqual([]);
++  });
++
++  it("reads the one engine a script's own syntax marks, outside its comments and strings, and none from no mark or two", () => {
++    expect(sqlEngine("CREATE PROCEDURE dbo.p AS SET NOCOUNT ON;\nGO")).toBe("sqlserver");
++    expect(sqlEngine("CREATE TABLE t (id INT AUTO_INCREMENT) ENGINE=InnoDB;")).toBe("mysql");
++    expect(sqlEngine("CREATE FUNCTION f() RETURNS int AS $$ SELECT 1 $$ LANGUAGE plpgsql;")).toBe("postgres");
++    expect(sqlEngine("CREATE TABLE t (id INTEGER PRIMARY KEY AUTOINCREMENT);")).toBe("sqlite");
++    expect(sqlEngine("CREATE TABLE t (name VARCHAR2(10));")).toBe("oracle");
++    expect(sqlEngine("SELECT Engine FROM dbo.Cars WHERE Engine = 'V8';")).toBeUndefined();
++    expect(sqlEngine("-- GO\nPRINT '---'; SELECT '\nGO\n' AS x; /* outer /* SET NOCOUNT ON */ still a comment */")).toBeUndefined();
++    expect(sqlEngine("SET NOCOUNT ON;\nGO\nCREATE TABLE t (id INT) ENGINE=InnoDB;")).toBeUndefined();
++  });
++
+   it("joins the one script that creates the one procedure, a one-part name in dbo, and none when two scripts create it", () => {
+     // Since 2026-12-04 every reader joins a SQL name as the SQL reader draws it (`soleCreator`): a procedure two
+     // scripts create (an install and an upgrade, two engines' setups) may be either's, and is joined to neither.
+diff --git a/packages/engine/src/live-docs/openings.ts b/packages/engine/src/live-docs/openings.ts
+index 807f5f6e0..09b604a2b 100644
+--- a/packages/engine/src/live-docs/openings.ts
++++ b/packages/engine/src/live-docs/openings.ts
+@@ -1369,9 +1369,55 @@ const SQL_STRING_HOLE = "__live_documentation_hole__";
+  * `several` set, when two or more scripts create it (another engine's setup, an archived version, a migration's copy).
+  * Code that is no SQL script creates no SQL object and is in no database project, so neither of those bounds applies.
+  */
+-export function soleCreator(declared: DeclaredSqlObject[]): { linked: DeclaredSqlObject[]; several: boolean } {
++export function soleCreator(declared: DeclaredSqlObject[], index?: WorkspaceSymbolIndex): { linked: DeclaredSqlObject[]; several: boolean } {
+   const chosen = sqlCreators(declared.map((object) => ({ object, sourcePath: object.location.sourcePath })), "");
+-  return { linked: chosen.linked.map(({ object }) => object), several: chosen.several };
++  if (!chosen.several) return { linked: chosen.linked.map(({ object }) => object), several: false };
++  // One database's history: every script that creates the name is written for one and the same engine, as the text
++  // says it, and each is a true line from code that runs the object ({@link SQL_CALLER_ENGINES}).
++  const engineOf = index ? SQL_CALLER_ENGINES.get(index) : undefined;
++  if (engineOf) {
++    const engines = new Set(declared.map((object) => engineOf(object.location.sourcePath)));
++    if (engines.size === 1 && !engines.has(undefined)) return { linked: declared, several: false };
++  }
++  return { linked: [], several: true };
++}
++
++/**
++ * For each run's symbol index, the engine each SQL script of the scan is known to be written for: the one engine its
++ * own syntax marks ({@link sqlEngine}), or SQL Server's for a script a SQL Server database project lists; undefined
++ * where the text does not say. Filled by `sqlDatabases.ts` before a reader of code that is no SQL script joins a name.
++ *
++ * Code that runs a procedure, or names a table, which two or more scripts create, is joined to every one of them when
++ * all are known to be written for one engine: an install and its upgrades side by side (Appleseed's `Setup/Scripts`,
++ * DNN's versioned providers, BugNET's provider scripts beside its database project) are one database's history, and
++ * each does create what the code runs. Where the scripts are written for two engines, or one says nothing, they may be
++ * alternatives, and the code is joined to none. Measured on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/
++ * 12/2026-12-04/Probes/sql-database-bounds/README.md, "Callers outside SQL").
++ */
++export const SQL_CALLER_ENGINES = new WeakMap<WorkspaceSymbolIndex, (file: string) => string | undefined>();
++
++/** Each mark of one engine's own syntax, as a script's text holds it outside comments and strings. */
++const SQL_ENGINE_MARKS: ReadonlyArray<readonly [RegExp, string]> = [
++  [/^[ \t]*GO[ \t]*;?[ \t]*$/imu, "sqlserver"],
++  [/\bSET\s+NOCOUNT\s+ON\b/iu, "sqlserver"],
++  [/\bIDENTITY\s*\(\s*\d+\s*,\s*\d+\s*\)/iu, "sqlserver"],
++  [/\)\s*ENGINE\s*=\s*\w+/iu, "mysql"],
++  [/\bAUTO_INCREMENT\b/iu, "mysql"],
++  [/\bLANGUAGE\s+'?plpgsql\b/iu, "postgres"],
++  [/\bPRIMARY\s+KEY\s+AUTOINCREMENT\b/iu, "sqlite"],
++  [/\bVARCHAR2\s*\(/iu, "oracle"]
++];
++
++/**
++ * The one engine a script's own syntax marks: SQL Server's `GO` line, `SET NOCOUNT ON` or `IDENTITY(1, 1)`; MySQL's
++ * `) ENGINE=` or `AUTO_INCREMENT`; PostgreSQL's `LANGUAGE plpgsql`; SQLite's `PRIMARY KEY AUTOINCREMENT`; Oracle's
++ * `VARCHAR2(`. Read outside comments and strings, as the reader's own tokens hold them. Undefined when it marks none,
++ * or two: a misread mark can then only make two scripts differ, and join none, never make them one.
++ */
++export function sqlEngine(text: string): string | undefined {
++  const plain = sqlTokens(text).map((token) => (token.kind === "string" ? "''" : token.kind === "batch" ? `\n${token.value}\n` : token.kind === "name" ? "[n]" : token.value)).join(" ");
++  const found = new Set(SQL_ENGINE_MARKS.filter(([mark]) => mark.test(plain)).map(([, engine]) => engine));
++  return found.size === 1 ? [...found][0] : undefined;
+ }
+ 
+ /**
+@@ -1408,7 +1454,7 @@ export function sqlStringObjects(pieces: ReadonlyArray<string | null>, index: Wo
+     if (reference.name.parts.length === 0 || /[{}]/u.test(reference.raw)) continue;
+     const declared = bindSqlName({ name: reference.name }, index ? matchSqlObject(reference.name, index) : []);
+     if (declared.length === 0) { objects.unresolved.push(reference.raw); continue; }
+-    const creators = soleCreator(declared);
++    const creators = soleCreator(declared, index);
+     if (creators.several) objects.several.push(reference.raw);
+     objects.declared.push(...creators.linked);
+   }
+@@ -1430,7 +1476,7 @@ export function procedureByName(text: string, index: WorkspaceSymbolIndex | unde
+   const name     = sqlObjectName(text);
+   const declared = bindSqlName({ name }, matchSqlObject(name, index).filter((object) => object.location.kind === "procedure"));
+   const procedures = new Set(declared.map((object) => (object.parts.length >= 2 ? object.parts.slice(-2) : ["dbo", ...object.parts]).join(".").toLowerCase()));
+-  return procedures.size === 1 ? soleCreator(declared).linked : [];
++  return procedures.size === 1 ? soleCreator(declared, index).linked : [];
+ }
+ 
+ /**
+diff --git a/packages/engine/src/live-docs/sqlDatabases.ts b/packages/engine/src/live-docs/sqlDatabases.ts
+index e21221a5b..8d1f83b1a 100644
+--- a/packages/engine/src/live-docs/sqlDatabases.ts
++++ b/packages/engine/src/live-docs/sqlDatabases.ts
+@@ -13,7 +13,8 @@ import path from "../tooling/enginePath";
+ import { readSourceText, throwIfMachineFailure } from "../tooling/sourceText";
+ import { withoutXmlComments } from "./adapters/dotnetXml";
+ import type { WorkspaceFileIndex } from "./adapters/index";
+-import type { SqlScriptBounds } from "./openings";
++import type { WorkspaceSymbolIndex } from "./coreTypes";
++import { declaredSqlObjects, SQL_CALLER_ENGINES, sqlEngine, type SqlScriptBounds } from "./openings";
+ 
+ const runs = new WeakMap<WorkspaceFileIndex, Promise<SqlScriptBounds>>();
+ 
+@@ -28,6 +29,39 @@ export function sqlScriptBounds(workspaceRoot: string, fileIndex: WorkspaceFileI
+   return pending;
+ }
+ 
++const preparedCallers = new WeakMap<WorkspaceSymbolIndex, Promise<void>>();
++
++/**
++ * Makes ready, once a run, what a reader of code that is no SQL script needs to join a name several scripts create
++ * (`soleCreator` in `openings.ts`): the engine each script that creates an object is known to be written for, by its own
++ * syntax's marks, or SQL Server's for a script a SQL Server database project lists, kept in `SQL_CALLER_ENGINES`.
++ */
++export function prepareSqlCallers(workspaceRoot: string, fileIndex: WorkspaceFileIndex | undefined, symbolIndex: WorkspaceSymbolIndex | undefined): Promise<void> {
++  if (!symbolIndex) return Promise.resolve();
++  let pending = preparedCallers.get(symbolIndex);
++  if (!pending) {
++    pending = readCallerEngines(workspaceRoot, fileIndex, symbolIndex);
++    preparedCallers.set(symbolIndex, pending);
++  }
++  return pending;
++}
++
++async function readCallerEngines(workspaceRoot: string, fileIndex: WorkspaceFileIndex | undefined, symbolIndex: WorkspaceSymbolIndex): Promise<void> {
++  const projects = await sqlScriptBounds(workspaceRoot, fileIndex);
++  const engines = new Map<string, string | undefined>();
++  for (const file of new Set(declaredSqlObjects(symbolIndex).map((object) => object.location.sourcePath))) {
++    let marked: string | undefined;
++    try {
++      marked = sqlEngine(await readSourceText(path.join(workspaceRoot, file), fileIndex));
++    } catch (error) {
++      throwIfMachineFailure(error);
++    }
++    const listed = projects.projectOf(file) !== undefined;
++    engines.set(file, listed ? (marked === undefined || marked === "sqlserver" ? "sqlserver" : undefined) : marked);
++  }
++  SQL_CALLER_ENGINES.set(symbolIndex, (file) => engines.get(file));
++}
++
+ async function readProjects(workspaceRoot: string, fileIndex: WorkspaceFileIndex): Promise<SqlScriptBounds> {
+   const all = Array.from(fileIndex);
+   const scripts = all.filter((file) => /\.sql$/iu.test(file));

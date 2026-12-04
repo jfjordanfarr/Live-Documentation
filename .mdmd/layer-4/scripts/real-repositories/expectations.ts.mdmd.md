@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/expectations.ts`
-- Generated At: 2026-12-04T06:05:42.291Z
+- Generated At: 2026-12-04T10:09:16.787Z
 
 ## Authored
 ### Purpose
@@ -82,9 +82,18 @@ What the scan drew, held to the lines read by hand.
 ##### `checkLines` — Summary
 Holds a scan's stored form to a corpus's lines read by hand. A line is drawn when `from` links any dependency to `to`.
 
+#### `strictFindings` {#symbol-strictfindings}
+- Type: function
+- Source: [source](../../../../scripts/real-repositories/expectations.ts#L162)
+- Parameters: `corpora`: `ReadonlyArray`
+
+##### `strictFindings` — Summary
+What `--strict` holds a run to: each corpus whose oracle says a place broken, or a true line read by hand no longer
+drawn, as one line a person can read. Empty when every oracle holds. Known misses, said as misses, are no finding.
+
 #### `checkProcedures` {#symbol-checkprocedures}
 - Type: function
-- Source: [source](../../../../scripts/real-repositories/expectations.ts#L159)
+- Source: [source](../../../../scripts/real-repositories/expectations.ts#L172)
 - Returns: [`ProcedureVerdict`](#symbol-procedureverdict)
 - Parameters: `oracle`: [`ProcedureOracle`](#symbol-procedureoracle)
 
