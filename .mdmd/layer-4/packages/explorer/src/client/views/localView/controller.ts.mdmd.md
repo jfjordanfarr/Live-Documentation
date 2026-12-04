@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/controller.ts`
-- Generated At: 2026-11-30T20:55:24.785Z
+- Generated At: 2026-12-04T04:47:09.124Z
 
 ## Authored
 ### Purpose
@@ -94,6 +94,7 @@ Coordinates the native Local Map, independent exploration pins and explicit FROM
 - [`branch-renderer.BranchStage`](./branch-renderer.ts.mdmd.md#symbol-branchstage) (type-only)
 - [`branch-renderer.createStage`](./branch-renderer.ts.mdmd.md#symbol-createstage)
 - [`branch-renderer.dropStage`](./branch-renderer.ts.mdmd.md#symbol-dropstage)
+- [`branch-renderer.filesPictureOf`](./branch-renderer.ts.mdmd.md#symbol-filespictureof)
 - [`branch-renderer.refreshReadingGeometry`](./branch-renderer.ts.mdmd.md#symbol-refreshreadinggeometry)
 - [`branch-renderer.refreshReadingPresentation`](./branch-renderer.ts.mdmd.md#symbol-refreshreadingpresentation)
 - [`branch-renderer.renderBranches`](./branch-renderer.ts.mdmd.md#symbol-renderbranches)
@@ -177,6 +178,8 @@ Coordinates the native Local Map, independent exploration pins and explicit FROM
 - [`mirror-turn.mirrorAxis`](./mirror-turn.ts.mdmd.md#symbol-mirroraxis-function)
 - [`mirror-turn.reflectedSpan`](./mirror-turn.ts.mdmd.md#symbol-reflectedspan)
 - [`overview-files.OVERVIEW_FILES_ATTRIBUTE`](./overview-files.ts.mdmd.md#symbol-overview_files_attribute)
+- [`overview-files.PictureSize`](./overview-files.ts.mdmd.md#symbol-picturesize) (type-only)
+- [`overview-files.fitChoice`](./overview-files.ts.mdmd.md#symbol-fitchoice-function)
 - [`overview-files.heldIndex`](./overview-files.ts.mdmd.md#symbol-heldindex)
 - [`overview-files.overviewFilesShown`](./overview-files.ts.mdmd.md#symbol-overviewfilesshown)
 - [`overview-files.rowsFrame`](./overview-files.ts.mdmd.md#symbol-rowsframe)

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/overview-files.ts`
-- Generated At: 2026-11-22T07:12:56.177Z
+- Generated At: 2026-12-04T04:47:12.317Z
 
 ## Authored
 ### Purpose
@@ -107,16 +107,50 @@ frames the same picture whichever of the two is shown, so that a second press ch
 between the two layouts: the compact picture stands in the frame the picture with its rows would fill. Without the
 size of the picture with its rows the content is framed as it is.
 
+#### `FitChoice (interface)` {#symbol-fitchoice-interface}
+- Type: interface
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/overview-files.ts#L107)
+
+##### `FitChoice (interface)` — Summary
+What Fit frames: a box, and the closest scale it may frame it at, as a ratio of the reading scale.
+
+#### `fitChoice (function)` {#symbol-fitchoice-function}
+- Type: function
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/overview-files.ts#L127)
+- Returns: [`PictureSize`](#symbol-picturesize), [`FitChoice`](#symbol-fitchoice-interface)
+- Parameters: `content`: `Box`; `shown`: [`PictureSize`](#symbol-picturesize); `rows`: [`PictureSize`](#symbol-picturesize); `box`: `Box`; `look`: [`ZoomLook`](./ladder-steps.ts.mdmd.md#symbol-zoomlook-type)
+
+##### `fitChoice (function)` — Summary
+What Fit frames, so that the picture it frames is the picture drawn at the zoom it chooses (2026-12-04): Fit framed
+the picture with its rows whatever zoom that came to (`rowsFrame`, 2026-11-13), and where that zoom is the overview
+look, which draws files only, the compact picture stood small inside a frame its rows would have filled. A pinned file
+of a hundred rows left the picture a third of the frame or less (DNN Platform's `Globals.cs`, this repository's
+`types.ts`, `2026-12-03/Screenshots/pin-on-a-hub/`).
+
+The rule: the picture with its rows is framed where the zoom that frames it draws rows (`look` is the look shown, so
+that the edge's margin answers as the camera will). Where that zoom is the overview look, the compact picture is
+framed instead, at most as close as the overview look's nearest zoom, so that it is still the overview, and files only,
+that stands in the frame. Either way the zoom chosen draws the picture framed, so a second press frames it again,
+as the 2026-11-13 rule asked. `files` gives the compact picture's size, asked only where it is needed: null where files
+only is not the overview's drawing, when the content is framed as it is.
+
+#### `OVERVIEW_NEAREST` {#symbol-overview_nearest}
+- Type: const
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/overview-files.ts#L138)
+
+##### `OVERVIEW_NEAREST` — Summary
+The nearest zoom, against the reading scale, that every look reaches the overview at: a hair inside its edge.
+
 #### `ScreenBox` {#symbol-screenbox}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/overview-files.ts#L97)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/overview-files.ts#L141)
 
 ##### `ScreenBox` — Summary
 A box on screen, as `getBoundingClientRect` gives it.
 
 #### `heldIndex` {#symbol-heldindex}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/overview-files.ts#L109)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/overview-files.ts#L153)
 
 ##### `heldIndex` — Summary
 The element held still while the picture changes between its two layouts: the one under the pointer when the pointer
@@ -128,4 +162,6 @@ size is not on screen and is never held.
 ### Dependencies
 - [`ladder-steps.LOOK_SCALES`](./ladder-steps.ts.mdmd.md#symbol-look_scales)
 - [`ladder-steps.ZoomLook`](./ladder-steps.ts.mdmd.md#symbol-zoomlook-type) (type-only)
+- [`ladder-steps.overviewEdge`](./ladder-steps.ts.mdmd.md#symbol-overviewedge)
+- [`ladder-steps.zoomLook`](./ladder-steps.ts.mdmd.md#symbol-zoomlook-function)
 <!-- LIVE-DOC:END Dependencies -->

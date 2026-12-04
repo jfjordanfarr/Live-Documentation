@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/overview-files.test.ts`
-- Generated At: 2026-11-19T21:10:16.975Z
+- Generated At: 2026-12-04T04:47:12.274Z
 
 ## Authored
 ### Purpose
@@ -25,7 +25,11 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`ladder-steps.overviewEdge`](./ladder-steps.ts.mdmd.md#symbol-overviewedge)
+- [`ladder-steps.zoomLook`](./ladder-steps.ts.mdmd.md#symbol-zoomlook-function)
+- [`overview-files.OVERVIEW_NEAREST`](./overview-files.ts.mdmd.md#symbol-overview_nearest)
 - [`overview-files.filesNameScale`](./overview-files.ts.mdmd.md#symbol-filesnamescale)
+- [`overview-files.fitChoice`](./overview-files.ts.mdmd.md#symbol-fitchoice-function)
 - [`overview-files.heldIndex`](./overview-files.ts.mdmd.md#symbol-heldindex)
 - [`overview-files.overviewFilesShown`](./overview-files.ts.mdmd.md#symbol-overviewfilesshown)
 - [`overview-files.pinnedRowScales`](./overview-files.ts.mdmd.md#symbol-pinnedrowscales)

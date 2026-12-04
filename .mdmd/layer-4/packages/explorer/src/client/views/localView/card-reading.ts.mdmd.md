@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/card-reading.ts`
-- Generated At: 2026-11-30T21:14:55.453Z
+- Generated At: 2026-12-04T04:47:07.397Z
 
 ## Authored
 ### Purpose
@@ -117,7 +117,7 @@ while names open full descriptions in the reader.
 
 #### `textMeasure` {#symbol-textmeasure}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L1135)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L1149)
 - Parameters: `style`: `CSSStyleDeclaration`
 
 ##### `textMeasure` — Summary
@@ -127,7 +127,7 @@ and step, mostly in the same pieces.
 
 #### `markFirstPin` {#symbol-markfirstpin}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L1197)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L1211)
 
 ##### `markFirstPin` — Summary
 Write the pin depths for a card whose rows were just ordered, and its held name's lines at the overview band, whose
@@ -153,6 +153,8 @@ room they bound, from the card's last reading: no layout is read.
 - [`card-factory.drawClosedSkin`](./card-factory.ts.mdmd.md#symbol-drawclosedskin)
 - [`card-factory.drawHeldLooks`](./card-factory.ts.mdmd.md#symbol-drawheldlooks)
 - [`closed-looks.CELLS`](./closed-looks.ts.mdmd.md#symbol-cells)
+- [`directory-handle.CLOSED_COUNTS_BETWEEN`](./directory-handle.ts.mdmd.md#symbol-closed_counts_between)
+- [`directory-handle.CLOSED_COUNT_PAD`](./directory-handle.ts.mdmd.md#symbol-closed_count_pad)
 - [`directory-handle.CLOSED_FOOT`](./directory-handle.ts.mdmd.md#symbol-closed_foot)
 - [`directory-handle.ClosedSibling`](./directory-handle.ts.mdmd.md#symbol-closedsibling) (type-only)
 - [`directory-handle.HANDLE_FLOOR`](./directory-handle.ts.mdmd.md#symbol-handle_floor)

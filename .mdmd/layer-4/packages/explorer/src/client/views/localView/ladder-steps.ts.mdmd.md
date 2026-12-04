@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/ladder-steps.ts`
-- Generated At: 2026-11-22T16:00:41.894Z
+- Generated At: 2026-12-04T04:47:11.521Z
 
 ## Authored
 ### Purpose
@@ -103,16 +103,24 @@ the button reaches as far as the name's room does). What is true here now: every
 look's held size inside its own button, whole, or cut with an ellipsis and its whole name in the button's title where
 its lines cannot hold it.
 
+#### `overviewEdge` {#symbol-overviewedge}
+- Type: function
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/ladder-steps.ts#L107)
+
+##### `overviewEdge` — Summary
+The zoom ratio below which the overview look is drawn from any look: its edge, where a camera coming out from the
+connections look enters it. Closer, up to the edge's margin, a camera already in the overview stays there.
+
 #### `LOOK_BANDS` {#symbol-look_bands}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/ladder-steps.ts#L104)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/ladder-steps.ts#L112)
 
 ##### `LOOK_BANDS` — Summary
 The ladder's band each look draws with: the stylesheet's rules for that band say what has left.
 
 #### `LOOK_SCALES` {#symbol-look_scales}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/ladder-steps.ts#L116)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/ladder-steps.ts#L124)
 
 ##### `LOOK_SCALES` — Summary
 Each look's one held scale for names, controls and dots, in the map's own units. Inside a look a name on screen is its
@@ -126,7 +134,7 @@ holds nothing.
 
 #### `zoomLook (function)` {#symbol-zoomlook-function}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/ladder-steps.ts#L122)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/ladder-steps.ts#L130)
 - Returns: [`ZoomLook`](#symbol-zoomlook-type)
 - Parameters: `previous`: [`ZoomLook`](#symbol-zoomlook-type)
 
@@ -136,7 +144,7 @@ show the same look and a camera resting on a press does not chatter. A ratio tha
 
 #### `ladderStep` {#symbol-ladderstep}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/ladder-steps.ts#L134)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/ladder-steps.ts#L142)
 
 ##### `ladderStep` — Summary
 The step of a zoom ratio, given the step shown (null before any): step n is centred on STEP_RATIO^-n, covering half a
@@ -148,21 +156,21 @@ not a positive number keeps the step.
 
 #### `LadderResistances` {#symbol-ladderresistances}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/ladder-steps.ts#L149)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/ladder-steps.ts#L157)
 
 ##### `LadderResistances` — Summary
 The resistances of Tuning → 2D Layout: 0 follows the map, 1 holds the screen size the step began with.
 
 #### `LadderScales (interface)` {#symbol-ladderscales-interface}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/ladder-steps.ts#L155)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/ladder-steps.ts#L163)
 
 ##### `LadderScales (interface)` — Summary
 A step's held scales, in the map's own units: what a name and a control are multiplied by while the step holds.
 
 #### `ladderScales (function)` {#symbol-ladderscales-function}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/ladder-steps.ts#L168)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/ladder-steps.ts#L176)
 - Returns: [`LadderScales`](#symbol-ladderscales-interface)
 - Parameters: `resistances`: [`LadderResistances`](#symbol-ladderresistances)
 
