@@ -5,14 +5,16 @@
 - Archetype: implementation
 - Code Path: `packages/stored-form/tsconfig.json`
 - Entry: tooling
-- Generated At: 2026-11-22T02:13:56.361Z
+- Generated At: 2026-12-04T04:29:40.999Z
 
 ## Authored
 ### Purpose
 Builds the stored form to ECMAScript modules against the browser's library and no Node types (`types: []`), so that the type-check itself refuses any use of a Node-only interface: the module must run unchanged in Node 26 and in a page.
 
 ### Notes
-It does not extend the repository's base configuration, which keys the history's cache: a change here moves no key. It builds `src/` alone, which holds only the module; the tests, the fuzzer and their scans live in `test/` (since 2026-11-22).
+It does not extend the repository's base configuration, whose options are not the module's: the base's Node types and ES2022 library would let a Node-only interface through. Every file of this package but its tests keys the history's cache (`keysTheLens` in the generator's `generatorIdentity.ts`), this one included, so a change here moves the key. It builds `src/` alone, which holds only the module; the tests, the fuzzer and their scans live in `test/` (since 2026-11-22).
+
+Since 2026-12-04 it is `composite`: the base configuration maps the package's name onto its source, and the projects that import it (the generator's, the Explorer's, the Explorer page's and the tests') reference this one, so that each reads its declarations rather than checking its source again under its own options. The compiler's record of what it built (`tsBuildInfoFile`) stays inside `dist/`, beside the output it describes, for the reason [the generator's project](../generator/tsconfig.json.mdmd.md) gives.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
@@ -53,10 +55,16 @@ It does not extend the repository's base configuration, which keys the history's
 #### `compilerOptions:declarationMap` {#symbol-compileroptionsdeclarationmap}
 - Type: key
 
+#### `compilerOptions:composite` {#symbol-compileroptionscomposite}
+- Type: key
+
 #### `compilerOptions:rootDir` {#symbol-compileroptionsrootdir}
 - Type: key
 
 #### `compilerOptions:outDir` {#symbol-compileroptionsoutdir}
+- Type: key
+
+#### `compilerOptions:tsBuildInfoFile` {#symbol-compileroptionstsbuildinfofile}
 - Type: key
 
 #### `include` {#symbol-include}
