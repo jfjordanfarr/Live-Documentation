@@ -15,7 +15,8 @@ import { currentSnapshot } from "./search-bar";
  * module and of the engine's, so that a panel that counted wrong would fail.
  * Which kinds of file a reader handles is the engine's registry by definition
  * (`noReaderHandles`), so the files nothing reaches are split by it: not read
- * apart from unreachable (2026-10-22).
+ * apart from unreachable (2026-10-22); and a file whose doc says its reader could not read some of its lines
+ * (`unreadLines`) is partly read, apart from both (2026-12-04).
  */
 
 test.use({ viewport: { width: 1400, height: 1000 } });
@@ -51,7 +52,13 @@ const TEXT = [
 ];
 
 interface IndexEntry { reason: string }
-interface IndexFile { codePath: string; archetype?: string; entries: IndexEntry[]; inbound: string[]; outbound: string[]; symbols: { name: string; slug?: string }[]; edges: { to?: string; toSymbol?: string }[] }
+interface IndexFile { codePath: string; archetype?: string; entries: IndexEntry[]; inbound: string[]; outbound: string[]; symbols: { name: string; slug?: string }[]; edges: { to?: string; toSymbol?: string }[]; unreadLines?: { from: number; to: number }[] }
+
+/** Whether a file's doc says its reader could not read some of its lines: partly read, neither reached nor unreachable (2026-12-04). */
+const partly = (file: IndexFile): boolean => !noReaderHandles(file.codePath) && (file.unreadLines?.length ?? 0) > 0;
+
+/** A file's unread lines in words, written here again: each run as its first and last line joined by a hyphen, or the one line. */
+const linesWords = (file: IndexFile): string => (file.unreadLines ?? []).map(run => (run.from === run.to ? `${run.from}` : `${run.from}-${run.to}`)).join(", ");
 interface Bundle { graph: { files: Record<string, IndexFile> }; sampleRoots?: string[] }
 
 /** A breadth-first walk of this file's own, along what each file depends on; the starts are not among the reached. */
@@ -110,15 +117,16 @@ async function expectations(page: Page, base: string) {
   const fromCode = reachedFrom(byPath, entries.filter(file => !isTest(file)).map(file => file.codePath));
   const startSet = new Set(entries.map(file => file.codePath));
   const unreached = files.filter(file => !startSet.has(file.codePath) && !reached.has(file.codePath));
-  const unreachable = unreached.filter(file => !noReaderHandles(file.codePath));
+  const unreachable = unreached.filter(file => !noReaderHandles(file.codePath) && !partly(file));
   const unread = unreached.filter(file => noReaderHandles(file.codePath));
+  const partlyRead = unreached.filter(partly);
   const testsOnly = files.filter(file => reached.has(file.codePath) && !fromCode.has(file.codePath));
   const mostUsed = [...files].sort((a, b) => b.inbound.length - a.inbound.length || a.codePath.localeCompare(b.codePath))[0];
   const named = new Set<string>();
   for (const file of files) for (const edge of file.edges) if (edge.to === mostUsed.codePath && edge.toSymbol && edge.to !== file.codePath) named.add(edge.toSymbol);
   const sampleRoots = data.sampleRoots ?? [];
   const underSample = (path: string): boolean => sampleRoots.some(root => path === root || path.startsWith(`${root}/`));
-  return { files, byPath, entries, reached, unreachable, unread, testsOnly, mostUsed, mostUsedSymbolsNamed: named.size, sampleRoots, underSample, groups: groupsOf(byPath) };
+  return { files, byPath, entries, reached, unreachable, unread, partlyRead, testsOnly, mostUsed, mostUsedSymbolsNamed: named.size, sampleRoots, underSample, groups: groupsOf(byPath) };
 }
 
 async function open(page: Page, base: string): Promise<void> {
@@ -182,6 +190,12 @@ for (const [label, base] of [["this repository", "/"], ["the estate sample", "/s
     await expect(unread.locator(".sources-count")).toHaveText(expected.unread.length.toLocaleString());
     const unreadListed = await unreachable.locator('[data-list="unread"] .sources-file').evaluateAll(buttons => buttons.map(button => (button as HTMLElement).dataset.nodeId));
     expect(unreadListed.sort()).toEqual(expected.unread.map(file => file.codePath).sort());
+    const partlyRead = unreachable.locator("h3", { hasText: "Partly read" });
+    await expect(partlyRead.locator(".sources-count")).toHaveText(expected.partlyRead.length.toLocaleString());
+    const partlyListed = unreachable.locator('[data-list="partly-read"] li');
+    await expect(partlyListed.locator(".sources-file")).toHaveCount(expected.partlyRead.length);
+    expect(await partlyListed.locator(".sources-file").evaluateAll(buttons => buttons.map(button => (button as HTMLElement).dataset.nodeId))).toEqual(expected.partlyRead.map(file => file.codePath));
+    await expect(partlyListed.locator("[data-unread-lines]")).toHaveText(expected.partlyRead.map(file => `lines ${linesWords(file)}`));
     await expect(unreachable.locator("h3", { hasText: "Reached only from tests" }).locator(".sources-count")).toHaveText(expected.testsOnly.length.toLocaleString());
     const testsOnlyListed = await unreachable.locator('[data-list="tests-only"] .sources-file').evaluateAll(buttons => buttons.map(button => (button as HTMLElement).dataset.nodeId));
     expect(testsOnlyListed.sort()).toEqual(expected.testsOnly.map(file => file.codePath).sort());
@@ -239,6 +253,7 @@ for (const [label, base] of [["this repository", "/"], ["the estate sample", "/s
     const chosen = expected.files.find(file => file.outbound.length > 0 && file.entries.length === 0 && file.archetype !== "test" && !expected.underSample(file.codePath))!;
     const reached = reachedFrom(expected.byPath, [chosen.codePath]);
     const unreadFromChosen = expected.files.filter(file => file.codePath !== chosen.codePath && !reached.has(file.codePath) && noReaderHandles(file.codePath)).length;
+    const partlyFromChosen = expected.files.filter(file => file.codePath !== chosen.codePath && !reached.has(file.codePath) && partly(file)).length;
     await open(page, base);
 
     const field = page.locator("#sources-reach-from");
@@ -252,9 +267,9 @@ for (const [label, base] of [["this repository", "/"], ["the estate sample", "/s
     await expect(section.locator("details[data-reason]")).toHaveCount(0);
     const unreachable = page.locator('[data-section="unreachable"]');
     await expect(unreachable.locator("h2 .sources-title")).toHaveText(`Unreachable from ${chosen.codePath}`);
-    await expect(unreachable.locator("h2 .sources-count")).toHaveText((expected.files.length - 1 - reached.size - unreadFromChosen).toLocaleString());
-    await expect(unreachable.locator("h3 .sources-title")).toHaveText(["Unsupported"]);
-    await expect(unreachable.locator("h3 .sources-count")).toHaveText(unreadFromChosen.toLocaleString());
+    await expect(unreachable.locator("h2 .sources-count")).toHaveText((expected.files.length - 1 - reached.size - unreadFromChosen - partlyFromChosen).toLocaleString());
+    await expect(unreachable.locator("h3 .sources-title")).toHaveText(["Unsupported", "Partly read"]);
+    await expect(unreachable.locator("h3 .sources-count")).toHaveText([unreadFromChosen.toLocaleString(), partlyFromChosen.toLocaleString()]);
 
     // The choice rides the address: a reload shows the same walk.
     await page.reload();
@@ -287,12 +302,13 @@ for (const [label, base] of [["this repository", "/"], ["the estate sample", "/s
     const stream = await download.createReadStream();
     const chunks: Buffer[] = [];
     for await (const chunk of stream) chunks.push(Buffer.from(chunk));
-    const facts = JSON.parse(Buffer.concat(chunks).toString("utf8")) as { shape: { files: number }; reach: { from: string; starts: { path: string; reasons: string[] }[]; unreachable: { path: string }[]; unread: { path: string }[]; testsOnly: { path: string }[] }; mostUsed: { path: string }[] };
+    const facts = JSON.parse(Buffer.concat(chunks).toString("utf8")) as { shape: { files: number }; reach: { from: string; starts: { path: string; reasons: string[] }[]; unreachable: { path: string }[]; unread: { path: string }[]; partlyRead: { path: string; lines: string }[]; testsOnly: { path: string }[] }; mostUsed: { path: string }[] };
     expect(facts.shape.files).toBe(expected.files.length);
     expect(facts.reach.from).toBe("entries");
     expect(facts.reach.starts.map(start => start.path)).toEqual(expected.entries.map(file => file.codePath));
     expect(facts.reach.unreachable.map(entry => entry.path)).toEqual(expected.unreachable.map(file => file.codePath));
     expect(facts.reach.unread.map(entry => entry.path)).toEqual(expected.unread.map(file => file.codePath));
+    expect(facts.reach.partlyRead.map(entry => [entry.path, entry.lines])).toEqual(expected.partlyRead.map(file => [file.codePath, linesWords(file)]));
     expect(facts.reach.testsOnly.map(entry => entry.path)).toEqual(expected.testsOnly.map(file => file.codePath));
     expect(facts.mostUsed[0].path).toBe(expected.mostUsed.codePath);
   });
