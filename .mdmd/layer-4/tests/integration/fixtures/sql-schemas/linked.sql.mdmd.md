@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/sql-schemas/linked.sql`
-- Generated At: 2026-11-21T07:20:23.009Z
+- Generated At: 2026-12-04T13:37:08.252Z
 
 ## Authored
 ### Purpose
@@ -21,6 +21,6 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- `Srv...Orders` (contract)
+- `Srv...Orders` (contract, database-object)
 - [`archive.archive.Orders`](./archive.sql.mdmd.md#symbol-archiveorders) (contract)
 <!-- LIVE-DOC:END Dependencies -->

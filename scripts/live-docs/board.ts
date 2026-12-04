@@ -115,7 +115,7 @@ export function renderBoardReport(boardPath: string, title: string, scans: strin
       lines.push(`    stands on ${entry.standsOn.map((item) => item.label).join(", ")}`);
     }
     for (const ghost of entry.ghosts) {
-      lines.push(`    ghost ${ghost.label} (${ghost.basis}) from ${ghost.files.join(", ")}`);
+      lines.push(`    ghost ${ghost.label} (${[ghost.basis, ...(ghost.opening ? [ghost.opening] : [])].join(", ")}) from ${ghost.files.join(", ")}`);
     }
     if (files && entry.files.length) {
       lines.push(`    files (${entry.files.length}):`);

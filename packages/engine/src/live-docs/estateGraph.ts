@@ -25,7 +25,7 @@
 import { DOOR_KINDS } from "./board";
 import { symbolName } from "./document";
 import { type DocLocation, type GraphEdge, type GraphFile, graphFilesByPath, type LiveDocGraph } from "./graph";
-import { ADDRESS_KIND, MANIFEST_KINDS, PROJECT_KINDS, ROUTE_KIND, SERVICE_CONTRACT_KIND, SQL_OBJECT_KINDS, parseRouteSymbol, routesMatch, sqlNameMatches, sqlObjectName } from "./openings";
+import { ADDRESS_KIND, DATABASE_OBJECT_KIND, MANIFEST_KINDS, PROJECT_KINDS, ROUTE_KIND, SERVICE_CONTRACT_KIND, SQL_OBJECT_KINDS, doorKindsOf, parseRouteSymbol, routesMatch, sqlNameMatches, sqlObjectName } from "./openings";
 
 // ============================================================================
 // The model
@@ -168,31 +168,41 @@ function targetsOf(edge: GraphEdge, file: GraphFile, scan: number, manifest: boo
     }
     return projects.filter((project) => project.scan !== scan && (project.name === edge.label || stem(project.file) === edge.label));
   }
-  const name = edge.to === undefined ? edge.label : doorName(files[edge.to], edge.toSymbol);
+  const landed = edge.to === undefined ? undefined : doorOf(files[edge.to], edge.toSymbol);
+  const name = edge.to === undefined ? edge.label : landed?.name;
   if (name === undefined) {
     return [];
   }
   if (edge.basis === "configuration") {
     return doors.filter((door) => door.scan !== scan && door.kind === ADDRESS_KIND && door.name === name);
   }
+  // Like to like: a name kept without a link lands only on doors of the kind its line says, a linked one only on doors
+  // of its own door's kind (a database's objects one kind among themselves), and a kept line of the old form, which says
+  // no kind, on a route or a database object as before. A service contract is matched by its whole name and only where
+  // one file of the other scans declares it; one a scan joined at home stays there (the third milestone of
+  // `Probes/service-proxies/README.md`, 2026-12-04: before, `{namespace}name` was read as a route of three segments).
+  const kind = edge.to === undefined ? edge.opening : landed?.kind;
+  if (kind === SERVICE_CONTRACT_KIND) {
+    const declarers = edge.to === undefined ? doors.filter((door) => door.scan !== scan && door.kind === SERVICE_CONTRACT_KIND && door.name === name) : [];
+    return new Set(declarers.map((door) => door.file)).size === 1 ? declarers : [];
+  }
+  const allowed = kind === undefined ? new Set([ROUTE_KIND, ...SQL_OBJECT_KINDS]) : doorKindsOf(SQL_OBJECT_KINDS.has(kind) && edge.to !== undefined ? DATABASE_OBJECT_KIND : kind);
   const route = parseRouteSymbol(name);
   const object = sqlObjectName(name);
   const routesToo = edge.to === undefined || !BROWSER_SCRIPT.test(file.codePath);
-  return doors.filter((door) => door.scan !== scan && (
+  return doors.filter((door) => door.scan !== scan && allowed.has(door.kind) && (
     (routesToo && door.kind === ROUTE_KIND && routesMatch(route, parseRouteSymbol(door.name))) ||
     (SQL_OBJECT_KINDS.has(door.kind) && sqlNameMatches(object, sqlObjectName(door.name)))
   ));
 }
 
-/** The name of the door a linked edge lands on, from the target's symbols. */
-function doorName(target: GraphFile | undefined, slug: string | undefined): string | undefined {
+/** The door a linked edge lands on, its name and kind, from the target's symbols. */
+function doorOf(target: GraphFile | undefined, slug: string | undefined): { name: string; kind: string } | undefined {
   if (!target || slug === undefined) {
     return undefined;
   }
   const symbol = target.symbols.find((candidate) => candidate.slug === slug);
-  // A service contract's door is matched by no other scan: its name, `{namespace}name`, reads as a route of three
-  // segments or as a database object, and two reviews of 2026-12-04 drew false lines and lost true ones that way.
-  return symbol && DOOR_KINDS.has(symbol.kind) && symbol.kind !== SERVICE_CONTRACT_KIND ? symbolName(symbol) : undefined;
+  return symbol && DOOR_KINDS.has(symbol.kind) ? { name: symbolName(symbol), kind: symbol.kind } : undefined;
 }
 
 /** True when `inner` is the same folder as `outer` or lies inside it; the empty folder is the root and contains everything. */

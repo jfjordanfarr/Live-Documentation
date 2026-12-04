@@ -634,7 +634,7 @@ export function composeDependencies(args: {
     // that the lines count the file's connections to files left out and their order shows nothing of the paths.
     const key = dependency.leftOut && !dependency.resolvedPath
       ? `￿${String(index).padStart(8, "0")}`
-      : `${displayDependencyKey(dependency)}\u0000${dependency.basis ?? ""}`;
+      : `${displayDependencyKey(dependency)}\u0000${dependency.basis ?? ""}${dependency.opening && !dependency.resolvedPath ? `\u0000${dependency.opening}` : ""}`;
     const bucket =
       grouped.get(key) ?? {
         entry: dependency,
@@ -669,6 +669,8 @@ export function composeDependencies(args: {
       ...(dependency.kind === "export" ? ["re-export"] : []),
       ...(typeOnly ? ["type-only"] : []),
       ...(dependency.basis ? [dependency.basis] : []),
+      // A name kept without a link says the kind of opening it names, so that a join of several scans matches like to like.
+      ...(dependency.opening && !dependency.resolvedPath ? [dependency.opening] : []),
       ...(leftOut ? [LEFT_OUT_QUALIFIER] : [])
     ];
     const qualifiers = qualifiersOf(bucket.entries.every((entry) => entry.isTypeOnly));

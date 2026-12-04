@@ -365,6 +365,11 @@ export interface DependencyEntry {
   /** How the dependency was observed, when not from source. */
   basis?: DependencyBasis;
   /**
+   * For a name kept without a link, the kind of opening it names (`KEPT_NAME_KINDS` in `openings.ts`): written after the
+   * basis on the doc's line, so that a join of several scans matches it only against doors of that kind.
+   */
+  opening?: string;
+  /**
    * True for a dependency put in place of one that might lead to a path the scan's rules leave out: its specifier is
    * then the fixed label `leftOutPaths.ts` gives, never the path. Set by that one rule alone, after the reader.
    */

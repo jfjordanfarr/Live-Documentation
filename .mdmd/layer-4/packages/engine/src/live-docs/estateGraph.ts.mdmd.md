@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/estateGraph.ts`
-- Generated At: 2026-12-04T07:51:57.401Z
+- Generated At: 2026-12-04T13:36:47.646Z
 
 ## Authored
 ### Purpose
@@ -44,7 +44,7 @@ Joins the scans of an estate into one graph.
 
 #### `contains` {#symbol-contains}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/estateGraph.ts#L199)
+- Source: [source](../../../../../../packages/engine/src/live-docs/estateGraph.ts#L209)
 
 ##### `contains` — Summary
 True when `inner` is the same folder as `outer` or lies inside it; the empty folder is the root and contains everything.
@@ -60,11 +60,13 @@ True when `inner` is the same folder as `outer` or lies inside it; the empty fol
 - [`graph.LiveDocGraph`](./graph.ts.mdmd.md#symbol-livedocgraph) (type-only)
 - [`graph.graphFilesByPath`](./graph.ts.mdmd.md#symbol-graphfilesbypath)
 - [`openings.ADDRESS_KIND`](./openings.ts.mdmd.md#symbol-address_kind)
+- [`openings.DATABASE_OBJECT_KIND`](./openings.ts.mdmd.md#symbol-database_object_kind)
 - [`openings.MANIFEST_KINDS`](./openings.ts.mdmd.md#symbol-manifest_kinds)
 - [`openings.PROJECT_KINDS`](./openings.ts.mdmd.md#symbol-project_kinds)
 - [`openings.ROUTE_KIND`](./openings.ts.mdmd.md#symbol-route_kind)
 - [`openings.SERVICE_CONTRACT_KIND`](./openings.ts.mdmd.md#symbol-service_contract_kind)
 - [`openings.SQL_OBJECT_KINDS`](./openings.ts.mdmd.md#symbol-sql_object_kinds)
+- [`openings.doorKindsOf`](./openings.ts.mdmd.md#symbol-doorkindsof)
 - [`openings.parseRouteSymbol`](./openings.ts.mdmd.md#symbol-parseroutesymbol)
 - [`openings.routesMatch`](./openings.ts.mdmd.md#symbol-routesmatch)
 - [`openings.sqlNameMatches`](./openings.ts.mdmd.md#symbol-sqlnamematches)

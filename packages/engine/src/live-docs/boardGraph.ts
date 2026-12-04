@@ -68,6 +68,11 @@ export interface Ghost {
   /** The name as the doc writes it. */
   label: string;
   basis: EdgeBasis;
+  /**
+   * The kind of opening it names, as its line says (`KEPT_NAME_KINDS` in `openings.ts`): a route, a service contract, a
+   * procedure, a database object. Absent on a line of the old form, which says none. One name kept as two kinds is two ghosts.
+   */
+  opening?: string;
   /** The files that name it, sorted. */
   files: string[];
 }
@@ -163,8 +168,8 @@ export function deriveBoardGraph(board: Board, graph: LiveDocGraph, boardPath: s
           continue;
         }
         if (edge.basis !== undefined) {
-          const key = `${edge.basis}\u0000${edge.label}`;
-          const ghost = ghosts.get(key) ?? { label: edge.label, basis: edge.basis, files: [] };
+          const key = `${edge.basis}\u0000${edge.label}\u0000${edge.opening ?? ""}`;
+          const ghost = ghosts.get(key) ?? { label: edge.label, basis: edge.basis, ...(edge.opening ? { opening: edge.opening } : {}), files: [] };
           if (!ghost.files.includes(codePath)) {
             ghost.files.push(codePath);
           }
@@ -175,7 +180,7 @@ export function deriveBoardGraph(board: Board, graph: LiveDocGraph, boardPath: s
         }
       }
     }
-    entry.ghosts = [...ghosts.values()].sort((a, b) => compare(a.basis, b.basis) || compare(a.label, b.label));
+    entry.ghosts = [...ghosts.values()].sort((a, b) => compare(a.basis, b.basis) || compare(a.label, b.label) || compare(a.opening ?? "", b.opening ?? ""));
     for (const door of entry.thing.serves) {
       addDoor(door);
     }

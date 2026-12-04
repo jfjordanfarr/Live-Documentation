@@ -2288,7 +2288,7 @@ function sqlDependencies(facts: FileFacts, sourcePath: string, symbolIndex: Work
     ...Array.from(byTarget.entries())
       .sort(([left], [right]) => compareText(left, right))
       .map(([file, symbols]): DependencyEntry => ({ specifier: file, resolvedPath: file, symbols: Array.from(symbols).sort(), kind: "import", basis: "contract" })),
-    ...Array.from(kept).sort(compareText).map((name): DependencyEntry => ({ specifier: name, symbols: [], kind: "import", basis: "contract" }))
+    ...Array.from(kept).sort(compareText).map((name): DependencyEntry => ({ specifier: name, symbols: [], kind: "import", basis: "contract", opening: "procedure" }))
   ];
 }
 

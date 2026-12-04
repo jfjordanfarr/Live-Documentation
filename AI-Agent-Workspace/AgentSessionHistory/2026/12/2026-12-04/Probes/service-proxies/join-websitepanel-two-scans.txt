@@ -1,0 +1,42 @@
+{
+ "scans": [
+  "client",
+  "service"
+ ],
+ "crossing": {
+  "contract, service-contract": 32
+ },
+ "keptUnjoined": 200
+}
+client/WebsitePanel.EnterpriseServer.Client/ApplicationsInstallerProxy.cs -> service/WebsitePanel.EnterpriseServer/esApplicationsInstaller.asmx.cs  {http://smbsaas/websitepanel/enterpriseserver}esApplicationsInstallerSoap
+client/WebsitePanel.EnterpriseServer.Client/AuditLogProxy.cs -> service/WebsitePanel.EnterpriseServer/esAuditLog.asmx.cs  {http://smbsaas/websitepanel/enterpriseserver}esAuditLogSoap
+client/WebsitePanel.EnterpriseServer.Client/AuthenticationProxy.cs -> service/WebsitePanel.EnterpriseServer/esAuthentication.asmx.cs  {http://smbsaas/websitepanel/enterpriseserver}esAuthenticationSoap
+client/WebsitePanel.EnterpriseServer.Client/BackupProxy.cs -> service/WebsitePanel.EnterpriseServer/esBackup.asmx.cs  {http://smbsaas/websitepanel/enterpriseserver}esBackupSoap
+client/WebsitePanel.EnterpriseServer.Client/BlackBerryProxy.cs -> service/WebsitePanel.EnterpriseServer/esBlackBerry.asmx.cs  {http://smbsaas/websitepanel/enterpriseserver}esBlackBerrySoap
+client/WebsitePanel.EnterpriseServer.Client/CRMProxy.cs -> service/WebsitePanel.EnterpriseServer/esCRM.asmx.cs  {http://smbsaas/websitepanel/enterpriseserver}esCRMSoap
+client/WebsitePanel.EnterpriseServer.Client/CommentsProxy.cs -> service/WebsitePanel.EnterpriseServer/esComments.asmx.cs  {http://smbsaas/websitepanel/enterpriseserver}esCommentsSoap
+client/WebsitePanel.EnterpriseServer.Client/DatabaseServersProxy.cs -> service/WebsitePanel.EnterpriseServer/esDatabaseServers.asmx.cs  {http://smbsaas/websitepanel/enterpriseserver}esDatabaseServersSoap
+client/WebsitePanel.EnterpriseServer.Client/ExchangeHostedEditionProxy.cs -> service/WebsitePanel.EnterpriseServer/esExchangeHostedEdition.asmx.cs  {http://smbsaas/websitepanel/enterpriseserver}esExchangeHostedEditionSoap
+client/WebsitePanel.EnterpriseServer.Client/ExchangeServerProxy.cs -> service/WebsitePanel.EnterpriseServer/esExchangeServer.asmx.cs  {http://smbsaas/websitepanel/enterpriseserver}esExchangeServerSoap
+client/WebsitePanel.EnterpriseServer.Client/FilesProxy.cs -> service/WebsitePanel.EnterpriseServer/esFiles.asmx.cs  {http://smbsaas/websitepanel/enterpriseserver}esFilesSoap
+client/WebsitePanel.EnterpriseServer.Client/FtpServersProxy.cs -> service/WebsitePanel.EnterpriseServer/esFtpServers.asmx.cs  {http://smbsaas/websitepanel/enterpriseserver}esFtpServersSoap
+client/WebsitePanel.EnterpriseServer.Client/HostedSharePointServersProxy.cs -> service/WebsitePanel.EnterpriseServer/esHostedSharePointServers.asmx.cs  {http://smbsaas/websitepanel/enterpriseserver}esHostedSharePointServersSoap
+client/WebsitePanel.EnterpriseServer.Client/ImportProxy.cs -> service/WebsitePanel.EnterpriseServer/esImport.asmx.cs  {http://smbsaas/websitepanel/enterpriseserver}esImportSoap
+client/WebsitePanel.EnterpriseServer.Client/MailServersProxy.cs -> service/WebsitePanel.EnterpriseServer/esMailServers.asmx.cs  {http://smbsaas/websitepanel/enterpriseserver}esMailServersSoap
+client/WebsitePanel.EnterpriseServer.Client/OCSProxy.cs -> service/WebsitePanel.EnterpriseServer/esOCS.asmx.cs  {http://tempuri.org/}esOCSSoap
+client/WebsitePanel.EnterpriseServer.Client/OperatingSystemsProxy.cs -> service/WebsitePanel.EnterpriseServer/esOperatingSystems.asmx.cs  {http://smbsaas/websitepanel/enterpriseserver}esOperatingSystemsSoap
+client/WebsitePanel.EnterpriseServer.Client/OrganizationProxy.cs -> service/WebsitePanel.EnterpriseServer/esOrganizations.asmx.cs  {http://tempuri.org/}esOrganizationsSoap
+client/WebsitePanel.EnterpriseServer.Client/PackagesProxy.cs -> service/WebsitePanel.EnterpriseServer/esPackages.asmx.cs  {http://smbsaas/websitepanel/enterpriseserver}esPackagesSoap
+client/WebsitePanel.EnterpriseServer.Client/SchedulerProxy.cs -> service/WebsitePanel.EnterpriseServer/esScheduler.asmx.cs  {http://smbsaas/websitepanel/enterpriseserver}esSchedulerSoap
+client/WebsitePanel.EnterpriseServer.Client/ServersProxy.cs -> service/WebsitePanel.EnterpriseServer/esServers.asmx.cs  {http://smbsaas/websitepanel/enterpriseserver}esServersSoap
+client/WebsitePanel.EnterpriseServer.Client/SharePointServersProxy.cs -> service/WebsitePanel.EnterpriseServer/esSharePointServers.asmx.cs  {http://smbsaas/websitepanel/enterpriseserver}esSharePointServersSoap
+client/WebsitePanel.EnterpriseServer.Client/StatisticsServersProxy.cs -> service/WebsitePanel.EnterpriseServer/esStatisticsServers.asmx.cs  {http://smbsaas/websitepanel/enterpriseserver}esStatisticsServersSoap
+client/WebsitePanel.EnterpriseServer.Client/SystemProxy.cs -> service/WebsitePanel.EnterpriseServer/esSystem.asmx.cs  {http://tempuri.org/}esSystemSoap
+client/WebsitePanel.EnterpriseServer.Client/TasksProxy.cs -> service/WebsitePanel.EnterpriseServer/esTasks.asmx.cs  {http://smbsaas/websitepanel/enterpriseserver}esTasksSoap
+client/WebsitePanel.EnterpriseServer.Client/UsersProxy.cs -> service/WebsitePanel.EnterpriseServer/esUsers.asmx.cs  {http://smbsaas/websitepanel/enterpriseserver}esUsersSoap
+client/WebsitePanel.EnterpriseServer.Client/VirtualizationServerProxy.cs -> service/WebsitePanel.EnterpriseServer/esVirtualizationServer.asmx.cs  {http://smbsaas/websitepanel/enterpriseserver}esVirtualizationServerSoap
+client/WebsitePanel.EnterpriseServer.Client/WebApplicationGalleryProxy.cs -> service/WebsitePanel.EnterpriseServer/esWebApplicationGallery.asmx.cs  {http://tempuri.org/}esWebApplicationGallerySoap
+client/WebsitePanel.EnterpriseServer.Client/WebServersProxy.cs -> service/WebsitePanel.EnterpriseServer/esWebServers.asmx.cs  {http://smbsaas/websitepanel/enterpriseserver}esWebServersSoap
+client/WebsitePanel.EnterpriseServer.Client/ecServiceHandlerProxy.cs -> service/WebsitePanel.EnterpriseServer/ecServiceHandler.asmx.cs  {http://tempuri.org/}ecServiceHandlerSoap
+client/WebsitePanel.EnterpriseServer.Client/ecStorefrontProxy.cs -> service/WebsitePanel.EnterpriseServer/ecStorefront.asmx.cs  {http://tempuri.org/}ecStorefrontSoap
+client/WebsitePanel.EnterpriseServer.Client/ecStorehouseProxy.cs -> service/WebsitePanel.EnterpriseServer/ecStorehouse.asmx.cs  {http://tempuri.org/}ecStorehouseSoap

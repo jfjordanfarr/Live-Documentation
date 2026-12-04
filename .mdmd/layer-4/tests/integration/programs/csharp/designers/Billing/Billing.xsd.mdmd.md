@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/designers/Billing/Billing.xsd`
-- Generated At: 2026-12-04T07:08:09.108Z
+- Generated At: 2026-12-04T13:37:09.958Z
 
 ## Authored
 ### Purpose
@@ -43,7 +43,7 @@ A typed DataSet in the shape Visual Studio's designer writes: SQL text (an escap
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- `dbo.usp_Archive` (contract)
+- `dbo.usp_Archive` (contract, database-object)
 - [`dbo.Orders.dbo.Consignments`](../Database/dbo.Orders.sql.mdmd.md#symbol-dboconsignments) (contract)
 - [`dbo.Orders.dbo.Order Details`](../Database/dbo.Orders.sql.mdmd.md#symbol-dboorder-details) (contract)
 - [`dbo.Orders.dbo.vw_OrderSummary`](../Database/dbo.Orders.sql.mdmd.md#symbol-dbovw_ordersummary) (contract)

@@ -205,7 +205,7 @@ export function mergeDependencyEntries(
 
   const map = new Map<string, DependencyEntry>();
 
-  const keyOf = (entry: DependencyEntry): string => `${displayDependencyKey(entry)}|${entry.basis ?? ""}|${entry.reExportAll ? "star" : ""}`;
+  const keyOf = (entry: DependencyEntry): string => `${displayDependencyKey(entry)}|${entry.basis ?? ""}|${entry.opening ?? ""}|${entry.reExportAll ? "star" : ""}`;
 
   for (const entry of base) {
     const clone = cloneDependency(entry);
@@ -263,7 +263,8 @@ function cloneDependency(entry: DependencyEntry): DependencyEntry {
     location: entry.location ? { ...entry.location } : undefined,
     symbolTargets: entry.symbolTargets ? { ...entry.symbolTargets } : undefined,
     reExportAll: entry.reExportAll,
-    basis: entry.basis
+    basis: entry.basis,
+    ...(entry.opening ? { opening: entry.opening } : {})
   };
 }
 

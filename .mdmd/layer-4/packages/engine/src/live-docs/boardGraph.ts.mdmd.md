@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/boardGraph.ts`
-- Generated At: 2026-11-22T07:12:52.592Z
+- Generated At: 2026-12-04T13:36:46.871Z
 
 ## Authored
 ### Purpose
@@ -65,7 +65,7 @@ A ghost: what files of a thing name and nothing on the board serves, a route, an
 
 #### `ServedDoor` {#symbol-serveddoor}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L76)
+- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L81)
 - Extends: [`Door`](./board.ts.mdmd.md#symbol-door)
 
 ##### `ServedDoor` — Summary
@@ -73,21 +73,21 @@ A door a thing serves, with the file whose doc publishes it; no file when the bo
 
 #### `BoardThing` {#symbol-boardthing}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L81)
+- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L86)
 
 ##### `BoardThing` — Summary
 A thing of the board with what the graph says about it.
 
 #### `BoardGraph` {#symbol-boardgraph}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L96)
+- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L101)
 
 ##### `BoardGraph` — Summary
 A board joined to the graph.
 
 #### `deriveBoardGraph` {#symbol-deriveboardgraph}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L114)
+- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L119)
 - Returns: [`BoardGraph`](#symbol-boardgraph)
 - Parameters: `board`: [`Board`](./board.ts.mdmd.md#symbol-board); `graph`: [`LiveDocGraph`](./graph.ts.mdmd.md#symbol-livedocgraph)
 
@@ -101,7 +101,7 @@ Joins a board to the graph of the workspace it sits in.
 
 #### `folderOf` {#symbol-folderof}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L233)
+- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L238)
 
 ##### `folderOf` — Summary
 The workspace-relative folder a `From` line names, resolved against the board's folder;
@@ -109,7 +109,7 @@ undefined when it leaves the workspace.
 
 #### `doorsOf` {#symbol-doorsof}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L239)
+- Source: [source](../../../../../../packages/engine/src/live-docs/boardGraph.ts#L244)
 - Returns: [`Door`](./board.ts.mdmd.md#symbol-door)[]
 - Parameters: `file`: [`GraphFile`](./graph.ts.mdmd.md#symbol-graphfile)
 

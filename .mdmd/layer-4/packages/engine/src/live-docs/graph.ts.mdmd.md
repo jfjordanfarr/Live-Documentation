@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/graph.ts`
-- Generated At: 2026-12-04T09:18:08.661Z
+- Generated At: 2026-12-04T13:36:47.713Z
 
 ## Authored
 ### Purpose
@@ -22,14 +22,14 @@ The derived graph index: the model of a graph of Live Docs, `deriveLiveDocGraph`
 ### Public Symbols
 #### `DocLocation` {#symbol-doclocation}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L24)
+- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L25)
 
 ##### `DocLocation` — Summary
 Where the docs are, relative to the workspace, and what they are named.
 
 #### `LiveDocGraph` {#symbol-livedocgraph}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L31)
+- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L32)
 - Extends: [`DocLocation`](#symbol-doclocation)
 
 ##### `LiveDocGraph` — Summary
@@ -37,7 +37,7 @@ The graph of a workspace: every doc, with its links resolved.
 
 #### `GraphFile` {#symbol-graphfile}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L37)
+- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L38)
 - Extends: [`LiveDoc`](./document.ts.mdmd.md#symbol-livedoc)
 
 ##### `GraphFile` — Summary
@@ -45,42 +45,42 @@ One doc of the graph: the parsed doc, and what the corpus adds to it.
 
 #### `DocumentationEdge` {#symbol-documentationedge}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L62)
+- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L63)
 
 ##### `DocumentationEdge` — Summary
 One reference a symbol's documentation makes to a declaration of the corpus, resolved as an edge's link is.
 
 #### `EdgeKind` {#symbol-edgekind}
 - Type: type
-- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L78)
+- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L79)
 
 ##### `EdgeKind` — Summary
 How an edge arose: a dependency line, or a type reference on a symbol.
 
 #### `EdgeBasis` {#symbol-edgebasis}
 - Type: type
-- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L81)
+- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L82)
 
 ##### `EdgeBasis` — Summary
 How an edge was observed when not from source: see `DependencyBasis`.
 
 #### `GraphEdge` {#symbol-graphedge}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L84)
+- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L85)
 
 ##### `GraphEdge` — Summary
 One reference a doc makes, resolved against the corpus.
 
 #### `GRAPH_INDEX_FILE` {#symbol-graph_index_file}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L105)
+- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L108)
 
 ##### `GRAPH_INDEX_FILE` — Summary
 The name of the file the generator writes the graph to, under the docs root.
 
 #### `graphFilesByPath` {#symbol-graphfilesbypath}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L116)
+- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L119)
 
 ##### `graphFilesByPath` — Summary
 An empty table of a graph's files by path, holding no key but those set: a path is a stranger's word, and a plain
@@ -89,7 +89,7 @@ lost. Since 2026-11-22; before, a folder holding a file named `__proto__` could 
 
 #### `fileAt` {#symbol-fileat}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L124)
+- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L127)
 - Returns: [`GraphFile`](#symbol-graphfile)
 
 ##### `fileAt` — Summary
@@ -98,7 +98,7 @@ way to ask a graph whether a path is a file of it, whether the table was derived
 
 #### `withFilesByPath` {#symbol-withfilesbypath}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L132)
+- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L135)
 - Returns: [`LiveDocGraph`](#symbol-livedocgraph)
 - Parameters: `graph`: [`LiveDocGraph`](#symbol-livedocgraph)
 
@@ -108,7 +108,7 @@ graph parsed from an index, whose table JSON gave a plain object's members.
 
 #### `deriveLiveDocGraph` {#symbol-derivelivedocgraph}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L142)
+- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L145)
 - Returns: [`LiveDocGraph`](#symbol-livedocgraph)
 - Parameters: `docs`: `Iterable`; `location`: [`DocLocation`](#symbol-doclocation)
 
@@ -121,14 +121,14 @@ Derives the graph from parsed docs.
 
 #### `LinkTarget (interface)` {#symbol-linktarget-interface}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L283)
+- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L290)
 
 ##### `LinkTarget (interface)` — Summary
 The Live Doc a link in a doc points at, and the source file that doc mirrors.
 
 #### `linkTarget (function)` {#symbol-linktarget-function}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L300)
+- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L307)
 - Returns: [`LinkTarget`](#symbol-linktarget-interface)
 - Parameters: `location`: [`DocLocation`](#symbol-doclocation)
 
@@ -145,7 +145,7 @@ The target, or undefined when the link leaves the docs or does not name a Live D
 
 #### `resolveDocLink` {#symbol-resolvedoclink}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L329)
+- Source: [source](../../../../../../packages/engine/src/live-docs/graph.ts#L336)
 
 ##### `resolveDocLink` — Summary
 Resolves a doc-relative link to the workspace-relative path it names, without its fragment: undefined for an
@@ -166,6 +166,7 @@ before that the query, and the path before them is percent-decoded, so that `pla
 - [`document.SymbolBlock`](./document.ts.mdmd.md#symbol-symbolblock) (type-only)
 - [`document.TypeRef`](./document.ts.mdmd.md#symbol-typeref) (type-only)
 - [`document.readDocumentationReference`](./document.ts.mdmd.md#symbol-readdocumentationreference)
+- [`openings.KEPT_NAME_KINDS`](./openings.ts.mdmd.md#symbol-kept_name_kinds)
 - [`markdownLinks.linkPath`](../tooling/markdownLinks.ts.mdmd.md#symbol-linkpath)
 <!-- LIVE-DOC:END Dependencies -->
 

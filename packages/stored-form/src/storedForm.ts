@@ -1936,7 +1936,16 @@ export interface GraphEdge {
   parameter?: string;
   typeOnly?: boolean;
   basis?: "contract" | "configuration";
+  /** For a name kept without a link, the kind of opening it names, as its line says. */
+  opening?: string;
 }
+
+/**
+ * The words a dependency line may give after its basis to say what kind of opening a name kept without a link names: the
+ * same as the engine's `KEPT_NAME_KINDS` (`openings.ts`), which this package does not depend on; an integration test,
+ * `kept-name-kinds.test.ts`, holds the two equal.
+ */
+export const KEPT_NAME_KINDS: ReadonlySet<string> = new Set(["route", "address", "service-contract", "procedure", "table", "view", "sql-function", "sequence", "sql-type", "database-object"]);
 
 /** One file of the graph: its facts without what its links name, and its edges and wires. */
 export interface GraphFile {
@@ -2096,6 +2105,8 @@ function graphFileOf(f: StoredFile, location: Location, index: Map<string, numbe
     if (d.qualifiers.includes("type-only")) edge.typeOnly = true;
     const basis = d.qualifiers.find((q): q is "contract" | "configuration" => q === "contract" || q === "configuration");
     if (basis) edge.basis = basis;
+    const opening = d.link === undefined ? d.qualifiers.find((q) => KEPT_NAME_KINDS.has(q)) : undefined;
+    if (opening) edge.opening = opening;
     edges.push(edge);
   }
   for (const s of f.symbols) {

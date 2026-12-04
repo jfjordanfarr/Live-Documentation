@@ -64,10 +64,10 @@ describe("sqlAdapter", () => {
     const result = await sqlAdapter.analyze({ absolutePath: scriptPath, workspaceRoot, symbolIndex });
 
     expect(result?.dependencies).toEqual([
-      { specifier: "Billing.dbo.Invoice",             symbols: [], kind: "import", basis: "contract" },
-      { specifier: "ORACLE_CENTRAL..CENTRAL.ACCOUNT", symbols: [], kind: "import", basis: "contract" },
-      { specifier: "dbo.Customer",                    symbols: [], kind: "import", basis: "contract" },
-      { specifier: "dbo.Report",                      symbols: [], kind: "import", basis: "contract" }
+      { specifier: "Billing.dbo.Invoice",             symbols: [], kind: "import", basis: "contract", opening: "database-object" },
+      { specifier: "ORACLE_CENTRAL..CENTRAL.ACCOUNT", symbols: [], kind: "import", basis: "contract", opening: "database-object" },
+      { specifier: "dbo.Customer",                    symbols: [], kind: "import", basis: "contract", opening: "database-object" },
+      { specifier: "dbo.Report",                      symbols: [], kind: "import", basis: "contract", opening: "database-object" }
     ]);
   });
 
@@ -86,7 +86,7 @@ describe("sqlAdapter", () => {
     const result = await sqlAdapter.analyze({ absolutePath: scriptPath, workspaceRoot, symbolIndex: new Map() });
 
     expect(result?.symbols).toEqual([{ name: "TotalsTests.test it totals", kind: "procedure", location: { line: 1, character: 1 } }]);
-    expect(result?.dependencies).toEqual([{ specifier: "tSQLt.AssertEqualsTable", symbols: [], kind: "import", basis: "contract" }]);
+    expect(result?.dependencies).toEqual([{ specifier: "tSQLt.AssertEqualsTable", symbols: [], kind: "import", basis: "contract", opening: "database-object" }]);
   });
 
   /** Reads every script as the generator does: a pass for the symbols, then one with the index they make. */

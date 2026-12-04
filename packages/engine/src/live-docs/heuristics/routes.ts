@@ -16,7 +16,7 @@ import ts from "typescript";
 import { compareText } from "../../tooling/compareText";
 import type { WorkspaceFileIndex } from "../adapters";
 import type { DependencyEntry, WorkspaceSymbolIndex } from "../coreTypes";
-import { chooseServers, homeOf, isHttpMethod, matchRoute, routeSegments, routeSymbolName, type RoutePattern, type ServedRoute } from "../openings";
+import { chooseServers, ROUTE_KIND, homeOf, isHttpMethod, matchRoute, routeSegments, routeSymbolName, type RoutePattern, type ServedRoute } from "../openings";
 
 const AXIOS_VERBS: ReadonlySet<string> = new Set(["get", "post", "put", "delete", "patch", "head", "options"]);
 /** A Map, not an object literal: a name such as `hasOwnProperty` must not be found through a prototype (`$.hasOwnProperty(...)` in bootstrap.js). */
@@ -83,7 +83,7 @@ export function inferRouteDependencies(params: {
     .sort(([left], [right]) => compareText(left, right))
     .map(([file, names]) => ({ specifier: file, resolvedPath: file, symbols: Array.from(names).sort(), kind: "import" as const, basis: "contract" as const }));
   for (const name of Array.from(external).sort()) {
-    dependencies.push({ specifier: name, symbols: [], kind: "import", basis: "contract" });
+    dependencies.push({ specifier: name, symbols: [], kind: "import", basis: "contract", opening: ROUTE_KIND });
   }
   return dependencies;
 }

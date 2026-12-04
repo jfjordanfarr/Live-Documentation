@@ -42,7 +42,7 @@ import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText } from "../../tooling/sourceText";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, WorkspaceSymbolIndex } from "../core";
 import type { SourceNotice } from "../coreTypes";
-import { bindSqlName, matchSqlObject, procedureByName, soleCreator, sqlNameParts, sqlObjectName, sqlSeveralNotice, sqlStringObjects, sqlWrittenName, type DeclaredSqlObject } from "../openings";
+import { bindSqlName, DATABASE_OBJECT_KIND, matchSqlObject, procedureByName, soleCreator, sqlNameParts, sqlObjectName, sqlSeveralNotice, sqlStringObjects, sqlWrittenName, type DeclaredSqlObject } from "../openings";
 import { xmlAncestor, xmlChild, xmlElements, xmlText, type XmlElement } from "./dotnetXml";
 import type { LanguageAdapter } from "./index";
 
@@ -154,7 +154,7 @@ function databaseDependencies(uses: DatabaseUse[], thisFile: string, index: Work
   const lines: DependencyEntry[] = Array.from(byFile.entries())
     .sort(([left], [right]) => compareText(left, right))
     .map(([file, names]) => ({ specifier: file, resolvedPath: file, symbols: Array.from(names).sort(), kind: "import" as const, basis: "contract" as const }));
-  for (const name of Array.from(new Set(unresolved)).sort(compareText)) lines.push({ specifier: name, symbols: [], kind: "import", basis: "contract" });
+  for (const name of Array.from(new Set(unresolved)).sort(compareText)) lines.push({ specifier: name, symbols: [], kind: "import", basis: "contract", opening: DATABASE_OBJECT_KIND });
   // A name two or more scripts create is joined to none, and said, as the SQL reader says it.
   return { dependencies: lines, notices: Array.from(new Set(several)).sort(compareText).map(sqlSeveralNotice) };
 }

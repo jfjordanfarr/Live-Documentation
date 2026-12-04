@@ -47,6 +47,24 @@ export const MANIFEST_KINDS: ReadonlySet<string> = new Set([...PROJECT_KINDS, PA
 export const SERVICE_CONTRACT_KIND = "service-contract";
 /** The kinds of symbols that are openings: a file that serves one is an entry, since its caller is outside the scan. */
 export const OPENING_KINDS: ReadonlySet<string> = new Set([ROUTE_KIND, ADDRESS_KIND, SERVICE_CONTRACT_KIND, ...SQL_OBJECT_KINDS]);
+/**
+ * The kind a name kept without a link gives when SQL names an object without saying which kind of object it is: `FROM X`
+ * reads a table, a view or a table-valued function alike, so its name may land on any of a database's objects.
+ */
+export const DATABASE_OBJECT_KIND = "database-object";
+/**
+ * The kinds a name kept without a link may say it names, written after its basis on its dependency line
+ * (`` - `{urn:hub}IPaymentHub` (contract, service-contract) ``): each kind of opening, and {@link DATABASE_OBJECT_KIND}.
+ * Since 2026-12-04 (the third milestone of `Probes/service-proxies/README.md`): before, a kept route, procedure, table and
+ * service contract read alike, and the join of several scans drew a contract's name to a catch-all route. A line without
+ * the word keeps its old meaning, a route or a database object.
+ */
+export const KEPT_NAME_KINDS: ReadonlySet<string> = new Set([...OPENING_KINDS, DATABASE_OBJECT_KIND]);
+
+/** The kinds of door a name kept as `kind` may land on: a database object's on any object of a database, every other on its own kind. */
+export function doorKindsOf(kind: string): ReadonlySet<string> {
+  return kind === DATABASE_OBJECT_KIND ? SQL_OBJECT_KINDS : new Set([kind]);
+}
 
 const MANIFEST_NAMES: ReadonlySet<string> = new Set(["package.json", "pom.xml", "build.gradle", "build.gradle.kts", "go.mod", "Cargo.toml", "pyproject.toml", "Gemfile"]);
 const PROJECT_FILE = /\.(?:csproj|vbproj|fsproj)$/iu;

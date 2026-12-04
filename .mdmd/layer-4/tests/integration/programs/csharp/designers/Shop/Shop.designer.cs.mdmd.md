@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/designers/Shop/Shop.designer.cs`
-- Generated At: 2026-12-04T08:31:04.348Z
+- Generated At: 2026-12-04T13:37:10.018Z
 
 ## Authored
 ### Purpose
@@ -73,7 +73,7 @@ The code LINQ to SQL's designer generates from `Shop.dbml`, cut to its mapping: 
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- `dbo.OnlyAProcedure` (contract)
+- `dbo.OnlyAProcedure` (contract, database-object)
 - [`dbo.Orders.dbo.Consignments`](../Database/dbo.Orders.sql.mdmd.md#symbol-dboconsignments) (contract)
 - [`dbo.Orders.dbo.Order Details`](../Database/dbo.Orders.sql.mdmd.md#symbol-dboorder-details) (contract)
 - [`dbo.Orders.dbo.vw_OrderSummary`](../Database/dbo.Orders.sql.mdmd.md#symbol-dbovw_ordersummary) (contract)
