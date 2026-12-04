@@ -17,4 +17,9 @@ describe("withoutXmlComments", () => {
     expect(withoutXmlComments("<a/><!-- <b/>").trimEnd()).toBe("<a/>");
     expect(withoutXmlComments("<e><![CDATA[ <!-- kept --> ]]></e><!-- gone -->").trimEnd()).toBe("<e><![CDATA[ <!-- kept --> ]]></e>");
   });
+
+  it("finds each CDATA section among many comments, before, between and after them", () => {
+    const text = "<!-- a --><x/><!-- b --><e><![CDATA[ <!-- c --> ]]></e><!-- d --><f><![CDATA[<!-- e -->]]></f><!-- f -->";
+    expect(withoutXmlComments(text).replace(/ +/gu, " ")).toBe(" <x/> <e><![CDATA[ <!-- c --> ]]></e> <f><![CDATA[<!-- e -->]]></f> ");
+  });
 });
