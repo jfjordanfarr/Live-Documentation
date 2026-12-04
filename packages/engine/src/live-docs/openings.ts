@@ -273,11 +273,6 @@ export function serviceContractName(namespace: string, name: string): string {
   return `{${namespace}}${name}`;
 }
 
-/** True for a name {@link serviceContractName} writes: a namespace in braces, then a name with no slash, colon, brace or space. */
-export function isServiceContractName(text: string): boolean {
-  return /^\{[^{}]+\}[^\s/:{}]+$/u.test(text);
-}
-
 /**
  * The files of the scan that declare a service contract, by its name; the declarations of one file are one.
  *

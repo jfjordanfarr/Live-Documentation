@@ -809,11 +809,6 @@ class FileExtractor {
     declarations:    new Map()
   };
 
-  /** The `[ServiceContract]`s the file declares, settled once it is read whole (`settleServiceContracts`). */
-  private readonly pendingContracts: Array<{ declared: DeclaredType; typeName: string; contract: DeclaredRoute }> = [];
-  /** The last names of the type arguments of the file's `ClientBase<>` and `DuplexClientBase<>` bases. */
-  private readonly clientContracts = new Set<string>();
-
   extract(root: SyntaxNode): FileFacts {
     let scope: Scope = { namespace: "", enclosingTypes: [], partial: false };
     for (const child of root.namedChildren) {
@@ -825,7 +820,6 @@ class FileExtractor {
       if (child.type === "global_statement") this.facts.program = {};
       this.visitDeclaration(child, scope);
     }
-    this.settleServiceContracts();
     return this.facts;
   }
 
@@ -1109,9 +1103,8 @@ class FileExtractor {
    * the probe of 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/service-proxies/README.md),
    * each name written as `openings.ts` writes it (`serviceContractName`), as XML writes a name (`xmlLocalName`):
    * - an interface or a class with `[ServiceContract]` declares its `Name` (else the type's name) in its `Namespace`
-   *   (else `http://tempuri.org/`); one the generator wrote is a client's copy, and names it instead: one marked
-   *   `[GeneratedCode]`, or the type argument of a `ClientBase<>` or `DuplexClientBase<>` the same file derives from
-   *   (`svcutil`'s output with its marks taken off), settled when the file is read whole (`settleServiceContracts`);
+   *   (else `http://tempuri.org/`); one the generator marked `[GeneratedCode]` is a client's copy, and names it
+   *   instead;
    * - a class with a `[WebMethod]` instance method of its own is an ASMX service and declares its `[WebService]` `Name`
    *   (else the class's name) followed by `Soap`, in its `[WebService]` `Namespace` (else `http://tempuri.org/`); a page
    *   method is static and serves no SOAP, and an abstract or a partial class is not read, since the service is then
@@ -1120,8 +1113,11 @@ class FileExtractor {
    *   each `[WebServiceBinding]`'s `Name` in its `Namespace`.
    * Each value is a string literal written in the attribute. One written otherwise, a constant or an expression, is not
    * followed, and the attribute then declares and names nothing; nor does a generic contract without a `Name`, whose
-   * contract name WCF builds from its type arguments. The page method, the abstract and the partial service and the
-   * unmarked proxy are the first review's of 2026-12-04.
+   * contract name WCF builds from its type arguments. The page method and the abstract and the partial service are the
+   * first review's of 2026-12-04. A second sign of a client's copy, the type argument of a `ClientBase<>` of the same
+   * file, was taken out after the second review found it read a service's own contract as a copy (a client's base over
+   * another interface of the same last name): a copy without its mark reads as a second declaration, which joins
+   * nothing, where the sign could draw a false line.
    */
   private recordServiceContracts(node: SyntaxNode, declared: DeclaredType): void {
     const attributes = attributesOf(node);
@@ -1135,14 +1131,6 @@ class FileExtractor {
       return { line: place.startPosition.row + 1, character: place.startPosition.column + 1 };
     };
     const typeName = declared.name.replace(/^@/u, "");
-    if (declared.kind === "class") {
-      for (const base of node.namedChildren.find((child) => child.type === "base_list")?.namedChildren ?? []) {
-        const generic = base.type === "qualified_name" ? base.childForFieldName("name") : base;
-        if (generic?.type !== "generic_name" || !/^(?:Duplex)?ClientBase$/u.test(identifierChain(generic)?.[0] ?? "")) continue;
-        const contract = identifierChain(generic.namedChildren.find((child) => child.type === "type_argument_list")?.namedChildren[0] ?? null);
-        if (contract) this.clientContracts.add(contract[contract.length - 1].replace(/^@/u, ""));
-      }
-    }
     const contract = attributes.find((attribute) => attribute.name === "ServiceContract");
     if (contract && (declared.kind === "interface" || declared.kind === "class")) {
       const name      = argument(contract, "Name");
@@ -1150,7 +1138,7 @@ class FileExtractor {
       if (name === null || namespace === null || (name === undefined && declared.arity > 0)) return;
       const written = serviceContractName(namespace ?? DEFAULT_SERVICE_NAMESPACE, xmlLocalName(name ?? typeName));
       if (attributes.some((attribute) => attribute.name === "GeneratedCode")) this.facts.contractUses.push(written);
-      else this.pendingContracts.push({ declared, typeName, contract: { name: written, ...at(contract) } });
+      else declared.serviceContracts.push({ name: written, ...at(contract) });
       return;
     }
     if (declared.kind !== "class") return;
@@ -1171,14 +1159,6 @@ class FileExtractor {
     const namespace = service ? argument(service, "Namespace") : undefined;
     if (name === null || namespace === null) return;
     declared.serviceContracts.push({ name: serviceContractName(namespace ?? DEFAULT_SERVICE_NAMESPACE, `${xmlLocalName(name ?? typeName)}Soap`), ...at(service) });
-  }
-
-  /** A `[ServiceContract]` the file declares is a client's copy when a `ClientBase<>` of the same file is made over it; else it is declared. */
-  private settleServiceContracts(): void {
-    for (const pending of this.pendingContracts) {
-      if (this.clientContracts.has(pending.typeName)) this.facts.contractUses.push(pending.contract.name);
-      else pending.declared.serviceContracts.push(pending.contract);
-    }
   }
 
   /** A string expression that reads like SQL is kept, to be folded and searched for the objects it names. */
@@ -2346,28 +2326,29 @@ function contractDependencies(
 
 /** Why a service contract a proxy names has no link although the scan declares it. */
 export const SERVICE_CONTRACT_REASONS = {
-  several: "service contracts two or more files of the scan declare, left unlinked"
+  several: "service contracts two or more files of the scan declare, left unlinked",
+  none:    "service contracts no file of the scan declares, left unlinked"
 } as const;
 
 /**
  * The SOAP service contracts the file's generated proxies name, each joined, observed from a contract, to the one file
- * that declares it (`serviceContractDeclarers`); one two or more files declare is joined to none and said, and one no
- * file declares is kept by its name, which a join of another scan may find.
+ * that declares it (`serviceContractDeclarers`); one two or more files declare, or none, is joined to nothing and said.
+ * A contract no file declares is not kept as a line by its name: the join of separately scanned folders reads a kept
+ * name of a contract's basis as a route or a database object, and two reviews of 2026-12-04 broke that join twice by
+ * different means (a SQL name lost, then a contract name drawn to a catch-all route).
  */
 function serviceContractDependencies(facts: FileFacts, thisFile: string, symbolIndex: WorkspaceSymbolIndex | undefined): { dependencies: DependencyEntry[]; notices: SourceNotice[] } {
   const byTarget = new Map<string, string[]>();
-  const unresolved: string[] = [];
   const notices: SourceNotice[] = [];
   for (const name of [...new Set(facts.contractUses)].sort(compareText)) {
     const declarers = serviceContractDeclarers(name, symbolIndex);
-    if (declarers.length === 0) unresolved.push(name);
+    if (declarers.length === 0) notices.push({ reason: SERVICE_CONTRACT_REASONS.none, subject: name });
     else if (declarers.length > 1) notices.push({ reason: SERVICE_CONTRACT_REASONS.several, subject: name });
     else if (declarers[0] !== thisFile) byTarget.set(declarers[0], [...(byTarget.get(declarers[0]) ?? []), name]);
   }
   const dependencies: DependencyEntry[] = [...byTarget.entries()]
     .sort(([left], [right]) => compareText(left, right))
     .map(([file, symbols]) => ({ specifier: file, resolvedPath: file, symbols, kind: "import" as const, basis: "contract" as const }));
-  for (const name of unresolved) dependencies.push({ specifier: name, symbols: [], kind: "import", basis: "contract" });
   return { dependencies, notices };
 }
 
