@@ -1,0 +1,81 @@
+PROFILE flow from 12s for 6s: 6599 ms sampled
+PROFILE 39.3% 2597 ms stepThroughTree views/forceGraphPhysics.ts:408
+PROFILE 28.4% 1872 ms (program) 
+PROFILE 3.9% 259 ms cn views/forceGraphBatches.ts:484
+PROFILE 2.6% 172 ms positionNames views/forceGraphView.ts:1053
+PROFILE 2.1% 140 ms Ct views/forceGraphBatches.ts:462
+PROFILE 1.4% 91 ms batch views/forceGraphBatches.ts:453
+PROFILE 1.2% 81 ms start views/forceGraphPhysics.ts:274
+PROFILE 1.1% 72 ms querySelectorAll 
+PROFILE 1.0% 68 ms updateFocus views/forceGraphView.ts:975
+PROFILE 1.0% 68 ms advance views/forceGraphPhysics.ts:805
+PROFILE 0.9% 62 ms  views/forceGraphBatches.ts:455
+PROFILE 0.9% 59 ms node views/forceGraphView.ts:1012
+PROFILE 0.7% 49 ms hullExit views/forceGraphWrappers.ts:225
+PROFILE 0.7% 49 ms spatialNodeRadius views/forceGraphLayout.ts:131
+PROFILE 0.7% 47 ms split views/forceGraphOctree.ts:151
+PROFILE 0.7% 44 ms (idle) 
+PROFILE 0.6% 42 ms bufferSubData 
+PROFILE 0.6% 37 ms complete views/forceGraphPhysics.ts:502
+PROFILE 0.5% 36 ms (garbage collector) 
+PROFILE 0.5% 35 ms animateFocus views/forceGraphView.ts:938
+PROFILE 0.5% 33 ms $e views/forceGraphBatches.ts:718
+PROFILE 0.4% 29 ms  views/forceGraphBatches.ts:605
+PROFILE 0.4% 28 ms screenWireEndpointsInFrustum views/forceGraphBatches.ts:907
+PROFILE 0.4% 27 ms i views/forceGraphBatches.ts:574
+PROFILE 0.4% 24 ms C views/forceGraphLayout.ts:838
+PROFILE 0.3% 22 ms  views/forceGraphBatches.ts:764
+PROFILE 0.3% 21 ms  views/forceGraphWrappers.ts:301
+PROFILE 0.3% 20 ms framingIds views/forceGraphView.ts:1611
+PROFILE 0.3% 20 ms mergeWrappers views/forceGraphWrappers.ts:287
+PROFILE 0.3% 20 ms  views/forceGraphBatches.ts:618
+PROFILE 0.3% 18 ms  views/forceGraphBatches.ts:624
+PROFILE 0.3% 18 ms  views/forceGraphLayout.ts:887
+PROFILE 0.3% 18 ms  views/forceGraphBatches.ts:742
+PROFILE 0.3% 17 ms yr views/forceGraphBatches.ts:688
+PROFILE 0.3% 17 ms lookAt build/three.core.js:10491
+PROFILE 0.2% 15 ms placeSpatialLabels views/forceGraphLabels.ts:80
+PROFILE 0.2% 15 ms other views/forceGraphLabels.ts:99
+PROFILE 0.2% 14 ms frameCameraSpheres views/forceGraphCamera.ts:13
+PROFILE 0.2% 13 ms render views/forceGraphRenderer.ts:64
+PROFILE 0.2% 12 ms tick src/simulation.js:49
+INCLUSIVE 100.0% 6599 ms (root) 
+INCLUSIVE 70.4% 4644 ms animateFocus views/forceGraphView.ts:938
+INCLUSIVE 44.4% 2927 ms tick src/simulation.js:49
+INCLUSIVE 44.2% 2915 ms  src/simulation.js:57
+INCLUSIVE 44.1% 2913 ms C views/forceGraphLayout.ts:838
+INCLUSIVE 40.9% 2702 ms advance views/forceGraphPhysics.ts:805
+INCLUSIVE 39.3% 2597 ms stepThroughTree views/forceGraphPhysics.ts:408
+INCLUSIVE 37.7% 2488 ms advance views/forceGraphPhysics.ts:327
+INCLUSIVE 37.5% 2475 ms step views/forceGraphPhysics.ts:257
+INCLUSIVE 28.4% 1872 ms (program) 
+INCLUSIVE 16.7% 1103 ms draw views/forceGraphRenderer.ts:244
+INCLUSIVE 16.7% 1103 ms delta views/forceGraphBatches.ts:880
+INCLUSIVE 16.6% 1096 ms render views/forceGraphRenderer.ts:64
+INCLUSIVE 14.3% 943 ms cn views/forceGraphBatches.ts:484
+INCLUSIVE 8.4% 557 ms updateFocus views/forceGraphView.ts:975
+INCLUSIVE 5.0% 329 ms positionNames views/forceGraphView.ts:1053
+INCLUSIVE 3.9% 254 ms Ct views/forceGraphBatches.ts:462
+INCLUSIVE 2.4% 159 ms camera views/forceGraphBatches.ts:630
+INCLUSIVE 2.3% 150 ms batch views/forceGraphBatches.ts:453
+INCLUSIVE 2.1% 139 ms render build/three.module.js:17674
+INCLUSIVE 1.9% 128 ms start views/forceGraphPhysics.ts:274
+INCLUSIVE 1.8% 118 ms begin views/forceGraphPhysics.ts:250
+INCLUSIVE 1.6% 103 ms yr views/forceGraphBatches.ts:688
+INCLUSIVE 1.2% 82 ms $e views/forceGraphBatches.ts:718
+INCLUSIVE 1.1% 72 ms querySelectorAll 
+INCLUSIVE 1.1% 70 ms node views/forceGraphView.ts:1012
+INCLUSIVE 1.0% 68 ms projectObject build/three.module.js:17897
+INCLUSIVE 0.9% 62 ms update build/three.module.js:4612
+INCLUSIVE 0.9% 62 ms  views/forceGraphBatches.ts:455
+INCLUSIVE 0.9% 58 ms spatialNodeRadius views/forceGraphLayout.ts:131
+INCLUSIVE 0.8% 56 ms renderScene build/three.module.js:18015
+INCLUSIVE 0.8% 56 ms update build/three.module.js:242
+INCLUSIVE 0.8% 55 ms renderObjects build/three.module.js:18165
+INCLUSIVE 0.8% 53 ms updateBuffer build/three.module.js:141
+INCLUSIVE 0.8% 53 ms renderObject build/three.module.js:18192
+INCLUSIVE 0.7% 49 ms hullExit views/forceGraphWrappers.ts:225
+INCLUSIVE 0.7% 48 ms renderBufferDirect build/three.module.js:17233
+INCLUSIVE 0.7% 47 ms i views/forceGraphBatches.ts:574
+INCLUSIVE 0.7% 47 ms split views/forceGraphOctree.ts:151
+INCLUSIVE 0.7% 45 ms  views/forceGraphBatches.ts:624

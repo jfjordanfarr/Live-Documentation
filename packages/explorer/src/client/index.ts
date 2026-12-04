@@ -62,7 +62,7 @@ import { EMPTY_PIN_SET, INTERNAL_SYMBOL, isSymbolPinned, pressSymbol, removePins
 import { clearRetainedDirectory, describeRetained, newestRetained, reconcileRetained, releaseRetained, retainedKey, subjectAfterRelease, othersReleasedWords, releaseOthers, type OthersReleased, type OthersStrength, type RetainedItem, type RetainedState } from "./views/retained-state";
 import { birthSteps } from "./views/scanGrowth";
 import { createScanGrowthPlay } from "./views/scanGrowthPlay";
-import { perspectiveRemembered, perspectiveShown, WEBGL_REFUSED, webglKnown, webglOffered, whenIdle } from "./views/webgl-support";
+import { LOST_GRACE_MS, perspectiveRemembered, perspectiveShown, WEBGL_LOST, WEBGL_REFUSED, webglKnown, webglOffered, whenIdle } from "./views/webgl-support";
 import { createWorldMapView, heldFiles, type OpenedThing } from "./views/worldMap";
 
 // The scanning page's scan runs in a worker made from the page's own script, which holds this module too and has no
@@ -235,14 +235,20 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   // delayed a 2D arrival's first picture by about 90 ms on a graphics card; a 2D arrival pays nothing before its picture.
   let threeDControlsBuilt = false;
   let threeDAnswered = (offered: boolean): void => { void offered; };
+  // Whether the browser holds the 3D map's drawing back now (2026-12-04, `onContextLost` below): 3D is not offered while it
+  // does, as where the browser refuses WebGL, and said so by the 3D control.
+  let threeDLost = false;
+  /** Whether the loss moved the person from 3D to 2D, and no perspective has been chosen since. */
+  let movedByLoss = false;
+  let lossTimer = 0;
   const threeDOffered = (): boolean => {
     const before = webglKnown();
     const offered = webglOffered();
     if (before === undefined && threeDControlsBuilt) threeDAnswered(offered);
-    return offered;
+    return offered && !threeDLost;
   };
-  /** Whether 3D is to be offered as things stand: yes until the browser has been asked and said no. */
-  const threeDNotRefused = (): boolean => webglKnown() !== false;
+  /** Whether 3D is to be offered as things stand: yes until the browser has been asked and said no, or holds it back. */
+  const threeDNotRefused = (): boolean => webglKnown() !== false && !threeDLost;
 
   const resolveInitialView = (): ViewName => {
     if (initialState.hasUrlState) {
@@ -303,7 +309,8 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   const persistNav = createPersistNavScheduler(() => ({
     view: state.view,
     // A browser that cannot draw 3D leaves the choice remembered before for the browser that can.
-    perspective: perspectiveRemembered(state.perspective, savedNav?.perspective, webglKnown()),
+    // A person whom a lost drawing moved to 2D chose 3D, and is remembered in it (2026-12-04).
+    perspective: movedByLoss ? "3d" : perspectiveRemembered(state.perspective, savedNav?.perspective, webglKnown()),
     spatialLayout: state.spatialLayout,
     openDirectories: state.openDirectories ?? new Set(),
     selectedNodeId: state.selectedNode?.id ?? null,
@@ -497,6 +504,25 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     },
     initialPopped: initialExploration.poppedDirectories,
     onPoppedChange: () => persistExploration(),
+    // The browser took the 3D drawing back, or gave it back (2026-12-04). Lost, 3D is not offered and the 3D control says
+    // why; a person in 3D is shown the 2D map of the same subject unless the drawing comes back within the grace. Given
+    // back, 3D is offered again, and a person whom the loss moved to 2D, and who has not chosen a perspective since, is
+    // shown 3D again where they were.
+    onContextLost: lost => {
+      threeDLost = lost;
+      window.clearTimeout(lossTimer);
+      if (lost && state.perspective === "3d") {
+        lossTimer = window.setTimeout(() => {
+          if (!threeDLost || state.view !== "map" || state.perspective !== "3d") return;
+          movedByLoss = true;
+          changePerspective("2d");
+        }, LOST_GRACE_MS);
+      } else if (!lost && movedByLoss) {
+        movedByLoss = false;
+        if (state.view === "map" && state.perspective === "2d") changePerspective("3d");
+      }
+      syncPerspectiveControls();
+    },
     onUnshownConnections: count => {
       if (count === spatialUnshownConnections) return;
       spatialUnshownConnections = count;
@@ -771,7 +797,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   const mapButton = document.createElement("button");
   mapButton.textContent = "2D";
   mapButton.title = "Local Map in 2D";
-  mapButton.addEventListener("click", () => changePerspective("2d"));
+  mapButton.addEventListener("click", () => { movedByLoss = false; changePerspective("2d"); });
   const graphButton = document.createElement("button");
   graphButton.textContent = "3D";
   graphButton.title = "Local Map in 3D";
@@ -780,6 +806,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     // them (pictured 2026-12-04: 0 of 9 on this repository's branch-renderer.ts). So its press enters Flow, chosen and
     // remembered as a press of Flow is; without the cue, or already in Flow, the press keeps the 3D choice as it stands.
     if (state.perspective === "2d" && shownStrength !== "none" && state.spatialLayout === "structure" && !changingPerspective) state.spatialLayout = "flow";
+    if (threeDNotRefused()) movedByLoss = false;
     changePerspective("3d");
   });
   // Where the browser cannot draw 3D (2026-11-21) the control stays where a person looks for it and is not offered:
@@ -1466,7 +1493,9 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       void graphButton.offsetWidth; // the pulse begins again when the cue rises while the last is still running
       graphButton.classList.add("backward-rising");
     }
-    graphButton.title = !threeDNotRefused() ? WEBGL_REFUSED
+    if (threeDNotRefused()) graphButton.removeAttribute("aria-disabled");
+    else graphButton.setAttribute("aria-disabled", "true");
+    graphButton.title = threeDLost ? WEBGL_LOST : !threeDNotRefused() ? WEBGL_REFUSED
       : strength !== "none" ? `${backwardConnections} ${backwardConnections === 1 ? "connection runs" : "connections run"} backward in 2D. Explore this scope in 3D.` : "Local Map in 3D";
     state.retentionOrder = reconcileRetained(retentionState()).retentionOrder;
     historyControl.sync({

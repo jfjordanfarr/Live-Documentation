@@ -8,7 +8,7 @@
 import { applyBackingMarks, applyMarbles, applyPalette } from "../dom";
 import { layoutSettingsOf } from "../layout-presets";
 import { DEFAULT_PALETTE, isPaletteName } from "../palette";
-import { ARRIVAL_WAITS, ARRIVALS, BACKING_MARKS, CUT_COUNTED, MOVE_CLOCKS, DIRECTION_MARKS, FLOW_ANCESTORS, MIRROR_TURNS, STRUCTURE_LINES, STRUCTURE_MEMBERS, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, FRAMINGS, STEPS, CHANGE_EMPHASES, CLOSED_CELL_COLOURS, CLOSED_DIRECTORY_LOOKS, CLOSED_DIRECTORY_SHAPES, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, GROUP_WRAPPERS, BEYOND_HOPS, SCAN_GROWTHS, SCAN_PACES, FRAME_CHOICES, HIDDEN_FILES_LOOKS, MARBLE_CHOICES, OVERVIEW_FILES, HUB_PINS, type ExplorerState, type FrameChoice } from "../types";
+import { ARRIVAL_WAITS, ARRIVALS, BACKING_MARKS, CUT_COUNTED, MOVE_CLOCKS, DIRECTION_MARKS, FLOW_ANCESTORS, MIRROR_TURNS, STRUCTURE_LINES, STRUCTURE_MEMBERS, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, FRAMINGS, STEPS, CHANGE_EMPHASES, CLOSED_CELL_COLOURS, CLOSED_DIRECTORY_LOOKS, CLOSED_DIRECTORY_SHAPES, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, GROUP_WRAPPERS, BEYOND_HOPS, SCAN_GROWTHS, SCAN_PACES, FRAME_CHOICES, HIDDEN_FILES_LOOKS, MARBLE_CHOICES, OVERVIEW_FILES, HUB_PINS, WHILE_MOVING, type ExplorerState, type FrameChoice } from "../types";
 import { hopsDrawn, leastHopsDrawn } from "../views/forceGraphScope";
 import { TUNING_HELP, tuningHelpId, whyFewestHops } from "./tuning-levers";
 import { initTuningReset, type TuningReset } from "./tuning-reset";
@@ -120,6 +120,7 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
   const backingMarksSelect = document.getElementById("tuning-backing-marks") as HTMLSelectElement | null;
   const paletteSelect = document.getElementById("tuning-palette") as HTMLSelectElement | null;
   const marblesSelect = document.getElementById("tuning-marbles") as HTMLSelectElement | null;
+  const whileMovingSelect = document.getElementById("tuning-while-moving") as HTMLSelectElement | null;
   const frameSelect = document.getElementById("tuning-frame") as HTMLSelectElement | null;
   /**
    * The skin's shape and its cells' colour are choices of the cells alone: shown only while a closed directory's skin or
@@ -265,6 +266,7 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
     applyBackingMarks(state.tuning.localMap.backingMarks);
     if (paletteSelect) paletteSelect.value = state.tuning.appearance.palette;
     if (marblesSelect) marblesSelect.value = state.tuning.appearance.marbles;
+    if (whileMovingSelect) whileMovingSelect.value = state.tuning.appearance.whileMoving;
     if (frameSelect) frameSelect.value = state.tuning.appearance.frame;
     syncClosedChoices();
     if (overviewFilesSelect) overviewFilesSelect.value = state.tuning.localMap.overviewFiles;
@@ -509,6 +511,13 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
     marblesSelect.addEventListener("change", () => {
       state.tuning.appearance.marbles = MARBLE_CHOICES.find(choice => choice === marblesSelect.value) ?? MARBLE_CHOICES[0];
       applyMarbles(state.tuning.appearance.marbles);
+      onTuningChange();
+    });
+  }
+  // How the 3D map draws while it moves (the While Moving trial, 2026-12-04): read by the renderer at its next frame.
+  if (whileMovingSelect) {
+    whileMovingSelect.addEventListener("change", () => {
+      state.tuning.appearance.whileMoving = WHILE_MOVING.find(choice => choice === whileMovingSelect.value) ?? WHILE_MOVING[0];
       onTuningChange();
     });
   }

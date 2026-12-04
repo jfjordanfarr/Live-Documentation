@@ -1,0 +1,46 @@
+// Where the owner's picture's settle goes in Flow and in Structure (2026-12-04): every half second, the substeps taken,
+// whether the motion still counts as arriving, busy, building, frames a second, the spheres, and how far on the screen the
+// spheres moved since the last reading (largest, and how many moved more than half a pixel). Not a test.
+import { test } from "@playwright/test";
+
+import { compressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../packages/explorer/src/client/persistence/compressed-url-state";
+import { observeGraph, renderedNodes } from "../tests/e2e/force-graph-observation";
+
+const LAYOUT = (process.env.LAYOUT ?? "flow") as "flow" | "structure";
+const SECONDS = Number(process.env.SECONDS ?? 150);
+test.use({ viewport: { width: 1440, height: 900 } });
+
+test(`the owner's picture settles in ${LAYOUT}`, async ({ page }) => {
+  test.setTimeout(290_000);
+  await observeGraph(page);
+  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: LAYOUT, openDirectories: new Set(["tests"]),
+    filters: { showTests: true, showAssets: true, showRelatedDocs: true, showCitingDocs: true }, layout: { forceGraph: { hops: 1 } } } as UrlStateSnapshot)}`);
+  await page.waitForFunction(() => Boolean((window as unknown as { renderedGraph?: unknown }).renderedGraph), undefined, { timeout: 60_000 });
+  await page.mouse.move(2, 2);
+  const began = Date.now();
+  let previous = new Map<string, { x: number; y: number }>();
+  let lastFrames = await page.evaluate(() => (window as unknown as { renderedFrames: number }).renderedFrames);
+  let lastAt = Date.now();
+  let restAt: number | null = null, visiblyStillAt: number | null = null;
+  while (Date.now() - began < SECONDS * 1000) {
+    const nodes = await renderedNodes(page);
+    const now = Date.now();
+    const facts = await page.evaluate(() => {
+      const map = document.getElementById("graph-svg")!;
+      return { substeps: Number(map.dataset.motionSubsteps ?? 0), arriving: map.dataset.motionArriving, busy: map.getAttribute("aria-busy"), building: map.dataset.building ?? "",
+        frames: (window as unknown as { renderedFrames: number }).renderedFrames, stats: document.querySelector("#stats-line")?.textContent ?? "" };
+    });
+    const moves = nodes.map(node => { const was = previous.get(node.id); return was ? Math.hypot(node.x - was.x, node.y - was.y) : Infinity; }).filter(Number.isFinite);
+    const largest = moves.length ? Math.max(...moves) : NaN;
+    const moving = moves.filter(move => move > 0.5).length;
+    const fps = (facts.frames - lastFrames) / ((now - lastAt) / 1000);
+    console.log(`SETTLE ${LAYOUT} ${((now - began) / 1000).toFixed(1)}s substeps=${facts.substeps} arriving=${facts.arriving} busy=${facts.busy} building=${facts.building} spheres=${nodes.length} drawsPerS=${fps.toFixed(1)} largestMovePx=${largest.toFixed(2)} movedOverHalfPx=${moving}`);
+    if (visiblyStillAt === null && moves.length && largest < 0.5 && !facts.building) visiblyStillAt = now - began;
+    if (largest >= 0.5) visiblyStillAt = null;
+    if (facts.busy === "false" && !facts.building) { restAt = now - began; break; }
+    previous = new Map(nodes.map(node => [node.id, { x: node.x, y: node.y }]));
+    lastFrames = facts.frames; lastAt = now;
+    await page.waitForTimeout(500);
+  }
+  console.log(`SETTLE END ${LAYOUT} rest=${restAt} visiblyStillFrom=${visiblyStillAt} | ${await page.evaluate(() => document.querySelector("#stats-line")?.textContent ?? "")}`);
+});

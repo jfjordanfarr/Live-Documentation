@@ -1,0 +1,81 @@
+// What the 3D map does when its WebGL context is lost and given back, measured (2026-12-04). Not a test: prints and shoots.
+import { expect, test, type Page } from "@playwright/test";
+
+import { compressSnapshot, DEFAULT_SNAPSHOT } from "../packages/explorer/src/client/persistence/compressed-url-state";
+import { observeGraph, renderedNodes } from "../tests/e2e/force-graph-observation";
+
+const OUT = "/tmp/claude-1000/builder-layouts-1204/shots";
+const RENDERER = process.env.LIVE_DOCS_BROWSER_RENDERER === "software" ? "software" : "card";
+const FILE = "PaymentService/PaymentService.cs";
+test.use({ viewport: { width: 1280, height: 800 } });
+
+const address = `/samples/estate/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", selectedNodeId: FILE,
+  pinSet: { entries: [{ nodeId: FILE, symbol: "*" }] } })}`;
+
+type Probe = { lose?: { loseContext(): void; restoreContext(): void }; draws: number; triangles: number; lostEvents: number; restoredEvents: number };
+
+async function state(page: Page, label: string): Promise<void> {
+  const facts = await page.evaluate(() => {
+    const w = window as unknown as { probe: Probe };
+    const canvas = document.querySelector<HTMLCanvasElement>("#graph-svg canvas")!;
+    const gl = canvas.getContext("webgl2")!;
+    return { lost: gl.isContextLost(), draws: w.probe.draws, triangles: w.probe.triangles, lostEvents: w.probe.lostEvents, restoredEvents: w.probe.restoredEvents,
+      labels: document.querySelectorAll(".force-graph-label:not([hidden])").length, busy: document.getElementById("graph-svg")!.getAttribute("aria-busy"),
+      notices: [...document.querySelectorAll("#view-graph [role=status], #view-graph [role=alert], .force-graph-notice")].map(e => e.textContent?.trim()).filter(Boolean),
+      pins: document.querySelector(".pin-tray-toggle")?.textContent, threeD: document.querySelector<HTMLElement>(".perspective-controls button[aria-pressed]")?.textContent };
+  });
+  console.log(`LOST ${RENDERER} ${label} | ${JSON.stringify(facts)}`);
+  await page.screenshot({ path: `${OUT}/lost-${RENDERER}-${label}.png` });
+}
+
+test(`a lost context on the ${RENDERER}`, async ({ page }) => {
+  test.setTimeout(280_000);
+  page.on("console", message => { if (/context|WebGL|THREE/i.test(message.text())) console.log(`CONSOLE ${message.type()}: ${message.text()}`); });
+  await observeGraph(page);
+  await page.goto(address);
+  await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 120_000 });
+  await page.mouse.move(5, 790);
+  await page.waitForTimeout(800);
+  await page.evaluate(() => {
+    const w = window as unknown as { probe: Probe; renderedGraph: { renderer: { render(...a: unknown[]): void; info: { render: { triangles: number } } } } };
+    const canvas = document.querySelector<HTMLCanvasElement>("#graph-svg canvas")!;
+    const gl = canvas.getContext("webgl2")!;
+    w.probe = { lose: gl.getExtension("WEBGL_lose_context") ?? undefined, draws: 0, triangles: 0, lostEvents: 0, restoredEvents: 0 };
+    canvas.addEventListener("webglcontextlost", () => { w.probe.lostEvents++; });
+    canvas.addEventListener("webglcontextrestored", () => { w.probe.restoredEvents++; });
+    const r = w.renderedGraph.renderer, original = r.render.bind(r);
+    r.render = (...a: unknown[]) => { original(...a); w.probe.draws++; w.probe.triangles = r.info.render.triangles; };
+  });
+  // A draw before, by a small turn of the camera through the page's own controls (a drag on empty ground).
+  await page.mouse.move(1200, 120); await page.mouse.down(); await page.mouse.move(1190, 120, { steps: 3 }); await page.mouse.up();
+  await page.mouse.move(5, 790);
+  await page.waitForTimeout(1500);
+  await state(page, "1-before");
+  const before = (await renderedNodes(page)).length;
+  await page.evaluate(() => (window as unknown as { probe: Probe }).probe.lose!.loseContext());
+  await page.waitForTimeout(1500);
+  await state(page, "2-lost");
+  // A press on another sphere while lost: does it answer?
+  const other = (await renderedNodes(page)).find(node => node.id !== FILE && node.directory === undefined);
+  if (other) { await page.mouse.click(other.x, other.y); await page.waitForTimeout(1000); }
+  await state(page, `3-lost-pressed-${other?.id.replace(/\W+/g, "_") ?? "none"}`);
+  // A turn while lost.
+  await page.mouse.move(1200, 120); await page.mouse.down(); await page.mouse.move(1150, 140, { steps: 5 }); await page.mouse.up();
+  await page.mouse.move(5, 790);
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => (window as unknown as { probe: Probe }).probe.lose!.restoreContext());
+  await page.waitForTimeout(3000);
+  await state(page, "4-restored");
+  console.log(`LOST ${RENDERER} spheres before ${before}, after ${(await renderedNodes(page)).length}`);
+  // Lost and never given back.
+  await page.evaluate(() => (window as unknown as { probe: Probe }).probe.lose!.loseContext());
+  await page.waitForTimeout(8000);
+  await state(page, "5-lost-never-restored-8s");
+  // The 2D map from there, and back to 3D.
+  await page.getByRole("button", { name: "2D", exact: true }).click();
+  await page.waitForTimeout(3000);
+  await state(page, "6-2d");
+  await page.getByRole("button", { name: "3D", exact: true }).click();
+  await page.waitForTimeout(5000);
+  await state(page, "7-3d-again");
+});

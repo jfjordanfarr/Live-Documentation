@@ -1,0 +1,16 @@
+LOST card 1-before | {"lost":false,"draws":92,"triangles":824,"lostEvents":0,"restoredEvents":0,"labels":3,"busy":"false","notices":[],"pins":"1 pin","threeD":""}
+LOST card 2-lost | {"lost":true,"draws":136,"triangles":824,"lostEvents":1,"restoredEvents":0,"labels":3,"busy":"false","notices":[],"pins":"1 pin","threeD":""}
+LOST card 3-lost-pressed-PaymentService_App_config | {"lost":true,"draws":197,"triangles":824,"lostEvents":1,"restoredEvents":0,"labels":4,"busy":"true","notices":[],"pins":"2 pins","threeD":""}
+LOST card 4-restored | {"lost":false,"draws":355,"triangles":1106,"lostEvents":1,"restoredEvents":1,"labels":4,"busy":"false","notices":[],"pins":"2 pins","threeD":""}
+LOST card spheres before 4, after 5
+LOST card 5-lost-never-restored-8s | {"lost":true,"draws":355,"triangles":1106,"lostEvents":2,"restoredEvents":1,"labels":4,"busy":"false","notices":[],"pins":"2 pins","threeD":""}
+LOST card 6-2d | {"lost":true,"draws":355,"triangles":1106,"lostEvents":2,"restoredEvents":1,"labels":4,"busy":"false","notices":[],"pins":"2 pins","threeD":""}
+LOST card 7-3d-again | {"lost":true,"draws":395,"triangles":1106,"lostEvents":2,"restoredEvents":1,"labels":4,"busy":"false","notices":[],"pins":"2 pins","threeD":""}
+LOST software 1-before | {"lost":false,"draws":56,"triangles":824,"lostEvents":0,"restoredEvents":0,"labels":3,"busy":"false","notices":[],"pins":"1 pin","threeD":""}
+LOST software 2-lost | {"lost":true,"draws":137,"triangles":824,"lostEvents":1,"restoredEvents":0,"labels":3,"busy":"false","notices":[],"pins":"1 pin","threeD":""}
+LOST software 3-lost-pressed-PaymentService_App_config | {"lost":true,"draws":196,"triangles":824,"lostEvents":1,"restoredEvents":0,"labels":4,"busy":"true","notices":[],"pins":"2 pins","threeD":""}
+LOST software 4-restored | {"lost":false,"draws":358,"triangles":1106,"lostEvents":1,"restoredEvents":1,"labels":4,"busy":"false","notices":[],"pins":"2 pins","threeD":""}
+LOST software spheres before 4, after 5
+LOST software 5-lost-never-restored-8s | {"lost":true,"draws":358,"triangles":1106,"lostEvents":2,"restoredEvents":1,"labels":4,"busy":"false","notices":[],"pins":"2 pins","threeD":""}
+LOST software 6-2d | {"lost":true,"draws":358,"triangles":1106,"lostEvents":2,"restoredEvents":1,"labels":4,"busy":"false","notices":[],"pins":"2 pins","threeD":""}
+LOST software 7-3d-again | {"lost":true,"draws":395,"triangles":1106,"lostEvents":2,"restoredEvents":1,"labels":4,"busy":"false","notices":[],"pins":"2 pins","threeD":""}

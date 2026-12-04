@@ -39,7 +39,8 @@ describe("tuning help", () => {
     // Structure Members (3D Layout -> Spacing) joined on 2026-12-02, a trial of where an open hub's members stand: around, a hand or a plate.
     // Unread Files (2D Layout) joined on 2026-12-03, a trial of how a card of a file no reader read says so, and left the
     // same evening when the owner chose its receding card as the one look.
-    expect(ids.length).toBe(90);
+    // While Moving (3D Layout -> Appearance) joined on 2026-12-04, a trial of the 3D drawing buffer drawn smaller while slow.
+    expect(ids.length).toBe(91);
     expect(Object.keys(TUNING_HELP).sort()).toEqual([...ids].sort());
   });
 
@@ -84,6 +85,7 @@ function settingOf(id: string, defaults: TuningConfig): { group: keyof TuningCon
   if (rest.startsWith("force-")) return { group: "forceGraph", key: camel(rest.slice("force-".length)) };
   if (rest.startsWith("history-")) return { group: "history", key: camel(rest.slice("history-".length)) };
   if (rest === "palette" || rest === "marbles" || rest === "frame") return { group: "appearance", key: rest };
+  if (rest === "while-moving") return { group: "appearance", key: "whileMoving" };
   const key = camel(rest);
   const groups = (["bezier", "localMap"] as const).filter(group => key in defaults[group]);
   if (groups.length !== 1) throw new Error(`${id}: ${key} names ${groups.length} settings`);
@@ -109,7 +111,7 @@ describe("the template's initial tuning values", () => {
   it("equal the defaults in getDefaultTuning for every control", () => {
     const defaults = getDefaultTuning();
     const ids = templateControlIds();
-    expect(ids.length).toBe(90);
+    expect(ids.length).toBe(91);
     for (const id of ids) {
       const { group, key } = settingOf(id, defaults);
       const expected = (defaults[group] as unknown as Record<string, unknown>)[key];

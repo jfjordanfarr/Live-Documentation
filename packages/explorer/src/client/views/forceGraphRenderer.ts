@@ -7,6 +7,7 @@ import type { SphereBacking } from "./forceGraphBackingMarks";
 import { createSpatialBuffers, drawSpatialGraphOnChange, pickedAt, type SpatialDrawLink, type SpatialDrawStyle, type SpatialWrapperStyle, type SpatialWrapperUnit } from "./forceGraphBatches";
 import type { CameraPoint } from "./forceGraphCamera";
 import type { Placed, SpatialNode } from "./forceGraphLayout";
+import { drawScale, FULL_SIZE, nextDrawScale, type WhileMoving } from "./forceGraphResolution";
 import type { GroupWrappers, WrapperHull } from "./forceGraphWrappers";
 import { projectSpatialBodies, type SceneBody } from "./perspectiveBodies";
 
@@ -22,6 +23,8 @@ export interface SpatialRendererOptions<N, L> {
   onDragEnd(node: N): void;
   /** Whether a press may grab a sphere to drag it; while the 3D map builds it may not, and the press turns the camera. */
   grabs?(): boolean;
+  /** The While Moving choice and the drawing's own milliseconds a frame (`forceGraphResolution.ts`); full size without it. */
+  drawScale?(): { choice: WhileMoving; drawingMs: number };
 }
 
 /** A direct Three renderer with a bounded number of scene objects, irrespective of graph size. */
@@ -67,10 +70,21 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       this.buffers.update(this.eye, this.viewWidth, this.viewHeight, resistance.nodes, resistance.wires, this.orbit.target);
       this.gpu.render(this.world, this.eye);
     } };
+    // The buffer's share of the canvas each way, while moving and slow (the While Moving trial): set before each frame's
+    // comparison, so that a change of size is drawn in the same frame; the canvas keeps its size on the page.
+    const fullRatio = this.gpu.getPixelRatio();
+    let scaleState = FULL_SIZE;
+    const beforeDraw = (moving: boolean): void => {
+      const asked = this.options.drawScale?.();
+      if (!asked) return;
+      scaleState = nextDrawScale(scaleState, { ...asked, moving, now: performance.now() });
+      const ratio = fullRatio * drawScale(scaleState, asked.choice);
+      if (this.gpu.getPixelRatio() !== ratio) this.gpu.setPixelRatio(ratio);
+    };
     drawSpatialGraphOnChange(this.eye, this.gpu, this.paint, () => {
       const resistance = this.options.resistance();
       return [this.revision, this.appearance, resistance.nodes, resistance.wires, ...this.orbit.target.toArray().map(Math.fround)];
-    });
+    }, undefined, beforeDraw);
     this.orbit = new TrackballControls(this.eye, this.gpu.domElement);
     this.orbit.minDistance = .1; this.orbit.maxDistance = 50000;
     this.tooltip = document.createElement("div"); this.tooltip.className = "spatial-wire-tooltip"; this.tooltip.hidden = true;

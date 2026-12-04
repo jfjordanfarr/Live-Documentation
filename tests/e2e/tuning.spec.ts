@@ -62,7 +62,8 @@ test("every tuning control explains what changing it does, as its tooltip and it
   // afternoon, in the one control). It left that evening, when the owner chose the receding card as the one look.
   // Pin That Many Use and Scan Root's Files joined the 2D layout group the same evening; Scan Root's Files left on
   // 2026-12-04, when the owner chose the scan root's line at the picture's head as the one form.
-  await expect(controls).toHaveCount(90);
+  // While Moving joined the 3D appearance the same day (the 3D drawing buffer drawn smaller while slow, a trial).
+  await expect(controls).toHaveCount(91);
   const facts = await controls.evaluateAll(elements => elements.map(element => {
     const describedBy = element.getAttribute("aria-describedby") ?? "";
     const description = document.getElementById(describedBy);

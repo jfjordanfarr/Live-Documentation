@@ -1,0 +1,21 @@
+TRIAL dozen | software | cores 4 | load 16.73 24.01 25.20
+ROW dozen software 4 full | 111 ms a frame | ratios drawn while turning 1.00 | at rest 1
+ROW dozen software 4 half | 74 ms a frame | ratios drawn while turning 0.50 | at rest 0.5
+ROW dozen software 4 full | 274 ms a frame | ratios drawn while turning 1.00 | at rest 1
+TRIAL END | load 28.88 25.30 25.49
+TRIAL dozen | software | cores 2 | load 41.00 39.82 26.02
+ROW dozen software 2 full | 303 ms a frame | ratios drawn while turning 1.00 | at rest 1
+ROW dozen software 2 half | 173 ms a frame | ratios drawn while turning 0.50 | at rest 1
+ROW dozen software 2 two-thirds | 209 ms a frame | ratios drawn while turning 0.67 | at rest 1
+ROW dozen software 2 full | 241 ms a frame | ratios drawn while turning 1.00 | at rest 1
+TRIAL END | load 28.34 36.39 28.17
+TRIAL dozen | card | cores every | load 23.48 24.64 25.26
+ROW dozen card every full | 41 ms a frame | ratios drawn while turning 1.00 | at rest 1
+ROW dozen card every half | 45 ms a frame | ratios drawn while turning 1.00 | at rest 1
+TRIAL END | load 19.37 23.47 24.84
+TRIAL pin | software | cores 2 | load 18.63 29.30 26.71
+ROW pin software 2 full | 203 ms a frame | ratios drawn while turning 1.00 | at rest 1
+ROW pin software 2 half | 104 ms a frame | ratios drawn while turning 0.50 | at rest 1
+ROW pin software 2 two-thirds | 112 ms a frame | ratios drawn while turning 0.67 | at rest 1
+ROW pin software 2 full | 147 ms a frame | ratios drawn while turning 1.00 | at rest 1
+TRIAL END | load 21.49 26.49 26.03
