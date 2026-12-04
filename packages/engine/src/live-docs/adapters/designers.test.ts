@@ -185,7 +185,7 @@ describe("the designer adapters", () => {
     expect(result?.dependencies).toEqual([
       { specifier: "Database/Orders.sql", resolvedPath: "Database/Orders.sql", symbols: ["dbo.Orders"], kind: "import", basis: "contract" },
       { specifier: "Database/Procedures.sql", resolvedPath: "Database/Procedures.sql", symbols: ["dbo.fn_Total", "dbo.usp_Get"], kind: "import", basis: "contract" },
-      { specifier: "dbo.Orders", symbols: [], kind: "import", basis: "contract", opening: "database-object" },
+      { specifier: "dbo.Orders", symbols: [], kind: "import", basis: "contract", opening: "procedure" },
       { specifier: "dbo.usp_Get", symbols: [], kind: "import", basis: "contract", opening: "database-object" }
     ]);
   });

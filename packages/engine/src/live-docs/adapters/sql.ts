@@ -23,9 +23,18 @@ import path from "../../tooling/enginePath";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText } from "../../tooling/sourceText";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult } from "../core";
-import { bindSqlName, DATABASE_OBJECT_KIND, matchSqlObject, readSql, SQL_SEVERAL_CREATORS, SQL_TYPE_KIND, SQL_TYPE_VERB, sqlCreators, sqlNameMatches, sqlObjectName, tsqltTestClasses } from "../openings";
+import { bindSqlName, DATABASE_OBJECT_KIND, matchSqlObject, readSql, SQL_SEQUENCE_VERB, SQL_SEVERAL_CREATORS, SQL_TYPE_KIND, SQL_TYPE_VERB, sqlCreators, sqlNameMatches, sqlObjectName, tsqltTestClasses } from "../openings";
 import { sqlScriptBounds } from "../sqlDatabases";
 import type { LanguageAdapter } from "./index";
+
+/**
+ * The kind a name kept as written says it names (`KEPT_NAME_KINDS` in `openings.ts`), by the verb that names it: an EXEC
+ * runs a procedure, a call by a name of two parts a function, `NEXT VALUE FOR` takes a sequence's value; FROM, JOIN and
+ * the writes may name a table, a view or a table-valued function alike, any of a database's objects.
+ */
+function keptKind(verb: string): string {
+  return verb === "EXEC" || verb === "EXECUTE" ? "procedure" : verb === "CALL" ? "sql-function" : verb === SQL_SEQUENCE_VERB ? "sequence" : DATABASE_OBJECT_KIND;
+}
 
 /** Language adapter for SQL scripts: created objects as symbols, named objects as dependencies. */
 export const sqlAdapter: LanguageAdapter = {
@@ -45,7 +54,9 @@ export const sqlAdapter: LanguageAdapter = {
     const own        = declarations.map((declaration) => ({ name: declaration.name, ...sqlObjectName(declaration.name), sourcePath: thisFile, type: declaration.kind === SQL_TYPE_KIND }));
     const source     = new Map<string, Set<string>>();
     const contract   = new Map<string, Set<string>>();
-    const unresolved = new Set<string>();
+    /** Each name kept as written, with the kind of object its verb names: a procedure an EXEC runs, a function a call, a
+     * sequence a NEXT VALUE FOR; any of a database's objects where the verb does not say, or two verbs disagree. */
+    const unresolved = new Map<string, string>();
     const several    = new Set<string>();
     const uses = [...references, ...types].map((reference) => {
       // A type lives apart from the other objects: a parameter's, a variable's or a column's type names a type, any other use any other object.
@@ -61,7 +72,11 @@ export const sqlAdapter: LanguageAdapter = {
     const bounds   = doubtful ? await sqlScriptBounds(workspaceRoot, fileIndex) : undefined;
     for (const { reference, type, bound } of uses) {
       // A type the scan does not create is kept by no name: it may be the engine's own ({@link SQL_TYPE_VERB}).
-      if (bound.length === 0 && !type) unresolved.add(reference.raw);
+      if (bound.length === 0 && !type) {
+        const kind = keptKind(reference.verb);
+        const before = unresolved.get(reference.raw);
+        unresolved.set(reference.raw, before === undefined || before === kind ? kind : DATABASE_OBJECT_KIND);
+      }
       const creators = sqlCreators(bound, thisFile, bounds);
       if (creators.several) several.add(reference.raw);
       for (const object of creators.linked) {
@@ -77,7 +92,7 @@ export const sqlAdapter: LanguageAdapter = {
         .sort(([left], [right]) => compareText(left, right))
         .map(([file, names]) => ({ specifier: file, resolvedPath: file, symbols: Array.from(names).sort(), kind: "import" as const, ...(basis ? { basis } : {}) }));
 
-    const named = Array.from(unresolved).sort().map((specifier): DependencyEntry => ({ specifier, symbols: [], kind: "import", basis: "contract", opening: DATABASE_OBJECT_KIND }));
+    const named = Array.from(unresolved.keys()).sort().map((specifier): DependencyEntry => ({ specifier, symbols: [], kind: "import", basis: "contract", opening: unresolved.get(specifier)! }));
     const result: SourceAnalysisResult = { symbols, dependencies: [...entries(source), ...entries(contract, "contract"), ...named] };
     // Each name several other scripts create, said once for the run to count at its end; the generator names the file.
     if (several.size > 0) result.notices = Array.from(several).sort().map((subject) => ({ reason: SQL_SEVERAL_CREATORS, subject }));
