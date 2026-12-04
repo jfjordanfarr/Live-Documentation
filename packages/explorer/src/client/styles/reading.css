@@ -478,8 +478,29 @@
    same on every machine. */
 .local-directory-closed { line-height: 1.15; }
 .local-directory-closed__held { display: none; }
-[data-looks="three"][data-lod="far"] .local-directory-closed { --closed-scale: var(--closed-scale-connections, 1); }
-[data-looks="three"][data-lod="overview"] .local-directory-closed { --closed-scale: var(--closed-scale-overview, 1); }
+[data-looks="three"][data-lod="far"] .local-directory-closed { --closed-scale: var(--closed-scale-connections, 1); --closed-counts-y: var(--closed-counts-y-connections, 0); }
+[data-looks="three"][data-lod="overview"] .local-directory-closed { --closed-scale: var(--closed-scale-overview, 1); --closed-counts-y: var(--closed-counts-y-overview, 0); }
+/* Pin That Many Use's counts on a closed box (2026-12-04): from the connections look out they are held as the box's
+   name is, at its scale, in its type, beside its last line at the box's right or on the line after it, where the card
+   reading made room for them (card-reading.ts's heldCounts, directory-handle.ts's closedFamily). At their reading size
+   at the box's foot they had shrunk with the map to marks of 2 px after Fit, which nobody could read or press (the
+   owner, 2026-12-04: "the button to see those connections being way too small at distant zooms"). Each count's press
+   area is the line's height and 24 px down about it, out of flow, so no box the layout measures grows. */
+[data-looks="three"]:is([data-lod="far"], [data-lod="overview"]) .local-directory-closed > .local-directory-joined--box {
+    top: calc((var(--closed-top, 10) + var(--closed-counts-y, 0) * var(--closed-scale, 1)) * 1px);
+    right: calc(var(--closed-right, 12) * 1px);
+    bottom: auto;
+    gap: 4px;
+    transform: scale(var(--closed-scale, 1));
+    transform-origin: right top;
+}
+[data-looks="three"]:is([data-lod="far"], [data-lod="overview"]) .local-directory-closed > .local-directory-joined--box > .local-disclosure {
+    min-height: 0;
+    height: calc(var(--closed-line, 15) * 1px);
+    padding-inline: 4px;
+    font-size: 13px;
+    line-height: calc(var(--closed-line, 15) * 1px);
+}
 [data-looks="three"]:is([data-lod="far"], [data-lod="overview"]) .local-directory-closed :is(.local-directory-closed__count, .local-directory-actions) { visibility: hidden; }
 [data-looks="three"]:is([data-lod="far"], [data-lod="overview"]) .local-directory-closed .local-directory-closed__name { color: transparent; }
 /* The name's own chevron has a colour of its own, so it is hidden by name: it stood, at reading size, in the held chevron's corner. */

@@ -201,6 +201,22 @@ describe("the closed boxes of one parent at a far look", () => {
     expect(closedFamily([sibling("src", 400, 100)], overview, floor, 8).cells).toBe(true);
   });
 
+  it("holds a box's counts at its name's scale, beside its last line where they fit and on the line after where they do not, the name whole", () => {
+    const counted = (name: string, width: number): ClosedSibling => ({ ...sibling(name, width), counts: { width: 40, height: 15 } });
+    // "src" in 400 at 3.6: 95 units across after the chevron hold the name's 30, the gap's 8 and the counts' 40.
+    const beside = closedFamily([counted("src", 400)], overview, floor, 8).boxes[0];
+    expect(beside).toMatchObject({ scale: overview, lines: ["src"], counts: { line: 0, shared: true, top: 0 } });
+    expect(beside.under).toBeCloseTo(66 - 17 * 3.6, 6);
+    // "history" in 240 at the floor: 93 across hold the name's 70 and not the counts beside it, which take the line after.
+    const after = closedFamily([counted("history", 240)], floor, floor, 8).boxes[0];
+    expect(after).toMatchObject({ scale: floor, lines: ["history"], counts: { line: 1, shared: false, top: 15 } });
+    expect(after.under).toBeCloseTo(66 - 32 * floor, 6);
+    // At the overview the name comes down in size before the counts would cut it: whole, at the floor, the counts after it.
+    expect(closedFamily([counted("history", 240)], overview, floor, 8).boxes[0]).toEqual(after);
+    // A box without counts is held as before.
+    expect(closedFamily([sibling("history", 240)], floor, floor, 8).boxes[0].counts).toBeUndefined();
+  });
+
   it("is nothing for no boxes", () => {
     expect(closedFamily([], overview, floor, 8)).toEqual({ cells: false, boxes: [] });
   });

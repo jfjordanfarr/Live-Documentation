@@ -60,7 +60,9 @@ test("every tuning control explains what changing it does, as its tooltip and it
   // Unread Files joined the 2D layout group on 2026-12-03 (how a card of a file no reader read says so: the words, or
   // the card faded with a sign, a trial that goes when the owner chooses; Faded gave way to Receding and Gathered the same
   // afternoon, in the one control). It left that evening, when the owner chose the receding card as the one look.
-  await expect(controls).toHaveCount(91);
+  // Pin That Many Use and Scan Root's Files joined the 2D layout group the same evening; Scan Root's Files left on
+  // 2026-12-04, when the owner chose the scan root's line at the picture's head as the one form.
+  await expect(controls).toHaveCount(90);
   const facts = await controls.evaluateAll(elements => elements.map(element => {
     const describedBy = element.getAttribute("aria-describedby") ?? "";
     const description = document.getElementById(describedBy);

@@ -133,7 +133,7 @@ const unreadInAddress = (page: Page) => {
   return carried ? decompressSnapshot(carried).filters.showUnread : undefined;
 };
 
-test("Show Unsupported Files unticked counts the top level's unsupported files at one place at the foot, never a box, and a pick draws one standing back", async ({ page }) => {
+test("Show Unsupported Files unticked counts the top level's unsupported files on the scan root's line at the head, never a box, and a pick draws one standing back", async ({ page }) => {
   await landOnTheTopLevel(page);
   const switched = page.locator("#filter-toggle-unread");
   await expect(switched).toBeChecked();
@@ -154,15 +154,18 @@ test("Show Unsupported Files unticked counts the top level's unsupported files a
   await expect(place.locator(".local-unread-place__count")).toHaveText(`${counted.length} unsupported`);
   await expect(place.locator(".local-cell")).toHaveCount(counted.length);
   await expect(place.locator(`.local-cell:not([data-kind="unread"])`)).toHaveCount(0);
-  // The whole picture's, not any card's: beneath every card and folder, at the picture's left edge, with room above it.
+  // The scan root's own line, named as the top bar names the root (the owner, 2026-12-04: "Agreed that at the head of
+  // the local map is preferable"): above every card and folder, at the picture's left edge, with room below it. At the
+  // foot, until that day, a stranger took it for the card above it.
+  await expect(place.locator(".local-unread-place__name")).toHaveText("Scan root");
   const where = await page.evaluate(() => {
     const place = document.querySelector("#map-container .local-unread-place")!.getBoundingClientRect();
     const others = [...document.querySelectorAll("#map-container .node-card, #map-container .local-membrane, #map-container .local-directory-closed")]
       .map(element => element.getBoundingClientRect()).filter(rect => rect.width > 0);
-    return { top: place.top, left: place.left, lowest: Math.max(...others.map(rect => rect.bottom)), leftmost: Math.min(...others.map(rect => rect.left)) };
+    return { bottom: place.bottom, left: place.left, highest: Math.min(...others.map(rect => rect.top)), leftmost: Math.min(...others.map(rect => rect.left)) };
   });
-  expect(where.top - where.lowest, "room above the place").toBeGreaterThanOrEqual(24);
-  expect(Math.abs(where.left - where.leftmost), "the place at the picture's left edge").toBeLessThanOrEqual(2);
+  expect(where.highest - where.bottom, "room below the line").toBeGreaterThanOrEqual(12);
+  expect(Math.abs(where.left - where.leftmost), "the line at the picture's left edge").toBeLessThanOrEqual(2);
   // The key explains the hollow mark, in the card's own word.
   const keyed = page.locator("#local-legend-kinds .legend-mark", { has: page.locator(".spatial-legend-sample--unread") });
   await expect(keyed).toHaveText("Unsupported");

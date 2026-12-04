@@ -191,10 +191,9 @@ function exploreWith(controller: LocalViewController, orders?: ReadonlyMap<strin
     directoryFlow: tuning.directoryLayout === "flow",
     flowAncestors: tuning.flowAncestors,
     drawUnread: state.filters.showUnread !== false,
-    // Tuning's Pin That Many Use, a trial (2026-12-03): past N joined files, the pin's path in the tree with its folders closed, counted.
-    ...(tuning.hubPins === "folders" ? { hub: { openConnected: controller.openConnected } } : {}),
-    // Tuning's Scan Root's Files, a trial (2026-12-03): the root's undrawn files at the foot, or on its line at the head.
-    rootPlaceAt: tuning.rootFiles
+    // Tuning's Pin That Many Use (a trial of 2026-12-03, the default since 2026-12-04): past N joined files, the pin's
+    // path in the tree with its folders closed, counted.
+    ...(tuning.hubPins === "folders" ? { hub: { openConnected: controller.openConnected } } : {})
   });
 }
 
@@ -737,15 +736,31 @@ export function refreshReadingGeometry(controller: LocalViewController, stage: B
  * with the rows, at the widths measured before, and files only drawn again after.
  */
 function rowsPictureOf(controller: LocalViewController, stage: BranchStage, branches: BranchGraph, sceneTuning: SceneTuning, scale: number, natural: ReadonlyMap<string, number>): PictureSize {
+  return pictureOf(controller, stage, branches, sceneTuning, scale, natural, false);
+}
+
+/**
+ * The size of the picture with files only while its rows are shown, for Fit where the zoom that frames the rows would
+ * draw files only (overview-files.ts's `fitChoice`, 2026-12-04): asked only then, at a press of Fit, never by a render.
+ * Null before the first picture stands.
+ */
+export function filesPictureOf(controller: LocalViewController, stage: BranchStage): PictureSize | null {
+  const search = stage.search;
+  if (!search) return null;
+  return pictureOf(controller, stage, search.incumbent.branches, search.sceneTuning, controller.mapTransform.k || 1, search.answers.natural, true);
+}
+
+/** The picture laid out once in the other of the overview's two drawings, at the widths measured before, and the one shown drawn again after. */
+function pictureOf(controller: LocalViewController, stage: BranchStage, branches: BranchGraph, sceneTuning: SceneTuning, scale: number, natural: ReadonlyMap<string, number>, filesOnly: boolean): PictureSize {
   const container = controller.getContainer();
-  container.removeAttribute(OVERVIEW_FILES_ATTRIBUTE);
+  container.toggleAttribute(OVERVIEW_FILES_ATTRIBUTE, filesOnly);
   controller.reading?.measure();
   measureDisclosureGroups(controller, stage);
   const plan = planBranches(branches, sceneTuning.bandPadding);
   const measurer = pageMeasurer(controller, stage, plan, scale, { natural: new Map(), heights: new Map(), labelHeights: new Map() });
   measurer.widths = () => natural;
   const scene = layoutScene(plan, branches, measurer, sceneTuning);
-  container.setAttribute(OVERVIEW_FILES_ATTRIBUTE, "");
+  container.toggleAttribute(OVERVIEW_FILES_ATTRIBUTE, !filesOnly);
   controller.reading?.measure();
   measureDisclosureGroups(controller, stage);
   return { width: scene.pictureWidth, height: scene.pictureHeight };

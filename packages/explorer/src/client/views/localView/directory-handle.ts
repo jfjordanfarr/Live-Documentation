@@ -10,7 +10,7 @@
  * @module directory-handle
  */
 
-import { chooseHeldHeader, type HeldHeader, type HeldRoom } from "./held-lines";
+import { chooseHeldHeader, type HeldControls, type HeldHeader, type HeldRoom } from "./held-lines";
 import { LOOK_SCALES } from "./ladder-steps";
 
 /** A line of the handle at reading size, in the map's own units: a file's name's line, whose type the handle shares. */
@@ -198,18 +198,32 @@ export interface ClosedRoom {
   line: number;
 }
 
-/** A closed box among its siblings: its name's segments, its room, and the measure of its name's type. */
+/** A closed box among its siblings: its name's segments, its room, the measure of its name's type, and what is held beside its name. */
 export interface ClosedSibling {
   segments: readonly string[];
   room: ClosedRoom;
   measure: (text: string) => number;
+  /**
+   * Under Pin That Many Use, the box's counts of its files connected to the pins (2026-12-04): held beside the name at
+   * the name's own scale, as a file's held name keeps its More, in the name's own units. Absent, nothing stands beside it.
+   */
+  counts?: { width: number; height: number };
 }
 
-/** A closed box as a far look holds it: its name's own scale and lines, and the room left under the name, in the map's units. */
+/** The air between a closed box's held name and its counts on a line they share, in the name's own units. */
+export const CLOSED_COUNTS_GAP = 8;
+/** A held count's padding either side of its digits, in the name's own units (reading.css draws the same). */
+export const CLOSED_COUNT_PAD = 4;
+/** The air between a box's two counts, in the name's own units (reading.css draws the same). */
+export const CLOSED_COUNTS_BETWEEN = 4;
+
+/** A closed box as a far look holds it: its name's own scale and lines, the room left under the name, in the map's units, and where its counts stand. */
 export interface ClosedHeld {
   scale: number;
   lines: string[];
   under: number;
+  /** Where the counts stand, from the name's top in its own units, where the box has counts. */
+  counts?: HeldControls;
 }
 
 /** A family of closed boxes at a far look: each box's own name, and whether the cells' row is drawn in them. */
@@ -238,11 +252,16 @@ export function inEverySibling(rooms: readonly boolean[]): boolean {
  * a directory is the thing to act on; and More could be held in a quarter of the families only.
  */
 export function closedFamily(siblings: readonly ClosedSibling[], look: number, floor: number, cellRow: number): ClosedFamily {
-  const boxes = siblings.map(({ segments, room, measure }): ClosedHeld => {
-    // The box's room in its name's own units at a scale, after the chevron that leads every line.
-    const roomAt = (scale: number): HeldRoom => ({ width: room.width / scale - HANDLE_INDENT, height: room.height / scale, line: room.line, controlsWidth: 0, controlsHeight: 0, gap: 0 });
+  const boxes = siblings.map(({ segments, room, measure, counts }): ClosedHeld => {
+    // The box's room in its name's own units at a scale, after the chevron that leads every line; its counts, where it
+    // has them, held beside the name's last line or on the line after it, as a header's controls are.
+    const roomAt = (scale: number): HeldRoom => ({ width: room.width / scale - HANDLE_INDENT, height: room.height / scale, line: room.line,
+      controlsWidth: counts?.width ?? 0, controlsHeight: counts?.height ?? 0, gap: counts ? CLOSED_COUNTS_GAP : 0 });
     const fit = fitHandle(segments, roomAt, measure, Math.max(1, Math.min(look, room.height / room.line)), floor);
-    return { scale: fit.scale, lines: fit.header.lines, under: room.height - (fit.header.lines.length * room.line + HELD_CELLS_GAP) * fit.scale };
+    const { lines, controls } = fit.header;
+    // What the name and its counts take down, in the name's units: the counts' own line where they do not share one.
+    const taken = counts ? Math.max(lines.length * room.line, controls.top + counts.height) : lines.length * room.line;
+    return { scale: fit.scale, lines, under: room.height - (taken + HELD_CELLS_GAP) * fit.scale, ...(counts ? { counts: controls } : null) };
   });
   return { boxes, cells: inEverySibling(boxes.map(box => box.under >= cellRow * box.scale - 1e-6)) };
 }

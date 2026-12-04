@@ -11,7 +11,7 @@ import { addPin, EMPTY_PIN_SET } from "../../packages/explorer/src/client/views/
 import { localMapSettled } from "./still-picture";
 
 /**
- * A pin on a file that many use, under Tuning's Pin That Many Use trial (2026-12-03): the picture past N connected files
+ * A pin on a file that many use, under Tuning's Pin That Many Use (a trial of 2026-12-03, the default since 2026-12-04): the picture past N connected files
  * is the pin's own path in the tree with every folder beside it that holds connected files closed and counted, the
  * owner's "0 hops was indeed MASSIVELY helpful in 3D" brought to 2D. The neighbourhood is made, not taken: a TypeScript
  * program of 300 files that use one hub, 120 of them in the hub's own folder, 100 in ten folders under `src/app`, and
@@ -90,8 +90,9 @@ test("a pin that 300 files use draws at most N cards and the pin, counts every c
     w.__long = [];
     new PerformanceObserver(list => { for (const entry of list.getEntries()) w.__long.push(entry.duration); }).observe({ type: "longtask", buffered: true });
   });
+  // Pin That Many Use as it ships: folders, the default since 2026-12-04.
   const snapshot = { ...DEFAULT_SNAPSHOT, view: "map" as const, perspective: "2d" as const, selectedNodeId: "src/core/hub.ts",
-    pinSet: addPin(EMPTY_PIN_SET, "src/core/hub.ts", "*"), layout: { localMap: { hubPins: "folders" as const } } };
+    pinSet: addPin(EMPTY_PIN_SET, "src/core/hub.ts", "*") };
   await page.goto(`${base}/?s=${compressSnapshot(snapshot)}`);
   await page.locator('#map-container .node-card[data-id="src/core/hub.ts"]').waitFor();
   await localMapSettled(page);

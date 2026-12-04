@@ -12,7 +12,7 @@ import { descriptionIsOpen, type ReadingChoice } from "../../reading-state";
 import type { DescriptionsZoomedOut, InspectionTarget } from "../../types";
 import { drawClosedSkin, drawHeldLooks } from "./card-factory";
 import { CELLS } from "./closed-looks";
-import { CLOSED_FOOT, closedFamily, HANDLE_FLOOR, HANDLE_INDENT, handleParts, type ClosedSibling } from "./directory-handle";
+import { CLOSED_COUNT_PAD, CLOSED_COUNTS_BETWEEN, CLOSED_FOOT, closedFamily, HANDLE_FLOOR, HANDLE_INDENT, handleParts, type ClosedSibling } from "./directory-handle";
 import { chooseHeldHeader, chooseNameHeader, CONTROLS_GAP, HELD_BANDS, heldLineCount, heldSegments, heldTitle, rowSegments, seamLineCount, type HeldBand, type TitleRooms } from "./held-lines";
 import { dotRoom, evenRows, FILE_KEPT_AIR, fileLineRoom, fitKept, fitLines, footHold, HEAD_SPACE, headHeight, HIGHLIGHT_BELOW, layoutTopOf, linesOf, NAME_LINE, nameFill, nameLinesHeld, nameWraps, pinDepth, type FootCount, type HeadBand } from "./ladder-rooms";
 import { FIRST_STEP, LAST_STEP, ladderScales, LOOK_BANDS, LOOK_SCALES, type LadderResistances, type ZoomLook } from "./ladder-steps";
@@ -949,20 +949,22 @@ function closedBoxWrites(boxes: readonly HTMLElement[]): RoomWrite[] {
     const width = box.clientWidth - left - parseFloat(style.paddingRight);
     const line = parseFloat(nameStyle.lineHeight) || name.offsetHeight;
     writes.push([box, "--closed-left", left.toFixed(2)], [box, "--closed-top", top.toFixed(2)], [box, "--closed-width", width.toFixed(2)],
-      [box, "--closed-line", line.toFixed(3)], [box, "--closed-indent", String(HANDLE_INDENT)]);
+      [box, "--closed-line", line.toFixed(3)], [box, "--closed-indent", String(HANDLE_INDENT)], [box, "--closed-right", parseFloat(style.paddingRight).toFixed(2)]);
     const parent = handleParts(box.dataset.directory ?? "").parent;
     const family = families.get(parent) ?? [];
     families.set(parent, family);
+    const measure = textMeasure(nameStyle);
     // The held name's own room down: to the air above the box's foot, where two lines stand at the connections look's size.
-    family.push({ box, held, left, top, cells: box.classList.contains("local-closed--cells"), segments: seamsOf(held.dataset.name ?? ""), measure: textMeasure(nameStyle),
-      room: { width, height: box.clientHeight - top - CLOSED_FOOT, line } });
+    family.push({ box, held, left, top, cells: box.classList.contains("local-closed--cells"), segments: seamsOf(held.dataset.name ?? ""), measure,
+      room: { width, height: box.clientHeight - top - CLOSED_FOOT, line }, ...heldCounts(box, measure, line) });
   }
   for (const family of families.values()) {
     for (const look of HELD_LOOKS) {
       const drawn = closedFamily(family, LOOK_SCALES[look], HANDLE_FLOOR, CELLS.cell);
       family.forEach(({ box, held, left, top, cells, room }, index) => {
-        const { scale, lines, under } = drawn.boxes[index];
+        const { scale, lines, under, counts } = drawn.boxes[index];
         writes.push([held, `data-lines-look-${look}`, lines.join("\n")], [box, `--closed-scale-${look}`, scale.toFixed(3)]);
+        if (counts) writes.push([box, `--closed-counts-y-${look}`, counts.top.toFixed(2)]);
         // The skin with cells (2026-11-13) holds its cells at its name's scale in the room below the held name, down to
         // the air above the box's foot; drawHeldLooks draws them from this room, or none where the family draws none.
         if (cells) writes.push([box, `data-cells-${look}`, drawn.cells
@@ -971,6 +973,18 @@ function closedBoxWrites(boxes: readonly HTMLElement[]): RoomWrite[] {
     }
   }
   return writes;
+}
+
+/**
+ * A closed box's counts of its files connected to the pins (Pin That Many Use), as the far looks hold them beside its
+ * name (2026-12-04): in the name's own type and line, each count padded across by CLOSED_COUNT_PAD and the two apart by
+ * CLOSED_COUNTS_BETWEEN, so that the stylesheet (reading.css) draws what is measured here. None where the box has none.
+ */
+function heldCounts(box: HTMLElement, measure: (text: string) => number, line: number): { counts?: { width: number; height: number } } {
+  const buttons = [...box.querySelectorAll<HTMLElement>(":scope > .local-directory-joined--box > button")];
+  if (!buttons.length) return {};
+  const width = buttons.reduce((sum, button) => sum + measure(button.textContent ?? "") + 2 * CLOSED_COUNT_PAD, 0) + (buttons.length - 1) * CLOSED_COUNTS_BETWEEN;
+  return { counts: { width, height: line } };
 }
 
 /** The connections look's held header's height below the name's top, in the map's own units: its lines and its More. */

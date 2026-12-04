@@ -69,35 +69,26 @@ describe("the Local Map's scene", () => {
     expect(hostOf(plan.items.get("a/x.ts")!.box).directory).toBe("a");
   });
 
-  it("stands the scan root's place for its unread files beneath everything, at the left edge, a band's room twice over above it", () => {
+  it("stands the scan root's line for its unread files above everything, at the left edge, a band's room below it", () => {
     // The top level holds two read files and two unread ones, and a folder; Show Unread Files unticked.
     const top = [node("index.ts"), node("main.ts"), node(".gitattributes", []), node("LICENSE", []), node("src/app.ts")];
     const topGraph: ExplorerGraphPayload = { nodes: top, links: [{ source: "main.ts", target: "index.ts", sourceSymbol: "value", targetSymbol: "value", kind: "import" }],
       stats: { nodes: 5, links: 1, references: 1, dependenciesOutsideScan: 0 } };
     const unticked = buildBranches(null, topGraph, EMPTY_PIN_SET, () => true, { openDirectories: new Set([""]), drawUnread: false });
     const plan = planBranches(unticked);
-    expect(plan.foot).toBe("⁣unread");
-    const foot = plan.items.get(plan.foot!)!;
-    expect(foot.column).toBe(0);
-    expect(foot.box).toBe(plan.root);
-    expect(plan.columns[0].at(-1)).toBe(plan.foot);
+    expect(plan.head).toBe("⁣unread");
+    const head = plan.items.get(plan.head!)!;
+    expect(head.column).toBe(0);
+    expect(head.box).toBe(plan.root);
+    expect(plan.columns[0].at(-1)).toBe(plan.head);
     const scene = layoutScene(plan, unticked, measurer(Object.fromEntries([...plan.items.keys()].map(id => [id, 200])), { widths: [], cards: [], labels: [] }), DEFAULT_SCENE_TUNING);
-    const lowest = Math.max(...[...scene.tops].filter(([id]) => id !== plan.foot).map(([id, top]) => top + scene.heights.get(id)!),
-      ...scene.boxes.filter(box => box.kind === "directory").map(box => box.bottom));
-    expect(scene.tops.get(plan.foot!)).toBe(lowest + 2 * DEFAULT_SCENE_TUNING.bandGap);
-    expect(scene.lefts[foot.column] + foot.inset).toBe(0);
-    expect(scene.pictureHeight).toBe(lowest + 2 * DEFAULT_SCENE_TUNING.bandGap + 100);
-    // On the root's line at the head (a trial), the same place stands above everything, a band's room over the rest.
-    const headed = buildBranches(null, topGraph, EMPTY_PIN_SET, () => true, { openDirectories: new Set([""]), drawUnread: false, rootPlaceAt: "head" });
-    const headPlan = planBranches(headed);
-    expect(headPlan.footAt).toBe("head");
-    const headScene = layoutScene(headPlan, headed, measurer(Object.fromEntries([...headPlan.items.keys()].map(id => [id, 200])), { widths: [], cards: [], labels: [] }), DEFAULT_SCENE_TUNING);
-    expect(headScene.tops.get(headPlan.foot!)).toBe(0);
-    const below = Math.min(...[...headScene.tops].filter(([id]) => id !== headPlan.foot).map(([, top]) => top),
-      ...headScene.boxes.filter(box => box.kind === "directory").map(box => box.top));
+    expect(scene.tops.get(plan.head!)).toBe(0);
+    expect(scene.lefts[head.column] + head.inset).toBe(0);
+    const below = Math.min(...[...scene.tops].filter(([id]) => id !== plan.head).map(([, top]) => top),
+      ...scene.boxes.filter(box => box.kind === "directory").map(box => box.top));
     expect(below).toBe(100 + DEFAULT_SCENE_TUNING.bandGap);
-    // Ticked, there is no foot.
-    expect(planBranches(buildBranches(null, topGraph, EMPTY_PIN_SET, () => true, { openDirectories: new Set([""]) })).foot).toBeNull();
+    // Ticked, there is no line.
+    expect(planBranches(buildBranches(null, topGraph, EMPTY_PIN_SET, () => true, { openDirectories: new Set([""]) })).head).toBeNull();
   });
 
   it("lays the columns across by the widest card with its insets, asks the page at those widths, and places down", () => {
