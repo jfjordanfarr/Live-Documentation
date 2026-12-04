@@ -34,7 +34,7 @@ Two more holds of the dozen:
 - **Software, four cores, load 17 to 29:** full 111 ms then 274 ms as the load rose, half 74 ms. That is 0.67 against the first full page; the last is not comparable.
 - **On the card, load 23:** full 41 ms, and with half chosen 45 ms with the buffer **never drawn smaller**. The card's drawing stays under the threshold, so the card keeps today's look whatever is chosen.
 
-These stand beside the morning's frame table. That table was read before the load rose, with the variants applied from the page side: half the buffer 0.70 and two thirds 0.87 on the estate at two cores (load 3), against 0.83 and 0.94 on the pin, 0.86 and 0.93 on the dozen, and 0.95 on this repository's start, whose cost is its triangles.
+These stand beside the morning's frame table. That table was read before the load rose, with the variants applied from the page side: half the buffer 0.71 and two thirds 0.88 on the estate at two cores (load 3), against 0.75 and 0.86 on the pin, 0.81 and 0.88 on the dozen, and nothing on this repository's start, whose cost is its triangles ([the probe](../../Probes/3d-in-software/README.md)).
 
 ### What the eye sees
 

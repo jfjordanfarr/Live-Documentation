@@ -1,0 +1,90 @@
+// The While Moving trial (2026-12-04): frames while the camera turns under each choice, in one hold, and a strip of stills
+// of each: while turning, just after the turn stops, and once rested. Not a test.
+import { execSync } from "node:child_process";
+
+import { expect, test, type Browser, type Page } from "@playwright/test";
+
+import { compressSnapshot, DEFAULT_SNAPSHOT } from "../packages/explorer/src/client/persistence/compressed-url-state";
+import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../packages/explorer/src/client/persistence/local-storage";
+import { observeGraph } from "../tests/e2e/force-graph-observation";
+
+const PICTURE = process.env.PICTURE ?? "dozen";
+const SHOTS = process.env.SHOTS ?? "";
+const SECONDS = Number(process.env.SECONDS ?? 4);
+const CHOICES = (process.env.CHOICES ?? "full,half,two-thirds,full").split(",");
+const pin = PICTURE === "dozen" ? "packages/explorer/src/client/views/forceGraphScope.ts" : "packages/explorer/src/client/views/forceGraphCamera.ts";
+const url = PICTURE === "estate" ? `/samples/estate/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", selectedNodeId: "PaymentService/PaymentService.cs",
+    pinSet: { entries: [{ nodeId: "PaymentService/PaymentService.cs", symbol: "*" }] } })}`
+  : `/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", selectedNodeId: pin,
+    filters: { showTests: PICTURE !== "dozen", showAssets: false }, layout: { forceGraph: { hops: 1 } }, pinSet: { entries: [{ nodeId: pin, symbol: "*" }] } })}`;
+
+type W = { renderedGraph: { camera: { position: { x: number; y: number; z: number; set(x: number, y: number, z: number): void } }; renderer: { getPixelRatio(): number; render: (...a: unknown[]) => void } }; renders: number; ratios: number[] };
+
+async function open(browser: Browser, choice: string): Promise<{ page: Page; close(): Promise<void> }> {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await context.newPage();
+  await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), { key: PERSISTED_UI_KEY,
+    value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0 }, appearance: { whileMoving: choice } } }) });
+  await observeGraph(page);
+  await page.goto(url);
+  await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 200_000 });
+  await page.mouse.move(40, 700);
+  await page.waitForTimeout(800);
+  await page.evaluate(() => {
+    const w = window as unknown as W;
+    w.renders = 0; w.ratios = [];
+    const r = w.renderedGraph.renderer, original = r.render.bind(r);
+    r.render = (...a: unknown[]) => { original(...a); w.renders++; w.ratios.push(r.getPixelRatio()); };
+  });
+  return { page, close: () => context.close() };
+}
+
+/** Turns the camera a little each frame for `seconds`, as the table's probe does; frames a second and the ratios drawn. */
+async function turn(page: Page, seconds: number, shootAt: number[] = [], name = ""): Promise<{ ms: number; ratios: string }> {
+  const shots = shootAt.map(at => (async () => { await page.waitForTimeout(at * 1000); if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}-turning-${at}s.png` }); })());
+  const result = await page.evaluate(async seconds => {
+    const w = window as unknown as W;
+    const cam = w.renderedGraph.camera, r0 = w.renders; w.ratios = [];
+    let frames = 0;
+    const start = performance.now();
+    const radius = Math.hypot(cam.position.x, cam.position.z);
+    let angle = Math.atan2(cam.position.x, cam.position.z);
+    await new Promise<void>(resolve => {
+      const tick = (now: number): void => {
+        frames++;
+        angle += 0.01; cam.position.set(Math.sin(angle) * radius, cam.position.y, Math.cos(angle) * radius);
+        if (now - start < seconds * 1000) requestAnimationFrame(tick); else resolve();
+      };
+      requestAnimationFrame(tick);
+    });
+    const elapsed = performance.now() - start;
+    const ratios = [...new Set(w.ratios.map(ratio => ratio.toFixed(2)))].join("/");
+    return { ms: elapsed / Math.max(1, frames), draws: w.renders - r0, ratios };
+  }, seconds);
+  await Promise.all(shots);
+  return result;
+}
+
+test(`the While Moving trial: ${PICTURE}`, async ({ browser }) => {
+  test.setTimeout(285_000);
+  const renderer = process.env.LIVE_DOCS_BROWSER_RENDERER === "software" ? "software" : "card";
+  const cores = process.env.LIVE_DOCS_BROWSER_CORES ?? "every";
+  console.log(`TRIAL ${PICTURE} | ${renderer} | cores ${cores} | load ${execSync("cut -d' ' -f1-3 /proc/loadavg").toString().trim()}`);
+  for (const [index, choice] of CHOICES.entries()) {
+    const opened = await open(browser, choice);
+    await turn(opened.page, 1.5);
+    const name = `${PICTURE}-${renderer}-${choice}`;
+    const shooting = SHOTS && index < CHOICES.length - 1;
+    const m = await turn(opened.page, SECONDS, shooting ? [SECONDS - 1] : [], name);
+    // The moment after the turn stops, and once rested.
+    if (shooting) {
+      await opened.page.screenshot({ path: `${SHOTS}/${name}-stopped.png` });
+      await opened.page.waitForTimeout(1200);
+      await opened.page.screenshot({ path: `${SHOTS}/${name}-rested.png` });
+    }
+    const rest = await opened.page.evaluate(() => (window as unknown as W).renderedGraph.renderer.getPixelRatio());
+    console.log(`ROW ${PICTURE} ${renderer} ${cores} ${choice} | ${m.ms.toFixed(0)} ms a frame | ratios drawn while turning ${m.ratios} | at rest ${rest}`);
+    await opened.close();
+  }
+  console.log(`TRIAL END | load ${execSync("cut -d' ' -f1-3 /proc/loadavg").toString().trim()}`);
+});

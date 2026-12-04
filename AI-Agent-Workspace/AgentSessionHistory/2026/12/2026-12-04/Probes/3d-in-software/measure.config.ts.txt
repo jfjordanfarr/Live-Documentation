@@ -1,0 +1,6 @@
+// A one-off configuration for the probes: the suite's own, with the test directory moved here.
+import { configFor } from "../tests/e2e/playwright.config";
+import { serverPortForThisRun } from "../tests/e2e/served-build";
+
+const base = configFor(undefined, serverPortForThisRun());
+export default { ...base, testDir: __dirname, globalSetup: [], reporter: "list", timeout: 290_000, outputDir: "/tmp/claude-1000/builder-layouts-1204/out" };

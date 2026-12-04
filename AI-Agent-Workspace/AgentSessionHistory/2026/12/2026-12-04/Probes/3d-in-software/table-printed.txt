@@ -1,0 +1,97 @@
+== estate at 2 cores
+TABLE estate | software | cores 2 | load 3.22 3.77 6.84
+OPEN estate in 3.3 s | 36 files, 100 references, 15 dependencies outside the scan · 1 of 36 files shown · 2 groups, 0 alone
+ROW estate software 2 warm | 55 ms 18.1 fps | 72 draws 5 calls 4332 triangles
+ROW estate software 2 today | 54 ms 18.6 fps | 74 draws 5 calls 4332 triangles
+ROW estate software 2 empty | 18 ms 55.0 fps | 220 draws 0 calls 0 triangles
+ROW estate software 2 half | 38 ms 26.1 fps | 104 draws 5 calls 4332 triangles
+ROW estate software 2 twothirds | 47 ms 21.2 fps | 85 draws 5 calls 4332 triangles
+ROW estate software 2 nospheres | 58 ms 17.4 fps | 69 draws 4 calls 3804 triangles
+ROW estate software 2 today | 53 ms 18.7 fps | 75 draws 5 calls 4332 triangles
+TABLE END estate | load 6.36 4.53 6.97
+  1 passed (39.6s)
+== pin at 2 cores
+TABLE pin | software | cores 2 | load 4.86 4.36 6.82
+OPEN pin in 13.1 s | 1,811 files, 10,165 references, 1,756 dependencies outside the scan · 4 of 1,793 files shown
+ROW pin software 2 warm | 64 ms 15.7 fps | 63 draws 6 calls 5574 triangles
+ROW pin software 2 today | 69 ms 14.4 fps | 57 draws 6 calls 5574 triangles
+ROW pin software 2 empty | 18 ms 55.3 fps | 221 draws 0 calls 0 triangles
+ROW pin software 2 half | 57 ms 17.4 fps | 69 draws 6 calls 5574 triangles
+ROW pin software 2 twothirds | 65 ms 15.3 fps | 61 draws 6 calls 5574 triangles
+ROW pin software 2 nospheres | 85 ms 11.8 fps | 47 draws 5 calls 4518 triangles
+ROW pin software 2 today | 83 ms 12.0 fps | 48 draws 6 calls 5574 triangles
+TABLE END pin | load 11.46 6.10 7.29
+  1 passed (48.4s)
+== dozen at 2 cores
+TABLE dozen | software | cores 2 | load 8.73 6.06 7.23
+OPEN dozen in 25.9 s | 1,811 files, 10,165 references, 1,756 dependencies outside the scan · 12 of 1,214 files shown
+ROW dozen software 2 warm | 139 ms 7.2 fps | 28 draws 6 calls 12006 triangles
+ROW dozen software 2 today | 148 ms 6.7 fps | 27 draws 6 calls 12004 triangles
+ROW dozen software 2 empty | 40 ms 25.3 fps | 101 draws 0 calls 0 triangles
+ROW dozen software 2 half | 127 ms 7.9 fps | 31 draws 6 calls 12004 triangles
+ROW dozen software 2 twothirds | 138 ms 7.2 fps | 29 draws 6 calls 12004 triangles
+ROW dozen software 2 nospheres | 166 ms 6.0 fps | 24 draws 5 calls 8836 triangles
+ROW dozen software 2 today | 166 ms 6.0 fps | 24 draws 6 calls 12002 triangles
+TABLE END dozen | load 13.62 7.93 7.79
+  1 passed (1.1m)
+== repo at 2 cores
+TABLE repo | software | cores 2 | load 13.33 7.96 7.80
+OPEN repo in 50.2 s | 1,811 files, 10,165 references, 1,756 dependencies outside the scan · 280 of 1,793 files shown · 96 groups, 184 alone
+ROW repo software 2 warm | 532 ms 1.9 fps | 7 draws 3 calls 91144 triangles
+ROW repo software 2 today | 563 ms 1.8 fps | 7 draws 3 calls 91144 triangles
+ROW repo software 2 empty | 58 ms 17.3 fps | 69 draws 0 calls 0 triangles
+ROW repo software 2 half | 535 ms 1.9 fps | 7 draws 3 calls 91144 triangles
+ROW repo software 2 twothirds | 511 ms 2.0 fps | 7 draws 3 calls 91144 triangles
+ROW repo software 2 nospheres | 252 ms 4.0 fps | 16 draws 2 calls 17224 triangles
+ROW repo software 2 today | 464 ms 2.2 fps | 8 draws 3 calls 91144 triangles
+TABLE END repo | load 23.12 12.75 9.52
+  1 passed (1.6m)
+== estate at 4 cores
+TABLE estate | software | cores 4 | load 20.13 12.87 9.65
+OPEN estate in 4.7 s | 36 files, 100 references, 15 dependencies outside the scan · 1 of 36 files shown · 2 groups, 0 alone
+ROW estate software 4 warm | 66 ms 15.1 fps | 60 draws 5 calls 4332 triangles
+ROW estate software 4 today | 64 ms 15.5 fps | 62 draws 5 calls 4332 triangles
+ROW estate software 4 empty | 43 ms 23.4 fps | 94 draws 0 calls 0 triangles
+ROW estate software 4 half | 73 ms 13.7 fps | 54 draws 5 calls 4332 triangles
+ROW estate software 4 twothirds | 92 ms 10.9 fps | 44 draws 5 calls 4332 triangles
+ROW estate software 4 nospheres | 195 ms 5.1 fps | 20 draws 4 calls 3804 triangles
+ROW estate software 4 today | 196 ms 5.1 fps | 20 draws 5 calls 4332 triangles
+TABLE END estate | load 28.98 15.84 10.78
+  1 passed (46.2s)
+== pin at 4 cores
+TABLE pin | software | cores 4 | load 30.46 16.58 11.08
+OPEN pin in 18.8 s | 1,811 files, 10,165 references, 1,756 dependencies outside the scan · 4 of 1,793 files shown
+ROW pin software 4 warm | 119 ms 8.4 fps | 33 draws 6 calls 5574 triangles
+ROW pin software 4 today | 66 ms 15.1 fps | 60 draws 6 calls 5574 triangles
+ROW pin software 4 empty | 168 ms 6.0 fps | 23 draws 0 calls 0 triangles
+ROW pin software 4 half | 50 ms 19.9 fps | 79 draws 6 calls 5574 triangles
+ROW pin software 4 twothirds | 78 ms 12.9 fps | 51 draws 6 calls 5574 triangles
+ROW pin software 4 nospheres | 104 ms 9.6 fps | 38 draws 5 calls 4518 triangles
+ROW pin software 4 today | 117 ms 8.6 fps | 34 draws 6 calls 5574 triangles
+TABLE END pin | load 23.42 16.92 11.51
+  1 passed (58.5s)
+== dozen at 4 cores
+TABLE dozen | software | cores 4 | load 22.18 16.77 11.49
+OPEN dozen in 20.2 s | 1,811 files, 10,165 references, 1,756 dependencies outside the scan · 12 of 1,214 files shown
+ROW dozen software 4 warm | 122 ms 8.2 fps | 32 draws 6 calls 12006 triangles
+ROW dozen software 4 today | 91 ms 11.0 fps | 44 draws 6 calls 12004 triangles
+ROW dozen software 4 empty | 32 ms 31.4 fps | 125 draws 0 calls 0 triangles
+ROW dozen software 4 half | 65 ms 15.3 fps | 61 draws 6 calls 12004 triangles
+ROW dozen software 4 twothirds | 85 ms 11.8 fps | 47 draws 6 calls 12002 triangles
+ROW dozen software 4 nospheres | 94 ms 10.6 fps | 42 draws 5 calls 8836 triangles
+ROW dozen software 4 today | 96 ms 10.4 fps | 41 draws 6 calls 12004 triangles
+TABLE END dozen | load 20.29 17.01 11.87
+  1 passed (57.6s)
+== repo at 4 cores
+TABLE repo | software | cores 4 | load 12.09 15.22 11.66
+OPEN repo in 21.0 s | 1,811 files, 10,165 references, 1,756 dependencies outside the scan · 280 of 1,793 files shown · 96 groups, 184 alone
+ROW repo software 4 warm | 243 ms 4.1 fps | 16 draws 3 calls 91144 triangles
+ROW repo software 4 today | 249 ms 4.0 fps | 16 draws 3 calls 91144 triangles
+ROW repo software 4 empty | 31 ms 31.8 fps | 128 draws 0 calls 0 triangles
+ROW repo software 4 half | 233 ms 4.3 fps | 17 draws 3 calls 91144 triangles
+ROW repo software 4 twothirds | 230 ms 4.4 fps | 17 draws 3 calls 91144 triangles
+ROW repo software 4 nospheres | 271 ms 3.7 fps | 14 draws 2 calls 17224 triangles
+ROW repo software 4 today | 472 ms 2.1 fps | 8 draws 3 calls 91144 triangles
+TABLE END repo | load 17.83 16.08 12.17
+  1 passed (1.0m)
+table done

@@ -1,0 +1,12 @@
+#!/bin/sh
+# The table, one lane hold for each picture and number of cores, software drawing; each hold's lines appended to table.txt.
+cd /workspaces/Live-Documentation/.claude/worktrees/agent-a49146426c6829dfc || exit 1
+D=/tmp/claude-1000/builder-layouts-1204
+for cores in 2 4; do
+  for picture in estate pin dozen repo; do
+    PICTURE=$picture LIVE_DOCS_BROWSER_CORES=$cores LIVE_DOCS_BROWSER_RENDERER=software node scripts/browser-lane.mjs --label layouts -- npx playwright test --config .measure-layouts/measure.config.ts table > $D/t.out 2>&1
+    echo "== $picture at $cores cores" >> $D/table.txt
+    grep -E "^TABLE|^OPEN|^ROW|Error:|passed|failed|CUT" $D/t.out >> $D/table.txt
+  done
+done
+echo "table done" >> $D/table.txt

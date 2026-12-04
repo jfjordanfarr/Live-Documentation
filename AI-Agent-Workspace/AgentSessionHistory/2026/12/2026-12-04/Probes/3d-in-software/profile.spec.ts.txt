@@ -1,0 +1,55 @@
+// Where a frame of the owner's picture's arrival goes in Flow (2026-12-04): a CPU profile of a few seconds while it
+// arrives, self time summed by function, and the motion's own share. Not a test.
+import { readFileSync } from "node:fs";
+
+import { test } from "@playwright/test";
+import { SourceMapConsumer } from "source-map-js";
+
+import { compressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../packages/explorer/src/client/persistence/compressed-url-state";
+
+test.use({ viewport: { width: 1440, height: 900 } });
+const FROM = Number(process.env.FROM ?? 12), FOR = Number(process.env.FOR ?? 6);
+
+type Node = { id: number; callFrame: { functionName: string; url: string; lineNumber: number }; children?: number[] };
+
+test("where the arriving frame goes", async ({ page }) => {
+  test.setTimeout(200_000);
+  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", openDirectories: new Set(["tests"]),
+    filters: { showTests: true, showAssets: true, showRelatedDocs: true, showCitingDocs: true }, layout: { forceGraph: { hops: 1 } } } as UrlStateSnapshot)}`);
+  await page.mouse.move(2, 2);
+  await page.waitForTimeout(FROM * 1000);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Profiler.enable");
+  await cdp.send("Profiler.setSamplingInterval", { interval: 200 });
+  await cdp.send("Profiler.start");
+  await page.waitForTimeout(FOR * 1000);
+  const { profile } = await cdp.send("Profiler.stop") as { profile: { nodes: Node[]; samples: number[]; timeDeltas: number[] } };
+  const byId = new Map(profile.nodes.map(node => [node.id, node]));
+  const map = new SourceMapConsumer(JSON.parse(readFileSync("dist/explorer/static/index.js.map", "utf8")));
+  const where = (frame: Node["callFrame"] & { columnNumber?: number }): string => {
+    if (!frame.url.endsWith("index.js")) return `${frame.functionName || "(anonymous)"} ${frame.url.split("/").pop()}`;
+    const original = map.originalPositionFor({ line: frame.lineNumber + 1, column: frame.columnNumber ?? 0 });
+    return `${original.name ?? frame.functionName ?? "?"} ${(original.source ?? "?").split("/").slice(-2).join("/")}:${original.line}`;
+  };
+  const self = new Map<string, number>();
+  profile.samples.forEach((id, index) => {
+    const node = byId.get(id)!;
+    const key = where(node.callFrame);
+    self.set(key, (self.get(key) ?? 0) + (profile.timeDeltas[index] ?? 0) / 1000);
+  });
+  const total = [...self.values()].reduce((a, b) => a + b, 0);
+  console.log(`PROFILE flow from ${FROM}s for ${FOR}s: ${total.toFixed(0)} ms sampled`);
+  for (const [key, ms] of [...self.entries()].sort((a, b) => b[1] - a[1]).slice(0, 40)) console.log(`PROFILE ${(100 * ms / total).toFixed(1)}% ${ms.toFixed(0)} ms ${key}`);
+  // Inclusive time of the top-level frame callbacks' callees, by name.
+  const parent = new Map<number, number>();
+  for (const node of profile.nodes) for (const child of node.children ?? []) parent.set(child, node.id);
+  const inclusive = new Map<string, number>();
+  profile.samples.forEach((id, index) => {
+    const seen = new Set<string>();
+    for (let at: number | undefined = id; at !== undefined; at = parent.get(at)) {
+      const name = where(byId.get(at)!.callFrame);
+      if (name && !seen.has(name)) { seen.add(name); inclusive.set(name, (inclusive.get(name) ?? 0) + (profile.timeDeltas[index] ?? 0) / 1000); }
+    }
+  });
+  for (const [name, ms] of [...inclusive.entries()].sort((a, b) => b[1] - a[1]).slice(0, 40)) console.log(`INCLUSIVE ${(100 * ms / total).toFixed(1)}% ${ms.toFixed(0)} ms ${name}`);
+});
