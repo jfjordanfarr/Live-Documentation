@@ -49,11 +49,14 @@ describe("collectRouteCalls", () => {
       "$.ajax({ url: \"api/g\", type: \"put\" });",
       "$.ajax({ url: \"api/h\", [key]: \"POST\" });",
       "axios({ url: \"api/i\", method: \"delete\" });",
-      "fetch(\"api/j\", { method: \"FETCH\" });"
+      "fetch(\"api/j\", { method: \"FETCH\" });",
+      // jQuery reads `method` before `type` (the third review of 2026-12-04).
+      "$.ajax({ url: \"api/k\", method: \"GET\", type: \"POST\" });",
+      "$.ajax({ url: \"api/l\", type: \"POST\", method: \"GET\" });"
     ].join("\n")));
 
     expect(calls.map((call) => `${call.method ?? "?"} ${call.url}`)).toEqual([
-      "? api/a", "? api/b", "? api/c", "? api/d", "GET api/e", "? api/f", "PUT api/g", "? api/h", "DELETE api/i", "? api/j"
+      "? api/a", "? api/b", "? api/c", "? api/d", "GET api/e", "? api/f", "PUT api/g", "? api/h", "DELETE api/i", "? api/j", "GET api/k", "GET api/l"
     ]);
   });
 

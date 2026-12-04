@@ -133,7 +133,7 @@ function routeCallOf(node: ts.CallExpression): RouteCall | undefined {
       }
       if (member === "ajax") {
         const url = propertyText(first, "url");
-        return url === undefined ? undefined : { method: writtenMethod(first, ["type", "method"]), url };
+        return url === undefined ? undefined : { method: writtenMethod(first, ["method", "type"]), url };
       }
     }
 
@@ -161,16 +161,18 @@ function routeCallOf(node: ts.CallExpression): RouteCall | undefined {
  */
 function writtenMethod(node: ts.Expression | undefined, names: readonly string[]): string | undefined {
   if (!node || !ts.isObjectLiteralExpression(node)) return undefined;
-  let method: string | undefined = "GET";
+  // The last property written of each name, as an object literal keeps it.
+  const written = new Map<string, ts.ObjectLiteralElementLike>();
   for (const property of node.properties) {
     if (ts.isSpreadAssignment(property) || !property.name || ts.isComputedPropertyName(property.name)) return undefined;
     const name = ts.isIdentifier(property.name) || ts.isStringLiteralLike(property.name) || ts.isNumericLiteral(property.name) ? property.name.text : undefined;
-    if (name === undefined || !names.includes(name)) continue;
-    const value = ts.isPropertyAssignment(property) && ts.isStringLiteralLike(property.initializer) ? property.initializer.text : undefined;
-    if (value === undefined || !isHttpMethod(value)) return undefined;
-    method = value.toUpperCase();
+    if (name !== undefined && names.includes(name)) written.set(name, property);
   }
-  return method;
+  // The first of `names` the object writes decides, as jQuery reads `method` before `type` (the third review of 2026-12-04).
+  const property = names.map((name) => written.get(name)).find((found) => found !== undefined);
+  if (!property) return "GET";
+  const value = ts.isPropertyAssignment(property) && ts.isStringLiteralLike(property.initializer) ? property.initializer.text : undefined;
+  return value !== undefined && isHttpMethod(value) ? value.toUpperCase() : undefined;
 }
 
 function isName(node: ts.Node, name: string): boolean {

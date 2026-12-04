@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.ts`
-- Generated At: 2026-12-04T07:27:19.116Z
+- Generated At: 2026-12-04T08:05:03.649Z
 
 ## Authored
 ### Purpose
@@ -37,21 +37,21 @@ Harvests public symbols, XML doc comments, and dependency edges from C# sources,
 ### Public Symbols
 #### `TYPE_NAME_REASONS` {#symbol-type_name_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L1707)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L1724)
 
 ##### `TYPE_NAME_REASONS` — Summary
 Why a type name has no link although the workspace declares it.
 
 #### `SERVICE_CONTRACT_REASONS` {#symbol-service_contract_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2435)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2457)
 
 ##### `SERVICE_CONTRACT_REASONS` — Summary
 Why a service contract a proxy names has no link although the scan declares it.
 
 #### `resolveWorkspaceTypes` {#symbol-resolveworkspacetypes}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2462)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2484)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex)
 
 ##### `resolveWorkspaceTypes` — Summary
@@ -59,7 +59,7 @@ The workspace files that declare a qualified type name, for adapters of other fi
 
 #### `csharpAdapter` {#symbol-csharpadapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2473)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2495)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `csharpAdapter` — Summary
@@ -98,6 +98,7 @@ Language adapter for C# (`.cs`): tree-sitter symbols and compiler-style name res
 - [`openings.SqlObjectName`](../openings.ts.mdmd.md#symbol-sqlobjectname-interface) (type-only)
 - [`openings.bindSqlName`](../openings.ts.mdmd.md#symbol-bindsqlname)
 - [`openings.chooseServers`](../openings.ts.mdmd.md#symbol-chooseservers)
+- [`openings.homeOf`](../openings.ts.mdmd.md#symbol-homeof)
 - [`openings.matchRoute`](../openings.ts.mdmd.md#symbol-matchroute)
 - [`openings.matchSqlObject`](../openings.ts.mdmd.md#symbol-matchsqlobject)
 - [`openings.procedureByName`](../openings.ts.mdmd.md#symbol-procedurebyname)
