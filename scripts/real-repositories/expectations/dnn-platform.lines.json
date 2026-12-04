@@ -1,6 +1,6 @@
 {
  "repository": "dnn-platform",
- "sampled": "Calls a page's own <script> block makes, found by the independent census of 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/inline-scripts/census.mts) and read by hand in the source before the script reader read such blocks; a line a colleague expects, with the action that answers the call (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/inline-scripts/README.md)",
+ "sampled": "Calls a page's own <script> block makes, found by the independent census of 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/inline-scripts/census.mts) and read by hand in the source before the script reader read such blocks; a line a colleague expects, with the action that answers the call (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/inline-scripts/README.md); then lines read by hand on 2026-12-04 by builder bin (Probes/what-a-file-sees), sampled by cause among the lines the scan drew from a file to a C# file its project cannot see, or to a variable's namesake, held to the C# compiler",
  "lines": [
   {
    "from": "DNN Platform/Modules/Samples/Dnn.ContactList.Mvc/Views/Contact/Index.cshtml",
@@ -15,6 +15,19 @@
    "truth": "expected",
    "at": "EditUser.ascx:82 POST getServiceRoot('InternalServices') + ProfileService/UpdateVanityUrl, answered at line 96",
    "why": "the URL is written after a service root DNN's script framework computes"
+  },
+  {
+   "from": "DNN Platform/Library/UI/Modules/ModuleControlFactory.cs",
+   "to": "DNN Platform/DotNetNuke.Web.Mvc/MvcModuleControlFactory.cs",
+   "truth": "true",
+   "at": "ModuleControlFactory.cs:179 Reflection.CreateType(\"DotNetNuke.Web.Mvc.MvcModuleControlFactory\"), loaded at run time from an assembly the library does not reference; one file of the scan declares it",
+   "why": "held so that narrowing a name in a string never loses a type a program loads from beside it"
+  },
+  {
+   "from": "DNN Platform/DotNetNuke.Instrumentation/DnnLog.cs",
+   "to": "DNN Platform/Library/Services/Exceptions/Exceptions.cs",
+   "truth": "true",
+   "at": "DnnLog.cs:45 Type.GetType(\"DotNetNuke.Services.Exceptions.Exceptions\", false), the library's type, loaded by name from the website's assemblies"
   }
  ]
 }

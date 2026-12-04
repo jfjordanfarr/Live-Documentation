@@ -386,6 +386,20 @@
    "truth": "true",
    "at": "Edit.ascx:11 <asp:ServiceReference Path=\"~/DesktopModules/WebsitePanel/TaskManager.asmx\">, the page's script calling the service through the proxy ASP.NET AJAX makes of it",
    "why": "a ScriptManager's reference by its Path, `~/` the web application's root (the folder of the page's project file), read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); no reader read a ScriptManager's references before; drawn since the ASP.NET reader reads a ScriptManager's references (2026-12-04)"
+  },
+  {
+   "from": "Sources/WebsitePanel.Providers.HostedSolution/HostedSharePointServerImpl.cs",
+   "to": "Sources/WebsitePanel.Providers.HostedSolution/CRMProxy.cs",
+   "truth": "false",
+   "at": "HostedSharePointServerImpl.cs:77 site.RecalculateStorageUsed(), where site is a local SPSite (line 75); CRMProxy.cs declares a class named site in the same project. Drawn until 2026-12-04, read by hand by builder bin (Probes/what-a-file-sees)",
+   "why": "a variable of the file is what a name written where a value stands names, before any type"
+  },
+  {
+   "from": "Sources/WebsitePanel.Providers.HostedSolution/Exchange2007.cs",
+   "to": "Sources/WebsitePanel.Providers.HostedSolution/CRMProxy.cs",
+   "truth": "false",
+   "at": "Exchange2007.cs:1434 account != null, where account is a local ExchangeAccount (line 1433); CRMProxy.cs declares a class named account. Drawn until 2026-12-04 (Probes/what-a-file-sees)",
+   "why": "a variable of the file is what the name names"
   }
  ]
 }

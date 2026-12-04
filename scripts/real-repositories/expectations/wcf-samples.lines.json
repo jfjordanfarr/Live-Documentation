@@ -1,6 +1,6 @@
 {
  "repository": "wcf-samples",
- "sampled": "read by hand on 2026-12-04 (Probes/service-proxies, fourth milestone) before the solution bound was built: generated clients whose contract several samples declare, each expected joined to its own sample's service, which its own solution lists beside it; the same clients to another sample's copy of the contract, read as no use (false), which must stay undrawn; and two clients whose contract one file declares, drawn before the bound. Chosen among the clients the scan draws no line from by a type's name, so that each line is the contract's alone",
+ "sampled": "read by hand on 2026-12-04 (Probes/service-proxies, fourth milestone) before the solution bound was built: generated clients whose contract several samples declare, each expected joined to its own sample's service, which its own solution lists beside it; the same clients to another sample's copy of the contract, read as no use (false), which must stay undrawn; and two clients whose contract one file declares, drawn before the bound. Chosen among the clients the scan draws no line from by a type's name, so that each line is the contract's alone; then lines read by hand on 2026-12-04 by builder bin (Probes/what-a-file-sees), sampled by cause among the lines the scan drew from a file to a C# file its project cannot see, or to a variable's namesake, held to the C# compiler",
  "lines": [
   {
    "from": "Basic/Discovery/Basic/CS/client/GeneratedClient.cs",
@@ -49,6 +49,34 @@
    "to": "Basic/Binding/Net/MSMQ/DeadLetter/CS/Service/service.cs",
    "truth": "true",
    "at": "generatedClient.cs:148 names {http://Microsoft.Samples.MSMQDeadLetter}IOrderProcessor, which service.cs:121 alone declares"
+  },
+  {
+   "from": "Basic/Contract/Data/Basic/CS/client/Properties/Resources.cs",
+   "to": "Basic/Binding/Net/MSMQ/MessageSecurity/CS/service/Properties/Resources.cs",
+   "truth": "false",
+   "at": "Resources.cs:37 passes the string \"Properties.Resources\" to new ResourceManager(…, typeof(Resources).Assembly): a resource's name in the sample's own assembly; another sample's Properties.Resources is in another program",
+   "why": "a name in a string is the declaration nearest the file, here its own; 25,845 such lines among the samples' generated resource classes before the mend"
+  },
+  {
+   "from": "Basic/Binding/Custom/Transport/CS/client/App.config",
+   "to": "Basic/Binding/Custom/Transport/CS/service/service.cs",
+   "truth": "false",
+   "at": "App.config:6 contract=\"Microsoft.ServiceModel.Samples.ICalculator\" in the client's configuration, which the client loads from its own assembly, where generatedClient.cs:18 declares it; service.cs:12 declares the service's copy in another program",
+   "why": "a configuration's contract is the declaration nearest the configuration: its own project's"
+  },
+  {
+   "from": "Basic/Binding/Custom/Transport/CS/client/App.config",
+   "to": "Basic/Binding/Custom/Transport/CS/client/generatedClient.cs",
+   "truth": "expected",
+   "at": "App.config:6 contract=\"Microsoft.ServiceModel.Samples.ICalculator\"; generatedClient.cs:18 declares it in the client's own project",
+   "why": "drawn once the contract is read from the configuration's own project out; undrawn while it was one of 24 declarations of the scan"
+  },
+  {
+   "from": "Basic/Services/MultipleEndpointsSingleUri/CS/service/Web.config",
+   "to": "Extensibility/Hosting/CustomServiceHost/CS/service/service.cs",
+   "truth": "false",
+   "at": "Web.config:9 contract=\"Microsoft.ServiceModel.Samples.ICalculator\", declared by the sample's own service.cs:11; the line ran to another sample's service",
+   "why": "another sample, another program"
   }
  ]
 }
