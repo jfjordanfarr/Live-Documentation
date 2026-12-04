@@ -87,6 +87,10 @@ The 1,352 names still unlinked were not read further. Ten of the twenty-four sam
 
 The 20 added lines sampled by seed (`new-lines-copies.txt`) each run within one copy, from a file to a type of the same copy's referenced project. They were not each read in the source; the trunk's 20 were.
 
+**The standing run**, `npm run proof:real-repositories -- --strict`, all seventeen corpora, at `7c03268b8`, with a cache folder of its own (the corpora linked in, so that other builders' runs in the shared cache were not overwritten), at load average 15 to 30. Exit 0, no strict finding. Every corpus held to lines read by hand lost no true line: WebsitePanel's trunk 42 true drawn, 0 false drawn and 2 known misses; eShop 20; BlogEngine 7 with 17 false no longer drawn; Bitwarden 21 of 21. The three procedure oracles broke no place: Appleseed 17 joined, BugNET and Subtext 0. WebsitePanel's whole export ran out of its 2 GiB heap after 1,004 s, as it did this morning.
+
+Type names "declared only outside the project's reach": WebsitePanel trunk 3,587 → 1,352; Appleseed 22 → 20. Unchanged: DNN 1, BugNET 35, Subtext 35, BlogEngine 356. The "before" figures for Appleseed and the others are the shared cache's last runs of the day, made by others from trees without this rule. Assembly references said as left unlinked: DNN 1 (`DotNetNuke.Instrumentation`); no other corpus the standing run finishes.
+
 ## The colleague's trail, read again
 
 `UserDeleteUserAccount.ascx` down to the procedure, each step as the after-scan of the trunk draws it ([trail.lines.json](trail.lines.json), held with check-lines.mts):
