@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/windows-proof/compare.ts`
-- Generated At: 2026-12-04T04:34:15.360Z
+- Generated At: 2026-12-04T04:54:39.743Z
 
 ## Authored
 ### Purpose
@@ -12,6 +12,7 @@ The last step of the proof on Windows: every leg's digests gathered from the run
 
 ### Notes
 - A folder only one leg scanned is listed as such and fails nothing, so a leg that did not run (the real repositories on a push) leaves its folders out of the comparison rather than failing it; nothing compared at all fails.
+- `--expect <label>` names a leg the run must have: a leg that never ran writes nothing and the others would agree without it, so the workflow names its five legs and a missing one is an error. Added after an independent read of the workflow found that a missing Edge leg would have passed in silence ([the builder's account](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/windows-proof/README.md#an-independent-read-of-the-workflow)).
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
@@ -22,6 +23,7 @@ _No public symbols detected_
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - [`cli.UsageError`](../live-docs/cli.ts.mdmd.md#symbol-usageerror)
+- [`cli.optionValue`](../live-docs/cli.ts.mdmd.md#symbol-optionvalue)
 - [`cli.runCommand`](../live-docs/cli.ts.mdmd.md#symbol-runcommand)
 - [`digests.compareDigests`](./digests.ts.mdmd.md#symbol-comparedigests)
 - [`digests.readDigestFiles`](./digests.ts.mdmd.md#symbol-readdigestfiles)

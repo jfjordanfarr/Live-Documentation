@@ -5,8 +5,8 @@ import { pathToFileURL } from "node:url";
 
 import { textOf } from "@live-documentation/stored-form";
 
-import { copySample, type CopyKind } from "./copies";
-import { say, sha256, writeDigests } from "./digests";
+import { copySample, type CopyKind, type SampleCopy } from "./copies";
+import { sha256, writeDigests } from "./digests";
 
 /**
  * The scanning page the owner will open, `dist/scanner/live-documentation-scanner.html`, opened from disk in the
@@ -82,17 +82,29 @@ test.describe("the scanning page, opened from disk, on this machine", () => {
       const where = `${browser} on ${process.platform}`;
 
       const results: Array<{ road: "chosen" | "dropped"; how: string; bytes: Buffer; seconds: number }> = [];
+      const faults: string[] = [];
       for (const { road, copies } of ROADS) {
         for (const kind of copies) {
-          const copy = copySample(absoluteOf(name), kind);
+          const how = kind === "lf" ? "as checked out" : kind === "crlf" ? "with CRLF" : "under a long path";
+          let copy: SampleCopy;
+          try {
+            copy = copySample(absoluteOf(name), kind);
+          } catch (error) {
+            faults.push(`${road}, ${how}: this proof could not make the copy, which says nothing of the page: ${error instanceof Error ? error.message : String(error)}`);
+            continue;
+          }
           try {
             const started = performance.now();
             const bytes = await scanIn(page, copy.folder, road);
-            results.push({ road, how: `${kind === "lf" ? "as checked out" : kind === "crlf" ? `CRLF (${copy.converted} files)` : `under a ${copy.folder.length}-character path`}`, bytes, seconds: (performance.now() - started) / 1000 });
+            const detail = kind === "crlf" ? `with CRLF (${copy.converted} files)` : kind === "long" ? `under a ${copy.folder.length}-character path` : how;
+            results.push({ road, how: detail, bytes, seconds: (performance.now() - started) / 1000 });
             if (name === "csharp/estate" && road === "chosen" && kind === "lf") {
               fs.mkdirSync(path.join(OUT, "pictures"), { recursive: true });
               await page.screenshot({ path: path.join(OUT, "pictures", `first-map-${browser}-${process.platform}.jpg`), type: "jpeg", quality: 70 });
             }
+          } catch (error) {
+            // One copy that will not scan is said, and the others are still scanned and their digests still written.
+            faults.push(`${road}, ${how}: the page did not reach its first map: ${(error instanceof Error ? error.message : String(error)).split("\n")[0]}`);
           } finally {
             copy.remove();
           }
@@ -102,34 +114,34 @@ test.describe("the scanning page, opened from disk, on this machine", () => {
       for (const result of results) {
         console.log(`  ${name} in ${where}, ${result.road}, ${result.how}: ${result.bytes.byteLength} bytes, sha256 ${sha256(result.bytes).slice(0, 16)}, ${result.seconds.toFixed(1)} s to the first map`);
       }
-      const firstOf = (road: string): (typeof results)[number] => results.find((result) => result.road === road)!;
+      // Each road is held to the first copy it scanned, as checked out unless that one failed.
+      const firstOf = (road: string): (typeof results)[number] | undefined => results.find((result) => result.road === road);
+      const chosenFirst = firstOf("chosen");
+      const droppedFirst = firstOf("dropped");
       writeDigests(path.join(OUT, "digests", `page-${browser}-${process.platform}.digests.json`), { kind: "page", label: `page in ${browser} on ${process.platform}` }, {
-        [name]: sha256(firstOf("chosen").bytes),
-        [`${name} (dropped)`]: sha256(firstOf("dropped").bytes)
+        ...(chosenFirst ? { [name]: sha256(chosenFirst.bytes) } : {}),
+        ...(droppedFirst ? { [`${name} (dropped)`]: sha256(droppedFirst.bytes) } : {})
       });
 
       // Within a road, every copy gives the same bytes: a line ending and where a folder lies are no facts of its code.
-      const apart = results.filter((result) => Buffer.compare(result.bytes, firstOf(result.road).bytes) !== 0).map((result) => `${result.road}, ${result.how}`);
+      for (const result of results) {
+        if (Buffer.compare(result.bytes, firstOf(result.road)!.bytes) !== 0) faults.push(`${result.road}, ${result.how}: other bytes than ${firstOf(result.road)!.how} by the same road (${result.bytes.byteLength} against ${firstOf(result.road)!.bytes.byteLength})`);
+      }
       // Across the roads, the facts of the files are the same; what the scan records of what it left out may differ
       // only as the ledger says, and a listed difference that no longer occurs fails too, so that its mend is seen.
-      const chosen = await linesOf(firstOf("chosen").bytes);
-      const dropped = await linesOf(firstOf("dropped").bytes);
-      const factsApart = setApart(chosen.filter((line) => !isLeftOutLine(line)), dropped.filter((line) => !isLeftOutLine(line)));
-      const leftOutApart = setApart(chosen.filter(isLeftOutLine), dropped.filter(isLeftOutLine));
-      const listed = ROAD_LEDGER[name];
-      const leftOutVerdict = leftOutApart.length === 0 ? (listed ? `the ledger lists a difference in what is left out that no longer occurs (${listed})` : "") : listed ? "" : `the roads record what was left out differently: ${leftOutApart.join(" / ")}`;
-
-      const faults = [
-        ...(apart.length > 0 ? [`${apart.join("; ")} gave other bytes than the first copy by the same road`] : []),
-        ...(factsApart.length > 0 ? [`chosen and dropped give other facts: ${factsApart.slice(0, 4).join(" / ")}`] : []),
-        ...(leftOutVerdict ? [leftOutVerdict] : []),
-        ...(errors.length > 0 ? [`errors in the page: ${errors.slice(0, 3).join(" | ")}`] : [])
-      ];
-      if (faults.length > 0) say("error", `Scanning page in ${where}`, `${name}: ${faults.join("; ")}`);
-      expect(errors, "errors in the page or its console").toEqual([]);
-      expect(apart, "copies whose stored form is not the first copy's by the same road").toEqual([]);
-      expect(factsApart, "lines of facts in one road's stored form and not the other's").toEqual([]);
-      expect(leftOutVerdict, "what the roads record of what was left out, held to the ledger").toBe("");
+      if (chosenFirst && droppedFirst) {
+        const chosen = await linesOf(chosenFirst.bytes);
+        const dropped = await linesOf(droppedFirst.bytes);
+        const factsApart = setApart(chosen.filter((line) => !isLeftOutLine(line)), dropped.filter((line) => !isLeftOutLine(line)));
+        const leftOutApart = setApart(chosen.filter(isLeftOutLine), dropped.filter(isLeftOutLine));
+        const listed = ROAD_LEDGER[name];
+        if (factsApart.length > 0) faults.push(`chosen and dropped give other facts: ${factsApart.slice(0, 4).join(" / ")}`);
+        if (leftOutApart.length > 0 && !listed) faults.push(`the roads record what was left out differently: ${leftOutApart.join(" / ")}`);
+        if (leftOutApart.length === 0 && listed) faults.push(`the ledger lists a difference in what is left out that no longer occurs (${listed}); remove it from ROAD_LEDGER`);
+      }
+      if (errors.length > 0) faults.push(`errors in the page: ${errors.slice(0, 3).join(" | ")}`);
+      // One assertion, so that a failing case is one annotation (GitHub keeps ten from a step) carrying every fault.
+      expect(faults, `${name} in ${where}`).toEqual([]);
     });
   }
 });

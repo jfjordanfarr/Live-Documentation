@@ -48,6 +48,18 @@ The copies are made a file at a time through Node's plain calls, not `fs.cpSync`
 - **Copies made outside every git repository,** as the owner's folders have no git and as the page has none.
 - **The road difference held by a ledger** rather than mended or ignored: mending is the page owner's, and a check that went red on Linux for a known cause would hide what Windows adds.
 
+## An independent read of the workflow
+
+Since the workflow cannot run before it is pushed, a subagent of the builder's tier (Claude Opus) read it and its scripts cold, given the code and not these findings. It found no syntax or input fault (it checked each action's inputs against its tags, the sparse patterns, the artifact layout, Git Bash's paths and Playwright's globs on Windows), and five ways a run would fail or mislead, all mended before handing back:
+
+1. A push cancelled the day's scheduled run, whose real repositories a push does not run: the two now hold separate concurrency groups.
+2. The comparison ran on a cancelled run's partial legs: now `!cancelled()`.
+3. A failing page case gave two error annotations, and GitHub keeps ten a step, so Edge's would have been dropped behind Chromium's: each case now asserts once, its message carrying every fault.
+4. One copy that would not scan threw away its folder's digests, so the comparison could have passed it over: each copy's failure is now a fault of its own, the rest still scanned and digested; and the comparison is told the five legs a run must have, so that a leg that never ran is an error.
+5. One red verdict skipped the next: every proof step now runs once the build stands, and the real repositories' verdict runs whenever their table was written.
+
+Left unsettled by reading: whether Windows PowerShell 5.1 on the image runs `npm.ps1` or `npm.cmd` (the step reports what it meets either way), whether Chromium and Edge read a folder past 260 characters, how slow the history tests are in a clone that fetches blobs on demand, and whether the job's time limits fit.
+
 ## Repeating it here
 
 ```bash

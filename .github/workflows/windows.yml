@@ -19,7 +19,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: windows-proof-${{ github.ref }}
+  # A push and the daily run are kept apart, so that a push never cancels the day's run over real repositories.
+  group: windows-proof-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
@@ -67,10 +68,12 @@ jobs:
         run: npm ci
 
       - name: Build
+        id: build
         run: npm run build
 
+      # Each proof below runs whatever the one before it found, once the build stands, so that one red verdict hides no other.
       - name: Windows PowerShell 5.1 hands npm the options after --
-        if: runner.os == 'Windows'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Windows' }}
         shell: powershell
         run: |
           $expected = node -p "require('./packages/generator/package.json').version"
@@ -83,7 +86,7 @@ jobs:
           }
 
       - name: This repository's Live Docs are what this machine writes
-        if: runner.os == 'Windows'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Windows' }}
         run: |
           if npm run live-docs:generate -- --check; then
             echo "::notice title=Live Docs on Windows::npm run live-docs:generate -- --check: every Live Doc of this repository, written on Linux, is what Windows writes for the same sources."
@@ -95,15 +98,15 @@ jobs:
       # Not on a push: the run fetches from the network and takes minutes, and internal tooling's rule for it is "before
       # a landing of reader code and on a schedule, never on every push".
       - name: The standing run over real repositories
-        if: github.event_name != 'push'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && github.event_name != 'push' }}
         run: npm run proof:real-repositories -- --cache "$RUNNER_TEMP/real-repositories" --output dist/windows-proof/real-repositories
 
       - name: Say what the real repositories gave
-        if: github.event_name != 'push'
+        if: ${{ !cancelled() && github.event_name != 'push' && hashFiles('dist/windows-proof/real-repositories/real-repositories.json') != '' }}
         run: npx tsx --tsconfig tsconfig.base.json scripts/windows-proof/real-verdict.ts dist/windows-proof/real-repositories/real-repositories.json
 
       - name: Sample folders as checked out, with CRLF, and under a long path
-        if: success() || failure()
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: npx tsx --tsconfig tsconfig.base.json scripts/windows-proof/facts.ts --out "dist/windows-proof/digests/node-${{ runner.os }}.digests.json" --scans "$RUNNER_TEMP/real-repositories/runs"
 
       - name: Keep the run's own output as text
@@ -180,6 +183,8 @@ jobs:
 
       - name: Say which browsers the page meets
         if: runner.os == 'Windows'
+        # Said for the reader; a machine laid out otherwise does not stop the browsers' proof.
+        continue-on-error: true
         shell: pwsh
         run: |
           $edge = (Get-Item "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe").VersionInfo.ProductVersion
@@ -239,6 +244,7 @@ jobs:
         run: npm ci
 
       - name: Build
+        id: build
         run: npm run build
 
       # Vitest adds its GitHub reporter in a GitHub run, so each failing case is also an annotation with its file and line.
@@ -246,13 +252,14 @@ jobs:
         run: npm run test:unit
 
       - name: Integration tests
-        if: success() || failure()
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: npm run test:integration
 
   same-bytes:
     name: Same bytes on Windows as on Linux
     needs: [command-line, page]
-    if: always()
+    # Whatever the legs did, but not on a run that was cancelled, whose legs are partial.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -287,4 +294,8 @@ jobs:
           path: legs
 
       - name: Every folder gives one stored form on every machine and in every browser
-        run: npx tsx --tsconfig tsconfig.base.json scripts/windows-proof/compare.ts legs
+        # Every leg the run must have is named, so that a leg that never ran is said and not passed over.
+        run: >-
+          npx tsx --tsconfig tsconfig.base.json scripts/windows-proof/compare.ts legs
+          --expect "node on win32" --expect "node on linux"
+          --expect "page in chromium on win32" --expect "page in msedge on win32" --expect "page in chromium on linux"
