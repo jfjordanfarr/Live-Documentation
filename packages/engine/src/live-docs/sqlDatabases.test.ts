@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { projectScripts } from "./sqlDatabases";
+import { projectScripts, sqlcmdIncludes } from "./sqlDatabases";
+
+describe("the scripts SQLCMD's :r runs", () => {
+  it("reads each `:r` path from the running script's folder, quoted or not, and none in a block comment or built from a variable", () => {
+    // BugNET's post-deployment script runs its seed scripts so (src/BugNET.Database/Scripts/Script.PostDeployment.sql).
+    const text = [":r .\\Data.Roles.sql", "  :r \"..\\Seed Data\\Users.sql\"", "/* :r .\\Old.sql */", ":r $(Folder)\\Built.sql", "-- :r .\\Commented.sql", ":r ..\\..\\..\\Outside.sql"].join("\n");
+    expect(sqlcmdIncludes("Db/Scripts/Post.sql", text)).toEqual(["Db/Scripts/Data.Roles.sql", "Db/Seed Data/Users.sql"]);
+  });
+});
 
 describe("the scripts a SQL Server database project lists", () => {
   it("lists an SDK project's every script under its folder, but those it removes, and an older project's items", () => {

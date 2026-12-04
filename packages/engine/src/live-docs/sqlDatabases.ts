@@ -43,7 +43,60 @@ async function readProjects(workspaceRoot: string, fileIndex: WorkspaceFileIndex
     }
     for (const script of projectScripts(project, text, scripts)) projects.set(script, [...(projects.get(script) ?? []), project]);
   }
+  // A script another runs with SQLCMD's `:r path` runs on the database the running script does, so it is its projects'
+  // too, however deep the `:r` chain: BugNET's seed scripts, run from its post-deployment script.
+  const lower = new Map(scripts.map((script) => [script.toLowerCase(), script]));
+  const pending = [...projects.keys()];
+  while (pending.length > 0) {
+    const running = pending.pop()!;
+    let text: string;
+    try {
+      text = await readSourceText(path.join(workspaceRoot, running), fileIndex);
+    } catch (error) {
+      throwIfMachineFailure(error);
+      continue;
+    }
+    for (const run of sqlcmdIncludes(running, text)) {
+      const script = lower.get(run.toLowerCase());
+      if (script === undefined) continue;
+      const before = projects.get(script) ?? [];
+      const after = [...new Set([...before, ...(projects.get(running) ?? [])])];
+      if (after.length === before.length) continue;
+      projects.set(script, after);
+      pending.push(script);
+    }
+  }
   return { projectsOf: (file) => projects.get(file) ?? [] };
+}
+
+/**
+ * The workspace paths a script runs with SQLCMD's `:r path` (`:r .\Data.Roles.sql`, `:r "..\Seed Data\Users.sql"`), each
+ * read relative to the script's own folder, as SQL Server's database projects resolve it; a path a variable builds
+ * (`$(Folder)`) is none.
+ */
+export function sqlcmdIncludes(script: string, text: string): string[] {
+  const folder = script.includes("/") ? script.slice(0, script.lastIndexOf("/") + 1) : "";
+  const runs: string[] = [];
+  // A `:r` inside a block comment runs nothing: the comment is blanked first, nested as T-SQL nests it, lines kept.
+  for (const match of withoutBlockComments(text).matchAll(/^[ \t]*:r[ \t]+(?:"([^"\r\n]+)"|(\S+))[ \t]*$/gimu)) {
+    const written = match[1] ?? match[2];
+    if (written.includes("$(")) continue;
+    const resolved = joined(folder, written);
+    if (!resolved.startsWith("../")) runs.push(resolved);
+  }
+  return runs;
+}
+
+/** A script's text with its block comments, nested as T-SQL nests them, made spaces, its line breaks kept. */
+function withoutBlockComments(text: string): string {
+  let depth = 0;
+  let out = "";
+  for (let index = 0; index < text.length; index += 1) {
+    if (text[index] === "/" && text[index + 1] === "*") { depth += 1; out += "  "; index += 1; continue; }
+    if (depth > 0 && text[index] === "*" && text[index + 1] === "/") { depth -= 1; out += "  "; index += 1; continue; }
+    out += depth > 0 && text[index] !== "\n" && text[index] !== "\r" ? " " : text[index];
+  }
+  return out;
 }
 
 /**
