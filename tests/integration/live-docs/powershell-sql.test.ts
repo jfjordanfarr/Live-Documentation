@@ -20,7 +20,7 @@ import { copyFixture } from "../../../scripts/oracle/fixture";
 const FIXTURE = path.resolve(__dirname, "../programs/powershell/sql-strings");
 
 interface Expected {
-  files: Record<string, { joins: Array<{ to: string; why: string }>; why?: string }>;
+  files: Record<string, { joins: Array<{ to: string; why: string }>; names?: Array<{ name: string; why: string }>; why?: string }>;
   knownFaults: Record<string, { mustNotJoin: string; why: string }>;
 }
 
@@ -53,6 +53,15 @@ describe("PowerShell to the SQL objects its strings name", () => {
       expect(joined(file)).toEqual(entry.joins.map((join) => join.to).sort());
     });
   }
+
+  // A procedure named where the code says outright that it runs one, and created by no script of the scan, is kept as
+  // written, a contract by name, so that a map of several scans can match it; no other name is kept, a string of SQL's
+  // least of all, since a script's messages are English.
+  it("keeps only the procedures a script says it runs and no script creates, as names", () => {
+    const names = Object.fromEntries(Object.keys(graph.files).filter((file) => /\.ps1$/u.test(file)).sort().map((file) => [file, graph.files[file].edges.filter((edge) => edge.basis === "contract" && edge.to === undefined).map((edge) => edge.label).sort()]));
+    const wanted = Object.fromEntries(Object.keys(names).map((file) => [file, (expected.files[file]?.names ?? []).map((entry) => entry.name).sort()]));
+    expect(names).toEqual(wanted);
+  });
 
   it("marks each line to a SQL object as the contract's, observed and not read from source", () => {
     for (const file of Object.keys(expected.files)) {

@@ -17,9 +17,7 @@
  * the scan holds no server away, and the server away may be in another scan.
  * A browser script's call stays at home, as the generator keeps it: a script
  * calls its own site. The generator tells the two apart by language, and so
- * does this module, by the caller's extension. A SOAP service contract a scan
- * kept by its name is joined only where exactly one file of the other scans
- * declares it, the rule a scan keeps within itself (`serviceContractDeclarers`).
+ * does this module, by the caller's extension.
  *
  * @module
  */
@@ -27,7 +25,7 @@
 import { DOOR_KINDS } from "./board";
 import { symbolName } from "./document";
 import { type DocLocation, type GraphEdge, type GraphFile, graphFilesByPath, type LiveDocGraph } from "./graph";
-import { ADDRESS_KIND, MANIFEST_KINDS, PROJECT_KINDS, ROUTE_KIND, SERVICE_CONTRACT_KIND, SQL_OBJECT_KINDS, isServiceContractName, parseRouteSymbol, routesMatch, sqlNameMatches, sqlObjectName } from "./openings";
+import { ADDRESS_KIND, MANIFEST_KINDS, PROJECT_KINDS, ROUTE_KIND, SERVICE_CONTRACT_KIND, SQL_OBJECT_KINDS, parseRouteSymbol, routesMatch, sqlNameMatches, sqlObjectName } from "./openings";
 
 // ============================================================================
 // The model
@@ -177,15 +175,6 @@ function targetsOf(edge: GraphEdge, file: GraphFile, scan: number, manifest: boo
   if (edge.basis === "configuration") {
     return doors.filter((door) => door.scan !== scan && door.kind === ADDRESS_KIND && door.name === name);
   }
-  // A service contract a scan left by its name is joined to the one file of another scan that declares it, and to none
-  // when several do, as within a scan; one a scan already joined stays where it was joined. A name no contract door
-  // carries goes on to the routes and the database objects: `{0}..Orders`, a format's placeholder before a table, is
-  // written as a contract's name is (the first review of 2026-12-04).
-  const contracts = isServiceContractName(name) ? doors.filter((door) => door.kind === SERVICE_CONTRACT_KIND && door.name === name) : [];
-  if (contracts.length > 0) {
-    const declarers = edge.to === undefined ? contracts.filter((door) => door.scan !== scan) : [];
-    return new Set(declarers.map((door) => door.file)).size === 1 ? declarers : [];
-  }
   const route = parseRouteSymbol(name);
   const object = sqlObjectName(name);
   const routesToo = edge.to === undefined || !BROWSER_SCRIPT.test(file.codePath);
@@ -201,7 +190,9 @@ function doorName(target: GraphFile | undefined, slug: string | undefined): stri
     return undefined;
   }
   const symbol = target.symbols.find((candidate) => candidate.slug === slug);
-  return symbol && DOOR_KINDS.has(symbol.kind) ? symbolName(symbol) : undefined;
+  // A service contract's door is matched by no other scan: its name, `{namespace}name`, reads as a route of three
+  // segments or as a database object, and two reviews of 2026-12-04 drew false lines and lost true ones that way.
+  return symbol && DOOR_KINDS.has(symbol.kind) && symbol.kind !== SERVICE_CONTRACT_KIND ? symbolName(symbol) : undefined;
 }
 
 /** True when `inner` is the same folder as `outer` or lies inside it; the empty folder is the root and contains everything. */

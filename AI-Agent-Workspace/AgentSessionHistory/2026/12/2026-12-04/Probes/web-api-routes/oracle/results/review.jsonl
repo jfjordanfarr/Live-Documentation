@@ -1,0 +1,16 @@
+{"request":"GET api/orders/5","status":200,"controller":"Case.OrdersController","answeredBy":"Case.OrdersController.GetOrders","detail":""}
+{"request":"GET api/orders/5/details","status":200,"controller":"Case.OrdersController","answeredBy":"Case.OrdersController.GetDetails","detail":""}
+{"request":"POST api/all-orders","status":200,"controller":"Case.OrdersController","answeredBy":"Case.OrdersController.Everything","detail":""}
+{"request":"GET api/FromUri/5","status":200,"controller":"Case.FromUriController","answeredBy":"Case.FromUriController.Get","detail":""}
+{"request":"POST api/FromUri/5","status":200,"controller":"Case.FromUriController","answeredBy":"Case.FromUriController.Post","detail":""}
+{"request":"GET api/Values","status":200,"controller":"Case.ValuesController","answeredBy":"Case.ValuesController.Get","detail":""}
+{"request":"GET {id}","status":404,"controller":null,"answeredBy":null,"detail":"{\"Message\":\"No HTTP resource was found that matches the request URI 'http://site/{id}'.\",\"MessageDetail\":\"No route data was found for this request.\"}"}
+{"request":"GET api/orders/5/api/orders/5/details","status":404,"controller":null,"answeredBy":null,"detail":"{\"Message\":\"No HTTP resource was found that matches the request URI 'http://site/api/orders/5/api/orders/5/details'.\",\"MessageDetail\":\"No route data was found for this request.\"}"}
+{"request":"GET api","status":404,"controller":null,"answeredBy":null,"detail":"{\"Message\":\"No HTTP resource was found that matches the request URI 'http://site/api'.\",\"MessageDetail\":\"No route data was found for this request.\"}"}
+{"request":"GET api/FromUri","status":404,"controller":"Case.FromUriController","answeredBy":null,"detail":"{\"Message\":\"No HTTP resource was found that matches the request URI 'http://site/api/FromUri'.\",\"MessageDetail\":\"No action was found on the controller 'FromUri' that matches the request.\"}"}
+{"request":"POST api/FromUri","status":404,"controller":"Case.FromUriController","answeredBy":null,"detail":"{\"Message\":\"No HTTP resource was found that matches the request URI 'http://site/api/FromUri'.\",\"MessageDetail\":\"No action was found on the controller 'FromUri' that matches the request.\"}"}
+{"request":"GET api/admin/Values","status":404,"controller":null,"answeredBy":null,"detail":"{\"Message\":\"No HTTP resource was found that matches the request URI 'http://site/api/admin/Values'.\",\"MessageDetail\":\"No type was found that matches the controller named 'admin'.\"}"}
+{"request":"GET api/orders","status":200,"controller":"Case.OrdersController","answeredBy":"Case.OrdersController.GetOrders","detail":""}
+{"request":"GET api/Values/5","status":200,"controller":"Case.ElsewhereController","answeredBy":"Case.ElsewhereController.Page","detail":""}
+{"request":"GET api/Values/GetById/5","status":200,"controller":"Case.ElsewhereController","answeredBy":"Case.ElsewhereController.Page","detail":""}
+{"request":"GET api/Values/5/2","status":200,"controller":"Case.ElsewhereController","answeredBy":"Case.ElsewhereController.Page","detail":""}

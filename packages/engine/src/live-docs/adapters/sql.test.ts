@@ -150,6 +150,167 @@ describe("sqlAdapter", () => {
     expect(lines("caller.sql")).toEqual(["legacy.sql ListLegacy"]);
   });
 
+  it("binds a name the script creates to the script itself, a name one other script creates to it, and a name several create to none, said", async () => {
+    // The shapes of BlogEngine's and mojoPortal's setups (one engine a folder, every version kept), of a migration that
+    // creates if missing, of a script that drops and recreates, and of a migration that alters what one other script
+    // creates: read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/
+    // sql-own-creations/README.md).
+    await fs.mkdir(path.join(workspaceRoot, "SqlServer"), { recursive: true });
+    await fs.mkdir(path.join(workspaceRoot, "MySql"), { recursive: true });
+    const results = await readScripts({
+      "SqlServer/Setup.sql":   "CREATE TABLE dbo.be_Posts (Id INT);\nGO\nCREATE TABLE dbo.Orders (Id INT);\nGO\nINSERT INTO dbo.be_Posts (Id) VALUES (1);",
+      "MySql/Setup.sql":       "CREATE TABLE be_Posts (Id INT);\nINSERT INTO be_Posts (Id) VALUES (1);",
+      "SqlServer/Upgrade.sql": "ALTER TABLE dbo.be_Posts ADD Title NVARCHAR(100);\nGO\nALTER TABLE dbo.Orders ADD Total INT;",
+      "Audit.sql":             "IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'Audit') CREATE TABLE dbo.Audit (Id INT);\nGO\nINSERT INTO dbo.Audit (Id) VALUES (1);",
+      "Report.sql":            "IF OBJECT_ID('dbo.Report') IS NOT NULL DROP PROCEDURE dbo.Report;\nGO\nCREATE PROCEDURE dbo.Report AS SELECT Id FROM dbo.Audit;",
+      "Caller.sql":            "EXEC dbo.Report;"
+    });
+    const lines = (file: string) => (results.get(file)?.dependencies ?? []).map((dependency) => `${dependency.specifier} ${dependency.symbols.join(",")}`);
+
+    expect(lines("SqlServer/Setup.sql")).toEqual([]);
+    expect(lines("MySql/Setup.sql")).toEqual([]);
+    expect(lines("SqlServer/Upgrade.sql")).toEqual(["SqlServer/Setup.sql dbo.Orders"]);
+    expect(results.get("SqlServer/Upgrade.sql")?.notices).toEqual([{ reason: "names several scripts create, left unlinked", subject: "dbo.be_Posts" }]);
+    expect(lines("Audit.sql")).toEqual([]);
+    expect(lines("Report.sql")).toEqual(["Audit.sql dbo.Audit"]);
+    expect(lines("Caller.sql")).toEqual(["Report.sql dbo.Report"]);
+    for (const file of ["SqlServer/Setup.sql", "MySql/Setup.sql", "Audit.sql", "Report.sql", "Caller.sql"]) expect(results.get(file)?.notices).toBeUndefined();
+  });
+
+  /** Writes the files, then reads every script as the generator does, with a file index so that projects are found. */
+  async function readWorkspace(files: Record<string, string>): Promise<(file: string) => Promise<string[]>> {
+    for (const file of Object.keys(files)) await fs.mkdir(path.dirname(path.join(workspaceRoot, file)), { recursive: true });
+    for (const [file, text] of Object.entries(files)) await fs.writeFile(path.join(workspaceRoot, file), text, "utf8");
+    const fileIndex = new Set(Object.keys(files));
+    const symbolIndex: WorkspaceSymbolIndex = new Map();
+    for (const file of Object.keys(files).filter((name) => name.endsWith(".sql"))) {
+      const result = await sqlAdapter.analyze({ absolutePath: path.join(workspaceRoot, file), workspaceRoot, fileIndex });
+      for (const symbol of result?.symbols ?? []) symbolIndex.set(symbol.name, [...(symbolIndex.get(symbol.name) ?? []), { liveDocPath: "d", sourcePath: file, anchor: "", kind: symbol.kind }]);
+    }
+    return async (file) => ((await sqlAdapter.analyze({ absolutePath: path.join(workspaceRoot, file), workspaceRoot, fileIndex, symbolIndex }))?.dependencies ?? [])
+      .map((dependency) => `${dependency.specifier} ${dependency.symbols.join(",")}`);
+  }
+
+  it("draws a name several scripts create, from a script a database project lists, to the one its own project lists", async () => {
+    // The whole Bitwarden repository's shape, a SQL Server database project beside its migrations and another engine's
+    // scripts, read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/
+    // sql-database-bounds/README.md).
+    const lines = await readWorkspace({
+      "Db/Db.sqlproj":              "<Project DefaultTargets=\"Build\">\n  <Sdk Name=\"Microsoft.Build.Sql\" />\n  <ItemGroup><Build Remove=\"Scratch/**\" /></ItemGroup>\n</Project>",
+      "Db/Tables/Orders.sql":       "CREATE TABLE [dbo].[Orders] ([Id] INT NOT NULL);\nGO",
+      "Db/Scratch/Orders.sql":      "CREATE TABLE [dbo].[Orders] ([Id] INT NOT NULL, [Old] INT);\nGO",
+      "Db/Procs/ListOrders.sql":    "CREATE PROCEDURE [dbo].[ListOrders] AS SELECT [Id] FROM [dbo].[Orders];\nGO",
+      "Migrations/2020_Orders.sql": "CREATE TABLE [dbo].[Orders] ([Id] INT NOT NULL);\nGO",
+      "Migrations/2021_Totals.sql": "ALTER TABLE [dbo].[Orders] ADD [Total] INT;\nGO",
+      "MySql/Init.sql":             "CREATE TABLE `Orders` (`Id` INT NOT NULL) ENGINE=InnoDB;",
+      "MySql/Helper.sql":           "UPDATE `Orders` SET `Id` = `Id`;"
+    });
+    // The project lists its table and not the scratch copy it removes: its procedure uses the table it holds.
+    expect(await lines("Db/Procs/ListOrders.sql")).toEqual(["Db/Tables/Orders.sql dbo.Orders"]);
+    // A script no project lists may run on another database, or another engine's: the text does not say.
+    expect(await lines("Migrations/2021_Totals.sql")).toEqual([]);
+    expect(await lines("MySql/Helper.sql")).toEqual([]);
+  });
+
+  it("draws nothing from a project's script when another project lists a creator too, or its own lists none", async () => {
+    // The independent review's case of two projects, and tSQLt's projects, one a folder each, where the tests' folder
+    // holds a stray copy of a procedure the source's project creates.
+    const lines = await readWorkspace({
+      "App/App.sqlproj":             "<Project><Sdk Name=\"Microsoft.Build.Sql\" /><ItemGroup><Build Remove=\"Migrations/**\" /></ItemGroup></Project>",
+      "App/Procs/ListOrders.sql":    "CREATE PROCEDURE dbo.ListOrders AS SELECT Id FROM dbo.Orders;\nGO",
+      "App/Migrations/001.sql":      "CREATE TABLE dbo.Orders (Id INT NOT NULL);\nGO",
+      "Reporting/Reporting.sqlproj": "<Project><Sdk Name=\"Microsoft.Build.Sql\" /></Project>",
+      "Reporting/Tables/Orders.sql": "CREATE TABLE dbo.Orders (Id INT NOT NULL, Total MONEY);\nGO",
+      "Source/Source.sqlproj":       "<Project><Sdk Name=\"Microsoft.Build.Sql\" /></Project>",
+      "Source/AssertNotEquals.sql":  "CREATE PROCEDURE tSQLt.AssertNotEquals AS RETURN 0;\nGO",
+      "Tests/Tests.sqlproj":         "<Project><Sdk Name=\"Microsoft.Build.Sql\" /></Project>",
+      "Tests/AssertNotEquals.sql":   "CREATE PROCEDURE tSQLt.AssertNotEquals AS RETURN 0;\nGO",
+      "Tests/SomeTests.class.sql":   "CREATE PROCEDURE SomeTests.[test it] AS EXEC tSQLt.AssertNotEquals;\nGO"
+    });
+    expect(await lines("App/Procs/ListOrders.sql")).toEqual([]);
+    expect(await lines("Tests/SomeTests.class.sql")).toEqual([]);
+  });
+
+  it("publishes types and sequences, and draws a parameter's or a variable's type to its type and a next value to its sequence", async () => {
+    // Bitwarden's table types, as a procedure takes one and as a variable is declared with one, and eShop's sequences.
+    const results = await readScripts({
+      "GuidIdArray.sql":  "CREATE TYPE [dbo].[GuidIdArray] AS TABLE ([Id] UNIQUEIDENTIFIER NOT NULL);",
+      "Phone.sql":        "CREATE TYPE dbo.Phone FROM NVARCHAR(20) NOT NULL;",
+      "GuidIdArrayTable.sql": "CREATE TABLE dbo.GuidIdArray (Id INT);",
+      "catalog_hilo.sql": "CREATE SEQUENCE [dbo].[catalog_hilo] AS [bigint] START WITH 1 INCREMENT BY 10;",
+      "ReadMany.sql":     [
+        "CREATE PROCEDURE [dbo].[Cipher_ReadManyByIds]",
+        "    @Ids AS [dbo].[GuidIdArray] READONLY,",
+        "    @Owner dbo.Phone = NULL,",
+        "    @Count INT OUTPUT",
+        "AS",
+        "BEGIN",
+        "    DECLARE @More AS [dbo].[GuidIdArray], @Name sysname;",
+        "    SELECT NEXT VALUE FOR dbo.catalog_hilo;",
+        "    SELECT @Count = COUNT(*) FROM @Ids;",
+        "END"
+      ].join("\n"),
+      "Seed.sql":         "DECLARE @Ids dbo.GuidIdArray;\nINSERT INTO @Ids VALUES (NEWID());\nSELECT * FROM dbo.GuidIdArray;"
+    });
+    const symbols = (file: string) => (results.get(file)?.symbols ?? []).map((symbol) => `${symbol.kind} ${symbol.name} @${symbol.location?.line}`);
+    const lines   = (file: string) => (results.get(file)?.dependencies ?? []).map((dependency) => `${dependency.specifier} ${dependency.symbols.join(",")}`);
+
+    expect(symbols("GuidIdArray.sql")).toEqual(["sql-type dbo.GuidIdArray @1"]);
+    expect(symbols("Phone.sql")).toEqual(["sql-type dbo.Phone @1"]);
+    expect(symbols("catalog_hilo.sql")).toEqual(["sequence dbo.catalog_hilo @1"]);
+    expect(lines("ReadMany.sql")).toEqual(["catalog_hilo.sql dbo.catalog_hilo", "GuidIdArray.sql dbo.GuidIdArray", "Phone.sql dbo.Phone"]);
+    // The table of the type's name is another object: a variable's type is the type, a FROM the table.
+    expect(lines("Seed.sql")).toEqual(["GuidIdArray.sql dbo.GuidIdArray", "GuidIdArrayTable.sql dbo.GuidIdArray"]);
+    expect(results.get("Seed.sql")?.dependencies.map((dependency) => dependency.resolvedPath)).toEqual(["GuidIdArray.sql", "GuidIdArrayTable.sql"]);
+  });
+
+  it("reads no column alias after an unended DECLARE as a type, and binds a type written without its schema by dbo, not by the procedure's schema", async () => {
+    // Two of the independent review's cases of 2026-12-04, each a line drawn that the code does not make. A type written
+    // without its schema is looked up as "the default schema of the current user in the current database. The dbo
+    // schema." (Microsoft Learn, CREATE TABLE, type_schema_name): the module's schema plays no part.
+    const results = await readScripts({
+      "flag.sql":          "CREATE TYPE dbo.Flag FROM BIT;",
+      "report.sql":        "CREATE PROCEDURE dbo.Report @Count INT, @Done BIT AS\nDECLARE @n INT = @Count\nSELECT @n AS Total, @Done AS Flag;",
+      "phone-archive.sql": "CREATE TYPE archive.Phone FROM VARCHAR(20);",
+      "phone-dbo.sql":     "CREATE TYPE dbo.Phone FROM VARCHAR(20);",
+      "proc.sql":          "CREATE PROCEDURE archive.SavePhone @p Phone AS SELECT @p;"
+    });
+    const lines = (file: string) => (results.get(file)?.dependencies ?? []).map((dependency) => `${dependency.specifier} ${dependency.symbols.join(",")}`);
+    expect(lines("report.sql")).toEqual([]);
+    expect(lines("proc.sql")).toEqual(["phone-dbo.sql dbo.Phone"]);
+  });
+
+  it("reads the table an UPDATE, a DELETE or an INSERT with TOP (n) writes", async () => {
+    // The independent review's case, met in Bitwarden's migrations: `TOP` is reserved, so the name after it was never read.
+    const results = await readScripts({
+      "queue.sql": "CREATE TABLE dbo.Queue (Id INT, Taken BIT);",
+      "take.sql":  "UPDATE TOP (1) dbo.Queue SET Taken = 1 WHERE Taken = 0;\nDELETE TOP (10) PERCENT dbo.Queue WHERE Taken = 1;\nINSERT TOP (5) INTO dbo.Queue (Id) SELECT 1;"
+    });
+    expect(results.get("take.sql")?.dependencies.map((dependency) => `${dependency.specifier} ${dependency.symbols.join(",")}`)).toEqual(["queue.sql dbo.Queue"]);
+  });
+
+  it("draws a column's type to its type, in a table, a table type and a table variable, and keeps no name for a type nothing creates", async () => {
+    const results = await readScripts({
+      "Phone.sql":    "CREATE TYPE dbo.Phone FROM NVARCHAR(20) NOT NULL;",
+      "Contact.sql":  "CREATE TABLE dbo.Contact (Id INT NOT NULL, Mobile dbo.Phone NULL, CONSTRAINT PK_Contact PRIMARY KEY (Id));",
+      "Contacts.sql": "CREATE TYPE dbo.Contacts AS TABLE (Mobile dbo.Phone);",
+      "Load.sql":     "DECLARE @t TABLE (Mobile dbo.Phone, Home dbo.Landline);\nSELECT Mobile FROM @t;"
+    });
+    const lines = (file: string) => (results.get(file)?.dependencies ?? []).map((dependency) => `${dependency.specifier} ${dependency.symbols.join(",")}`);
+    expect(lines("Contact.sql")).toEqual(["Phone.sql dbo.Phone"]);
+    expect(lines("Contacts.sql")).toEqual(["Phone.sql dbo.Phone"]);
+    expect(lines("Load.sql")).toEqual(["Phone.sql dbo.Phone"]);
+  });
+
+  it("gives no symbol to Oracle's type body, nor to a type or sequence a procedure's body creates when it runs", async () => {
+    const results = await readScripts({
+      "ut_varchar2_list.sql": "CREATE OR REPLACE TYPE ut_varchar2_list AS TABLE OF VARCHAR2(4000);\n/\nCREATE OR REPLACE TYPE BODY ut_runner AS MEMBER FUNCTION f RETURN NUMBER IS BEGIN RETURN 1; END; END;\n/",
+      "Tests.sql":            "CREATE PROCEDURE Tests.[test it] AS\nBEGIN\n  CREATE TYPE Tests.TestType FROM INT;\n  CREATE SEQUENCE Tests.Numbers;\nEND;"
+    });
+    expect(results.get("ut_varchar2_list.sql")?.symbols.map((symbol) => `${symbol.kind} ${symbol.name}`)).toEqual(["sql-type ut_varchar2_list"]);
+    expect(results.get("Tests.sql")?.symbols.map((symbol) => `${symbol.kind} ${symbol.name}`)).toEqual(["procedure Tests.test it"]);
+  });
+
   it("publishes tables, views and functions, with brackets off", async () => {
     const scriptPath = path.join(workspaceRoot, "schema.sql");
     await fs.writeFile(scriptPath, [

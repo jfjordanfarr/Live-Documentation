@@ -646,6 +646,7 @@ export async function buildWorkspaceIndexes(options: {
         kind: symbol.kind,
         ...(symbol.location ? { line: symbol.location.line } : {}),
         ...(symbol.isReExport ? { isReExport: true } : {}),
+        ...(symbol.isGlobal ? { isGlobal: true } : {}),
         ...(provider?.resolvedPath ? { reExport: {
           sourcePath: provider.resolvedPath,
           exportedName: provider.symbolTargets?.[symbol.name] ?? symbol.name

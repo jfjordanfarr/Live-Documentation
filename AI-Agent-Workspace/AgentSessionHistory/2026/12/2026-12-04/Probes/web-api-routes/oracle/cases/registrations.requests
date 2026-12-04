@@ -1,0 +1,13 @@
+# The one route the reader gives
+GET api/Things/read
+# What the reader gives no route: each registration it leaves, and what Web API 2 does with it
+GET api/named/1
+GET api/Things/c/1
+GET api/Things/c/x
+GET api/Things/h
+GET built/Things
+GET api/Things/v/1
+GET api/Things/v
+GET api/plain/1
+GET api/Things/commented
+GET api/Things/blocked

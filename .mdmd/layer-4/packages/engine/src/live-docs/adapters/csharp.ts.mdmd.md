@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.ts`
-- Generated At: 2026-12-04T09:18:07.036Z
+- Generated At: 2026-12-04T09:41:19.438Z
 
 ## Authored
 ### Purpose
@@ -31,27 +31,28 @@ Harvests public symbols, XML doc comments, and dependency edges from C# sources,
   - The one place: *inside a string of SQL, a constant the same class declares is read with its value* (`ownConstantValue`). It is a single identifier, a `const string` of the innermost enclosing type's own body, and nothing else in the file declares that identifier. It was kept so that the estate scanned in parts still joins its data context to `dbo.usp_PostPayment`, a true line that removing all folding lost.
 - The same night, before that, the constant folding went back to what it was before the rules, keeping only the stop at a same-named member that is no constant. A `using` inside a namespace came to name its namespace from there outward, as C# looks it up ([section 12](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/README.md#12-the-by-name-rule-a-procedures-name-as-a-plain-string)).
 - Since 2026-12-04 the by-name rule's places where a command's text is set grew by a census of how real code, legacy code included, names SQL ([the census](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-naming-census/README.md), asked for in [the day's record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/2026-12-04.1.record.md#turn-1)): any plain string given to a call that also passes `CommandType.StoredProcedure`, wherever it stands (Dapper's `commandType:`, a helper given the name before the type), where before only the argument written right after it was read; and the argument of Enterprise Library's `GetStoredProcCommand`. Across the 483 calls passing the type in the census's C#, none gives two plain names, so reading every plain string of the call reads the same strings as reading its one name. The binding moved to `procedureByName` in `openings.ts`, shared with the PowerShell reader. A file's top-level statements are now read as the one method they compile into: the census met a minimal web program of SQL Server's samples whose `new SqlCommand("usp_PlaceBet", …)`, set to run a stored procedure, stood outside every member and was not read.
+- Since 2026-12-04 a procedure named where the code says it runs one (not a constant) and created by nothing of the scan is kept as written, so that a scan of code without its database still says which procedures it calls ([the census, section 10](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-naming-census/README.md#10-a-procedures-name-kept-where-the-code-says-it-runs-one)); from a call that passes the type, only when it is the call's one plain string. A concatenation is read once, whole: an adversarial review found its strings read again one by one, so that `"EXEC dbo.usp_Report" + period` drew a line to `usp_Report` (section 11).
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `TYPE_NAME_REASONS` {#symbol-type_name_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L1659)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L1817)
 
 ##### `TYPE_NAME_REASONS` — Summary
 Why a type name has no link although the workspace declares it.
 
 #### `SERVICE_CONTRACT_REASONS` {#symbol-service_contract_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2386)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2578)
 
 ##### `SERVICE_CONTRACT_REASONS` — Summary
 Why a service contract a proxy names has no link although the scan declares it.
 
 #### `resolveWorkspaceTypes` {#symbol-resolveworkspacetypes}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2413)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2606)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex)
 
 ##### `resolveWorkspaceTypes` — Summary
@@ -59,7 +60,7 @@ The workspace files that declare a qualified type name, for adapters of other fi
 
 #### `csharpAdapter` {#symbol-csharpadapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2424)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2617)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `csharpAdapter` — Summary
@@ -100,13 +101,16 @@ Language adapter for C# (`.cs`): tree-sitter symbols and compiler-style name res
 - [`openings.SqlObjectName`](../openings.ts.mdmd.md#symbol-sqlobjectname-interface) (type-only)
 - [`openings.bindSqlName`](../openings.ts.mdmd.md#symbol-bindsqlname)
 - [`openings.chooseServers`](../openings.ts.mdmd.md#symbol-chooseservers)
+- [`openings.homeOf`](../openings.ts.mdmd.md#symbol-homeof)
 - [`openings.matchRoute`](../openings.ts.mdmd.md#symbol-matchroute)
 - [`openings.matchSqlObject`](../openings.ts.mdmd.md#symbol-matchsqlobject)
 - [`openings.procedureByName`](../openings.ts.mdmd.md#symbol-procedurebyname)
+- [`openings.procedureNameKept`](../openings.ts.mdmd.md#symbol-procedurenamekept)
 - [`openings.routeSegments`](../openings.ts.mdmd.md#symbol-routesegments)
 - [`openings.routeSymbolName`](../openings.ts.mdmd.md#symbol-routesymbolname)
 - [`openings.serviceContractDeclarers`](../openings.ts.mdmd.md#symbol-servicecontractdeclarers)
 - [`openings.serviceContractName`](../openings.ts.mdmd.md#symbol-servicecontractname)
+- [`openings.soleCreator`](../openings.ts.mdmd.md#symbol-solecreator)
 - [`openings.sqlObjectName`](../openings.ts.mdmd.md#symbol-sqlobjectname-function)
 - [`openings.sqlStringObjects`](../openings.ts.mdmd.md#symbol-sqlstringobjects-function)
 - [`compareText`](../../tooling/compareText.ts.mdmd.md#symbol-comparetext)

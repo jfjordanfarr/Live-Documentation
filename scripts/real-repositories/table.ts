@@ -208,7 +208,7 @@ function renderCorpus(corpus: CorpusResult, limits: RunLimits): string[] {
   }
   if (corpus.lines !== undefined) {
     const verdict = corpus.lines;
-    facts.push(`Held to ${count(verdict.lines)} lines read by hand in the source: ${count(verdict.held)} true lines drawn, ${count(verdict.falseDrawn)} false lines still drawn, ${count(verdict.expectedMissing)} expected lines still not drawn (known misses), ${verdict.broken.length === 0 ? "no true line lost" : `${count(verdict.broken.length)} true lines no longer drawn`}.${verdict.outOfDate.length === 0 ? "" : ` Drawn otherwise than read, so the reading is out of date: ${verdict.outOfDate.map((line) => `${code(line.from)} to ${code(line.to)} (read as ${line.truth})`).join(", ")}.`}`);
+    facts.push(`Held to ${count(verdict.lines)} lines read by hand in the source: ${count(verdict.held)} true lines drawn, ${count(verdict.falseDrawn)} false lines still drawn, ${count(verdict.falseUndrawn)} false lines no longer drawn, ${count(verdict.expectedMissing)} expected lines still not drawn (known misses), ${verdict.broken.length === 0 ? "no true line lost" : `${count(verdict.broken.length)} true lines no longer drawn`}.${verdict.outOfDate.length === 0 ? "" : ` Drawn otherwise than read, so the reading is out of date: ${verdict.outOfDate.map((line) => `${code(line.from)} to ${code(line.to)} (read as ${line.truth})`).join(", ")}.`}`);
   }
   for (const warning of corpus.warnings) {
     facts.push(`Said on the error stream: ${message(warning)}`);

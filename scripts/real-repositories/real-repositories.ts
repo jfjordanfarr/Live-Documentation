@@ -24,10 +24,13 @@ import appleseedProcedures from "./expectations/appleseed.procedures.json";
 import bitwardenSqlLines from "./expectations/bitwarden-sql.lines.json";
 import blogengineLines from "./expectations/blogengine.lines.json";
 import bugnetProcedures from "./expectations/bugnet.procedures.json";
+import dbatoolsLines from "./expectations/dbatools.lines.json";
 import eshopModernizingLines from "./expectations/eshop-modernizing.lines.json";
 import lazywinadminPowershellLines from "./expectations/lazywinadmin-powershell.lines.json";
+import mojoportalLines from "./expectations/mojoportal.lines.json";
 import newsArticlesLines from "./expectations/news-articles.lines.json";
 import subtextProcedures from "./expectations/subtext.procedures.json";
+import tsqltLines from "./expectations/tsqlt.lines.json";
 import websitepanelTrunkLines from "./expectations/websitepanel-trunk.lines.json";
 import { fetchCorpus, gitVersion, headOf, pathsChanged } from "./fetch";
 import { scanFolder, STRANGER_COMMANDS } from "./scan";
@@ -244,9 +247,12 @@ const PROCEDURE_ORACLES: Readonly<Record<string, ProcedureOracle>> = {
 const LINE_ORACLES: Readonly<Record<string, LineOracle>> = {
   "bitwarden-sql":           bitwardenSqlLines as LineOracle,
   blogengine:                blogengineLines as LineOracle,
+  dbatools:                  dbatoolsLines as LineOracle,
   "eshop-modernizing":       eshopModernizingLines as LineOracle,
   "lazywinadmin-powershell": lazywinadminPowershellLines as LineOracle,
+  mojoportal:                mojoportalLines as LineOracle,
   "news-articles":           newsArticlesLines as LineOracle,
+  tsqlt:                     tsqltLines as LineOracle,
   "websitepanel-trunk":      websitepanelTrunkLines as LineOracle
 };
 

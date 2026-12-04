@@ -25,7 +25,18 @@ export const ROUTE_KIND = "route";
 /** The kind of a symbol that is an address a service listens on. */
 export const ADDRESS_KIND = "address";
 /** The kinds of symbols a database script declares. */
-export const SQL_OBJECT_KINDS: ReadonlySet<string> = new Set(["procedure", "table", "view", "sql-function"]);
+export const SQL_OBJECT_KINDS: ReadonlySet<string> = new Set(["procedure", "table", "view", "sql-function", "sequence", "sql-type"]);
+/** The kind of a database's type (`CREATE TYPE`), named apart from a source language's type alias. */
+export const SQL_TYPE_KIND = "sql-type";
+/**
+ * The verb of a reference that is a type a parameter or a variable is declared with. Such a name is drawn to the type a
+ * script creates and is otherwise kept by no name, unlike a table's: SQL Server's own types (`INT`, `sysname`,
+ * `hierarchyid`) and another engine's are written as any other, and nothing in the text tells them from a type the scan
+ * lacks.
+ */
+export const SQL_TYPE_VERB = "TYPE";
+/** The verb of a reference that takes a sequence's next value. */
+export const SQL_SEQUENCE_VERB = "NEXT VALUE FOR";
 /** The kinds of the symbol a project file publishes: what the project builds. */
 export const PROJECT_KINDS: ReadonlySet<string> = new Set(["library", "program", "web"]);
 /** The kind of the symbol a package manifest publishes. */
@@ -273,11 +284,6 @@ export function serviceContractName(namespace: string, name: string): string {
   return `{${namespace}}${name}`;
 }
 
-/** True for a name {@link serviceContractName} writes: a namespace in braces, then a name with no slash, colon, brace or space. */
-export function isServiceContractName(text: string): boolean {
-  return /^\{[^{}]+\}[^\s/:{}]+$/u.test(text);
-}
-
 /**
  * The files of the scan that declare a service contract, by its name; the declarations of one file are one.
  *
@@ -349,10 +355,13 @@ export function sqlObjectName(raw: string): SqlObjectName {
   return { parts: named.slice(-2).filter((part) => part !== "").map((part) => part.toLowerCase()), linked: parts.length === 4 };
 }
 
-/** The kind of a `CREATE` statement, as a symbol kind. A SQL function is `sql-function`, so that it is never mistaken for a function of a source language. */
+/**
+ * The kind of a `CREATE` statement, as a symbol kind. A SQL function is `sql-function` and a SQL type `sql-type`, so that
+ * neither is ever mistaken for a function or a type alias of a source language.
+ */
 function sqlKind(keyword: string): string {
   const lower = keyword.toLowerCase();
-  return lower === "proc" ? "procedure" : lower === "function" ? "sql-function" : lower;
+  return lower === "proc" ? "procedure" : lower === "function" ? "sql-function" : lower === "type" ? SQL_TYPE_KIND : lower;
 }
 
 /**
@@ -442,8 +451,17 @@ function makesTemporaryObject(modifiers: readonly string[]): boolean {
   return modifiers.some((modifier) => modifier === "TEMP" || modifier === "TEMPORARY") && !modifiers.includes("GLOBAL");
 }
 
-/** The kinds of `CREATE` a script's symbols are made from. */
-const SQL_DECLARED_KINDS: ReadonlySet<string> = new Set(["PROCEDURE", "PROC", "TABLE", "VIEW", "FUNCTION"]);
+/**
+ * The kinds of `CREATE` a script's symbols are made from: a procedure, a table, a view, a function, a sequence, and a
+ * type (T-SQL's table type and alias type, Oracle's object and collection types, PostgreSQL's composite and enum types).
+ */
+const SQL_DECLARED_KINDS: ReadonlySet<string> = new Set(["PROCEDURE", "PROC", "TABLE", "VIEW", "FUNCTION", "SEQUENCE", "TYPE"]);
+
+/**
+ * The kinds of object a module's body may create when it runs, which are then no object the script creates: a table, a
+ * type and a sequence. T-SQL lets no procedure, function, view or trigger be created but first in its batch.
+ */
+const SQL_KINDS_A_BODY_CREATES: ReadonlySet<string> = new Set(["TABLE", "TYPE", "SEQUENCE"]);
 
 /**
  * The kinds of module whose body is statements. In T-SQL each must be the
@@ -452,6 +470,12 @@ const SQL_DECLARED_KINDS: ReadonlySet<string> = new Set(["PROCEDURE", "PROC", "T
  * the script.
  */
 const SQL_MODULES_WITH_BODIES: ReadonlySet<string> = new Set(["PROCEDURE", "PROC", "FUNCTION", "TRIGGER"]);
+
+/** The kinds of module whose parameters T-SQL declares after its name, each `@name [AS] type`. */
+const SQL_MODULES_WITH_PARAMETERS: readonly string[] = ["PROCEDURE", "PROC", "FUNCTION"];
+
+/** The words at which a list of declared variables or parameters ends, at its own depth: the body or the next statement begins. */
+const SQL_DECLARATIONS_END: ReadonlySet<string> = new Set([...SQL_STATEMENT_STARTS, "AS", "RETURNS", "FOR"]);
 
 /** The kinds of module an `ALTER` redefines; the `ALTER` uses the module, and where the script itself creates it, stands for its definition. */
 const SQL_ALTERED_MODULES: readonly string[] = ["PROCEDURE", "PROC", "FUNCTION", "VIEW", "TRIGGER"];
@@ -689,6 +713,81 @@ function readCall(tokens: SqlToken[], start: number): { parts: string[]; end: nu
   return name && name.parts.length >= 2 && isSymbol(tokens[name.end], "(") ? name : undefined;
 }
 
+/**
+ * The types of the variables a list declares from `start` on: a module's parameters, read from just past its name
+ * (`@ids [dbo].[GuidIdArray] READONLY`, `(@id INT, @at DATETIME2(7))`), or a `DECLARE`'s variables (`DECLARE @ids AS
+ * dbo.GuidIdArray, @n INT`). Each variable that opens the list or follows one of its commas declares the type named
+ * after it, after an `AS` too. The list ends, at its own depth, at a `;`, at the parenthesis that closes it, or at a word
+ * that begins the module's body or the next statement (an `AS` that follows no variable, `RETURNS`, `WITH`, `FOR`, or
+ * any word a statement begins with). A built-in type (`INT`, `sysname`) is read as any other name; it binds to no type a
+ * script creates, and a type's name that binds to none is kept by no name ({@link SQL_TYPE_VERB}).
+ */
+function declaredTypes(tokens: SqlToken[], start: number): Array<{ parts: string[]; end: number }> {
+  const types: Array<{ parts: string[]; end: number }> = [];
+  let depth = 0;
+  for (let at = start; at < tokens.length; at += 1) {
+    const token = tokens[at];
+    if (isSymbol(token, "(")) { depth += 1; continue; }
+    if (isSymbol(token, ")")) { if ((depth -= 1) < 0) break; continue; }
+    if (depth > 1) continue;
+    if (depth === 0 && (isSymbol(token, ";") || (token.kind === "word" && SQL_DECLARATIONS_END.has(token.value.toUpperCase()) && !(isWord(token, "AS") && tokens[at - 1]?.kind === "variable")))) break;
+    if (token.kind !== "variable" || (at !== start && !isSymbol(tokens[at - 1], ",") && !isSymbol(tokens[at - 1], "("))) continue;
+    const typeAt = isWord(tokens[at + 1], "AS") ? at + 2 : at + 1;
+    // A table variable, `DECLARE @t TABLE (…)`, declares its columns' types.
+    if (isWord(tokens[typeAt], "TABLE") && isSymbol(tokens[typeAt + 1], "(")) types.push(...columnTypes(tokens, typeAt + 1));
+    const type = readName(tokens, typeAt);
+    if (type) types.push(type);
+  }
+  return types;
+}
+
+/** The words that open an item of a table's definition that is no column: a constraint, a key, an index or a period. */
+const SQL_TABLE_ITEMS_NOT_COLUMNS: readonly string[] = ["CONSTRAINT", "PRIMARY", "UNIQUE", "FOREIGN", "CHECK", "INDEX", "KEY", "PERIOD"];
+
+/**
+ * The types of the columns a table's definition declares, in the parentheses opening at `open` (`CREATE TABLE t (…)`,
+ * `CREATE TYPE t AS TABLE (…)`, `DECLARE @t TABLE (…)`): each item at the list's own depth that is a column, its name
+ * and then its type. A built-in type is read as any other name, and binds to no type a script creates.
+ */
+function columnTypes(tokens: SqlToken[], open: number): Array<{ parts: string[]; end: number }> {
+  const types: Array<{ parts: string[]; end: number }> = [];
+  const close = groupEnd(tokens, open) - 1;
+  for (let at = open + 1; at < close; at = itemEnd(tokens, at, close) + 1) {
+    if (isWord(tokens[at], ...SQL_TABLE_ITEMS_NOT_COLUMNS) || (tokens[at]?.kind !== "word" && tokens[at]?.kind !== "name")) continue;
+    const type = readName(tokens, at + 1);
+    if (type) types.push(type);
+  }
+  return types;
+}
+
+/** The index of the comma that ends the item of a parenthesised list starting at `start`, or of the list's `close`. */
+function itemEnd(tokens: SqlToken[], start: number, close: number): number {
+  let depth = 0;
+  for (let at = start; at < close; at += 1) {
+    if (isSymbol(tokens[at], "(")) depth += 1;
+    else if (isSymbol(tokens[at], ")")) depth -= 1;
+    else if (depth === 0 && isSymbol(tokens[at], ",")) return at;
+  }
+  return close;
+}
+
+/**
+ * Whether an `UPDATE` or a `DELETE` between `before` and `after` is a foreign key's action, `ON DELETE NO ACTION`, or
+ * MySQL's column default `ON UPDATE CURRENT_TIMESTAMP`, and no statement: an `ON` before it and an action after it.
+ * The other actions (`CASCADE`, `SET NULL`, `SET DEFAULT`, `RESTRICT`) are words T-SQL reserves, which no name is.
+ * An `ON` alone is not enough: `SET NOCOUNT ON` stands right before many a procedure's `UPDATE`.
+ */
+function foreignKeyAction(before: SqlToken | undefined, after: SqlToken | undefined): boolean {
+  return isWord(before, "ON") && isWord(after, "NO", "CASCADE", "SET", "RESTRICT", "CURRENT_TIMESTAMP");
+}
+
+/** The index past T-SQL's `TOP (n) [PERCENT]` of an `UPDATE`, a `DELETE`, an `INSERT` or a `MERGE` at `at`, or `at` itself where none stands. */
+function pastTop(tokens: SqlToken[], at: number): number {
+  if (!isWord(tokens[at], "TOP") || !isSymbol(tokens[at + 1], "(")) return at;
+  const end = groupEnd(tokens, at + 1);
+  return isWord(tokens[end], "PERCENT") ? end + 1 : end;
+}
+
 /** The index just past the parenthesised group opening at `open`. */
 function groupEnd(tokens: SqlToken[], open: number): number {
   let depth = 0;
@@ -783,6 +882,8 @@ function statementSources(tokens: SqlToken[], start: number): Set<string> {
   const names = new Set<string>();
   let depth = 0;
   let setSeen = false;
+  /** The `CASE` expressions open at the statement's own depth, whose `END` ends no statement. */
+  let cases = 0;
   for (let index = start; index < tokens.length; index += 1) {
     const token = tokens[index];
     if (isSymbol(token, "(")) depth += 1;
@@ -791,7 +892,10 @@ function statementSources(tokens: SqlToken[], start: number): Set<string> {
     else if (token.kind === "word" && depth === 0) {
       const word = token.value.toUpperCase();
       if (word === "SET" && !setSeen) { setSeen = true; continue; }
-      if (SQL_STATEMENT_STARTS.has(word)) break;
+      if (word === "CASE") { cases += 1; continue; }
+      if (word === "END" && cases > 0) { cases -= 1; continue; }
+      // Inside a `CASE`, its `ELSE` begins no statement.
+      if (cases === 0 && SQL_STATEMENT_STARTS.has(word)) break;
     }
     if (!isWord(token, "FROM", "JOIN")) continue;
     for (const source of tableSources(tokens, index + 1, isWord(token, "FROM"))) {
@@ -831,22 +935,24 @@ export interface SqlReference {
  * IMMEDIATE` executes a string, which is not read), reads (`FROM`, `JOIN`,
  * `APPLY`, a `MERGE`'s `USING`), writes (`INSERT`, `UPDATE`, `DELETE`,
  * `MERGE`, with or without `INTO` and `FROM`), truncates or alters, what a
- * foreign key `REFERENCES`, and every function it calls by a name of two or
- * more parts. A name is no object of the database, and makes no reference,
+ * foreign key `REFERENCES`, the sequences whose next value it takes, and
+ * every function it calls by a name of two or more parts; and, apart, the
+ * types its parameters, variables and columns are declared with, which bind
+ * to types alone. A name is no object of the database, and makes no reference,
  * when it is a temporary table (`#name`), a common table expression of its
  * batch, a cursor a `FETCH … FROM` reads, a service a `BEGIN DIALOG … FROM`
  * names, as an `UPDATE`'s or a `DELETE`'s target a table source of the
  * statement's own `FROM`, or the engine's own: a name in a system schema, a
  * built-in table function, or a method of the `xml` type.
  */
-export function readSql(text: string): { declarations: SqlDeclaration[]; references: SqlReference[] } {
-  const read: SqlReading = { declarations: [], references: [], alters: new Map() };
+export function readSql(text: string): { declarations: SqlDeclaration[]; references: SqlReference[]; types: SqlReference[] } {
+  const read: SqlReading = { declarations: [], references: [], types: [], alters: new Map() };
   readSqlText(text, { offset: 0, inBody: false }, read);
   for (const declaration of read.declarations) {
     const altered = read.alters.get(alteredKey(declaration.name));
     if (!declaration.inBody && altered !== undefined && altered > declaration.line) declaration.line = altered;
   }
-  return { declarations: read.declarations, references: read.references };
+  return { declarations: read.declarations, references: read.references, types: read.types };
 }
 
 /**
@@ -879,6 +985,8 @@ function alteredKey(written: string): string {
 interface SqlReading {
   declarations: SqlDeclaration[];
   references: SqlReference[];
+  /** The types its parameters, variables and columns are declared with, built-in ones among them, read apart ({@link SQL_TYPE_VERB}). */
+  types: SqlReference[];
   alters: Map<string, number>;
 }
 
@@ -939,8 +1047,10 @@ function readSqlText(text: string, place: SqlPlace, into: SqlReading): void {
       if (parts.length === 1 && expressions.has(last.toLowerCase())) return;
       if (target && parts.length === 1 && statementSources(tokens, at).has(last.toLowerCase())) return;
       const raw = sqlWrittenName(place.server ? onServer(place.server, parts) : parts);
-      const bindsBy = moduleSchema !== undefined && !SQL_DDL_VERBS.has(verb) ? { moduleSchema } : {};
-      references.push({ verb, name: sqlObjectName(raw), raw, ...bindsBy });
+      // A type written without its schema is looked up in "the default schema of the current user in the current database"
+      // and then dbo (Microsoft Learn, CREATE TABLE, type_schema_name), never in its module's, as DDL's names are.
+      const bindsBy = moduleSchema !== undefined && !SQL_DDL_VERBS.has(verb) && verb !== SQL_TYPE_VERB ? { moduleSchema } : {};
+      (verb === SQL_TYPE_VERB ? into.types : references).push({ verb, name: sqlObjectName(raw), raw, ...bindsBy });
     };
     /** Reads an executed string's text, which runs where the statement that executes it runs, or on the server named. */
     const execute = (literal: { text: string; line: number }, server?: string): void => {
@@ -959,12 +1069,15 @@ function readSqlText(text: string, place: SqlPlace, into: SqlReading): void {
         while (isWord(tokens[at], ...CREATE_MODIFIERS) || (isWord(tokens[at], "NO") && isWord(tokens[at + 1], "FORCE"))) modifiers.push(tokens[at++].value.toUpperCase());
         if (isWord(tokens[at], "ASYMMETRIC", "SYMMETRIC")) at += 1;
         const kind = tokens[at]?.kind === "word" ? tokens[at].value.toUpperCase() : "";
+        // Oracle's `CREATE TYPE BODY t` gives the body of a type its spec created, no object of its own.
+        const body = kind === "TYPE" && isWord(tokens[at + 1], "BODY");
+        if (body) at += 1;
         // SQLite's, PostgreSQL's and MySQL's `IF NOT EXISTS` stands between the kind and the name; T-SQL writes none.
         const named = isWord(tokens[at + 1], "IF") && isWord(tokens[at + 2], "NOT") && isWord(tokens[at + 3], "EXISTS") ? at + 4 : at + 1;
         const name = readName(tokens, named);
         if (!name) continue;
-        if (SQL_DECLARED_KINDS.has(kind) && !name.parts[name.parts.length - 1].startsWith("#") && !makesTemporaryObject(modifiers) && !place.server) {
-          declarations.push({ kind: sqlKind(kind), name: sqlWrittenName(name.parts), line: token.line + place.offset, inBody: place.inBody || (kind === "TABLE" && inBody) });
+        if (SQL_DECLARED_KINDS.has(kind) && !body && !name.parts[name.parts.length - 1].startsWith("#") && !makesTemporaryObject(modifiers) && !place.server) {
+          declarations.push({ kind: sqlKind(kind), name: sqlWrittenName(name.parts), line: token.line + place.offset, inBody: place.inBody || (SQL_KINDS_A_BODY_CREATES.has(kind) && inBody) });
         }
         // A trigger written with its timing before its table, as SQLite, MySQL, PostgreSQL and Oracle write one
         // (`CREATE TRIGGER t AFTER INSERT ON x …`), opens no body that the rest of the script stands in: in none of
@@ -972,6 +1085,10 @@ function readSqlText(text: string, place: SqlPlace, into: SqlReading): void {
         // name, runs to the end of its batch, as every T-SQL module does.
         if (SQL_MODULES_WITH_BODIES.has(kind) && (kind !== "TRIGGER" || isWord(tokens[name.end], "ON"))) inBody = true;
         if (SQL_MODULES_WITH_BODIES.has(kind) || kind === "VIEW") moduleSchema = moduleSchemaOf(kind, name, tokens);
+        if (SQL_MODULES_WITH_PARAMETERS.includes(kind)) for (const type of declaredTypes(tokens, name.end)) refer(SQL_TYPE_VERB, type.parts, type.end, false);
+        // A table's columns, and a table type's (`CREATE TYPE t AS TABLE (…)`), declare their types.
+        const columns = kind === "TABLE" ? name.end : kind === "TYPE" && isWord(tokens[name.end], "AS") && isWord(tokens[name.end + 1], "TABLE") ? name.end + 2 : -1;
+        if (columns >= 0 && isSymbol(tokens[columns], "(")) for (const type of columnTypes(tokens, columns)) refer(SQL_TYPE_VERB, type.parts, type.end, false);
         // A virtual table's `USING` names the module that makes it, SQLite's `fts5` or `rtree`, no table.
         if (modifiers.includes("VIRTUAL") && isWord(tokens[name.end], "USING") && isNameToken(tokens[name.end + 1])) {
           index = (isSymbol(tokens[name.end + 2], "(") ? groupEnd(tokens, name.end + 2) : name.end + 2) - 1;
@@ -986,8 +1103,13 @@ function readSqlText(text: string, place: SqlPlace, into: SqlReading): void {
         if (!name) continue;
         refer("ALTER", name.parts, name.end, false);
         moduleSchema = moduleSchemaOf(tokens[index + 1].value.toUpperCase(), name, tokens);
+        if (isWord(tokens[index + 1], ...SQL_MODULES_WITH_PARAMETERS)) for (const type of declaredTypes(tokens, name.end)) refer(SQL_TYPE_VERB, type.parts, type.end, false);
         if (!place.inBody && !place.server) into.alters.set(alteredKey(sqlWrittenName(name.parts)), token.line + place.offset);
         index = name.end - 1;
+        continue;
+      }
+      if (word === "DECLARE") {
+        for (const type of declaredTypes(tokens, index + 1)) refer(SQL_TYPE_VERB, type.parts, type.end, false);
         continue;
       }
       if (word === "OPENQUERY" && isSymbol(tokens[index + 1], "(") && isNameToken(tokens[index + 2]) && isSymbol(tokens[index + 3], ",")) {
@@ -1030,19 +1152,26 @@ function readSqlText(text: string, place: SqlPlace, into: SqlReading): void {
         continue;
       } else if (word === "REFERENCES") {
         verb = word;
-      } else if (word === "UPDATE" && !isWord(previous, "ON")) {
+      } else if (word === "UPDATE" && !foreignKeyAction(previous, tokens[at])) {
         verb = word;
         target = true;
+        at = pastTop(tokens, at);
       } else if (word === "INSERT" || word === "MERGE") {
+        at = pastTop(tokens, at);
         verb = isWord(tokens[at], "INTO") ? `${word} INTO` : word;
         at += verb === word ? 0 : 1;
-      } else if (word === "DELETE" && !isWord(previous, "ON")) {
+      } else if (word === "DELETE" && !foreignKeyAction(previous, tokens[at])) {
+        at = pastTop(tokens, at);
         verb = isWord(tokens[at], "FROM") ? "DELETE FROM" : word;
         at += verb === word ? 0 : 1;
         target = true;
       } else if ((word === "TRUNCATE" || word === "ALTER") && isWord(tokens[at], "TABLE")) {
         verb = `${word} TABLE`;
         at += 1;
+      } else if (word === "NEXT" && isWord(tokens[at], "VALUE") && isWord(tokens[at + 1], "FOR")) {
+        // T-SQL's, and the SQL standard's, next value of a sequence.
+        verb = SQL_SEQUENCE_VERB;
+        at += 2;
       }
       if (verb) {
         const name = readName(tokens, at);
@@ -1109,8 +1238,12 @@ export function sqlNameMatches(name: SqlObjectName, declared: SqlObjectName): bo
   return last === name.parts[0];
 }
 
-/** The declared objects a name matches, by {@link sqlNameMatches}. */
-export function matchSqlObject(name: SqlObjectName, index: WorkspaceSymbolIndex): DeclaredSqlObject[] {
+/**
+ * The declared objects a name matches, by {@link sqlNameMatches}: the types when `type` is set, the other objects when
+ * not. SQL Server keeps types (`sys.types`) apart from tables, views, procedures, functions and sequences
+ * (`sys.objects`), so a table and a type may share a name, and a parameter's type names the type alone.
+ */
+export function matchSqlObject(name: SqlObjectName, index: WorkspaceSymbolIndex, type = false): DeclaredSqlObject[] {
   let byName = sqlObjectsByNameCache.get(index);
   if (!byName) {
     byName = new Map();
@@ -1120,7 +1253,8 @@ export function matchSqlObject(name: SqlObjectName, index: WorkspaceSymbolIndex)
     }
     sqlObjectsByNameCache.set(index, byName);
   }
-  return (byName.get(name.parts[name.parts.length - 1]) ?? []).filter((object) => sqlNameMatches(name, { parts: object.parts, linked: false }));
+  return (byName.get(name.parts[name.parts.length - 1]) ?? [])
+    .filter((object) => (object.location.kind === SQL_TYPE_KIND) === type && sqlNameMatches(name, { parts: object.parts, linked: false }));
 }
 
 /**
@@ -1145,16 +1279,109 @@ export function bindSqlName<Declared extends { parts: string[] }>(reference: Pic
   return [];
 }
 
+/** Why a script's name is left undrawn when two or more other scripts create what it names, for the run to count at its end. */
+export const SQL_SEVERAL_CREATORS = "names several scripts create, left unlinked";
+
+/**
+ * The scripts a script's name is drawn to, of the objects it binds to ({@link bindSqlName}): none when the script itself
+ * creates one of them, for a script uses what it creates (a setup that creates a table and fills it, a migration that
+ * creates one when it is missing, a script that drops a procedure and creates it again); the one other script's, when
+ * exactly one other script creates it; and none when two or more other scripts do, `several` then saying so. Nothing in
+ * a script's text says which database it runs on, so a name several scripts create, as another engine's setup, an
+ * archived version or a migration's copy does, may be any of theirs, and the line drawn to each is mostly false:
+ * measured on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/
+ * README.md), where it is also said which true lines this leaves undrawn. Given the database projects of the scan
+ * (`bounds`), a name several scripts create is drawn, from a script a project lists, to the one creator its own
+ * project lists when no other project lists one ({@link sameDatabase}).
+ */
+export function sqlCreators<Declared extends { sourcePath: string }>(bound: Declared[], thisFile: string, bounds?: SqlScriptBounds): { linked: Declared[]; several: boolean } {
+  if (bound.some((object) => object.sourcePath === thisFile)) return { linked: [], several: false };
+  const files = [...new Set(bound.map((object) => object.sourcePath))];
+  if (files.length <= 1) return { linked: bound, several: false };
+  const left = bounds ? sameDatabase(files, thisFile, bounds) : files;
+  return left.length === 1 ? { linked: bound.filter((object) => object.sourcePath === left[0]), several: false } : { linked: [], several: true };
+}
+
+/** What the scan's text says of a script's database: the SQL Server database project (`.sqlproj`) that lists it, if one does. */
+export interface SqlScriptBounds {
+  projectOf(file: string): string | undefined;
+}
+
+/**
+ * Of the scripts that create a name a script uses, the one its database holds, where the text says it: a database
+ * project is one database, as SQL Server's tools build it, so a script a project lists uses the object as its own
+ * project's script creates it, when exactly one of the creators is listed by a project and that project is the
+ * script's own. A migration, a scratch copy or another engine's setup beside the project is then not the object the
+ * project's script uses; and where another project lists a creator too, or the script is in no project, the text does
+ * not say, and the caller draws none. Measured on 2026-12-04, with the bounds weighed and not built
+ * (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md).
+ */
+function sameDatabase(files: string[], thisFile: string, bounds: SqlScriptBounds): string[] {
+  const mine = bounds.projectOf(thisFile);
+  if (mine === undefined) return files;
+  const listed = files.filter((file) => bounds.projectOf(file) !== undefined);
+  return listed.length === 1 && bounds.projectOf(listed[0]) === mine ? listed : files;
+}
+
 /** The verbs by which a string of a source language reads as SQL: a string none of whose own text holds one is no SQL. */
 export const SQL_STRING_VERB = /\b(?:EXEC(?:UTE)?|INSERT\s+INTO|DELETE\s+FROM|UPDATE|FROM|JOIN|MERGE\s+INTO|TRUNCATE\s+TABLE)\s/iu;
+
+/** A statement's verbs, which count in a string of a source language only where a statement begins. */
+const STATEMENT_VERB = /\b(SELECT|INSERT|UPDATE|DELETE|MERGE|EXEC|EXECUTE|TRUNCATE|WITH)\b/giu;
+/**
+ * Where a statement may begin: the string's start, a line's start, or after `;`, a bracket, a quote, or a word that
+ * ends what came before (BEGIN, THEN, ELSE, AS, UNION, ALL, INTERSECT, EXCEPT, GO), blanks between.
+ */
+const STATEMENT_STARTS_AFTER = /(?:^|[;()"']|\n[ \t]*|\b(?:BEGIN|THEN|ELSE|AS|UNION|ALL|INTERSECT|EXCEPT|GO))\s*$/iu;
+/** A query's fragment, kept apart from its statement in another string: it begins, in capitals, with FROM, a JOIN, WHERE or UNION. */
+const SQL_FRAGMENT = /^(?:\s|\()*(?:FROM|WHERE|UNION|(?:(?:INNER|LEFT|RIGHT|FULL|CROSS)\s+(?:OUTER\s+)?)?JOIN)\b/u;
+
+/**
+ * A source language's string read as SQL only where it holds SQL, so that English that holds "from" or "update" names
+ * nothing (measured on 37 repositories on 2026-12-04: the sql-naming-census record, section 9). A statement's verb
+ * counts only where a statement begins ({@link STATEMENT_STARTS_AFTER}), and an UPDATE only with a SET after it; a
+ * verb anywhere else is a word of a sentence, and is put out of the SQL reader's sight. The string's clauses (FROM, JOIN
+ * and the rest) are read only when a verb counts, or when the string is a query's fragment ({@link SQL_FRAGMENT}).
+ * Undefined when the string is neither.
+ */
+function sqlStatementsOf(text: string): string | undefined {
+  let counted = false;
+  const statements = text.replace(STATEMENT_VERB, (verb: string, _word: string, at: number) => {
+    const before = text.slice(0, at).replace(/--[^\n]*$/u, "").replace(/\/\*[\s\S]*?\*\/\s*$/u, "");
+    if (STATEMENT_STARTS_AFTER.test(before) && !(/^UPDATE$/iu.test(verb) && !/\bSET\b/iu.test(text.slice(at)))) {
+      counted = true;
+      return verb;
+    }
+    // A verb that names an object is put out of the SQL reader's sight as a `;`, which is never a name, so that it is
+    // not read as the name of the verb before it ("Update Delete set"); SELECT and WITH name nothing, and stay where
+    // they are inside a statement (`INSERT INTO t SELECT`, `FROM t WITH (NOLOCK)`).
+    return /^(?:SELECT|WITH)$/iu.test(verb) ? verb : ";".padEnd(verb.length);
+  });
+  return counted || SQL_FRAGMENT.test(text) ? statements : undefined;
+}
 
 /** What stands for a hole while the SQL is read: an identifier no database names, so that a name it touches is no name. */
 const SQL_STRING_HOLE = "__live_documentation_hole__";
 
-/** The objects a string of SQL names: those the scan declares, and the names as written of those it does not. */
+/**
+ * Of the objects a name in a source language's code binds to, those of the one script that creates it, by the rule the
+ * SQL reader draws its own names by ({@link sqlCreators}), so that every reader joins a SQL name one way: none, and
+ * `several` set, when two or more scripts create it (another engine's setup, an archived version, a migration's copy).
+ * Code that is no SQL script creates no SQL object and is in no database project, so neither of those bounds applies.
+ */
+export function soleCreator(declared: DeclaredSqlObject[]): { linked: DeclaredSqlObject[]; several: boolean } {
+  const chosen = sqlCreators(declared.map((object) => ({ object, sourcePath: object.location.sourcePath })), "");
+  return { linked: chosen.linked.map(({ object }) => object), several: chosen.several };
+}
+
+/**
+ * What a string of SQL names: the objects the scan declares, each of the one script that creates it; the names as
+ * written of those nothing declares; and the names as written of those two or more scripts create ({@link soleCreator}).
+ */
 export interface SqlStringObjects {
   declared:   DeclaredSqlObject[];
   unresolved: string[];
+  several:    string[];
 }
 
 /**
@@ -1162,17 +1389,28 @@ export interface SqlStringObjects {
  * C#'s and PowerShell's readers alike. Each reader gives the string's own text in pieces, with `null` for each hole
  * the language fills in when it runs: a C# interpolation's expression or a name a concatenation joins, a PowerShell
  * variable or sub-expression. A hole is never resolved to what it may hold, and a name it touches (`usp_{suffix}`,
- * `{schema}.Orders`) is no name. A string none of whose own text holds a SQL verb is undefined. A name in a string is no
+ * `{schema}.Orders`) is no name, nor is an empty name or a format's placeholder (`[{0}]`). A string none of whose own
+ * text holds a SQL verb is undefined, and so is one that holds no statement where a statement begins and is no query's
+ * fragment ({@link sqlStatementsOf}): English that holds "from" or "update" names nothing. A name in a string is no
  * module's, so a one-part name binds as a loose script's does, to `dbo`'s object ({@link bindSqlName}).
  */
 export function sqlStringObjects(pieces: ReadonlyArray<string | null>, index: WorkspaceSymbolIndex | undefined): SqlStringObjects | undefined {
   if (!SQL_STRING_VERB.test(pieces.map((piece) => piece ?? " ").join(""))) return undefined;
-  const objects: SqlStringObjects = { declared: [], unresolved: [] };
-  for (const reference of sqlReferences(pieces.map((piece) => piece ?? SQL_STRING_HOLE).join(""))) {
+  const statements = sqlStatementsOf(pieces.map((piece) => piece ?? SQL_STRING_HOLE).join(""));
+  if (statements === undefined) return undefined;
+  const objects: SqlStringObjects = { declared: [], unresolved: [], several: [] };
+  for (const reference of sqlReferences(statements)) {
+    // A sequence's next value, read in scripts since 2026-12-04, is not yet read in a source language's strings: whether
+    // it is is for the readers of those languages to settle.
+    if (reference.verb === SQL_SEQUENCE_VERB) continue;
     if (reference.raw.toLowerCase().includes(SQL_STRING_HOLE)) continue;
+    // An empty name (`FROM [` before a hole) or a format's placeholder (`INSERT INTO [{0}]`) names nothing.
+    if (reference.name.parts.length === 0 || /[{}]/u.test(reference.raw)) continue;
     const declared = bindSqlName({ name: reference.name }, index ? matchSqlObject(reference.name, index) : []);
-    if (declared.length === 0) objects.unresolved.push(reference.raw);
-    else objects.declared.push(...declared);
+    if (declared.length === 0) { objects.unresolved.push(reference.raw); continue; }
+    const creators = soleCreator(declared);
+    if (creators.several) objects.several.push(reference.raw);
+    objects.declared.push(...creators.linked);
   }
   return objects;
 }
@@ -1183,16 +1421,32 @@ const PROCEDURE_NAME = /^(?:\[[^\]]+\]|[A-Za-z_@#][\w@#$]*)(?:\s*\.\s*(?:\[[^\]]
 /**
  * The scripts that create the one stored procedure a plain string names, by the by-name rule C#'s and PowerShell's
  * readers share: the string is, whole, a procedure's name, bound as a name in a string is ({@link bindSqlName}: one part
- * to `dbo`, two to that schema), to procedures only. One procedure is its schema (`dbo` when none is written) and its
- * name, however many scripts create it, and each of them is returned. A string that names no procedure, or several, is
- * none: most such strings are no procedure's, and nothing is kept of them.
+ * to `dbo`, two to that schema), to procedures only, and to the one script that creates it ({@link soleCreator}). A
+ * string that names no procedure, several, or one two or more scripts create, is none: most such strings are no
+ * procedure's, and nothing is kept of them.
  */
 export function procedureByName(text: string, index: WorkspaceSymbolIndex | undefined): DeclaredSqlObject[] {
   if (!index || !PROCEDURE_NAME.test(text)) return [];
   const name     = sqlObjectName(text);
   const declared = bindSqlName({ name }, matchSqlObject(name, index).filter((object) => object.location.kind === "procedure"));
   const procedures = new Set(declared.map((object) => (object.parts.length >= 2 ? object.parts.slice(-2) : ["dbo", ...object.parts]).join(".").toLowerCase()));
-  return procedures.size === 1 ? declared : [];
+  return procedures.size === 1 ? soleCreator(declared).linked : [];
+}
+
+/**
+ * The name to keep, as written, of a procedure a plain string names where the code says outright that it runs one (a
+ * command's text, `GetStoredProcCommand`, a call that passes `CommandType.StoredProcedure`), when no script of the scan
+ * creates anything of that name: kept as a contract by name, as a string of SQL keeps one, so that a scan of code
+ * without its database still says which procedures it calls and a map of several scans can match it. Undefined when the
+ * string is no procedure's name as written, or the scan creates an object of that name (bound or not), or there is no
+ * index to look in.
+ */
+export function procedureNameKept(text: string, index: WorkspaceSymbolIndex | undefined): string | undefined {
+  const written = text.trim();
+  // A variable (`@id`), a temporary object (`#work`) or a word T-SQL reserves (`RECONFIGURE`, a batch of its own) is no
+  // procedure another scan could create.
+  if (!index || !PROCEDURE_NAME.test(written) || /^[@#]/u.test(written) || SQL_RESERVED.has(written.toUpperCase())) return undefined;
+  return matchSqlObject(sqlObjectName(written), index).length === 0 ? written : undefined;
 }
 
 /** The declared objects by the last part of their name, so that a name is matched only against those it could match; read once per index. */

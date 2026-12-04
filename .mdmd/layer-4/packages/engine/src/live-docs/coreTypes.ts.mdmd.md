@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/coreTypes.ts`
-- Generated At: 2026-12-04T08:14:26.254Z
+- Generated At: 2026-12-04T09:41:20.200Z
 
 ## Authored
 ### Purpose
@@ -110,7 +110,7 @@ enabling cross-Live-Doc linking when type references are rendered.
 
 #### `WorkspaceSymbolIndex` {#symbol-workspacesymbolindex}
 - Type: type
-- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L187)
+- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L190)
 
 ##### `WorkspaceSymbolIndex` — Summary
 A workspace-wide index mapping symbol names to their Live Doc locations.
@@ -139,7 +139,7 @@ const index: WorkspaceSymbolIndex = new Map([
 
 #### `TypeReference` {#symbol-typereference}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L204)
+- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L207)
 
 ##### `TypeReference` — Summary
 Represents a type reference extracted from a symbol's signature.
@@ -155,7 +155,7 @@ This powers the "type-aware symbol linking" feature in the Explorer's Local Map.
 
 #### `PublicSymbolEntry` {#symbol-publicsymbolentry}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L282)
+- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L285)
 
 ##### `PublicSymbolEntry` — Summary
 Describes a public symbol exported from a source file.
@@ -172,7 +172,7 @@ are defined in other workspace files.
 
 #### `DependencyBasis` {#symbol-dependencybasis}
 - Type: type
-- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L338)
+- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L344)
 
 ##### `DependencyBasis` — Summary
 How a dependency was observed, when it was not read from source.
@@ -188,42 +188,42 @@ carries no mark.
 
 #### `DependencyEntry` {#symbol-dependencyentry}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L343)
+- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L349)
 
 ##### `DependencyEntry` — Summary
 Describes a dependency imported or exported from a source file.
 
 #### `ReExportedSymbolInfo` {#symbol-reexportedsymbolinfo}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L371)
+- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L377)
 
 ##### `ReExportedSymbolInfo` — Summary
 Describes a re-exported symbol from another module.
 
 #### `LocationInfo` {#symbol-locationinfo}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L386)
+- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L392)
 
 ##### `LocationInfo` — Summary
 Source location information (1-indexed line and character).
 
 #### `SymbolDocumentationField` {#symbol-symboldocumentationfield}
 - Type: type
-- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L398)
+- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L404)
 
 ##### `SymbolDocumentationField` — Summary
 Fields that can appear in symbol documentation.
 
 #### `SymbolDocumentationParameter` {#symbol-symboldocumentationparameter}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L413)
+- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L419)
 
 ##### `SymbolDocumentationParameter` — Summary
 Parameter documentation from JSDoc or XML comments.
 
 #### `SymbolDocumentationException` {#symbol-symboldocumentationexception}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L421)
+- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L427)
 
 ##### `SymbolDocumentationException` — Summary
 Exception documentation from
@@ -233,7 +233,7 @@ Exception documentation from
 
 #### `SymbolDocumentationExample` {#symbol-symboldocumentationexample}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L429)
+- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L435)
 
 ##### `SymbolDocumentationExample` — Summary
 Example documentation from
@@ -243,7 +243,7 @@ tags.
 
 #### `SymbolDocumentationLinkKind` {#symbol-symboldocumentationlinkkind}
 - Type: type
-- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L438)
+- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L444)
 
 ##### `SymbolDocumentationLinkKind` — Summary
 Link kind for
@@ -253,7 +253,7 @@ Link kind for
 
 #### `SymbolDocumentationLink` {#symbol-symboldocumentationlink}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L450)
+- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L456)
 
 ##### `SymbolDocumentationLink` — Summary
 Link documentation from
@@ -270,14 +270,14 @@ no reachability, path or dead-code answer follows it.
 
 #### `SymbolDocumentationTarget` {#symbol-symboldocumentationtarget}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L461)
+- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L467)
 
 ##### `SymbolDocumentationTarget` — Summary
 A declaration a documentation reference names: the file that declares it, and the symbol of that file it lands on.
 
 #### `SymbolDocumentation` {#symbol-symboldocumentation}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L477)
+- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L483)
 
 ##### `SymbolDocumentation` — Summary
 Comprehensive documentation extracted from a symbol's comments.
@@ -288,7 +288,7 @@ The `source` field indicates which parser produced the documentation.
 
 #### `PublicSymbolHeadingInfo` {#symbol-publicsymbolheadinginfo}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L499)
+- Source: [source](../../../../../../packages/engine/src/live-docs/coreTypes.ts#L505)
 
 ##### `PublicSymbolHeadingInfo` — Summary
 Information computed for rendering a public symbol heading.

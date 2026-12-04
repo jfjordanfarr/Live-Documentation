@@ -1,0 +1,73 @@
+{
+  "about": "The real designer files read by hand on 2026-12-04 by builder `designers`, before and while their readers were written: for each, what it names outright, what it only implies, and what the readers drew there. Paths, names, counts and line numbers only; no source text. Commits are in README.md, section 1.",
+  "files": [
+    {
+      "repository": "prime-world", "file": "pw/branches/r1117/Tools/Billing/ZzimaProject/TestPLandGUI/API/DL/apids.xsd", "kind": "typed DataSet, 170 KB",
+      "namesOutright": "44 DbCommand elements, every one CommandType StoredProcedure, under 26 TableAdapters' main sources and the queries component's 18 sources; 43 sources say DbObjectType StoredProcedure, one (line 614, sf_int_generate_hash) says Function, a scalar function the database script creates. CommandText writes schema and name (dbo.sp_api_…); DbObjectName adds the database (billi.dbo.…).",
+      "impliesOnly": "the connection (Web.config's billiConnectionString), the DataTables' columns as the procedures' result sets",
+      "drawn": "42 lines to Scripts/billing_database.sql (41 procedures, 1 function); 2 names kept, dbo.sp_api_getBalanceExceptSys and dbo.sp_api_writeOffExceptSys, which no .sql file of the tree creates (checked by the review too). Offered: 26 data-tables, 18 queries.",
+      "reading": "each a procedure's or function's name by the designer's own word; no false line"
+    },
+    {
+      "repository": "prime-world", "file": "pw/branches/r1117/Tools/Billing/ZzimaProject/TestPLandGUI/AdminUI/DAL/Billing.dbml", "kind": "LINQ to SQL, with Billing.designer.cs beside it",
+      "namesOutright": "25 <Table Name=\"dbo.…\">, each a table the database script creates",
+      "impliesOnly": "associations between tables (foreign keys), columns",
+      "drawn": "25 lines to Scripts/billing_database.sql; offered 25 entities",
+      "reading": "no false line"
+    },
+    {
+      "repository": "prime-world", "file": "pw/branches/r1117/Tools/Billing/ZzimaProject/TestPLandGUI/AdminUI/DAL/BillingSP.dbml", "kind": "LINQ to SQL, with BillingSP.designer.cs beside it",
+      "namesOutright": "20 <Function Name=\"dbo.sp_gui_…\"> (none composable, all procedures the script creates) and 8 <Table Name=\"dbo.vw_…\">, views",
+      "drawn": "28 lines to Scripts/billing_database.sql; offered 8 entities and 20 queries",
+      "reading": "no false line"
+    },
+    {
+      "repository": "telerik-academy", "file": "Databases/08. Entity Framework/Northwind.Models/Model.edmx", "kind": "Entity Framework, version 3.0 (2009/11), 123 KB, database first",
+      "namesOutright": "storage model: 14 table entity sets with Schema dbo; 16 view entity sets whose DefiningQuery selects from the view; 16 functions with Schema dbo, 3 of them with a StoreFunctionName holding spaces (Employee Sales by Country, Sales by Year, Ten Most Expensive Products), 1 composable (fn_diagramobjects)",
+      "impliesOnly": "function imports mapping the procedures to methods (FunctionImportMapping), the conceptual entity types and their mapping to the tables",
+      "drawn": "74 lines to 6 scripts; 9 names kept: sysdiagrams and the 8 procedures and function of Management Studio's diagram support, which no script creates. The census instrument (net-places.mts) keys a function by Name, not StoreFunctionName, and so counted the 3 spaced procedures as not created; the reader binds them by their store names.",
+      "reading": "every object named outright; Employees also binds to three copies of another database's script (Create-TelerikAcademy-Database-SQL-Script.sql) that create a table of that name: true of the text by the shared binding, another database at run time"
+    },
+    {
+      "repository": "telerik-academy", "file": "Databases/09. Entity Framework Performance/TelerikAcademy.Models/Model.edmx", "kind": "Entity Framework, version 3.0",
+      "namesOutright": "6 table entity sets with Schema dbo",
+      "drawn": "22 lines to 6 scripts: the TelerikAcademy database's three copies, and Employees in the two Northwind scripts and Addresses and Towns in a Clients database script",
+      "reading": "the lines to Northwind and Clients are true of the text and another database at run time (the shared binding binds a name to every script that creates it)"
+    },
+    {
+      "repository": "ef6tools", "file": "test/EFTools (26 .edmx)", "kind": "Entity Framework test models of versions 1.0 (2007/06), 2.0 (2008/10) and 3.0 (2009/11), one Oracle",
+      "namesOutright": "storage entity sets and functions, some with prefixed elements (ssdl:EntitySet, ssdl:Function, ssdl:DefiningQuery), one container named dbo with entity sets that write no Schema (PubsMinimalWithFunctionMapping.edmx), function imports and modification function mappings",
+      "drawn": "no .sql in the repository: every name kept, none drawn",
+      "reading": "every form read the same in every version; the review read the 26 again and found no false name"
+    },
+    {
+      "repository": "mono", "file": "mcs/class/System.Data.Linq/examples/DbLinq.Mssql.Example/nwind/originalMSNorthwind.dbml", "kind": "LINQ to SQL written by Microsoft's designer, with its .designer.cs; Provider System.Data.SqlClient",
+      "namesOutright": "11 <Table Name>, one written dbo.[Order Details]",
+      "drawn": "81 lines to 8 scripts of 7 database engines (Firebird, Ingres, SQL Server, MySQL, Oracle, PostgreSQL twice, SQLite), each creating a Northwind",
+      "reading": "the lines to the other engines' scripts are true of the text and another database at run time: the shared rule"
+    },
+    {
+      "repository": "mono", "file": "mcs/class/System.Data.Linq/examples/DbLinq.MySql.Example/nwind/Northwind_from_mysql.dbml", "kind": "LINQ to SQL written by DbMetal for MySQL, no .designer.cs beside it",
+      "namesOutright": "tables and composable functions in schema northwind (MySQL's database as schema)",
+      "drawn": "100 lines to 8 scripts",
+      "reading": "the same shared rule"
+    },
+    {
+      "repository": "mono", "file": "mcs/tools/sqlmetal/src/DbMetal/northwind.dbml and NorthwindRename.dbml", "kind": "a UTF-16 dbml with no designer.cs; a DbMetal rename file in the dbml format",
+      "namesOutright": "tables; the rename file names NORTHWIND.CATEGORIES",
+      "drawn": "read (UTF-16 with its mark decoded); no .sql in that folder",
+      "reading": "the rename file's name is a table's by its own word"
+    },
+    {
+      "repository": "websitepanel-trunk", "file": "Sources/WebsitePanel.EnterpriseServer.Base/Reports/OverusageReport.xsd and Sources/Tools/WebsitePanel.LocalizationToolkit/Resources.xsd", "kind": "typed DataSets with no TableAdapters (a report's and a tool's in-memory data)",
+      "namesOutright": "nothing in the database; their tables are in-memory",
+      "drawn": "data-tables offered, no line",
+      "reading": "as the census found of in-memory table names, no use of a database object"
+    },
+    {
+      "repository": "eshop-modernizing and sql-server-samples", "file": "service reference schemas (Connected Services/…/CatalogService*.xsd) and XML schemas under vendor folders", "kind": ".xsd that are no DataSet",
+      "drawn": "nothing; eShopModernizing holds no .edmx (Entity Framework 6 code first)",
+      "reading": "the extension .xsd is shared by every XML schema; only one marked IsDataSet is read"
+    }
+  ]
+}

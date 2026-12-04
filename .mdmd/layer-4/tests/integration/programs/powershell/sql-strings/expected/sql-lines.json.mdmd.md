@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/sql-strings/expected/sql-lines.json`
-- Generated At: 2026-12-04T05:22:11.949Z
+- Generated At: 2026-12-04T07:26:37.986Z
 
 ## Authored
 ### Purpose
@@ -32,6 +32,24 @@ What each script of the made PowerShell sql-strings fixture must join to a `.sql
 - Type: key
 
 #### `files:scripts/ProcedureText.ps1:joins` {#symbol-filesscriptsproceduretextps1joins}
+- Type: key
+
+#### `files:scripts/QueryProcedure.ps1` {#symbol-filesscriptsqueryprocedureps1}
+- Type: key
+
+#### `files:scripts/QueryProcedure.ps1:joins` {#symbol-filesscriptsqueryprocedureps1joins}
+- Type: key
+
+#### `files:scripts/QueryProcedure.ps1:names` {#symbol-filesscriptsqueryprocedureps1names}
+- Type: key
+
+#### `files:scripts/QueryProcedureTraps.ps1` {#symbol-filesscriptsqueryproceduretrapsps1}
+- Type: key
+
+#### `files:scripts/QueryProcedureTraps.ps1:joins` {#symbol-filesscriptsqueryproceduretrapsps1joins}
+- Type: key
+
+#### `files:scripts/QueryProcedureTraps.ps1:why` {#symbol-filesscriptsqueryproceduretrapsps1why}
 - Type: key
 
 #### `files:scripts/ProcedureTextTraps.ps1` {#symbol-filesscriptsproceduretexttrapsps1}
@@ -79,16 +97,40 @@ What each script of the made PowerShell sql-strings fixture must join to a `.sql
 #### `files:scripts/English.ps1:why` {#symbol-filesscriptsenglishps1why}
 - Type: key
 
+#### `files:scripts/EnglishNamed.ps1` {#symbol-filesscriptsenglishnamedps1}
+- Type: key
+
+#### `files:scripts/EnglishNamed.ps1:joins` {#symbol-filesscriptsenglishnamedps1joins}
+- Type: key
+
+#### `files:scripts/EnglishNamed.ps1:why` {#symbol-filesscriptsenglishnamedps1why}
+- Type: key
+
+#### `files:scripts/Concatenated.ps1` {#symbol-filesscriptsconcatenatedps1}
+- Type: key
+
+#### `files:scripts/Concatenated.ps1:joins` {#symbol-filesscriptsconcatenatedps1joins}
+- Type: key
+
+#### `files:scripts/Concatenated.ps1:why` {#symbol-filesscriptsconcatenatedps1why}
+- Type: key
+
+#### `files:scripts/EnglishMessages.ps1` {#symbol-filesscriptsenglishmessagesps1}
+- Type: key
+
+#### `files:scripts/EnglishMessages.ps1:joins` {#symbol-filesscriptsenglishmessagesps1joins}
+- Type: key
+
+#### `files:scripts/EnglishMessages.ps1:why` {#symbol-filesscriptsenglishmessagesps1why}
+- Type: key
+
+#### `files:scripts/Pieces.ps1` {#symbol-filesscriptspiecesps1}
+- Type: key
+
+#### `files:scripts/Pieces.ps1:joins` {#symbol-filesscriptspiecesps1joins}
+- Type: key
+
 #### `knownFaults` {#symbol-knownfaults}
-- Type: key
-
-#### `knownFaults:scripts/EnglishNamed.ps1` {#symbol-knownfaultsscriptsenglishnamedps1}
-- Type: key
-
-#### `knownFaults:scripts/EnglishNamed.ps1:mustNotJoin` {#symbol-knownfaultsscriptsenglishnamedps1mustnotjoin}
-- Type: key
-
-#### `knownFaults:scripts/EnglishNamed.ps1:why` {#symbol-knownfaultsscriptsenglishnamedps1why}
 - Type: key
 <!-- LIVE-DOC:END Public Symbols -->
 

@@ -1,0 +1,97 @@
+{
+ "repository": "mojoportal",
+ "sampled": "SQL lines the scan of 2026-12-04 drew between scripts that create objects of the same name, chosen by sql-rules.mts (seed 20261204) from each of its classes (a name the script creates itself; a name several other scripts create, for another engine; the same, for the same engine) and read by hand in the source (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/README.md)",
+ "lines": [
+  {
+   "from": "mojoPortal.Data.MSSQL/legacyscripts/2CreateTables.sql",
+   "to": "mojoPortal.Data.MySql/legacyscripts/2CreateTables.sql",
+   "truth": "false",
+   "at": "2CreateTables.sql:734 creates mp_HtmlContent and line 926 alters it; the MySQL script creates its own, line 222",
+   "why": "a script uses what it creates itself; the other is another engine's"
+  },
+  {
+   "from": "mojoPortal.Data.pgsql/legacyscripts/2CreateTables.sql",
+   "to": "mojoPortal.Data.MSSQL/legacyscripts/2CreateTables.sql",
+   "truth": "false",
+   "at": "2CreateTables.sql:53 creates mp_calendarevents and line 551 indexes it",
+   "why": "a script uses what it creates itself; the other is another engine's"
+  },
+  {
+   "from": "mojoPortal.Data.MSSQL/legacyscripts/upgradefrom20050912to1.0.sql",
+   "to": "mojoPortal.Data.pgsql/legacyscripts/upgradefrom20050912to1.0.sql",
+   "truth": "false",
+   "at": "upgradefrom20050912to1.0.sql:13 creates mp_ForumSubscriptions and line 22 alters it",
+   "why": "a script uses what it creates itself; the other is another engine's"
+  },
+  {
+   "from": "mojoPortal.Data.MSSQL/legacyscripts/3CreateStoredProcedures.sql",
+   "to": "mojoPortal.Data.MySql/legacyscripts/Upgradefrom20050321To20050403.sql",
+   "truth": "false",
+   "at": "3CreateStoredProcedures.sql:10337 deletes from dbo.mp_RssFeeds; the MySQL upgrade creates its own, line 5",
+   "why": "another engine's script; the SQL Server table is created by a SQL Server script"
+  },
+  {
+   "from": "mojoPortal.Data.MySql/legacyscripts/Upgradefrom20050530to20050616.sql",
+   "to": "mojoPortal.Data.pgsql/legacyscripts/2CreateTables.sql",
+   "truth": "false",
+   "at": "Upgradefrom20050530to20050616.sql:18 inserts into mp_ModuleDefinitions",
+   "why": "another engine's script"
+  },
+  {
+   "from": "mojoPortal.Data.pgsql/legacyscripts/upgradefrom2-1to2-2.sql",
+   "to": "mojoPortal.Data.SQLite/legacyscripts/CreateTables.sql",
+   "truth": "false",
+   "at": "upgradefrom2-1to2-2.sql:20 alters mp_pages",
+   "why": "another engine's script"
+  },
+  {
+   "from": "mojoPortal.Data.pgsql/legacyscripts/upgradefrom20050710to20050829.sql",
+   "to": "mojoPortal.Data.pgsql/legacyscripts/2CreateTables.sql",
+   "truth": "expected",
+   "at": "upgradefrom20050710to20050829.sql:3 alters mp_links, created at 2CreateTables.sql:164",
+   "why": "a name several scripts create, left unlinked since 2026-12-04: nothing in a script's text says which of them the database it runs on holds (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/README.md)"
+  },
+  {
+   "from": "mojoPortal.Data.MySql/legacyscripts/upgradefrom2-1to2-2.sql",
+   "to": "mojoPortal.Data.MySql/legacyscripts/2CreateTables.sql",
+   "truth": "expected",
+   "at": "upgradefrom2-1to2-2.sql:15 alters mp_Pages, created at 2CreateTables.sql:337",
+   "why": "a name several scripts create, left unlinked since 2026-12-04: nothing in a script's text says which of them the database it runs on holds (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/README.md)"
+  },
+  {
+   "from": "mojoPortal.Data.MSSQL/legacyscripts/upgradefrom1-0to1-01-or-2-01.sql",
+   "to": "mojoPortal.Data.MSSQL/legacyscripts/2CreateTables.sql",
+   "truth": "expected",
+   "at": "upgradefrom1-0to1-01-or-2-01.sql:13 alters dbo.mp_Sites, created at 2CreateTables.sql:606",
+   "why": "a name several scripts create, left unlinked since 2026-12-04: nothing in a script's text says which of them the database it runs on holds (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/README.md)"
+  },
+  {
+   "from": "mojoPortal.Data.MSSQL/dev3CreateStoredProcedures.sql",
+   "to": "mojoPortal.Data.MSSQL/dev2CreateTables.sql",
+   "truth": "expected",
+   "at": "dev3CreateStoredProcedures.sql:80 inserts into dbo.mp_PrivateMessagePriority, created at dev2CreateTables.sql:38 (and again in devSiteOfficeTables.sql)",
+   "why": "a name several scripts create, left unlinked since 2026-12-04: nothing in a script's text says which of them the database it runs on holds (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/README.md)"
+  },
+  {
+   "from": "mojoPortal.Data.MSSQL/legacyscripts/3CreateStoredProcedures.sql",
+   "to": "mojoPortal.Data.MSSQL/legacyscripts/upgradefrom20050530to20050616.sql",
+   "truth": "expected",
+   "at": "3CreateStoredProcedures.sql:1870 updates dbo.mp_FriendlyUrls, created at upgradefrom20050530to20050616.sql:2 (and again in the engine's 2CreateTables.sql)",
+   "why": "a name several scripts create, left unlinked since 2026-12-04: nothing in a script's text says which of them the database it runs on holds (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/README.md)"
+  },
+  {
+   "from": "mojoPortal.Data.MSSQL/legacyscripts/upgradefrom2-01to2.1.sql",
+   "to": "mojoPortal.Data.MSSQL/legacyscripts/2CreateTables.sql",
+   "truth": "expected",
+   "at": "upgradefrom2-01to2.1.sql:36 reads mp_Modules, created for SQL Server at 2CreateTables.sql:823 (and for each other engine in its own folder)",
+   "why": "a name several scripts create, left unlinked (read on 2026-12-04 by builder sql for the bounds of a script's database, AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md)"
+  },
+  {
+   "from": "mojoPortal.Data.pgsql/legacyscripts/upgradefrom20050912to1.0.sql",
+   "to": "mojoPortal.Data.pgsql/legacyscripts/2CreateTables.sql",
+   "truth": "expected",
+   "at": "upgradefrom20050912to1.0.sql:34 locks mp_sites, created for PostgreSQL at 2CreateTables.sql:340 (and for each other engine in its own folder)",
+   "why": "a name several scripts create, left unlinked (read on 2026-12-04 by builder sql for the bounds of a script's database, AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md)"
+  }
+ ]
+}

@@ -8,6 +8,7 @@ import { cAdapter } from "./c";
 import { cargoAdapter } from "./cargo";
 import { csharpAdapter } from "./csharp";
 import { cssAdapter } from "./css";
+import { entityModelAdapter, linqToSqlAdapter, typedDataSetAdapter } from "./designers";
 import { dotnetConfigAdapter } from "./dotnetConfig";
 import { goAdapter } from "./go";
 import { goModAdapter } from "./gomod";
@@ -91,11 +92,13 @@ export const LANGUAGE_ADAPTERS: readonly LanguageAdapter[] = [
   aspNetMarkupAdapter,
   cssAdapter,
   dotnetConfigAdapter,
+  entityModelAdapter,
   goAdapter,
   goModAdapter,
   htmlAdapter,
   javaAdapter,
   jsonAdapter,
+  linqToSqlAdapter,
   pomAdapter,
   powershellAdapter,
   projectAdapter,
@@ -104,7 +107,8 @@ export const LANGUAGE_ADAPTERS: readonly LanguageAdapter[] = [
   rubyAdapter,
   rustAdapter,
   solutionAdapter,
-  sqlAdapter
+  sqlAdapter,
+  typedDataSetAdapter
 ];
 
 /**

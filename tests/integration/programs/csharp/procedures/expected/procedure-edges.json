@@ -9,10 +9,12 @@
         { "to": "Database/dbo.SaveOrder.sql", "why": "command.CommandText = \"SaveOrder\"; command.CommandType = StoredProcedure" },
         { "to": "Database/dbo.ShipOrder.sql", "why": "const ShipProcedure = \"[dbo].[ShipOrder]\", the constructor's first argument, the type in its initializer" }
       ],
+      "names": [
+        { "name": "MissingOrder", "why": "a procedure no script creates, named as a command's text: kept as a name, with no wire, since 2026-12-04" }
+      ],
       "missedByTheByNameRule": [
         { "to": "Database/dbo.ArchiveOrder.sql", "why": "the first literal branch of archive ? \"ArchiveOrder\" : \"RestoreOrder\"" },
-        { "to": "Database/dbo.RestoreOrder.sql", "why": "the second literal branch of the same conditional" },
-        { "name": "MissingOrder", "why": "a procedure no script creates: kept as a name, with no wire" }
+        { "to": "Database/dbo.RestoreOrder.sql", "why": "the second literal branch of the same conditional" }
       ]
     },
     "App/Orders/SalesReader.cs": {
@@ -53,6 +55,9 @@
       ],
       "joins": [
         { "to": "Database/dbo.ListOrderLines.sql", "why": "database.GetStoredProcCommand(\"ListOrderLines\"): Enterprise Library's command for a stored procedure, named by its argument" }
+      ],
+      "names": [
+        { "name": "ListArchivedLines", "why": "database.GetStoredProcCommand(\"ListArchivedLines\"), a procedure no script of the scan creates: kept as written, for a map of several scans to match; the constant Unused = \"NoSuchProcedure\" is not kept" }
       ]
     },
     "App/Orders/TaxProvider.cs": {

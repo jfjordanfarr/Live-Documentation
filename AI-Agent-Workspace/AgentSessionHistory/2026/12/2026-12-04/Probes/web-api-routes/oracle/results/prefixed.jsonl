@@ -1,0 +1,14 @@
+{"request":"PUT api/Prefixed","status":200,"controller":"Case.PrefixedController","answeredBy":"Case.PrefixedController.Update","detail":""}
+{"request":"PUT api/Prefixed/1","status":200,"controller":"Case.PrefixedController","answeredBy":"Case.PrefixedController.Update","detail":""}
+{"request":"GET api/other/listed","status":200,"controller":"Case.PrefixedController","answeredBy":"Case.PrefixedController.Listed","detail":""}
+{"request":"PUT api/Bare","status":200,"controller":"Case.BareController","answeredBy":"Case.BareController.Update","detail":""}
+{"request":"PUT api/Bare/1","status":200,"controller":"Case.BareController","answeredBy":"Case.BareController.Update","detail":""}
+{"request":"GET api/classed/1","status":200,"controller":"Case.ClassedController","answeredBy":"Case.ClassedController.Get","detail":""}
+{"request":"GET api/classed","status":200,"controller":"Case.ClassedController","answeredBy":"Case.ClassedController.Get","detail":""}
+{"request":"DELETE api/classed/1","status":200,"controller":"Case.ClassedController","answeredBy":"Case.ClassedController.Delete","detail":""}
+{"request":"POST api/unwritten","status":200,"controller":"Case.UnwrittenController","answeredBy":"Case.UnwrittenController.Post","detail":""}
+{"request":"PUT api/other","status":404,"controller":null,"answeredBy":null,"detail":"{\"Message\":\"No HTTP resource was found that matches the request URI 'http://site/api/other'.\",\"MessageDetail\":\"No type was found that matches the controller named 'other'.\"}"}
+{"request":"PUT /","status":404,"controller":null,"answeredBy":null,"detail":"{\"Message\":\"No HTTP resource was found that matches the request URI 'http://site/'.\",\"MessageDetail\":\"No route data was found for this request.\"}"}
+{"request":"GET api/unwritten","status":405,"controller":"Case.UnwrittenController","answeredBy":null,"detail":"{\"Message\":\"The requested resource does not support http method 'GET'.\"}"}
+{"request":"GET api/unwritten/items","status":200,"controller":"Case.UnwrittenController","answeredBy":"Case.UnwrittenController.Get","detail":""}
+{"request":"GET api/Classed/GetProtected/1","status":404,"controller":null,"answeredBy":null,"detail":"{\"Message\":\"No HTTP resource was found that matches the request URI 'http://site/api/Classed/GetProtected/1'.\",\"MessageDetail\":\"No route data was found for this request.\"}"}

@@ -190,16 +190,56 @@ describe("csharpAdapter: SOAP service contracts", () => {
         expect(await declared("Orders.Methods.cs")).toEqual([]);
       });
 
-      it("a contract svcutil wrote with its marks taken off, the type argument of a ClientBase of the same file, is a client's copy", async () => {
+    });
+
+    describe("what the second review of 2026-12-04 found, and the simpler rule it left", () => {
+      it("a contract svcutil wrote with its marks taken off reads as a second declaration, and joins nothing", async () => {
+        // The WCF samples' UserNamePasswordValidator: the first review's sign of a copy (a ClientBase of the same file) was
+        // taken out when the second read a service's own contract as a copy by it; the copy now suppresses, it draws no line.
         await write("Service/service.cs", wcfContract("ICalculator", "[ServiceContract(Namespace = \"http://Microsoft.Samples.UserNamePasswordValidator\")]"));
         await write("client/generatedProxy.cs", [
           "[System.ServiceModel.ServiceContractAttribute(Namespace=\"http://Microsoft.Samples.UserNamePasswordValidator\", ConfigurationName=\"ICalculator\")]",
           "public interface ICalculator { [System.ServiceModel.OperationContractAttribute] double Add(double n1, double n2); }",
-          "public interface ICalculatorChannel : ICalculator, System.ServiceModel.IClientChannel { }",
           "public partial class CalculatorClient : System.ServiceModel.ClientBase<ICalculator>, ICalculator { public double Add(double n1, double n2) { return base.Channel.Add(n1, n2); } }"
         ]);
-        expect(await declared("client/generatedProxy.cs")).toEqual([]);
-        expect((await joined("client/generatedProxy.cs")).lines).toEqual([{ specifier: "Service/service.cs", symbols: ["{http://Microsoft.Samples.UserNamePasswordValidator}ICalculator"] }]);
+        await write("client/Reference.cs", wcfReference("ICalculator", "[System.ServiceModel.ServiceContractAttribute(Namespace=\"http://Microsoft.Samples.UserNamePasswordValidator\")]"));
+        expect(await declared("client/generatedProxy.cs")).toEqual(["{http://Microsoft.Samples.UserNamePasswordValidator}ICalculator @1"]);
+        expect((await joined("client/Reference.cs")).lines).toEqual([]);
+      });
+
+      it("a service's contract beside a ClientBase over another interface of the same last name keeps its door (the review's c16)", async () => {
+        await write("App/Both.cs", [
+          "using System.ServiceModel;",
+          "namespace c16.Server { [ServiceContract(Namespace = \"urn:c16\")] public interface IStatus { [OperationContract] string Ping(); } }",
+          "namespace c16.Upstream { public class StatusClient : ClientBase<Vendor.IStatus> { } }"
+        ]);
+        expect(await declared("App/Both.cs")).toEqual(["{urn:c16}IStatus @2"]);
+        expect(await joined("App/Both.cs")).toEqual({ lines: [], notices: [] });
+      });
+
+      it("a contract no file declares draws no line and is said: a kept name read as a route or a table by the estate's join drew false lines (the review's e03, e04)", async () => {
+        await write("Gateways.PayPal/Reference.cs", asmxProxy("PayPalAPISoapBinding", "[System.Web.Services.WebServiceBindingAttribute(Name=\"PayPalAPISoapBinding\", Namespace=\"urn:ebay:api:PayPalAPI\")]", "System.Web.Services.Protocols.SoapHttpClientProtocol"));
+        const result = await analyze("Gateways.PayPal/Reference.cs", await symbolIndex());
+        expect(result.dependencies.filter((entry) => entry.basis === "contract")).toEqual([]);
+        expect(result.notices).toEqual([{ reason: SERVICE_CONTRACT_REASONS.none, subject: "{urn:ebay:api:PayPalAPI}PayPalAPISoapBinding" }]);
+      });
+
+      // Known false doors of the rule "a class with a non-static [WebMethod] of its own is an ASMX service", held here as
+      // misses until a surer sign is read: the class an `.asmx` file's directive names (`Class=`).
+      it.fails("a known false door: a non-static [WebMethod] on a page, which ASP.NET ignores (the review's a13)", async () => {
+        await write("Web/Default.aspx.cs", ["public class DefaultPage : System.Web.UI.Page { [WebMethod] public string Hello() { return \"x\"; } }"]);
+        expect(await declared("Web/Default.aspx.cs")).toEqual([]);
+      });
+
+      it.fails("a known false door and a miss: a service whose [WebMethod]s are all inherited (the review's a14)", async () => {
+        await write("Web/Base.cs", ["public class A14Base : WebService { [WebMethod] public int Op() { return 1; } }"]);
+        await write("Web/A14Svc.asmx.cs", ["[WebService(Namespace = \"urn:a14\")] public class A14Svc : A14Base { }"]);
+        expect([...(await declared("Web/Base.cs")), ...(await declared("Web/A14Svc.asmx.cs"))]).toEqual(["{urn:a14}A14SvcSoap @1"]);
+      });
+
+      it.fails("a known false door: a [WebService] attribute inside a conditional section is not read, so the default namespace is claimed (the review's p13)", async () => {
+        await write("Web/Svc.asmx.cs", ["#if DEBUG", "[WebService(Namespace = \"urn:p13-debug\")]", "#else", "[WebService(Namespace = \"urn:p13\")]", "#endif", "public class Svc : WebService { [WebMethod] public int Op() { return 1; } }"]);
+        expect(await declared("Web/Svc.asmx.cs")).not.toContain("{http://tempuri.org/}SvcSoap @6");
       });
     });
 
@@ -266,12 +306,6 @@ describe("csharpAdapter: SOAP service contracts", () => {
       await write("Modernized/eShopWCFService/ICatalogService.cs", wcfContract("ICatalogService"));
       await write("Legacy/eShopWinForms/Reference.cs", wcfReference("ICatalogService", "[System.ServiceModel.ServiceContractAttribute(ConfigurationName=\"eShopServiceReference.ICatalogService\")]"));
       expect(await joined("Legacy/eShopWinForms/Reference.cs")).toEqual({ lines: [], notices: [{ reason: SERVICE_CONTRACT_REASONS.several, subject: "{http://tempuri.org/}ICatalogService" }] });
-    });
-
-    it("keeps a contract no file declares by its name, for a join of another scan to find", async () => {
-      await write("Gateways.PayPal/Reference.cs", asmxProxy("PayPalAPISoapBinding", "[System.Web.Services.WebServiceBindingAttribute(Name=\"PayPalAPISoapBinding\", Namespace=\"urn:ebay:api:PayPalAPI\")]", "System.Web.Services.Protocols.SoapHttpClientProtocol"));
-      const result = await analyze("Gateways.PayPal/Reference.cs", await symbolIndex());
-      expect(result.dependencies.filter((entry) => entry.basis === "contract")).toEqual([{ specifier: "{urn:ebay:api:PayPalAPI}PayPalAPISoapBinding", symbols: [], kind: "import", basis: "contract" }]);
     });
 
     it("names nothing from a WebServiceBinding on a class that is no SOAP client, nor from a binding whose name is a constant", async () => {

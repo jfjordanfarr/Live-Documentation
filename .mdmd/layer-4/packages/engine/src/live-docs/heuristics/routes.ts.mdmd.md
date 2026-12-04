@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/heuristics/routes.ts`
-- Generated At: 2026-12-04T04:49:53.759Z
+- Generated At: 2026-12-04T07:27:20.936Z
 
 ## Authored
 ### Purpose
@@ -34,7 +34,7 @@ Finds the route calls in a script and resolves each to the file that serves it.
 
 #### `collectRouteCalls` {#symbol-collectroutecalls}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/heuristics/routes.ts#L86)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/heuristics/routes.ts#L92)
 - Returns: `RouteCall`[]
 - Parameters: `sourceFile`: `ts.SourceFile`
 
@@ -50,6 +50,7 @@ Every route call in the script, in source order.
 - [`openings.RoutePattern`](../openings.ts.mdmd.md#symbol-routepattern) (type-only)
 - [`openings.ServedRoute`](../openings.ts.mdmd.md#symbol-servedroute) (type-only)
 - [`openings.chooseServers`](../openings.ts.mdmd.md#symbol-chooseservers)
+- [`openings.homeOf`](../openings.ts.mdmd.md#symbol-homeof)
 - [`openings.isHttpMethod`](../openings.ts.mdmd.md#symbol-ishttpmethod)
 - [`openings.matchRoute`](../openings.ts.mdmd.md#symbol-matchroute)
 - [`openings.routeSegments`](../openings.ts.mdmd.md#symbol-routesegments)

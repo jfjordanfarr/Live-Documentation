@@ -805,6 +805,277 @@ describe("csharpAdapter", () => {
       ]);
     });
 
+    // Attribute routes as the text settles them. The Web API 2 expectations were asked of Web API 2 itself
+    // (System.Web.Http 5.3, in memory): AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-api-routes/.
+    describe("attribute routes", () => {
+      const routesOf = async (file: string) => (await analyze(file)).symbols.filter((symbol) => symbol.kind === "route").map((symbol) => `${symbol.name} @${symbol.location?.line}`);
+
+      // BlogEngine's `LookupsController` carried the route "PUT ": a bare `[HttpPut]` read as a route of an empty path.
+      it("gives a bare verb attribute no route, under a prefix or none, and a template that is not a plain string none", async () => {
+        await write("Site/Api/PrefixedController.cs", [
+          "using System.Web.Http;",
+          "[RoutePrefix(\"api/other\")]",
+          "public class PrefixedController : ApiController",
+          "{",
+          "    public const string Path = \"items\";",
+          "    [HttpPut] public string Update() => \"\";",
+          "    [HttpGet] [Route(\"listed\")] public string Listed() => \"\";",
+          "    [Route(Path)] public string Items() => \"\";",
+          "    [Route(\"\")] public string Post() => \"\";",
+          "}",
+          "public class BareController : ApiController { [HttpPut] public bool Update() => true; }"
+        ]);
+
+        expect(await routesOf("Site/Api/PrefixedController.cs")).toEqual(["GET api/other/listed @7", "POST api/other @9"]);
+      });
+
+      // The independent review of 2026-12-04, round 1: a class `Route` under a `RoutePrefix` lost the prefix (`GET {id}`).
+      it("puts Web API 2's prefix before the class's route, lets an action's own route replace it, and takes no class for a controller without the name", async () => {
+        await write("Site/Api/OrdersController.cs", [
+          "using System.Web.Http;",
+          "[RoutePrefix(\"api/orders\")] [Route(\"{id?}\")]",
+          "public class OrdersController : ApiController",
+          "{",
+          "    public string GetOrders() => \"\";",
+          "    [Route(\"{id}/details\")] public string GetDetails(int id) => \"\";",
+          "    [Route(\"~/api/all-orders\")] public string Everything() => \"\";",
+          "    protected string GetProtected() => \"\";",
+          "}",
+          "[Route(\"api/items/{id?}\")] public class ItemsController : ApiController { public string Get() => \"\"; [Route(\"api/items/{id}/parts\")] public string GetParts(int id) => \"\"; }",
+          "[Route(\"api\")] public class CatalogController2 : ApiController { [HttpGet] public string Index() => \"\"; }"
+        ]);
+
+        expect(await routesOf("Site/Api/OrdersController.cs")).toEqual([
+          "GET api/orders/{id} @5",
+          "GET api/orders/{id}/details @6",
+          "POST api/all-orders @7",
+          "GET api/items/{id} @10",
+          "GET api/items/{id}/parts @10"
+        ]);
+      });
+
+      it("answers by an action's name in Web API 2, the method it starts with in any case, else POST", async () => {
+        await write("Site/Api/SearchController.cs", [
+          "using System.Web.Http;",
+          "public class SearchController : ApiController",
+          "{",
+          "    [Route(\"api/find\")] public string Find() => \"\";",
+          "    [Route(\"api/names/getall\")] public string Getall() => \"\";",
+          "    [Route(\"api/names/{name}\")] [ActionName(nameof(Getall))] public string Named(string name) => \"\";",
+          "    [Route(\"api/do/{action}\")] [ActionName(nameof(Getall))] public string Unnamed() => \"\";",
+          "}"
+        ]);
+
+        expect(await routesOf("Site/Api/SearchController.cs")).toEqual(["POST api/find @4", "GET api/names/getall @5", "POST api/names/{name} @6"]);
+      });
+
+      // Round 2: a prefix held in a constant was dropped, leaving `GET {id}`.
+      it("draws nothing under a prefix or area that is not a plain string, but a route set apart from it", async () => {
+        await write("Site/Api/ConstantController.cs", [
+          "using System.Web.Http;",
+          "public static class ApiRoutes { public const string Orders = \"api/orders\"; }",
+          "[RoutePrefix(ApiRoutes.Orders)]",
+          "public class ConstantController : ApiController",
+          "{",
+          "    [Route(\"{id:int}\")] public string GetOrder(int id) => \"\";",
+          "    [Route(\"~/api/recent\")] public string GetRecent() => \"\";",
+          "}",
+          "[RouteArea(AreaName)] [RoutePrefix(\"about\")] public class AboutController : ApiController { [Route(\"\")] public string Get() => \"\"; }"
+        ]);
+
+        expect(await routesOf("Site/Api/ConstantController.cs")).toEqual(["GET api/recent @7"]);
+      });
+
+      it("puts MVC 5's area prefix before the route prefix, and answers any method where neither an attribute nor the name as a word says", async () => {
+        await write("Site/Areas/Admin/RolesController.cs", [
+          "using System.Web.Mvc;",
+          "[RouteArea(\"Administration\", AreaPrefix = \"Admin\")] [RoutePrefix(\"Roles\")] [Route(\"{action=Index}\")]",
+          "public class RolesController : Controller",
+          "{",
+          "    public ActionResult Index() => null;",
+          "    [HttpPost] [Route(\"save/{id}\")] public ActionResult Save(int id) => null;",
+          "}"
+        ]);
+
+        expect(await routesOf("Site/Areas/Admin/RolesController.cs")).toEqual(["Admin/Roles/Index @5", "POST Admin/Roles/save/{id} @6"]);
+      });
+
+      // Round 2: an ASP.NET Core project's own base named `ApiController` was taken for Web API 2's.
+      it("joins the class's route before an action's own, as ASP.NET Core does, where the scan names a type `ApiController` of its own", async () => {
+        await write("Web/Controllers/ApiController.cs", ["using Microsoft.AspNetCore.Mvc;", "public abstract class ApiController : ControllerBase { }"]);
+        await write("Web/Controllers/TodosController.cs", [
+          "using Microsoft.AspNetCore.Mvc;",
+          "[Route(\"api/[controller]\")]",
+          "public class TodosController : ApiController",
+          "{",
+          "    [HttpGet(\"{id}\")] public int Get(int id) => id;",
+          "    [HttpPost] public void Create() { }",
+          "    [HttpGet(\"search\")] public void Search(string term) { }",
+          "}"
+        ]);
+
+        expect(await routesOf("Web/Controllers/TodosController.cs")).toEqual(["GET api/Todos/{id} @5", "POST api/Todos @6", "GET api/Todos/search @7"]);
+      });
+
+      // Round 2: a Web API 2 controller through a base of the project's own, in a file that opens no namespace, lost its GET.
+      it("reads the method from the name as a word where the base is the project's own, and leaves it open otherwise", async () => {
+        await write("Rest/Controllers/ReportsController.cs", [
+          "public class ReportsController : BaseApiController",
+          "{",
+          "    [System.Web.Http.Route(\"api/reports/children\")] public string GetChildren() => \"\";",
+          "    [System.Web.Http.Route(\"api/reports/run\")] public string Run() => \"\";",
+          "}"
+        ]);
+
+        expect(await routesOf("Rest/Controllers/ReportsController.cs")).toEqual(["GET api/reports/children @3", "api/reports/run @4"]);
+      });
+
+      // The third review of 2026-12-04, each answer Web API 2's own (or ASP.NET Core's documented one, where said).
+      it("gives no route to a member that is not a public instance action, even with a route of its own", async () => {
+        await write("Site/Api/OrdersController.cs", [
+          "using System.Web.Http;",
+          "[RoutePrefix(\"api/orders\")]",
+          "public class OrdersController : ApiController",
+          "{",
+          "    [Route(\"internal\")] internal string GetInternal() => \"\";",
+          "    [Route(\"protected\")] protected string GetProtected() => \"\";",
+          "    [Route(\"static\")] public static string GetStatic() => \"\";",
+          "    [Route(\"nonaction\"), NonAction] public string GetNonAction() => \"\";",
+          "    [Route(\"real\")] public string GetReal() => \"\";",
+          "}"
+        ]);
+
+        expect(await routesOf("Site/Api/OrdersController.cs")).toEqual(["GET api/orders/real @9"]);
+      });
+
+      it("gives no route to a class that is not a public, concrete, non-generic controller", async () => {
+        await write("Site/Api/BaseControllers.cs", [
+          "using System.Web.Http;",
+          "public abstract class BaseOrdersController : ApiController { [Route(\"api/base/ping\")] public string GetPing() => \"\"; }",
+          "public class OrdersController : BaseOrdersController { }",
+          "public abstract class CrudController<T> : ApiController { [Route(\"{id}\")] public string GetOne(int id) => \"\"; }",
+          "[RoutePrefix(\"api/hidden\")] internal class HiddenController : ApiController { [Route(\"x\")] public string GetX() => \"\"; }",
+          "internal static class Outer { [RoutePrefix(\"api/inner\")] public class InnerController : ApiController { [Route(\"y\")] public string GetY() => \"\"; } }",
+          "public class GenericController<T> : ApiController { [Route(\"api/generic\")] public string GetAll() => \"\"; }",
+          "public class Shell { [RoutePrefix(\"api/nested\")] public class NestedController : ApiController { [Route(\"z\")] public string GetZ() => \"\"; } }"
+        ]);
+        await write("Web/Controllers/CrudController.cs", [
+          "using Microsoft.AspNetCore.Mvc;",
+          "public abstract class CrudController<T> : ControllerBase",
+          "{",
+          "    [HttpGet(\"{id}\")] public T Get(int id) => default;",
+          "}"
+        ]);
+
+        expect(await routesOf("Site/Api/BaseControllers.cs")).toEqual(["GET api/nested/z @8"]);
+        expect(await routesOf("Web/Controllers/CrudController.cs")).toEqual([]);
+      });
+
+      it("replaces ASP.NET Core's tokens only under its own joining: Web API 2 knows none", async () => {
+        await write("Site/Api/OrdersController.cs", [
+          "using System.Web.Http;",
+          "[RoutePrefix(\"api/[controller]\")]",
+          "public class OrdersController : ApiController",
+          "{",
+          "    [Route(\"[action]\")] public string GetAll() => \"\";",
+          "}"
+        ]);
+
+        // Web API 2's own route table holds `api/[controller]/[action]` as written.
+        expect(await routesOf("Site/Api/OrdersController.cs")).toEqual(["GET api/[controller]/[action] @5"]);
+      });
+
+      // ASP.NET Core, from its documented rules.
+      it("reads ASP.NET Core's other ways of writing an action's template", async () => {
+        await write("Web/Controllers/TodosController.cs", [
+          "using Microsoft.AspNetCore.Mvc;",
+          "[Route(\"api/todos\")]",
+          "public class TodosController : ControllerBase",
+          "{",
+          "    [AcceptVerbs(\"GET\", Route = \"items\")] public int Items() => 0;",
+          "    [HttpGet(\"/health\")] public int Health() => 0;",
+          "    [HttpGet(\"[controller]/count\")] public int Count() => 0;",
+          "}"
+        ]);
+
+        expect(await routesOf("Web/Controllers/TodosController.cs")).toEqual(["GET api/todos/items @5", "GET health @6", "GET api/todos/Todos/count @7"]);
+      });
+
+      it("joins no absolute URL a C# client calls to a server at its own home", async () => {
+        const partnerPath = await write("Gateway/Services/Partner.cs", [
+          "using System.Net.Http;",
+          "public class Partner { private static readonly HttpClient Http = new HttpClient(); public async System.Threading.Tasks.Task Get(string id) { await Http.GetAsync(\"https://partner.example.com/api/orders/\" + id); } }"
+        ]);
+        const server = "Gateway/Controllers/OrdersController.cs";
+        const symbolIndex = new Map([["GET api/orders/{id}", [{ liveDocPath: "d", sourcePath: server, anchor: "a", kind: "route" }]]]);
+        const fileIndex = new Set(["Gateway/Gateway.csproj", server, "Gateway/Services/Partner.cs"]);
+
+        const result = await csharpAdapter.analyze({ absolutePath: partnerPath, workspaceRoot, fileIndex, symbolIndex });
+
+        expect(result?.dependencies.filter((entry) => entry.basis === "contract")).toEqual([{ specifier: "GET api/orders/{}", symbols: [], kind: "import", basis: "contract" }]);
+      });
+
+      // Known false lines the third review drew by means the rules do not close; handed back, not mended.
+      it.fails("a known false route: a partial controller's prefix, written on another part, is lost (`GET {id}`)", async () => {
+        await write("Site/Api/OrdersController.cs", [
+          "using System.Web.Http;",
+          "[RoutePrefix(\"api/orders\")]",
+          "public partial class OrdersController : ApiController { }",
+          "public partial class OrdersController",
+          "{",
+          "    [Route(\"{id}\")] public string GetOrder(int id) => \"\";",
+          "}"
+        ]);
+
+        expect(await routesOf("Site/Api/OrdersController.cs")).not.toContain("GET {id} @6");
+      });
+
+      it.fails("a known false line: a cache's GetStringAsync is read as an HTTP call", async () => {
+        const cachePath = await write("Gateway/Services/Cache.cs", [
+          "using Microsoft.Extensions.Caching.Distributed;",
+          "public class Cache { private readonly IDistributedCache cache; public async System.Threading.Tasks.Task<string> Read() => await cache.GetStringAsync(\"orders\"); }"
+        ]);
+        const server = "Gateway/Controllers/OrdersController.cs";
+        const symbolIndex = new Map([["GET Orders", [{ liveDocPath: "d", sourcePath: server, anchor: "a", kind: "route" }]]]);
+
+        const result = await csharpAdapter.analyze({ absolutePath: cachePath, workspaceRoot, fileIndex: new Set(["Gateway/Gateway.csproj", server, "Gateway/Services/Cache.cs"]), symbolIndex });
+
+        expect(result?.dependencies.filter((entry) => entry.resolvedPath === server)).toEqual([]);
+      });
+    });
+
+    // A name every JavaScript object inherits is no HTTP verb and no HTTP client method: the route reader threw on
+    // `$.hasOwnProperty(...)` in bootstrap.js on 2026-12-04, and the C# reader looked verbs up the same way.
+    const INHERITED = ["constructor", "toString", "valueOf", "hasOwnProperty", "isPrototypeOf", "propertyIsEnumerable", "toLocaleString", "__proto__", "__defineGetter__", "__lookupGetter__"];
+
+    it("reads no verb from an attribute named after a property every object inherits, and does not throw", async () => {
+      await write("Api/OddController.cs", [
+        "using System.Web.Http;",
+        "public class OddController : ApiController",
+        "{",
+        ...INHERITED.map((name, index) => `    [${name}] [Route("api/odd/${index}")] public string Action${index}() => "";`),
+        "}"
+      ]);
+
+      const { symbols } = await analyze("Api/OddController.cs");
+
+      // Web API 2 lets an action no verb attribute names answer the method its name starts with, else POST.
+      expect(symbols.filter((symbol) => symbol.kind === "route").map((symbol) => symbol.name)).toEqual(INHERITED.map((_, index) => `POST api/odd/${index}`));
+    });
+
+    it("reads no HTTP call from a method named after a property every object inherits, and does not throw", async () => {
+      await write("Client/OddClient.cs", [
+        "public class OddClient",
+        "{",
+        ...INHERITED.map((name, index) => `    public void Call${index}(dynamic http) { http.${name}("api/odd/${index}"); }`),
+        "}"
+      ]);
+
+      const { dependencies } = await analyze("Client/OddClient.cs", new Map());
+
+      expect(dependencies.filter((entry) => entry.basis === "contract")).toEqual([]);
+    });
+
     it("links a client to the controller that serves what it calls, away from home, observed from a contract", async () => {
       const clientPath = await write("Portal/Services/GatewayClient.cs", [
         "using System;",
@@ -929,6 +1200,123 @@ describe("csharpAdapter", () => {
       ]);
     });
 
+    // A statement where a statement begins (the sql-naming-census record of 2026-12-04, section 9): a statement's verb
+    // counts only at the string's start, a line's start, or after `;`, a bracket, a quote or a keyword that ends a clause;
+    // the string's clauses are read only when one counts, or when the string is a query's fragment beginning with FROM, a
+    // JOIN, WHERE or UNION in capitals. English that holds "from" or "update" names nothing, and keeps no name.
+    it("reads a statement only where a statement begins, and a query's fragment only when it begins as one", async () => {
+      await write("Shop/Messages.cs", [
+        "using System;",
+        "using System.Text;",
+        "[assembly: System.Reflection.AssemblyTitle(\"04. Delete data from XML\")]",
+        "namespace Shop {",
+        "  class Messages {",
+        "    void Log(ILogger logger, DateTime when) { logger.LogError(\"Error while trying to restore product from time {DateModified}\", when); }",
+        "    void Show() { Notify(\"Update successful\"); Notify(\"from process\"); Notify(\"Connect and demo Create, Read, Update and Delete operations.\"); }",
+        "    void Run() { Notify(\"Could not update mailbox\"); Notify(\"Please execute the job\"); }",
+        "    string Insert(string table) { return string.Format(\"INSERT INTO [{0}] VALUES (1)\", table); }",
+        "    string Sheet(string sheet) { return \"SELECT * FROM [\" + sheet + \"]\"; }",
+        "    string Query() {",
+        "      var sql = new StringBuilder();",
+        "      sql.Append(\"SELECT o.Id, l.Amount \");",
+        "      sql.Append(\"FROM Orders o \");",
+        "      sql.Append(\"LEFT JOIN Lines l ON l.OrderId = o.Id \");",
+        "      sql.Append(\"from Archive a \");",
+        "      return sql.ToString();",
+        "    }",
+        "    string Union(string text) { text += \" UNION ALL SELECT * FROM Refunds\"; return text; }",
+        "    string Lower() { return \"select count(*) from Customers where 1 = 1\"; }",
+        "    string Guarded() { return \"IF EXISTS (SELECT 1 FROM Orders) EXEC dbo.CountOrders\"; }",
+        "    void Notify(string text) { }",
+        "  }",
+        "}"
+      ]);
+      const located = (name: string, kind = "table"): [string, ResolvedSymbolLocation[]] => [name, [{ liveDocPath: "d", sourcePath: `Database/${name}.sql`, anchor: `symbol-${name.toLowerCase()}`, kind }]];
+      const symbolIndex = new Map<string, ResolvedSymbolLocation[]>([
+        located("dbo.Time"), located("dbo.process"), located("dbo.operations"), located("dbo.Orders"), located("dbo.Lines"), located("dbo.Archive"),
+        located("dbo.Refunds"), located("dbo.Customers"), located("dbo.CountOrders", "procedure"), located("dbo.data"), located("dbo.job")
+      ]);
+
+      const result = await csharpAdapter.analyze({ absolutePath: path.join(workspaceRoot, "Shop/Messages.cs"), workspaceRoot, fileIndex: written, symbolIndex });
+
+      // The lowercase fragment `from Archive a` is no fragment by the rule, and a script that holds a statement's pieces
+      // in capitals is read; no English line, and no name kept from English, an empty name or a placeholder.
+      expect(result?.dependencies.filter((entry) => entry.basis === "contract").map((entry) => entry.specifier).sort()).toEqual([
+        "Database/dbo.CountOrders.sql", "Database/dbo.Customers.sql", "Database/dbo.Lines.sql", "Database/dbo.Orders.sql", "Database/dbo.Refunds.sql"
+      ]);
+    });
+
+    // The adversarial review of 2026-12-04 (the sql-naming-census record, section 10): each false line or name it made,
+    // mended, as a plain case; what the rules cannot tell from the text, as known faults below.
+    describe("the adversarial review of 2026-12-04", () => {
+      const located = (name: string, kind = "table"): [string, ResolvedSymbolLocation[]] => [name, [{ liveDocPath: "d", sourcePath: `Database/${name}.sql`, anchor: `symbol-${name.toLowerCase()}`, kind }]];
+      const contract = async (file: string, lines: string[], index: Map<string, ResolvedSymbolLocation[]>) => {
+        await write(file, lines);
+        const result = await csharpAdapter.analyze({ absolutePath: path.join(workspaceRoot, file), workspaceRoot, fileIndex: written, symbolIndex: index });
+        return (result?.dependencies ?? []).filter((entry) => entry.basis === "contract").map((entry) => entry.specifier).sort();
+      };
+
+      it("reads a string joined with + once, whole, so that a name a value touches is no name and no piece is read alone", async () => {
+        expect(await contract("Shop/Joined.cs", [
+          "namespace Shop { class Joined {",
+          "  string Report(string period) { return \"EXEC dbo.usp_Report\" + period; }",
+          "  string ByYear(int year) { return \"SELECT * FROM Orders_\" + year; }",
+          "  string InSchema(string table) { return \"SELECT * FROM dbo.\" + table; }",
+          "  string Recent() { return \"WITH recent AS (SELECT Id FROM dbo.Orders) \" + \"SELECT * FROM recent\"; }",
+          "} }"
+        ], new Map([located("dbo.usp_Report", "procedure"), located("dbo.usp_ReportDaily", "procedure"), located("dbo.Orders")]))).toEqual(["Database/dbo.Orders.sql"]);
+      });
+
+      it("never reads a verb put out of sight as the name of the verb before it", async () => {
+        expect(await contract("Shop/Usage.cs", ["namespace Shop { class Usage { string Text() { return \"Update Delete set\"; } } }"], new Map())).toEqual([]);
+      });
+
+      it("keeps no reserved word, and from a call that passes the type no name but its only plain string", async () => {
+        expect(await contract("Shop/Calls.cs", [
+          "using System.Data;",
+          "using System.Data.SqlClient;",
+          "namespace Shop { class Calls {",
+          "  void Configure(SqlConnection conn) {",
+          "    var cmd = new SqlCommand(\"sp_configure\", conn) { CommandType = CommandType.StoredProcedure };",
+          "    cmd.CommandType = CommandType.Text;",
+          "    cmd.CommandText = \"RECONFIGURE\";",
+          "  }",
+          "  void Orders(IDbConnection conn) { conn.Query<Order, Customer, Order>(\"usp_GetOrders\", Map, splitOn: \"CustomerId\", commandType: CommandType.StoredProcedure); }",
+          "  void Save(Db db) { db.Execute(\"ReportingDb\", \"usp_Save\", CommandType.StoredProcedure); }",
+          "} }"
+        ], new Map([located("dbo.usp_Save", "procedure")]))).toEqual(["Database/dbo.usp_Save.sql", "sp_configure"]);
+        // `sp_configure`, SQL Server's own procedure, is kept, as the code names it as a command's text; `usp_GetOrders`
+        // beside Dapper's `splitOn: "CustomerId"` is not, the cost of keeping no name from a call of two plain strings.
+      });
+
+      // Known faults: shapes the text alone does not tell from SQL. Each lists what it draws or keeps today.
+      const faults: Array<[string, string[], Map<string, ResolvedSymbolLocation[]>]> = [
+        ["a sentence that begins as a statement would (\"Select a file from the list\", \"Delete from cart?\", \"Execute command failed\")",
+          ["namespace Shop { class F1 { void Show() { Say(\"Select a file from the list\"); Say(\"Delete from cart?\"); Say(\"Execute command failed\"); } void Say(string s) { } } }"], new Map()],
+        ["English with a verb after a quote or a bracket (\"Press \\\"Update\\\" to set the value from Settings\", \"Error (delete from Users failed)\")",
+          ["namespace Shop { class F2 { void Show() { Say(\"Press \\\"Update\\\" to set the value from Settings\"); Say(\"Error (delete from Users failed)\"); } void Say(string s) { } } }"], new Map([located("dbo.Settings"), located("dbo.Users")])],
+        ["query languages that look like SQL: WMI's, Cosmos DB's, Salesforce's, JPQL",
+          ["namespace Shop { class F3 { string[] Q = { \"SELECT * FROM Win32_Process\", \"SELECT * FROM c WHERE c.id = @id\", \"SELECT Id FROM Account\", \"SELECT c FROM Customer c\" }; } }"], new Map()],
+        ["another dialect's syntax: EXTRACT(YEAR FROM column)",
+          ["namespace Shop { class F4 { string Q = \"SELECT EXTRACT(YEAR FROM placed_at) FROM orders\"; } }"], new Map([located("dbo.orders")])],
+        ["a constant naming a route that a procedure shares, and one procedure two databases' scripts create",
+          ["namespace Shop { static class Routes { public const string Login = \"Login\"; } }"], new Map([located("dbo.Login", "procedure")])]
+      ];
+      faults.forEach(([name, lines, index], at) => {
+        it.fails(`a known fault: ${name}`, async () => {
+          expect(await contract(`Shop/Fault${at}.cs`, lines, index)).toEqual([]);
+        });
+      });
+    });
+
+    // The rule's known fault, met in no repository of the census: a sentence that begins with a statement's verb, as a
+    // statement would, is read as one ("Execute the stored procedures for the model" names `the`).
+    it.fails("a known fault: a sentence beginning with a statement's verb keeps a word of it as a name", async () => {
+      await write("Shop/Imperative.cs", ["namespace Shop { class Imperative { void Show() { Notify(\"Execute the stored procedures for the model\"); } void Notify(string text) { } } }"]);
+      const result = await csharpAdapter.analyze({ absolutePath: path.join(workspaceRoot, "Shop/Imperative.cs"), workspaceRoot, fileIndex: written, symbolIndex: new Map() });
+      expect(result?.dependencies.filter((entry) => entry.basis === "contract")).toEqual([]);
+    });
+
     // The by-name rule, in one sentence: a C# file is joined to a stored procedure when the procedure's name stands as a
     // plain string where a command's text is set, or is the whole value of a string constant.
     it("joins a procedure's name standing as a plain string where a command's text is set, or as a string constant's whole value", async () => {
@@ -956,11 +1344,11 @@ describe("csharpAdapter", () => {
 
       const result = await csharpAdapter.analyze({ absolutePath: path.join(workspaceRoot, "Orders.cs"), workspaceRoot, fileIndex: written, symbolIndex });
 
-      // One procedure two scripts create (`Twice` and `dbo.Twice`) joins both. A command of type text, a name built at run
-      // time, a constant naming a table: nothing,
-      // and no name is kept with no wire.
+      // One procedure two scripts create (`Twice` and `dbo.Twice`) joins neither, as every reader joins a SQL name since
+      // 2026-12-04 (`soleCreator`), and keeps no name, the scan creating it. A command of type text, a name built at run
+      // time, a constant naming a table: nothing, and no name is kept with no wire.
       expect(result?.dependencies.filter((entry) => entry.basis === "contract").map((entry) => entry.specifier).sort()).toEqual([
-        "Database/GetOrder.sql", "Database/RawOrder.sql", "Database/ShipOrder.sql", "Database/dbo.Twice.sql", "Database/other.sql"
+        "Database/GetOrder.sql", "Database/RawOrder.sql", "Database/ShipOrder.sql"
       ].sort());
     });
 

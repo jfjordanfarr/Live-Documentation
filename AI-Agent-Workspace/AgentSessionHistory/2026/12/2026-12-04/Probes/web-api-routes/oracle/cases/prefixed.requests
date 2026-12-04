@@ -1,0 +1,17 @@
+# Each route the reader gives
+PUT api/Prefixed
+PUT api/Prefixed/1
+GET api/other/listed
+PUT api/Bare
+PUT api/Bare/1
+GET api/classed/1
+GET api/classed
+DELETE api/classed/1
+POST api/unwritten
+# What the reader gives no route: the prefix of a bare verb attribute (the reader's symbol before the mend), the
+# empty path of a bare verb under no prefix (BlogEngine's "PUT " before the mend), a route held in a constant
+PUT api/other
+PUT /
+GET api/unwritten
+GET api/unwritten/items
+GET api/Classed/GetProtected/1

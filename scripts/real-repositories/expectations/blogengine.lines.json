@@ -1,6 +1,6 @@
 {
  "repository": "blogengine",
- "sampled": "twenty file pairs the scan of 2026-12-04 drew, chosen at random by facts.mts --sample 20 (seed 20261204), each read by hand; then lines a colleague expects, read by hand, that it did not draw",
+ "sampled": "twenty file pairs the scan of 2026-12-04 drew, chosen at random by facts.mts --sample 20 (seed 20261204), each read by hand; then lines a colleague expects, read by hand, that it did not draw; then six SQL lines between scripts that create none of the names they use, chosen by sql-rules.mts (seed 20261204) and read by hand (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/README.md): an upgrade's line to the setup of the version it upgrades from is read as true, to any other setup as false",
  "lines": [
   {
    "from": "BlogEngine/BlogEngine.Core/API/MetaWeblog/XMLRPCResponse.cs",
@@ -134,6 +134,48 @@
    "truth": "false",
    "at": "SQL_CE_UpgradeFrom2.5to2.6.sql:113 names be_Blogs",
    "why": "both scripts create objects of these names (another engine's or another version's setup); a script uses what it creates itself"
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/setup/MySQL/Archive/MySQLUpgradeFrom3.0To3.1.sql",
+   "to": "BlogEngine/BlogEngine.NET/setup/SQL_CE/Archive/SQL_CE_Setup_2.7.sql",
+   "truth": "false",
+   "at": "MySQLUpgradeFrom3.0To3.1.sql:4 alters be_Pages",
+   "why": "another engine's setup, of another version (read on 2026-12-04 by builder sql, from the scripts that create none of the names they use)"
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/setup/SQLServer/Archive/MSSQLUpgradeTo1.5.0.0From1.4.5.0.sql",
+   "to": "BlogEngine/BlogEngine.NET/setup/MySQL/Archive/MySQLSetup2.8.0.sql",
+   "truth": "false",
+   "at": "MSSQLUpgradeTo1.5.0.0From1.4.5.0.sql:4 alters be_PostComment",
+   "why": "another engine's setup, of another version"
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/setup/SQLServer/Archive/MSSQLUpgradeFrom1.6To2.0.sql",
+   "to": "BlogEngine/BlogEngine.NET/setup/SQL_CE/Archive/SQL_CE_Setup_3.0.sql",
+   "truth": "false",
+   "at": "MSSQLUpgradeFrom1.6To2.0.sql:3 alters be_PostComment",
+   "why": "another engine's setup, of another version"
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/setup/SQLServer/Upgrade.sql",
+   "to": "BlogEngine/BlogEngine.NET/setup/SQLServer/Archive/MSSQLSetup1.5.0.0.sql",
+   "truth": "false",
+   "at": "Upgrade.sql:8 alters dbo.be_Settings",
+   "why": "the same engine's setup of a version this upgrade does not start from"
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/setup/SQLServer/Archive/MSSQLUpgradeFrom3.0to3.1.sql",
+   "to": "BlogEngine/BlogEngine.NET/setup/SQLServer/Archive/MSSQLSetup3.0.0.0.sql",
+   "truth": "expected",
+   "at": "MSSQLUpgradeFrom3.0to3.1.sql:4 alters dbo.be_Pages, created at MSSQLSetup3.0.0.0.sql:187: the setup of the version it upgrades from (and again in every other setup)",
+   "why": "a name several scripts create, left unlinked since 2026-12-04: nothing in a script's text says which of them the database it runs on holds (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/README.md)"
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/setup/SQL_CE/Archive/SQL_CE_UpgradeFrom2.0to2.5.sql",
+   "to": "BlogEngine/BlogEngine.NET/setup/SQL_CE/Archive/SQL_CE_Setup_2.0.sql",
+   "truth": "expected",
+   "at": "SQL_CE_UpgradeFrom2.0to2.5.sql:3 alters be_PostCategory, created at SQL_CE_Setup_2.0.sql:46: the setup of the version it upgrades from (and again in every other setup)",
+   "why": "a name several scripts create, left unlinked since 2026-12-04: nothing in a script's text says which of them the database it runs on holds (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/README.md)"
   },
   {
    "from": "BlogEngine/BlogEngine.NET/admin/app/editor/posteditorController.js",

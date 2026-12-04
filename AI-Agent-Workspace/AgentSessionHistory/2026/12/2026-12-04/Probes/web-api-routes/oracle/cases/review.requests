@@ -1,0 +1,18 @@
+# Each route the reader gives
+GET api/orders/5
+GET api/orders/5/details
+POST api/all-orders
+GET api/FromUri/5
+POST api/FromUri/5
+GET api/Values
+# What the reader gives no route: the paths of the first rules' false symbols, and paths left as another registration's
+GET {id}
+GET api/orders/5/api/orders/5/details
+GET api
+GET api/FromUri
+POST api/FromUri
+GET api/admin/Values
+GET api/orders
+GET api/Values/5
+GET api/Values/GetById/5
+GET api/Values/5/2

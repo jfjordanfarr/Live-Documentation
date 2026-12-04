@@ -16,7 +16,7 @@ import ts from "typescript";
 import { compareText } from "../../tooling/compareText";
 import type { WorkspaceFileIndex } from "../adapters";
 import type { DependencyEntry, WorkspaceSymbolIndex } from "../coreTypes";
-import { chooseServers, isHttpMethod, matchRoute, routeSegments, routeSymbolName, type RoutePattern, type ServedRoute } from "../openings";
+import { chooseServers, homeOf, isHttpMethod, matchRoute, routeSegments, routeSymbolName, type RoutePattern, type ServedRoute } from "../openings";
 
 const AXIOS_VERBS: ReadonlySet<string> = new Set(["get", "post", "put", "delete", "patch", "head", "options"]);
 /** A Map, not an object literal: a name such as `hasOwnProperty` must not be found through a prototype (`$.hasOwnProperty(...)` in bootstrap.js). */
@@ -55,8 +55,14 @@ export function inferRouteDependencies(params: {
     if (pattern.segments.length === 0) {
       continue;
     }
+    // A URL with a host of its own is never this site's: it is joined only to a server away from the script's home (the
+    // independent review of 2026-12-04 found `https://partner.example.com/api/Legacy/5` joined to a local controller).
     const absolute = /^[a-z][a-z0-9+.-]*:\/\//iu.test(call.url);
-    const servers: ServedRoute[] = chooseServers(matchRoute(pattern, params.symbolIndex), params.sourcePath, params.fileIndex, !absolute);
+    const matches = matchRoute(pattern, params.symbolIndex);
+    const home = homeOf(params.sourcePath, params.fileIndex);
+    const servers: ServedRoute[] = absolute
+      ? matches.filter((route) => homeOf(route.location.sourcePath, params.fileIndex) !== home)
+      : chooseServers(matches, params.sourcePath, params.fileIndex, true);
     if (servers.length === 0) {
       if (!FILE_EXTENSION.test(pattern.segments[pattern.segments.length - 1])) {
         external.add(routeSymbolName(call.method, call.url));
@@ -105,7 +111,7 @@ function routeCallOf(node: ts.CallExpression): RouteCall | undefined {
   // fetch(url, { method })
   if (isName(callee, "fetch") || (ts.isPropertyAccessExpression(callee) && isName(callee.expression, "window") && callee.name.text === "fetch")) {
     const url = urlText(first);
-    return url === undefined ? undefined : { method: propertyText(second, "method") ?? "GET", url };
+    return url === undefined ? undefined : { method: second === undefined ? "GET" : writtenMethod(second, ["method"]), url };
   }
 
   if (ts.isPropertyAccessExpression(callee)) {
@@ -127,7 +133,7 @@ function routeCallOf(node: ts.CallExpression): RouteCall | undefined {
       }
       if (member === "ajax") {
         const url = propertyText(first, "url");
-        return url === undefined ? undefined : { method: propertyText(first, "type") ?? propertyText(first, "method") ?? "GET", url };
+        return url === undefined ? undefined : { method: writtenMethod(first, ["method", "type"]), url };
       }
     }
 
@@ -141,10 +147,32 @@ function routeCallOf(node: ts.CallExpression): RouteCall | undefined {
   // axios({ url, method })
   if (isName(callee, "axios")) {
     const url = propertyText(first, "url");
-    return url === undefined ? undefined : { method: propertyText(first, "method") ?? "GET", url };
+    return url === undefined ? undefined : { method: writtenMethod(first, ["method"]), url };
   }
 
   return undefined;
+}
+
+/**
+ * The HTTP method an options object writes, in upper case, as the server compares it: GET where the object is written
+ * whole and names none; unknown where it names one the script computes, or the object is not written whole (a variable,
+ * a spread, a shorthand property), since the method may be any (the independent review of 2026-12-04 found
+ * `fetch(url, options)` with a POST joined to a GET route).
+ */
+function writtenMethod(node: ts.Expression | undefined, names: readonly string[]): string | undefined {
+  if (!node || !ts.isObjectLiteralExpression(node)) return undefined;
+  // The last property written of each name, as an object literal keeps it.
+  const written = new Map<string, ts.ObjectLiteralElementLike>();
+  for (const property of node.properties) {
+    if (ts.isSpreadAssignment(property) || !property.name || ts.isComputedPropertyName(property.name)) return undefined;
+    const name = ts.isIdentifier(property.name) || ts.isStringLiteralLike(property.name) || ts.isNumericLiteral(property.name) ? property.name.text : undefined;
+    if (name !== undefined && names.includes(name)) written.set(name, property);
+  }
+  // The first of `names` the object writes decides, as jQuery reads `method` before `type` (the third review of 2026-12-04).
+  const property = names.map((name) => written.get(name)).find((found) => found !== undefined);
+  if (!property) return "GET";
+  const value = ts.isPropertyAssignment(property) && ts.isStringLiteralLike(property.initializer) ? property.initializer.text : undefined;
+  return value !== undefined && isHttpMethod(value) ? value.toUpperCase() : undefined;
 }
 
 function isName(node: ts.Node, name: string): boolean {

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review/App/Binding/Binding.cs`
-- Generated At: 2026-12-03T20:09:45.293Z
+- Generated At: 2026-12-04T07:26:37.320Z
 
 ## Authored
 ### Purpose
@@ -54,5 +54,9 @@ SQL Server's own procedure, run as one.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- `RvBlockCommented` (contract)
+- `RvCommentedOut` (contract)
+- `RvPrinted` (contract)
+- `sp_helptext` (contract)
 - [`dbo.RvCaseOnly`](../../Database/dbo.RvCaseOnly.sql.mdmd.md#symbol-dborvcaseonly) (contract)
 <!-- LIVE-DOC:END Dependencies -->
