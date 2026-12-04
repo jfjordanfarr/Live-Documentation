@@ -284,7 +284,7 @@ for (const mode of ["dim", "both"] as const) {
  * and the deleted file, which has no dot, lights the innermost thing drawn for its directory, `lib`'s own skin. In the
  * Connections layout the sample is one island wrapped about its seed, main.ts. Read from the uploaded unit and skin buffers.
  */
-const wrapped = (commit: string | null, spatialLayout: "structure" | "connections" = "structure"): string => `/samples/history/?s=${compressSnapshot({
+const wrapped = (commit: string | null, spatialLayout: "structure" | "flow" = "structure"): string => `/samples/history/?s=${compressSnapshot({
   ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout, filters: { showTests: true, showAssets: false },
   commit, layout: { forceGraph: { updateEnergy: 0 } }
 } as Parameters<typeof compressSnapshot>[0])}`;
@@ -454,7 +454,7 @@ test.describe("inside the wrappers", () => {
   test("in the Flow layout a changed file's dot inside an island's skin is rimmed; the island's seed glows as a sphere", async ({ page, context }) => {
     await emphasis("glow")({ context });
     await observeGraph(page);
-    await page.goto(wrapped(await commitWith(page, "Teach the engine to smooth"), "connections"));
+    await page.goto(wrapped(await commitWith(page, "Teach the engine to smooth"), "flow"));
     await bubblesDrawn(page, ["src/engine/util.ts", "src/engine/model.ts"], ["src/app/main.ts"]);
     const drawn = await drawnBubbles(page);
     expect(unit(drawn.files, "src/engine/util.ts").lit).toBe(1);

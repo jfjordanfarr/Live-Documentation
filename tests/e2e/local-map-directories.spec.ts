@@ -521,12 +521,12 @@ test("with Opened Directory at Flow, a card's hover or focus lights its lines an
   await expectRest();
 });
 
-test("Opened Directory defaults to Grid, Flow is chosen in Tuning and travels in the page's link, and a link that says nothing opens in Grid", async ({ page }) => {
+test("Opened Directory defaults to Structure, Flow is chosen in Tuning and travels in the page's link, and a link that says nothing opens in Structure", async ({ page }) => {
   test.setTimeout(120_000);
   const linesOf = (target: Page) => target.locator("#map-connections path.connection-path.gathered");
   const layoutOf = (address: string): Record<string, unknown> | undefined =>
     decompressSnapshot(new URL(address).searchParams.get("s") ?? "").layout?.localMap as Record<string, unknown> | undefined;
-  // A directory opened by its address, with nothing saved, stands in Grid: calm, zero gathered pair lines.
+  // A directory opened by its address, with nothing saved, stands in Structure: calm, zero gathered pair lines.
   await page.goto(`/?view=local&dir=${CLIENT}`);
   await settled(page);
   await expect(linesOf(page)).toHaveCount(0);
@@ -534,7 +534,7 @@ test("Opened Directory defaults to Grid, Flow is chosen in Tuning and travels in
   const control = page.locator("#tuning-directory-layout");
   await expect(control).toHaveValue("structure");
   // The default is offered first, Flow one choice away.
-  await expect(control.locator("option")).toHaveText([/^Grid/u, /^Flow/u]);
+  await expect(control.locator("option")).toHaveText([/^Structure/u, /^Flow/u]);
   await control.selectOption("flow");
   await settled(page);
   expect(await linesOf(page).count()).toBeGreaterThan(3);
@@ -555,7 +555,7 @@ test("Opened Directory defaults to Grid, Flow is chosen in Tuning and travels in
   await settled(visitor);
   expect(await linesOf(visitor).count()).toBe(flowCount);
   await expect(visitor.locator("#tuning-directory-layout")).toHaveValue("flow");
-  // And the link that says nothing shows Grid even there, where Flow was last chosen and is kept for the next visit.
+  // And the link that says nothing shows Structure even there, where Flow was last chosen and is kept for the next visit.
   await visitor.goto(gridLink);
   await settled(visitor);
   await expect(linesOf(visitor)).toHaveCount(0);

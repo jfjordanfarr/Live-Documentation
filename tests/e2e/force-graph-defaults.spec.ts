@@ -10,7 +10,7 @@ import { localMapSettled } from "./still-picture";
 // These arrivals must have no saved UI entry, including the suite's usual partial search preference.
 test.use({ viewport: { width: 1280, height: 800 }, storageState: { cookies: [], origins: [] } });
 
-const entry = (layout: "structure" | "connections" = "structure") => `/samples/estate/?view=local&mode=3d&layout=${layout}`;
+const entry = (layout: "structure" | "flow" = "structure") => `/samples/estate/?view=local&mode=3d&layout=${layout}`;
 
 async function settled(page: Page): Promise<void> {
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
@@ -21,7 +21,7 @@ async function settled(page: Page): Promise<void> {
  * toolbar's Hops and Tuning's Hops Shown read the hops the picture is drawn at, which since 2026-11-27 is one at least
  * with the wrappers Off or in the structure layout (written out here), the choice itself kept as it is.
  */
-async function choices(page: Page, wrappers: string, hops: number, layout: "structure" | "connections" = "structure"): Promise<void> {
+async function choices(page: Page, wrappers: string, hops: number, layout: "structure" | "flow" = "structure"): Promise<void> {
   await expect(page.locator("#tuning-force-group-wrappers")).toHaveValue(wrappers);
   const drawn = String(wrappers === "off" || layout === "structure" ? Math.max(1, hops) : hops);
   await expect(page.getByRole("combobox", { name: "Hops shown", exact: true })).toHaveValue(drawn);
@@ -58,7 +58,7 @@ async function skin(page: Page): Promise<{ look: string; wrappers: number; trian
 /** The default Hops Shown: zero since the owner's word of 2026-11-27, one from 2026-11-07 until then. */
 const DEFAULT_HOPS = 0;
 
-for (const layout of ["structure", "connections"] as const) {
+for (const layout of ["structure", "flow"] as const) {
   // With nothing asked about, the start is the same at the default of zero as it was at one: the root with its children
   // in Structure, the archipelago in Flow; so the default skin holds files either way.
   test(`a fresh ${layout} arrival draws Skin and its contained files at the default of zero hops`, async ({ page }) => {
