@@ -10,6 +10,7 @@ import {
   matchRoute,
   matchSqlObject,
   parseRouteSymbol,
+  procedureByName,
   routeSegments,
   routesMatch,
   routeSymbolName,
@@ -591,6 +592,32 @@ describe("a string of SQL in a source language (sqlStringObjects)", () => {
     expect(files(["SELECT * FROM ", null, ".Orders"])).toEqual([]);
     expect(sqlStringObjects(["SELECT * FROM ", null, " WHERE Id = 1"], index)?.unresolved).toEqual([]);
     expect(files(["SELECT * FROM Orders WHERE Id = ", null])).toEqual(["Database/dbo.Orders.sql"]);
+  });
+});
+
+// The by-name rule's one binding, shared by the C# and PowerShell readers: a plain string that is, whole, one
+// procedure's name.
+describe("a procedure named by a plain string (procedureByName)", () => {
+  const at = (sourcePath: string, kind: string) => ({ liveDocPath: "d", sourcePath, anchor: "a", kind });
+  const index: WorkspaceSymbolIndex = new Map([
+    ["dbo.GetOrder", [at("Database/install.sql", "procedure"), at("Database/upgrade.sql", "procedure")]],
+    ["sales.GetOrder", [at("Database/sales.GetOrder.sql", "procedure")]],
+    ["dbo.Orders", [at("Database/dbo.Orders.sql", "table")]],
+    ["sales.Ship", [at("Database/sales.Ship.sql", "procedure")]],
+    ["billing.Ship", [at("Database/billing.Ship.sql", "procedure")]]
+  ]);
+  const files = (text: string) => procedureByName(text, index).map((object) => object.location.sourcePath);
+
+  it("joins every script that creates the one procedure, a one-part name in dbo", () => {
+    expect(files("GetOrder")).toEqual(["Database/install.sql", "Database/upgrade.sql"]);
+    expect(files("[sales].[GetOrder]")).toEqual(["Database/sales.GetOrder.sql"]);
+  });
+
+  it("joins nothing for a table, a name in no bound schema, a name with more than the name, or no index", () => {
+    expect(files("Orders")).toEqual([]);
+    expect(files("Ship")).toEqual([]);
+    expect(files("EXEC GetOrder")).toEqual([]);
+    expect(procedureByName("GetOrder", undefined)).toEqual([]);
   });
 });
 

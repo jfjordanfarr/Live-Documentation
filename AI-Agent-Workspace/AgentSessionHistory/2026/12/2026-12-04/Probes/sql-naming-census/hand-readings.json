@@ -1,0 +1,63 @@
+{
+  "about": "The places of the census of 2026-12-04 read by hand, with what each is. Paths, names, counts and line numbers only; no source text of the repositories is kept. Each repository's commit is in README.md.",
+  "powershellCommandText": {
+    "rule": "A PowerShell script is joined to a stored procedure when the procedure's name, whole, is a command's text ($cmd.CommandText = 'name') where the same function, or the script's own level, sets a command to run a stored procedure.",
+    "places": [
+      { "repository": "actionpacks", "file": "Statistics/_QUERY_/QRY_Get-StaActions.ps1", "line": 36, "name": "GetActions", "reading": "a procedure's name by intent; the type set on the same command on the next line; the procedure is created inside a string of Statistics/DB/Add-StaDBSqlServer.ps1, not a .sql file" },
+      { "repository": "actionpacks", "file": "Statistics/_QUERY_/QRY_Get-StaTargets.ps1", "line": 36, "name": "GetTargets", "reading": "the same form" },
+      { "repository": "actionpacks", "file": "Statistics/_REPORTS_/Get-StaReductions_ChartHtml.ps1", "line": 92, "name": "GetExecutions", "reading": "the same form" },
+      { "repository": "actionpacks", "file": "Statistics/_REPORTS_/Get-StaExecutions_ChartHtml.ps1", "line": 129, "name": "GetExecutions", "reading": "the same form" },
+      { "repository": "actionpacks", "file": "Statistics/_REPORTS_/Get-StaExecutions_Html.ps1", "line": 66, "name": "GetExecutions", "reading": "the same form" },
+      { "repository": "actionpacks", "file": "Statistics/_LIB_/StatisticLib.ps1", "line": 148, "name": "RegisterExecution", "reading": "the type set on the line before" },
+      { "repository": "sitecore-docker", "file": "build/windows/9.x.x/sitecore-xc-sqldev/Users-And-Roles.ps1", "line": 60, "name": "[dbo].[aspnet_Roles_CreateRole]", "reading": "a procedure of ASP.NET's membership schema, created by no script of the repository" },
+      { "repository": "sitecore-docker", "file": "build/windows/9.x.x/sitecore-xc-sqldev/Users-And-Roles.ps1", "line": 92, "name": "[dbo].[aspnet_UsersInRoles_AddUsersToRoles]", "reading": "the same" }
+    ],
+    "alsoSeen": [
+      { "repository": "dbatools", "file": "public/Invoke-DbaWhoIsActive.ps1", "line": 313, "reading": "Invoke-DbaQuery -Query 'dbo.sp_WhoIsActive' -CommandType 'StoredProcedure': the same claim through a command's parameters; one place, not built" },
+      { "repository": "dbatools", "file": "tests/Invoke-DbaQuery.Tests.ps1", "line": 221, "reading": "Invoke-DbaQuery -Query 'dbatoolsci_procedure_example' with no type: a batch of a procedure's bare name, which SQL Server runs as that procedure; one place" }
+    ]
+  },
+  "csharpCallsPassingTheType": {
+    "rule": "Any plain string given directly to a call that also passes CommandType.StoredProcedure, by place or by name.",
+    "places": [
+      { "repository": "frapper", "file": "Frapper.Web/Frapper.Repository/Audit/Command/AuditCommand.cs", "line": 38, "name": "Usp_AuditTB", "reading": "Dapper's Execute, the type in its place; a call" },
+      { "repository": "frapper", "file": "Frapper.Web/Frapper.Repository/Customers/Command/CustomersCommand.cs", "line": 30, "name": "Usp_InsertCustomer", "reading": "the same" },
+      { "repository": "frapper", "file": "Frapper.Web/Frapper.Repository/Customers/Queries/CustomersQueries.cs", "line": 29, "name": "Usp_CustomerPagination", "reading": "Dapper's Query, commandType: by name" },
+      { "repository": "frapper", "file": "Frapper.Web/Frapper.Repository/Customers/Queries/CustomersQueries.cs", "line": 42, "name": "Usp_GetCustomersCount", "reading": "the same" },
+      { "repository": "frapper", "file": "Frapper.Web/Frapper.Repository/Menus/Command/OrderingCommand.cs", "line": 29, "name": "Usp_UpdateMenuCategoryOrder", "reading": "Dapper's Execute, the type in its place" },
+      { "repository": "frapper", "file": "Frapper.Web/Frapper.Repository/Menus/Command/OrderingCommand.cs", "line": 41, "name": "Usp_UpdateMenuOrder", "reading": "the same" },
+      { "repository": "frapper", "file": "Frapper.Web/Frapper.Repository/Menus/Command/OrderingCommand.cs", "line": 54, "name": "Usp_UpdateSubMenuOrder", "reading": "the same; created by no script of the repository, so no line" },
+      { "repository": "frapper", "file": "Frapper.Web/Frapper.Repository/Notices/Queries/NoticeQueries.cs", "line": 31, "name": "Usp_ShowNotice", "reading": "Dapper's Query, the type in its place" },
+      { "repository": "frapper", "file": "Frapper.Web/Frapper.Repository/Notices/Queries/NoticeQueries.cs", "line": 50, "name": "Usp_ValidateNotice", "reading": "the same" },
+      { "repository": "frapper", "file": "Frapper.Web/Frapper.Repository/Notices/Queries/NoticeQueries.cs", "line": 105, "name": "Usp_GetNoticeforEditbyNoticeId", "reading": "the same" },
+      { "repository": "frapper", "file": "Frapper.Web/Frapper.Repository/Reports/Queries/ExportReportQueries.cs", "line": 29, "name": "Usp_GetDateWiseUserSummary_Report", "reading": "the same" },
+      { "repository": "frapper", "file": "Frapper.Web/Frapper.Repository/Reports/Queries/ExportReportQueries.cs", "line": 48, "name": "Usp_GetDateWiseUserDetails_Report", "reading": "the same" }
+    ],
+    "twoOrMorePlainNames": "0 of 658 calls passing the type in the C# of frapper, entlib-daab, dnn-platform, mojoportal and bugnet (call-strings.mts), so reading every plain string of the call reads the same strings as reading its first or its one name"
+  },
+  "getStoredProcCommand": {
+    "rule": "The first argument of Enterprise Library's GetStoredProcCommand.",
+    "sample": "29 of the 403 places in entlib-daab that name a procedure the scan creates, every 14th from the third, all read: each is a procedure's name by intent (AddItem, UpdateItem, deleteitem, TestNullType, GetProductName, CustOrdersOrders and the like). The 78 places naming a procedure no script creates are names of procedures created by a test at run time or deliberately absent (TestProc, Mock, IGNORED, AddCountryInvalidSP).",
+    "trueOfTheTextOnly": "8 of the 35 lines it adds are drawn from fixtures whose database at run time is Oracle (OracleDatabaseFixtures, Oracle.Tests.VSTS) or SQL Server Compact (SqlCe.Tests, a test that the call throws) to SQL Server scripts that create a procedure of that name. The text names the procedure where a command for a stored procedure is made; which database the code talks to is not in the text."
+  },
+  "falseLinesDrawnToday": [
+    { "repository": "dbops", "rule": "PowerShell: a string of SQL with a verb", "places": 11, "lines": 72, "reading": "ten Pester test names (It, Context) and one log message, each an English sentence holding the words 'from a', which read as SQL naming a table a; dbops' test scripts create a table named a, in twelve scripts for four databases. Files: functions/Get-DBOConfig.ps1:59, tests/common/Add-DBOBuild.Tests.ps1:208, tests/common/Export-DBOConfig.Tests.ps1:59, 66, 73, tests/common/Get-DBOConfig.Tests.ps1:75, 81, 87, tests/functional/Install-DBOPackage.Tests.ps1:430, 449, tests/functional/Invoke-DBOQuery.Tests.ps1:300" },
+    { "repository": "sql-server-samples", "rule": "C#: a string of SQL with a verb", "places": 1, "lines": 1, "reading": "an English message given to logger.LogError, holding the words 'from time', in samples/demos/belgrade-product-catalog-demo/Controllers/ProductController.cs:134, drawn to the table Time that samples/demos/SQLDW/free-trial-lab/CTAS.sql creates" }
+  ],
+  "csharpKeptNames": {
+    "about": "Every name a C# file keeps with no line (a door a map of several scans can match), read by hand: 106 across frapper, entlib-daab, semantic-logging, telerik-academy, vs-docs, prime-world, nhibernate, sql-server-samples and dbops (one route of sql-server-samples left aside).",
+    "aDatabaseObject": 55,
+    "notAnObject": 51,
+    "notAnObjectByRepository": { "frapper": 1, "entlib-daab": 3, "semantic-logging": 12, "telerik-academy": 5, "vs-docs": 3, "prime-world": 2, "nhibernate": 5, "sql-server-samples": 20, "dbops": 0 },
+    "examples": "words of messages after FROM, UPDATE or DELETE: successful, failed, process, formatter, the, a, assembly, base, date, amount, cache, DB, test, operations., dataset., arbitrary, C#, XML, data; System.Object; a method call Border.STArea; and two empty names (telerik-academy, a FROM [ before a concatenated sheet name)"
+  },
+  "bareNamesElsewhere": {
+    "about": "A seeded sample (sample-bare.mjs, seed 20261204) of 40 of the 1,639 bare names in C# and PowerShell that equal an object their scan creates and stand anywhere but a command's text, each read in its file.",
+    "aUseThroughAVariable": { "count": 7, "places": ["entlib-daab UpdateDataSetFixture.cs:947 string spName", "entlib-daab ExecuteReaderFixture.cs:360 string sqlCommand", "entlib-daab UpdateDataSetFixture.cs:2267 string spName", "entlib-daab ExecuteReaderFixture.cs:639 string spName", "entlib-daab GenericDatabaseODBC/ExecuteReaderFixture.cs:384 string sqlCommand", "r-services-samples SQLR-Predictive-Maintenance.ps1:115 $dataFile", "r-services-samples PredictiveMaintenanceSetup.ps1:507 $dataFile"] },
+    "aUseByALibraryCallWhoseNameDoesNotSayProcedure": { "count": 1, "places": ["entlib-daab SqlDatabaseFixtures/ExecuteNonQueryFixture.cs:503 db.ExecuteNonQuery(transaction, 'OrderUpdate')"] },
+    "anOrmMappingOfTheTable": { "count": 3, "places": ["sql-server-samples ContosoHR CreateIdentitySchema.Designer.cs:161 b.ToTable", "prime-world Billing.designer.cs:2443 LINQ to SQL TableAttribute(Name=)", "sql-server-samples ivs-people-register ODataController.cs:15 TableSpec"] },
+    "aMigrationThatCreatesOrAltersIt": { "count": 3, "places": ["sql-server-samples ContosoHR CreateIdentitySchema.cs:93 CreateTable", "sql-server-samples ContosoHR CreateIdentitySchema.cs:87 principalTable", "sql-server-samples contoso-clinic Nullability.cs:13 AlterColumn's column City, a table's name elsewhere"] },
+    "anInMemoryTablesName": { "count": 24, "reading": "a DataSet's or DataTable's name equal to the table it was filled from (Tables['Items'], UpdateDataSet(ds, 'Items', …), TableMappings, a typed DataSet designer's table names): no use of the database object" },
+    "noUse": { "count": 2, "places": ["sql-server-samples master-data-services Reference.cs:4007 RaisePropertyChanged('Models')", "dbops Install-DBOScript.Tests.ps1:275 a test's expected message naming table a"] }
+  }
+}

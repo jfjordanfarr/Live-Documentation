@@ -1,5 +1,5 @@
 {
-  "about": "What each script of this fixture must join to a .sql file, written by hand from the files: a script is joined to a procedure, table or view when a string of its own holds SQL with a verb naming it. A script not listed joins no .sql file. A known fault is held as an expected failure. Read by tests/integration/live-docs/powershell-sql.test.ts.",
+  "about": "What each script of this fixture must join to a .sql file, written by hand from the files: a script is joined to a procedure, table or view when a string of its own holds SQL with a verb naming it, and to a stored procedure when the procedure's name, whole, is a command's text where the same function (or the script's own level) sets the command type to StoredProcedure. A script not listed joins no .sql file. A known fault is held as an expected failure. Read by tests/integration/live-docs/powershell-sql.test.ts.",
   "files": {
     "scripts/Run.ps1": {
       "joins": [
@@ -11,6 +11,15 @@
         { "to": "Database/Audit.server_permissions.sql", "why": "the second FROM of the same here-string" }
       ]
     },
+    "scripts/ProcedureText.ps1": {
+      "joins": [
+        { "to": "Database/dbo.GetActions.sql", "why": "$sqlCmd.CommandText = 'GetActions', the command set to [System.Data.CommandType]::StoredProcedure in the same function" },
+        { "to": "Database/dbo.RegisterExecution.sql", "why": "the same, the type set before the text, the text in double quotes" },
+        { "to": "Database/Roles.CreateRole.sql", "why": "a bracketed two-part name, the property written in lower case and the type given as the string 'StoredProcedure'" },
+        { "to": "Database/dbo.PurgeTargets.sql", "why": "a two-part name at the script's own level, which sets the type there" }
+      ]
+    },
+    "scripts/ProcedureTextTraps.ps1": { "joins": [], "why": "a command's text naming a procedure where nothing at that level sets the type to StoredProcedure (the type set to Text, or set only in another function), a table's name, a text with a variable, a text in a comment" },
     "scripts/BareNames.ps1": { "joins": [], "why": "a name alone in its string: an allowed value, -in, -contains, -eq, Should -Be, a hashtable's value, a .Replace argument" },
     "scripts/Variable.ps1": { "joins": [], "why": "the object's name only as a variable PowerShell fills in, $Secrets and $($Secrets)" },
     "scripts/Comment.ps1": { "joins": [], "why": "SQL only in a line comment and a block comment" },

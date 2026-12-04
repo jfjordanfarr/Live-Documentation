@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.ts`
-- Generated At: 2026-12-04T05:23:35.146Z
+- Generated At: 2026-12-04T06:14:59.833Z
 
 ## Authored
 ### Purpose
@@ -30,20 +30,21 @@ Harvests public symbols, XML doc comments, and dependency edges from C# sources,
   - A route held in a constant is a known miss.
   - The one place: *inside a string of SQL, a constant the same class declares is read with its value* (`ownConstantValue`). It is a single identifier, a `const string` of the innermost enclosing type's own body, and nothing else in the file declares that identifier. It was kept so that the estate scanned in parts still joins its data context to `dbo.usp_PostPayment`, a true line that removing all folding lost.
 - The same night, before that, the constant folding went back to what it was before the rules, keeping only the stop at a same-named member that is no constant. A `using` inside a namespace came to name its namespace from there outward, as C# looks it up ([section 12](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/README.md#12-the-by-name-rule-a-procedures-name-as-a-plain-string)).
+- Since 2026-12-04 the by-name rule's places where a command's text is set grew by a census of how real code, legacy code included, names SQL ([the census](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-naming-census/README.md), asked for in [the day's record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/2026-12-04.1.record.md#turn-1)): any plain string given to a call that also passes `CommandType.StoredProcedure`, wherever it stands (Dapper's `commandType:`, a helper given the name before the type), where before only the argument written right after it was read; and the argument of Enterprise Library's `GetStoredProcCommand`. Across the 483 calls passing the type in the census's C#, none gives two plain names, so reading every plain string of the call reads the same strings as reading its one name. The binding moved to `procedureByName` in `openings.ts`, shared with the PowerShell reader. A file's top-level statements are now read as the one method they compile into: the census met a minimal web program of SQL Server's samples whose `new SqlCommand("usp_PlaceBet", …)`, set to run a stored procedure, stood outside every member and was not read.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `TYPE_NAME_REASONS` {#symbol-type_name_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L1487)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L1510)
 
 ##### `TYPE_NAME_REASONS` — Summary
 Why a type name has no link although the workspace declares it.
 
 #### `resolveWorkspaceTypes` {#symbol-resolveworkspacetypes}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2208)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2226)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex)
 
 ##### `resolveWorkspaceTypes` — Summary
@@ -51,7 +52,7 @@ The workspace files that declare a qualified type name, for adapters of other fi
 
 #### `csharpAdapter` {#symbol-csharpadapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2219)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2237)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `csharpAdapter` — Summary
@@ -90,6 +91,7 @@ Language adapter for C# (`.cs`): tree-sitter symbols and compiler-style name res
 - [`openings.chooseServers`](../openings.ts.mdmd.md#symbol-chooseservers)
 - [`openings.matchRoute`](../openings.ts.mdmd.md#symbol-matchroute)
 - [`openings.matchSqlObject`](../openings.ts.mdmd.md#symbol-matchsqlobject)
+- [`openings.procedureByName`](../openings.ts.mdmd.md#symbol-procedurebyname)
 - [`openings.routeSegments`](../openings.ts.mdmd.md#symbol-routesegments)
 - [`openings.routeSymbolName`](../openings.ts.mdmd.md#symbol-routesymbolname)
 - [`openings.sqlObjectName`](../openings.ts.mdmd.md#symbol-sqlobjectname-function)
