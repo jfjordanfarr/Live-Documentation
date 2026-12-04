@@ -242,7 +242,7 @@ export async function runLiveDocs(
     indexing.seen.add(absolutePath);
     options.onProgress?.({ phase: "indexing", done: indexing.seen.size, total: indexing.total, currentFile: normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath)) });
   };
-  const reads = workspaceReads(host, BINARY_SNIFF_BYTES, options.onProgress ? { onFirstRead: takenIn } : {});
+  const reads = workspaceReads(host, { bytes: BINARY_SNIFF_BYTES, isBinary: isBinaryContent }, options.onProgress ? { onFirstRead: takenIn } : {});
 
   // A scan never lies inside another scan: say so when this one would, either way round, and write the docs all the
   // same, for the generator warns and the estate reader refuses (the World Map's first ticket, 2026-10-09). A host
@@ -408,11 +408,11 @@ export async function runLiveDocs(
       // A file whose reading threw in the index pass is one this run could not map, though it reads here.
       if (unindexed.has(absoluteSourcePath)) throw unindexed.get(absoluteSourcePath);
       // Which rule of the one reading step reads the file's text, counted for the run's last lines, where a reader reads it;
-      // read before its first bytes, so that the binary test takes its bytes from that read and asks the host nothing more.
+      // read before the binary test, so that the test is answered from that read and asks the host nothing more.
       if (hasReader(normalizedSourcePath)) {
         noteReading(readings, normalizedSourcePath, await readSourceReading(absoluteSourcePath, fileIndex));
       }
-      const archetype = resolveArchetype(normalizedSourcePath, normalizedConfig, isBinaryContent(await reads.headOf(absoluteSourcePath, BINARY_SNIFF_BYTES)), tests);
+      const archetype = resolveArchetype(normalizedSourcePath, normalizedConfig, await reads.isBinary(absoluteSourcePath), tests);
 
       // The one place every reader's answer passes before anything is written: a path the scan's rules leave out is not
       // named, only counted (the owner, 2026-12-03; `leftOutPaths.ts`).

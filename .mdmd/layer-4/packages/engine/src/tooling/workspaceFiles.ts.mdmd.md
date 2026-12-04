@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/workspaceFiles.ts`
-- Generated At: 2026-12-04T05:23:37.154Z
+- Generated At: 2026-12-04T14:21:14.224Z
 
 ## Authored
 ### Purpose
@@ -149,25 +149,36 @@ for seconds, so the page's scan moved to a worker and the turns went.
 ##### `WorkspaceReads (interface)` — Summary
 A run's reads: each file read once through the host, decoded once, and kept for the run.
 
-#### `ReadsWatch` {#symbol-readswatch}
+#### `BinaryTest` {#symbol-binarytest}
 - Type: interface
 - Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L203)
+
+##### `BinaryTest` — Summary
+The run's one test of whether a file is binary, over its first `bytes` bytes (`isBinaryContent` in `archetype.ts`).
+
+#### `ReadsWatch` {#symbol-readswatch}
+- Type: interface
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L209)
 
 ##### `ReadsWatch` — Summary
 What a run's reads tell of themselves as they go.
 
 #### `workspaceReads (function)` {#symbol-workspacereads-function}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L221)
+- Source: [source](../../../../../../packages/engine/src/tooling/workspaceFiles.ts#L231)
 - Returns: [`WorkspaceReads`](#symbol-workspacereads-interface)
-- Parameters: `watch`: [`ReadsWatch`](#symbol-readswatch)
+- Parameters: `test`: [`BinaryTest`](#symbol-binarytest); `watch`: [`ReadsWatch`](#symbol-readswatch)
 
 ##### `workspaceReads (function)` — Summary
-The reads of one run over a host. Of each whole read the first `keptHead` bytes are kept with its reading, so that a
-head no longer than that is answered without asking the host again; a head asked of a file not read whole is asked
-of the host, once. Every file read whole is kept for the run. A budget on what is kept was built and measured on
+The reads of one run over a host. Each whole read keeps its reading and the answer of the binary test over its first
+bytes, so that the test asks the host nothing more; the test of a file not read whole asks the host for its first
+bytes, once. Every file read whole is kept for the run. A budget on what is kept was built and measured on
 2026-11-22, under Node on the whole of DNN and in a slowed page on its Library, and deleted the same day: no budget
 moved the time beyond the machine's noise or the peak beyond its spread.
+
+Until 2026-12-04 the first 8,000 bytes themselves were kept, of every file read whole and of every file the test read
+the head of, for the one question the generator asks of them: 56 MB of 243 live at the end of a scan of 8,230 files of
+WebsitePanel (`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/large-folders/README.md`).
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->

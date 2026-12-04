@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/index.ts`
-- Generated At: 2026-12-04T07:04:43.961Z
+- Generated At: 2026-12-04T14:21:10.356Z
 
 ## Authored
 ### Purpose
@@ -34,7 +34,7 @@ analysis begins. Built by the generator, it also answers each path's
 archetype under the workspace's own configuration (`archetypeOf`), so that a
 reader telling a test from working code reads the workspace's overrides and
 sample roots, and carries the run's reads of its files (`readingOf`,
-`headOf`; `workspaceFiles.ts`), so that every reader, and every table a
+`isBinary`; `workspaceFiles.ts`), so that every reader, and every table a
 reader builds from many files, takes a file's text from the one read of the
 run, by handing this index to `readSourceText`. An index made otherwise, as a
 test's, has neither, and its reader reads the disk. It is the run's own

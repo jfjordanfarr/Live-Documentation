@@ -39,7 +39,7 @@ describe("the Go reader's walk up to its go.mod", () => {
         count(file);
         return NODE_FILE_HOST.head(file, bytes);
       }
-    }, 512);
+    }, { bytes: 512, isBinary: () => false });
     const fileIndex = Object.assign(new Set(FILES), reads);
     for (const file of FILES.filter((each) => each.endsWith(".go"))) {
       await goAdapter.analyze({ absolutePath: path.join(SAMPLE, file), workspaceRoot: SAMPLE, fileIndex });
