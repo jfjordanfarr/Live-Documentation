@@ -259,7 +259,8 @@ test("with Group Wrappers Off, zero hops draws a file with its neighbours one ho
   await expect(hops).toHaveAttribute("title", why);
   // Reached by the keyboard from the layout's buttons beside it, the reason is the control's description, and a reach
   // for zero by the keys finds nothing to choose.
-  await page.getByRole("button", { name: "Structure", exact: true }).focus();
+  // Flow is the layout button beside Hops since the pair became Structure then Flow (2026-12-04).
+  await page.getByRole("button", { name: "Flow", exact: true }).focus();
   await page.keyboard.press("Tab");
   await expect(hops).toBeFocused();
   await expect(hops).toHaveAccessibleDescription(why);
