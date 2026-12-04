@@ -215,17 +215,19 @@ interface FileFacts {
   declarations:   Map<string, number>;
 }
 
-const HTTP_VERB_ATTRIBUTES: Record<string, string> = {
-  HttpGet: "GET", HttpPost: "POST", HttpPut: "PUT", HttpDelete: "DELETE", HttpPatch: "PATCH", HttpHead: "HEAD", HttpOptions: "OPTIONS"
-};
+// Maps, not object literals: a name the code writes, such as `[constructor]` or `http.toString(…)`, must not be found
+// through a prototype (the route reader threw on `$.hasOwnProperty(…)` in bootstrap.js on 2026-12-04).
+const HTTP_VERB_ATTRIBUTES: ReadonlyMap<string, string> = new Map([
+  ["HttpGet", "GET"], ["HttpPost", "POST"], ["HttpPut", "PUT"], ["HttpDelete", "DELETE"], ["HttpPatch", "PATCH"], ["HttpHead", "HEAD"], ["HttpOptions", "OPTIONS"]
+]);
 
-const HTTP_CLIENT_METHODS: Record<string, string | undefined> = {
-  GetAsync: "GET", GetStringAsync: "GET", GetStreamAsync: "GET", GetByteArrayAsync: "GET", GetFromJsonAsync: "GET",
-  PostAsync: "POST", PostAsJsonAsync: "POST", PostAsXmlAsync: "POST",
-  PutAsync: "PUT", PutAsJsonAsync: "PUT", PutAsXmlAsync: "PUT",
-  PatchAsync: "PATCH", PatchAsJsonAsync: "PATCH",
-  DeleteAsync: "DELETE", DeleteFromJsonAsync: "DELETE"
-};
+const HTTP_CLIENT_METHODS: ReadonlyMap<string, string> = new Map([
+  ["GetAsync", "GET"], ["GetStringAsync", "GET"], ["GetStreamAsync", "GET"], ["GetByteArrayAsync", "GET"], ["GetFromJsonAsync", "GET"],
+  ["PostAsync", "POST"], ["PostAsJsonAsync", "POST"], ["PostAsXmlAsync", "POST"],
+  ["PutAsync", "PUT"], ["PutAsJsonAsync", "PUT"], ["PutAsXmlAsync", "PUT"],
+  ["PatchAsync", "PATCH"], ["PatchAsJsonAsync", "PATCH"],
+  ["DeleteAsync", "DELETE"], ["DeleteFromJsonAsync", "DELETE"]
+]);
 
 const CONTROLLER_BASES = new Set(["ApiController", "Controller", "ControllerBase"]);
 
@@ -1014,7 +1016,7 @@ class FileExtractor {
     let routed = false;
     let first: SyntaxNode | undefined;
     for (const attribute of attributesOf(node)) {
-      const verb = HTTP_VERB_ATTRIBUTES[attribute.name];
+      const verb = HTTP_VERB_ATTRIBUTES.get(attribute.name);
       if (verb) {
         verbs.push(verb);
       } else if (attribute.name === "AcceptVerbs") {
@@ -1119,9 +1121,10 @@ class FileExtractor {
         const callee   = node.childForFieldName("function") ?? node.namedChildren[0];
         const nameNode = callee?.type === "member_access_expression" ? callee.childForFieldName("name") : callee;
         const name     = nameNode?.type === "generic_name" ? identifierChain(nameNode)?.[0] : nameNode?.type === "identifier" ? nameNode.text : undefined;
-        if (name && name in HTTP_CLIENT_METHODS) {
+        const method   = name === undefined ? undefined : HTTP_CLIENT_METHODS.get(name);
+        if (method !== undefined) {
           const argument = node.childForFieldName("arguments")?.namedChildren.find((child) => child.type === "argument");
-          this.recordRouteUse(HTTP_CLIENT_METHODS[name], argument?.namedChildren[0], scope);
+          this.recordRouteUse(method, argument?.namedChildren[0], scope);
         }
         break;
       }
@@ -1701,12 +1704,12 @@ function resolvePrefix(chain: string[], scope: Scope, facts: FileFacts, table: T
 // Documentation references
 // ---------------------------------------------------------------------------
 
-/** C#'s keywords for the framework's types, as a parameter of a reference or a declaration may write them. */
-const TYPE_KEYWORDS: Readonly<Record<string, string>> = {
+/** C#'s keywords for the framework's types, as a parameter of a reference or a declaration may write them. A Map, so that a type the code names `constructor` is not found through a prototype. */
+const TYPE_KEYWORDS: ReadonlyMap<string, string> = new Map(Object.entries({
   bool: "Boolean", byte: "Byte", sbyte: "SByte", char: "Char", decimal: "Decimal", double: "Double", float: "Single",
   int: "Int32", uint: "UInt32", long: "Int64", ulong: "UInt64", short: "Int16", ushort: "UInt16", object: "Object",
   string: "String", nint: "IntPtr", nuint: "UIntPtr"
-};
+}));
 
 /**
  * A parameter as the reader can compare it with a reference's, keeping what tells overloads apart as C# does: the
@@ -1724,7 +1727,7 @@ function parameterShape(written: string, annotations = true, positions: Readonly
 }
 
 /** The framework's types C# writes by a keyword that are values, whose `?` makes another type (`int?` is `Nullable<int>`). */
-const VALUE_KEYWORDS = new Set(Object.values(TYPE_KEYWORDS).filter((name) => name !== "String" && name !== "Object"));
+const VALUE_KEYWORDS = new Set(Array.from(TYPE_KEYWORDS.values()).filter((name) => name !== "String" && name !== "Object"));
 
 /**
  * A type as {@link parameterShape} compares it: `Lib.Pair{Lib.Calc}[]` is `Pair<Calc>[]`, `System.Int32*` is `Int32*`.
@@ -1750,7 +1753,7 @@ function typeShape(written: string, annotations = true, positions: ReadonlyMap<s
   }
   const last   = name.slice(name.lastIndexOf(".") + 1);
   // A type parameter is named by its position, as the compiler binds it: `Echo{U}(U)` is `Echo<T>(T)`.
-  const simple = (!name.includes(".") && args === "" ? positions.get(last) : undefined) ?? TYPE_KEYWORDS[last] ?? last;
+  const simple = (!name.includes(".") && args === "" ? positions.get(last) : undefined) ?? TYPE_KEYWORDS.get(last) ?? last;
   return `${simple}${args}${annotations || (VALUE_KEYWORDS.has(simple) && args === "") ? marks : marks.replace(/\?/gu, "")}`;
 }
 

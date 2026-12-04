@@ -37,7 +37,7 @@ const DEFAULT_DIRECTIVE: Record<string, string> = {
  * `Service` and `TypeName` name a type rather than a file and are not read
  * here.
  */
-const FILE_ATTRIBUTES: Record<string, readonly string[]> = {
+const FILE_ATTRIBUTES: ReadonlyMap<string, readonly string[]> = new Map(Object.entries({
   page:             ["codebehind", "codefile", "src", "masterpagefile"],
   control:          ["codebehind", "codefile", "src"],
   master:           ["codebehind", "codefile", "src", "masterpagefile"],
@@ -50,7 +50,8 @@ const FILE_ATTRIBUTES: Record<string, readonly string[]> = {
   mastertype:       ["virtualpath"],
   previouspagetype: ["virtualpath"],
   assembly:         ["src"]
-};
+// A Map, not the object literal itself: a directive written `<%@ constructor %>` must not be found through a prototype.
+}));
 
 /**
  * Language adapter for ASP.NET markup: Web Forms pages (`.aspx`), user controls
@@ -213,7 +214,7 @@ async function resolveDirectiveDependencies(
   const defaultName = DEFAULT_DIRECTIVE[extension];
   if (!defaultName) return { dependencies, notices };
   for (const directive of readDirectives(content, defaultName)) {
-    for (const attribute of FILE_ATTRIBUTES[directive.name] ?? []) {
+    for (const attribute of FILE_ATTRIBUTES.get(directive.name) ?? []) {
       const written = directive.attributes.get(attribute)?.trim();
       if (!written) continue;
       const resolved = await resolveDirectivePath(written, thisFile, workspaceRoot, fileIndex);

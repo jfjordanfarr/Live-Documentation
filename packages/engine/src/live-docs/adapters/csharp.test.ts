@@ -805,6 +805,37 @@ describe("csharpAdapter", () => {
       ]);
     });
 
+    // A name every JavaScript object inherits is no HTTP verb and no HTTP client method: the route reader threw on
+    // `$.hasOwnProperty(...)` in bootstrap.js on 2026-12-04, and the C# reader looked verbs up the same way.
+    const INHERITED = ["constructor", "toString", "valueOf", "hasOwnProperty", "isPrototypeOf", "propertyIsEnumerable", "toLocaleString", "__proto__", "__defineGetter__", "__lookupGetter__"];
+
+    it("reads no verb from an attribute named after a property every object inherits, and does not throw", async () => {
+      await write("Api/OddController.cs", [
+        "using System.Web.Http;",
+        "public class OddController : ApiController",
+        "{",
+        ...INHERITED.map((name, index) => `    [${name}] [Route("api/odd/${index}")] public string Action${index}() => "";`),
+        "}"
+      ]);
+
+      const { symbols } = await analyze("Api/OddController.cs");
+
+      expect(symbols.filter((symbol) => symbol.kind === "route").map((symbol) => symbol.name)).toEqual(INHERITED.map((_, index) => `api/odd/${index}`));
+    });
+
+    it("reads no HTTP call from a method named after a property every object inherits, and does not throw", async () => {
+      await write("Client/OddClient.cs", [
+        "public class OddClient",
+        "{",
+        ...INHERITED.map((name, index) => `    public void Call${index}(dynamic http) { http.${name}("api/odd/${index}"); }`),
+        "}"
+      ]);
+
+      const { dependencies } = await analyze("Client/OddClient.cs", new Map());
+
+      expect(dependencies.filter((entry) => entry.basis === "contract")).toEqual([]);
+    });
+
     it("links a client to the controller that serves what it calls, away from home, observed from a contract", async () => {
       const clientPath = await write("Portal/Services/GatewayClient.cs", [
         "using System;",
