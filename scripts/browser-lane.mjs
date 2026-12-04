@@ -8,8 +8,9 @@
 // process that has died; then it holds the lane, runs the command, and lets go whatever happens. The command runs in a
 // process group of its own and carries a mark in its environment, which every process it starts inherits, so that at
 // the end the lane can find and end what the command left behind, a web server above all, even one that left the group.
-// A hold longer than its cap (300 s unless asked) is ended, and its last line says it was cut and how many of a
-// Playwright run's cases had finished. While holding, the lane also takes the older `flock` on
+// A hold longer than its cap (300 s) is ended, and its last line says it was cut and how many of a Playwright run's
+// cases had finished. A shorter cap may be asked for; a longer one is the gate's alone (`--label gate`), whose browser
+// stage runs with no builder at work, since anyone else's long hold is every other builder's wait. While holding, the lane also takes the older `flock` on
 // /tmp/live-docs-browser.lock, so that a builder still using that convention never overlaps it. Each hold appends one
 // line to the lane's log. The reasons, one incident each, are in this file's Live Doc and in the internal tooling
 // reference.
@@ -20,8 +21,11 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-/** How long a hold may last, in seconds, unless `--max-seconds` says otherwise. */
+/** How long a hold may last, in seconds, unless `--max-seconds` asks for less, or the gate for more. */
 export const DEFAULT_MAX_SECONDS = 300;
+
+/** The one label that may hold the lane longer than {@link DEFAULT_MAX_SECONDS}: the gate's browser stage, run with no builder at work. */
+export const GATE_LABEL = "gate";
 
 /** How long an ended command is given between the polite signal and the forceful one, in seconds. */
 export const GRACE_SECONDS = 5;
@@ -138,7 +142,7 @@ export function cutNotice(progress, maxSeconds) {
   const done = finished(progress);
   return `${head} ${done} of ${progress.total} cases had finished (${progress.passed} passed, ${progress.failed} failed, `
     + `${progress.skipped} skipped); the other ${progress.total - done} did not finish, and any failure printed after the cut `
-    + "is the cut, not the product. Ask for fewer cases, or a longer --max-seconds.";
+    + "is the cut, not the product. Ask for fewer cases in a hold.";
 }
 
 /** The lane log's line for one hold. */
@@ -182,6 +186,9 @@ export function parseArguments(argv, cwd = process.cwd()) {
     } else throw new Error(`unknown argument ${flag}`);
   }
   if (!request.status && command.length === 0) throw new Error("no command: put it after --");
+  if (request.maxSeconds > DEFAULT_MAX_SECONDS && request.label !== GATE_LABEL) {
+    throw new Error(`a hold is ${DEFAULT_MAX_SECONDS} s at most, since every other builder waits behind it: split the run into holds that fit (fewer cases, by --grep or by file). Only the gate's browser stage (--label ${GATE_LABEL}, run with no builder at work) may hold the lane longer.`);
+  }
   return request;
 }
 

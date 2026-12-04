@@ -99,6 +99,16 @@ describe("the lane's command line", () => {
     expect(() => parseArguments(["--label", "me"])).toThrow(/no command/);
     expect(() => parseArguments(["--max-seconds", "0", "--", "true"])).toThrow(/positive/);
   });
+
+  // 2026-12-04: one builder asked for 2,400 s and two others each waited about an hour behind it.
+  it("refuses a hold longer than five minutes to anyone but the gate, whichever flag comes first", () => {
+    expect(() => parseArguments(["--label", "me", "--max-seconds", "301", "--", "true"])).toThrow(/300 s at most.*split the run/);
+    expect(() => parseArguments(["--max-seconds", "2400", "--label", "me", "--", "true"])).toThrow(/300 s at most/);
+    expect(() => parseArguments(["--max-seconds", "2400", "--", "true"], "/work/gate-ish")).toThrow(/300 s at most/);
+    expect(parseArguments(["--label", "me", "--max-seconds", "300", "--", "true"]).maxSeconds).toBe(300);
+    expect(parseArguments(["--max-seconds", "5400", "--label", "gate", "--", "true"]).maxSeconds).toBe(5400);
+    expect(parseArguments(["--status"]).status).toBe(true);
+  });
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
