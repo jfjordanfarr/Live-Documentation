@@ -240,6 +240,17 @@ const HTTP_CLIENT_METHODS: Record<string, string | undefined> = {
 
 const CONTROLLER_BASES = new Set(["ApiController", "Controller", "ControllerBase"]);
 
+/**
+ * A name as XML writes it, as .NET's `XmlConvert.EncodeLocalName` does a WCF contract's or an ASMX service's name: each
+ * character a name may not hold written `_xHHHH_`, so that `My Service` is `My_x0020_Service`.
+ */
+function xmlLocalName(name: string): string {
+  return Array.from(name).map((char, index) => {
+    const valid = index === 0 ? /[\p{L}_]/u : /[\p{L}\p{N}_.-]/u;
+    return valid.test(char) ? char : `_x${(char.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")}_`;
+  }).join("");
+}
+
 /** The bases of a generated ASMX proxy: .NET's `SoapHttpClientProtocol`, and WSE 2's and 3's `WebServicesClientProtocol`. */
 const SOAP_CLIENT_BASES: ReadonlySet<string> = new Set(["SoapHttpClientProtocol", "WebServicesClientProtocol"]);
 
@@ -775,6 +786,11 @@ class FileExtractor {
     declarations:    new Map()
   };
 
+  /** The `[ServiceContract]`s the file declares, settled once it is read whole (`settleServiceContracts`). */
+  private readonly pendingContracts: Array<{ declared: DeclaredType; typeName: string; contract: DeclaredRoute }> = [];
+  /** The last names of the type arguments of the file's `ClientBase<>` and `DuplexClientBase<>` bases. */
+  private readonly clientContracts = new Set<string>();
+
   extract(root: SyntaxNode): FileFacts {
     let scope: Scope = { namespace: "", enclosingTypes: [], partial: false };
     for (const child of root.namedChildren) {
@@ -786,6 +802,7 @@ class FileExtractor {
       if (child.type === "global_statement") this.facts.program = {};
       this.visitDeclaration(child, scope);
     }
+    this.settleServiceContracts();
     return this.facts;
   }
 
@@ -1067,37 +1084,50 @@ class FileExtractor {
   /**
    * The SOAP service contract a type declares, or the ones a generated proxy names, by the rule in three sentences of
    * the probe of 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/service-proxies/README.md),
-   * each name written as `openings.ts` writes it (`serviceContractName`):
-   * - an interface with `[ServiceContract]` declares its `Name` (else the interface's name) in its `Namespace` (else
-   *   `http://tempuri.org/`); one the generator marked `[GeneratedCode]` is a client's copy, and names it instead;
-   * - a class with a `[WebMethod]` of its own is an ASMX service and declares its `[WebService]` `Name` (else the class's
-   *   name) followed by `Soap`, in its `[WebService]` `Namespace` (else `http://tempuri.org/`);
+   * each name written as `openings.ts` writes it (`serviceContractName`), as XML writes a name (`xmlLocalName`):
+   * - an interface or a class with `[ServiceContract]` declares its `Name` (else the type's name) in its `Namespace`
+   *   (else `http://tempuri.org/`); one the generator wrote is a client's copy, and names it instead: one marked
+   *   `[GeneratedCode]`, or the type argument of a `ClientBase<>` or `DuplexClientBase<>` the same file derives from
+   *   (`svcutil`'s output with its marks taken off), settled when the file is read whole (`settleServiceContracts`);
+   * - a class with a `[WebMethod]` instance method of its own is an ASMX service and declares its `[WebService]` `Name`
+   *   (else the class's name) followed by `Soap`, in its `[WebService]` `Namespace` (else `http://tempuri.org/`); a page
+   *   method is static and serves no SOAP, and an abstract or a partial class is not read, since the service is then
+   *   another class, or another half may hold its attribute;
    * - a class deriving from `SoapHttpClientProtocol` or WSE's `WebServicesClientProtocol` is an ASMX proxy, and names
    *   each `[WebServiceBinding]`'s `Name` in its `Namespace`.
    * Each value is a string literal written in the attribute. One written otherwise, a constant or an expression, is not
-   * followed, and the attribute then declares and names nothing; nor does a generic interface without a `Name`, whose
-   * contract name WCF builds from its type arguments.
+   * followed, and the attribute then declares and names nothing; nor does a generic contract without a `Name`, whose
+   * contract name WCF builds from its type arguments. The page method, the abstract and the partial service and the
+   * unmarked proxy are the first review's of 2026-12-04.
    */
   private recordServiceContracts(node: SyntaxNode, declared: DeclaredType): void {
     const attributes = attributesOf(node);
     /** A named or positional argument's literal: undefined when the attribute does not write it, null when it writes something else. */
     const argument = (attribute: DeclaredAttribute, name: string, position?: number): string | null | undefined => {
       const written = attribute.named.get(name) ?? (position === undefined ? undefined : attribute.positional[position]);
-      return written === undefined ? undefined : (literalOf(written) ?? null);
+      return written === undefined ? undefined : (wholeLiteral(written) ?? null);
     };
     const at = (attribute: DeclaredAttribute | undefined): Pick<DeclaredRoute, "line" | "character"> => {
       const place = attribute?.node ?? node.childForFieldName("name") ?? node;
       return { line: place.startPosition.row + 1, character: place.startPosition.column + 1 };
     };
-    if (declared.kind === "interface") {
-      const contract = attributes.find((attribute) => attribute.name === "ServiceContract");
-      if (!contract) return;
+    const typeName = declared.name.replace(/^@/u, "");
+    if (declared.kind === "class") {
+      for (const base of node.namedChildren.find((child) => child.type === "base_list")?.namedChildren ?? []) {
+        const generic = base.type === "qualified_name" ? base.childForFieldName("name") : base;
+        if (generic?.type !== "generic_name" || !/^(?:Duplex)?ClientBase$/u.test(identifierChain(generic)?.[0] ?? "")) continue;
+        const contract = identifierChain(generic.namedChildren.find((child) => child.type === "type_argument_list")?.namedChildren[0] ?? null);
+        if (contract) this.clientContracts.add(contract[contract.length - 1].replace(/^@/u, ""));
+      }
+    }
+    const contract = attributes.find((attribute) => attribute.name === "ServiceContract");
+    if (contract && (declared.kind === "interface" || declared.kind === "class")) {
       const name      = argument(contract, "Name");
       const namespace = argument(contract, "Namespace");
       if (name === null || namespace === null || (name === undefined && declared.arity > 0)) return;
-      const written = serviceContractName(namespace ?? DEFAULT_SERVICE_NAMESPACE, name ?? declared.name);
+      const written = serviceContractName(namespace ?? DEFAULT_SERVICE_NAMESPACE, xmlLocalName(name ?? typeName));
       if (attributes.some((attribute) => attribute.name === "GeneratedCode")) this.facts.contractUses.push(written);
-      else declared.serviceContracts.push({ name: written, ...at(contract) });
+      else this.pendingContracts.push({ declared, typeName, contract: { name: written, ...at(contract) } });
       return;
     }
     if (declared.kind !== "class") return;
@@ -1109,13 +1139,23 @@ class FileExtractor {
       }
       return;
     }
+    const modifiers = modifiersOf(node);
+    if (modifiers.has("abstract") || modifiers.has("partial")) return;
     const methods = node.childForFieldName("body")?.namedChildren.filter((member) => member.type === "method_declaration") ?? [];
-    if (!methods.some((method) => attributesOf(method).some((attribute) => attribute.name === "WebMethod"))) return;
+    if (!methods.some((method) => !modifiersOf(method).has("static") && attributesOf(method).some((attribute) => attribute.name === "WebMethod"))) return;
     const service   = attributes.find((attribute) => attribute.name === "WebService");
     const name      = service ? argument(service, "Name") : undefined;
     const namespace = service ? argument(service, "Namespace") : undefined;
     if (name === null || namespace === null) return;
-    declared.serviceContracts.push({ name: serviceContractName(namespace ?? DEFAULT_SERVICE_NAMESPACE, `${name ?? declared.name}Soap`), ...at(service) });
+    declared.serviceContracts.push({ name: serviceContractName(namespace ?? DEFAULT_SERVICE_NAMESPACE, `${xmlLocalName(name ?? typeName)}Soap`), ...at(service) });
+  }
+
+  /** A `[ServiceContract]` the file declares is a client's copy when a `ClientBase<>` of the same file is made over it; else it is declared. */
+  private settleServiceContracts(): void {
+    for (const pending of this.pendingContracts) {
+      if (this.clientContracts.has(pending.typeName)) this.facts.contractUses.push(pending.contract.name);
+      else pending.declared.serviceContracts.push(pending.contract);
+    }
   }
 
   /** A string expression that reads like SQL is kept, to be folded and searched for the objects it names. */

@@ -175,6 +175,43 @@ describe("csharpAdapter: SOAP service contracts", () => {
       }
     });
 
+    describe("what the first review of 2026-12-04 found claimed falsely", () => {
+      it("a Web Forms page method is static and serves no SOAP: the page declares nothing", async () => {
+        await write("Default.aspx.cs", ["public partial class Checkout : Page { [WebMethod] public static string GetPrice(int id) { return \"1\"; } }"]);
+        await write("Checkout.cs", ["public class Checkout : System.Web.UI.Page { [System.Web.Services.WebMethod] public static string GetPrice(int id) { return \"1\"; } }"]);
+        expect(await declared("Default.aspx.cs")).toEqual([]);
+        expect(await declared("Checkout.cs")).toEqual([]);
+      });
+
+      it("an abstract service or a half of a partial one declares nothing, since the service is another class or the other half holds its attribute", async () => {
+        await write("ServiceBase.cs", ["[WebService(Namespace = \"urn:billing\")]", "public abstract class ServiceBase : WebService { [WebMethod] public string Ping() { return \"\"; } }"]);
+        await write("Orders.Methods.cs", ["public partial class Orders { [WebMethod] public int Count() { return 0; } }"]);
+        expect(await declared("ServiceBase.cs")).toEqual([]);
+        expect(await declared("Orders.Methods.cs")).toEqual([]);
+      });
+
+      it("a contract svcutil wrote with its marks taken off, the type argument of a ClientBase of the same file, is a client's copy", async () => {
+        await write("Service/service.cs", wcfContract("ICalculator", "[ServiceContract(Namespace = \"http://Microsoft.Samples.UserNamePasswordValidator\")]"));
+        await write("client/generatedProxy.cs", [
+          "[System.ServiceModel.ServiceContractAttribute(Namespace=\"http://Microsoft.Samples.UserNamePasswordValidator\", ConfigurationName=\"ICalculator\")]",
+          "public interface ICalculator { [System.ServiceModel.OperationContractAttribute] double Add(double n1, double n2); }",
+          "public interface ICalculatorChannel : ICalculator, System.ServiceModel.IClientChannel { }",
+          "public partial class CalculatorClient : System.ServiceModel.ClientBase<ICalculator>, ICalculator { public double Add(double n1, double n2) { return base.Channel.Add(n1, n2); } }"
+        ]);
+        expect(await declared("client/generatedProxy.cs")).toEqual([]);
+        expect((await joined("client/generatedProxy.cs")).lines).toEqual([{ specifier: "Service/service.cs", symbols: ["{http://Microsoft.Samples.UserNamePasswordValidator}ICalculator"] }]);
+      });
+    });
+
+    it("writes a name as XML does, and reads a raw string and a contract on a class", async () => {
+      await write("Service/Names.cs", [
+        "[ServiceContract(Namespace = \"urn:d8\")] public interface @IEight { }",
+        "[WebService(Name = \"My Service\", Namespace = \"urn:d10\")] public class Spaced : WebService { [WebMethod] public int A() { return 1; } }",
+        "[ServiceContract(Namespace = \"\"\"urn:d3\"\"\")] public class Ajax { [OperationContract] public int B() { return 1; } }"
+      ]);
+      expect(await declared("Service/Names.cs")).toEqual(["{urn:d8}IEight @1", "{urn:d10}My_x0020_ServiceSoap @2", "{urn:d3}Ajax @3"]);
+    });
+
     it("reads no attribute inside a comment or a section the compiler leaves out", async () => {
       await write("Service/Commented.cs", [
         "// [ServiceContract(Namespace = \"http://example/\")]",

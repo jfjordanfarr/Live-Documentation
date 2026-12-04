@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/estateGraph.ts`
-- Generated At: 2026-12-04T06:08:44.549Z
+- Generated At: 2026-12-04T06:27:37.596Z
 
 ## Authored
 ### Purpose
@@ -44,7 +44,7 @@ Joins the scans of an estate into one graph.
 
 #### `contains` {#symbol-contains}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/estateGraph.ts#L205)
+- Source: [source](../../../../../../packages/engine/src/live-docs/estateGraph.ts#L208)
 
 ##### `contains` — Summary
 True when `inner` is the same folder as `outer` or lies inside it; the empty folder is the root and contains everything.

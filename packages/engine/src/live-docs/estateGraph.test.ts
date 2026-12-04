@@ -163,6 +163,14 @@ describe("deriveEstateGraph", () => {
     expect(edges.find((edge) => edge.label === "{http://tempuri.org/}ICatalogService")?.to).toBeUndefined();
   });
 
+  it("still links a database object whose name begins as a contract's does, when no contract door carries it", () => {
+    // The first review of 2026-12-04: `string.Format("SELECT COUNT(*) FROM [{0}]..Orders", db)` keeps `{0}..Orders`.
+    const reader = scan(doc("OrdersReader.cs", { dependencies: [{ label: "{0}..Orders", qualifiers: ["contract"] }] }));
+    const database = scan(doc("Orders.sql", { symbols: [symbol("dbo.Orders", "symbol-doboorders", "table")] }));
+    const joined = deriveEstateGraph([{ folder: "A", graph: reader }, { folder: "B", graph: database }], location);
+    expect(joined.files["A/OrdersReader.cs"].edges[0]).toEqual({ kind: "import", label: "{0}..Orders", basis: "contract", to: "B/Orders.sql", toSymbol: "symbol-doboorders" });
+  });
+
   it("refuses scans that nest or repeat", () => {
     expect(() => deriveEstateGraph([{ folder: "", graph: hub }, { folder: "Hub", graph: hub }], location)).toThrow("a scan lies inside another");
     expect(() => deriveEstateGraph([{ folder: "a", graph: hub }, { folder: "a/b", graph: hub }], location)).toThrow("a scan lies inside another");
