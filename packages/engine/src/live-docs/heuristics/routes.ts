@@ -19,7 +19,8 @@ import type { DependencyEntry, WorkspaceSymbolIndex } from "../coreTypes";
 import { chooseServers, isHttpMethod, matchRoute, routeSegments, routeSymbolName, type RoutePattern, type ServedRoute } from "../openings";
 
 const AXIOS_VERBS: ReadonlySet<string> = new Set(["get", "post", "put", "delete", "patch", "head", "options"]);
-const JQUERY_VERBS: Record<string, string> = { get: "GET", post: "POST", getJSON: "GET" };
+/** A Map, not an object literal: a name such as `hasOwnProperty` must not be found through a prototype (`$.hasOwnProperty(...)` in bootstrap.js). */
+const JQUERY_VERBS: ReadonlyMap<string, string> = new Map([["get", "GET"], ["post", "POST"], ["getJSON", "GET"]]);
 const FILE_EXTENSION = /\.[a-z0-9]{1,5}$/iu;
 
 /** A route call found in the script: its method, when known, and the URL as text with `{}` for computed parts. */
@@ -119,9 +120,10 @@ function routeCallOf(node: ts.CallExpression): RouteCall | undefined {
 
     // $.get(url), $.post(url), $.getJSON(url), $.ajax({ url, type })
     if (isName(owner, "$") || isName(owner, "jQuery")) {
-      if (member in JQUERY_VERBS) {
+      const verb = JQUERY_VERBS.get(member);
+      if (verb !== undefined) {
         const url = urlText(first);
-        return url === undefined ? undefined : { method: JQUERY_VERBS[member], url };
+        return url === undefined ? undefined : { method: verb, url };
       }
       if (member === "ajax") {
         const url = propertyText(first, "url");
