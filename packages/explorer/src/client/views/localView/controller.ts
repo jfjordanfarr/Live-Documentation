@@ -2011,6 +2011,24 @@ export class LocalViewController implements LocalViewApi {
     this.readingFrameTarget = null;
     this.focusRequest = null;
     zoomByFactorFn(this.runtime, 1 / 1.2, () => this.updateMapTransform());
+    this.keepWholeAtFloor();
+  }
+
+  /**
+   * At the farthest zoom where the whole map is what sets it, the whole map stands in the frame (2026-12-04): a press of
+   * Zoom Out zooms about the frame's middle, and a picture tall and narrow, as a pin folded by Pin That Many Use is (this
+   * repository's still-picture.ts, one long card), stood with its foot below the frame at the farthest zoom though it
+   * fitted. The camera moves the least that brings the picture inside; a picture larger than the frame is left as it is.
+   */
+  private keepWholeAtFloor(): void {
+    const floor = this.runtime.zoomFloor, bounds = this.contentBounds, frame = this.zoomFrame, { x, y, k } = this.mapTransform;
+    if (floor === null || !bounds || !frame || !atScale(k, floor)) return;
+    const across = (start: number, size: number, room: number, at: number): number =>
+      size * k > room ? at : Math.min(Math.max(at, -start * k), room - (start + size) * k);
+    const next = { x: across(bounds.left, bounds.width, frame.width, x), y: across(bounds.top, bounds.height, frame.height, y), k };
+    if (next.x === x && next.y === y) return;
+    this.mapTransform = next;
+    this.updateMapTransform();
   }
 
 

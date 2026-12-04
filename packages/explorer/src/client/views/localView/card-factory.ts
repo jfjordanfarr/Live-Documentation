@@ -17,7 +17,7 @@ import { spatialKindOf } from "../forceGraphAppearance";
 import { compareSymbolNames, UNREAD_KIND, type ClosedDirectory, type HiddenContents, type JoinedCounts } from "./branches";
 import { cellField, clusterBounds, fieldBands, lineMarks, SHAPE_CORNER, stackEdges, tabOutline, type Cell, type CellField, type ClosedContents, type Rect, type Skin } from "./closed-looks";
 import { parentDirectory } from "./directory-bands";
-import { chevronMarkup, HANDLE_LINE } from "./directory-handle";
+import { chevronMarkup, COUNTED_ROOM, HANDLE_LINE } from "./directory-handle";
 import type { ColumnRole } from "./types";
 import { NODE_HUB } from "./wire-gathering";
 import { countOf } from "./word-seams";
@@ -362,7 +362,13 @@ export function createClosedDirectory(context: CardContext, closed: ClosedDirect
   room.className = "local-directory-closed__room";
   room.setAttribute("aria-hidden", "true");
   box.append(name, count, room, more, held);
-  if (closed.joined) box.append(joinedCounts(context, closed));
+  // A box that counts its connected files keeps room down for its name and the counts' own line at every look, so that
+  // counts its name leaves no room beside stand inside it (directory-handle.ts's COUNTED_ROOM, 2026-12-04).
+  if (closed.joined) {
+    box.append(joinedCounts(context, closed));
+    box.classList.add("local-directory-closed--counted");
+    box.style.setProperty("--closed-counted-room", String(COUNTED_ROOM));
+  }
   // One listener for the box and its handle: the handle's own click, a pointer's or the keyboard's, arrives here too.
   box.addEventListener("click", event => { event.stopPropagation(); context.openDirectory(closed.path); });
   box.addEventListener("keydown", event => {
@@ -383,7 +389,7 @@ export function createClosedDirectory(context: CardContext, closed: ClosedDirect
  * counted; the directory's own handle still opens it whole. Drawn in the form of a card's reveal of its connections.
  */
 function joinedCounts(context: CardContext, closed: ClosedDirectory): HTMLElement {
-  const row = createJoinedCounts(closed.path, closed.joined!, path => context.toggleOpenConnected?.(path), "div");
+  const row = createJoinedCounts(closed.path, closed.joined!, closed.opensNothing ? null : path => context.toggleOpenConnected?.(path), "div");
   row.classList.add("local-directory-joined--box");
   return row;
 }
@@ -393,11 +399,22 @@ function joinedCounts(context: CardContext, closed: ClosedDirectory): HTMLElemen
  * directory's box, and on a drawn directory's handle line where the budget left its joined files among its cells, the
  * pin's own folder among them (root, 2026-12-03: what is folded is counted on its folder, and nowhere else).
  */
-export function createJoinedCounts(path: string, joined: JoinedCounts, press: (path: string) => void, tag: "div" | "span" = "span", fold = false): HTMLElement {
+export function createJoinedCounts(path: string, joined: JoinedCounts, press: ((path: string) => void) | null, tag: "div" | "span" = "span", fold = false): HTMLElement {
   const row = document.createElement(tag);
   row.className = "local-directory-joined";
   for (const [side, count, words] of [["users", joined.users, "that use the pinned files"], ["used", joined.used, "that the pinned files use"]] as const) {
     if (!count) continue;
+    // A count whose press would draw nothing more (more connected files of the folder's own than a picture draws as
+    // cards, and none deeper) is said and not offered (2026-12-04): a press must do something a person can see. Its
+    // files stand among the folder's cells, told from the rest; the folder's name opens it whole.
+    if (!press) {
+      const said = document.createElement("span");
+      said.className = `local-disclosure local-directory-joined__${side} local-directory-joined__said`;
+      said.textContent = `+${count.toLocaleString()}`;
+      said.title = `The ${count.toLocaleString()} ${count === 1 ? "file" : "files"} in ${path || "the scan root"} ${words}, among its cells: open the folder to see them`;
+      row.append(said);
+      continue;
+    }
     const button = document.createElement("button");
     button.type = "button";
     button.className = `local-disclosure local-reveal-connections local-directory-joined__${side}`;
@@ -670,7 +687,7 @@ export function createRootUnread(context: CardContext, hidden: HiddenContents): 
   name.textContent = SCAN_ROOT;
   line.append(name, cells, words);
   // Under the hub trial, the scan root's own files joined to the pins among these cells, counted by side.
-  if (hidden.joined) line.append(createJoinedCounts("", hidden.joined, path => context.toggleOpenConnected?.(path)));
+  if (hidden.joined) line.append(createJoinedCounts("", hidden.joined, hidden.opensNothing ? null : path => context.toggleOpenConnected?.(path)));
   place.append(line);
   return place;
 }

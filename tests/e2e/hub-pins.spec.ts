@@ -34,6 +34,11 @@ const LONGEST_TASK_MS = 1_000;
 
 const USERS = { own: 120, app: 100, tools: 80 };
 const USED = 4;
+/**
+ * `src/app`'s ten folders, named as DNN Platform's are, short, so that closed and counted side by side their boxes are
+ * no wider than a box's least width, narrow for a name and its count held from afar (2026-12-04).
+ */
+const APP_FOLDERS = ["Entities", "Services", "Utilities", "Security", "Framework", "Providers", "Modules", "Lists", "Data", "Common"];
 
 let site = "", server: http.Server | null = null, base = "";
 
@@ -50,7 +55,7 @@ function makeProgram(): string {
   write("src/core/hub.ts", `${lib.map(part => `import { ${part} } from "../lib/${part}";`).join("\n")}\n\nexport function hub(): number {\n  return ${lib.map(part => `${part}()`).join(" + ")};\n}\n`);
   const user = (relative: string, toHub: string, name: string): void => write(relative, `import { hub } from "${toHub}";\n\nexport function ${name}(): number {\n  return hub();\n}\n`);
   for (let at = 0; at < USERS.own; at += 1) user(`src/core/near${at}.ts`, "./hub", `near${at}`);
-  for (let at = 0; at < USERS.app; at += 1) user(`src/app/feature${at % 10}/use${at}.ts`, "../../core/hub", `use${at}`);
+  for (let at = 0; at < USERS.app; at += 1) user(`src/app/${APP_FOLDERS[at % 10]}/use${at}.ts`, "../../core/hub", `use${at}`);
   for (let at = 0; at < USERS.tools; at += 1) user(`tools/tool${at}.ts`, "../src/core/hub", `tool${at}`);
   return root;
 }
@@ -105,6 +110,11 @@ test("a pin that 300 files use draws at most N cards and the pin, counts every c
   // The pin's own folder counts its 120 on its handle; `src/app` and `tools` stand closed with theirs.
   await expect(page.locator('#map-container .local-directory-closed[data-directory="src/app"] .local-directory-joined__users')).toHaveText(`+${USERS.app}`);
   await expect(page.locator('#map-container .local-directory-closed[data-directory="tools"] .local-directory-joined__users')).toHaveText(`+${USERS.tools}`);
+  // A count whose press would draw nothing more is said and not offered (2026-12-04): `tools` holds its 80 users itself,
+  // more than N, and no folder deeper, so its press would leave them among its cells; so does the pin's own folder.
+  await expect(page.locator('#map-container .local-directory-closed[data-directory="tools"] button.local-directory-joined__users')).toHaveCount(0);
+  await expect(page.locator('#map-container .local-directory-label[data-directory="src/core"] button.local-directory-joined__users')).toHaveCount(0);
+  await expect(page.locator('#map-container .local-directory-closed[data-directory="src/app"] button.local-directory-joined__users')).toHaveCount(1);
   // Nothing the trial folded is said to be hidden by a filter.
   await expect(page.locator('#map-container .node-card[data-id="src/core/hub.ts"]')).not.toContainText("hidden by filters");
   const longest = await page.evaluate(() => Math.max(0, ...(window as unknown as { __long: number[] }).__long));
@@ -115,7 +125,7 @@ test("a pin that 300 files use draws at most N cards and the pin, counts every c
   await expect(press).toHaveAttribute("aria-label", `Open connected: the ${USERS.app} files in src/app that use the pinned files`);
   await press.click();
   await localMapSettled(page);
-  await expect(page.locator('#map-container .local-directory-closed[data-directory^="src/app/feature"]')).toHaveCount(10);
+  await expect(page.locator('#map-container .local-directory-closed[data-directory^="src/app/"]')).toHaveCount(10);
   expect(await counted(page)).toEqual({ users: USERS.own + USERS.app + USERS.tools, used: USED });
   expect(await page.locator("#map-container .node-card[data-id]").count()).toBeLessThanOrEqual(HUB_LIMIT + 1);
 
@@ -128,7 +138,7 @@ test("a pin that 300 files use draws at most N cards and the pin, counts every c
   await fold.click();
   await localMapSettled(page);
   await expect(press).toHaveText(`+${USERS.app}`);
-  await expect(page.locator('#map-container .local-directory-closed[data-directory^="src/app/feature"]')).toHaveCount(0);
+  await expect(page.locator('#map-container .local-directory-closed[data-directory^="src/app/"]')).toHaveCount(0);
 });
 
 test("a closed folder's count is held at its name's size from afar, and pressed over 24 px at the connections look", async ({ page }) => {
@@ -144,7 +154,7 @@ test("a closed folder's count is held at its name's size from afar, and pressed 
     await localMapSettled(page);
   }
   expect(await map.getAttribute("data-look")).toBe("connections");
-  const read = await page.locator('#map-container .local-directory-closed[data-directory="tools"]').evaluate(box => {
+  const read = await page.locator('#map-container .local-directory-closed[data-directory="src/app"]').evaluate(box => {
     const px = (element: HTMLElement): number => parseFloat(getComputedStyle(element).fontSize) * element.getBoundingClientRect().height / Math.max(1, element.offsetHeight);
     const name = box.querySelector<HTMLElement>(".local-directory-closed__held")!, count = box.querySelector<HTMLElement>(".local-directory-joined__users")!;
     const scale = count.getBoundingClientRect().height / Math.max(1, count.offsetHeight);
@@ -156,4 +166,54 @@ test("a closed folder's count is held at its name's size from afar, and pressed 
   expect(read.count, "the count is drawn at its folder's name's size").toBeCloseTo(read.name, 1);
   expect(read.area, "its press area").toBeGreaterThanOrEqual(24 - 0.5);
   expect(read.reached, "a press at its middle, where it is on screen, reaches it").toBe(true);
+});
+
+/**
+ * Where every count stands, against what it must not lie over (2026-12-04): a closed box's counts inside their own box,
+ * and no count over another box's name, a folder's handle or another count. On DNN Platform after Fit, narrow boxes'
+ * counts had stood below their boxes, `Entities`' "+69 +15" over `Services`' name.
+ */
+const countFaults = (page: Page) => page.evaluate(() => {
+  const faults: string[] = [];
+  const shown = (element: Element): boolean => element instanceof HTMLElement && element.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+    && element.getBoundingClientRect().width > 0;
+  const meets = (a: DOMRect, b: DOMRect): boolean => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+  const counts = [...document.querySelectorAll<HTMLElement>("#map-container .local-directory-joined .local-disclosure")].filter(shown);
+  const names = [...document.querySelectorAll<HTMLElement>("#map-container .local-directory-closed__held, #map-container .local-directory-closed__text, #map-container .local-directory-leaf")].filter(shown);
+  for (const count of counts) {
+    const r = count.getBoundingClientRect(), box = count.closest<HTMLElement>(".local-directory-closed");
+    const owner = count.closest<HTMLElement>("[data-directory]"), what = `${count.textContent} of ${owner?.dataset.directory}`;
+    if (box) {
+      const b = box.getBoundingClientRect();
+      if (r.left < b.left - 1 || r.right > b.right + 1 || r.top < b.top - 1 || r.bottom > b.bottom + 1) faults.push(`${what} stands outside its box`);
+    }
+    for (const name of names) {
+      if (name.closest("[data-directory]") === owner) continue;
+      if (meets(r, name.getBoundingClientRect())) faults.push(`${what} lies over the name of ${name.closest<HTMLElement>("[data-directory]")?.dataset.directory}`);
+    }
+    for (const other of counts) if (other.parentElement !== count.parentElement && meets(r, other.getBoundingClientRect())) faults.push(`${what} lies over ${other.textContent}`);
+  }
+  return faults;
+});
+
+test("no count stands outside its folder's box or over a name, where folders of short names stand closed side by side in narrow boxes", async ({ page }) => {
+  const snapshot = { ...DEFAULT_SNAPSHOT, view: "map" as const, perspective: "2d" as const, selectedNodeId: "src/core/hub.ts",
+    pinSet: addPin(EMPTY_PIN_SET, "src/core/hub.ts", "*") };
+  await page.goto(`${base}/?s=${compressSnapshot(snapshot)}`);
+  await page.locator('#map-container .node-card[data-id="src/core/hub.ts"]').waitFor();
+  await localMapSettled(page);
+  // `src/app`'s part: its ten folders closed and counted, side by side.
+  await page.locator('#map-container .local-directory-closed[data-directory="src/app"] button.local-directory-joined__users').click();
+  await localMapSettled(page);
+  await expect(page.locator('#map-container .local-directory-closed[data-directory^="src/app/"]')).toHaveCount(10);
+  const map = page.locator("#map-container");
+  for (const at of ["the arrival", "Fit", "one press out from Fit"]) {
+    if (at === "Fit") await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
+    if (at === "one press out from Fit") await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
+    await localMapSettled(page);
+    expect(await countFaults(page), `the counts at ${at} (${await map.getAttribute("data-look")})`).toEqual([]);
+    // And none of the ten has had to let its count go: each name, broken onto two lines or not, keeps its count's line.
+    expect(await page.locator('#map-container .local-directory-closed[data-directory^="src/app/"] .local-directory-joined .local-disclosure').evaluateAll(counts =>
+      counts.filter(count => count instanceof HTMLElement && count.checkVisibility()).length), `the counts drawn at ${at}`).toBe(10);
+  }
 });

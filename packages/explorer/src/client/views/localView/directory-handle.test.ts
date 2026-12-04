@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { closedFamily, countPressHeight, fitHandle, fitParentPath, HANDLE_AIR, HANDLE_HOLD, HANDLE_LINE, HANDLE_FLOOR, HANDLE_STRIP, handleParts, handleReach, inEverySibling, stripColumns, wholeAtSeams, type ClosedSibling, type StripBox } from "./directory-handle";
+import { closedFamily, COUNTED_ROOM, countPressHeight, fitHandle, fitParentPath, HANDLE_AIR, HANDLE_HOLD, HANDLE_LINE, HANDLE_FLOOR, HANDLE_STRIP, handleParts, handleReach, inEverySibling, stripColumns, wholeAtSeams, type ClosedSibling, type StripBox } from "./directory-handle";
 import type { HeldRoom } from "./held-lines";
 import { LOOK_SCALES } from "./ladder-steps";
 import { seamsOf } from "./word-seams";
@@ -215,6 +215,22 @@ describe("the closed boxes of one parent at a far look", () => {
     expect(closedFamily([counted("history", 240)], overview, floor, 8).boxes[0]).toEqual(after);
     // A box without counts is held as before.
     expect(closedFamily([sibling("history", 240)], floor, floor, 8).boxes[0].counts).toBeUndefined();
+  });
+
+  it("lets the counts give way, whole, where the box holds them neither beside the name nor on their own line, the name held as without them", () => {
+    const counted = (name: string, width: number, height: number, across = 40): ClosedSibling => ({ ...sibling(name, width, height), counts: { width: across, height: 15 } });
+    // Too low for the counts' own line at the floor (30 units at 2.2 need 66): the counts go, and the name stands as alone.
+    const low = closedFamily([counted("history", 240, 60)], floor, floor, 8).boxes[0];
+    expect(low).toEqual({ ...closedFamily([sibling("history", 240, 60)], floor, floor, 8).boxes[0], countsGone: true });
+    // COUNTED_ROOM is the room that holds the second line at the floor: there they stand after the name.
+    expect(closedFamily([counted("history", 240, COUNTED_ROOM)], floor, floor, 8).boxes[0]).toMatchObject({ counts: { line: 1, shared: false } });
+    // In a box of least width a name breaks onto two lines at the floor; the room keeps the counts' line under both.
+    const broken = closedFamily([counted("Entities", 145, COUNTED_ROOM, 30)], floor, floor, 8).boxes[0];
+    expect(broken.lines).toHaveLength(2);
+    expect(broken).toMatchObject({ counts: { line: 2, shared: false } });
+    expect(broken.countsGone).toBeUndefined();
+    // Counts wider than the box at the name's size go too, rather than reaching out over its neighbour.
+    expect(closedFamily([counted("history", 240, COUNTED_ROOM, 120)], floor, floor, 8).boxes[0].countsGone).toBe(true);
   });
 
   it("presses a held count over 24 px on the screen at the look's farthest zoom, within its box, never under 24 units", () => {

@@ -503,6 +503,9 @@
     font-size: 13px;
     line-height: calc(var(--closed-line, 15) * 1px);
 }
+/* Counts the box holds nowhere at a look, beside its name or on their own line, give way there, whole: the name leads. */
+[data-looks="three"][data-lod="far"] .local-directory-closed.local-counts-gone-connections > .local-directory-joined--box,
+[data-looks="three"][data-lod="overview"] .local-directory-closed.local-counts-gone-overview > .local-directory-joined--box { display: none; }
 [data-looks="three"]:is([data-lod="far"], [data-lod="overview"]) .local-directory-closed > .local-directory-joined--box > .local-disclosure::after {
     top: calc(50% - var(--closed-counts-hit, 24) * 0.5px);
     height: calc(var(--closed-counts-hit, 24) * 1px);

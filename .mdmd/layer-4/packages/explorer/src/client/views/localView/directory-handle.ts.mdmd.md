@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/directory-handle.ts`
-- Generated At: 2026-12-04T05:33:39.221Z
+- Generated At: 2026-12-04T07:34:32.959Z
 
 ## Authored
 ### Purpose
@@ -211,16 +211,28 @@ A closed box among its siblings: its name's segments, its room, the measure of i
 ##### `CLOSED_COUNTS_GAP` — Summary
 The air between a closed box's held name and its counts on a line they share, in the name's own units.
 
+#### `COUNTED_ROOM` {#symbol-counted_room}
+- Type: const
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-handle.ts#L224)
+
+##### `COUNTED_ROOM` — Summary
+The room down a closed box that counts its connected files keeps for its name, in the map's own units, at every look
+(2026-12-04): three lines at the floor's scale, two for the name and the counts' own, so that counts no box holds
+beside its name stand on the line after it inside the box. Without it a narrow box's counts stood below the box, over
+the next box's name (DNN Platform's `Entities` over `Services`). Two lines were tried first: in a box of least width a
+name breaks onto two lines at the floor ("Entitie / s"), and the counts of six boxes in ten gave way, which a stranger
+read as information dropped where wires ran into the box.
+
 #### `COUNT_PRESS` {#symbol-count_press}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-handle.ts#L216)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-handle.ts#L226)
 
 ##### `COUNT_PRESS` — Summary
 The least height of a count's press area on the screen, in CSS px: WCAG 2.2's 24 (the owner, 2026-12-01).
 
 #### `countPressHeight` {#symbol-countpressheight}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-handle.ts#L224)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-handle.ts#L234)
 
 ##### `countPressHeight` — Summary
 A held count's press area down, in the name's own units (2026-12-04): 24 px on the screen at the farthest zoom the
@@ -230,42 +242,42 @@ reaches over nothing of its neighbours. Laid out of flow, it grows no box.
 
 #### `CLOSED_COUNT_PAD` {#symbol-closed_count_pad}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-handle.ts#L229)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-handle.ts#L239)
 
 ##### `CLOSED_COUNT_PAD` — Summary
 A held count's padding either side of its digits, in the name's own units (reading.css draws the same).
 
 #### `CLOSED_COUNTS_BETWEEN` {#symbol-closed_counts_between}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-handle.ts#L231)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-handle.ts#L241)
 
 ##### `CLOSED_COUNTS_BETWEEN` — Summary
 The air between a box's two counts, in the name's own units (reading.css draws the same).
 
 #### `ClosedHeld` {#symbol-closedheld}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-handle.ts#L234)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-handle.ts#L244)
 
 ##### `ClosedHeld` — Summary
 A closed box as a far look holds it: its name's own scale and lines, the room left under the name, in the map's units, and where its counts stand.
 
 #### `ClosedFamily (interface)` {#symbol-closedfamily-interface}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-handle.ts#L243)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-handle.ts#L255)
 
 ##### `ClosedFamily (interface)` — Summary
 A family of closed boxes at a far look: each box's own name, and whether the cells' row is drawn in them.
 
 #### `inEverySibling` {#symbol-ineverysibling}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-handle.ts#L249)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-handle.ts#L261)
 
 ##### `inEverySibling` — Summary
 In every sibling or in none: what one box of a family draws only where each of them has the room for it.
 
 #### `closedFamily (function)` {#symbol-closedfamily-function}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-handle.ts#L267)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/directory-handle.ts#L279)
 - Returns: [`ClosedFamily`](#symbol-closedfamily-interface)
 
 ##### `closedFamily (function)` — Summary

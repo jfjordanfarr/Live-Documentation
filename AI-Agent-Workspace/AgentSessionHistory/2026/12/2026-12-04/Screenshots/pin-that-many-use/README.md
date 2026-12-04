@@ -20,3 +20,11 @@ What the builder sees, as a stranger who will not squint:
 - **After Fit the picture now reads.** On both pins every folder's name and its count can be read at a glance, and the count in the using colour says "this many files here use it" before anything is pressed.
 - **The two acts are told apart by place and colour,** the folder's name in the name's own colour and the count as a coloured figure at the line's end; whether a stranger reads the figure as a button is not tested.
 - **The narrow boxes' counts are a fault,** above. Their fix is a second line's room in a box that has counts, which is a change of the layout's box heights; not built.
+
+## The second milestone, the same day
+
+| Still | What is seen |
+| --- | --- |
+| [narrow-boxes-before.jpg](narrow-boxes-before.jpg) | The hub case's program with `src/app`'s folders named as DNN Platform's, its "+100" pressed, after Fit, on the code before the mend. The handle cuts `core` to "c…" beside its "+120"; `Entities`, `Modules`, `Providers`, `Utilities`, `Framework` and `Security` stand their "+10" below their boxes. |
+| [narrow-boxes-after.jpg](narrow-boxes-after.jpg) | The same after the mend. `core` is whole and its "+120" is a figure, not a pill: its 120 users are its own, more than sixteen, and a press would draw nothing more. Every "+10" stands inside its box, on the line after a name broken onto two lines where the box is narrow; the boxes that count are taller. `src/app` says "−100", the press that folds it back. |
+| [dnn-after-fit-counts-inside.jpg](dnn-after-fit-counts-inside.jpg) | DNN Platform's `Globals.cs` after Fit, after the mend: every count inside its box, none over a name. `Services` keeps "+105 +9" under its name; `Entities` has given its "+69 +15" way, wider than its box at the floor. |

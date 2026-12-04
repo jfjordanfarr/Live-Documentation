@@ -212,6 +212,16 @@ export interface ClosedSibling {
 
 /** The air between a closed box's held name and its counts on a line they share, in the name's own units. */
 export const CLOSED_COUNTS_GAP = 8;
+
+/**
+ * The room down a closed box that counts its connected files keeps for its name, in the map's own units, at every look
+ * (2026-12-04): three lines at the floor's scale, two for the name and the counts' own, so that counts no box holds
+ * beside its name stand on the line after it inside the box. Without it a narrow box's counts stood below the box, over
+ * the next box's name (DNN Platform's `Entities` over `Services`). Two lines were tried first: in a box of least width a
+ * name breaks onto two lines at the floor ("Entitie / s"), and the counts of six boxes in ten gave way, which a stranger
+ * read as information dropped where wires ran into the box.
+ */
+export const COUNTED_ROOM = 3 * HANDLE_LINE * HANDLE_FLOOR;
 /** The least height of a count's press area on the screen, in CSS px: WCAG 2.2's 24 (the owner, 2026-12-01). */
 export const COUNT_PRESS = 24;
 
@@ -237,6 +247,8 @@ export interface ClosedHeld {
   under: number;
   /** Where the counts stand, from the name's top in its own units, where the box has counts. */
   counts?: HeldControls;
+  /** The box has counts and holds them nowhere at this look, beside the name or on a line of their own: they are not drawn. */
+  countsGone?: true;
 }
 
 /** A family of closed boxes at a far look: each box's own name, and whether the cells' row is drawn in them. */
@@ -265,7 +277,7 @@ export function inEverySibling(rooms: readonly boolean[]): boolean {
  * a directory is the thing to act on; and More could be held in a quarter of the families only.
  */
 export function closedFamily(siblings: readonly ClosedSibling[], look: number, floor: number, cellRow: number): ClosedFamily {
-  const boxes = siblings.map(({ segments, room, measure, counts }): ClosedHeld => {
+  const held = ({ segments, room, measure }: ClosedSibling, counts: ClosedSibling["counts"]): ClosedHeld => {
     // The box's room in its name's own units at a scale, after the chevron that leads every line; its counts, where it
     // has them, held beside the name's last line or on the line after it, as a header's controls are.
     const roomAt = (scale: number): HeldRoom => ({ width: room.width / scale - HANDLE_INDENT, height: room.height / scale, line: room.line,
@@ -275,6 +287,19 @@ export function closedFamily(siblings: readonly ClosedSibling[], look: number, f
     // What the name and its counts take down, in the name's units: the counts' own line where they do not share one.
     const taken = counts ? Math.max(lines.length * room.line, controls.top + counts.height) : lines.length * room.line;
     return { scale: fit.scale, lines, under: room.height - (taken + HELD_CELLS_GAP) * fit.scale, ...(counts ? { counts: controls } : null) };
+  };
+  const boxes = siblings.map((sibling): ClosedHeld => {
+    const { room, counts } = sibling;
+    if (!counts) return held(sibling, undefined);
+    // The name leads: where the box holds the counts neither beside it nor on a line of their own, inside the box, at
+    // the size the name takes, the counts give way at this look, whole, and the name is held as if it had none.
+    const withCounts = held(sibling, counts), at = withCounts.counts!;
+    const across = at.shared ? true : counts.width <= room.width / withCounts.scale + 1e-6;
+    const down = Math.max(withCounts.lines.length * room.line, at.top + counts.height) <= room.height / withCounts.scale + 1e-6;
+    // Nor is the name cut for them where without them it stands whole.
+    const alone = held(sibling, undefined), name = sibling.segments.join("");
+    const cut = withCounts.lines.join("") !== name && alone.lines.join("") === name;
+    return across && down && !cut ? withCounts : { ...alone, countsGone: true };
   });
   return { boxes, cells: inEverySibling(boxes.map(box => box.under >= cellRow * box.scale - 1e-6)) };
 }

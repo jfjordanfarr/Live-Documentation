@@ -67,7 +67,7 @@ export const TUNING_HELP: Readonly<Record<string, string>> = {
   "tuning-step":                      "What a step inside the map frames: the start of what it opened, all of it, or all of it with what its lines reach.",
   "tuning-framing":                   "Who frames the camera: you, or the camera following the pins, newest first, until you pan or zoom; Fit resumes it.",
   "tuning-overview-files":            "What the farthest zoom draws: every card at its size, or files only with one line for each pair, as in Flow.",
-  "tuning-hub-pins":                  "What a pin many files use draws: past two dozen, their folders closed and counted; or each a card.",
+  "tuning-hub-pins":                  "What a pin many files use draws: past sixteen, their folders closed and counted; or each a card.",
   "tuning-descriptions-zoomed-out":   "With fixed slots, what a described symbol keeps of its description three presses out, and how its name is cut.",
   "tuning-slot-lines":                "With fixed slots, how many lines of text each symbol's slot holds, filled or not.",
   "tuning-text-resistance":           "With fixed slots, how much names resist the zoom below reading scale: 0 follows it, 1 holds their screen size.",

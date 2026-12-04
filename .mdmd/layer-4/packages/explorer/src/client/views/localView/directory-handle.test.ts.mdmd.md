@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/directory-handle.test.ts`
-- Generated At: 2026-12-04T05:33:39.196Z
+- Generated At: 2026-12-04T07:34:32.934Z
 
 ## Authored
 ### Purpose
@@ -22,6 +22,7 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`directory-handle.COUNTED_ROOM`](./directory-handle.ts.mdmd.md#symbol-counted_room)
 - [`directory-handle.ClosedSibling`](./directory-handle.ts.mdmd.md#symbol-closedsibling) (type-only)
 - [`directory-handle.HANDLE_AIR`](./directory-handle.ts.mdmd.md#symbol-handle_air)
 - [`directory-handle.HANDLE_FLOOR`](./directory-handle.ts.mdmd.md#symbol-handle_floor)

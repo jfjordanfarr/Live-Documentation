@@ -47,3 +47,31 @@ From [before-after.txt](before-after.txt), each after Fit: this repository's `pa
 Not changed: N stays 24 in the code, since it is the owner's picture to judge. The evidence proposes about 16: the most connected files whose cards the arrival frames whole and readable on this repository (14 to 18), and above what it frames on DNN (9 to 15). Fit cannot decide it: with every card a card, no number of connected files from 9 up left a name readable after Fit on either sample.
 
 _Added by root at the merge on 2026-12-04: the four logs this record links were written as `.log`, which the repository ignores, so the builder's commit did not hold them; they are committed here as `.txt`, unchanged, from the builder's worktree._
+
+## Second milestone, the same day: N, narrow boxes, the name first, a press that shows nothing, and the search after a press
+
+Historical, by the same builder, on `day/2026-12-04` at `99ff5a9bf` merged. Root ruled N = 16 on the measurement above; it is applied.
+
+### Counts in narrow boxes
+
+[narrow.mts](narrow.mts) makes the hub's program of `hub-pins.spec.ts` with `src/app`'s ten folders named as DNN Platform's are (`Entities`, `Services`, `Utilities`, …), builds it with a given checkout, pins the hub, presses `src/app`'s count, then Fit, then one press out, and lists every count that stands outside its box or over another folder's name ([narrow-boxes.txt](narrow-boxes.txt)).
+
+| Code | After the press | After Fit | One press out |
+| --- | --- | --- | --- |
+| Before the mend (`76f7f7543`) | 6 counts below their boxes | the same 6 | the same 6 |
+| Room for two lines | none; 6 counts given way | the same | the same |
+| Room for three lines (as committed) | none; all 14 drawn | the same | the same |
+
+With folders of long names the boxes stood wide and the old code showed no fault, so the browser case uses the short names. The stills are [narrow-boxes-before.jpg](../../Screenshots/pin-that-many-use/narrow-boxes-before.jpg) and [narrow-boxes-after.jpg](../../Screenshots/pin-that-many-use/narrow-boxes-after.jpg). On DNN Platform's `Globals.cs` after Fit, every count now stands inside its box ([dnn-after-fit-counts-inside.jpg](../../Screenshots/pin-that-many-use/dnn-after-fit-counts-inside.jpg)); `Entities`' "+69 +15", wider than its box at the floor, gives way there.
+
+### The search after a press
+
+[timing.mts](timing.mts), this repository's `packages/explorer/src/client/types.ts`, each row one hold ([search-after-press.txt](search-after-press.txt) holds the later runs):
+
+| Picture | Continuing search, first draw to end | Load average |
+| --- | ---: | ---: |
+| Every card (92 cards) | 164.7 s; 60.2 s; 67.6 s; 74.1 s | 41; 16; 17; 18 |
+| Folded (9 cards) | 1.2 s; 0.8 s; 0.7 s; 0.9 s; 0.7 s; 0.8 s; 0.8 s | 10 to 40 |
+| Folded, a count pressed after Fit, then zoomed in to the connections look | 1.0 s, 8 trials (twice) | 15 to 16 |
+
+**What ran "past 90 s" after a press was no search at work.** Fit now lands at the overview look, where files only is drawn and the search waits for the rows' picture by design (`searchAllowed` in `branch-renderer.ts`); the root's `data-search-status` says `running` all the while, with no trial tried (sampled every 3 s for 90 s: tried 0, next 9). Zoomed in, it ended within a second. The fold makes the search about a hundred times shorter than every card on this pin. That the status reads `running` while it waits is what a test's settle helper reads; it is reported, not changed.
