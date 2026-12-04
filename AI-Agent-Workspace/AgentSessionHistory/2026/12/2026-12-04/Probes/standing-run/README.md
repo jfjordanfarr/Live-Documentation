@@ -15,3 +15,14 @@ Historical: one run of `npm run proof:real-repositories`, made by the root (Clau
 ## What was done
 
 Sent back to the rule's builder at 09:27 UTC with the hand reading's verdict and root's reading of the cause: measure a sequence (one database's install and upgrades) against alternatives (engines, solutions, copies) on every corpus that has a hand reading, build the rule that tells them apart if one draws no false line, and otherwise hand back the numbers for a ruling between "none" and "every creator". The thirty rows are not to be made expected misses to bring the run level.
+
+## The second run, strict, after the ruling and the mended grammar
+
+`npm run proof:real-repositories -- --strict` from 10:46 to 11:04 UTC at `b45f5264e` (twenty-three handbacks merged, the rule on a name several scripts create ruled and said, the C# grammar mended): **exit 0, no place broken and no true line lost on any corpus.**
+
+- [The table as the run wrote it](table-at-b45f5264e-strict.md), whole, now with a column of lines no reader could read.
+- Appleseed's procedures: 17 joined, 17 rightly joined to nothing, 38 known misses (the 8 of the morning and the 30 the ruling leaves undrawn, each with its reason), none broken.
+- Every line read by hand as in the first run, and BlogEngine's 17 false lines of the morning still not drawn.
+- WebsitePanel's whole export still runs out of heap (2,476 MiB after 631 s). The strict mode judges the oracles, not a scan that did not finish; that row stays the table's one failure.
+- Lines no reader could read: dbatools 46, AL-Go 30, DNN Platform 29, AzureStack-Tools 9, lazywinadmin 8, tSQLt 3, eShop 3, mojoPortal 1, Appleseed 1; none on the other eight.
+- Faster than the first run on every corpus (DNN 92 s against 137, Appleseed 43 against 90): the first ran beside eight builders.
