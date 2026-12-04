@@ -166,8 +166,9 @@ describe("dotnetConfigAdapter", () => {
   });
 
   // Microsoft's WCF samples: each sample's configuration names `Microsoft.ServiceModel.Samples.ICalculator`, which 24
-  // samples declare; until 2026-12-04 each was linked to every one (Probes/what-a-file-sees).
-  it("links a contract or type a configuration names to the declaration nearest it, and says several at the nearest place", async () => {
+  // samples declare; until 2026-12-04 each was linked to every one (Probes/what-a-file-sees). Where else a program
+  // loads a contract from is not in the text past its own assemblies: one only another program declares is said.
+  it("links a contract or type a configuration names to its project's or its output's declaration, and says one only another project declares", async () => {
     const files: Record<string, string> = {
       "One/client/client.csproj": "<Project><ItemGroup><ProjectReference Include=\"..\\shared\\shared.csproj\" /></ItemGroup></Project>",
       "One/client/App.config": "<configuration><system.serviceModel><client><endpoint address=\"http://localhost/one\" contract=\"Samples.ICalculator\" /><endpoint address=\"http://localhost/x\" contract=\"Samples.IShared\" /><endpoint address=\"http://localhost/y\" contract=\"Samples.ITwice\" /></client></system.serviceModel></configuration>",
@@ -187,7 +188,7 @@ describe("dotnetConfigAdapter", () => {
     }
     const result = await dotnetConfigAdapter.analyze({ absolutePath: path.join(workspaceRoot, "One/client/App.config"), workspaceRoot, fileIndex: new Set(Object.keys(files)) });
     expect(result?.dependencies.filter((entry) => entry.resolvedPath).map((entry) => entry.resolvedPath)).toEqual(["One/client/generatedClient.cs", "One/shared/IShared.cs"]);
-    expect(result?.notices).toEqual([{ reason: "type names several projects in reach declare, left unlinked", subject: "Samples.ITwice" }]);
+    expect(result?.notices).toEqual([{ reason: "type names declared only outside the project's reach, left unlinked", subject: "Samples.ITwice" }]);
   });
 
   // The third review: a VB sample's configuration was linked to its C# twin, the program's own declaration being in a

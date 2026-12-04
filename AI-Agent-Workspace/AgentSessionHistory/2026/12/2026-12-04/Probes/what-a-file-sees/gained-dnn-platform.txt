@@ -1,9 +1,12 @@
-file pairs before 24408, after 24402, added 21, lost 27
+file pairs before 24408, after 24394, added 21, lost 35
   into DNN Platform/Library: 9
   into DNN Platform/Tests: 5
   into DNN Platform/DotNetNuke.Web.Client: 4
   into DNN Platform/Modules: 2
   into Dnn.AdminExperience/Library: 1
+  lost DNN Platform/Connectors/GoogleAnalytics4/GoogleAnalytics4Connector.cs -> DNN Platform/Library/Services/Analytics/GoogleAnalytics4Engine.cs
+  lost DNN Platform/DotNetNuke.Instrumentation/DnnLog.cs -> DNN Platform/Library/Services/Exceptions/Exceptions.cs
+  lost DNN Platform/DotNetNuke.Instrumentation/DnnLogger.cs -> DNN Platform/Library/Services/Exceptions/Exceptions.cs
   lost DNN Platform/DotNetNuke.Web/Api/Auth/ApiTokens/ApiTokenController.cs -> DNN Platform/Library/Entities/Portals/PortalSettings.cs
   lost DNN Platform/Library/Common/Utilities/UrlUtils.cs -> DNN Platform/Library/Common/NavigationManager.cs
   lost DNN Platform/Library/Entities/Modules/Settings/SettingsRepository.cs -> DNN Platform/Library/Entities/Modules/Settings/SerializationManager.cs
@@ -13,12 +16,16 @@ file pairs before 24408, after 24402, added 21, lost 27
   lost DNN Platform/Library/Services/Installer/Packages/PackageInfo.cs -> DNN Platform/Library/Services/Installer/Packages/PackageType.cs
   lost DNN Platform/Library/Services/Search/Controllers/UserResultController.cs -> DNN Platform/Library/Entities/Portals/PortalSettings.cs
   lost DNN Platform/Library/Services/Upgrade/Upgrade.cs -> DNN Platform/Library/Services/Installer/Log/Logger.cs
+  lost DNN Platform/Library/UI/Modules/ModuleControlFactory.cs -> DNN Platform/DotNetNuke.Web.Mvc/MvcModuleControlFactory.cs
+  lost DNN Platform/Library/UI/Modules/ModuleControlFactory.cs -> DNN Platform/DotNetNuke.Web.Razor/RazorModuleControlFactory.cs
   lost DNN Platform/Modules/HTML/HtmlModule.ascx.cs -> DNN Platform/Modules/HTML/MyWork.ascx.cs
   lost DNN Platform/Modules/HTML/HtmlModule.ascx.cs -> DNN Platform/Modules/HTML/MyWork.ascx.designer.cs
   lost DNN Platform/Modules/RazorHost/RazorHost.ascx.cs -> DNN Platform/Modules/RazorHost/CreateModule.ascx.cs
   lost DNN Platform/Modules/RazorHost/RazorHost.ascx.cs -> DNN Platform/Modules/RazorHost/CreateModule.ascx.designer.cs
   lost DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/Web/EditorControl.cs -> DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/Options.aspx.cs
   lost DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/Web/EditorControl.cs -> DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/Options.aspx.designer.cs
+  lost DNN Platform/Tests/DotNetNuke.Tests.AspNetCCP/AspNetClientCapabilityTest.cs -> DNN Platform/Providers/ClientCapabilityProviders/Provider.AspNetCCP/AspNetClientCapability.cs
+  lost DNN Platform/Tests/DotNetNuke.Tests.Core/Entities/Modules/DesktopModuleInfoTests.cs -> DNN Platform/Admin Modules/Dnn.Modules.Console/Components/BusinessController.cs
   lost DNN Platform/Website/DesktopModules/Admin/Security/ManageUsers.ascx.cs -> DNN Platform/Website/DesktopModules/Admin/Security/Register.ascx.cs
   lost DNN Platform/Website/DesktopModules/Admin/Security/ManageUsers.ascx.cs -> DNN Platform/Website/DesktopModules/Admin/Security/Register.ascx.designer.cs
   lost Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/AdminLogs/AdminLogsController.cs -> DNN Platform/Library/Entities/Portals/PortalSettings.cs
@@ -31,6 +38,7 @@ file pairs before 24408, after 24402, added 21, lost 27
   lost Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/Users/Dto/UserDetailDto.cs -> DNN Platform/Library/Common/NavigationManager.cs
   lost Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/DTO/DnnModuleDto.cs -> DNN Platform/Library/Entities/Modules/ModuleInfo.cs
   lost Dnn.AdminExperience/Library/Dnn.PersonaBar.Library/Controllers/TabsController.cs -> DNN Platform/Library/Entities/Portals/PortalSettings.cs
+  lost DotNetNuke.Internal.SourceGenerators/DnnDeprecatedGenerator.cs -> DNN Platform/DotNetNuke.Abstractions/DnnDeprecatedAttribute.cs
 sample of 21 added, seed 20261204:
 DNN Platform/DotNetNuke.Web.Client/ClientResourceManager.cs -> DNN Platform/DotNetNuke.Web.Client/Providers/DnnBodyProvider.cs  [DnnBodyProvider]
 DNN Platform/DotNetNuke.Web.Client/ClientResourceManager.cs -> DNN Platform/DotNetNuke.Web.Client/Providers/DnnCompositeFileProcessingProvider.cs  [DnnCompositeFileProcessingProvider]

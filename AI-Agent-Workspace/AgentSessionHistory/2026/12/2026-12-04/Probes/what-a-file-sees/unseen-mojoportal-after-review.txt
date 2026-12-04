@@ -1,9 +1,9 @@
-{"folder":"mojoportal","projects":25,"filesInNoProject":2,"linesToCs":7391,"contractLines":7,"unseen":0,"within-reach-unbound":31}
-within-reach-unbound	Web/Admin/AdminMenu.aspx.cs -> mojoPortal.Business.WebHelpers/ResourceFile.cs	[ResourceFile]
+{"folder":"mojoportal","projects":25,"filesInNoProject":2,"linesToCs":7389,"contractLines":7,"unseen":0,"within-reach-unbound":29}
 within-reach-unbound	Web/Admin/AdvancedTools.aspx.cs -> mojoPortal.Business.WebHelpers/ResourceFile.cs	[ResourceFile]
-within-reach-unbound	Web/Admin/SiteSettings.aspx.cs -> Web/Components/SMTP/SmtpSettings.cs	[SmtpSettings]
+within-reach-unbound	Web/Admin/PageSettings.aspx.cs -> Web/Controls/SkinSetting.ascx.designer.cs	[SkinSetting]
+within-reach-unbound	Web/Admin/SiteSettings.aspx.cs -> Web/Controls/SkinSetting.ascx.designer.cs	[SkinSetting]
 within-reach-unbound	Web/Components/SiteUtils.cs -> Web/Components/SMTP/SmtpSettings.cs	[SmtpSettings]
-within-reach-unbound	Web/Components/SiteUtils.cs -> mojoPortal.Business/Comment/Comment.cs	[Comment]
-within-reach-unbound	Web/Controllers/ExternalLoginController.cs -> Web/Models/SearchResultsViewModel.cs	[Title]
-within-reach-unbound	Web/Controls/SubscriberPreferencesControl.ascx.cs -> Web/Components/WebConfigSettings.cs	[WebConfigSettings]
+within-reach-unbound	Web/Components/WebConfigSettings.cs -> Web/Components/Caching/MemoryCache.cs	[MemoryCacheAdapter]
+within-reach-unbound	Web/Components/WorkflowHelper.cs -> Web/Components/SMTP/SmtpSettings.cs	[SmtpSettings]
+within-reach-unbound	Web/Controls/CommentSystems/Controls/CommentEditor.ascx.cs -> Web/Components/SMTP/SmtpSettings.cs	[SmtpSettings]
 within-reach-unbound	mojoPortal.Features.UI/Forums/Components/ForumConfiguration.cs -> mojoPortal.Web.Framework/SmtpSettings.cs	[SmtpSettings]

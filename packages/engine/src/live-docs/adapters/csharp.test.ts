@@ -643,9 +643,11 @@ describe("csharpAdapter", () => {
         });
 
         // DNN's library loads `DotNetNuke.Web.Mvc.MvcModuleControlFactory` from an assembly it does not reference.
-        it("takes a type named in a string from anywhere in the scan where nothing nearer declares it, and says several there", async () => {
+        // The stop rule's reading (the fourth review): where else a program loads a bare name from is not in the text, so a
+        // name only another project declares is said, DNN's MVC factory loaded from beside the library among them.
+        it("says, and does not draw, a type named in a string that only another project declares", async () => {
           await write("Library/Library.csproj", sdk());
-          await write("Library/Factory.cs", ["namespace Dnn { class Factory { object a = Reflection.CreateType(\"Dnn.Mvc.MvcFactory\"); object b = System.Type.GetType(\"Dnn.Twice.Thing\"); } }"]);
+          await write("Library/Factory.cs", ["namespace Dnn { class Factory { object a = Reflection.CreateType(\"Dnn.Mvc.MvcFactory\"); object b = System.Type.GetType(\"Dnn.Twice.Thing\", true); } }"]);
           await write("Mvc/Mvc.csproj", sdk(["../Library/Library.csproj"]));
           await write("Mvc/MvcFactory.cs", ["namespace Dnn.Mvc { public class MvcFactory { } }"]);
           await write("Left/Left.csproj", sdk());
@@ -653,8 +655,11 @@ describe("csharpAdapter", () => {
           await write("Right/Right.csproj", sdk());
           await write("Right/Thing.cs", ["namespace Dnn.Twice { public class Thing { } }"]);
           const analysis = await analyze("Library/Factory.cs");
-          expect(analysis.dependencies.map((entry) => entry.resolvedPath ?? entry.specifier)).toEqual(["Mvc/MvcFactory.cs"]);
-          expect(analysis.notices).toEqual([{ reason: "type names several projects in reach declare, left unlinked", subject: "Dnn.Twice.Thing" }]);
+          expect(analysis.dependencies.filter((entry) => entry.resolvedPath)).toEqual([]);
+          expect(analysis.notices?.map((notice) => `${notice.reason}: ${notice.subject}`).sort()).toEqual([
+            "type names declared only outside the project's reach, left unlinked: Dnn.Mvc.MvcFactory",
+            "type names declared only outside the project's reach, left unlinked: Dnn.Twice.Thing"
+          ]);
         });
 
         // WebsitePanel's CRM proxy declares classes named `service`, `site`, `list`; mojoPortal declares a page `layout`.
@@ -676,44 +681,54 @@ describe("csharpAdapter", () => {
           expect(await links("Crm/Maker.cs")).toEqual(["Crm/CRMProxy.cs"]);
         });
 
-        // The third review of 2026-12-04, each answer Roslyn's: a variable shadows a type only in its own scope; one whose
-        // declaration writes no type (`var`) or the type's own name may stand for the type; and a value stands in more places.
-        it("reads a value's name as a variable only where one is in scope, and in every place a value stands", async () => {
+        // The third and fourth reviews broke two readings of which one C# takes, the variable in scope or the type (each
+        // answer Roslyn's). By the stop rule: where a name standing as a value is also a variable the file declares, it
+        // is said and not drawn, unless the variable's declaration writes the type's own name ("Color Color").
+        it("says a name standing as a value that the file also declares as a variable, and draws it only where the variable is typed by that name", async () => {
           await write("P/P.csproj", sdk());
-          await write("P/site.cs", ["namespace N { public class site { public static int Count; public static site Active; } public class Status { public static Status Active; } }"]);
+          await write("P/site.cs", ["namespace N { public class site { public static int Count; public static site Active; } }"]);
+          await write("P/Status.cs", ["namespace N { public class Status { public static Status Active; } }"]);
           await write("P/Repo.cs", ["namespace N { public static class Repo { public static Status Load() => null; } }"]);
           await write("P/OtherMethod.cs", ["namespace N { class OtherMethod { void A() { int site = 1; } int B() { return site.Count; } } }"]);
-          await write("P/OtherClass.cs", ["namespace N { class Holder { public string site { get; set; } } class User { int B() { return site.Count; } } }"]);
           await write("P/Inferred.cs", ["namespace N { class Inferred { bool B() { var Status = Repo.Load(); return Status == Status.Active; } } }"]);
+          await write("P/Named.cs", ["namespace N { class Named { Status Status; bool B() { return Status == Status.Active; } } }"]);
           await write("P/Places.cs", [
             "namespace N {",
             "  class Places {",
-            "    async System.Threading.Tasks.Task M(object site, object[] list) {",
+            "    async System.Threading.Tasks.Task M(object site, object[] list, int k) {",
             "      var a = site?.ToString(); System.Func<object> f = () => site; foreach (var x in (object[])site) { }",
             "      var c = (int)site; var d = site is null; var e = new { site }; await (System.Threading.Tasks.Task)site;",
+            "      object o = site; for (; site != null; ) { } var s = k switch { 1 => site, _ => null }; var q = from v in list select site;",
             "    }",
             "  }",
             "}"
           ]);
-          expect(await links("P/OtherMethod.cs")).toEqual(["P/site.cs"]);
-          expect(await links("P/OtherClass.cs")).toEqual(["P/site.cs"]);
-          expect(await links("P/Inferred.cs")).toEqual(["P/Repo.cs", "P/site.cs"]);
+          const otherMethod = await analyze("P/OtherMethod.cs");
+          expect(otherMethod.dependencies.filter((entry) => entry.resolvedPath)).toEqual([]);
+          expect(otherMethod.notices).toEqual([{ reason: "names that may be the file's variable or a type, left unlinked", subject: "site.Count" }]);
+          expect(await links("P/Inferred.cs")).toEqual(["P/Repo.cs"]);
+          expect(await links("P/Named.cs")).toEqual(["P/Status.cs"]);
           expect(await links("P/Places.cs")).toEqual([]);
         });
 
         // The third review: reflection loads by the full name as written, and an assembly-qualified name from that
-        // assembly (DNN's `Type.GetType("DotNetNuke.Common.Globals, DotNetNuke")`, the library its caller does not reference).
+        // assembly (DNN's `Type.GetType("DotNetNuke.Common.Globals, DotNetNuke")`, the library its caller does not
+        // reference; mojoPortal's `"mojoPortal.Web.Caching.MemoryCacheAdapter, mojoPortal.Web"`, a lowercase first name).
         it("reads a type named in a string by its full name, from the assembly it names where it names one", async () => {
           await write("Web/Web.csproj", sdk());
           await write("Web/Models.cs", ["namespace App.Models { public class User { } }"]);
-          await write("Web/Page.cs", ["namespace App.Web { class Page { object a = System.Type.GetType(\"Models.User\"); object b = System.Type.GetType(\"Dnn.Common.Globals, DnnLib\"); } }"]);
+          await write("Web/Page.cs", ["namespace App.Web { class Page { object a = System.Type.GetType(\"Models.User\"); object b = System.Type.GetType(\"Dnn.Common.Globals, DnnLib\"); string c = \"mojo.Caching.Adapter, mojo.Web\"; } }"]);
           await write("Far/Far.csproj", sdk());
           await write("Far/User.cs", ["namespace Models { public class User { } }"]);
           await write("Lib/Lib.csproj", ["<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><AssemblyName>DnnLib</AssemblyName></PropertyGroup></Project>"]);
           await write("Lib/Globals.cs", ["namespace Dnn.Common { public class Globals { } }"]);
           await write("Copy/Copy.csproj", sdk());
           await write("Copy/Globals.cs", ["namespace Dnn.Common { public class Globals { } }"]);
-          expect(await links("Web/Page.cs")).toEqual(["Far/User.cs", "Lib/Globals.cs"]);
+          await write("Mojo/Mojo.csproj", ["<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><AssemblyName>mojo.Web</AssemblyName></PropertyGroup></Project>"]);
+          await write("Mojo/Adapter.cs", ["namespace mojo.Caching { public class Adapter { } }"]);
+          const page = await analyze("Web/Page.cs");
+          expect(page.dependencies.map((entry) => entry.resolvedPath ?? entry.specifier)).toEqual(["Lib/Globals.cs", "Mojo/Adapter.cs"]);
+          expect(page.notices).toEqual([{ reason: "type names declared only outside the project's reach, left unlinked", subject: "Models.User" }]);
         });
       });
 

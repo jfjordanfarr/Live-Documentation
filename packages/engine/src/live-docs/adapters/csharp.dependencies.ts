@@ -18,10 +18,10 @@ import type { WorkspaceFileIndex } from "./index";
 
 const APP_SETTINGS_PATTERN                  = /ConfigurationManager\.AppSettings\s*\[\s*"([^"]+)"\s*\]/g;
 const CONFIGURATION_INDEXER_PATTERN         = /\b([A-Za-z_][A-Za-z0-9_]*)\s*\[\s*"([^"]+)"\s*\]/g;
-const TYPE_GET_TYPE_PATTERN                 = /Type\.GetType\s*\(\s*"([^"]+)"\s*\)/g;
+const TYPE_GET_TYPE_PATTERN                 = /Type\.GetType\s*\(\s*"([^"]+)"\s*[,)]/g;
 const TYPE_NAME_LITERAL_PATTERN             = /"([A-Z][A-Za-z0-9_]*(?:\.[A-Z][A-Za-z0-9_]*)+)"/g;
 /** A type's full name qualified by its assembly, as reflection loads one from beside the program: `"Ns.Type, Assembly[, Version=…]"`. */
-const QUALIFIED_TYPE_LITERAL_PATTERN        = /"([A-Z][A-Za-z0-9_]*(?:\.[A-Z][A-Za-z0-9_]*)+)\s*,\s*([A-Za-z_][A-Za-z0-9_.]*)\s*(?:,[^"\n]*)?"/g;
+const QUALIFIED_TYPE_LITERAL_PATTERN        = /"([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+)\s*,\s*([A-Za-z_][A-Za-z0-9_.]*)\s*(?:,[^"\n]*)?"/g;
 const HANGFIRE_GENERIC_CALL_PATTERN         = /\b(?:BackgroundJob|IBackgroundJobClient|RecurringJob|IRecurringJobManager)\s*\.\s*(?:Enqueue|Schedule|AddOrUpdate)\s*<\s*([^>\s]+)\s*>/g;
 const HANGFIRE_INSTANCE_GENERIC_CALL_PATTERN = /\b([A-Za-z_][A-Za-z0-9_]*)\s*\.\s*(Enqueue|Schedule|AddOrUpdate)\s*<\s*([^>\s]+)\s*>/g;
 

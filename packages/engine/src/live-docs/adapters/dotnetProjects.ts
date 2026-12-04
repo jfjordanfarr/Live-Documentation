@@ -100,18 +100,13 @@ export interface ProjectReach {
   assemblyReferencesOf(projectFile: string): AssemblyReference[];
   /** The folders of the projects that may build an assembly of that name (`readProjectBuild`'s names), without regard to case. */
   projectsBuilding(assembly: string): string[];
-  /**
-   * Whether a project holds code no reader of the scan reads as C#, where a type may be declared that the scan does not
-   * know: a VB.NET file or project, or a `.svc` that holds its code itself (no `CodeBehind`).
-   */
-  holdsUnreadCode(project: string): boolean;
 }
 
 const reachCache = new WeakMap<WorkspaceFileIndex, Promise<ProjectReach>>();
 
 /** The workspace's project graph, read once per file index. */
 export function projectReach(workspaceRoot: string, fileIndex: WorkspaceFileIndex | undefined): Promise<ProjectReach> {
-  if (!fileIndex) return Promise.resolve({ projectOf: () => undefined, tiersOf: () => undefined, outputOf: () => undefined, assemblyReferencesOf: () => [], projectsBuilding: () => [], holdsUnreadCode: () => false });
+  if (!fileIndex) return Promise.resolve({ projectOf: () => undefined, tiersOf: () => undefined, outputOf: () => undefined, assemblyReferencesOf: () => [], projectsBuilding: () => [] });
   let pending = reachCache.get(fileIndex);
   if (!pending) {
     pending = buildReach(workspaceRoot, fileIndex);
@@ -276,28 +271,6 @@ async function buildReach(workspaceRoot: string, fileIndex: WorkspaceFileIndex):
     read.push({ projectFile, hinted });
   }
 
-  // The projects that hold code no reader reads as C#: a VB.NET project or file, or a `.svc` holding its own code.
-  const unread = new Set<string>();
-  for (const file of fileIndex) {
-    const lower = file.toLowerCase();
-    if (!lower.endsWith(".vb") && !lower.endsWith(".vbproj") && !lower.endsWith(".svc")) continue;
-    const project = nearestProjectFolder(file, fileIndex);
-    if (project === undefined || unread.has(project)) continue;
-    if (lower.endsWith(".svc")) {
-      let text: string;
-      try {
-        text = await readSourceText(path.join(workspaceRoot, file), fileIndex);
-      } catch (error) {
-        throwIfMachineFailure(error);
-        continue;
-      }
-      // A `.svc` holds its own code where text follows its `<%@ ServiceHost … %>` directive (WCF compiles it).
-      const after = text.indexOf("%>");
-      if (after === -1 || !/\S/u.test(text.slice(after + 2))) continue;
-    }
-    unread.add(project);
-  }
-
   const assemblyReferences = new Map<string, AssemblyReference[]>();
   for (const { projectFile, hinted } of read) {
     const node = nodes.get(folderOf(projectFile))!;
@@ -378,7 +351,6 @@ async function buildReach(workspaceRoot: string, fileIndex: WorkspaceFileIndex):
       return project === undefined ? undefined : outputOfProject(project);
     },
     assemblyReferencesOf: (projectFile) => assemblyReferences.get(projectFile) ?? [],
-    projectsBuilding:     (assembly) => Array.from(new Set(Array.from(namesakesOf.get(assembly.toLowerCase()) ?? []).map(folderOf))).sort(),
-    holdsUnreadCode:      (project) => unread.has(project)
+    projectsBuilding:     (assembly) => Array.from(new Set(Array.from(namesakesOf.get(assembly.toLowerCase()) ?? []).map(folderOf))).sort()
   };
 }

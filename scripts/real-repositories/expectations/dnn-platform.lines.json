@@ -19,15 +19,16 @@
   {
    "from": "DNN Platform/Library/UI/Modules/ModuleControlFactory.cs",
    "to": "DNN Platform/DotNetNuke.Web.Mvc/MvcModuleControlFactory.cs",
-   "truth": "true",
+   "truth": "expected",
    "at": "ModuleControlFactory.cs:179 Reflection.CreateType(\"DotNetNuke.Web.Mvc.MvcModuleControlFactory\"), loaded at run time from an assembly the library does not reference; one file of the scan declares it",
-   "why": "held so that narrowing a name in a string never loses a type a program loads from beside it"
+   "why": "a bare name in a string that only another project declares, loaded at run time from an assembly deployed beside the program: said and not drawn since the stop rule of the fourth review of 2026-12-04, since where else a program loads a name from is not in the text (Probes/what-a-file-sees); root and the owner to weigh"
   },
   {
    "from": "DNN Platform/DotNetNuke.Instrumentation/DnnLog.cs",
    "to": "DNN Platform/Library/Services/Exceptions/Exceptions.cs",
-   "truth": "true",
-   "at": "DnnLog.cs:45 Type.GetType(\"DotNetNuke.Services.Exceptions.Exceptions\", false), the library's type, loaded by name from the website's assemblies"
+   "truth": "expected",
+   "at": "DnnLog.cs:45 Type.GetType(\"DotNetNuke.Services.Exceptions.Exceptions\", false), the library's type, loaded by name from the website's assemblies",
+   "why": "a bare name in a string that only another project declares, loaded at run time from an assembly deployed beside the program: said and not drawn since the stop rule of the fourth review of 2026-12-04, since where else a program loads a name from is not in the text (Probes/what-a-file-sees); root and the owner to weigh"
   }
  ]
 }

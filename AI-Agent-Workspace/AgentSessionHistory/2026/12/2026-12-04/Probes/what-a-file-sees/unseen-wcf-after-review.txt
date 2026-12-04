@@ -1,4 +1,4 @@
-{"folder":"wcf","projects":397,"filesInNoProject":3,"linesToCs":1233,"contractLines":136,"unseen":4,"compiler-agrees":3,"not-code":1,"within-reach-unbound":5}
+{"folder":"wcf","projects":397,"filesInNoProject":3,"linesToCs":1228,"contractLines":136,"unseen":4,"compiler-agrees":3,"not-code":1,"within-reach-unbound":5}
 compiler-agrees	Scenario/DataBinding/WebForms/CS/client/App_Code/Global.asax.cs -> Scenario/DataBinding/WebForms/CS/client/App_Code/generatedClient.cs	[WeatherServiceClient]
 compiler-agrees	Scenario/DataBinding/WebForms/CS/client/Default.aspx.cs -> Scenario/DataBinding/WebForms/CS/client/App_Code/Global.asax.cs	[Global]
 compiler-agrees	Scenario/DataBinding/WebForms/CS/client/Default.aspx.cs -> Scenario/DataBinding/WebForms/CS/client/App_Code/generatedClient.cs	[GetWeatherDataCompletedEventArgs,WeatherServiceClient]

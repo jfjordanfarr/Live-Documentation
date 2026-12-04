@@ -1,0 +1,14 @@
+file pairs before 8265, after 8256, added 1, lost 10
+  into Web/Components: 1
+  lost Plugins/SuperFlexi/SuperFlexiUI/SuperFlexi/Controls/MarkupDefinitionSetting.ascx.cs -> Web/Global.asax.cs
+  lost Web/Components/mojoBasePage.cs -> Web/Controls/PageHeading.cs
+  lost Web/Controls/Google/GoogleTranslatePanel.cs -> Web/App_MasterPages/layout.Master.cs
+  lost Web/Controls/Microsoft/MsTranslatorControl.cs -> Web/App_MasterPages/layout.Master.cs
+  lost Web/Controls/Sharing/FacebookLikeButton.cs -> Web/App_MasterPages/layout.Master.cs
+  lost Web/Models/SearchResultsViewModel.cs -> Web/Controls/PageTitle.cs
+  lost Web/Services/RecentContentRss.aspx.cs -> Web/channel.ashx.cs
+  lost mojoPortal.Features.UI/Blog/RSS.aspx.cs -> Web/channel.ashx.cs
+  lost mojoPortal.Features.UI/FeedManager/FeedAggregate.aspx.cs -> Web/channel.ashx.cs
+  lost mojoPortal.Features.UI/Forums/RSS.aspx.cs -> Web/channel.ashx.cs
+sample of 1 added, seed 20261204:
+Web/Components/WebConfigSettings.cs -> Web/Components/Caching/MemoryCache.cs  [MemoryCache.MemoryCacheAdapter]
