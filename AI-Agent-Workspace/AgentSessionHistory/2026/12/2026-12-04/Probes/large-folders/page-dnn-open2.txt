@@ -1,0 +1,5 @@
+[dnn-open2]     0.1 s  (?)                              2.6 s  longest task   2352 ms, 2 long tasks, 2.4 s in all; last words "(?)"
+[dnn-open2]     2.7 s  (welcome)                        0.2 s  longest task      0 ms, 0 long tasks, 0.0 s in all; last words "(welcome)"
+[dnn-open2]     2.9 s  Opening saved scan on your machine     5.1 s  longest task   2023 ms, 3 long tasks, 5.1 s in all; last words "Opening saved scan on your machine..."
+[dnn-open2]     7.9 s  (the Explorer, drawing and after)     5.6 s  longest task    134 ms, 1 long tasks, 0.1 s in all; last words "(the Explorer, drawing and after)"
+[dnn-open2] ended explorer after 8.1 s; peak renderer 433 MiB, all browser processes 750 MiB; page heap 169 MiB, worker heap 0 MiB (sampled)

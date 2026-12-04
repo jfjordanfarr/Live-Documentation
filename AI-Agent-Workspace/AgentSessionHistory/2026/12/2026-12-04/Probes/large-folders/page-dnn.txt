@@ -1,0 +1,9 @@
+[dnn] folder given at 16.6 s
+[dnn] leave-out screen walked at 18.8 s: 6,804 files will be read · 1,803 unsupported · 2,333 with nothing to read · 8 files left out
+[dnn]     0.1 s                                  16.6 s  longest task   9404 ms, 4 long tasks, 13.1 s in all; last words "(welcome)"
+[dnn]    16.7 s  Listing Files                    0.5 s  longest task    206 ms, 1 long tasks, 0.2 s in all; last words "Listing Files... (10,948)"
+[dnn]    17.1 s                                   1.8 s  longest task    553 ms, 3 long tasks, 1.1 s in all; last words "(leave-out)"
+[dnn]    18.9 s  Listing Files                    6.2 s  longest task    101 ms, 1 long tasks, 0.1 s in all; last words "Listing Files... (10,874)"
+[dnn]    25.1 s  Reading File Text              205.9 s  longest task      0 ms, 0 long tasks, 0.0 s in all; last words "Reading File Text... (10,776/10,776)"
+[dnn]   231.0 s  Connecting Files                58.0 s  longest task      0 ms, 0 long tasks, 0.0 s in all; last words "Connecting Files... (6,716/10,776)"
+[dnn] ended cut after 288.9 s; peak renderer 898 MiB, all browser processes 1281 MiB; page heap 21 MiB, worker heap 0 MiB (sampled)
