@@ -29,6 +29,7 @@ import type {
   SymbolDocumentationTarget,
   TypeReference,
   ResolvedSymbolLocation,
+  SourceNotice,
   WorkspaceSymbolIndex
 } from "./coreTypes";
 import {
@@ -38,7 +39,7 @@ import {
   displayDependencyKey,
   createProximityAwareComparator
 } from "./coreUtils";
-import { documentationReferenceLine, encodeLinkPath, LINKS_SECTION, symbolName, type CitedBy, type Dependency, type DocSection, type Entry, type ReExport, type ReferenceLine, type SymbolBlock, type TypeRef } from "./document";
+import { documentationReferenceLine, encodeLinkPath, LINKS_SECTION, symbolName, type CitedBy, type Dependency, type DocSection, type Entry, type LeftUnlinked, type ReExport, type ReferenceLine, type SymbolBlock, type TypeRef } from "./document";
 import { LEFT_OUT_QUALIFIER } from "./leftOutPaths";
 import { MANIFEST_KINDS, OPENING_KINDS, isToolingFile } from "./openings";
 
@@ -814,6 +815,21 @@ function resolveSymbolSlugFromIndex(
 // ============================================================================
 // Cited By
 // ============================================================================
+
+/**
+ * Composes the `Left Unlinked` section from what the file's reader said it drew no line for: each reason once, in the
+ * order of its words, with the names it holds beneath it, each once, in order, so that a doc is written the same way
+ * every run. The words are the reader's constant, unchanged (2026-12-04).
+ *
+ * @param notices - The reader's notices for the file.
+ */
+export function composeLeftUnlinked(notices: readonly SourceNotice[]): LeftUnlinked[] {
+  const byReason = new Map<string, Set<string>>();
+  for (const notice of notices) byReason.set(notice.reason, (byReason.get(notice.reason) ?? new Set<string>()).add(notice.subject));
+  return [...byReason.entries()]
+    .sort(([left], [right]) => compareText(left, right))
+    .map(([reason, names]) => ({ reason, names: [...names].sort(compareText) }));
+}
 
 /**
  * Composes the `Cited By` section: one line per document whose markdown links

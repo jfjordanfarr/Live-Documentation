@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/oracle/sql-scriptdom.cs`
 - Entry: program
-- Generated At: 2026-12-04T09:28:42.479Z
+- Generated At: 2026-12-04T22:39:19.739Z
 
 ## Authored
 ### Purpose
@@ -113,3 +113,9 @@ A node of the tree with the node and property that hold it.
 ### Dependencies
 - `Microsoft.SqlServer.TransactSql.ScriptDom`
 <!-- LIVE-DOC:END Dependencies -->
+
+<!-- LIVE-DOC:BEGIN Left Unlinked -->
+### Left Unlinked
+- names that may be the file's variable or a type, left unlinked
+  - `Dynamic.Add`
+<!-- LIVE-DOC:END Left Unlinked -->

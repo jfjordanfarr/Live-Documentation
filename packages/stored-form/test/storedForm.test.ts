@@ -623,3 +623,78 @@ describe("the lines a file's reader could not read", () => {
     expect(textOfScan(partly)).toBe(text.replace(`[[1,128]],"whole"]`, `[[1,128]]]`));
   });
 });
+
+describe("what a file's reader left unlinked (2026-12-04)", () => {
+  const SEVERAL = "names several scripts create, left unlinked";
+  const OUTSIDE = "type names declared only outside the project's reach, left unlinked";
+  const withUnlinked = (leftUnlinked: StoredFile["leftUnlinked"], second?: StoredFile["leftUnlinked"]): Scan => {
+    const scan = everyFact();
+    scan.files[0] = { ...scan.files[0], ...(leftUnlinked !== undefined ? { leftUnlinked } : {}) };
+    if (second !== undefined) scan.files[1] = { ...scan.files[1], leftUnlinked: second };
+    return scan;
+  };
+
+  it("is carried both ways, in the bytes, the text and the graph, and absent where there is none", async () => {
+    const scan = withUnlinked([{ reason: SEVERAL, names: ["dbo.usp_Purge"] }, { reason: OUTSIDE, names: ["Esquel.Proxy", "Esquel.Other"] }]);
+    const bytes = await writeScan(scan);
+    if (!bytes.ok) throw new Error(bytes.reason);
+    const read = await readScan(bytes.value);
+    if (!read.ok) throw new Error(read.reason);
+    expect(read.value.files[0].leftUnlinked).toEqual(scan.files[0].leftUnlinked);
+    expect(read.value.files[1].leftUnlinked).toBeUndefined();
+    const text = textOfScan(scan);
+    expect(text).toContain(`[${JSON.stringify(scan.files[0].codePath)},"left-unlinked",[{"reason":${JSON.stringify(SEVERAL)},"names":["dbo.usp_Purge"]},{"reason":${JSON.stringify(OUTSIDE)},"names":["Esquel.Proxy","Esquel.Other"]}]]`);
+    const back = scanOfText(text);
+    if (!back.ok) throw new Error(back.reason);
+    expect(back.value.files[0].leftUnlinked).toEqual(scan.files[0].leftUnlinked);
+    const file = graphOf(read.value).files[scan.files[0].codePath] as { leftUnlinked?: unknown; edges: unknown[] };
+    expect(file.leftUnlinked).toEqual(scan.files[0].leftUnlinked);
+    // Never a line: the file's edges are its dependencies' and its types', as without it.
+    const without = graphOf(everyFact()).files[scan.files[0].codePath] as { edges: unknown[] };
+    expect(file.edges).toEqual(without.edges);
+  });
+
+  it("leaves a scan with nothing left unlinked the bytes it had, and holds a reason said of two files once", async () => {
+    const plain = await writeScan(everyFact());
+    const marked = await writeScan(withUnlinked(undefined));
+    if (!plain.ok || !marked.ok) throw new Error("not written");
+    expect(Buffer.from(marked.value).equals(Buffer.from(plain.value))).toBe(true);
+    const once = await writeScan(withUnlinked([{ reason: OUTSIDE, names: ["A"] }]));
+    const twice = await writeScan(withUnlinked([{ reason: OUTSIDE, names: ["A"] }], [{ reason: OUTSIDE, names: ["B"] }]));
+    if (!once.ok || !twice.ok) throw new Error("not written");
+    // The second file adds its mark, its one group, the reason's number and one new name: never the reason's words again.
+    expect(twice.value.byteLength - once.value.byteLength).toBeLessThan(OUTSIDE.length);
+  });
+
+  it("is refused when it is marked and holds nothing, a reason holds no name, or a reason is not words on one line", async () => {
+    for (const leftUnlinked of [[], [{ reason: SEVERAL, names: [] }], [{ reason: "two\nlines", names: ["x"] }], [{ reason: " leading", names: ["x"] }], [{ reason: "", names: ["x"] }], [{ reason: "a\u0085", names: ["x"] }], [{ reason: "a\u0000b", names: ["x"] }]]) {
+      const written = await writeScan(withUnlinked(leftUnlinked));
+      expect(written.ok, JSON.stringify(leftUnlinked)).toBe(false);
+    }
+  });
+
+  it("combines cleanly with unreadLines and unreadWhole on one file (bits 4, 5, and 6)", async () => {
+    const scan = everyFact();
+    scan.files[0] = {
+      ...scan.files[0],
+      unreadLines: [{ from: 1, to: 12 }],
+      unreadWhole: true,
+      leftUnlinked: [{ reason: SEVERAL, names: ["dbo.usp_Purge"] }]
+    };
+    const bytes = await writeScan(scan);
+    if (!bytes.ok) throw new Error(bytes.reason);
+    const read = await readScan(bytes.value);
+    if (!read.ok) throw new Error(read.reason);
+    expect(read.value.files[0].unreadLines).toEqual([{ from: 1, to: 12 }]);
+    expect(read.value.files[0].unreadWhole).toBe(true);
+    expect(read.value.files[0].leftUnlinked).toEqual([{ reason: SEVERAL, names: ["dbo.usp_Purge"] }]);
+    const back = scanOfText(textOfScan(scan));
+    if (!back.ok) throw new Error(back.reason);
+    expect(back.value.files[0].unreadWhole).toBe(true);
+    expect(back.value.files[0].leftUnlinked).toEqual([{ reason: SEVERAL, names: ["dbo.usp_Purge"] }]);
+    const file = graphOf(read.value).files[scan.files[0].codePath] as { unreadLines?: unknown; unreadWhole?: true; leftUnlinked?: unknown };
+    expect(file.unreadLines).toEqual([{ from: 1, to: 12 }]);
+    expect(file.unreadWhole).toBe(true);
+    expect(file.leftUnlinked).toEqual([{ reason: SEVERAL, names: ["dbo.usp_Purge"] }]);
+  });
+});

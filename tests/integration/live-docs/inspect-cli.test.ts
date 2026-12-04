@@ -43,7 +43,8 @@ const fixtureFolders = {
   queueWorker: "queue-worker",
   powershell: "powershell-compendium",
   entryPoints: "entry-points",
-  cited: "slopcop-symbols"
+  cited: "slopcop-symbols",
+  leftUnlinked: "left-unlinked"
 } as const;
 
 /**
@@ -192,6 +193,31 @@ describe("Live Docs inspect CLI", () => {
     assert.strictEqual(text.exitCode, 0, `inspect exited ${text.exitCode}:\n${text.stderr || text.stdout}`);
     assert.match(text.stdout, /^Cited by: docs\/index\.md, docs\/overview\.md, docs\/symbol-map\.md$/mu);
     assert.doesNotMatch(text.stdout, /^Cites:/mu);
+  });
+
+  // What a doc says its file left unlinked (2026-12-04): a procedure two scripts create is drawn to neither, and said;
+  // the procedure one script creates stays a line.
+  it("says, apart from a file's neighbours, what its doc says it left unlinked and why, and counts the scan's by reason", () => {
+    const REASON = "names several scripts create, left unlinked";
+    const run = runInspectCli(fixtures.leftUnlinked, ["--from", "App/Orders.cs", "--json"]);
+    assert.strictEqual(run.exitCode, 0, `inspect exited ${run.exitCode}:\n${run.stderr || run.stdout}`);
+    const payload = JSON.parse(run.stdout) as { neighbours: Array<{ direction: string; files: Array<{ codePath: string }> }>; leftUnlinked?: unknown };
+    assert.deepStrictEqual(payload.neighbours.map(({ direction, files }) => [direction, files.map(file => file.codePath)]), [["outbound", ["Db/install.sql"]]]);
+    assert.deepStrictEqual(payload.leftUnlinked, [{ reason: REASON, names: ["dbo.usp_Purge"] }]);
+
+    const text = runInspectCli(fixtures.leftUnlinked, ["--from", "App/Orders.cs"]);
+    assert.strictEqual(text.exitCode, 0, `inspect exited ${text.exitCode}:\n${text.stderr || text.stdout}`);
+    assert.match(text.stdout, /^App\/Orders\.cs left 1 name unlinked \(not drawn\), as its doc says why:\n {2}names several scripts create, left unlinked\n {4}dbo\.usp_Purge$/mu);
+
+    const scan = runInspectCli(fixtures.leftUnlinked, ["--reachable", "--json"]);
+    assert.strictEqual(scan.exitCode, 0, `inspect exited ${scan.exitCode}:\n${scan.stderr || scan.stdout}`);
+    assert.deepStrictEqual((JSON.parse(scan.stdout) as { leftUnlinked: unknown }).leftUnlinked, [{ reason: REASON, names: 1, files: [{ path: "App/Orders.cs", names: ["dbo.usp_Purge"] }] }]);
+    const scanText = runInspectCli(fixtures.leftUnlinked, ["--reachable"]);
+    assert.match(scanText.stdout, /^Left unlinked, so no line is drawn \(by reason, as the docs say\): 1 name\n {2}names several scripts create, left unlinked: 1 name in 1 file$/mu);
+
+    // No path runs to the second script: a name left unlinked is no line.
+    const path = runInspectCli(fixtures.leftUnlinked, ["--from", "App/Orders.cs", "--to", "Db/upgrade.sql", "--json"]);
+    assert.strictEqual((JSON.parse(path.stdout) as { kind: string }).kind, "not-found");
   });
 
   it("lists every file a path reaches, nearest first, one way or both, and a file's neighbours both ways", () => {

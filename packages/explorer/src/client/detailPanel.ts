@@ -5,7 +5,7 @@
  * Renders a file's Live Doc from the graph in the bundle: its metadata, its
  * authored block as markdown, and its generated sections as navigable lists.
  */
-import { renderLiveDoc, type SymbolBlock, type TypeRef } from "@live-documentation/engine/live-docs/document";
+import { renderLiveDoc, type LeftUnlinked, type SymbolBlock, type TypeRef } from "@live-documentation/engine/live-docs/document";
 import type { GraphFile } from "@live-documentation/engine/live-docs/graph";
 import { connectionsToLeftOut } from "@live-documentation/engine/live-docs/leftOutPaths";
 import { GitHubSlugger } from "@live-documentation/engine/tooling/githubSlugger";
@@ -423,8 +423,9 @@ function renderDocumentation(
   const order = readerOrder(sections);
   if (order.above.length > 0) parts.push(`<div class="doc-authored reader-prose">${order.above.map(section => rendered.get(section)).join("")}</div>`);
 
-  if (node.publicSymbols.length > 0 || node.dependencies.length > 0 || node.dependents.length > 0) {
-    const generatedHtml = renderGeneratedContent(node, links, inspectedSymbol, connectionsToLeftOut(file.dependencies));
+  const leftUnlinked = file.leftUnlinked ?? [];
+  if (node.publicSymbols.length > 0 || node.dependencies.length > 0 || node.dependents.length > 0 || leftUnlinked.length > 0) {
+    const generatedHtml = renderGeneratedContent(node, links, inspectedSymbol, connectionsToLeftOut(file.dependencies), leftUnlinked);
     parts.push(`<div class="doc-generated">${generatedHtml}</div>`);
   }
 
@@ -484,7 +485,8 @@ function renderGeneratedContent(
   node: ExplorerNodePayload,
   links: ReaderLinkContext,
   inspectedSymbol: string | undefined,
-  leftOut: number
+  leftOut: number,
+  leftUnlinked: readonly LeftUnlinked[]
 ): string {
   const parts: string[] = [];
   
@@ -502,13 +504,16 @@ function renderGeneratedContent(
   // import's, so a row is listed once (dom.ts listed types.ts / ViewName twice, the first-visit review of 2026-11-12).
   // A file's connections to files the scan left out are counted beneath its named ones, never named: a person left them
   // out, and their paths are not written anywhere (the owner, 2026-12-03; `leftOutPaths.ts`).
+  // After them, what the doc says its reader left unlinked: each reason in the run's own words, folded, with how many
+  // names it holds, opening to the names. None is a line, and none is drawn (2026-12-04).
   const resolvedDeps = node.dependencies.filter(d => d.resolved);
-  if (resolvedDeps.length > 0 || leftOut > 0) {
+  if (resolvedDeps.length > 0 || leftOut > 0 || leftUnlinked.length > 0) {
     const depItems = [...new Set(resolvedDeps.map(d => renderDependencyItem(d, links)))]
       .sort()
       .join("");
     const leftOutItem = leftOut > 0 ? `<div class="dep-item dep-left-out">${escapeHtml(leftOutWords(leftOut))}</div>` : "";
-    parts.push(sectionHtml("Dependencies", `<div class="dep-list">${depItems}${leftOutItem}</div>`, "dependencies"));
+    const unlinkedItems = leftUnlinked.map(renderLeftUnlinkedItem).join("");
+    parts.push(sectionHtml("Dependencies", `<div class="dep-list">${depItems}${leftOutItem}${unlinkedItems}</div>`, "dependencies"));
   }
 
   // Dependents - render as clickable list items
@@ -521,6 +526,15 @@ function renderGeneratedContent(
   }
   
   return parts.join("");
+}
+
+/**
+ * One reason the doc says the file's reader left names unlinked, folded: the reason in the run's own words, then the
+ * count of its names (after it: "1 names several scripts create" read as one phrase in the first stills); opened, the names as the code wrote them. Its edge is dashed, never a true line's solid one.
+ */
+function renderLeftUnlinkedItem(group: LeftUnlinked): string {
+  const count = group.names.length;
+  return `<details class="dep-item dep-unlinked" data-left-unlinked="${escapeHtml(group.reason)}"><summary><span class="dep-unlinked-reason">${escapeHtml(group.reason)}</span><span class="dep-count" title="${count === 1 ? "1 name" : `${count} names`} its reader read and drew no line for">${count}</span></summary><div class="dep-unlinked-names">${group.names.map(name => `<code>${escapeHtml(name)}</code>`).join("")}</div></details>`;
 }
 
 /**

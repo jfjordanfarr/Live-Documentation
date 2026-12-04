@@ -764,7 +764,7 @@ describe("loads the text fixes", () => {
     const analysis = await analyzeFile("Deploy.ps1");
     expect(Object.keys(await wires("Deploy.ps1")).sort()).toEqual(["a/build.ps1", "b/build.ps1"]);
     expect(Object.keys(await wires("Rooted.ps1"))).toEqual(["b/build"]);
-    expect(analysis?.notices).toEqual([{ reason: "loads whose path the text fixes but no file of the workspace holds, left unlinked", subject: "d/build" }]);
+    expect(analysis?.notices).toEqual([{ reason: "loads whose path the text fixes but no file of the workspace holds, left unlinked", subject: "d/build", path: "d/build" }]);
     expect(Object.keys(await wires("Library.ps1"))).toEqual(["a/build.ps1"]);
     expect(await wires("g/Use.ps1")).toEqual({});
   });
@@ -852,8 +852,8 @@ describe("what a load draws nothing for, said as a notice", () => {
     });
     const analysis = await analyzeFile("Run.ps1");
     expect(analysis?.notices).toEqual([
-      { reason: UNFIXED, subject: "line 2: . $Settings.Path" },
-      { reason: UNFIXED, subject: "line 3: Import-Module -Name $Module -Force" }
+      { reason: UNFIXED, subject: "line 2: . $Settings.Path", path: ". $Settings.Path" },
+      { reason: UNFIXED, subject: "line 3: Import-Module -Name $Module -Force", path: "Import-Module -Name $Module -Force" }
     ]);
     // A path that begins with a variable no assignment fixes keeps its text, as it always has, and says nothing.
     expect(analysis?.dependencies.map((dependency) => dependency.specifier)).toEqual(["lib/Helper.ps1", "$Settings\\Extra.ps1"]);
@@ -890,7 +890,7 @@ describe("what a load draws nothing for, said as a notice", () => {
     });
     const analysis = await analyzeFile("Run.ps1");
     expect(analysis?.dependencies.map((dependency) => dependency.specifier)).toEqual(["Alpha.Missing", "Beta.Missing", "Gamma.Missing"]);
-    expect(analysis?.notices).toEqual([{ reason: "dot-sources and imports whose path the text does not fix, left unlinked", subject: "line 3: Import-Module $m" }]);
+    expect(analysis?.notices).toEqual([{ reason: "dot-sources and imports whose path the text does not fix, left unlinked", subject: "line 3: Import-Module $m", path: "Import-Module $m" }]);
   });
 
   it("reads no name of a loop whose body sets its item, which only a run can read, and keeps the plain loops' names", async () => {

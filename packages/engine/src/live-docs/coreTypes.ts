@@ -77,6 +77,12 @@ export interface WorkspaceTestIndex {
 export interface SourceNotice {
   reason: string;
   subject: string;
+  /**
+   * The text as written in which the notice's subject names a path, where it names one (a directive's path, a load's
+   * text, a reference's HintPath), so that the one rule which never names a path the scan left out can look at it
+   * (`withholdLeftOutPaths`); never written anywhere itself. Absent for a notice that names no path (a type, a procedure).
+   */
+  path?: string;
 }
 
 /**

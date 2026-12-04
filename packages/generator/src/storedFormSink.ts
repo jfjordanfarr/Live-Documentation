@@ -222,6 +222,10 @@ export function liveDocToStoredFile(
     if (doc.unreadWhole) file.unreadWhole = true;
   }
 
+  if (doc.leftUnlinked !== undefined && doc.leftUnlinked.length > 0) {
+    file.leftUnlinked = doc.leftUnlinked.map((group) => ({ reason: group.reason, names: [...group.names] }));
+  }
+
   return file;
 }
 

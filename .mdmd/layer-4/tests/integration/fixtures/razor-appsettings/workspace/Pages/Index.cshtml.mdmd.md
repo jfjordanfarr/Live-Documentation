@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/razor-appsettings/workspace/Pages/Index.cshtml`
-- Generated At: 2026-11-21T06:12:24.861Z
+- Generated At: 2026-12-04T17:59:21.511Z
 
 ## Authored
 ### Purpose
@@ -26,3 +26,9 @@ Renders the Razor telemetry page that exposes the instrumentation key for client
 - [`Index.cshtml`](./Index.cshtml.cs.mdmd.md)
 - `~/js/telemetry.js`
 <!-- LIVE-DOC:END Dependencies -->
+
+<!-- LIVE-DOC:BEGIN Left Unlinked -->
+### Left Unlinked
+- paths no file in the workspace holds, left unlinked
+  - `~/js/telemetry.js`
+<!-- LIVE-DOC:END Left Unlinked -->

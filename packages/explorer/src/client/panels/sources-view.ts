@@ -28,7 +28,7 @@ import { escapeHtml } from "../graph-helpers";
 import type { SearchHit, SearchIndex } from "../search/graph-search";
 import { createSearchField } from "../search/search-field";
 import type { LocalMapPerspective, PathDestination } from "../types";
-import { leftOutWords, NOT_READ, PARTLY_READ, scanLeftOutWords, symbolCount, UNSUPPORTED, type FileByArchetype, type SourcesFacts, type StartFile, type SymbolsOfFile } from "./sources-facts";
+import { LEFT_UNLINKED_TITLE, leftOutWords, NOT_READ, PARTLY_READ, scanLeftOutWords, symbolCount, UNSUPPORTED, type FileByArchetype, type SourcesFacts, type StartFile, type SymbolsOfFile } from "./sources-facts";
 
 /** Which documents the export takes: the Live Docs, the related markdown, or both. */
 export type DownloadBundleType = "live" | "related" | "all";
@@ -300,6 +300,33 @@ function renderUnreachable(config: SourcesViewConfig): string {
 }
 
 /**
+ * What the docs say their files' readers left unlinked (2026-12-04): the names counted, then each reason in the run's
+ * own words with its count, folded, opening to its files, each a button that opens to the names its doc lists. Of the
+ * whole scan, as `inspect --reachable` counts it, so a section of its own after the walk's, which the "Reachable from"
+ * choice does not change (the brief placed it beside Unsupported and Partly read; inside the walk's section it read as
+ * part of the walk, the review of 2026-12-04 said, and changed that section's headings under a chosen start). None is
+ * a line, so none is in the walk.
+ */
+function renderLeftUnlinked(facts: SourcesFacts): string {
+  const names = facts.leftUnlinked.reduce((sum, entry) => sum + entry.names, 0);
+  const reasons = facts.leftUnlinked.map(entry => `
+      <details class="sources-group" data-left-unlinked="${escapeHtml(entry.reason)}">
+        <summary><span class="sources-group-name">${escapeHtml(entry.reason)}</span><span class="sources-count">${plural(entry.names, "name")} in ${plural(entry.files.length, "file")}</span></summary>
+        ${entry.files.map(file => `
+        <details class="sources-group" data-file="${escapeHtml(file.path)}">
+          <summary>${fileButton(file.path)}<span class="sources-count">${file.names.length.toLocaleString()}</span></summary>
+          <ul class="sources-symbols">${file.names.map(name => `<li><code>${escapeHtml(name)}</code></li>`).join("")}</ul>
+        </details>`).join("")}
+      </details>`).join("");
+  return `
+    <section class="sources-panel" data-section="left-unlinked">
+      <h2><span class="sources-title">${LEFT_UNLINKED_TITLE}</span><span class="sources-count">${names.toLocaleString()}</span></h2>
+      <div class="sources-files" data-list="left-unlinked">${reasons || '<p class="sources-empty">None.</p>'}</div>
+      <p class="sources-note">Their readers read these names and drew no line for them, for the reason given.</p>
+    </section>`;
+}
+
+/**
  * The disconnected groups (2026-11-02): how many files hang together in how many groups and how many stand alone, each
  * group of two or more by its seed, the most connected file, as a link to the Local Map in 3D with it as the subject,
  * and the lone files folded, every one a button. The groups are of the whole scan; the "Reachable from" choice does not
@@ -445,6 +472,7 @@ export function renderSourcesView(config: SourcesViewConfig): void {
     ${renderUse(facts)}
     ${renderEntries(config)}
     ${renderUnreachable(config)}
+    ${renderLeftUnlinked(facts)}
     ${renderGroups(facts)}
     ${renderSymbols(facts)}
     ${renderRelated(bundledDocs)}

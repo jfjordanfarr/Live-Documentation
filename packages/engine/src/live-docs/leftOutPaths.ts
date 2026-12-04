@@ -127,7 +127,7 @@ export function candidatePaths(specifier: string, sourcePath: string): string[] 
  * The reader's answer with every dependency that might lead to a left-out file put in place of its path: a dependency
  * labelled {@link LEFT_OUT_LABEL}, marked {@link LEFT_OUT_QUALIFIER}, with no symbols, one for each path as the reader
  * wrote it, so that a file's count of them is its count of connections to files left out; and the reader's notices
- * that named such a path counted under {@link LEFT_OUT_NOTICE} instead.
+ * that named such a path taken away, the run counting those lines under {@link LEFT_OUT_NOTICE} from the doc.
  *
  * @param analysis - The reader's answer for the file.
  * @param sourcePath - The file's workspace-relative path.
@@ -149,7 +149,15 @@ export function withholdLeftOutPaths(
       kept.push(dependency);
     }
   }
-  if (withheld.size === 0) return analysis;
+  // A notice that names a path no dependency carries (a load that names no file, a reference's HintPath) is looked at
+  // too, by each word of its path's text: since 2026-12-04 a notice is written into the doc, and a path left out is
+  // never named there (the review of that day found two). It is counted as a connection to a file left out instead.
+  const specifiers = [...withheld.values()].flatMap((entries) => entries.map((entry) => entry.specifier));
+  const named = (notice: SourceNotice): boolean => specifiers.some((specifier) => notice.subject.includes(specifier));
+  const leadsLeftOut = (notice: SourceNotice): boolean =>
+    notice.path !== undefined && [notice.path, ...notice.path.split(/[\s"'`(),;|]+/u)].some((written) => written !== "" && mightNameLeftOut(written, sourcePath, isLeftOut));
+  const withheldNotices = (analysis.notices ?? []).filter((notice) => !named(notice) && leadsLeftOut(notice));
+  if (withheld.size === 0 && withheldNotices.length === 0) return analysis;
 
   // One line for each path as written, in no order the paths could show: the lines carry nothing of the path.
   const placed: DependencyEntry[] = [...withheld.values()].map((entries) => {
@@ -165,14 +173,14 @@ export function withholdLeftOutPaths(
       leftOut: true
     };
   });
-  const specifiers = [...withheld.values()].flatMap((entries) => entries.map((entry) => entry.specifier));
-  const named = (notice: SourceNotice): boolean => specifiers.some((specifier) => notice.subject.includes(specifier));
-  const notices = [
-    ...(analysis.notices ?? []).filter((notice) => !named(notice)),
-    ...placed.map(() => ({ reason: LEFT_OUT_NOTICE, subject: LEFT_OUT_LABEL }))
-  ];
+  placed.push(...withheldNotices.map((): DependencyEntry => ({ specifier: LEFT_OUT_LABEL, symbols: [], kind: "import", leftOut: true })));
+  // The lines themselves say what was left out, and the run counts them from the doc (`connectionsToLeftOut`); a notice
+  // of them would say it twice (2026-12-04).
+  const notices = (analysis.notices ?? []).filter((notice) => !named(notice) && !withheldNotices.includes(notice));
+  const { notices: _all, ...rest } = analysis;
+  void _all;
   return {
-    ...analysis,
+    ...rest,
     dependencies: [...kept, ...placed],
     ...(notices.length > 0 ? { notices } : {})
   };

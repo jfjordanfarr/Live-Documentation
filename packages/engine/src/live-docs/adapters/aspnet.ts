@@ -191,7 +191,7 @@ async function resolveScriptDependencies(
     } else {
       dependencies.push({ specifier: written, symbols: [], kind: "import" });
       // The generator names the file before each subject, so the subject is the path as written.
-      notices.push({ reason: resolved.reason, subject: written });
+      notices.push({ reason: resolved.reason, subject: written, path: written });
     }
   }
   return { dependencies, notices };
@@ -239,7 +239,7 @@ async function resolveDirectiveDependencies(
       } else {
         dependencies.push({ specifier: written, symbols: [], kind: "import" });
         // The generator names the file before each subject, so the subject is the path as written.
-        notices.push({ reason: resolved.reason, subject: written });
+        notices.push({ reason: resolved.reason, subject: written, path: written });
       }
     }
   }
@@ -316,7 +316,7 @@ async function resolveScriptManagerReferences(
       dependencies.push(fileDependency(resolved.file));
     } else {
       dependencies.push({ specifier: written, symbols: [], kind: "import" });
-      notices.push({ reason: resolved.reason, subject: written });
+      notices.push({ reason: resolved.reason, subject: written, path: written });
     }
   }
   return { dependencies, notices };

@@ -121,7 +121,9 @@ describe("projectAdapter", () => {
     ]);
     expect(result?.notices).toEqual([{
       reason: "assembly references whose HintPath names no one project's build, of an assembly a project of the scan builds, left unlinked",
-      subject: "WebsitePanel.Providers.Base (..\\Server\\bin\\WebsitePanel.Providers.Base.dll)"
+      subject: "WebsitePanel.Providers.Base (..\\Server\\bin\\WebsitePanel.Providers.Base.dll)",
+      // The HintPath as written, for the rule that never names a path the scan left out (2026-12-04).
+      path: "..\\Server\\bin\\WebsitePanel.Providers.Base.dll"
     }]);
   });
 

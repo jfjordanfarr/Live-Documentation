@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/names/A/UseIt.cs`
-- Generated At: 2026-11-21T05:35:21.863Z
+- Generated At: 2026-12-04T17:59:22.246Z
 
 ## Authored
 ### Purpose
@@ -29,3 +29,9 @@ Names `Thing` through `using Lib;`, where only `B/Thing.cs` declares one; with `
 ### Dependencies
 _No dependencies documented yet_
 <!-- LIVE-DOC:END Dependencies -->
+
+<!-- LIVE-DOC:BEGIN Left Unlinked -->
+### Left Unlinked
+- type names declared only outside the project's reach, left unlinked
+  - `Thing`
+<!-- LIVE-DOC:END Left Unlinked -->

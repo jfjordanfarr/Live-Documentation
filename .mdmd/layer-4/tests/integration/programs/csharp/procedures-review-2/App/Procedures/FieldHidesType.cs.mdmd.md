@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures-review-2/App/Procedures/FieldHidesType.cs`
-- Generated At: 2026-12-03T20:09:45.159Z
+- Generated At: 2026-12-04T22:39:21.941Z
 
 ## Authored
 ### Purpose
@@ -56,3 +56,9 @@ type of the namespace, so the constant `Procs.Load` is not read.
 ### Dependencies
 - [`dbo.HiddenByField`](../../Database/dbo.HiddenByField.sql.mdmd.md#symbol-dbohiddenbyfield) (contract)
 <!-- LIVE-DOC:END Dependencies -->
+
+<!-- LIVE-DOC:BEGIN Left Unlinked -->
+### Left Unlinked
+- names that may be the file's variable or a type, left unlinked
+  - `Procs.Load`
+<!-- LIVE-DOC:END Left Unlinked -->

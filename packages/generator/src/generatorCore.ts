@@ -31,6 +31,7 @@ import {
   composeCitedBy,
   composeDependencies,
   composeEntries,
+  composeLeftUnlinked,
   composeReExports,
   composeSymbolBlocks,
   computePublicSymbolHeadingInfo
@@ -60,7 +61,7 @@ import {
   type LiveDoc
 } from "@live-documentation/engine/live-docs/document";
 import { readLiveDocGraphWithHost, writeLiveDocGraphWithHost } from "@live-documentation/engine/live-docs/graphFilesCore";
-import { withholdLeftOutPaths } from "@live-documentation/engine/live-docs/leftOutPaths";
+import { connectionsToLeftOut, LEFT_OUT_NOTICE, withholdLeftOutPaths } from "@live-documentation/engine/live-docs/leftOutPaths";
 import { markProcess } from "@live-documentation/engine/live-docs/processMark";
 import { citingDocuments, isMarkdownDocument, type DocumentText } from "@live-documentation/engine/live-docs/relatedDocs";
 import { analyzeSourceFile as defaultAnalyzeSourceFile } from "@live-documentation/engine/live-docs/sourceAnalysis";
@@ -169,7 +170,10 @@ export interface LiveDocGeneratorResult {
   failed: Array<{ sourcePath: string; reason: string; error: unknown }>;
   /** Which files a rule other than UTF-8 read, and which were not read as text at all, by the one reading step. */
   readings: SourceReadings;
-  /** What the readers said they left undrawn, a reason at a time in the order first met, each subject as `<source path>: <subject>`. */
+  /**
+   * What the docs written say their files left unlinked (each doc's `Left Unlinked` section, and its lines to files the
+   * scan left out), a reason at a time in the order first met, each subject as `<source path>: <subject>`.
+   */
   notices: Array<{ reason: string; subjects: string[] }>;
   /** The files whose docs say their reader could not read some of their lines (`LiveDoc.unreadLines`), in the order read, with those lines. */
   unreadLines: Array<{ sourcePath: string; lines: LineSpan[]; whole?: true }>;
@@ -424,13 +428,6 @@ export async function runLiveDocs(
       // is, and nothing of the reading is drawn or said.
       const archetype = resolveArchetype(normalizedSourcePath, normalizedConfig, binary, tests, reading.unsupported === true);
       const analysis: SourceAnalysisResult = reading.unsupported === true ? { symbols: [], dependencies: [] } : reading;
-      // What the reader says it left undrawn, counted a reason across files for the run's last lines; never written into the doc.
-      for (const notice of analysis.notices ?? []) {
-        const subjects = notices.get(notice.reason);
-        if (subjects === undefined) notices.set(notice.reason, [`${normalizedSourcePath}: ${notice.subject}`]);
-        else subjects.push(`${normalizedSourcePath}: ${notice.subject}`);
-      }
-
       const docPaths = resolveLiveDocPaths(
         workspaceRoot,
         normalizedConfig,
@@ -523,6 +520,15 @@ export async function runLiveDocs(
         }
       }
       if (generated.unreadLines !== undefined) unreadLines.push({ sourcePath: normalizedSourcePath, lines: generated.unreadLines, ...(unreadWhole ? { whole: true as const } : {}) });
+      // What the doc says its file left unlinked, counted a reason across files for the run's last lines, from the doc
+      // and nothing else, so that the command line and every page that reads the docs say the same (2026-12-04).
+      const said = (reason: string, subject: string): void => {
+        const subjects = notices.get(reason);
+        if (subjects === undefined) notices.set(reason, [`${normalizedSourcePath}: ${subject}`]);
+        else subjects.push(`${normalizedSourcePath}: ${subject}`);
+      };
+      for (const group of generated.leftUnlinked ?? []) for (const name of group.names) said(group.reason, name);
+      for (const line of generated.dependencies) if (connectionsToLeftOut([line]) > 0) said(LEFT_OUT_NOTICE, line.label);
     } catch (error) {
       // Whatever was thrown, a stack run short among it, a process that lives across generations may have read the file
       // where a fresh one would not, or the other way round (`processMark.ts`).
@@ -802,7 +808,7 @@ function composeGenerated(params: {
   /** The workspace-relative paths of the documents whose links name the file. */
   citedBy: readonly string[];
   config: LiveDocumentationConfig;
-}): Pick<LiveDoc, "entries" | "unreadLines" | "symbols" | "dependencies" | "citedBy" | "reExports"> {
+}): Pick<LiveDoc, "entries" | "unreadLines" | "symbols" | "dependencies" | "leftUnlinked" | "citedBy" | "reExports"> {
   const docDir = path.dirname(params.docAbsolutePath);
   const sourceAbsolute = path.resolve(params.workspaceRoot, params.sourceRelativePath);
   const headings = computePublicSymbolHeadingInfo(params.analysis.symbols);
@@ -849,11 +855,13 @@ function composeGenerated(params: {
   const citedBy = composeCitedBy({ documents: params.citedBy, docDir, workspaceRoot: params.workspaceRoot });
 
   const unreadLines = params.analysis.unreadLines ?? [];
+  const leftUnlinked = composeLeftUnlinked(params.analysis.notices ?? []);
   return {
     entries,
     ...(unreadLines.length > 0 ? { unreadLines: unreadLines.map((span) => ({ ...span })) } : {}),
     symbols,
     dependencies,
+    ...(leftUnlinked.length > 0 ? { leftUnlinked } : {}),
     ...(citedBy.length > 0 ? { citedBy } : {}),
     ...(reExports.length > 0 ? { reExports } : {})
   };

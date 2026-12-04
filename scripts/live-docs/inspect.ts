@@ -500,11 +500,13 @@ function usage(): string {
     `Options:\n` +
     `  --from <path>            Starting artefact (code or Live Doc path).\n` +
     `                           Use path#Symbol syntax for symbol-level search, which needs --to.\n` +
-    `  --to <path>              Target artefact. Omit for the direct neighbours of a file named by --from, counted.\n` +
+    `  --to <path>              Target artefact. Omit for the direct neighbours of a file named by --from, counted,\n` +
+    `                           and what its doc says it left unlinked, by reason.\n` +
     `                           Use path#Symbol syntax for symbol-level search.\n` +
     `  --reachable              List every file a path reaches from --from, nearest first, with its hops.\n` +
     `                           Without --from: the entry points, what they reach, what nothing reaches,\n` +
-    `                           and what only a test reaches.\n` +
+    `                           what only a test reaches, and the names the docs say were left unlinked,\n` +
+    `                           counted by reason (with --json: leftUnlinked, each reason with its files).\n` +
     `  --groups                 The disconnected groups of the files: two or more joined by dependencies, either\n` +
     `                           way; each by its seed (its most connected file, ties by path) and its size,\n` +
     `                           largest first; then the files joined to none. Takes no --from, --to or --direction.\n` +

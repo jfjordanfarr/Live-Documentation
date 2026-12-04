@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/detailPanel.ts`
-- Generated At: 2026-12-04T13:34:41.356Z
+- Generated At: 2026-12-04T17:59:13.998Z
 
 ## Authored
 ### Purpose
@@ -65,7 +65,7 @@ and node metadata.
 
 #### `inspectedSymbolHtml` {#symbol-inspectedsymbolhtml}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/detailPanel.ts#L447)
+- Source: [source](../../../../../../packages/explorer/src/client/detailPanel.ts#L448)
 - Parameters: `block`: [`SymbolBlock`](../../../engine/src/live-docs/document.ts.mdmd.md#symbol-symbolblock)
 
 ##### `inspectedSymbolHtml` — Summary
@@ -77,6 +77,7 @@ own, so that an unclosed fence in one section ends with that section.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`document.LeftUnlinked`](../../../engine/src/live-docs/document.ts.mdmd.md#symbol-leftunlinked) (type-only)
 - [`document.SymbolBlock`](../../../engine/src/live-docs/document.ts.mdmd.md#symbol-symbolblock) (type-only)
 - [`document.TypeRef`](../../../engine/src/live-docs/document.ts.mdmd.md#symbol-typeref) (type-only)
 - [`document.renderLiveDoc`](../../../engine/src/live-docs/document.ts.mdmd.md#symbol-renderlivedoc)

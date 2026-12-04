@@ -62,6 +62,7 @@ export const RESERVED_HEADING_NAMES = new Set(
     "Generated",
     "Public Symbols",
     "Dependencies",
+    "Left Unlinked",
     "Cited By",
     "Re-Exported Symbol Anchors"
   ].map((name) => name.toLowerCase())

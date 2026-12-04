@@ -95,6 +95,22 @@ describe("the bundle's shape", () => {
   });
 });
 
+describe("what the files left unlinked (2026-12-04)", () => {
+  it("counts the names by reason from the docs, the reason holding most first, opening to the files, and walks none of them", () => {
+    const a = file("a.cs", "implementation", [], []);
+    a.leftUnlinked = [{ reason: "names several scripts create, left unlinked", names: ["dbo.A", "dbo.B"] }];
+    const b = file("b.cs", "implementation", [], []);
+    b.leftUnlinked = [{ reason: "names several scripts create, left unlinked", names: ["dbo.C"] }, { reason: "paths from the site's root, left unlinked", names: ["/x.aspx"] }];
+    const facts = sourcesFacts(graph([b, a]));
+    expect(facts.leftUnlinked).toEqual([
+      { reason: "names several scripts create, left unlinked", names: 3, files: [{ path: "a.cs", names: ["dbo.A", "dbo.B"] }, { path: "b.cs", names: ["dbo.C"] }] },
+      { reason: "paths from the site's root, left unlinked", names: 1, files: [{ path: "b.cs", names: ["/x.aspx"] }] }
+    ]);
+    expect(facts.reach.reached).toEqual([]);
+    expect(sourcesFacts(SAMPLE).leftUnlinked).toEqual([]);
+  });
+});
+
 describe("the files most used and most using", () => {
   it("ranks a file by the files referencing it and says how many of its symbols they name", () => {
     const { mostUsed, mostUsing } = sourcesFacts(SAMPLE);

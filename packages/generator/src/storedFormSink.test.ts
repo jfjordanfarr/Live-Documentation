@@ -132,6 +132,7 @@ describe("liveDocToStoredFile & createStoredFormCollector", () => {
         { label: "bad-slash", link: "/abs/path.md", qualifiers: [] },
         { label: "bad-backslash", link: "dir\\file.md", qualifiers: [] }
       ],
+      leftUnlinked: [{ reason: "paths several projects hold, left unlinked", names: ["~/Site.master", "~/Admin.master"] }],
       citedBy: [
         { label: "README.md", link: "../../README.md" },
         { label: "bad-cite", link: "file:///etc/passwd" }
@@ -206,6 +207,9 @@ describe("liveDocToStoredFile & createStoredFormCollector", () => {
     const graph = graphOf(decoded.value);
     expect(graph.files["src/a.ts"].outbound).toEqual(["src/b.ts"]);
     expect(graph.files["src/b.ts"].inbound).toEqual(["src/a.ts"]);
+    // What the doc says its file left unlinked goes through as it is, and is no line (2026-12-04).
+    expect(graph.files["src/a.ts"].leftUnlinked).toEqual(docA.leftUnlinked);
+    expect(graph.files["src/b.ts"].leftUnlinked).toBeUndefined();
     expect(graph.files["src/b.ts"].documentedBy).toEqual(["src/a.ts"]);
     expect(graph.files["src/a.ts"].documentation).toEqual([
       { label: "Widget", link: "b.ts.md#widget", to: "src/b.ts", toSymbol: "widget", from: "main" },
@@ -400,6 +404,7 @@ describe("runLiveDocs with storedForm + live progress on the estate fixture", ()
       expect(sf.dependencies, key).toEqual(mf.dependencies);
       expect(sf.citedBy, key).toEqual(mf.citedBy);
       expect(sf.reExports, key).toEqual(mf.reExports);
+      expect(sf.leftUnlinked, key).toEqual(mf.leftUnlinked);
     }
   }, 60_000);
 });

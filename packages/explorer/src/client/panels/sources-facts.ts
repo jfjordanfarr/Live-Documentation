@@ -22,6 +22,7 @@ import { hasReader, isUnsupported } from "@live-documentation/engine/config/live
 import { entryWords, lineSpansWords, type Entry } from "@live-documentation/engine/live-docs/document";
 import { fileAt, type GraphFile, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { connectionsToLeftOut } from "@live-documentation/engine/live-docs/leftOutPaths";
+import { leftUnlinkedByReason, type LeftUnlinkedReason } from "@live-documentation/engine/live-docs/leftUnlinked";
 import { fileGroups, reachability, type FileGroups } from "@live-documentation/engine/live-docs/pathfind";
 
 /** A name and how many of something it has. */
@@ -134,6 +135,12 @@ export interface SourcesFacts {
   symbolsUnreferenced: SymbolsOfFile[];
   /** Public symbols of non-test files named only by edges from test files, by file. */
   symbolsTestsOnly: SymbolsOfFile[];
+  /**
+   * What the files' docs say their readers left unlinked, by reason, the reason holding the most names first, each with
+   * its files and their names: the engine's count, the same `inspect --reachable` prints (2026-12-04). Of the whole scan;
+   * the "Reachable from" choice does not change it.
+   */
+  leftUnlinked: LeftUnlinkedReason[];
 }
 
 /** What the facts are computed for. */
@@ -240,7 +247,8 @@ export function sourcesFacts(graph: LiveDocGraph, options: SourcesFactsOptions):
     reach: reachOf(graph, options.from, options.sampleRoots ?? []),
     groups: fileGroups(graph),
     symbolsUnreferenced,
-    symbolsTestsOnly
+    symbolsTestsOnly,
+    leftUnlinked: leftUnlinkedByReason(files)
   };
 }
 
@@ -291,6 +299,12 @@ export const UNSUPPORTED = "Unsupported";
  * read none, beside "Unsupported": the engine's, which `inspect --reachable` and the generator's last lines say too.
  */
 export { NOT_READ, PARTLY_READ } from "@live-documentation/engine/live-docs/document";
+
+/**
+ * Knowledge Sources' heading for what the docs say their files' readers left unlinked, beside "Partly read", and the
+ * doc's own heading for it (`Left Unlinked`) in a sentence's case: each reason under it in the run's own words.
+ */
+export const LEFT_UNLINKED_TITLE = "Left unlinked";
 
 /** The reader panel's label beside a file's unread lines, the doc's own words for them (`- Unread Lines:`). */
 export const UNREAD_LINES_LABEL = "Unread lines:";

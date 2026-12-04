@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/document.fuzz.test.ts`
-- Generated At: 2026-11-22T07:12:52.816Z
+- Generated At: 2026-12-04T17:59:13.049Z
 
 ## Authored
 ### Purpose
@@ -33,6 +33,7 @@ _No public symbols detected_
 - [`compose.composeCitedBy`](./compose.ts.mdmd.md#symbol-composecitedby)
 - [`compose.composeDependencies`](./compose.ts.mdmd.md#symbol-composedependencies)
 - [`compose.composeEntries`](./compose.ts.mdmd.md#symbol-composeentries)
+- [`compose.composeLeftUnlinked`](./compose.ts.mdmd.md#symbol-composeleftunlinked)
 - [`compose.composeReExports`](./compose.ts.mdmd.md#symbol-composereexports)
 - [`compose.composeSymbolBlocks`](./compose.ts.mdmd.md#symbol-composesymbolblocks)
 - [`compose.computePublicSymbolHeadingInfo`](./compose.ts.mdmd.md#symbol-computepublicsymbolheadinginfo)
@@ -40,6 +41,7 @@ _No public symbols detected_
 - [`coreTypes.DependencyEntry`](./coreTypes.ts.mdmd.md#symbol-dependencyentry) (type-only)
 - [`coreTypes.PublicSymbolEntry`](./coreTypes.ts.mdmd.md#symbol-publicsymbolentry) (type-only)
 - [`coreTypes.ReExportedSymbolInfo`](./coreTypes.ts.mdmd.md#symbol-reexportedsymbolinfo) (type-only)
+- [`coreTypes.SourceNotice`](./coreTypes.ts.mdmd.md#symbol-sourcenotice) (type-only)
 - [`coreTypes.WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex) (type-only)
 - [`coreUtils.createSymbolSlug`](./coreUtils.ts.mdmd.md#symbol-createsymbolslug)
 - [`document.DEFAULT_AUTHORED_BLOCK`](./document.ts.mdmd.md#symbol-default_authored_block)

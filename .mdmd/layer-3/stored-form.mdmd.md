@@ -197,6 +197,7 @@ record     = path:sid  layer:varint  fileMark
              [list(reExport)]                     fileMark bit 3
              [list(unreadRun)]                    fileMark bit 4
                                                   fileMark bit 5: the unread runs are the whole file (no bytes; only with bit 4)
+             [list(leftUnlinked)]                 fileMark bit 6
 
 entry      = reason:varint (0 program, 1 command, 2 module, 3 opening, 4 tooling, 5 declared)  entryMark
              [symbolName:sid]  [symbolLink:sid]   entryMark bits 0, 1 (bit 1 only with bit 0)
@@ -228,6 +229,7 @@ reExport   = name:sid  reMark  [slug:sid]  [fromLabel:sid fromLink:sid]  list(fl
 unreadRun  = gap:varint  more:varint
              the run's first line is the line after the previous run's last plus gap plus 1 (the first run's,
              gap plus 1), and its last is its first plus more
+leftUnlinked = reason:sid  list(name:sid)
 ```
 
 - The records' paths are in strict path order across all records sections. No path repeats.
@@ -248,6 +250,7 @@ unreadRun  = gap:varint  more:varint
   - (**Provenance:** this repository's scanner reads them from a section titled `Links`.)
 - **A file's unread runs** (`unreadLines`) are the lines of the file its reader could not read, as its doc's `Unread Lines` line gives them: runs of line numbers counted from 1, in order and apart (a run begins at least two lines after the last one ends, or it would be part of it), none empty. The file's other facts hold for its other lines only. The mark is set only when there is a run; a writer refuses an empty list, and a reader refuses a mark with none. Added on 2026-12-04, when a C# file whose grammar could not read it showed as a file that declared and used nothing ([the census](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/unread-files/README.md)).
 - **A file unread whole** (`unreadWhole`, file mark bit 5) is one whose unread runs hold every line of it that holds anything: its reader reads its kind and read none of it, as its doc's `Unread Lines` line says after the runs, `1-128 (the whole file)`. It is a different fact from a kind no reader reads, which the archetype says (`unsupported`). The bit carries no bytes and is set only with bit 4; a reader refuses it alone. Added on 2026-12-04, in the same change as the archetype `unsupported`, which needed no change of the layout, the archetype being a string. A file without the bit is written in exactly the bytes it was before.
+- **What a file left unlinked** (`leftUnlinked`, file mark bit 6) is what its doc's `Left Unlinked` section says its reader read and drew no line for: each reason in the scanner's own words, once, with the names it holds, in the doc's order. A reason is words on one line, beginning and ending with neither a space nor a line break; it is a string of the table, so a reason said of many files is held once. The mark is set only when there is a reason; a writer refuses an empty list or a reason with no name, and a reader refuses a mark with none. Nothing in it is a link, and the graph draws no edge for it (section 5). Added on 2026-12-04, when the scanning page said nothing of what a scan declined to draw and only the command line's last lines did ([the record](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/left-unlinked/README.md)).
 - **What a link names** is derived from the link, the file's document path and the location, by the link rule (section 4.3.1), and is stored nowhere. So a file cannot show a person one use and wire another: a link and what it names are one fact in one place. (Until 2026-11-22 the layout stored the scanner's reading, unchecked; measured on this repository's scan, the estate sample's and DNN's, every stored reading equalled the rule's, and storing none makes the file 1.7 to 5.1 % smaller.)
 
 #### 4.3.1 The link rule
@@ -455,6 +458,7 @@ then for each file, in path order:
 [path,"re-exports",[{"name","slug","from":{"label","link"},"flags"},…]]                        likewise
 [path,"unread-lines",[[from,to],…]]                  present when the record's mark bit 4 says so
 [path,"unread-lines",[[from,to],…],"whole"]          in its place, when bit 5 says so too
+[path,"left-unlinked",[{"reason","names"},…]]        present when the record's mark bit 6 says so
 [null,"end",numberOfFiles]
 ```
 
@@ -475,6 +479,7 @@ then for each file, in path order:
    - at most one `cited-by` line, there when the record's mark bit 2 is set, even if its list is empty;
    - at most one `re-exports` line, likewise for bit 3;
    - at most one `unread-lines` line, there when bit 4 is set, with a fourth value, `"whole"`, exactly when bit 5 is set;
+   - at most one `left-unlinked` line, there when bit 6 is set;
 6. last, the `end` line, whose number is the count of files.
 
 A line of any other kind, or a line after the end, is refused.
