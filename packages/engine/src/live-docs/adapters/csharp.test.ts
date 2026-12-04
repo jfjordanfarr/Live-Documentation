@@ -1708,6 +1708,40 @@ describe("csharpAdapter", () => {
         ...projects.flatMap((project, index) => [`Project("{00000000-0000-0000-0000-000000000000}") = "P${index}", "${project}", "{00000000-0000-0000-0000-00000000000${index}}"`, "EndProject"])
       ];
 
+      it("joins a procedure the project and its migrations create to the project's script alone, and says nothing", async () => {
+        // Bitwarden's shape: a SQL Server database project as the database now stands, a Migrator's dated scripts as its history.
+        await write("Product.sln", solution(["Db\\Db.sqlproj", "App\\App.csproj"]));
+        await write("Db/Db.sqlproj", sqlProject);
+        await write("Db/Procs/Ship.sql", ["CREATE PROCEDURE dbo.Ship AS SELECT 1;"]);
+        await write("Migrator/DbScripts/2021-01-01_00_Ship.sql", ["CREATE OR ALTER PROCEDURE dbo.Ship AS SELECT 0;"]);
+        await write("App/App.csproj", ["<Project Sdk=\"Microsoft.NET.Sdk\"></Project>"]);
+        const callerPath = await write("App/Orders.cs", caller("[dbo].[Ship]"));
+        const symbolIndex = new Map([procedure("dbo.Ship", "Db/Procs/Ship.sql")]);
+        symbolIndex.set("dbo.Ship", [...symbolIndex.get("dbo.Ship")!, ...procedure("dbo.Ship", "Migrator/DbScripts/2021-01-01_00_Ship.sql")[1]]);
+
+        const result = await csharpAdapter.analyze({ absolutePath: callerPath, workspaceRoot, fileIndex: written, symbolIndex });
+
+        expect(result?.dependencies.filter((entry) => entry.basis === "contract").map((entry) => entry.specifier)).toEqual(["Db/Procs/Ship.sql"]);
+        expect(result?.notices).toBeUndefined();
+      });
+
+      it("joins each copy of a product to its own project's script, by the solution it shares", async () => {
+        for (const copy of ["A", "B"]) {
+          await write(`${copy}/Product.sln`, solution(["Db\\Db.sqlproj", "App\\App.csproj"]));
+          await write(`${copy}/Db/Db.sqlproj`, sqlProject);
+          await write(`${copy}/Db/Ship.sql`, ["CREATE PROCEDURE dbo.Ship AS SELECT 1;"]);
+          await write(`${copy}/Migrator/Ship.sql`, ["CREATE OR ALTER PROCEDURE dbo.Ship AS SELECT 0;"]);
+          await write(`${copy}/App/App.csproj`, ["<Project Sdk=\"Microsoft.NET.Sdk\"></Project>"]);
+          await write(`${copy}/App/Orders.cs`, caller("Ship"));
+        }
+        const symbolIndex = new Map([["Ship", ["A/Db/Ship.sql", "A/Migrator/Ship.sql", "B/Db/Ship.sql", "B/Migrator/Ship.sql"].flatMap((file) => procedure("Ship", file)[1])]]);
+
+        for (const copy of ["A", "B"]) {
+          const result = await csharpAdapter.analyze({ absolutePath: path.join(workspaceRoot, `${copy}/App/Orders.cs`), workspaceRoot, fileIndex: written, symbolIndex });
+          expect(result?.dependencies.filter((entry) => entry.basis === "contract").map((entry) => entry.specifier)).toEqual([`${copy}/Db/Ship.sql`]);
+        }
+      });
+
       it("joins none when two database projects list a creator and no solution tells them apart", async () => {
         await write("Db1/Db1.sqlproj", sqlProject);
         await write("Db1/Ship.sql", ["CREATE PROCEDURE dbo.Ship AS SELECT 1;"]);

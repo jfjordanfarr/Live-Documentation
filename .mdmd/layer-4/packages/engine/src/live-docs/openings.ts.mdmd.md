@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/openings.ts`
-- Generated At: 2026-12-04T16:17:13.969Z
+- Generated At: 2026-12-04T18:24:12.299Z
 
 ## Authored
 ### Purpose
@@ -521,20 +521,31 @@ writes may name a table, a view or a table-valued function alike, any of a datab
 ##### `SQL_STRING_VERB` — Summary
 The verbs by which a string of a source language reads as SQL: a string none of whose own text holds one is no SQL.
 
+#### `SqlCallerPlace` {#symbol-sqlcallerplace}
+- Type: interface
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1451)
+
+##### `SqlCallerPlace` — Summary
+Where a reader outside SQL stands, for a name several scripts create: its own file, the scan's SQL Server database
+projects ({@link SqlScriptBounds}), and whether two files share a solution (`shareSolution` in
+`adapters/dotnetSolutions.ts`). Built by `sqlCallerPlace` in `sqlDatabases.ts`.
+
 #### `soleCreator` {#symbol-solecreator}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1452)
-- Parameters: `declared`: [`DeclaredSqlObject`](#symbol-declaredsqlobject)[]
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1468)
+- Parameters: `declared`: [`DeclaredSqlObject`](#symbol-declaredsqlobject)[]; `place`: [`SqlCallerPlace`](#symbol-sqlcallerplace)
 
 ##### `soleCreator` — Summary
 Of the objects a name in a source language's code binds to, those of the one script that creates it, by the rule the
 SQL reader draws its own names by ({@link sqlCreators}), so that every reader joins a SQL name one way: none, and
 `several` set, when two or more scripts create it (another engine's setup, an archived version, a migration's copy).
-Code that is no SQL script creates no SQL object and is in no database project, so neither of those bounds applies.
+Code that is no SQL script creates no SQL object, so the script's own bounds do not apply to it; given where the code
+stands (`place`), a procedure or function several scripts create is joined to the one a database project lists
+({@link projectCreator}).
 
 #### `SqlStringObjects (interface)` {#symbol-sqlstringobjects-interface}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1460)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1499)
 
 ##### `SqlStringObjects (interface)` — Summary
 What a string of SQL names: the objects the scan declares, each of the one script that creates it; the names as
@@ -542,9 +553,9 @@ written of those nothing declares; and the names as written of those two or more
 
 #### `sqlStringObjects (function)` {#symbol-sqlstringobjects-function}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1478)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1517)
 - Returns: [`SqlStringObjects`](#symbol-sqlstringobjects-interface)
-- Parameters: `pieces`: `ReadonlyArray`; `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
+- Parameters: `pieces`: `ReadonlyArray`; `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex); `place`: [`SqlCallerPlace`](#symbol-sqlcallerplace)
 
 ##### `sqlStringObjects (function)` — Summary
 The objects a source language's string of SQL names, read from what the string itself holds and nothing else, by
@@ -558,9 +569,9 @@ module's, so a one-part name binds as a loose script's does, to `dbo`'s object (
 
 #### `procedureByName` {#symbol-procedurebyname}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1515)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1554)
 - Returns: [`DeclaredSqlObject`](#symbol-declaredsqlobject)[]
-- Parameters: `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
+- Parameters: `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex); `place`: [`SqlCallerPlace`](#symbol-sqlcallerplace)
 
 ##### `procedureByName` — Summary
 The scripts that create the one stored procedure a plain string names, by the by-name rule C#'s and PowerShell's
@@ -571,15 +582,15 @@ procedure's, and nothing is kept of them.
 
 #### `procedureCreatedBySeveral` {#symbol-procedurecreatedbyseveral}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1520)
-- Parameters: `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1559)
+- Parameters: `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex); `place`: [`SqlCallerPlace`](#symbol-sqlcallerplace)
 
 ##### `procedureCreatedBySeveral` — Summary
 The name, as written, of the one procedure a plain string names when two or more scripts create it, which {@link procedureByName} joins to none: for the reader to say ({@link sqlSeveralNotice}).
 
 #### `sqlSeveralNotice` {#symbol-sqlseveralnotice}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1540)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1579)
 
 ##### `sqlSeveralNotice` — Summary
 What a reader says of a name it leaves unlinked because two or more scripts create it, as the SQL reader says it, so
@@ -588,7 +599,7 @@ subject, which is the name as written.
 
 #### `procedureNameKept` {#symbol-procedurenamekept}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1554)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1593)
 - Parameters: `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 
 ##### `procedureNameKept` — Summary

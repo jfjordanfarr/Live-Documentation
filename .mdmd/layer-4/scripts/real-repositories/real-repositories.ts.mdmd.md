@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/real-repositories.ts`
 - Entry: command `proof:real-repositories` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-12-04T15:50:57.032Z
+- Generated At: 2026-12-04T18:24:17.619Z
 
 ## Authored
 ### Purpose
@@ -43,6 +43,7 @@ _No public symbols detected_
 - [`appleseed.lines.appleseedLines`](./expectations/appleseed.lines.json.mdmd.md)
 - [`appleseed.procedures.appleseedProcedures`](./expectations/appleseed.procedures.json.mdmd.md)
 - [`bitwarden-sql.lines.bitwardenSqlLines`](./expectations/bitwarden-sql.lines.json.mdmd.md)
+- [`bitwarden-whole.lines.bitwardenWholeLines`](./expectations/bitwarden-whole.lines.json.mdmd.md)
 - [`blogengine.lines.blogengineLines`](./expectations/blogengine.lines.json.mdmd.md)
 - [`bugnet.lines.bugnetLines`](./expectations/bugnet.lines.json.mdmd.md)
 - [`bugnet.procedures.bugnetProcedures`](./expectations/bugnet.procedures.json.mdmd.md)

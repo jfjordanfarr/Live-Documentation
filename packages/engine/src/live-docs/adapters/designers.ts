@@ -42,7 +42,8 @@ import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText } from "../../tooling/sourceText";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, WorkspaceSymbolIndex } from "../core";
 import type { SourceNotice } from "../coreTypes";
-import { bindSqlName, DATABASE_OBJECT_KIND, matchSqlObject, procedureByName, soleCreator, sqlNameParts, sqlObjectName, sqlSeveralNotice, sqlStringObjects, sqlWrittenName, type DeclaredSqlObject } from "../openings";
+import { bindSqlName, DATABASE_OBJECT_KIND, matchSqlObject, procedureByName, soleCreator, sqlNameParts, sqlObjectName, sqlSeveralNotice, sqlStringObjects, sqlWrittenName, type DeclaredSqlObject, type SqlCallerPlace } from "../openings";
+import { sqlCallerPlace } from "../sqlDatabases";
 import { xmlAncestor, xmlChild, xmlElements, xmlText, type XmlElement } from "./dotnetXml";
 import type { LanguageAdapter } from "./index";
 
@@ -103,14 +104,14 @@ function keptKindOf(kinds: "procedure" | "sql-function" | "table-or-view"): stri
   return kinds === "table-or-view" ? DATABASE_OBJECT_KIND : kinds;
 }
 
-function bindUses(uses: DatabaseUse[], index: WorkspaceSymbolIndex | undefined): { declared: DeclaredSqlObject[]; unresolved: Array<{ name: string; kind: string }>; several: string[] } {
+function bindUses(uses: DatabaseUse[], index: WorkspaceSymbolIndex | undefined, place: SqlCallerPlace | undefined): { declared: DeclaredSqlObject[]; unresolved: Array<{ name: string; kind: string }>; several: string[] } {
   const declared: DeclaredSqlObject[] = [];
   /** Each name kept as written, with the kind the file says it names: a procedure or a function where it says so, else any of a database's objects. */
   const unresolved: Array<{ name: string; kind: string }> = [];
   const several: string[] = [];
   for (const use of uses) {
     if ("sql" in use) {
-      const named = sqlStringObjects([use.sql], index);
+      const named = sqlStringObjects([use.sql], index, place);
       declared.push(...(named?.declared ?? []));
       unresolved.push(...(named?.unresolved ?? []).map((name) => ({ name, kind: named?.kinds.get(name) ?? DATABASE_OBJECT_KIND })));
       several.push(...(named?.several ?? []));
@@ -124,12 +125,13 @@ function bindUses(uses: DatabaseUse[], index: WorkspaceSymbolIndex | undefined):
       continue;
     }
     // Each name joined to the one script that creates it, as every reader joins a SQL name (`soleCreator` in
-    // `openings.ts`); a name two or more scripts create is joined to none, and is no name kept as outside the scan.
+    // `openings.ts`); a name two or more scripts create is joined to none, but a procedure or function to the one a database
+    // project lists, and is no name kept as outside the scan.
     let bound: DeclaredSqlObject[];
     let created: boolean;
     if (use.kinds === "procedure") {
       const name = bracketed(parts);
-      bound = name ? procedureByName(name, index) : [];
+      bound = name ? procedureByName(name, index, place) : [];
       // Created when the name binds to a procedure the scan holds, however many scripts create it.
       created = bound.length > 0 || (name !== undefined && index !== undefined
         && bindSqlName({ name: sqlObjectName(name) }, matchSqlObject(sqlObjectName(name), index).filter((object) => object.location.kind === "procedure")).length > 0);
@@ -137,7 +139,7 @@ function bindUses(uses: DatabaseUse[], index: WorkspaceSymbolIndex | undefined):
       const name = sqlObjectName(sqlWrittenName(parts));
       const kinds = use.kinds === "sql-function" ? new Set(["sql-function"]) : TABLE_OR_VIEW;
       const all = bindSqlName({ name }, index ? matchSqlObject(name, index).filter((object) => kinds.has(object.location.kind)) : []);
-      bound = soleCreator(all).linked;
+      bound = soleCreator(all, place).linked;
       created = all.length > 0;
     }
     if (!created) unresolved.push({ name: written, kind: keptKindOf(use.kinds) });
@@ -148,8 +150,8 @@ function bindUses(uses: DatabaseUse[], index: WorkspaceSymbolIndex | undefined):
 }
 
 /** A designer file's dependencies: a line to each file that creates an object it names, and each name nothing creates, all observed from a contract. */
-function databaseDependencies(uses: DatabaseUse[], thisFile: string, index: WorkspaceSymbolIndex | undefined): { dependencies: DependencyEntry[]; notices: SourceNotice[] } {
-  const { declared, unresolved, several } = bindUses(uses, index);
+function databaseDependencies(uses: DatabaseUse[], thisFile: string, index: WorkspaceSymbolIndex | undefined, place: SqlCallerPlace | undefined): { dependencies: DependencyEntry[]; notices: SourceNotice[] } {
+  const { declared, unresolved, several } = bindUses(uses, index, place);
   const byFile = new Map<string, Set<string>>();
   for (const object of declared) {
     if (object.location.sourcePath === thisFile) continue;
@@ -310,7 +312,9 @@ function designerAdapter(id: string, extension: string, read: (source: string) =
     async analyze({ absolutePath, workspaceRoot, fileIndex, symbolIndex }): Promise<SourceAnalysisResult | null> {
       const reading = read(await readSourceText(absolutePath, fileIndex));
       const thisFile = normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath));
-      const { dependencies, notices } = databaseDependencies(reading.uses, thisFile, symbolIndex);
+      // Where the file stands among the scan's database projects and solutions, read only when it names SQL at all.
+      const place = reading.uses.length > 0 ? await sqlCallerPlace(workspaceRoot, fileIndex, thisFile) : undefined;
+      const { dependencies, notices } = databaseDependencies(reading.uses, thisFile, symbolIndex, place);
       return { symbols: offered(reading.symbols), dependencies, ...(notices.length > 0 ? { notices } : {}) };
     }
   };

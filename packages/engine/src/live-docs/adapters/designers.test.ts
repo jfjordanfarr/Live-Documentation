@@ -205,6 +205,24 @@ describe("the designer adapters", () => {
     ]);
   });
 
+  it("joins a procedure several scripts create to the one a database project lists, and a table to none", async () => {
+    // The rule every reader takes from `soleCreator` (the eighth milestone of the sql-database-bounds record, 2026-12-04).
+    await write("Database/Database.sqlproj", "<Project Sdk=\"Microsoft.Build.Sql/0.1.12-preview\"></Project>");
+    await write("Database/usp_Get.sql", "CREATE PROCEDURE dbo.usp_Get AS SELECT 1;");
+    await write("Database/Orders.sql", "CREATE TABLE dbo.Orders (Id INT);");
+    await write("Upgrades/1.1.sql", "CREATE PROCEDURE dbo.usp_Get AS SELECT 0;\nGO\nCREATE TABLE dbo.Orders (Id INT);");
+    const absolutePath = await write("Shop/Shop.dbml", "<Database Name=\"Shop\">\n  <Table Name=\"dbo.Orders\"><Type Name=\"Order\" /></Table>\n  <Function Name=\"dbo.usp_Get\" Method=\"Get\" />\n</Database>");
+    const fileIndex = new Set(["Database/Database.sqlproj", "Database/usp_Get.sql", "Database/Orders.sql", "Upgrades/1.1.sql", "Shop/Shop.dbml"]);
+    const at = (sourcePath: string, kind: string) => ({ liveDocPath: "d", sourcePath, anchor: "a", kind });
+    const symbolIndex: WorkspaceSymbolIndex = new Map([
+      ["dbo.Orders", [at("Database/Orders.sql", "table"), at("Upgrades/1.1.sql", "table")]],
+      ["dbo.usp_Get", [at("Database/usp_Get.sql", "procedure"), at("Upgrades/1.1.sql", "procedure")]]
+    ]);
+    const result = await linqToSqlAdapter.analyze({ absolutePath, workspaceRoot, fileIndex, symbolIndex });
+    expect(result?.dependencies.map((dependency) => dependency.specifier)).toEqual(["Database/usp_Get.sql"]);
+    expect(result?.notices).toEqual([{ reason: "names several scripts create, left unlinked", subject: "dbo.Orders" }]);
+  });
+
   it("reads a typed DataSet and an Entity Framework model through the same binding", async () => {
     const symbolIndex = declared([["dbo.usp_Get", "procedure", "Database/Procedures.sql"], ["dbo.Orders", "table", "Database/Orders.sql"]]);
     const xsd = await write("Data/Shop.xsd", "<xs:schema xmlns:xs=\"x\" xmlns:msdata=\"urn:schemas-microsoft-com:xml-msdata\"><xs:annotation><xs:appinfo><DataSource><Sources><DbSource Name=\"Get\"><SelectCommand><DbCommand CommandType=\"StoredProcedure\"><CommandText>Shop.dbo.usp_Get</CommandText></DbCommand></SelectCommand></DbSource></Sources></DataSource></xs:appinfo></xs:annotation><xs:element name=\"Shop\" msdata:IsDataSet=\"true\" /></xs:schema>");

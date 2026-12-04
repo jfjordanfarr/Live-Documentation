@@ -108,7 +108,8 @@ import { readSourceText, throwIfMachineFailure } from "../../tooling/sourceText"
 import { resolveArchetype } from "../archetype";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, SymbolDocumentation, SymbolDocumentationParameter } from "../core";
 import type { DeclaredEntry, LineSpan, ReExportedSymbolInfo, SourceNotice, WorkspaceSymbolIndex } from "../coreTypes";
-import { procedureByName, procedureCreatedBySeveral, procedureNameKept, sqlSeveralNotice, sqlStringObjects } from "../openings";
+import { procedureByName, procedureCreatedBySeveral, procedureNameKept, sqlSeveralNotice, sqlStringObjects, type SqlCallerPlace } from "../openings";
+import { sqlCallerPlace } from "../sqlDatabases";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { packageSymbols } from "./manifest";
 import { SHIPPED_ALIASES, SHIPPED_COMMANDS, SHIPPED_MODULES } from "./powershell.builtins";
@@ -2250,7 +2251,10 @@ export async function analyzePowerShellSource(options: { content: string; absolu
   if (entry.kind === "data") return analyzeDataFile(entry.facts, sourcePath, options.fileIndex, workspace);
   const facts  = entry.facts;
   const { dependencies, notices } = toDependencies(facts, sourcePath, options.fileIndex, workspace);
-  dependencies.push(...sqlDependencies(facts, sourcePath, options.symbolIndex, notices));
+  // Where the file stands among the scan's database projects and solutions, read only when it names SQL at all.
+  const namesSql = facts.strings.length > 0 || facts.procedureTexts.length > 0;
+  const sqlPlace = namesSql ? await sqlCallerPlace(options.workspaceRoot, options.fileIndex, sourcePath) : undefined;
+  dependencies.push(...sqlDependencies(facts, sourcePath, options.symbolIndex, notices, sqlPlace));
   const result: SourceAnalysisResult = { symbols: toSymbols(facts), dependencies };
   if (notices.length > 0) result.notices = notices;
   // A script is what PowerShell runs, so a `.ps1` is the program's entry unless running it would do nothing: a library, there to be dot-sourced. A module is not.
@@ -2266,16 +2270,17 @@ export async function analyzePowerShellSource(options: { content: string; absolu
  * command to run a stored procedure ({@link procedureTexts}). Each line is observed from a contract. A name no script declares draws nothing and is kept
  * as no name: a script's messages are often English that reads like SQL, and a kept name would be a word of a sentence.
  */
-function sqlDependencies(facts: FileFacts, sourcePath: string, symbolIndex: WorkspaceSymbolIndex | undefined, notices: SourceNotice[]): DependencyEntry[] {
+function sqlDependencies(facts: FileFacts, sourcePath: string, symbolIndex: WorkspaceSymbolIndex | undefined, notices: SourceNotice[], place: SqlCallerPlace | undefined): DependencyEntry[] {
   const byTarget = new Map<string, Set<string>>();
-  const named = facts.strings.map((pieces) => sqlStringObjects(pieces, symbolIndex));
+  const named = facts.strings.map((pieces) => sqlStringObjects(pieces, symbolIndex, place));
   const targets = [
     ...named.flatMap((objects) => objects?.declared ?? []),
     // The by-name rule, shared with the C# reader: a command's text that is, whole, one procedure's name.
-    ...facts.procedureTexts.flatMap((text) => procedureByName(text, symbolIndex))
+    ...facts.procedureTexts.flatMap((text) => procedureByName(text, symbolIndex, place))
   ];
-  // A name two or more scripts create is joined to none, and said, as the SQL reader says it.
-  const several = new Set([...named.flatMap((objects) => objects?.several ?? []), ...facts.procedureTexts.map((text) => procedureCreatedBySeveral(text, symbolIndex)).filter((name): name is string => name !== undefined)]);
+  // A name two or more scripts create is joined to none, and said, as the SQL reader says it; a procedure one database
+  // project lists the creator of is joined to that one (`soleCreator`).
+  const several = new Set([...named.flatMap((objects) => objects?.several ?? []), ...facts.procedureTexts.map((text) => procedureCreatedBySeveral(text, symbolIndex, place)).filter((name): name is string => name !== undefined)]);
   for (const name of Array.from(several).sort(compareText)) notices.push(sqlSeveralNotice(name));
   for (const target of targets) {
     if (target.location.sourcePath === sourcePath) continue;
