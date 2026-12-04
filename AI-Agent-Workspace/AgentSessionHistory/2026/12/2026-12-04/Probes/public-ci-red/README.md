@@ -38,3 +38,35 @@ There was a second, quieter fault in the same place: `vitest.config.ts` already 
 The mapping moves the history's lens key (it keys on `tsconfig.base.json` and every file of the stored form but its tests), so the Pages build's next history starts cold under a new lens, as it does after any change to the engine or the generator.
 
 `scripts/workspace-sources.test.ts`, in the unit project, now fails when any import of a workspace package is not mapped onto that package's source. Run against `2b6ea2b3e` it failed and named `@live-documentation/stored-form (imported by packages/explorer/src/client/scanner-ui.ts)`; after the mend it passes.
+
+## After: fresh checkouts of the mend
+
+Two fresh checkouts, each `git worktree add --detach` and `npm ci` with nothing built: one at `d45cc848d` (the mapping and the regenerated docs) for the CI job, one at `7329ab67b` (with the status script and the test) for the Pages job and the scanner. The machine was shared with six other builders; its load stood between 13 and 43 on 20 processors.
+
+**CI, `npm run ci-check` with `CI=true`, every stage:**
+
+| Stage | Result |
+| --- | --- |
+| Live Docs freshness (`livedocs -- --check`) | passed: the committed mirror matches the source, 1681 files linted |
+| Lint (before any build) | passed |
+| Build (`tsc`, the four packages in order) | passed |
+| Type-check of the tests | passed |
+| Unit tests | 292 files passed; 4342 cases passed, 11 expected to fail |
+| Integration tests | 52 of 53 files passed; one case timed out twice at its own 60 s deadline at a load of 30 to 43 (below) |
+| Documentation link enforcement, SlopCop markdown, asset and symbol audits | passed (run one by one after the gate stopped at the integration stage) |
+
+The case that timed out is the first of `tests/integration/live-docs/cli-twin.test.ts` ("evaluates leave-out lists, … identically to leaveOutModel"), which sets 60 s against its project's 120 s. Run alone it passed in 18.1 s, the whole file in 26 to 36 s. It was added on 2026-11-25 after the last green push, so it has never run on GitHub: every push since stopped before it. With the whole integration project held to four processors (`taskset -c 0-3`, as many as GitHub's runner has; Node then counts four, so Vitest starts as many workers as it would there), at a load of 18 to 46 on the machine, all 53 files passed, the case in 19.2 s; the project took 17.7 minutes. The case is read as slowed by the machine, not as a fault, and its deadline was left as it is. CI's job allows 45 minutes for everything; what GitHub's runner takes is first known from its run.
+
+**Pages, its steps in order:**
+
+| Step | What was run | Result |
+| --- | --- | --- |
+| Compute complete mainline history | `npm run live-docs:history -- --remove-superseded --stop-after 3 --jobs 2` | exit 3 as designed: 19 of 2098 commits summarized in three minutes (about 10 s of wall clock a commit at two at a time), the cache kept, no history written. The whole mainline is about six hours at two at a time here, which the workflow spreads over runs of 140 minutes; it was not run whole. |
+| (the same, whole) | `npm run live-docs:history -- --step day --since 2026-11-29 --jobs 2` | exit 0: 7 commits in 5.8 min; the last step checked against the Live Docs committed at `7329ab67b`, read afresh |
+| Build static explorer bundle | `npm run live-docs:visualize -- --history none`, then `--history all` over the history above | exit 0 both: 26.1 MB without history, 27.1 MB with 7 commits |
+| Disable Jekyll | `touch dist/explorer/.nojekyll` | done |
+| Configure Pages, upload, deploy | GitHub's actions | not runnable here |
+
+`npm run live-docs:scanner` on the same checkout wrote the blank scanning page (7.70 MB, 9 grammars).
+
+Nothing of this has run on GitHub: it runs when the mend is on `main` and the owner has pushed, and `npm run ci:status` then says how it went.
