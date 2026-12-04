@@ -245,6 +245,17 @@ for (const [label, base] of [["this repository", "/"], ["the estate sample", "/s
     const overlaps = overlapsAmong(boxes);
     const cut = await truncations(page, TEXT);
     expect(overlaps.length + cut.length, describeFaults(overlaps, cut)).toBe(0);
+
+    // A file the reader read whole says nothing of unread lines in its reader panel; a partly read one says which.
+    const readWhole = expected.byPath[firstPath!];
+    await expect(page.locator("#detail-body .unread-lines-row")).toHaveCount((readWhole.unreadLines?.length ?? 0) > 0 ? 1 : 0);
+    if (expected.partlyRead.length > 0) {
+      const partlyFile = expected.partlyRead[0];
+      await unreachable.locator(`[data-list="partly-read"] .sources-file[data-node-id="${partlyFile.codePath}"]`).click();
+      await expect(page.locator("#detail-body .path-value")).toHaveText(partlyFile.codePath);
+      await expect(page.locator("#detail-body .unread-lines-row .path-label")).toHaveText("Unread lines:");
+      await expect(page.locator("#detail-body .unread-lines-value")).toHaveText(linesWords(partlyFile));
+    }
   });
 
   test(`${label}: the Reachable from field walks from a chosen file, offers its declaration, rides the link, and the clear goes back to the entries`, async ({ page }) => {

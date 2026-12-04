@@ -285,6 +285,9 @@ export const UNSUPPORTED = "Unsupported";
  */
 export const PARTLY_READ = "Partly read";
 
+/** The reader panel's label beside a file's unread lines, the doc's own words for them (`- Unread Lines:`). */
+export const UNREAD_LINES_LABEL = "Unread lines:";
+
 /** The card's word, where a read file's card says what it offers. */
 export const NOT_READ = "Not supported yet";
 

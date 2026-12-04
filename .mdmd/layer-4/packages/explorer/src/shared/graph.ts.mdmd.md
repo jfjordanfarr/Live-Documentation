@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/graph.ts`
-- Generated At: 2026-12-04T04:47:11.202Z
+- Generated At: 2026-12-04T13:32:29.913Z
 
 ## Authored
 ### Purpose
@@ -24,7 +24,7 @@ Signature facts remain available as dependency metadata but are emitted as links
 ### Public Symbols
 #### `explorerGraphOf` {#symbol-explorergraphof}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L42)
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L43)
 - Returns: [`ExplorerGraphPayload`](./types.ts.mdmd.md#symbol-explorergraphpayload)
 - Parameters: `graph`: [`LiveDocGraph`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph)
 
@@ -33,7 +33,7 @@ Projects the graph into the Explorer's node-and-link payload.
 
 #### `documentedReferences` {#symbol-documentedreferences}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L171)
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L173)
 
 ##### `documentedReferences` — Summary
 How many documented references the links carry between two files of the
@@ -46,6 +46,7 @@ places in the Explorer give the number differently (2026-10-30).
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`document.lineSpansWords`](../../../engine/src/live-docs/document.ts.mdmd.md#symbol-linespanswords)
 - [`graph.GraphEdge`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-graphedge) (type-only)
 - [`graph.GraphFile`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-graphfile) (type-only)
 - [`graph.LiveDocGraph`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph) (type-only)

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/treeSitter.ts`
-- Generated At: 2026-12-04T08:14:26.039Z
+- Generated At: 2026-12-04T13:32:17.862Z
 
 ## Authored
 ### Purpose
@@ -87,9 +87,19 @@ stack in the adapter's walk where this one does not, or the other way round. Unt
 thrown inside `parse` marked it, and the adapters walked and released their trees themselves (`parseSource`); the
 depth is measured since a later review of that day.
 
+#### `joinedSpans` {#symbol-joinedspans}
+- Type: function
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/treeSitter.ts#L157)
+- Returns: [`LineSpan`](../coreTypes.ts.mdmd.md#symbol-linespan)[]
+
+##### `joinedSpans` — Summary
+Two lists of runs of lines, each in order, as one in order and apart: a run that meets or follows on from another
+is joined to it. For a reader that says lines unread for a cause of its own beside the grammar's (the C# reader's
+conditional sections it reads in one branch).
+
 #### `unreadLines` {#symbol-unreadlines}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/treeSitter.ts#L160)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/treeSitter.ts#L175)
 - Returns: [`LineSpan`](../coreTypes.ts.mdmd.md#symbol-linespan)[]
 - Parameters: `root`: [`SyntaxNode`](#symbol-syntaxnode)
 
@@ -103,7 +113,7 @@ file of WebsitePanel's whose root was an error read as a file declaring nothing,
 
 #### `COMMENT_NODES` {#symbol-comment_nodes}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/treeSitter.ts#L197)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/treeSitter.ts#L212)
 - Returns: `ReadonlySet`
 
 ##### `COMMENT_NODES` — Summary
@@ -111,7 +121,7 @@ The node a grammar gives a comment: C#'s, Ruby's (`#` and `=begin` … `=end` al
 
 #### `rangesOf` {#symbol-rangesof}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/treeSitter.ts#L206)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/treeSitter.ts#L221)
 - Parameters: `root`: [`SyntaxNode`](#symbol-syntaxnode); `types`: `ReadonlySet`
 
 ##### `rangesOf` — Summary
@@ -123,7 +133,7 @@ telling a comment from a string as the language does (the guard of 2026-11-21, `
 
 #### `writtenOver` {#symbol-writtenover}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/treeSitter.ts#L230)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/treeSitter.ts#L245)
 
 ##### `writtenOver` — Summary
 The text with each range of `ranges` (pairs of start and end, in order and apart, as {@link rangesOf} gives them)

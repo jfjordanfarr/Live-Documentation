@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/detailPanel.ts`
-- Generated At: 2026-12-03T18:02:54.653Z
+- Generated At: 2026-12-04T13:32:21.068Z
 
 ## Authored
 ### Purpose
@@ -89,6 +89,7 @@ own, so that an unclosed fence in one section ends with that section.
 - [`graph-helpers.escapeHtml`](./graph-helpers.ts.mdmd.md#symbol-escapehtml)
 - [`moment.HistoryMoment`](./history/moment.ts.mdmd.md#symbol-historymoment) (type-only)
 - [`markdown.renderMarkdown`](./markdown.ts.mdmd.md#symbol-rendermarkdown)
+- [`sources-facts.UNREAD_LINES_LABEL`](./panels/sources-facts.ts.mdmd.md#symbol-unread_lines_label)
 - [`sources-facts.leftOutWords`](./panels/sources-facts.ts.mdmd.md#symbol-leftoutwords)
 - [`reader-links.ReaderLinkContext`](./reader-links.ts.mdmd.md#symbol-readerlinkcontext) (type-only)
 - [`reader-links.createReaderLinkHandler`](./reader-links.ts.mdmd.md#symbol-createreaderlinkhandler)
