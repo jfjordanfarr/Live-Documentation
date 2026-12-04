@@ -50,6 +50,15 @@ describe("leaveOut", () => {
     expect(decide.file("packages/keep/x.targets")).toMatchObject({ kept: false, line: { number: 1 } });
   });
 
+  // A character class git does not know makes the pattern match nothing (wildmatch's abort); one named after a property
+  // every object inherits was found through `Object.prototype` and matched any character (2026-12-04, builder `routes`).
+  it("matches nothing with a character class git does not know, one named after an inherited property among them", () => {
+    for (const name of ["constructor", "toString", "valueOf", "hasOwnProperty", "__proto__", "nonsense"]) {
+      expect(leaveOut({ list: `[[:${name}:]]x.txt\n`, ignoreCase: false }).file("ax.txt").kept).toBe(true);
+    }
+    expect(leaveOut({ list: "[[:alpha:]]x.txt\n", ignoreCase: false }).file("ax.txt").kept).toBe(false);
+  });
+
   it("matches names with regard to case or without, as the list's own setting says", () => {
     expect(leaveOut({ list: "packages/\n", ignoreCase: true }).folder("Packages").kept).toBe(false);
     expect(leaveOut({ list: "packages/\n", ignoreCase: false }).folder("Packages").kept).toBe(true);

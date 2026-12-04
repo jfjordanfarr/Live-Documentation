@@ -105,7 +105,9 @@ const NOMATCH = 1;
 const ABORT_ALL = -1;
 const ABORT_TO_STARSTAR = -2;
 
-const CLASSES: Record<string, (c: string) => boolean> = {
+// A Map, not the object literal itself: `[[:constructor:]]` must not find `Object` through a prototype and match any
+// character, where git's wildmatch aborts on a class it does not know.
+const CLASSES: ReadonlyMap<string, (c: string) => boolean> = new Map(Object.entries({
   alnum: (c) => /[A-Za-z0-9]/u.test(c),
   alpha: (c) => /[A-Za-z]/u.test(c),
   blank: (c) => c === " " || c === "\t",
@@ -117,8 +119,8 @@ const CLASSES: Record<string, (c: string) => boolean> = {
   punct: (c) => /[!-/:-@[-`{-~]/u.test(c),
   space: (c) => /[ \t\n\r\f\v]/u.test(c),
   upper: (c) => /[A-Z]/u.test(c),
-  xdigit: (c) => /[0-9A-Fa-f]/u.test(c)
-};
+  xdigit: (c: string) => /[0-9A-Fa-f]/u.test(c)
+}));
 
 const isGlobSpecial = (c: string | undefined): boolean => c === "*" || c === "?" || c === "[" || c === "\\";
 
@@ -231,7 +233,7 @@ function dowild(pattern: string, p: number, text: string, t: number, pathname: b
               if (tc === "[") matched = true;
             } else {
               const name = pattern.slice(s, q - 1);
-              const test = CLASSES[name];
+              const test = CLASSES.get(name);
               if (!test) return ABORT_ALL;
               if (tc !== undefined && test(tc)) matched = true;
               else if (name === "upper" && fold && isLower(tc)) matched = true;

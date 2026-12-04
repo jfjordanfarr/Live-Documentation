@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/leaveOut.ts`
-- Generated At: 2026-11-21T19:01:42.533Z
+- Generated At: 2026-12-04T07:27:22.156Z
 
 ## Authored
 ### Purpose
@@ -69,7 +69,7 @@ The decider of one list: a file's verdict and a folder's, the folder's with whet
 
 #### `EVIDENCE` {#symbol-evidence}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/tooling/leaveOut.ts#L476)
+- Source: [source](../../../../../../packages/engine/src/tooling/leaveOut.ts#L478)
 - Returns: `ReadonlyArray`
 
 ##### `EVIDENCE` — Summary
@@ -80,7 +80,7 @@ holding NuGet's `<Id>.<Version>` folders or a `repositories.config`; `node_modul
 
 #### `leaveOut (function)` {#symbol-leaveout-function}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/leaveOut.ts#L588)
+- Source: [source](../../../../../../packages/engine/src/tooling/leaveOut.ts#L590)
 - Returns: [`LeaveOut`](#symbol-leaveout-interface)
 - Parameters: `input`: [`LeaveOutInput`](#symbol-leaveoutinput)
 
@@ -89,14 +89,14 @@ The decider of one list. Each folder's answer is kept, so that a walk asks of ea
 
 #### `TakenIn` {#symbol-takenin}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/tooling/leaveOut.ts#L643)
+- Source: [source](../../../../../../packages/engine/src/tooling/leaveOut.ts#L645)
 
 ##### `TakenIn` — Summary
 One kind of ignore file rewritten as lines of the one list, and what the rewrite could not carry.
 
 #### `fromGitignores` {#symbol-fromgitignores}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/leaveOut.ts#L670)
+- Source: [source](../../../../../../packages/engine/src/tooling/leaveOut.ts#L672)
 - Returns: [`TakenIn`](#symbol-takenin)
 
 ##### `fromGitignores` — Summary
@@ -108,7 +108,7 @@ deepest file first. Names match as the repository's `core.ignorecase` says, whic
 
 #### `fromTfignores` {#symbol-fromtfignores}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/leaveOut.ts#L705)
+- Source: [source](../../../../../../packages/engine/src/tooling/leaveOut.ts#L707)
 - Returns: [`TakenIn`](#symbol-takenin)
 
 ##### `fromTfignores` — Summary
@@ -121,14 +121,14 @@ followed by the same line with `/**`. Names match without regard to case, so the
 
 #### `ProposedLine` {#symbol-proposedline}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/tooling/leaveOut.ts#L740)
+- Source: [source](../../../../../../packages/engine/src/tooling/leaveOut.ts#L742)
 
 ##### `ProposedLine` — Summary
 A line proposed for the list, the rule of what the folders are that proposed it, and the folders it names.
 
 #### `proposeLines` {#symbol-proposelines}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/tooling/leaveOut.ts#L752)
+- Source: [source](../../../../../../packages/engine/src/tooling/leaveOut.ts#L754)
 - Returns: [`ProposedLine`](#symbol-proposedline)[]
 
 ##### `proposeLines` — Summary
