@@ -153,6 +153,7 @@ describe("dotnetConfigAdapter", () => {
       "    <add key=\"Rule\" value=\"a > b\" />",
       "    <add key=\"After.Rule\" value=\"c\" />",
       "    <add key=\"Script\" value=\"x\"><![CDATA[ <add key=\"Hidden\" value=\"y\" /> ]]></add>",
+      "    <x:add key=\"Prefixed\" value=\"1\" />",
       "  </appSettings>",
       "  <system.serviceModel><client>",
       "    <endpoint name=\"Search\" address=\"http://search.example/find?a=1&amp;b=2\" contract=\"ISearch\" />",
@@ -199,6 +200,37 @@ describe("dotnetConfigAdapter", () => {
       });
       const result = await dotnetConfigAdapter.analyze({ absolutePath: path.join(workspaceRoot, "Web/Web.config"), workspaceRoot, fileIndex });
       expect(result?.dependencies.map((entry) => entry.specifier)).toEqual(["Web/Data/Shop.edmx"]);
+    });
+
+    // The second review of 2026-12-04, each case as it gave it.
+    it("searches a named assembly alone, reads a quoted metadata as ADO.NET does, and the last of a keyword written twice", async () => {
+      const fileIndex = await files({
+        "App/App.csproj": project(["..\\DataA\\DataA.csproj", "..\\DataB\\DataB.csproj"]),
+        "App/Named.config": connection("res://DataB/Model.csdl|res://DataB/Model.ssdl|res://DataB/Model.msl"),
+        "App/Quoted.config": connection("&quot;res://*/M.csdl|res://*/M.ssdl|res://*/M.msl&quot;"),
+        "App/Twice.config": "<configuration><connectionStrings><add name=\"Plain\" connectionString=\"Application Name=&quot;x;metadata=res://*/Model.csdl;y&quot;;Server=.\" /><add name=\"Twice\" connectionString=\"metadata=res://*/Model.csdl;metadata=res://*/Sub.M.csdl;provider=System.Data.SqlClient\" /></connectionStrings></configuration>",
+        "App/Sub/M.edmx": "<edmx:Edmx />",
+        "DataA/DataA.csproj": project(),
+        "DataA/Model.edmx": "<edmx:Edmx />",
+        "DataB/DataB.csproj": project(),
+        "DataB/Model.edmx": "<edmx:Edmx />"
+      });
+      const analyze = (file: string) => dotnetConfigAdapter.analyze({ absolutePath: path.join(workspaceRoot, file), workspaceRoot, fileIndex });
+      expect((await analyze("App/Named.config"))?.dependencies.map((entry) => entry.specifier)).toEqual(["DataB/Model.edmx"]);
+      expect((await analyze("App/Quoted.config"))?.dependencies).toEqual([]);
+      expect((await analyze("App/Twice.config"))?.dependencies.map((entry) => entry.specifier)).toEqual(["App/Sub/M.edmx"]);
+    });
+
+    it("finds a model in a project the configuration's project reaches only through another, as the output folder holds it", async () => {
+      const fileIndex = await files({
+        "Web/Web.csproj": project(["..\\Biz\\Biz.csproj"]),
+        "Web/Web.config": connection("res://*/Shop.csdl|res://*/Shop.ssdl|res://*/Shop.msl"),
+        "Biz/Biz.csproj": project(["..\\Data\\Data.csproj"]),
+        "Data/Data.csproj": project(),
+        "Data/Shop.edmx": "<edmx:Edmx />"
+      });
+      const result = await dotnetConfigAdapter.analyze({ absolutePath: path.join(workspaceRoot, "Web/Web.config"), workspaceRoot, fileIndex });
+      expect(result?.dependencies.map((entry) => entry.specifier)).toEqual(["Data/Shop.edmx"]);
     });
 
     it("draws nothing and says so where several models answer, or none", async () => {

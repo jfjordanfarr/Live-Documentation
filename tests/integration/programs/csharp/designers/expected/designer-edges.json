@@ -65,6 +65,26 @@
       "joins": [],
       "names": []
     },
+    "Shop/Scopes.cs": {
+      "joins": [
+        { "to": "Database/dbo.Orders.sql", "object": "dbo.vw_OrderSummary", "why": "[M.Table(Name = …)], M an alias of System.Data.Linq.Mapping" },
+        { "to": "Database/dbo.Orders.sql", "object": "dbo.Order Details", "why": "[Tbl(Name = …)], Tbl an alias of LINQ to SQL's TableAttribute" },
+        { "to": "Database/dbo.Procedures.sql", "object": "dbo.fn_OrderTotal", "why": "[M.Function(…, IsComposable = (true))], a function" }
+      ],
+      "names": []
+    },
+    "Shop/Siblings.cs": {
+      "joins": [
+        { "to": "Database/dbo.Orders.sql", "object": "dbo.Consignments", "why": "[Table(Name = …)] in Shop.First, which opens System.Data.Linq.Mapping; Shop.Second's [Table] is Shop.Functions' own, and dbo.InMemoryOrders is no line" }
+      ],
+      "names": []
+    },
+    "Shop/UsesGlobal.cs": {
+      "joins": [
+        { "to": "Database/dbo.Procedures.sql", "object": "dbo.usp_GetOrder", "why": "[Function(Name = …)], System.Data.Linq.Mapping opened by the project's global using in GlobalUsings.cs" }
+      ],
+      "names": []
+    },
     "Model/Store.edmx": {
       "symbols": [
         { "name": "OrderEntity", "kind": "entity" },

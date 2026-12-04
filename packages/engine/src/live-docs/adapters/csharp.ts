@@ -219,7 +219,7 @@ interface FileFacts {
    * Objects named by mapping attributes, schema first when given: Entity Framework's `[Table]`, bound to an object of
    * any kind, and LINQ to SQL's `[Table(Name=…)]` and `[Function(Name=…)]`, bound to the kinds they name (`kinds`).
    */
-  tableUses:      Array<StringUse & { kinds?: ReadonlySet<string> }>;
+  tableUses:      Array<StringUse & { kinds?: ReadonlySet<string>; linqAttribute?: string[] }>;
   /** The program's entry point: top-level statements, or a static `Main`. Top-level statements are the entry even beside a `Main`, as they are to the compiler. */
   program?:       ProgramEntry;
   /** Where the file's comments lie (`rangesOf`), so that the patterns of `csharp.dependencies` read the text with them written over. */
@@ -947,7 +947,11 @@ class FileExtractor {
         const schema = literalOf(attribute.named.get("Schema"));
         const mapped = this.linqToSqlName(attribute);
         if (table) this.facts.tableUses.push({ parts: [{ literal: schema ? `${schema}.${table}` : table }], scope: inner });
-        else if (mapped) this.facts.tableUses.push({ parts: [{ literal: mapped }], scope: inner, kinds: LINQ_TABLE_KINDS });
+        // A type's attribute is bound where the type is declared, not inside it.
+        else if (mapped) this.facts.tableUses.push({ parts: [{ literal: mapped.name }], scope, kinds: LINQ_TABLE_KINDS, linqAttribute: mapped.written });
+      } else if (this.aliasedName(attribute) === "Table") {
+        const mapped = this.linqToSqlName(attribute);
+        if (mapped) this.facts.tableUses.push({ parts: [{ literal: mapped.name }], scope, kinds: LINQ_TABLE_KINDS, linqAttribute: mapped.written });
       }
     }
 
@@ -1034,9 +1038,9 @@ class FileExtractor {
         ];
         if (nameNode && published) this.recordRoutes(node, nameNode.text, owner);
         for (const attribute of attributesOf(node)) {
-          const mapped = attribute.name === "Function" ? this.linqToSqlName(attribute) : undefined;
-          const composable = attribute.named.get("IsComposable")?.text.trim() === "true";
-          if (mapped) this.facts.tableUses.push({ parts: [{ literal: mapped }], scope, kinds: composable ? LINQ_FUNCTION_KINDS : LINQ_PROCEDURE_KINDS });
+          const mapped = attribute.name === "Function" || this.aliasedName(attribute) === "Function" ? this.linqToSqlName(attribute) : undefined;
+          const composable = attribute.named.get("IsComposable")?.text.replace(/[\s()]/gu, "") === "true";
+          if (mapped) this.facts.tableUses.push({ parts: [{ literal: mapped.name }], scope, kinds: composable ? LINQ_FUNCTION_KINDS : LINQ_PROCEDURE_KINDS, linqAttribute: mapped.written });
         }
         if (nameNode?.text === "Main" && modifiers.has("static")) this.facts.program ??= { symbol: "Main", line: nameNode.startPosition.row + 1 };
         break;
@@ -1080,16 +1084,21 @@ class FileExtractor {
   }
 
   /**
-   * The name a LINQ to SQL mapping attribute gives (`[Table(Name = "dbo.X")]` on a class, `[Function(Name = "dbo.usp_X")]`
-   * on a method): its `Name`, a string literal, where the attribute is LINQ to SQL's, written in
-   * `System.Data.Linq.Mapping` or in a file that opens that namespace. Entity Framework's `[Table("X")]` gives its name
-   * by place, and is read where `[Table]` is; another library's `Function` or `Table` is not LINQ to SQL's.
+   * The name a mapping attribute that may be LINQ to SQL's gives (`[Table(Name = "dbo.X")]` on a class,
+   * `[Function(Name = "dbo.usp_X")]` on a method), and the attribute's name as written: its `Name`, a string literal.
+   * Whether the attribute is LINQ to SQL's is judged where the workspace's types are known ({@link isLinqToSqlAttribute}).
+   * Entity Framework's `[Table("X")]` gives its name by place, and is read where `[Table]` is.
    */
-  private linqToSqlName(attribute: DeclaredAttribute): string | undefined {
-    const written = (attribute.node.childForFieldName("name")?.text ?? "").replace(/\s+/gu, "").replace(/^global::/u, "");
-    const qualified = written.includes(".");
-    if (qualified ? !written.startsWith("System.Data.Linq.Mapping.") : !this.facts.usings.includes("System.Data.Linq.Mapping")) return undefined;
-    return wholeLiteral(attribute.named.get("Name"));
+  /** The name an attribute written as a `using` alias of a type stands for (`using Tbl = …TableAttribute;`), `Attribute` off. */
+  private aliasedName(attribute: DeclaredAttribute): string | undefined {
+    const chain = this.facts.aliases.get(attribute.name)?.chain;
+    return chain ? chain[chain.length - 1].replace(/Attribute$/u, "") : undefined;
+  }
+
+  private linqToSqlName(attribute: DeclaredAttribute): { name: string; written: string[] } | undefined {
+    const name = wholeLiteral(attribute.named.get("Name"));
+    const written = (attribute.node.childForFieldName("name")?.text ?? "").replace(/\s+/gu, "").replace(/^global::/u, "").split(".");
+    return name === undefined ? undefined : { name, written };
   }
 
   /** The routes an action serves: its verb attributes and `Route` templates under the controller's prefix. */
@@ -2301,6 +2310,27 @@ function toDependencies(
  * procedures and tables it names, each matched to the file that serves it, or
  * kept by name when nothing in the workspace does.
  */
+const LINQ_TO_SQL_MAPPING = ["System", "Data", "Linq", "Mapping"];
+
+/**
+ * True when an attribute written `written` (`Table`, `TableAttribute`, `M.Table`, `System.Data.Linq.Mapping.Function`)
+ * is LINQ to SQL's where it stands, as the compiler would bind it: no type of the workspace answers its name from that
+ * place (the compiler finds a type of an enclosing namespace before a `using`'s), and its name, a `using` alias
+ * expanded, is written in `System.Data.Linq.Mapping`, or is a single name where that namespace is opened by a `using`
+ * of the attribute's own namespace or of an enclosing one, the file's, or a `global using` of its project. Measured
+ * and reviewed on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/designer-files/README.md):
+ * an attribute of a project's own, or one a sibling namespace's `using` opened, is not LINQ to SQL's.
+ */
+function isLinqToSqlAttribute(written: string[], scope: Scope, facts: FileFacts, table: TypeTable, narrow: Narrow): boolean {
+  const last = written[written.length - 1];
+  const spellings = last.endsWith("Attribute") ? [last] : [last, `${last}Attribute`];
+  for (const spelling of spellings) if (resolveSegments([...written.slice(0, -1), spelling], scope, facts, table, narrow, undefined)) return false;
+  const alias = facts.aliases.get(written[0]);
+  const expanded = alias ? [...alias.chain, ...written.slice(1)] : written;
+  if (expanded.length > 1) return expanded.length === LINQ_TO_SQL_MAPPING.length + 1 && LINQ_TO_SQL_MAPPING.every((part, index) => expanded[index] === part);
+  return containersOf(scope, facts, table, narrow).includes(LINQ_TO_SQL_MAPPING.join("."));
+}
+
 function contractDependencies(
   facts: FileFacts,
   thisFile: string,
@@ -2344,6 +2374,7 @@ function contractDependencies(
   }
   const objects: Array<{ name: SqlObjectName; raw: string; kinds?: ReadonlySet<string> }> = [];
   for (const use of facts.tableUses) {
+    if (use.linqAttribute && !isLinqToSqlAttribute(use.linqAttribute, use.scope, facts, table, narrow)) continue;
     const text = ownText(use, undefined);
     if (text) objects.push({ name: sqlObjectName(text), raw: text, kinds: use.kinds });
   }

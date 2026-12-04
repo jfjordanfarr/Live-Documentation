@@ -14,7 +14,7 @@ import path from "../../tooling/enginePath";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText } from "../../tooling/sourceText";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, WorkspaceSymbolIndex } from "../core";
-import { ADDRESS_KIND } from "../openings";
+import { ADDRESS_KIND, PROJECT_KINDS } from "../openings";
 import { resolveWorkspaceTypes } from "./csharp";
 import { projectReach } from "./dotnetProjects";
 import { xmlAncestor, xmlElements, type XmlElement } from "./dotnetXml";
@@ -63,6 +63,8 @@ export const dotnetConfigAdapter: LanguageAdapter = {
     let baseAddress: string | undefined;
 
     for (const element of elements) {
+      // .NET's configuration system reads its own elements unprefixed; `<x:add>` is none of them.
+      if (element.prefix !== undefined) continue;
       const under = (name: string) => xmlAncestor(element, name) !== undefined;
       switch (element.name) {
         case "add": {
@@ -70,7 +72,7 @@ export const dotnetConfigAdapter: LanguageAdapter = {
             publish(attribute(element, "key")!, "setting", element.line);
           } else if (under("connectionStrings") && attribute(element, "name") !== undefined && attribute(element, "connectionString") !== undefined) {
             publish(attribute(element, "name")!, "connection-string", element.line);
-            for (const model of entityModelNames(attribute(element, "connectionString")!)) models.set(`${model.resource}:${model.name}`, model);
+            for (const model of entityModelNames(attribute(element, "connectionString")!)) models.set(`${model.resource}:${model.assembly ?? "*"}:${model.name}`, model);
           } else if (under("baseAddresses") && attribute(element, "baseAddress")) {
             baseAddress = attribute(element, "baseAddress");
           }
@@ -125,7 +127,7 @@ export const dotnetConfigAdapter: LanguageAdapter = {
       .map(([file, names]) => ({ specifier: file, resolvedPath: file, symbols: Array.from(names).sort(), kind: "import" as const }));
 
     dependencies.push(...listenersOf(clientAddresses, thisFile, symbolIndex));
-    const modelsRead = await entityModelsOf([...models.values()], thisFile, workspaceRoot, fileIndex);
+    const modelsRead = await entityModelsOf([...models.values()], thisFile, workspaceRoot, fileIndex, symbolIndex);
     dependencies.push(...modelsRead.dependencies);
     dependencies.push(...packages.sort((left, right) => compareText(left.specifier, right.specifier)));
 
@@ -138,6 +140,8 @@ export const dotnetConfigAdapter: LanguageAdapter = {
 interface EntityModelName {
   name: string;
   resource: boolean;
+  /** The one assembly an embedded resource is looked for in, by its simple name; absent for `res://*`, every assembly. */
+  assembly?: string;
 }
 
 /**
@@ -147,18 +151,60 @@ interface EntityModelName {
  * model is copied to the output folder instead.
  */
 export function entityModelNames(connectionString: string): EntityModelName[] {
-  const metadata = /(?:^|;)\s*metadata\s*=\s*([^;]*)/iu.exec(connectionString)?.[1];
+  const metadata = connectionStringValue(connectionString, "metadata");
   if (!metadata) return [];
   const names: EntityModelName[] = [];
   for (const part of metadata.split("|").map((piece) => piece.trim())) {
-    const resource = /^res:\/\/[^/]*\/(.*)$/iu.exec(part);
+    const resource = /^res:\/\/([^/]*)\/(.*)$/iu.exec(part);
     if (resource) {
-      if (resource[1] === "" || /\.csdl$/iu.test(resource[1])) names.push({ name: resource[1].replace(/\.csdl$/iu, ""), resource: true });
+      // `res://*/` searches every assembly; `res://Name/` the assembly of that simple name alone.
+      const assembly = resource[1].split(",")[0].trim();
+      if (resource[2] === "" || /\.csdl$/iu.test(resource[2])) names.push({ name: resource[2].replace(/\.csdl$/iu, ""), resource: true, ...(assembly !== "*" ? { assembly } : {}) });
     } else if (/\.csdl$/iu.test(part)) {
       names.push({ name: part.replace(/^.*[/\\]/u, "").replace(/\.csdl$/iu, ""), resource: false });
     }
   }
   return names;
+}
+
+/**
+ * A connection string's value for a keyword, read as ADO.NET's connection string builder reads one: `keyword=value`
+ * pairs parted by `;`, the keyword in any case, a value in double or single quotes holding `;` and its own quote
+ * doubled, and the last of a keyword written twice winning (an independent review's cases of 2026-12-04: a quoted
+ * `metadata`, and `metadata=` inside another keyword's quoted value).
+ */
+export function connectionStringValue(connectionString: string, keyword: string): string | undefined {
+  let found: string | undefined;
+  let at = 0;
+  while (at < connectionString.length) {
+    const equals = connectionString.indexOf("=", at);
+    if (equals === -1) break;
+    const key = connectionString.slice(at, equals).replace(/^[\s;]+/u, "").trim().toLowerCase();
+    let index = equals + 1;
+    while (index < connectionString.length && /\s/u.test(connectionString[index])) index += 1;
+    let value = "";
+    const quote = connectionString[index];
+    if (quote === "\"" || quote === "'") {
+      index += 1;
+      while (index < connectionString.length) {
+        if (connectionString[index] === quote) {
+          if (connectionString[index + 1] === quote) { value += quote; index += 2; continue; }
+          index += 1;
+          break;
+        }
+        value += connectionString[index];
+        index += 1;
+      }
+      const end = connectionString.indexOf(";", index);
+      at = end === -1 ? connectionString.length : end + 1;
+    } else {
+      const end = connectionString.indexOf(";", index);
+      value = connectionString.slice(index, end === -1 ? connectionString.length : end).trim();
+      at = end === -1 ? connectionString.length : end + 1;
+    }
+    if (key === keyword.toLowerCase()) found = value;
+  }
+  return found;
 }
 
 /** What this reader says it left unlinked of a connection string's model. */
@@ -170,34 +216,59 @@ export const ENTITY_MODEL_REASONS = {
 /**
  * The `.edmx` each model a connection string names stands for, by the rule: *a configuration file's connection string
  * is joined to the Entity Framework model its `metadata` names where exactly one `.edmx` answers that name in the
- * configuration's own project or a project it references* (the projects whose assemblies `res://` searches, for any assembly, at run
- * time, as `dotnetProjects` reads them); where several answer, or none, nothing is drawn and the reader says so. A file
- * answers an embedded resource's name when its path in its project, folders joined by dots and its extension off, is
+ * configuration's own project or a project it references, directly or not* (the assemblies of its output folder, which
+ * `res://` searches for any assembly at run time: `dotnetProjects`' `outputOf`; a named assembly, `res://Name/`, is
+ * searched alone, by the project whose assembly that is); where several answer, or none, nothing is drawn and the reader
+ * says so. A file answers an embedded resource's name when its path in its project, folders joined by dots and its extension off, is
  * that name (`""`, every resource, is answered by every model in reach); a copied file's name, when its stem is.
  * Measured on Telerik Academy's 15 configurations and two `Model.edmx` (2026-12-04, Probes/designer-files/README.md):
  * counted in the whole scan none is joined, in the configuration's own project two, in its reach all 15, each to the
  * model its project references.
  */
-async function entityModelsOf(models: EntityModelName[], thisFile: string, workspaceRoot: string, fileIndex: WorkspaceFileIndex | undefined): Promise<{ dependencies: DependencyEntry[]; notices: Array<{ reason: string; subject: string }> }> {
+async function entityModelsOf(models: EntityModelName[], thisFile: string, workspaceRoot: string, fileIndex: WorkspaceFileIndex | undefined, symbolIndex: WorkspaceSymbolIndex | undefined): Promise<{ dependencies: DependencyEntry[]; notices: Array<{ reason: string; subject: string }> }> {
   if (models.length === 0 || !fileIndex) return { dependencies: [], notices: [] };
   const reach = await projectReach(workspaceRoot, fileIndex);
-  const inReach = new Set((reach.tiersOf(thisFile) ?? []).flat());
+  const inReach = new Set(reach.outputOf(thisFile) ?? []);
   const candidates = [...fileIndex].filter((file) => /\.edmx$/iu.test(file)).flatMap((file) => {
     const project = reach.projectOf(file);
     if (project === undefined || !inReach.has(project)) return [];
     const inProject = project === "" ? file : file.slice(project.length + 1);
-    return [{ file, resource: inProject.replace(/\.edmx$/iu, "").split("/").join(".").toLowerCase(), stem: inProject.replace(/^.*\//u, "").replace(/\.edmx$/iu, "").toLowerCase() }];
+    return [{ file, project, resource: inProject.replace(/\.edmx$/iu, "").split("/").join(".").toLowerCase(), stem: inProject.replace(/^.*\//u, "").replace(/\.edmx$/iu, "").toLowerCase() }];
   });
+  const assemblies = assemblyNames(fileIndex, symbolIndex);
   const linked = new Set<string>();
   const notices: Array<{ reason: string; subject: string }> = [];
   for (const model of models) {
     const wanted = model.name.toLowerCase();
-    const answers = candidates.filter((candidate) => (model.resource ? wanted === "" || candidate.resource === wanted : candidate.stem === wanted));
+    const answers = candidates.filter((candidate) => (model.resource ? wanted === "" || candidate.resource === wanted : candidate.stem === wanted)
+      && (model.assembly === undefined || (assemblies.get(candidate.project) ?? []).some((name) => name.toLowerCase() === model.assembly!.toLowerCase())));
     if (answers.length === 1) linked.add(answers[0].file);
-    else notices.push({ reason: answers.length > 1 ? ENTITY_MODEL_REASONS.several : ENTITY_MODEL_REASONS.none, subject: model.resource ? `res://*/${model.name}` : model.name });
+    else notices.push({ reason: answers.length > 1 ? ENTITY_MODEL_REASONS.several : ENTITY_MODEL_REASONS.none, subject: model.resource ? `res://${model.assembly ?? "*"}/${model.name}` : model.name });
   }
   const dependencies = [...linked].sort(compareText).map((file): DependencyEntry => ({ specifier: file, resolvedPath: file, symbols: [], kind: "import", basis: "configuration" }));
   return { dependencies, notices };
+}
+
+/** The assembly names of each project folder: the name its project file publishes (its `AssemblyName`, else its stem), as the project reader gives it, else the file's stem. */
+function assemblyNames(fileIndex: WorkspaceFileIndex, symbolIndex: WorkspaceSymbolIndex | undefined): Map<string, string[]> {
+  const names = new Map<string, string[]>();
+  const add = (projectFile: string, name: string) => {
+    const folder = projectFile.includes("/") ? projectFile.slice(0, projectFile.lastIndexOf("/")) : "";
+    names.set(folder, [...(names.get(folder) ?? []), name]);
+  };
+  const published = new Set<string>();
+  for (const [name, locations] of symbolIndex ?? []) {
+    for (const location of locations) {
+      if (PROJECT_KINDS.has(location.kind)) {
+        add(location.sourcePath, name);
+        published.add(location.sourcePath);
+      }
+    }
+  }
+  for (const file of fileIndex) {
+    if (/\.(?:cs|vb|fs)proj$/iu.test(file) && !published.has(file)) add(file, file.replace(/^.*\//u, "").replace(/\.[^.]+$/u, ""));
+  }
+  return names;
 }
 
 /** One dependency per file that listens on an address a client endpoint points at, and one external entry per address nothing listens on. */

@@ -45,13 +45,20 @@ export interface ProjectReach {
   projectOf(file: string): string | undefined;
   /** The project folders a file's project sees, nearest first: its own, its direct references, then further ones; undefined for a file no project holds. */
   tiersOf(file: string): string[][] | undefined;
+  /**
+   * The project folders whose assemblies stand in a file's project's output folder when it runs: its own and every
+   * project it references, transitively, whatever its form, since MSBuild copies a reference's references to the
+   * output though a classic project's compiler does not see them. What Entity Framework's `res://*` searches (the
+   * configuration reader); undefined for a file no project holds.
+   */
+  outputOf(file: string): string[] | undefined;
 }
 
 const reachCache = new WeakMap<WorkspaceFileIndex, Promise<ProjectReach>>();
 
 /** The workspace's project graph, read once per file index. */
 export function projectReach(workspaceRoot: string, fileIndex: WorkspaceFileIndex | undefined): Promise<ProjectReach> {
-  if (!fileIndex) return Promise.resolve({ projectOf: () => undefined, tiersOf: () => undefined });
+  if (!fileIndex) return Promise.resolve({ projectOf: () => undefined, tiersOf: () => undefined, outputOf: () => undefined });
   let pending = reachCache.get(fileIndex);
   if (!pending) {
     pending = buildReach(workspaceRoot, fileIndex);
@@ -119,11 +126,33 @@ async function buildReach(workspaceRoot: string, fileIndex: WorkspaceFileIndex):
     return cached;
   };
 
+  const outputs = new Map<string, string[]>();
+  const outputOfProject = (project: string): string[] => {
+    let cached = outputs.get(project);
+    if (cached) return cached;
+    const seen  = new Set([project]);
+    const queue = [project];
+    while (queue.length > 0) {
+      for (const next of nodes.get(queue.shift()!)?.references ?? []) {
+        if (seen.has(next)) continue;
+        seen.add(next);
+        queue.push(next);
+      }
+    }
+    cached = [...seen].sort();
+    outputs.set(project, cached);
+    return cached;
+  };
+
   return {
     projectOf: (file) => nearestProjectFolder(file, fileIndex),
     tiersOf:   (file) => {
       const project = nearestProjectFolder(file, fileIndex);
       return project === undefined ? undefined : tiersOfProject(project);
+    },
+    outputOf:  (file) => {
+      const project = nearestProjectFolder(file, fileIndex);
+      return project === undefined ? undefined : outputOfProject(project);
     }
   };
 }

@@ -50,6 +50,8 @@ export function withoutXmlComments(text: string): string {
 /** One element of an XML file: its local name (its prefix off), its attributes as written, where it stands and what it holds. */
 export interface XmlElement {
   name: string;
+  /** Its prefix as written (`ssdl` of `ssdl:EntitySet`); absent for a name written without one. */
+  prefix?: string;
   attributes: Map<string, string>;
   line: number;
   /** Where its start tag begins in the text. */
@@ -158,7 +160,8 @@ export function xmlElements(source: string): { elements: XmlElement[]; text: str
       const attributes = new Map<string, string>();
       for (const attribute of attributeText.matchAll(ATTRIBUTE)) attributes.set(attribute[1], decodeEntities(attribute[2] ?? attribute[3]));
       const parent = open[open.length - 1];
-      const element: XmlElement = { name, attributes, line: lineOf(at), index: at, parent, children: [], contentStart: after, contentEnd: after };
+      const prefix = qualified.includes(":") ? qualified.slice(0, qualified.indexOf(":")) : undefined;
+      const element: XmlElement = { name, ...(prefix === undefined ? {} : { prefix }), attributes, line: lineOf(at), index: at, parent, children: [], contentStart: after, contentEnd: after };
       parent?.children.push(element);
       elements.push(element);
       if (!selfClosing) open.push(element);
