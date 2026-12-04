@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.ts`
-- Generated At: 2026-12-04T17:00:07.797Z
+- Generated At: 2026-12-04T17:09:52.527Z
 
 ## Authored
 ### Purpose
@@ -46,28 +46,28 @@ Why a type name has no link although the workspace declares it.
 
 #### `SERVICE_CONTRACT_REASONS` {#symbol-service_contract_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3060)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3067)
 
 ##### `SERVICE_CONTRACT_REASONS` — Summary
 Why a service contract a proxy names has no link although the scan declares it.
 
 #### `AsmxService` {#symbol-asmxservice}
 - Type: interface
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3097)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3104)
 
 ##### `AsmxService` — Summary
 What one `.asmx` file's `WebService` directive names, and what the scan made of it ({@link asmxServicesOf}).
 
 #### `ASMX_REASONS` {#symbol-asmx_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3109)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3116)
 
 ##### `ASMX_REASONS` — Summary
 Why the class an `.asmx` names gives no door.
 
 #### `asmxServicesOf` {#symbol-asmxservicesof}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3197)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3204)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex)
 
 ##### `asmxServicesOf` — Summary
@@ -77,7 +77,7 @@ ASP.NET reader of the `.asmx` itself; read once per run, as the C# reader's own 
 
 #### `resolveWorkspaceTypes` {#symbol-resolveworkspacetypes}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3204)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3211)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex)
 
 ##### `resolveWorkspaceTypes` — Summary
@@ -85,7 +85,7 @@ The workspace files that declare a qualified type name, for adapters of other fi
 
 #### `csharpAdapter` {#symbol-csharpadapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3215)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3222)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `csharpAdapter` — Summary

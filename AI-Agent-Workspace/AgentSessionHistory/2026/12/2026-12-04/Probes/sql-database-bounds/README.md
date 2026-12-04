@@ -16,6 +16,9 @@ Historical: a measurement of 2026-12-04, made by a builder (Claude Opus 5.5, lab
   - The guess "the project is the database as it now stands" is right about what the lines mean.
   - What is missing is any fact in the migration's text that ties it to that project.
   - So migrations stay unlinked and counted until such a fact is read, and that is the larger design's next piece (see [Next](#next)).
+- **Later the same day, for callers outside SQL:**
+  - The caller's product as a bound was measured and failed its bar (the fifth milestone).
+  - A project's own list of its files was measured and is kept as a trial on a branch (the sixth). [Its section](#a-projects-own-list-of-its-files-as-the-tie-measured-sixth-milestone) also answers what the trail from code to a database's history needs to arrive at: the last script the installer runs.
 
 ## The instruments
 
@@ -147,6 +150,93 @@ Against the bar:
 **A solution read by its folder, not its list.** A solution lists projects, not scripts. A script belongs to a solution only through a database project it lists, which `sqlDatabases.ts` already reads, or by standing in its folder. So this reading takes the folder, and says so for `proxies`, who is reading a solution as a contract's bound. One reading of a solution in the engine would be: its folder for what stands in it, and its list for the projects it builds.
 
 **What would clear the bar:** the tie between a product's code and its scripts written somewhere in the text. On WebsitePanel it is the installer's and build's own files, which name `Database\install_db.sql` relative to the product; on Bitwarden it is the Migrator project. That is the C# and build readers' territory.
+
+## A project's own list of its files as the tie, measured (sixth milestone)
+
+I measured on `c42a30d9e`, with `proxies`' solution module merged (`2ade1e894`). The question was whether the list of files a project keeps is the written tie between code and the scripts it runs. The paragraph above asked for that tie. **It clears on real code and fails on made cases, so it is built on a branch as a trial and not in the product:** branch `sql-trial-project-members`, at `98c56bbce`. The owner can compare three forms in [the stills](../../Screenshots/project-lists/README.md).
+
+Against the bar the fifth milestone set:
+- It brings back Appleseed's 30 joins and BugNET's lines.
+- It joins nothing across mojoPortal's engines or BlogEngine's.
+- It draws no false line on any real corpus, WebsitePanel's whole export included.
+- It falls short of one part of the bar: WebsitePanel's trunk is not joined to its own `install_db.sql`, since nothing a project or solution holds names that script. That is a true line not drawn, not a false one drawn, so I count it as clearing on real code with the shortfall said.
+- It fails three of the made cases.
+
+[members.mts](members.mts) reads three things:
+- every project file of any kind (`.csproj`, `.vbproj`, `.sqlproj`), with the scripts it lists as items of any kind (`Content`, `None`, `EmbeddedResource`, `Build`, `PostDeploy`…, globs read, `Remove` taken out);
+- the files under an SDK-style project's folder;
+- the projects each solution lists.
+
+Its input is a scan made with every creator joined, as before. For each name that code outside SQL is joined to two or more scripts, it applies three readings:
+- **all:** every creator that a project of the caller's own solutions lists;
+- **one engine:** the same, when their texts mark no two engines;
+- **module:** the trial's rule. Every creator that shares a solution with the caller by the module's `shareSolution` (a project by its folder, a solution by its list), when each is known to be written for one and the same engine: by its marks, read from the reader's own tokens, or as SQL Server's when a `.sqlproj` lists it.
+
+| Corpus | Scripts: listed by a project / under an SDK project only / by none | Names joined to several | all: names / lines | one engine | module (the trial) | Left for "one of these" under the trial: names, scripts listed, scripts kept by the bound applied first |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| Appleseed | 217 / 0 / 2 | 140 (363 candidates) | 140 / 363 | 140 / 363 | 140 / 363; all 30 oracle rows back, none to a file the oracle does not name | 0 |
+| BugNET | 276 / 0 / 2 | 204 (689) | 170 / 587 | 170 / 587 | 204 / 689 | 0 (the items reading leaves 34 names, 102 scripts, and keeps none of them) |
+| mojoPortal | 0 / 0 / 46 | 327 (1,518) | 0 | 0 | 0, engines differ | 327, 1,518, 1,518 |
+| BlogEngine | 51 / 0 / 0 | 3 (60) | 3 / 60, **all false** (three engines) | 0 | 0 | 3, 60, 60 |
+| Subtext | 13 / 0 / 1 | 0 | 0 | 0 | 0 | 0 |
+| eShop | 12 / 0 / 0 | 0 | 0 | 0 | 0 | 0 |
+| DNN | 4 / 8 / 0 | 0 | 0 | 0 | 0 | 0 |
+| WebsitePanel's trunk | `install_db.sql` in no project | 0 | 0 | 0 | 0 | 0 |
+| WebsitePanel, the whole export | 0 / 0 / 52 | 2,222 (24,486) | 0 | 0 | 0: no false line to another copy, and the trunk not joined to its own `install_db.sql` either | 2,222, 24,486, 0 |
+
+**WebsitePanel's script is listed by nothing a project or solution holds.** No project, solution or installer project names `Database/install_db.sql`. The one file that does is `Trunk/build.xml`, an MSBuild file of the build's own. Its targets `Copy` and `Exec` `Database\install_db.sql` beside `MSBuild` runs of `Sources/*.sln`. That is a written tie, but it belongs to a build file, not to a project's list, and no reader in the engine reads build targets today.
+
+**The made cases, against the trial's rule:**
+- **SQL Server Compact beside SQL Server: fails.** Its scripts carry no mark of their own, so a `.sqlproj` listing them makes them SQL Server's. This is held as an `it.fails` case in `adapters/sqlCallers.trial.test.ts` on the trial branch.
+- **A three-part name in another database: fails by prediction.** The rule reads the procedure's last part only, so a call into another database meets this one's scripts.
+- **An unmarked PostgreSQL script under an SDK project: fails by prediction.** With no mark the script's engine is unknown, so the rule draws none when it stands with a marked one. It draws every line when the scripts it stands with are unmarked too and a `.sqlproj` holds them.
+- **mojoPortal's engines: pass.** Different marks, so none is joined.
+- **A copy of the product in another solution: passes.** The module's folder reading keeps a copy out.
+- **Two solutions' identical scripts: pass.** Neither shares a solution with the other's code.
+
+**What is left for "one of these", and how much smaller its lists get.** Under the trial, only the names whose creators are written for different engines are left: mojoPortal's 327 and BlogEngine's 3. The bound shrinks none of their lists, because every creator stands in the caller's solution folder or project. So applying the bound first saves "one of these" nothing on any corpus measured. Where it does shrink a list, it shrinks it to nothing and loses the true script:
+- WebsitePanel's whole export: 2,222 lists of 24,486 scripts, every one of which stands outside every solution's folder, would all be emptied, the trunk's own `install_db.sql` with the rest.
+- Under the stricter items reading, BugNET's 34 lists, whose scripts are true lines the trial draws.
+
+**The standing run on the trial branch** (`proof:real-repositories -- --strict`, 7 corpora with code naming SQL): exit 0.
+- Appleseed: 47 joined, 8 known misses, 0 broken. Its 30 known misses now read as joined again, the signal that the entries are out of date.
+- BugNET, Subtext, mojoPortal, BlogEngine, eShop and WebsitePanel's trunk: unchanged, none broken.
+- A caveat: I switched the worktree back to the product branch while that run was still going. Appleseed, BugNET and mojoPortal were scanned with the trial's code; Subtext, the trunk, eShop and BlogEngine with the product's. By the measurement above the trial gives those four the same result (no name joined to several, or engines that differ), so the table stands. It was not run again.
+
+**Where a project's item list should be read.** Once, in `adapters/dotnetProjects.ts`, which already reads every `.csproj` and `.vbproj` for the C# reader's reach. Its `ProjectReach` would gain "the files this project lists", and `sqlDatabases.ts` would take a `.sqlproj`'s scripts from there instead of reading the XML a second time. The solution module stays as it is: its folder reading of a project is what the trial uses, and nothing measured needs it changed for scripts. I have not built that reading. The trial needs only the module, and the item reading did not do better than the folder on any corpus. It does worse on BugNET, where the web project does not list the provider scripts that stand in its folder.
+
+### The smaller items, built in the product, and their review
+
+- **`88e46726f`, a script SQLCMD's `:r` runs belongs where the script that runs it belongs.** BugNET's six seed scripts, run from its post-deployment script, are now its database project's. tSQLt has two `:r` targets that no project lists.
+- **`31e2a3433`, a one-part procedure name that only another schema creates is kept by its name, as a procedure** (root's ruling). The census's case that held the old behaviour, `Ship` in `openings.test.ts`, now expects the name kept, with the reason beside it.
+- **`477f30f6c` and `8253afdb5`, kinds.** Every kept name the readers write carries a `KEPT_NAME_KINDS` kind, by the verb that names it (`sqlKeptKind`). The SQL reader and C# strings used to write any object for an EXEC.
+- **The review.** One subagent of my tier (Claude Opus 5.5) reviewed the four commits with the code and the intents, without these conclusions. It showed three faults, mended in `43e941c3d` with a test each:
+  - a `/*` inside a line comment, a string or a bracketed name hid every later `:r`; the reading now uses the SQL reader's own tokens;
+  - a path from the disk's root was read as relative;
+  - in C#, a name two strings name by different verbs took the first one's kind.
+- **What the review suspected and did not show:**
+  - a `:r` followed by a trailing comment is not read; whether sqlcmd accepts one is unverified;
+  - an `EXEC` of a scalar function is kept as a procedure;
+  - a column's method call (`g.Location.STDistance`) is kept as a function, as it was kept before as an object;
+  - a one-part procedure name whose namesake in `dbo` is a table is neither linked nor kept, as before.
+
+### Are lines to each script of one database's history true? What does the trail need to arrive at?
+
+Appleseed's thirty rows were read by hand as every creator: an install script and each upgrade that creates the procedure again. The installer's own files say more than the oracle took from them:
+- `Projects/Appleseed.Framework.Core/Update/Services.cs` loads `~/Setup/Scripts/History.xml`.
+- History.xml lists every one of the 157 scripts in `Setup/Scripts`, in order, under a release number.
+- Services.cs runs each release whose number is above the database's version, in the list's order. Line 133 of Services.cs holds that comparison.
+
+So the procedure the code calls is the one the last script in that order created.
+
+Measured with [history-order.py](history-order.py), over `members.mts --list` on Appleseed. Of Appleseed's 140 names:
+- **92** are created only by scripts History.xml lists. Each has **exactly one last script** in its order. In 57 of them, that script drops the procedure and creates it again in its own text. The other 35 create it without dropping it in the same text; 30 of those are `1.2.8.1601_01_Procedures.sql`.
+- The other **48** have a creator outside History.xml, a module's `install.sql` reached through an `install.xml` that History.xml names. Their order is not read.
+- Lines to the earlier scripts of the 92 names come to **148** of the trial's lines. Each of the 148 is true as history ("a procedure of this name was created here") and false as the definition the code runs.
+
+So **lines to every script of the history are true about the past and do not answer the question a person following the trail is asking**: which text runs when this line of code runs. The stills show the cost on one file: `DiscussionDB.cs` draws 17 lines to three scripts, and nothing says that `1.2.8.1727.sql` holds the current definition of all seven procedures. The trail needs to arrive at **the last script that creates the name, in the order the installer runs them**, with the earlier ones as its history behind it.
+
+That order is written in the corpus: in Appleseed's `History.xml`, and in the version numbers its file names carry. But the reader of that order is a product's own installer, and so far one product's. Reading it in general is the next design question, not a rule I can build from what was measured.
 
 ## Next
 

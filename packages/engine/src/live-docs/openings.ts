@@ -509,7 +509,7 @@ const SQL_DDL_VERBS: ReadonlySet<string> = new Set(["TRUNCATE TABLE", "ALTER TAB
 const SQL_KINDS_WITH_FROM: ReadonlySet<string> = new Set(["TYPE", "USER", "LOGIN", "CERTIFICATE", "ASSEMBLY", "KEY"]);
 
 /** One token of SQL text. */
-interface SqlToken {
+export interface SqlToken {
   /** A bare word, a quoted name, an `@` variable, a string, a number, one character of punctuation, or the end of a batch. */
   kind: "word" | "name" | "variable" | "string" | "number" | "symbol" | "batch";
   /** A word or a quoted name as the database reads it, unquoted; a symbol's characters. */
@@ -624,7 +624,7 @@ function isSpace(code: number): boolean {
  * line, T-SQL's batch separator, and a `/` alone on its line, Oracle's, end a
  * batch.
  */
-function sqlTokens(text: string): SqlToken[] {
+export function sqlTokens(text: string): SqlToken[] {
   const tokens: SqlToken[] = [];
   let index = 0;
   let line  = 1;
@@ -1394,6 +1394,15 @@ function sameDatabase(files: string[], thisFile: string, bounds: SqlScriptBounds
   return listed.length === 1 && bounds.projectsOf(listed[0]).some((project) => mine.includes(project)) ? listed : files;
 }
 
+/**
+ * The kind a name kept as written says it names (`KEPT_NAME_KINDS`), by the verb that names it: an EXEC runs a
+ * procedure, a call by a name of two parts a function, `NEXT VALUE FOR` takes a sequence's value; FROM, JOIN and the
+ * writes may name a table, a view or a table-valued function alike, any of a database's objects.
+ */
+export function sqlKeptKind(verb: string): string {
+  return verb === "EXEC" || verb === "EXECUTE" ? "procedure" : verb === "CALL" ? "sql-function" : verb === SQL_SEQUENCE_VERB ? "sequence" : DATABASE_OBJECT_KIND;
+}
+
 /** The verbs by which a string of a source language reads as SQL: a string none of whose own text holds one is no SQL. */
 export const SQL_STRING_VERB = /\b(?:EXEC(?:UTE)?|INSERT\s+INTO|DELETE\s+FROM|UPDATE|FROM|JOIN|MERGE\s+INTO|TRUNCATE\s+TABLE)\s/iu;
 
@@ -1451,6 +1460,8 @@ export function soleCreator(declared: DeclaredSqlObject[]): { linked: DeclaredSq
 export interface SqlStringObjects {
   declared:   DeclaredSqlObject[];
   unresolved: string[];
+  /** The kind each name of `unresolved` names, by its verb ({@link sqlKeptKind}); any object where two verbs disagree. */
+  kinds:      Map<string, string>;
   several:    string[];
 }
 
@@ -1468,7 +1479,7 @@ export function sqlStringObjects(pieces: ReadonlyArray<string | null>, index: Wo
   if (!SQL_STRING_VERB.test(pieces.map((piece) => piece ?? " ").join(""))) return undefined;
   const statements = sqlStatementsOf(pieces.map((piece) => piece ?? SQL_STRING_HOLE).join(""));
   if (statements === undefined) return undefined;
-  const objects: SqlStringObjects = { declared: [], unresolved: [], several: [] };
+  const objects: SqlStringObjects = { declared: [], unresolved: [], kinds: new Map(), several: [] };
   for (const reference of sqlReferences(statements)) {
     // A sequence's next value, read in scripts since 2026-12-04, is not yet read in a source language's strings: whether
     // it is is for the readers of those languages to settle.
@@ -1477,7 +1488,13 @@ export function sqlStringObjects(pieces: ReadonlyArray<string | null>, index: Wo
     // An empty name (`FROM [` before a hole) or a format's placeholder (`INSERT INTO [{0}]`) names nothing.
     if (reference.name.parts.length === 0 || /[{}]/u.test(reference.raw)) continue;
     const declared = bindSqlName({ name: reference.name }, index ? matchSqlObject(reference.name, index) : []);
-    if (declared.length === 0) { objects.unresolved.push(reference.raw); continue; }
+    if (declared.length === 0) {
+      const kind = sqlKeptKind(reference.verb);
+      const before = objects.kinds.get(reference.raw);
+      objects.kinds.set(reference.raw, before === undefined || before === kind ? kind : DATABASE_OBJECT_KIND);
+      if (before === undefined) objects.unresolved.push(reference.raw);
+      continue;
+    }
     const creators = soleCreator(declared);
     if (creators.several) objects.several.push(reference.raw);
     objects.declared.push(...creators.linked);
@@ -1529,15 +1546,18 @@ export function sqlSeveralNotice(subject: string): { reason: string; subject: st
  * command's text, `GetStoredProcCommand`, a call that passes `CommandType.StoredProcedure`), when no script of the scan
  * creates anything of that name: kept as a contract by name, as a string of SQL keeps one, so that a scan of code
  * without its database still says which procedures it calls and a map of several scans can match it. Undefined when the
- * string is no procedure's name as written, or the scan creates an object of that name (bound or not), or there is no
- * index to look in.
+ * string is no procedure's name as written, or the name binds to an object the scan creates ({@link bindSqlName}), or
+ * there is no index to look in. A one-part name that only another schema's object bears binds to none and is kept, so
+ * that nothing is dropped in silence (root's ruling of 2026-12-04: Subtext's `subtext_AddLogEntry`, whose procedure is
+ * created in a template's schema).
  */
 export function procedureNameKept(text: string, index: WorkspaceSymbolIndex | undefined): string | undefined {
   const written = text.trim();
   // A variable (`@id`), a temporary object (`#work`) or a word T-SQL reserves (`RECONFIGURE`, a batch of its own) is no
   // procedure another scan could create.
   if (!index || !PROCEDURE_NAME.test(written) || /^[@#]/u.test(written) || SQL_RESERVED.has(written.toUpperCase())) return undefined;
-  return matchSqlObject(sqlObjectName(written), index).length === 0 ? written : undefined;
+  const name = sqlObjectName(written.replace(/\s*\.\s*(?![^[]*\])/gu, "."));
+  return bindSqlName({ name }, matchSqlObject(name, index)).length === 0 ? written : undefined;
 }
 
 /** The declared objects by the last part of their name, so that a name is matched only against those it could match; read once per index. */

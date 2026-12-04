@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/sqlDatabases.test.ts`
-- Generated At: 2026-12-04T08:27:37.262Z
+- Generated At: 2026-12-04T15:51:55.834Z
 
 ## Authored
 ### Purpose
@@ -22,5 +22,6 @@ _No public symbols detected_
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - [`sqlDatabases.projectScripts`](./sqlDatabases.ts.mdmd.md#symbol-projectscripts)
+- [`sqlDatabases.sqlcmdIncludes`](./sqlDatabases.ts.mdmd.md#symbol-sqlcmdincludes)
 - `vitest` - `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->

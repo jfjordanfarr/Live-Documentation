@@ -6,7 +6,7 @@
 - Code Path: `tests/integration/fixtures/sql-server/Tests/BillingTests.class.sql`
 - Entry: opening [`BillingTests.test it doesn't count a settled invoice`](#symbol-billingteststest-it-doesnt-count-a-settled-invoice)
 - Entry: opening [`BillingTests.[test fn_Balance.sums the open ones]`](#symbol-billingteststest-fn_balancesums-the-open-ones)
-- Generated At: 2026-12-04T13:37:08.321Z
+- Generated At: 2026-12-04T15:52:33.214Z
 
 ## Authored
 ### Purpose
@@ -29,10 +29,10 @@ A test class in tSQLt's shape: a schema made by `tSQLt.NewTestClass`, and test p
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- `tSQLt.AssertEquals` (contract, database-object)
-- `tSQLt.AssertEqualsTable` (contract, database-object)
-- `tSQLt.FakeTable` (contract, database-object)
-- `tSQLt.NewTestClass` (contract, database-object)
+- `tSQLt.AssertEquals` (contract, procedure)
+- `tSQLt.AssertEqualsTable` (contract, procedure)
+- `tSQLt.FakeTable` (contract, procedure)
+- `tSQLt.NewTestClass` (contract, procedure)
 - [`Billing.Invoice`](../Schema/Billing.Invoice.sql.mdmd.md#symbol-billinginvoice)
 - [`Billing.fn_Balance`](../Schema/Billing.fn_Balance.sql.mdmd.md#symbol-billingfn_balance)
 <!-- LIVE-DOC:END Dependencies -->

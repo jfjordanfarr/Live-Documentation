@@ -13,7 +13,7 @@ import path from "../tooling/enginePath";
 import { readSourceText, throwIfMachineFailure } from "../tooling/sourceText";
 import { withoutXmlComments } from "./adapters/dotnetXml";
 import type { WorkspaceFileIndex } from "./adapters/index";
-import type { SqlScriptBounds } from "./openings";
+import { sqlTokens, type SqlScriptBounds } from "./openings";
 
 const runs = new WeakMap<WorkspaceFileIndex, Promise<SqlScriptBounds>>();
 
@@ -43,7 +43,67 @@ async function readProjects(workspaceRoot: string, fileIndex: WorkspaceFileIndex
     }
     for (const script of projectScripts(project, text, scripts)) projects.set(script, [...(projects.get(script) ?? []), project]);
   }
+  // A script another runs with SQLCMD's `:r path` runs on the database the running script does, so it is its projects'
+  // too, however deep the `:r` chain: BugNET's seed scripts, run from its post-deployment script.
+  const lower = new Map(scripts.map((script) => [script.toLowerCase(), script]));
+  const pending = [...projects.keys()];
+  while (pending.length > 0) {
+    const running = pending.pop()!;
+    let text: string;
+    try {
+      text = await readSourceText(path.join(workspaceRoot, running), fileIndex);
+    } catch (error) {
+      throwIfMachineFailure(error);
+      continue;
+    }
+    for (const run of sqlcmdIncludes(running, text)) {
+      const script = lower.get(run.toLowerCase());
+      if (script === undefined) continue;
+      const before = projects.get(script) ?? [];
+      const after = [...new Set([...before, ...(projects.get(running) ?? [])])];
+      if (after.length === before.length) continue;
+      projects.set(script, after);
+      pending.push(script);
+    }
+  }
   return { projectsOf: (file) => projects.get(file) ?? [] };
+}
+
+/** A line of SQLCMD's `:r path`, the path in double quotes or bare. */
+const SQLCMD_INCLUDE = /^[ \t]*:r[ \t]+(?:"([^"\r\n]+)"|(\S+))[ \t]*$/iu;
+
+/**
+ * The workspace paths a script runs with SQLCMD's `:r path` (`:r .\Data.Roles.sql`, `:r "..\Seed Data\Users.sql"`), each
+ * read relative to the script's own folder, as SQL Server's database projects resolve it; a path a variable builds
+ * (`$(Folder)`) or one written from a drive's or the disk's root is none.
+ */
+export function sqlcmdIncludes(script: string, text: string): string[] {
+  const folder = script.includes("/") ? script.slice(0, script.lastIndexOf("/") + 1) : "";
+  // A `:r` line counts only where the SQL reader's own tokens find it begun, first on its line: not inside a comment,
+  // a string or a quoted name, however a `/*`, `'` or `[` before it opened that. Each such line is read with its path
+  // set aside, so that an apostrophe in a path opens no string over what follows.
+  const lines = text.split(/\r\n|\n|\r/u);
+  const written = new Map<number, string>();
+  const masked = lines.map((line, index) => {
+    const match = SQLCMD_INCLUDE.exec(line);
+    if (!match) return line;
+    written.set(index + 1, match[1] ?? match[2]);
+    return ":r";
+  });
+  if (written.size === 0) return [];
+  const tokens = sqlTokens(masked.join("\n"));
+  const runs: string[] = [];
+  tokens.forEach((token, position) => {
+    const after = tokens[position + 1];
+    if (token.kind !== "symbol" || token.value !== ":" || !written.has(token.line)) return;
+    if (position > 0 && tokens[position - 1].end >= token.line) return;
+    if (after?.kind !== "word" || after.value.toLowerCase() !== "r" || after.line !== token.line) return;
+    const path = written.get(token.line)!;
+    if (path.includes("$(") || /^(?:[\\/]|[A-Za-z]:)/u.test(path)) return;
+    const resolved = joined(folder, path);
+    if (!resolved.startsWith("../")) runs.push(resolved);
+  });
+  return runs;
 }
 
 /**

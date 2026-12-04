@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/openings.ts`
-- Generated At: 2026-12-04T14:59:06.005Z
+- Generated At: 2026-12-04T16:17:13.969Z
 
 ## Authored
 ### Purpose
@@ -331,6 +331,33 @@ linked server's object; three name a database's, `database.schema.name`, and `da
 schema to its default, a user's in that database, which no text gives and is taken as `dbo`, so it reads as
 `database.dbo.name` does (Microsoft's "Transact-SQL syntax conventions": "Server and schema name are omitted").
 
+#### `SqlToken` {#symbol-sqltoken}
+- Type: interface
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L512)
+
+##### `SqlToken` — Summary
+One token of SQL text.
+
+#### `sqlTokens` {#symbol-sqltokens}
+- Type: function
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L627)
+- Returns: [`SqlToken`](#symbol-sqltoken)[]
+
+##### `sqlTokens` — Summary
+SQL text as tokens. Comments are dropped, a string is one token whatever it
+holds, and a name quoted in T-SQL's brackets (`]]` standing for `]`), in
+double quotes (`""` standing for `"`), as `QUOTED_IDENTIFIER`, on by default
+in SQL Server's tools, reads them, or in MySQL's and SQLite's backticks
+(```` `` ```` standing for `` ` ``), which T-SQL and Oracle never write, is
+one token whose value is the name itself: it can hold any character, an
+apostrophe, a dot or a line break. A
+string or comment left open runs to the end of the text. Each token carries
+the lines it spans, counted in the text as it stands, where a line ends at
+a line feed, a carriage return and line feed, or a carriage return alone, as
+editors and SQL Server's own parser count them. A `GO` alone on its
+line, T-SQL's batch separator, and a `/` alone on its line, Oracle's, end a
+batch.
+
 #### `SqlDeclaration` {#symbol-sqldeclaration}
 - Type: interface
 - Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L962)
@@ -478,16 +505,25 @@ project lists when no other project lists one ({@link sameDatabase}).
 ##### `SqlScriptBounds` — Summary
 What the scan's text says of a script's database: the SQL Server database projects (`.sqlproj`) that list it, none when no project does.
 
+#### `sqlKeptKind` {#symbol-sqlkeptkind}
+- Type: function
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1402)
+
+##### `sqlKeptKind` — Summary
+The kind a name kept as written says it names (`KEPT_NAME_KINDS`), by the verb that names it: an EXEC runs a
+procedure, a call by a name of two parts a function, `NEXT VALUE FOR` takes a sequence's value; FROM, JOIN and the
+writes may name a table, a view or a table-valued function alike, any of a database's objects.
+
 #### `SQL_STRING_VERB` {#symbol-sql_string_verb}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1398)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1407)
 
 ##### `SQL_STRING_VERB` — Summary
 The verbs by which a string of a source language reads as SQL: a string none of whose own text holds one is no SQL.
 
 #### `soleCreator` {#symbol-solecreator}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1443)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1452)
 - Parameters: `declared`: [`DeclaredSqlObject`](#symbol-declaredsqlobject)[]
 
 ##### `soleCreator` — Summary
@@ -498,7 +534,7 @@ Code that is no SQL script creates no SQL object and is in no database project, 
 
 #### `SqlStringObjects (interface)` {#symbol-sqlstringobjects-interface}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1451)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1460)
 
 ##### `SqlStringObjects (interface)` — Summary
 What a string of SQL names: the objects the scan declares, each of the one script that creates it; the names as
@@ -506,7 +542,7 @@ written of those nothing declares; and the names as written of those two or more
 
 #### `sqlStringObjects (function)` {#symbol-sqlstringobjects-function}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1467)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1478)
 - Returns: [`SqlStringObjects`](#symbol-sqlstringobjects-interface)
 - Parameters: `pieces`: `ReadonlyArray`; `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 
@@ -522,7 +558,7 @@ module's, so a one-part name binds as a loose script's does, to `dbo`'s object (
 
 #### `procedureByName` {#symbol-procedurebyname}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1498)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1515)
 - Returns: [`DeclaredSqlObject`](#symbol-declaredsqlobject)[]
 - Parameters: `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 
@@ -535,7 +571,7 @@ procedure's, and nothing is kept of them.
 
 #### `procedureCreatedBySeveral` {#symbol-procedurecreatedbyseveral}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1503)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1520)
 - Parameters: `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 
 ##### `procedureCreatedBySeveral` — Summary
@@ -543,7 +579,7 @@ The name, as written, of the one procedure a plain string names when two or more
 
 #### `sqlSeveralNotice` {#symbol-sqlseveralnotice}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1523)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1540)
 
 ##### `sqlSeveralNotice` — Summary
 What a reader says of a name it leaves unlinked because two or more scripts create it, as the SQL reader says it, so
@@ -552,7 +588,7 @@ subject, which is the name as written.
 
 #### `procedureNameKept` {#symbol-procedurenamekept}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1535)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1554)
 - Parameters: `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 
 ##### `procedureNameKept` — Summary
@@ -560,8 +596,10 @@ The name to keep, as written, of a procedure a plain string names where the code
 command's text, `GetStoredProcCommand`, a call that passes `CommandType.StoredProcedure`), when no script of the scan
 creates anything of that name: kept as a contract by name, as a string of SQL keeps one, so that a scan of code
 without its database still says which procedures it calls and a map of several scans can match it. Undefined when the
-string is no procedure's name as written, or the scan creates an object of that name (bound or not), or there is no
-index to look in.
+string is no procedure's name as written, or the name binds to an object the scan creates ({@link bindSqlName}), or
+there is no index to look in. A one-part name that only another schema's object bears binds to none and is kept, so
+that nothing is dropped in silence (root's ruling of 2026-12-04: Subtext's `subtext_AddLogEntry`, whose procedure is
+created in a template's schema).
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
