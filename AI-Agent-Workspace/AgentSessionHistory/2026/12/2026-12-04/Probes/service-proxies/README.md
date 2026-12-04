@@ -199,7 +199,7 @@ Read so: on these three, the solution tells every copy from every other and lose
 
 ### Numbers of the standing run
 
-`npm run proof:real-repositories -- --strict`, all seventeen corpora, at `5ebda175c` for the first nine and at `cfb6eb6e4` (the ASMX mends) from WebsitePanel's trunk on; exit 0, no strict finding: every corpus held to lines read by hand lost no true line (WebsitePanel's trunk 26 true drawn, eShop 20, BlogEngine 7 and 17 false lines no longer drawn, Bitwarden 21 of 21), and the three procedure oracles broke no place. WebsitePanel's whole export ran out of its 2 GiB heap after 1,470 s, as it did this morning. The six corpora with C# scanned before the mends were run again at `cfb6eb6e4`: see the handback.
+`npm run proof:real-repositories -- --strict`, all seventeen corpora, at `5ebda175c` for the first nine and at `cfb6eb6e4` (the ASMX mends) from WebsitePanel's trunk on; exit 0, no strict finding: every corpus held to lines read by hand lost no true line (WebsitePanel's trunk 26 true drawn, eShop 20, BlogEngine 7 and 17 false lines no longer drawn, Bitwarden 21 of 21), and the three procedure oracles broke no place. WebsitePanel's whole export ran out of its 2 GiB heap after 1,470 s, as it did this morning. The six corpora with C# scanned before the mends (dbatools, DNN Platform, mojoPortal, BugNET, Appleseed, Subtext) were run again at `cfb6eb6e4`, `--strict`: exit 0, every one mapped whole, the procedure oracles as before (17 joined on Appleseed, none broken).
 
 ## Instruments
 
