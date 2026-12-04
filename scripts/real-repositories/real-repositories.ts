@@ -22,11 +22,13 @@ import { SAMPLE_MILLISECONDS } from "./child";
 import { readCorpusList, type Corpus, type CorpusList } from "./corpora";
 import pinned from "./corpora.json";
 import { strictFindings, type LineOracle, type ProcedureOracle } from "./expectations";
+import appleseedLines from "./expectations/appleseed.lines.json";
 import appleseedProcedures from "./expectations/appleseed.procedures.json";
 import bitwardenSqlLines from "./expectations/bitwarden-sql.lines.json";
 import blogengineLines from "./expectations/blogengine.lines.json";
 import bugnetProcedures from "./expectations/bugnet.procedures.json";
 import dbatoolsLines from "./expectations/dbatools.lines.json";
+import dnnPlatformLines from "./expectations/dnn-platform.lines.json";
 import eshopModernizingLines from "./expectations/eshop-modernizing.lines.json";
 import lazywinadminPowershellLines from "./expectations/lazywinadmin-powershell.lines.json";
 import mojoportalLines from "./expectations/mojoportal.lines.json";
@@ -260,9 +262,11 @@ const PROCEDURE_ORACLES: Readonly<Record<string, ProcedureOracle>> = {
 
 /** Each corpus's lines read by hand in the source, `expectations/<name>.lines.json`, by the corpus's name, where it has them. */
 const LINE_ORACLES: Readonly<Record<string, LineOracle>> = {
+  appleseed:                 appleseedLines as LineOracle,
   "bitwarden-sql":           bitwardenSqlLines as LineOracle,
   blogengine:                blogengineLines as LineOracle,
   dbatools:                  dbatoolsLines as LineOracle,
+  "dnn-platform":            dnnPlatformLines as LineOracle,
   "eshop-modernizing":       eshopModernizingLines as LineOracle,
   "lazywinadmin-powershell": lazywinadminPowershellLines as LineOracle,
   mojoportal:                mojoportalLines as LineOracle,

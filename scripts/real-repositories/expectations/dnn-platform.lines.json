@@ -1,0 +1,20 @@
+{
+ "repository": "dnn-platform",
+ "sampled": "Calls a page's own <script> block makes, found by the independent census of 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/inline-scripts/census.mts) and read by hand in the source before the script reader read such blocks; a line a colleague expects, with the action that answers the call (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/inline-scripts/README.md)",
+ "lines": [
+  {
+   "from": "DNN Platform/Modules/Samples/Dnn.ContactList.Mvc/Views/Contact/Index.cshtml",
+   "to": "DNN Platform/Modules/Samples/Dnn.ContactList.Mvc/Controllers/ContactController.cs",
+   "truth": "expected",
+   "at": "Index.cshtml:40 and 57 GET siteRoot + DesktopModules/MVC/ContactList/Contact/GetJsonResult and …/GetDemoPartial, answered at lines 119 and 134",
+   "why": "the URL is written after a base the script computes (siteRoot)"
+  },
+  {
+   "from": "DNN Platform/Website/DesktopModules/Admin/Security/EditUser.ascx",
+   "to": "DNN Platform/DotNetNuke.Web/InternalServices/ProfileServiceController.cs",
+   "truth": "expected",
+   "at": "EditUser.ascx:82 POST getServiceRoot('InternalServices') + ProfileService/UpdateVanityUrl, answered at line 96",
+   "why": "the URL is written after a service root DNN's script framework computes"
+  }
+ ]
+}
