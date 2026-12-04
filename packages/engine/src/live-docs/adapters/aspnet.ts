@@ -59,7 +59,8 @@ const FILE_ATTRIBUTES: ReadonlyMap<string, readonly string[]> = new Map(Object.e
  * (`.asmx`), the application file (`.asax`), WCF service files (`.svc`) and
  * Razor (`.cshtml`, `.razor`). Its dependencies are the files its directives
  * name (code-behind, master page, registered user controls, referenced pages),
- * a Razor file's code-behind, and its `<script src>` references; its public
+ * a Razor file's code-behind, its `<script src>` references, and the scripts and
+ * services a Web Forms page's ScriptManager names by `Path`; its public
  * symbols are element ids, server controls and plain HTML alike.
  */
 export const aspNetMarkupAdapter: LanguageAdapter = {
@@ -75,11 +76,13 @@ export const aspNetMarkupAdapter: LanguageAdapter = {
     const markup = withoutMarkupComments(content, razor);
     const scripts = await resolveScriptDependencies(markup, razor, thisFile, workspaceRoot, fileIndex);
     const directives = await resolveDirectiveDependencies(content, thisFile, extension, workspaceRoot, fileIndex);
+    const managed = razor ? { dependencies: [], notices: [] } : await resolveScriptManagerReferences(markup, thisFile, workspaceRoot, fileIndex);
     const dependencies: DependencyEntry[] = [
       ...scripts.dependencies,
-      ...directives.dependencies
+      ...directives.dependencies,
+      ...managed.dependencies
     ];
-    const notices = [...scripts.notices, ...directives.notices];
+    const notices = [...scripts.notices, ...directives.notices, ...managed.notices];
 
     if (razor) {
       const codeBehind = workspaceFile(`${thisFile}.cs`, fileIndex);
@@ -225,6 +228,42 @@ async function resolveDirectiveDependencies(
         // The generator names the file before each subject, so the subject is the path as written.
         notices.push({ reason: resolved.reason, subject: written });
       }
+    }
+  }
+  return { dependencies, notices };
+}
+
+/** A ScriptManager's `<asp:ScriptReference>` or `<asp:ServiceReference>`, the tag read without regard to case as the page parser reads it. */
+const SCRIPT_MANAGER_REFERENCE = /<asp:(?:ScriptReference|ServiceReference)\b([^>]*)>/giu;
+const PATH_ATTRIBUTE = /\bPath\s*=\s*(?:"([^"]*)"|'([^']*)')/iu;
+
+/**
+ * The scripts and services a Web Forms page's `<asp:ScriptManager>` (or `ScriptManagerProxy`) names by `Path`: *a page is
+ * joined to the script or service its ScriptManager names by `Path`, resolved as a directive's path is* (`~/` the web
+ * application's root). A `ServiceReference` is the page's word that its script calls that ASMX or WCF service through the
+ * proxy ASP.NET AJAX makes of it, which is how WebsitePanel's skins and Appleseed's masters reach their services; a
+ * `ScriptReference` a script the page loads. A reference by `Name` (an assembly's resource), a path the server writes
+ * (`<%= … %>`), and one inside a comment, which the browser never runs, are not read (the census of 2026-12-04:
+ * AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md).
+ */
+async function resolveScriptManagerReferences(
+  markup: string,
+  thisFile: string,
+  workspaceRoot: string,
+  fileIndex: WorkspaceFileIndex | undefined
+): Promise<{ dependencies: DependencyEntry[]; notices: SourceNotice[] }> {
+  const dependencies: DependencyEntry[] = [];
+  const notices: SourceNotice[] = [];
+  for (const match of markup.matchAll(SCRIPT_MANAGER_REFERENCE)) {
+    const attribute = PATH_ATTRIBUTE.exec(match[1]);
+    const written = (attribute?.[1] ?? attribute?.[2])?.trim();
+    if (!written || written.includes("<%")) continue;
+    const resolved = await resolveDirectivePath(written, thisFile, workspaceRoot, fileIndex);
+    if ("file" in resolved) {
+      dependencies.push(fileDependency(resolved.file));
+    } else {
+      dependencies.push({ specifier: written, symbols: [], kind: "import" });
+      notices.push({ reason: resolved.reason, subject: written });
     }
   }
   return { dependencies, notices };

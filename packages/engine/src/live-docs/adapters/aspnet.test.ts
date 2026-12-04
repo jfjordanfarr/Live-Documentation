@@ -277,6 +277,41 @@ describe("aspNetMarkupAdapter", () => {
     expect(await linksOf("Web/Install/Wizard.aspx", fileIndex)).toEqual(["Web/Scripts/dnn.js", "Web/Install/Wizard.aspx.cs"]);
   });
 
+  // The census of 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md):
+  // WebsitePanel's skins and Appleseed's masters name the service whose proxy their script calls, BugNET's pages the
+  // scripts they load, each by its ScriptManager's `Path`.
+  it("reads the script and the service a ScriptManager names by `Path`, by the directives' rule, and none a comment holds or the server writes", async () => {
+    const fileIndex = await workspace({
+      "Web/Web.csproj": webProject,
+      "Web/App_Skins/Default/Edit.ascx": [
+        "<%@ Control Language=\"C#\" %>",
+        "<asp:ScriptManagerProxy ID=\"Proxy\" runat=\"server\">",
+        "  <Services>",
+        "    <asp:ServiceReference Path=\"~/DesktopModules/TaskManager.asmx\" />",
+        "    <ASP:serviceReference InlineScript=\"false\" path='../../Services/Portal.asmx'/>",
+        "  </Services>",
+        "  <Scripts>",
+        "    <asp:ScriptReference Path=\"~/Scripts/jquery.cookie.js\" />",
+        "    <asp:ScriptReference Name=\"MicrosoftAjax.js\" />",
+        "    <asp:ScriptReference Path=\"<%= ScriptsRoot %>/app.js\" />",
+        "    <asp:ScriptReference Path=\"/Scripts/rooted.js\" />",
+        "    <asp:ScriptReference Path=\"~/Scripts/missing.js\" />",
+        "  </Scripts>",
+        "</asp:ScriptManagerProxy>",
+        "<%-- <asp:ScriptReference Path=\"~/Scripts/hidden.js\" /> --%>",
+        "<!-- <asp:ServiceReference Path=\"~/Services/Commented.asmx\" /> -->"
+      ].join("\n")
+    }, ["Web/DesktopModules/TaskManager.asmx", "Web/Services/Portal.asmx", "Web/Scripts/jquery.cookie.js", "Web/Scripts/hidden.js", "Web/Scripts/rooted.js", "Web/Services/Commented.asmx"]);
+
+    expect(await linksOf("Web/App_Skins/Default/Edit.ascx", fileIndex)).toEqual([
+      "Web/DesktopModules/TaskManager.asmx",
+      "Web/Services/Portal.asmx",
+      "Web/Scripts/jquery.cookie.js",
+      "unresolved /Scripts/rooted.js",
+      "unresolved ~/Scripts/missing.js"
+    ]);
+  });
+
   // Microsoft's "Static files in ASP.NET Core": an app serves its web root, `wwwroot` by default, and `~/` in a Razor
   // view names it. The shapes are eShopOnWeb's `_Layout.cshtml` and a nopCommerce plugin's view, measured on 2026-11-21.
   const coreProject = "<Project Sdk=\"Microsoft.NET.Sdk.Web\"><PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup></Project>";
