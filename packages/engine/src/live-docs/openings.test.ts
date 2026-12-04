@@ -652,8 +652,10 @@ describe("a procedure named by a plain string (procedureByName)", () => {
   ]);
   const files = (text: string) => procedureByName(text, index).map((object) => object.location.sourcePath);
 
-  it("joins every script that creates the one procedure, a one-part name in dbo", () => {
-    expect(files("GetOrder")).toEqual(["Database/install.sql", "Database/upgrade.sql"]);
+  it("joins the one script that creates the one procedure, a one-part name in dbo, and none when two scripts create it", () => {
+    // Since 2026-12-04 every reader joins a SQL name as the SQL reader draws it (`soleCreator`): a procedure two
+    // scripts create (an install and an upgrade, two engines' setups) may be either's, and is joined to neither.
+    expect(files("GetOrder")).toEqual([]);
     expect(files("[sales].[GetOrder]")).toEqual(["Database/sales.GetOrder.sql"]);
   });
 

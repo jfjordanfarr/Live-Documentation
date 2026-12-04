@@ -1290,12 +1290,37 @@ export const SQL_SEVERAL_CREATORS = "names several scripts create, left unlinked
  * a script's text says which database it runs on, so a name several scripts create, as another engine's setup, an
  * archived version or a migration's copy does, may be any of theirs, and the line drawn to each is mostly false:
  * measured on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/
- * README.md), where it is also said which true lines this leaves undrawn.
+ * README.md), where it is also said which true lines this leaves undrawn. Given the database projects of the scan
+ * (`bounds`), a name several scripts create is drawn, from a script a project lists, to the one creator its own
+ * project lists when no other project lists one ({@link sameDatabase}).
  */
-export function sqlCreators<Declared extends { sourcePath: string }>(bound: Declared[], thisFile: string): { linked: Declared[]; several: boolean } {
+export function sqlCreators<Declared extends { sourcePath: string }>(bound: Declared[], thisFile: string, bounds?: SqlScriptBounds): { linked: Declared[]; several: boolean } {
   if (bound.some((object) => object.sourcePath === thisFile)) return { linked: [], several: false };
-  const files = new Set(bound.map((object) => object.sourcePath));
-  return files.size > 1 ? { linked: [], several: true } : { linked: bound, several: false };
+  const files = [...new Set(bound.map((object) => object.sourcePath))];
+  if (files.length <= 1) return { linked: bound, several: false };
+  const left = bounds ? sameDatabase(files, thisFile, bounds) : files;
+  return left.length === 1 ? { linked: bound.filter((object) => object.sourcePath === left[0]), several: false } : { linked: [], several: true };
+}
+
+/** What the scan's text says of a script's database: the SQL Server database project (`.sqlproj`) that lists it, if one does. */
+export interface SqlScriptBounds {
+  projectOf(file: string): string | undefined;
+}
+
+/**
+ * Of the scripts that create a name a script uses, the one its database holds, where the text says it: a database
+ * project is one database, as SQL Server's tools build it, so a script a project lists uses the object as its own
+ * project's script creates it, when exactly one of the creators is listed by a project and that project is the
+ * script's own. A migration, a scratch copy or another engine's setup beside the project is then not the object the
+ * project's script uses; and where another project lists a creator too, or the script is in no project, the text does
+ * not say, and the caller draws none. Measured on 2026-12-04, with the bounds weighed and not built
+ * (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md).
+ */
+function sameDatabase(files: string[], thisFile: string, bounds: SqlScriptBounds): string[] {
+  const mine = bounds.projectOf(thisFile);
+  if (mine === undefined) return files;
+  const listed = files.filter((file) => bounds.projectOf(file) !== undefined);
+  return listed.length === 1 && bounds.projectOf(listed[0]) === mine ? listed : files;
 }
 
 /** The verbs by which a string of a source language reads as SQL: a string none of whose own text holds one is no SQL. */
@@ -1338,10 +1363,25 @@ function sqlStatementsOf(text: string): string | undefined {
 /** What stands for a hole while the SQL is read: an identifier no database names, so that a name it touches is no name. */
 const SQL_STRING_HOLE = "__live_documentation_hole__";
 
-/** The objects a string of SQL names: those the scan declares, and the names as written of those it does not. */
+/**
+ * Of the objects a name in a source language's code binds to, those of the one script that creates it, by the rule the
+ * SQL reader draws its own names by ({@link sqlCreators}), so that every reader joins a SQL name one way: none, and
+ * `several` set, when two or more scripts create it (another engine's setup, an archived version, a migration's copy).
+ * Code that is no SQL script creates no SQL object and is in no database project, so neither of those bounds applies.
+ */
+export function soleCreator(declared: DeclaredSqlObject[]): { linked: DeclaredSqlObject[]; several: boolean } {
+  const chosen = sqlCreators(declared.map((object) => ({ object, sourcePath: object.location.sourcePath })), "");
+  return { linked: chosen.linked.map(({ object }) => object), several: chosen.several };
+}
+
+/**
+ * What a string of SQL names: the objects the scan declares, each of the one script that creates it; the names as
+ * written of those nothing declares; and the names as written of those two or more scripts create ({@link soleCreator}).
+ */
 export interface SqlStringObjects {
   declared:   DeclaredSqlObject[];
   unresolved: string[];
+  several:    string[];
 }
 
 /**
@@ -1358,7 +1398,7 @@ export function sqlStringObjects(pieces: ReadonlyArray<string | null>, index: Wo
   if (!SQL_STRING_VERB.test(pieces.map((piece) => piece ?? " ").join(""))) return undefined;
   const statements = sqlStatementsOf(pieces.map((piece) => piece ?? SQL_STRING_HOLE).join(""));
   if (statements === undefined) return undefined;
-  const objects: SqlStringObjects = { declared: [], unresolved: [] };
+  const objects: SqlStringObjects = { declared: [], unresolved: [], several: [] };
   for (const reference of sqlReferences(statements)) {
     // A sequence's next value, read in scripts since 2026-12-04, is not yet read in a source language's strings: whether
     // it is is for the readers of those languages to settle.
@@ -1367,8 +1407,10 @@ export function sqlStringObjects(pieces: ReadonlyArray<string | null>, index: Wo
     // An empty name (`FROM [` before a hole) or a format's placeholder (`INSERT INTO [{0}]`) names nothing.
     if (reference.name.parts.length === 0 || /[{}]/u.test(reference.raw)) continue;
     const declared = bindSqlName({ name: reference.name }, index ? matchSqlObject(reference.name, index) : []);
-    if (declared.length === 0) objects.unresolved.push(reference.raw);
-    else objects.declared.push(...declared);
+    if (declared.length === 0) { objects.unresolved.push(reference.raw); continue; }
+    const creators = soleCreator(declared);
+    if (creators.several) objects.several.push(reference.raw);
+    objects.declared.push(...creators.linked);
   }
   return objects;
 }
@@ -1379,16 +1421,16 @@ const PROCEDURE_NAME = /^(?:\[[^\]]+\]|[A-Za-z_@#][\w@#$]*)(?:\s*\.\s*(?:\[[^\]]
 /**
  * The scripts that create the one stored procedure a plain string names, by the by-name rule C#'s and PowerShell's
  * readers share: the string is, whole, a procedure's name, bound as a name in a string is ({@link bindSqlName}: one part
- * to `dbo`, two to that schema), to procedures only. One procedure is its schema (`dbo` when none is written) and its
- * name, however many scripts create it, and each of them is returned. A string that names no procedure, or several, is
- * none: most such strings are no procedure's, and nothing is kept of them.
+ * to `dbo`, two to that schema), to procedures only, and to the one script that creates it ({@link soleCreator}). A
+ * string that names no procedure, several, or one two or more scripts create, is none: most such strings are no
+ * procedure's, and nothing is kept of them.
  */
 export function procedureByName(text: string, index: WorkspaceSymbolIndex | undefined): DeclaredSqlObject[] {
   if (!index || !PROCEDURE_NAME.test(text)) return [];
   const name     = sqlObjectName(text);
   const declared = bindSqlName({ name }, matchSqlObject(name, index).filter((object) => object.location.kind === "procedure"));
   const procedures = new Set(declared.map((object) => (object.parts.length >= 2 ? object.parts.slice(-2) : ["dbo", ...object.parts]).join(".").toLowerCase()));
-  return procedures.size === 1 ? declared : [];
+  return procedures.size === 1 ? soleCreator(declared).linked : [];
 }
 
 /**

@@ -116,7 +116,11 @@
  *     "created by several other files": nothing in a script's text says which
  *     database it runs on, so which of them it uses is no fact of the text
  *     (read by hand on 2026-12-04, AI-Agent-Workspace/AgentSessionHistory/
- *     2026/12/2026-12-04/Probes/sql-own-creations/README.md);
+ *     2026/12/2026-12-04/Probes/sql-own-creations/README.md). The reader
+ *     draws one of them where a SQL Server database project (`.sqlproj`)
+ *     says which: the grading reads no project (the reader is given no file
+ *     index here), so that choice is graded by the hand readings of
+ *     2026-12-04/Probes/sql-database-bounds, not here;
  *   - the other ways a statement names an object (a drop, a grant, a
  *     synonym's target, a trigger's or an index's table, SELECT … INTO) are
  *     counted and not graded: the reader does not claim them.

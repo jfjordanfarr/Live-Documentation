@@ -41,7 +41,7 @@ import path from "../../tooling/enginePath";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText } from "../../tooling/sourceText";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, WorkspaceSymbolIndex } from "../core";
-import { bindSqlName, matchSqlObject, procedureByName, sqlNameParts, sqlObjectName, sqlStringObjects, sqlWrittenName, type DeclaredSqlObject } from "../openings";
+import { bindSqlName, matchSqlObject, procedureByName, soleCreator, sqlNameParts, sqlObjectName, sqlStringObjects, sqlWrittenName, type DeclaredSqlObject } from "../openings";
 import { xmlAncestor, xmlChild, xmlElements, xmlText, type XmlElement } from "./dotnetXml";
 import type { LanguageAdapter } from "./index";
 
@@ -114,16 +114,24 @@ function bindUses(uses: DatabaseUse[], index: WorkspaceSymbolIndex | undefined):
       if (use.object[use.object.length - 1] !== "") unresolved.push(written);
       continue;
     }
+    // Each name joined to the one script that creates it, as every reader joins a SQL name (`soleCreator` in
+    // `openings.ts`); a name two or more scripts create is joined to none, and is no name kept as outside the scan.
     let bound: DeclaredSqlObject[];
+    let created: boolean;
     if (use.kinds === "procedure") {
       const name = bracketed(parts);
       bound = name ? procedureByName(name, index) : [];
+      // Created when the name binds to a procedure the scan holds, however many scripts create it.
+      created = bound.length > 0 || (name !== undefined && index !== undefined
+        && bindSqlName({ name: sqlObjectName(name) }, matchSqlObject(sqlObjectName(name), index).filter((object) => object.location.kind === "procedure")).length > 0);
     } else {
       const name = sqlObjectName(sqlWrittenName(parts));
       const kinds = use.kinds === "sql-function" ? new Set(["sql-function"]) : TABLE_OR_VIEW;
-      bound = bindSqlName({ name }, index ? matchSqlObject(name, index).filter((object) => kinds.has(object.location.kind)) : []);
+      const all = bindSqlName({ name }, index ? matchSqlObject(name, index).filter((object) => kinds.has(object.location.kind)) : []);
+      bound = soleCreator(all).linked;
+      created = all.length > 0;
     }
-    if (bound.length === 0) unresolved.push(written);
+    if (!created) unresolved.push(written);
     else declared.push(...bound);
   }
   return { declared, unresolved };

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/openings.ts`
-- Generated At: 2026-12-04T08:40:21.702Z
+- Generated At: 2026-12-04T08:55:20.195Z
 
 ## Authored
 ### Purpose
@@ -428,8 +428,8 @@ Why a script's name is left undrawn when two or more other scripts create what i
 
 #### `sqlCreators` {#symbol-sqlcreators}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1295)
-- Parameters: `bound`: `Declared`[]
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1297)
+- Parameters: `bound`: `Declared`[]; `bounds`: [`SqlScriptBounds`](#symbol-sqlscriptbounds)
 
 ##### `sqlCreators` — Summary
 The scripts a script's name is drawn to, of the objects it binds to ({@link bindSqlName}): none when the script itself
@@ -439,25 +439,46 @@ exactly one other script creates it; and none when two or more other scripts do,
 a script's text says which database it runs on, so a name several scripts create, as another engine's setup, an
 archived version or a migration's copy does, may be any of theirs, and the line drawn to each is mostly false:
 measured on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/
-README.md), where it is also said which true lines this leaves undrawn.
+README.md), where it is also said which true lines this leaves undrawn. Given the database projects of the scan
+(`bounds`), a name several scripts create is drawn, from a script a project lists, to the one creator its own
+project lists when no other project lists one ({@link sameDatabase}).
+
+#### `SqlScriptBounds` {#symbol-sqlscriptbounds}
+- Type: interface
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1306)
+
+##### `SqlScriptBounds` — Summary
+What the scan's text says of a script's database: the SQL Server database project (`.sqlproj`) that lists it, if one does.
 
 #### `SQL_STRING_VERB` {#symbol-sql_string_verb}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1302)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1327)
 
 ##### `SQL_STRING_VERB` — Summary
 The verbs by which a string of a source language reads as SQL: a string none of whose own text holds one is no SQL.
 
+#### `soleCreator` {#symbol-solecreator}
+- Type: function
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1372)
+- Parameters: `declared`: [`DeclaredSqlObject`](#symbol-declaredsqlobject)[]
+
+##### `soleCreator` — Summary
+Of the objects a name in a source language's code binds to, those of the one script that creates it, by the rule the
+SQL reader draws its own names by ({@link sqlCreators}), so that every reader joins a SQL name one way: none, and
+`several` set, when two or more scripts create it (another engine's setup, an archived version, a migration's copy).
+Code that is no SQL script creates no SQL object and is in no database project, so neither of those bounds applies.
+
 #### `SqlStringObjects (interface)` {#symbol-sqlstringobjects-interface}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1342)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1381)
 
 ##### `SqlStringObjects (interface)` — Summary
-The objects a string of SQL names: those the scan declares, and the names as written of those it does not.
+What a string of SQL names: the objects the scan declares, each of the one script that creates it; the names as
+written of those nothing declares; and the names as written of those two or more scripts create ({@link soleCreator}).
 
 #### `sqlStringObjects (function)` {#symbol-sqlstringobjects-function}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1357)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1397)
 - Returns: [`SqlStringObjects`](#symbol-sqlstringobjects-interface)
 - Parameters: `pieces`: `ReadonlyArray`; `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 
@@ -473,20 +494,20 @@ module's, so a one-part name binds as a loose script's does, to `dbo`'s object (
 
 #### `procedureByName` {#symbol-procedurebyname}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1386)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1428)
 - Returns: [`DeclaredSqlObject`](#symbol-declaredsqlobject)[]
 - Parameters: `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 
 ##### `procedureByName` — Summary
 The scripts that create the one stored procedure a plain string names, by the by-name rule C#'s and PowerShell's
 readers share: the string is, whole, a procedure's name, bound as a name in a string is ({@link bindSqlName}: one part
-to `dbo`, two to that schema), to procedures only. One procedure is its schema (`dbo` when none is written) and its
-name, however many scripts create it, and each of them is returned. A string that names no procedure, or several, is
-none: most such strings are no procedure's, and nothing is kept of them.
+to `dbo`, two to that schema), to procedures only, and to the one script that creates it ({@link soleCreator}). A
+string that names no procedure, several, or one two or more scripts create, is none: most such strings are no
+procedure's, and nothing is kept of them.
 
 #### `procedureNameKept` {#symbol-procedurenamekept}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1402)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1444)
 - Parameters: `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 
 ##### `procedureNameKept` — Summary
