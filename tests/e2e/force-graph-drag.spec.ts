@@ -30,7 +30,7 @@ const PIN = "packages/engine/src/live-docs/graph.ts";
 // (gravity * (1 - componentSeparation) = 0.02) matches tether (0.02) and pulls the released component halfway back
 // toward the origin (kept ~0.314 regardless of drag distance or speed). At one hop, the picture it was measured at, so
 // that files tied to the pin stand as spheres (zero hops, the default since 2026-11-27, would hold them in bubbles).
-const entry = `/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "connections", layout: { forceGraph: { beyondHops: "everything", hops: 1 } }, pinSet: { entries: [{ nodeId: PIN, symbol: "*" }] } })}`;
+const entry = `/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", layout: { forceGraph: { beyondHops: "everything", hops: 1 } }, pinSet: { entries: [{ nodeId: PIN, symbol: "*" }] } })}`;
 const map = (page: Page) => page.locator("#graph-svg");
 /**
  * The share of its own way a tied file has come, at the median, when the hand arrives. Measured on 2026-11-22 with an

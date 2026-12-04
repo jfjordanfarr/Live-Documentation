@@ -30,7 +30,7 @@ test.use({ viewport: { width: 1440, height: 900 } });
 /** What a page shows, read back from it; also the table's expectation of each state, and the command's `--json` state. */
 interface Shown {
   perspective: "2d" | "3d";
-  layout: "connections" | "structure" | null;
+  layout: "structure" | "flow" | null;
   hops: number | null;
   subject: string | null;
   pins: Array<{ file: string; symbol?: string } | { directory: string }>;
@@ -41,10 +41,12 @@ interface Shown {
 const DISPLAY = { tests: true, assets: false, unread: true, relatedDocs: false, citingDocs: false };
 
 const STATES: ReadonlyArray<{ name: string; args: string[]; expected: Shown }> = [
-  { name: "a file pinned in 3D at zero hops", args: ["--pin", MAIN, "--3d", "--hops", "0"],
-    expected: { perspective: "3d", layout: "connections", hops: 0, subject: MAIN, pins: [{ file: MAIN }], destination: null, display: DISPLAY } },
-  { name: "a file pinned in 3D at one hop", args: ["--pin", MAIN, "--3d", "--hops", "1"],
-    expected: { perspective: "3d", layout: "connections", hops: 1, subject: MAIN, pins: [{ file: MAIN }], destination: null, display: DISPLAY } },
+  { name: "a file pinned in 3D, in Structure as a fresh page opens", args: ["--pin", MAIN, "--3d"],
+    expected: { perspective: "3d", layout: "structure", hops: 1, subject: MAIN, pins: [{ file: MAIN }], destination: null, display: DISPLAY } },
+  { name: "a file pinned in Flow at zero hops", args: ["--pin", MAIN, "--3d", "--layout", "flow", "--hops", "0"],
+    expected: { perspective: "3d", layout: "flow", hops: 0, subject: MAIN, pins: [{ file: MAIN }], destination: null, display: DISPLAY } },
+  { name: "a file pinned in Flow at one hop", args: ["--pin", MAIN, "--3d", "--layout", "flow", "--hops", "1"],
+    expected: { perspective: "3d", layout: "flow", hops: 1, subject: MAIN, pins: [{ file: MAIN }], destination: null, display: DISPLAY } },
   { name: "a symbol pinned in 2D", args: ["--pin", `${PROCESSOR}#run`],
     expected: { perspective: "2d", layout: null, hops: null, subject: PROCESSOR, pins: [{ file: PROCESSOR, symbol: "run" }], destination: null, display: DISPLAY } },
   { name: "two pins and a destination", args: ["--pin", MAIN, "--pin", `${PROCESSOR}#run`, "--to", TYPES],
@@ -54,7 +56,7 @@ const STATES: ReadonlyArray<{ name: string; args: string[]; expected: Shown }> =
   { name: "a file pinned in Structure", args: ["--pin", MAIN, "--3d", "--layout", "structure"],
     expected: { perspective: "3d", layout: "structure", hops: 1, subject: MAIN, pins: [{ file: MAIN }], destination: null, display: DISPLAY } },
   { name: "related documents shown", args: ["--pin", MAIN, "--3d", "--related-docs", "shown"],
-    expected: { perspective: "3d", layout: "connections", hops: 0, subject: MAIN, pins: [{ file: MAIN }], destination: null, display: { ...DISPLAY, relatedDocs: true } } },
+    expected: { perspective: "3d", layout: "structure", hops: 1, subject: MAIN, pins: [{ file: MAIN }], destination: null, display: { ...DISPLAY, relatedDocs: true } } },
   { name: "tests hidden", args: ["--pin", PROCESSOR, "--tests", "hidden"],
     expected: { perspective: "2d", layout: null, hops: null, subject: PROCESSOR, pins: [{ file: PROCESSOR }], destination: null, display: { ...DISPLAY, tests: false } } },
   { name: "unread files hidden", args: ["--open", SRC, "--unread", "hidden"],
@@ -83,7 +85,9 @@ async function atRest(page: Page): Promise<void> {
 /** What the page shows, read from the page alone. */
 async function readPage(page: Page): Promise<Omit<Shown, "pins" | "destination"> & { tray: string[]; count: string; destination: { name: string; context: string } | null }> {
   return page.evaluate(() => {
-    const pressed = (name: string): boolean => document.querySelector(`.perspective-controls button[aria-label="${name}"], .perspective-controls button[title="${name}"]`)?.getAttribute("aria-pressed") === "true";
+    // The shown button of the name: each map has its own Structure and Flow, and the other map's pair stands hidden.
+    const pressed = (name: string): boolean => [...document.querySelectorAll<HTMLButtonElement>(`.perspective-controls button[aria-label="${name}"]`)]
+      .some(button => !button.hidden && button.getAttribute("aria-pressed") === "true");
     const perspectiveButton = (text: string) => [...document.querySelectorAll<HTMLButtonElement>(".perspective-controls button")].find(button => button.textContent === text);
     const threeD = perspectiveButton("3D")?.getAttribute("aria-pressed") === "true";
     const hops = document.querySelector<HTMLSelectElement>('select[aria-label="Hops shown"]');
@@ -94,7 +98,7 @@ async function readPage(page: Page): Promise<Omit<Shown, "pins" | "destination">
     const checked = (id: string): boolean => document.querySelector<HTMLInputElement>(`#${id}`)!.checked;
     return {
       perspective: threeD ? "3d" as const : "2d" as const,
-      layout: !threeD ? null : pressed("Structure") ? "structure" as const : pressed("Connections") ? "connections" as const : null,
+      layout: !threeD ? null : pressed("Structure") ? "structure" as const : pressed("Flow") ? "flow" as const : null,
       hops: threeD && hops && !hops.hidden ? Number(hops.value) : null,
       subject,
       tray: [...document.querySelectorAll<HTMLElement>(".pin-tray-row")].map(row => row.dataset.retainedKey ?? ""),
@@ -165,7 +169,7 @@ test("a link the command prints opens as it says for a visitor whose own Tuning 
     const hops = page.getByRole("combobox", { name: "Hops shown", exact: true });
     const marks = (): Promise<string | undefined> => page.evaluate(() => document.documentElement.dataset.backingMarks);
 
-    await page.goto(link(["--pin", MAIN, "--3d", "--hops", "0"]).address);
+    await page.goto(link(["--pin", MAIN, "--3d", "--layout", "flow", "--hops", "0"]).address);
     await atRest(page);
     await expect(hops, "the link's zero hops, not the visitor's two").toHaveValue("0");
     expect(await marks(), "the link's Edge and ring, not the visitor's Rings").toBe("edge");

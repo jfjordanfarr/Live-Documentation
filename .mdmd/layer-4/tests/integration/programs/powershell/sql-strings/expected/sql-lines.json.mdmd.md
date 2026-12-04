@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/powershell/sql-strings/expected/sql-lines.json`
-- Generated At: 2026-12-03T23:39:42.025Z
+- Generated At: 2026-12-04T05:22:11.949Z
 
 ## Authored
 ### Purpose
@@ -26,6 +26,21 @@ What each script of the made PowerShell sql-strings fixture must join to a `.sql
 - Type: key
 
 #### `files:scripts/Run.ps1:joins` {#symbol-filesscriptsrunps1joins}
+- Type: key
+
+#### `files:scripts/ProcedureText.ps1` {#symbol-filesscriptsproceduretextps1}
+- Type: key
+
+#### `files:scripts/ProcedureText.ps1:joins` {#symbol-filesscriptsproceduretextps1joins}
+- Type: key
+
+#### `files:scripts/ProcedureTextTraps.ps1` {#symbol-filesscriptsproceduretexttrapsps1}
+- Type: key
+
+#### `files:scripts/ProcedureTextTraps.ps1:joins` {#symbol-filesscriptsproceduretexttrapsps1joins}
+- Type: key
+
+#### `files:scripts/ProcedureTextTraps.ps1:why` {#symbol-filesscriptsproceduretexttrapsps1why}
 - Type: key
 
 #### `files:scripts/BareNames.ps1` {#symbol-filesscriptsbarenamesps1}

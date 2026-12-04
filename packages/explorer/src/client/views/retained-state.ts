@@ -81,7 +81,7 @@ export type OthersStrength = "fold" | "unpin";
 export interface OthersContext {
   /** The 3D map's one discovery, which folds away like an opened directory unless it is the thing kept. */
   discovery?: DiscoveryTarget | null;
-  /** The directories the 3D map's Connections layout has popped open, its own memory, which wrap again on a fold. */
+  /** The directories the 3D map's Flow layout has popped open, its own memory, which wrap again on a fold. */
   popped?: ReadonlySet<string>;
   /** The map's subject, which stands in the picture by itself without a pin. */
   subject?: string | null;

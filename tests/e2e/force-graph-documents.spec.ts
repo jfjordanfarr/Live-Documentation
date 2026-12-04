@@ -125,7 +125,7 @@ for (const hops of [0, 1]) {
     await observeGraph(page);
     const facts = await bundleFacts(page);
     // types.ts is the subject and pinned; palette.ts is pinned beside it. Both cite documents and are cited by some.
-    await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "connections", selectedNodeId: TYPES,
+    await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", selectedNodeId: TYPES,
       layout: { forceGraph: { hops } }, filters: { showTests: true, showAssets: false, showRelatedDocs: false, showCitingDocs: false },
       pinSet: { entries: [{ nodeId: TYPES, symbol: "*" }, { nodeId: PALETTE, symbol: "*" }] } })}`);
     await settled(page, `types.ts and palette.ts at ${hops} hops, no document switch`);

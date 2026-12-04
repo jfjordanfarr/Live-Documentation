@@ -65,7 +65,8 @@ test("the history sample: the sidebar's line counts the moment the 3D picture sh
   const shape = seek(sequence, step);
   const atStep = { files: shape.files.size, references: [...shape.edges.values()].reduce((sum, edges) => sum + edges, 0) };
 
-  await page.goto(`${base}?view=local&mode=3d`);
+  // In Flow, whose horizon the line below speaks of; a fresh page opens in Structure since 2026-12-04.
+  await page.goto(`${base}?view=local&mode=3d&layout=flow`);
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
   const today = await statsLine(page);
   expect(today.outside).toBeDefined();

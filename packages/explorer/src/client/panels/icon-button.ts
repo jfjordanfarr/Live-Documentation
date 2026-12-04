@@ -23,5 +23,17 @@ export const PIN_ICON = '<path d="M8 3h8l-1 6 3 3v2H6v-2l3-3-1-6ZM12 14v7"/>';
 /** Bring the named item to the centre of the map. */
 export const CENTRE_ICON = '<circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/>';
 
+/**
+ * Structure, how a picture is arranged by its folders, in the 2D map and the 3D map alike (2026-12-04): a folder and the
+ * two it holds, on the straight elbows of a file tree.
+ */
+export const STRUCTURE_ICON = '<rect x="3.5" y="3.5" width="7" height="5" rx="1.2"/><rect x="13.5" y="9.5" width="7" height="4.5" rx="1.2"/><rect x="13.5" y="16.5" width="7" height="4.5" rx="1.2"/><path d="M7 8.5V18.75h6.5M7 11.75h6.5"/>';
+
+/**
+ * Flow, how a picture is arranged by the connections among its files, in the 2D map and the 3D map alike (2026-12-04):
+ * one file offering to two that use it, on curved wires, left to right as the 2D map draws them.
+ */
+export const FLOW_ICON = '<rect x="3" y="9.25" width="5.5" height="5.5" rx="1.2"/><rect x="15.5" y="4" width="5.5" height="5.5" rx="1.2"/><rect x="15.5" y="14.5" width="5.5" height="5.5" rx="1.2"/><path d="M8.5 12c3.5 0 3.5-5.25 7-5.25M8.5 12c3.5 0 3.5 5.25 7 5.25"/>';
+
 /** The item's additional commands. */
 export const MORE_ICON = '<g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></g>';

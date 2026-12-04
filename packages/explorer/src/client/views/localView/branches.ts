@@ -135,8 +135,6 @@ export interface BranchOptions {
    * ({@link foldHub}); omitted, every joined file is a card, as before.
    */
   hub?: HubOptions;
-  /** Where the scan root's undrawn files stand: at the picture's foot (the default) or on its handle line at its head (a trial). */
-  rootPlaceAt?: RootPlaceAt;
 }
 
 /**
@@ -191,6 +189,12 @@ export interface DirectoryDisclosure {
    * cell and a directory as a small skin around its own files' cells. The count is the length of these lists.
    */
   hidden: HiddenContents;
+  /**
+   * Under Pin That Many Use, where the person asked for this directory's connected part by pressing its count: how many
+   * of the files under it are connected to the pins, by side, which its handle counts again as the press that folds the
+   * part back (2026-12-04). Absent otherwise.
+   */
+  asked?: JoinedCounts;
 }
 
 /** What a drawn directory does not draw: each file's and each directory's path, and the cells and skins that stand for them, index for index. */
@@ -222,7 +226,7 @@ export interface Exploration {
    * The scan root's own files the picture does not draw as cards though their directory is shown, as a directory's
    * handle lists what it does not draw; null when there are none: its unread files with Show Unread Files unticked, and
    * under the hub trial its files joined to a pin that the budget leaves among its cells. The root has no handle, so the
-   * picture draws them at its own foot ({@link rootUnreadNode}), as cells with their count, never as a box.
+   * picture draws them on its own line at its head ({@link rootUnreadNode}), as cells with their count, never as a box.
    */
   rootUnread: HiddenContents | null;
   /** Whether the picture's opened directories stand in flow order, with pair lines (the directory flow trial, 2026-11-12). */
@@ -262,35 +266,25 @@ export const isClosedDirectory = (node: ExplorerNodePayload): boolean => node.ar
 /** The kind a file no reader read takes as a cell: no kind's colour, sunk (local.css). */
 export const UNREAD_KIND = "unread";
 
-/** The archetype of the scan root's place for its undrawn files at the picture's foot, which no file has. */
+/** The archetype of the scan root's line for its undrawn files at the picture's head, which no file has. */
 const ROOT_UNREAD_ARCHETYPE = "root-unread";
 
-/** The archetype of the same place drawn as the scan root's handle line at the picture's head (a trial of 2026-12-03). */
-const ROOT_HEAD_ARCHETYPE = "root-head";
-
 /**
- * Where the scan root's undrawn files stand: at the picture's foot, as built, or on a handle line at its head, as every
- * drawn directory's stand on its handle (Tuning's Scan Root's Files, a trial of 2026-12-03 after a stranger could not
- * tell whose the foot's files were: "Neither version tells me plainly which folder those files are in").
+ * The scan root's line for its own files the picture does not draw: a node of the picture so that the layout stands it
+ * at the picture's head, named, as a drawn directory's handle heads its own and carries its cells, drawn as cells with
+ * their count and never as a box. It stood at the picture's foot until 2026-12-04, where a stranger could not tell whose
+ * its files were ("Neither version tells me plainly which folder those files are in"); the head, tried beside it on
+ * 2026-12-03, is the one form since the owner's "Agreed that at the head of the local map is preferable". Its id is no
+ * path a scan can hold: the character it begins with is an invisible separator, which no file name begins with.
  */
-export type RootPlaceAt = "foot" | "head";
-
-/**
- * The scan root's place for its own files the picture does not draw: a node of the picture so that the layout stands
- * it at the foot of the picture or at its head, drawn as cells with their count and never as a box. Its id is no path a
- * scan can hold: the character it begins with is an invisible separator, which no file name begins with.
- */
-export function rootUnreadNode(at: RootPlaceAt = "foot"): ExplorerNodePayload {
+export function rootUnreadNode(): ExplorerNodePayload {
   const id = "⁣unread";
   return { id, name: id, codePath: id, codeRelativePath: id, docPath: "", docRelativePath: "",
-    archetype: at === "head" ? ROOT_HEAD_ARCHETYPE : ROOT_UNREAD_ARCHETYPE, dependencies: [], dependents: [], missingDependencies: [], publicSymbols: [] };
+    archetype: ROOT_UNREAD_ARCHETYPE, dependencies: [], dependents: [], missingDependencies: [], publicSymbols: [] };
 }
 
-/** Whether a node of the picture is the scan root's place for its undrawn files, at the foot or at the head. */
-export const isRootUnread = (node: ExplorerNodePayload): boolean => node.archetype === ROOT_UNREAD_ARCHETYPE || node.archetype === ROOT_HEAD_ARCHETYPE;
-
-/** Whether the scan root's place stands at the picture's head, as the root's handle line. */
-export const isRootHead = (node: ExplorerNodePayload): boolean => node.archetype === ROOT_HEAD_ARCHETYPE;
+/** Whether a node of the picture is the scan root's line for its undrawn files. */
+export const isRootUnread = (node: ExplorerNodePayload): boolean => node.archetype === ROOT_UNREAD_ARCHETYPE;
 
 /** What {@link foldHub} reads: the files retained so far, the pinned ones among them, the links, and the trial's dials. */
 export interface HubInput {
@@ -311,6 +305,8 @@ export interface HubFold {
   folded: Set<string>;
   boxes: Map<string, JoinedCounts>;
   cells: Map<string, JoinedCounts>;
+  /** Each directory whose connected part the person asked for, with the connected files under it by side, drawn or not. */
+  asked: Map<string, JoinedCounts>;
 }
 
 /**
@@ -332,8 +328,8 @@ export interface HubFold {
 export function foldHub(input: HubInput): HubFold {
   const { retained, pinned, opened, limit, openConnected, directoryOf } = input;
   const joined = [...retained].filter(file => !pinned.has(file));
-  const folded = new Set<string>(), boxes = new Map<string, JoinedCounts>(), cells = new Map<string, JoinedCounts>();
-  if (joined.length <= limit) return { folded, boxes, cells };
+  const folded = new Set<string>(), boxes = new Map<string, JoinedCounts>(), cells = new Map<string, JoinedCounts>(), asked = new Map<string, JoinedCounts>();
+  if (joined.length <= limit) return { folded, boxes, cells, asked };
   const ancestors = (directory: string): string[] => {
     const chain = [directory];
     for (let at = directory; at !== ""; ) chain.push(at = parentDirectory(at));
@@ -350,6 +346,8 @@ export function foldHub(input: HubInput): HubFold {
   const own = new Map<string, string[]>();
   for (const file of joined) {
     const directory = directoryOf(file);
+    // Every directory asked for that holds it counts it, so that its handle can fold the part back.
+    for (const step of ancestors(directory)) if (openConnected.has(step)) count(asked, step, file);
     if (opened.has(directory)) { folded.add(file); continue; }
     if (pinPath.has(directory) || openConnected.has(directory)) { (own.get(directory) ?? own.set(directory, []).get(directory)!).push(file); continue; }
     // The child, toward the file, of the deepest disclosed directory above it: the box that counts it.
@@ -376,7 +374,7 @@ export function foldHub(input: HubInput): HubFold {
     const files = own.get(directory)!;
     if (files.length > limit) toCells(directory, files);
   }
-  return { folded, boxes, cells };
+  return { folded, boxes, cells, asked };
 
   /** Counts one joined file on a directory, by the side it stands on. */
   function count(counts: Map<string, JoinedCounts>, directory: string, file: string): void {
@@ -483,7 +481,7 @@ export function exploreBranches(
   graph: ExplorerGraphPayload,
   pins: PinSet,
   include: (node: ExplorerNodePayload) => boolean,
-  options: Pick<BranchOptions, "symbolOrder" | "ranking" | "membraneDepth" | "openDirectories" | "path" | "reading" | "directoryFlow" | "flowAncestors" | "drawUnread" | "hub" | "rootPlaceAt"> = {}
+  options: Pick<BranchOptions, "symbolOrder" | "ranking" | "membraneDepth" | "openDirectories" | "path" | "reading" | "directoryFlow" | "flowAncestors" | "drawUnread" | "hub"> = {}
 ): Exploration {
   const symbolOrder = options.symbolOrder ?? "layout";
   const id = (endpoint: string | { id: string }): string => typeof endpoint === "string" ? endpoint : endpoint.id;
@@ -578,7 +576,7 @@ export function exploreBranches(
   // file it holds and does not draw does, counted and picked from the same fan-out. No file leaves its own directory and
   // no subdirectory is gathered. A directory that would then draw nothing of its own keeps them drawn, since a directory
   // drawing nothing has no line for its cells; the scan's root, which has no line either, gets its own place at the
-  // picture's foot (`rootUnread`, stood there by the scene's plan: `planBranches`), and keeps them drawn as any directory
+  // picture's head (`rootUnread`, stood there by the scene's plan: `planBranches`), and keeps them drawn as any directory
   // does when nothing else would be drawn.
   const rootUnread: string[] = [];
   if (options.drawUnread === false && !path) {
@@ -608,7 +606,7 @@ export function exploreBranches(
   if (!opened.has("")) for (const file of fold?.folded ?? []) if (parentDirectory(byId.get(file)?.codeRelativePath ?? file) === "") rootUnread.push(file);
   const files = [...retained, ...members].flatMap(key => byId.get(key) ?? []);
   const boxes = [...closed.values()].map(closedDirectoryNode);
-  const rootPlace = rootUnread.length ? [rootUnreadNode(options.rootPlaceAt)] : [];
+  const rootPlace = rootUnread.length ? [rootUnreadNode()] : [];
   const nodes = [...files, ...boxes, ...rootPlace];
   for (const box of [...boxes, ...rootPlace]) byId.set(box.id, box);
   const shown = new Set(nodes.map(node => node.id));
@@ -719,7 +717,8 @@ export function exploreBranches(
         hiddenDirectories: subdirectories.length,
         hidden: { files, directories: subdirectories,
           contents: { files: files.map(hiddenCellOf), subdirectories: subdirectories.map(subdirectory => nestedContents(subdirectory, 1, index, cellOf)) },
-          ...(cellCounts.has(directory) ? { joined: cellCounts.get(directory) } : null) }
+          ...(cellCounts.has(directory) ? { joined: cellCounts.get(directory) } : null) },
+        ...(fold?.asked.has(directory) ? { asked: fold.asked.get(directory) } : null)
       });
     }
   }

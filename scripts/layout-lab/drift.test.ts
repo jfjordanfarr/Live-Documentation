@@ -46,9 +46,9 @@ describe("the drift measure", () => {
 
   it("eases each change at the update energy: placement alone takes no tick and moves no unchanged sphere, a tenth eases more gently and so for longer, to much the same rest", () => {
     const tuning = { ...getDefaultTuning().forceGraph, gravity: 0.05, chargeRange: 0, settleHold: 0 };
-    const full = measureDrift(graph, everything, tests, { ...tuning, updateEnergy: 1 }, "connections", 2, 20_000);
-    const tenth = measureDrift(graph, everything, tests, { ...tuning, updateEnergy: 0.1 }, "connections", 2, 20_000);
-    const placement = measureDrift(graph, everything, tests, { ...tuning, updateEnergy: 0 }, "connections", 2, 20_000);
+    const full = measureDrift(graph, everything, tests, { ...tuning, updateEnergy: 1 }, "flow", 2, 20_000);
+    const tenth = measureDrift(graph, everything, tests, { ...tuning, updateEnergy: 0.1 }, "flow", 2, 20_000);
+    const placement = measureDrift(graph, everything, tests, { ...tuning, updateEnergy: 0 }, "flow", 2, 20_000);
     const settles = (report: typeof full): number[] => report.cycles.flatMap(cycle => [cycle.settleTicks.removed, cycle.settleTicks.restored]);
     // Measured 2026-10-21: every change still in 137 to 142 ticks at full strength and 371 to 474 at a tenth.
     expect(settles(full).every(ticks => ticks > 0 && ticks < 20_000)).toBe(true);
@@ -59,7 +59,7 @@ describe("the drift measure", () => {
     expect(tenth.cycles[0].meanMoveOfUnchanged).toBeGreaterThan(0);
     expect(Math.abs(tenth.cycles[0].meanMoveOfUnchanged / full.cycles[0].meanMoveOfUnchanged - 1)).toBeLessThan(0.25);
     const table = renderDriftReports([full, tenth, placement], "toy");
-    expect(table).toContain(`| connections | 1 | ${tuning.tether} | ${tuning.linkStrength} | 0.05 | unbounded | ${tuning.approximation} | 6 (2) |`);
+    expect(table).toContain(`| flow | 1 | ${tuning.tether} | ${tuning.linkStrength} | 0.05 | unbounded | ${tuning.approximation} | 6 (2) |`);
     expect(table).toContain(`| ${rangeOf(settles(full))} |`);
     expect(table).toContain("| 0 |\n");
     expect(rangeOf([3, 1, 2])).toBe("1 to 3");
@@ -74,7 +74,7 @@ describe("the drift measure", () => {
   });
 
   it("measures the control, an easing with nothing toggled, as a cycle of zero toggled spheres", () => {
-    const control = measureDrift(graph, everything, () => false, getDefaultTuning().forceGraph, "connections", 1, 50);
+    const control = measureDrift(graph, everything, () => false, getDefaultTuning().forceGraph, "flow", 1, 50);
     expect(control.toggled).toBe(0);
     expect(control.cycles[0].meanMoveOfUnchanged).toBeGreaterThan(0);
   });
@@ -83,8 +83,8 @@ describe("the drift measure", () => {
     // The drift of 2026-10-17 was measured under the full reheat the page made of every change, before gravity or
     // Settle Hold (2026-11-25) held positions; the energy stays at one and settleHold at zero here.
     const tuning = { ...getDefaultTuning().forceGraph, updateEnergy: 1, settleHold: 0 };
-    const lax = measureDrift(graph, everything, tests, { ...tuning, gravity: 0, chargeRange: 0 }, "connections", 5, 20_000);
-    const held = measureDrift(graph, everything, tests, { ...tuning, gravity: 0.05, chargeRange: 0 }, "connections", 5, 20_000);
+    const lax = measureDrift(graph, everything, tests, { ...tuning, gravity: 0, chargeRange: 0 }, "flow", 5, 20_000);
+    const held = measureDrift(graph, everything, tests, { ...tuning, gravity: 0.05, chargeRange: 0 }, "flow", 5, 20_000);
     expect(lax.toggled).toBe(2);
     expect(lax.total).toBe(6);
     const growth = (report: typeof lax): number => report.cycles[report.cycles.length - 1].extent / report.start.extent;
@@ -93,6 +93,6 @@ describe("the drift measure", () => {
     expect(growth(lax)).toBeGreaterThan(1.2);
     expect(growth(held)).toBeLessThan(1.1);
     expect(held.cycles.every(cycle => Number.isFinite(cycle.meanMoveOfUnchanged))).toBe(true);
-    expect(() => measureDrift(graph, everything, tests, tuning, "connections", 0, 10)).toThrow("at least one cycle");
+    expect(() => measureDrift(graph, everything, tests, tuning, "flow", 0, 10)).toThrow("at least one cycle");
   });
 });

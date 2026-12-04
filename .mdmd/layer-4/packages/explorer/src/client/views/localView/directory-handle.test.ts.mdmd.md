@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/views/localView/directory-handle.test.ts`
-- Generated At: 2026-11-24T17:39:08.420Z
+- Generated At: 2026-12-04T05:33:39.196Z
 
 ## Authored
 ### Purpose
@@ -30,6 +30,7 @@ _No public symbols detected_
 - [`directory-handle.HANDLE_STRIP`](./directory-handle.ts.mdmd.md#symbol-handle_strip)
 - [`directory-handle.StripBox`](./directory-handle.ts.mdmd.md#symbol-stripbox) (type-only)
 - [`directory-handle.closedFamily`](./directory-handle.ts.mdmd.md#symbol-closedfamily-function)
+- [`directory-handle.countPressHeight`](./directory-handle.ts.mdmd.md#symbol-countpressheight)
 - [`directory-handle.fitHandle`](./directory-handle.ts.mdmd.md#symbol-fithandle)
 - [`directory-handle.fitParentPath`](./directory-handle.ts.mdmd.md#symbol-fitparentpath)
 - [`directory-handle.handleParts`](./directory-handle.ts.mdmd.md#symbol-handleparts)

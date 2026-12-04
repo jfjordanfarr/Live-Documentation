@@ -41,7 +41,7 @@ export interface SpatialGraphData {
  * into it, as the 2D bands collapse such chains; the scan root stands whatever it holds.
  */
 export function spatialGraphOf(graph: ExplorerGraphPayload, include: (node: ExplorerNodePayload) => boolean,
-  relatedDocLinks: readonly RelatedDocLink[] = [], layout: SpatialLayout = "connections"): SpatialGraphData {
+  relatedDocLinks: readonly RelatedDocLink[] = [], layout: SpatialLayout = "flow"): SpatialGraphData {
   const nodes: SpatialGraphNode[] = graph.nodes.filter(include).map(node => ({ ...node }));
   const allowed = new Set(nodes.map(node => node.id));
   const id = (endpoint: string | { id: string }): string => typeof endpoint === "string" ? endpoint : endpoint.id;

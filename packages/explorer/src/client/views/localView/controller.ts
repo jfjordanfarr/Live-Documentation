@@ -13,7 +13,7 @@ import {
   tryBuildNormalizedKeyFromAnchorKey
 } from "../symbolAnchors";
 import { easeInOutCubic } from "./branch-motion";
-import { createStage, dropStage, refreshReadingGeometry, refreshReadingPresentation, renderBranches, syncHandleParents, type BranchStage } from "./branch-renderer";
+import { createStage, dropStage, filesPictureOf, refreshReadingGeometry, refreshReadingPresentation, renderBranches, syncHandleParents, type BranchStage } from "./branch-renderer";
 import type { BranchGraph } from "./branches";
 import { ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, ARRIVAL_LOOK_LEAD_MS, arrivalLookChange, FILES_FLOOR_RATIO, framingTravel, keepFrame, smoothZoom, arrivalEndedBy, arrivalEndFrame, arrivalPose, arrivalReleased, arrivalRestStartsAgain, framingEaseMs, pinsFrame, poseBetween, revealPan, sameCamera, STEP_FLOOR_RATIO, cutPan, stepLinesFrame, stepWholeFrame, STEP_MARK_MS, unionOf, type FramingTarget, type PinsFraming } from "./camera-intent";
 import type { CardContext } from "./card-factory";
@@ -53,7 +53,7 @@ import {
 } from "./layout-measure";
 import { runMirrorMotion, type MirrorMotion } from "./mirror-motion";
 import { clampMirrorX, mirrorAxis, reflectedSpan } from "./mirror-turn";
-import { heldIndex, OVERVIEW_FILES_ATTRIBUTE, overviewFilesShown, rowsFrame } from "./overview-files";
+import { fitChoice, heldIndex, OVERVIEW_FILES_ATTRIBUTE, overviewFilesShown, rowsFrame, type PictureSize } from "./overview-files";
 import {
   zoomByFactor as zoomByFactorFn,
   zoomAtPoint as zoomAtPointFn,
@@ -219,7 +219,6 @@ export class LocalViewController implements LocalViewApi {
     unpinNode: nodeId => this.options.onUnpinNode(nodeId),
     openDirectory: directory => this.options.onOpenDirectory(directory),
     toggleOpenConnected: directory => this.options.onToggleOpenConnected(directory),
-    rootPlaceAt: () => this.options.state.tuning.localMap.rootFiles,
     recenterNode: node => this.recenterNode(node),
     togglePinnedSymbol: (nodeId, symbol) => this.options.onPressPin(nodeId, symbol),
     inspectNode: (node, symbol) => this.focusSidebar(node, symbol),
@@ -947,7 +946,7 @@ export class LocalViewController implements LocalViewApi {
 
   private structureGridHoverActive(): boolean {
     const branches = this.branches;
-    return !!branches && !branches.flow && this.options.state.tuning.localMap.directoryLayout === "grid" && !this.getActivePath()
+    return !!branches && !branches.flow && this.options.state.tuning.localMap.directoryLayout === "structure" && !this.getActivePath()
       && (branches.unshownPairs.length > 0 || this.openDirectories.size > 0 || branches.subgraph.center === null);
   }
 
@@ -2139,11 +2138,20 @@ export class LocalViewController implements LocalViewApi {
       if (this.reframePins(true)) return;
     }
     this.fitFraming = true;
-    // With files only shown at the overview, Fit frames the picture its rows would draw (overview-files.ts's rowsFrame,
-    // 2026-11-13), so that it frames the same thing from either layout and a second press changes nothing.
-    const pose = this.stage?.pose, rows = this.container.hasAttribute(OVERVIEW_FILES_ATTRIBUTE) ? this.stage?.rowsPicture ?? null : null;
-    this.fitMap((extents, frame) => wholeTransform(pose ? rowsFrame(extents.content, { width: pose.pictureWidth, height: pose.pictureHeight }, rows) : extents.content,
-      frame, this.readingReferenceScale));
+    // Fit frames the picture that the zoom it chooses draws (overview-files.ts's fitChoice, 2026-12-04): the picture
+    // with its rows where that zoom draws rows, else files only, so that it frames the same thing from either layout and
+    // a second press changes nothing (2026-11-13).
+    const stage = this.stage, pose = stage?.pose, reading = this.readingReferenceScale;
+    const filesShown = this.container.hasAttribute(OVERVIEW_FILES_ATTRIBUTE);
+    this.fitMap((extents, frame) => {
+      if (!stage || !pose) return wholeTransform(extents.content, frame, reading);
+      const shown = { width: pose.pictureWidth, height: pose.pictureHeight };
+      const files = (): PictureSize | null => filesShown ? shown
+        : overviewFilesShown(this.options.state.tuning.localMap, "overview") ? filesPictureOf(this, stage) : null;
+      const choice = fitChoice(extents.content, shown, filesShown ? stage.rowsPicture ?? shown : shown, files,
+        (box, ceiling) => wholeTransform(box, frame, reading * ceiling).k / reading, this.look);
+      return wholeTransform(choice.box, frame, reading * choice.ceiling);
+    });
     this.mapUserAdjusted = true;
   }
 

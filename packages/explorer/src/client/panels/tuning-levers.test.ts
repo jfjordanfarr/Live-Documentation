@@ -39,7 +39,7 @@ describe("tuning help", () => {
     // Structure Members (3D Layout -> Spacing) joined on 2026-12-02, a trial of where an open hub's members stand: around, a hand or a plate.
     // Unread Files (2D Layout) joined on 2026-12-03, a trial of how a card of a file no reader read says so, and left the
     // same evening when the owner chose its receding card as the one look.
-    expect(ids.length).toBe(91);
+    expect(ids.length).toBe(90);
     expect(Object.keys(TUNING_HELP).sort()).toEqual([...ids].sort());
   });
 
@@ -58,10 +58,10 @@ describe("tuning help", () => {
   });
 
   it("gives the reason that is true where zero is not offered, and none where it is", () => {
-    // In Structure its own reason, whatever the wrappers, Off among them; in Connections Off's, and none with a wrapper on.
+    // In Structure its own reason, whatever the wrappers, Off among them; in Flow Off's, and none with a wrapper on.
     for (const groupWrappers of GROUP_WRAPPERS) expect(whyFewestHops(groupWrappers, "structure"), groupWrappers).toBe(FEWEST_HOPS_IN_STRUCTURE);
-    expect(whyFewestHops("off", "connections")).toBe(FEWEST_HOPS_WITHOUT_WRAPPERS);
-    for (const groupWrappers of GROUP_WRAPPERS.filter(choice => choice !== "off")) expect(whyFewestHops(groupWrappers, "connections"), groupWrappers).toBeNull();
+    expect(whyFewestHops("off", "flow")).toBe(FEWEST_HOPS_WITHOUT_WRAPPERS);
+    for (const groupWrappers of GROUP_WRAPPERS.filter(choice => choice !== "off")) expect(whyFewestHops(groupWrappers, "flow"), groupWrappers).toBeNull();
   });
 
   it("leaves the sentences to the table: the template carries none of its own", () => {
@@ -109,7 +109,7 @@ describe("the template's initial tuning values", () => {
   it("equal the defaults in getDefaultTuning for every control", () => {
     const defaults = getDefaultTuning();
     const ids = templateControlIds();
-    expect(ids.length).toBe(91);
+    expect(ids.length).toBe(90);
     for (const id of ids) {
       const { group, key } = settingOf(id, defaults);
       const expected = (defaults[group] as unknown as Record<string, unknown>)[key];

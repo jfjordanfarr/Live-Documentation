@@ -8,7 +8,7 @@
 import { applyBackingMarks, applyMarbles, applyPalette } from "../dom";
 import { layoutSettingsOf } from "../layout-presets";
 import { DEFAULT_PALETTE, isPaletteName } from "../palette";
-import { ARRIVAL_WAITS, ARRIVALS, BACKING_MARKS, CUT_COUNTED, MOVE_CLOCKS, DIRECTION_MARKS, FLOW_ANCESTORS, MIRROR_TURNS, STRUCTURE_LINES, STRUCTURE_MEMBERS, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, FRAMINGS, STEPS, CHANGE_EMPHASES, CLOSED_CELL_COLOURS, CLOSED_DIRECTORY_LOOKS, CLOSED_DIRECTORY_SHAPES, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, GROUP_WRAPPERS, BEYOND_HOPS, SCAN_GROWTHS, SCAN_PACES, FRAME_CHOICES, HIDDEN_FILES_LOOKS, MARBLE_CHOICES, OVERVIEW_FILES, HUB_PINS, ROOT_FILES, type ExplorerState, type FrameChoice } from "../types";
+import { ARRIVAL_WAITS, ARRIVALS, BACKING_MARKS, CUT_COUNTED, MOVE_CLOCKS, DIRECTION_MARKS, FLOW_ANCESTORS, MIRROR_TURNS, STRUCTURE_LINES, STRUCTURE_MEMBERS, UNCONNECTED_ROWS, WAY_DOWNS, WIRE_ANSWERS, FRAMINGS, STEPS, CHANGE_EMPHASES, CLOSED_CELL_COLOURS, CLOSED_DIRECTORY_LOOKS, CLOSED_DIRECTORY_SHAPES, DESCRIPTIONS_ZOOMED_OUT, DIRECTORY_LAYOUTS, GROUP_WRAPPERS, BEYOND_HOPS, SCAN_GROWTHS, SCAN_PACES, FRAME_CHOICES, HIDDEN_FILES_LOOKS, MARBLE_CHOICES, OVERVIEW_FILES, HUB_PINS, type ExplorerState, type FrameChoice } from "../types";
 import { hopsDrawn, leastHopsDrawn } from "../views/forceGraphScope";
 import { TUNING_HELP, tuningHelpId, whyFewestHops } from "./tuning-levers";
 import { initTuningReset, type TuningReset } from "./tuning-reset";
@@ -69,7 +69,7 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
    * Hops Shown reads the hops the picture is drawn at (`hopsDrawn`, 2026-11-27), as the toolbar's Hops does. With Group
    * Wrappers Off, and in the structure layout, zero is not offered: the range reads one where zero is chosen, its track
    * below one is faded as a control not offered is and the thumb does not rest there, and its sentence says why
-   * (`whyFewestHops`). The choice itself is kept, so zero is zero again in Connections with a wrapper on.
+   * (`whyFewestHops`). The choice itself is kept, so zero is zero again in Flow with a wrapper on.
    */
   const syncHops = (): void => {
     if (!hopsInput) return;
@@ -131,7 +131,6 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
   };
   const overviewFilesSelect = document.getElementById("tuning-overview-files") as HTMLSelectElement | null;
   const hubPinsSelect = document.getElementById("tuning-hub-pins") as HTMLSelectElement | null;
-  const rootFilesSelect = document.getElementById("tuning-root-files") as HTMLSelectElement | null;
   const descriptionsZoomedOutSelect = document.getElementById("tuning-descriptions-zoomed-out") as HTMLSelectElement | null;
   const slotLinesInput = document.getElementById("tuning-slot-lines") as HTMLInputElement | null;
   const textResistanceInput = document.getElementById("tuning-text-resistance") as HTMLInputElement | null;
@@ -270,7 +269,6 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
     syncClosedChoices();
     if (overviewFilesSelect) overviewFilesSelect.value = state.tuning.localMap.overviewFiles;
     if (hubPinsSelect) hubPinsSelect.value = state.tuning.localMap.hubPins;
-    if (rootFilesSelect) rootFilesSelect.value = state.tuning.localMap.rootFiles;
     if (descriptionsZoomedOutSelect) descriptionsZoomedOutSelect.value = state.tuning.localMap.descriptionsZoomedOut;
     state.tuning.localMap.slotLines = setSlider(slotLinesInput, "tuning-slot-lines-value", state.tuning.localMap.slotLines, v => String(v));
     state.tuning.localMap.textResistance = setSlider(textResistanceInput, "tuning-text-resistance-value", state.tuning.localMap.textResistance, v => String(v));
@@ -549,14 +547,6 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
   if (hubPinsSelect) {
     hubPinsSelect.addEventListener("change", () => {
       state.tuning.localMap.hubPins = HUB_PINS.find(choice => choice === hubPinsSelect.value) ?? HUB_PINS[0];
-      onTuningChange();
-      if (state.view === "map" && state.perspective === "2d") onRender();
-    });
-  }
-  // Where the scan root's undrawn files stand moves them and every card under them: the view re-renders.
-  if (rootFilesSelect) {
-    rootFilesSelect.addEventListener("change", () => {
-      state.tuning.localMap.rootFiles = ROOT_FILES.find(choice => choice === rootFilesSelect.value) ?? ROOT_FILES[0];
       onTuningChange();
       if (state.view === "map" && state.perspective === "2d") onRender();
     });

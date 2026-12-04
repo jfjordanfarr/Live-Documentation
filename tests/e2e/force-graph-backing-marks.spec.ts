@@ -37,7 +37,7 @@ async function seed(page: Page, choice: BackingMarks, groupWrappers?: GroupWrapp
 
 /** The subject in 3D at one hop, where its neighbours stand free as spheres of their own; a moment of a sample whole. */
 const subjectIn3d = (filters: Filters, base = "/", subject: string | null = SUBJECT, commit: string | null = null): string => `${base}?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "connections", selectedNodeId: subject,
+  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", selectedNodeId: subject,
   filters: { showTests: filters.showTests, showAssets: false, showRelatedDocs: filters.showRelatedDocs, showCitingDocs: filters.showCitingDocs },
   ...(subject ? { layout: { forceGraph: { hops: 1 } } } : {}),
   ...(commit || !subject ? { openDirectories: new Set([""]) } : {}), ...(commit ? { commit } : {})
@@ -137,7 +137,7 @@ test("the subject that is both, a test-backed sphere and a documented one wear t
   // and stand as spheres of their own at the default of zero hops.
   const tested = witness(facts, { tested: true, documented: false }, "test-backed and not documented");
   const documented = witness(facts, { tested: false, documented: true }, "documented and not test-backed");
-  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "connections", selectedNodeId: SUBJECT,
+  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", selectedNodeId: SUBJECT,
     filters: { showTests: true, showAssets: false, showRelatedDocs: false, showCitingDocs: false },
     pinSet: { entries: [{ nodeId: tested, symbol: "*" }, { nodeId: documented, symbol: "*" }] } })}`);
   await settled(page, "palette.ts and the two witnesses in 3D");

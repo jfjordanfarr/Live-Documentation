@@ -32,8 +32,10 @@ export const PROJECT_KINDS: ReadonlySet<string> = new Set(["library", "program",
 export const PACKAGE_KIND = "package";
 /** The kinds that mark a doc as a manifest's, whose external dependencies are what a thing stands on. */
 export const MANIFEST_KINDS: ReadonlySet<string> = new Set([...PROJECT_KINDS, PACKAGE_KIND]);
+/** The kind of a symbol that is a SOAP service's contract, a WCF contract or an ASMX service, by its name in its namespace ({@link serviceContractName}). */
+export const SERVICE_CONTRACT_KIND = "service-contract";
 /** The kinds of symbols that are openings: a file that serves one is an entry, since its caller is outside the scan. */
-export const OPENING_KINDS: ReadonlySet<string> = new Set([ROUTE_KIND, ADDRESS_KIND, ...SQL_OBJECT_KINDS]);
+export const OPENING_KINDS: ReadonlySet<string> = new Set([ROUTE_KIND, ADDRESS_KIND, SERVICE_CONTRACT_KIND, ...SQL_OBJECT_KINDS]);
 
 const MANIFEST_NAMES: ReadonlySet<string> = new Set(["package.json", "pom.xml", "build.gradle", "build.gradle.kts", "go.mod", "Cargo.toml", "pyproject.toml", "Gemfile"]);
 const PROJECT_FILE = /\.(?:csproj|vbproj|fsproj)$/iu;
@@ -124,63 +126,6 @@ export function isHttpMethod(text: string | undefined): text is string {
 export function routeSymbolName(method: string | undefined, template: string): string {
   const path = routeSegments(template).join("/");
   return isHttpMethod(method) ? `${method.toUpperCase()} ${path}` : path;
-}
-
-/**
- * The paths a convention route template serves for one controller and, when the template names one, one action: each
- * `{controller}` and `{action}` segment written as the given name, and, from the end, each parameter the template's
- * defaults make optional left off in turn, as Web API 2's router matches a URL without it (`api/{controller}/{id}` with
- * `id` optional serves `api/Lookups/{id}` and `api/Lookups`; `optional` holds names in lower case, as route values
- * are compared without case). Undefined when the template names `{controller}` or
- * `{action}` other than as a whole segment, or names an action and none is given: the reader does not guess at it.
- */
-export function expandRouteTemplate(template: string, optional: ReadonlySet<string>, names: { controller: string; action?: string }): string[] | undefined {
-  const segments = template.trim().replace(/^~?\/+/u, "").split("/").filter((segment) => segment.length > 0);
-  const written: string[] = [];
-  for (const segment of segments) {
-    const token = /^\{(controller|action)\}$/iu.exec(segment)?.[1]?.toLowerCase();
-    if (token === "controller") written.push(names.controller);
-    else if (token === "action" && names.action !== undefined) written.push(names.action);
-    else if (token === "action" || /\{(?:controller|action)\}/iu.test(segment)) return undefined;
-    else written.push(segment);
-  }
-  const forms = [written.join("/")];
-  for (let end = written.length; end > 0; end -= 1) {
-    const parameter = /^\{([^{}*:=?]+)\}$/u.exec(segments[end - 1])?.[1];
-    if (parameter === undefined || !optional.has(parameter.toLowerCase())) break;
-    forms.push(written.slice(0, end - 1).join("/"));
-  }
-  return forms;
-}
-
-/**
- * Whether some URL path could match both route shapes, each a template's segments as written (`api`, `{id}`, `{*rest}`,
- * `{resource}.axd`): segment by segment, a whole parameter matches anything, a segment mixing text and a parameter
- * matches what its text allows, and two literals only each other, without case; a catch-all at the end takes the rest.
- */
-export function routeShapesOverlap(left: readonly string[], right: readonly string[]): boolean {
-  const catchAll = (segments: readonly string[]) => segments.length > 0 && /^\{\*/u.test(segments[segments.length - 1]);
-  const leftOpen = catchAll(left);
-  const rightOpen = catchAll(right);
-  const leftFixed = leftOpen ? left.length - 1 : left.length;
-  const rightFixed = rightOpen ? right.length - 1 : right.length;
-  if (!leftOpen && !rightOpen && leftFixed !== rightFixed) return false;
-  if (leftOpen && !rightOpen && rightFixed < leftFixed) return false;
-  if (rightOpen && !leftOpen && leftFixed < rightFixed) return false;
-  for (let index = 0; index < Math.min(leftFixed, rightFixed); index += 1) {
-    if (!segmentsOverlap(left[index], right[index])) return false;
-  }
-  return true;
-}
-
-function segmentsOverlap(left: string, right: string): boolean {
-  const whole = (segment: string) => /^\{[^{}]*\}$/u.test(segment);
-  const mixed = (segment: string) => !whole(segment) && segment.includes("{");
-  if (whole(left) || whole(right) || (mixed(left) && mixed(right))) return true;
-  const pattern = (segment: string) => new RegExp(`^${segment.split(/\{[^{}]*\}/u).map((part) => part.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")).join(".+")}$`, "iu");
-  if (mixed(left)) return pattern(left).test(right);
-  if (mixed(right)) return pattern(right).test(left);
-  return left.toLowerCase() === right.toLowerCase();
 }
 
 /** Reads a route symbol's name back into a pattern. */
@@ -309,6 +254,42 @@ export function chooseServers(matches: ServedRoute[], caller: string, fileIndex:
   const away = matches.filter((route) => !atHome.includes(route));
   const preferred = prefersHome ? atHome : away;
   return preferred.length > 0 ? preferred : (prefersHome ? away : atHome);
+}
+
+// ============================================================================
+// SOAP service contracts
+// ============================================================================
+
+/** The namespace WCF and ASMX give a contract, a service or a binding whose attribute writes none. */
+export const DEFAULT_SERVICE_NAMESPACE = "http://tempuri.org/";
+
+/**
+ * A SOAP service contract's name: its name in its namespace, written `{namespace}name`, the name WSDL gives the
+ * service's port type. A WCF contract's is its `[ServiceContract]` `Name`, else the interface's name; an ASMX service's
+ * is its `[WebService]` `Name`, else the class's, followed by `Soap`, as ASMX names its binding and port type. Both
+ * sides are compared whole, as XML compares names: case and a trailing slash of the namespace count.
+ */
+export function serviceContractName(namespace: string, name: string): string {
+  return `{${namespace}}${name}`;
+}
+
+/** True for a name {@link serviceContractName} writes: a namespace in braces, then a name with no slash, colon, brace or space. */
+export function isServiceContractName(text: string): boolean {
+  return /^\{[^{}]+\}[^\s/:{}]+$/u.test(text);
+}
+
+/**
+ * The files of the scan that declare a service contract, by its name; the declarations of one file are one.
+ *
+ * @remarks
+ * A proxy is joined to a contract only when exactly one file declares it: a scan holds one contract twice when it holds
+ * copies of a system side by side (a legacy and a modernized solution, a trunk and its branches, a folder of samples),
+ * and joining every copy would draw a line to each that the proxy was not made from. The probe of 2026-12-04,
+ * `AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/service-proxies/README.md`.
+ */
+export function serviceContractDeclarers(name: string, index: WorkspaceSymbolIndex | undefined): string[] {
+  const files = new Set((index?.get(name) ?? []).filter((location) => location.kind === SERVICE_CONTRACT_KIND).map((location) => location.sourcePath));
+  return [...files].sort();
 }
 
 // ============================================================================
@@ -1194,6 +1175,24 @@ export function sqlStringObjects(pieces: ReadonlyArray<string | null>, index: Wo
     else objects.declared.push(...declared);
   }
   return objects;
+}
+
+/** A stored procedure's name as written: one or two parts, each a plain or bracketed identifier, and nothing else. */
+const PROCEDURE_NAME = /^(?:\[[^\]]+\]|[A-Za-z_@#][\w@#$]*)(?:\s*\.\s*(?:\[[^\]]+\]|[A-Za-z_@#][\w@#$]*))?$/u;
+
+/**
+ * The scripts that create the one stored procedure a plain string names, by the by-name rule C#'s and PowerShell's
+ * readers share: the string is, whole, a procedure's name, bound as a name in a string is ({@link bindSqlName}: one part
+ * to `dbo`, two to that schema), to procedures only. One procedure is its schema (`dbo` when none is written) and its
+ * name, however many scripts create it, and each of them is returned. A string that names no procedure, or several, is
+ * none: most such strings are no procedure's, and nothing is kept of them.
+ */
+export function procedureByName(text: string, index: WorkspaceSymbolIndex | undefined): DeclaredSqlObject[] {
+  if (!index || !PROCEDURE_NAME.test(text)) return [];
+  const name     = sqlObjectName(text);
+  const declared = bindSqlName({ name }, matchSqlObject(name, index).filter((object) => object.location.kind === "procedure"));
+  const procedures = new Set(declared.map((object) => (object.parts.length >= 2 ? object.parts.slice(-2) : ["dbo", ...object.parts]).join(".").toLowerCase()));
+  return procedures.size === 1 ? declared : [];
 }
 
 /** The declared objects by the last part of their name, so that a name is matched only against those it could match; read once per index. */

@@ -1,10 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import fs from "node:fs";
-import path from "node:path";
-import { pathToFileURL } from "node:url";
 
 import { textOf } from "@live-documentation/stored-form";
 
+import { dropFolder, openSlowed, SCANNER_HTML } from "./scanner-drop";
 import { makeScaleShapedSample } from "./scanner-sample";
 
 /**
@@ -21,43 +20,11 @@ import { makeScaleShapedSample } from "./scanner-sample";
  * for byte: what is saved does not depend on what the person did on the way (root, 2026-12-03).
  */
 
-const REPO = path.resolve(__dirname, "..", "..");
-const SCANNER_HTML = path.join(REPO, "dist", "scanner", "live-documentation-scanner.html");
 const LISTING_WAITS_MS = 40;
 
-const setup = (list: string): string => `(() => {
-  try {
-    localStorage.setItem("live-docs-scanner:leave-out-list", ${JSON.stringify(list)});
-    localStorage.setItem("live-docs-scanner:leave-out-ignore-case", "true");
-  } catch {}
-  const proto = window.FileSystemDirectoryHandle && FileSystemDirectoryHandle.prototype;
-  if (!proto) return;
-  const original = proto.entries;
-  window.__listings = 0;
-  proto.entries = function (...args) {
-    window.__listings += 1;
-    const it = original.apply(this, args);
-    let waited = false;
-    return {
-      [Symbol.asyncIterator]() { return this; },
-      async next() {
-        if (!waited) { waited = true; await new Promise((resolve) => setTimeout(resolve, ${LISTING_WAITS_MS})); }
-        return it.next();
-      },
-      async return(value) { return it.return ? it.return(value) : { done: true, value }; }
-    };
-  };
-})();`;
-
 async function dropOn(page: Page, list: string, folder: string): Promise<void> {
-  await page.addInitScript({ content: setup(list) });
-  await page.goto(pathToFileURL(SCANNER_HTML).href);
-  await expect(page.locator("#scanner-drop-zone")).toBeVisible();
-  const cdp = await page.context().newCDPSession(page);
-  const box = (await page.locator("#scanner-drop-zone").boundingBox())!;
-  const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  const data = { items: [], files: [folder], dragOperationsMask: 1 };
-  for (const type of ["dragEnter", "dragOver", "drop"] as const) await cdp.send("Input.dispatchDragEvent", { type, ...at, data });
+  await openSlowed(page, list, LISTING_WAITS_MS);
+  await dropFolder(page, folder);
 }
 
 /**

@@ -11,7 +11,7 @@ import { addPin, EMPTY_PIN_SET } from "../../packages/explorer/src/client/views/
 import { localMapSettled } from "./still-picture";
 
 /**
- * A pin on a file that many use, under Tuning's Pin That Many Use trial (2026-12-03): the picture past N connected files
+ * A pin on a file that many use, under Tuning's Pin That Many Use (a trial of 2026-12-03, the default since 2026-12-04): the picture past N connected files
  * is the pin's own path in the tree with every folder beside it that holds connected files closed and counted, the
  * owner's "0 hops was indeed MASSIVELY helpful in 3D" brought to 2D. The neighbourhood is made, not taken: a TypeScript
  * program of 300 files that use one hub, 120 of them in the hub's own folder, 100 in ten folders under `src/app`, and
@@ -79,8 +79,10 @@ test.afterAll(() => {
 });
 
 /** The counts on the picture's folders, by side, summed. */
+// A folder opened by its count counts its part again with a minus, the press that folds it back (2026-12-04): that is
+// no place a file stands, and is not summed.
 const counted = (page: Page) => page.evaluate(() => {
-  const sum = (selector: string): number => [...document.querySelectorAll(`#map-container ${selector}`)].reduce((total, button) => total + Number((button.textContent ?? "").replace(/[^\d]/gu, "")), 0);
+  const sum = (selector: string): number => [...document.querySelectorAll(`#map-container ${selector}:not([aria-pressed="true"])`)].reduce((total, button) => total + Number((button.textContent ?? "").replace(/[^\d]/gu, "")), 0);
   return { users: sum(".local-directory-joined__users"), used: sum(".local-directory-joined__used") };
 });
 
@@ -90,8 +92,9 @@ test("a pin that 300 files use draws at most N cards and the pin, counts every c
     w.__long = [];
     new PerformanceObserver(list => { for (const entry of list.getEntries()) w.__long.push(entry.duration); }).observe({ type: "longtask", buffered: true });
   });
+  // Pin That Many Use as it ships: folders, the default since 2026-12-04.
   const snapshot = { ...DEFAULT_SNAPSHOT, view: "map" as const, perspective: "2d" as const, selectedNodeId: "src/core/hub.ts",
-    pinSet: addPin(EMPTY_PIN_SET, "src/core/hub.ts", "*"), layout: { localMap: { hubPins: "folders" as const } } };
+    pinSet: addPin(EMPTY_PIN_SET, "src/core/hub.ts", "*") };
   await page.goto(`${base}/?s=${compressSnapshot(snapshot)}`);
   await page.locator('#map-container .node-card[data-id="src/core/hub.ts"]').waitFor();
   await localMapSettled(page);
@@ -115,4 +118,42 @@ test("a pin that 300 files use draws at most N cards and the pin, counts every c
   await expect(page.locator('#map-container .local-directory-closed[data-directory^="src/app/feature"]')).toHaveCount(10);
   expect(await counted(page)).toEqual({ users: USERS.own + USERS.app + USERS.tools, used: USED });
   expect(await page.locator("#map-container .node-card[data-id]").count()).toBeLessThanOrEqual(HUB_LIMIT + 1);
+
+  // What the press opened, the same place takes back (2026-12-04): `src/app`'s line counts its part with a minus, and a
+  // press on it stands the folder closed with its count again.
+  const fold = page.locator('#map-container .local-directory-label[data-directory="src/app"] .local-directory-joined__users');
+  await expect(fold).toHaveText(`−${USERS.app}`);
+  await expect(fold).toHaveAttribute("aria-pressed", "true");
+  await expect(fold).toHaveAttribute("aria-label", `Fold connected: the ${USERS.app} files in src/app that use the pinned files`);
+  await fold.click();
+  await localMapSettled(page);
+  await expect(press).toHaveText(`+${USERS.app}`);
+  await expect(page.locator('#map-container .local-directory-closed[data-directory^="src/app/feature"]')).toHaveCount(0);
+});
+
+test("a closed folder's count is held at its name's size from afar, and pressed over 24 px at the connections look", async ({ page }) => {
+  const snapshot = { ...DEFAULT_SNAPSHOT, view: "map" as const, perspective: "2d" as const, selectedNodeId: "src/core/hub.ts",
+    pinSet: addPin(EMPTY_PIN_SET, "src/core/hub.ts", "*") };
+  await page.goto(`${base}/?s=${compressSnapshot(snapshot)}`);
+  await page.locator('#map-container .node-card[data-id="src/core/hub.ts"]').waitFor();
+  await localMapSettled(page);
+  // Out to the connections look's last press, where the count had stood at a few px.
+  const map = page.locator("#map-container");
+  for (let presses = 0; presses < 8 && await map.getAttribute("data-look") !== "connections"; presses += 1) {
+    await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
+    await localMapSettled(page);
+  }
+  expect(await map.getAttribute("data-look")).toBe("connections");
+  const read = await page.locator('#map-container .local-directory-closed[data-directory="tools"]').evaluate(box => {
+    const px = (element: HTMLElement): number => parseFloat(getComputedStyle(element).fontSize) * element.getBoundingClientRect().height / Math.max(1, element.offsetHeight);
+    const name = box.querySelector<HTMLElement>(".local-directory-closed__held")!, count = box.querySelector<HTMLElement>(".local-directory-joined__users")!;
+    const scale = count.getBoundingClientRect().height / Math.max(1, count.offsetHeight);
+    const area = parseFloat(getComputedStyle(count, "::after").height) * scale;
+    const r = count.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const onScreen = x > 0 && y > 0 && x < innerWidth && y < innerHeight, at = onScreen ? document.elementFromPoint(x, y) : null;
+    return { name: px(name), count: px(count), area, reached: !onScreen || at === count || count.contains(at) };
+  });
+  expect(read.count, "the count is drawn at its folder's name's size").toBeCloseTo(read.name, 1);
+  expect(read.area, "its press area").toBeGreaterThanOrEqual(24 - 0.5);
+  expect(read.reached, "a press at its middle, where it is on screen, reaches it").toBe(true);
 });

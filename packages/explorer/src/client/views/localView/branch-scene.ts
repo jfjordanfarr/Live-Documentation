@@ -1,7 +1,7 @@
 import type { Lane } from "./branch-order";
 import { placeBranches, type BoundaryAlignment, type Placement, type PlacementBand, type PlacementWire, type StackEntry } from "./branch-placement";
 import { LANE_PADDING, LANE_PITCH } from "./branch-routing";
-import { edgeKey, isRootHead, isRootUnread, type BranchGraph } from "./branches";
+import { edgeKey, isRootUnread, type BranchGraph } from "./branches";
 import type { DirectoryBand } from "./directory-bands";
 import { stripColumns } from "./directory-handle";
 
@@ -122,13 +122,12 @@ export interface ScenePlan {
   columns: StackEntry[][];
   columnCount: number;
   /**
-   * The picture's own foot: an item that belongs to no column's cards but to the whole, stood by the layout beneath
-   * everything else, at the picture's left edge, with a band's room twice over above it. The scan root's place for its
-   * unread files that Show Unread Files unticked leaves undrawn (2026-12-03); null when there is none.
+   * The picture's own head: an item that belongs to no column's cards but to the whole, stood by the layout above
+   * everything else, at the picture's left edge, with a band's room below it. The scan root's line for its files the
+   * picture does not draw, as a drawn directory's handle carries its cells (2026-12-03; at the picture's foot until
+   * 2026-12-04, where it read as the card above it); null when there is none.
    */
-  foot: string | null;
-  /** Where the foot's item stands: beneath everything, or above everything as the scan root's handle line (a trial of 2026-12-03). */
-  footAt: "foot" | "head";
+  head: string | null;
 }
 
 /** What the layout asks of the page, or of a capture of it. */
@@ -225,16 +224,14 @@ export function planBranches(branches: BranchGraph, bandPadding: number = DEFAUL
   const scanRoot: DirectoryBand = { directory: "", minColumn: 0, maxColumn: columnCount - 1, bandRow: 0, nodesByColumn: new Map(),
     allNodeIds: branches.subgraph.nodes.map(node => node.id), children: order.bands };
   const root = build(scanRoot, null);
-  // The picture's foot stands in the first column, last, in the root; the layout then stands it beneath everything, or,
-  // drawn as the scan root's handle line (a trial), above everything.
-  const place = columnCount > 0 ? branches.subgraph.nodes.find(isRootUnread) ?? null : null;
-  const foot = place?.id ?? null;
-  if (foot !== null) {
-    items.set(foot, { id: foot, column: 0, box: root, inset: 0 });
-    root.items.push(foot);
-    columns[0].push(foot);
+  // The picture's head stands in the first column, last, in the root; the layout then stands it above everything.
+  const head = columnCount > 0 ? branches.subgraph.nodes.find(isRootUnread)?.id ?? null : null;
+  if (head !== null) {
+    items.set(head, { id: head, column: 0, box: root, inset: 0 });
+    root.items.push(head);
+    columns[0].push(head);
   }
-  return { root, boxes, lanes, items, columns, columnCount, foot, footAt: place && isRootHead(place) ? "head" : "foot" };
+  return { root, boxes, lanes, items, columns, columnCount, head };
 }
 
 /** The box whose element holds a box's elements: itself, unless it is a directory's loose files, which share their parent's. */
@@ -363,23 +360,13 @@ export function layoutScene(plan: ScenePlan, branches: BranchGraph, measurer: Sc
     pictureHeight = Math.max(pictureHeight, top + (heights.get(item.id) ?? 0));
   }
   for (const segments of placement.boxes.values()) for (const segment of segments) pictureHeight = Math.max(pictureHeight, segment.bottom);
-  // The foot beneath the lowest of everything else, cards, lanes and drawn directories, so that it reads as the whole
-  // picture's and not as the card above it.
-  if (plan.foot !== null && plan.footAt === "foot") {
-    let lowest = 0;
-    for (const [id, top] of placement.top) if (id !== plan.foot) lowest = Math.max(lowest, top + (heights.get(id) ?? 0));
-    for (const box of plan.boxes) if (box.kind === "directory") lowest = Math.max(lowest, box.bottom);
-    const top = lowest + 2 * tuning.bandGap;
-    tops.set(plan.foot, top);
-    pictureHeight = Math.max(pictureHeight, top + (heights.get(plan.foot) ?? 0));
-  }
-  // As the scan root's handle line, the place stands at the picture's head, as a directory's handle heads its own, and
-  // everything else a band's room below it.
-  if (plan.foot !== null && plan.footAt === "head") {
-    const drop = (heights.get(plan.foot) ?? 0) + tuning.bandGap;
-    const highest = Math.min(...[...tops].filter(([id]) => id !== plan.foot).map(([, top]) => top), ...plan.boxes.filter(box => box.kind === "directory").map(box => box.top));
+  // The scan root's line stands at the picture's head, as a directory's handle heads its own, and everything else a
+  // band's room below it.
+  if (plan.head !== null) {
+    const drop = (heights.get(plan.head) ?? 0) + tuning.bandGap;
+    const highest = Math.min(...[...tops].filter(([id]) => id !== plan.head).map(([, top]) => top), ...plan.boxes.filter(box => box.kind === "directory").map(box => box.top));
     const shift = drop - (Number.isFinite(highest) ? highest : 0);
-    for (const [id, top] of tops) if (id !== plan.foot) tops.set(id, top + shift);
+    for (const [id, top] of tops) if (id !== plan.head) tops.set(id, top + shift);
     for (const box of plan.boxes) {
       // The root, drawn as nothing, keeps its top at the head and reaches the further down.
       const top = box === plan.root ? 0 : shift;
@@ -387,7 +374,7 @@ export function layoutScene(plan: ScenePlan, branches: BranchGraph, measurer: Sc
       box.top += top;
       box.bottom += shift;
     }
-    tops.set(plan.foot, 0);
+    tops.set(plan.head, 0);
     pictureHeight = 0;
     for (const [id, top] of tops) pictureHeight = Math.max(pictureHeight, top + (heights.get(id) ?? 0));
     for (const box of plan.boxes) if (box !== plan.root) pictureHeight = Math.max(pictureHeight, box.bottom);

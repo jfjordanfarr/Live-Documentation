@@ -12,9 +12,9 @@
  *   npm run layout:lab -- widen <bundle/scope> [--capture <file>] [--grid <spec>] [--starts <n>] [--churn <n>] [--first <n>] [--patience <n>] [--weights k=v,...] [--config <json>] [--label <name>] [--out <dir>]
  *   npm run layout:lab -- refine <bundle/scope> [--capture <file>] [--starts <n>] [--churn <n>] [--patience <n>] [--least-gain <per cent>] [--config <json or @file>] [--label <name>] [--out <dir>]
  *   npm run layout:lab -- verify <bundle/scope> --config <json or @file> [--capture <file>] [--shot <png>]
- *   npm run layout:lab -- spatial <bundle/scope> [--preset compact|relaxed] [--config @export.json] [--ticks <most>] [--tests true|false] [--assets true|false] [--related-docs true|false] [--layout connections|structure] [--out <dir>]
- *   npm run layout:lab -- drift <bundle/scope> [--preset compact|relaxed] [--layout connections|structure|both] [--gravity a,b,c] [--range a,b,c] [--approximation a,b,c] [--spring a,b,c] [--energy a,b,c] [--tether a,b,c] [--cycles <n>] [--ticks <most>] [--toggle tests|assets|none] [--label <name>] [--out <dir>]
- *   npm run layout:lab -- approximation <bundle/scope>[,<bundle/scope>...] [--preset compact|relaxed] [--layout connections|structure|both] [--approximations a,b,c] [--ticks <most>] [--large <explorer-data.json> --state <file holding an address>] [--name <name>] [--counts a,b] [--runs <n>] [--tick <approximation>] [--label <name>] [--out <dir>]
+ *   npm run layout:lab -- spatial <bundle/scope> [--preset compact|relaxed] [--config @export.json] [--ticks <most>] [--tests true|false] [--assets true|false] [--related-docs true|false] [--layout flow|structure] [--out <dir>]
+ *   npm run layout:lab -- drift <bundle/scope> [--preset compact|relaxed] [--layout flow|structure|both] [--gravity a,b,c] [--range a,b,c] [--approximation a,b,c] [--spring a,b,c] [--energy a,b,c] [--tether a,b,c] [--cycles <n>] [--ticks <most>] [--toggle tests|assets|none] [--label <name>] [--out <dir>]
+ *   npm run layout:lab -- approximation <bundle/scope>[,<bundle/scope>...] [--preset compact|relaxed] [--layout flow|structure|both] [--approximations a,b,c] [--ticks <most>] [--large <explorer-data.json> --state <file holding an address>] [--name <name>] [--counts a,b] [--runs <n>] [--tick <approximation>] [--label <name>] [--out <dir>]
  *
  * Every command accepts --preset compact|relaxed; refinement, verification and
  * spatial layout also accept the settings JSON exported by the page.
@@ -50,6 +50,7 @@ import process from "node:process";
 
 import { applyLayoutPreset, applyLayoutSettings, readLayoutSettings } from "../../packages/explorer/src/client/layout-presets";
 import { getDefaultTuning } from "../../packages/explorer/src/client/persistence/local-storage";
+import type { SpatialLayout } from "../../packages/explorer/src/client/types";
 import type { StaticExplorerData } from "../../packages/explorer/src/shared/staticExplorerData";
 import { firstTick, forceErrors, renderApproximationReport, restPictures, restSubject, savedPicture, seatedPrefix, timeEvaluations, type ApproximationReport } from "./approximation";
 import { captureScope, readCaptureFile, writeCapture, type Capture } from "./capture";
@@ -91,10 +92,10 @@ const numbers = (spec: string | undefined, fallback: readonly number[]): number[
   spec ? spec.split(",").map(part => { const n = Number(part); if (!Number.isFinite(n)) throw new Error(`Not a number: ${part}`); return n; }) : [...fallback];
 
 /** The layouts an option names: one of them, or both by default. */
-const layoutsOf = (option: string | undefined): readonly ("connections" | "structure")[] =>
-  option === "both" || !option ? ["connections", "structure"]
-    : option === "connections" || option === "structure" ? [option]
-    : (() => { throw new Error("--layout must be connections, structure or both."); })();
+const layoutsOf = (option: string | undefined): readonly SpatialLayout[] =>
+  option === "both" || !option ? ["flow", "structure"]
+    : option === "flow" || option === "structure" ? [option]
+    : (() => { throw new Error("--layout must be flow, structure or both."); })();
 
 async function loadCapture(run: ScopeRun, options: Record<string, string>): Promise<Capture> {
   const file = options.capture ?? path.join(options.out ?? defaultOut(), `capture-${scopeSlug(run)}.json`);
@@ -165,8 +166,8 @@ async function main(): Promise<void> {
     const settings = readLayoutSettings(parsed);
     const tuning = applyLayoutSettings(applyLayoutPreset(getDefaultTuning(), preset), settings).forceGraph;
     for (const name of ["tests", "assets", "related-docs", "citing-docs"] as const) if (options[name] && options[name] !== "true" && options[name] !== "false") throw new Error(`--${name} must be true or false.`);
-    const layout = options.layout ?? "connections";
-    if (layout !== "connections" && layout !== "structure") throw new Error("--layout must be connections or structure.");
+    const layout = options.layout ?? "flow";
+    if (layout !== "flow" && layout !== "structure") throw new Error("--layout must be flow or structure.");
     const related = options["related-docs"] === "true" || options["citing-docs"] === "true" ? (await loadBundleData(run)).relatedDocLinks ?? [] : [];
     const report = spatialReport(graph, run, tuning, Number(options.ticks ?? 20_000), {
       showTests: options.tests !== "false", showAssets: options.assets !== "false", showRelatedDocs: options["related-docs"] === "true", showCitingDocs: options["citing-docs"] === "true"

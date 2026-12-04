@@ -1062,7 +1062,7 @@ function prepareDirectoryConduits(context: ConnectionsContext): PreparedDirector
   const hoveredDir = context.hoveredClosedDirectory ?? null;
   if (!graph || activePath) return null;
 
-  const mode = state.tuning.localMap.directoryLayout === "grid" ? "grid" : "flow";
+  const mode = state.tuning.localMap.directoryLayout === "structure" ? "grid" : "flow";
   // Under the hub trial a pinned file's conduits to the closed folders stand at rest (directory-conduits.ts).
   const resting = new Set(state.tuning.localMap.hubPins === "folders" ? (state.pins?.entries ?? []).map(pin => pin.nodeId) : []);
   // Folder Grid stays 100% calm at rest (0 conduits drawn) until a closed directory box is hovered/focused.

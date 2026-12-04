@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/lab.ts`
 - Entry: command `layout:lab` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-11-30T15:36:18.216Z
+- Generated At: 2026-12-04T04:47:14.353Z
 
 ## Authored
 ### Purpose
@@ -44,6 +44,7 @@ _No public symbols detected_
 - [`layout-presets.applyLayoutSettings`](../../packages/explorer/src/client/layout-presets.ts.mdmd.md#symbol-applylayoutsettings)
 - [`layout-presets.readLayoutSettings`](../../packages/explorer/src/client/layout-presets.ts.mdmd.md#symbol-readlayoutsettings)
 - [`local-storage.getDefaultTuning`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-getdefaulttuning)
+- [`types.SpatialLayout`](../../packages/explorer/src/client/types.ts.mdmd.md#symbol-spatiallayout) (type-only)
 - [`StaticExplorerData`](../../packages/explorer/src/shared/staticExplorerData.ts.mdmd.md#symbol-staticexplorerdata) (type-only)
 - [`approximation.ApproximationReport`](./approximation.ts.mdmd.md#symbol-approximationreport) (type-only)
 - [`approximation.firstTick`](./approximation.ts.mdmd.md#symbol-firsttick-function)

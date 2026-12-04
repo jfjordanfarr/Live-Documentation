@@ -72,10 +72,17 @@
  * function the C# reader shares (`sqlStringObjects` in `openings.ts`): a
  * variable or sub-expression in the string is a hole, never resolved, and a
  * name it touches is no name. A name no script declares draws nothing. A bare
- * name, a string that only is a procedure's name, is not read: measured on
- * 2026-12-03, such strings in real scripts are allowed values, comparisons and
- * test expectations (AI-Agent-Workspace/AgentSessionHistory/2026/12/
- * 2026-12-03/Probes/csharp-to-procedures/README.md, sections 13 and 14).
+ * name, a string that only is a procedure's name, is read in one place, the
+ * C# reader's by-name position: a PowerShell script is joined to a stored
+ * procedure when the procedure's name, whole, is a command's text
+ * (`$cmd.CommandText = 'usp_X'`) where the same function, or the script's own
+ * level, sets a command to run a stored procedure (`procedureTexts`, bound by
+ * `procedureByName`; AI-Agent-Workspace/AgentSessionHistory/2026/12/
+ * 2026-12-04/Probes/sql-naming-census/README.md). Anywhere else a bare name is
+ * not read: measured on 2026-12-03, such strings in real scripts are allowed
+ * values, comparisons and test expectations (AI-Agent-Workspace/
+ * AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/
+ * README.md, sections 13 and 14).
  *
  * A file's text is taken through the engine's one reading step
  * (`sourceText.ts`), the workspace's other PowerShell files' too. A
@@ -96,7 +103,7 @@ import { readSourceText, throwIfMachineFailure } from "../../tooling/sourceText"
 import { resolveArchetype } from "../archetype";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, SymbolDocumentation, SymbolDocumentationParameter } from "../core";
 import type { DeclaredEntry, ReExportedSymbolInfo, SourceNotice, WorkspaceSymbolIndex } from "../coreTypes";
-import { sqlStringObjects } from "../openings";
+import { procedureByName, sqlStringObjects } from "../openings";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { packageSymbols } from "./manifest";
 import { SHIPPED_ALIASES, SHIPPED_COMMANDS, SHIPPED_MODULES } from "./powershell.builtins";
@@ -189,6 +196,8 @@ interface FileFacts {
   unfixed:       string[];
   /** Every string the file writes, in pieces ({@link stringPieces}), for the strings of SQL among them. */
   strings:       Array<Array<string | null>>;
+  /** The plain strings given as a command's text where that level sets the command to run a stored procedure ({@link procedureTexts}). */
+  procedureTexts: string[];
 }
 
 /** Whether a node lies inside a string; a comment found there is the grammar's misreading of the string's text, as a here-string's `#` lines are. */
@@ -284,6 +293,60 @@ function stringPieces(node: SyntaxNode): Array<string | null> {
   value = value.replace(/`(u\{[0-9a-fA-F]+\}|[\s\S])/g, (_, escaped: string) =>
     escaped.startsWith("u{") ? String.fromCodePoint(parseInt(escaped.slice(2, -1), 16)) : ESCAPES[escaped] ?? escaped);
   return value.split(HOLE).flatMap((piece, index) => (index === 0 ? [piece] : [null, piece]));
+}
+
+/** The one node an expression comes down to through nodes that each hold only it, as `$x = 'a'`'s right side comes down to its string. */
+function soleNode(node: SyntaxNode): SyntaxNode {
+  let current = node;
+  while (current.namedChildren.length === 1 && current.type !== "string_literal" && current.type !== "member_access") current = current.namedChildren[0];
+  return current;
+}
+
+/** Whether an assignment sets the member of that name, as `$cmd.CommandText = …` does; PowerShell's names ignore case. */
+function setsMember(assignment: SyntaxNode, member: string): boolean {
+  const left = assignment.namedChildren.find((child) => child.type === "left_assignment_expression");
+  const target = left ? soleNode(left) : undefined;
+  return target?.type === "member_access" && target.namedChildren.find((child) => child.type === "member_name")?.text.toLowerCase() === member.toLowerCase();
+}
+
+/** The value an assignment gives, when it is one string with nothing PowerShell fills in; undefined otherwise. */
+function assignedString(assignment: SyntaxNode): string | undefined {
+  const right = assignment.namedChildren.filter((child) => child.type !== "left_assignment_expression" && child.type !== "assignement_operator").pop();
+  const value = right ? soleNode(right) : undefined;
+  if (value?.type !== "string_literal") return undefined;
+  const pieces = stringPieces(value);
+  return pieces.length === 1 && pieces[0] !== null ? pieces[0] : undefined;
+}
+
+/**
+ * The plain strings a script gives as a command's text where the same level sets a command to run a stored procedure,
+ * PowerShell's twin of the C# reader's by-name position: `$cmd.CommandText = 'usp_X'` where the function it stands in
+ * (or the script's own level, outside every function) writes `[System.Data.CommandType]::StoredProcedure` or sets a
+ * `CommandType` to the string `'StoredProcedure'`. Whether a string is a procedure's name is the scan's to say.
+ */
+function procedureTexts(root: SyntaxNode): string[] {
+  const texts: string[] = [];
+  const setsStoredProcedure = (node: SyntaxNode): boolean => {
+    if (node.type === "member_access" && node.namedChildren.find((child) => child.type === "member_name")?.text.toLowerCase() === "storedprocedure") {
+      return /^\[\s*(?:System\.)?(?:Data\.)?CommandType\s*\]$/iu.test(node.namedChildren[0]?.text.replace(/\s+/gu, "") ?? "");
+    }
+    if (node.type === "assignment_expression" && setsMember(node, "CommandType") && assignedString(node)?.toLowerCase() === "storedprocedure") return true;
+    return node.namedChildren.some((child) => child.type !== "function_statement" && setsStoredProcedure(child));
+  };
+  const visit = (node: SyntaxNode, storedProcedure: boolean): void => {
+    if (node.type === "function_statement") {
+      const body = node.namedChildren.find((child) => child.type === "script_block");
+      if (body) visit(body, setsStoredProcedure(body));
+      return;
+    }
+    if (storedProcedure && node.type === "assignment_expression" && setsMember(node, "CommandText")) {
+      const text = assignedString(node);
+      if (text !== undefined) texts.push(text);
+    }
+    for (const child of node.namedChildren) visit(child, storedProcedure);
+  };
+  visit(root, setsStoredProcedure(root));
+  return texts;
 }
 
 /** A value written in the restricted language of a data file: a string, a list, or a table keyed without regard to case; undefined for anything a reading of the text cannot fix. */
@@ -1439,13 +1502,14 @@ async function extractFacts(content: string): Promise<FileFacts> {
     const looped = new Set<number>();
     const facts: FileFacts = {
       functions: [], types: [], dotSources: [], moduleImports: [], usingModules: [], requires: [], computed: [],
-      listings: loopListings(root, scope, looped), calls: [], library: isLibrary(root), unfixed: [], strings: []
+      listings: loopListings(root, scope, looped), calls: [], library: isLibrary(root), unfixed: [], strings: [], procedureTexts: []
     };
     const strings = (node: SyntaxNode): void => {
       if (node.type === "string_literal") { facts.strings.push(stringPieces(node)); return; }
       for (const child of node.namedChildren) strings(child);
     };
     strings(root);
+    facts.procedureTexts = procedureTexts(root);
     const listed = listLoads(root, scope, looped);
     const unfixed = (command: SyntaxNode): void => {
       if (!looped.has(command.startIndex)) facts.unfixed.push(`line ${command.startPosition.row + 1}: ${briefly(command.text)}`);
@@ -1826,13 +1890,9 @@ function callName(name: string): string {
 async function buildWorkspace(workspaceRoot: string, files: WorkspaceFileIndex): Promise<Workspace> {
   const workspace: Workspace = { files, entries: new Map(), definers: new Map(), loads: new Map(), members: new Map(), reach: new Map() };
   const extensions = new Set(powershellSyntax.extensions);
-  const pause = files.pause;
   for (const file of Array.from(files).sort()) {
     const extension = path.posix.extname(file).toLowerCase();
     if (!extensions.has(extension)) continue;
-    // The host's turn, where it has one (a page), between one script and the next: this table is built over every
-    // script on the first one's analysis, and a slowed page held still through it (2026-12-03).
-    if (pause) await pause();
     try {
       const content = await readSourceText(path.join(workspaceRoot, file), files);
       workspace.entries.set(file, extension === ".psd1"
@@ -2133,16 +2193,20 @@ export async function analyzePowerShellSource(options: { content: string; absolu
 /**
  * The procedures, tables and views the file's strings of SQL name, by the rule shared with the C# reader
  * ({@link sqlStringObjects}): a PowerShell script is joined to a procedure, table or view when a string of its own holds
- * SQL with a verb naming it. Each line is observed from a contract. A name no script declares draws nothing and is kept
+ * SQL with a verb naming it; and to a stored procedure whose name, whole, is a command's text where that level sets the
+ * command to run a stored procedure ({@link procedureTexts}). Each line is observed from a contract. A name no script declares draws nothing and is kept
  * as no name: a script's messages are often English that reads like SQL, and a kept name would be a word of a sentence.
  */
 function sqlDependencies(facts: FileFacts, sourcePath: string, symbolIndex: WorkspaceSymbolIndex | undefined): DependencyEntry[] {
   const byTarget = new Map<string, Set<string>>();
-  for (const pieces of facts.strings) {
-    for (const target of sqlStringObjects(pieces, symbolIndex)?.declared ?? []) {
-      if (target.location.sourcePath === sourcePath) continue;
-      byTarget.set(target.location.sourcePath, (byTarget.get(target.location.sourcePath) ?? new Set()).add(target.name));
-    }
+  const targets = [
+    ...facts.strings.flatMap((pieces) => sqlStringObjects(pieces, symbolIndex)?.declared ?? []),
+    // The by-name rule, shared with the C# reader: a command's text that is, whole, one procedure's name.
+    ...facts.procedureTexts.flatMap((text) => procedureByName(text, symbolIndex))
+  ];
+  for (const target of targets) {
+    if (target.location.sourcePath === sourcePath) continue;
+    byTarget.set(target.location.sourcePath, (byTarget.get(target.location.sourcePath) ?? new Set()).add(target.name));
   }
   return Array.from(byTarget.entries())
     .sort(([left], [right]) => compareText(left, right))

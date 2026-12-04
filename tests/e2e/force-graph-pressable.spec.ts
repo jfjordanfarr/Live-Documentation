@@ -14,7 +14,7 @@ import { observeGraph, rayAt, renderedNodes } from "./force-graph-observation";
  */
 test.use({ viewport: { width: 1440, height: 900 } });
 
-type Layout = "structure" | "connections";
+type Layout = "structure" | "flow";
 
 /** The owner's picture: `tests` opened, one hop, every Display switch on. */
 const ownersPicture = (layout: Layout): string => `/?s=${compressSnapshot({
@@ -78,7 +78,7 @@ async function handAt(page: Page, point: { x: number; y: number }): Promise<bool
 }
 
 for (const [name, picture] of [["the owner's picture, tests opened", ownersPicture], ["types.ts at one hop", typesPicture]] as const) {
-  for (const layout of ["structure", "connections"] as const) {
+  for (const layout of ["structure", "flow"] as const) {
     test(`on ${name} in ${layout}, every bubble that shows the hand does something when pressed, and one that cannot shows none (2026-12-02)`, async ({ page }) => {
       test.setTimeout(900_000);
       await observeGraph(page);

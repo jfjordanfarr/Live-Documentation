@@ -1,0 +1,7 @@
+== types after
+arrival {"cards":9,"inFrame":6,"readable":6,"minPx":9.6,"medianPx":9.6,"closed":7,"counts":["+3 9.5px area 18x27 hit true","+34 9.5px area 22x27 hit false","+1 9.5px area 18x27 hit false","+1 9.5px area 18x27 hit false"],"look":"connections"}
+fit {"cards":9,"inFrame":9,"readable":9,"minPx":13.3,"medianPx":13.3,"closed":7,"counts":["+3 13.3px area 24x25 hit true","+9 13.3px area 24x25 hit true","+6 13.3px area 24x25 hit true","+34 13.3px area 31x25 hit true","+1 13.3px area 24x25 hit true","+1 13.3px area 24x25 hit true","+9 13.3px area 24x25 hit true","+20 13.3px area 31x25 hit true"],"look":"overview"}
+press target {"x":910.106689453125,"y":514.5457153320312,"width":30.8223876953125,"height":15.3150634765625} BUTTON.local-disclosure local-reveal-connections local-directory-joined__users
+== dnn after
+arrival {"cards":8,"inFrame":6,"readable":6,"minPx":9.6,"medianPx":9.6,"closed":30,"counts":["+1 9.5px area 18x27 hit true","+3 9.5px area 18x27 hit false","+1 9.5px area 18x27 hit false","+4 9.5px area 18x27 hit false","+1 9.5px area 18x27 hit false","+10 9.5px area 22x27 hit false","+8 9.5px area 18x27 hit false"],"look":"connections"}
+fit {"cards":8,"inFrame":8,"readable":8,"minPx":13.3,"medianPx":13.3,"closed":30,"counts":["+1 13.3px area 24x25 hit true","+3 10.7px area 20x23 hit true","+1 10.7px area 20x23 hit true","+4 11.4px area 21x23 hit true","+1 11.4px area 21x23 hit true","+10 12.0px area 28x23 hit true","+8 12.0px area 22x23 hit true","+2 13.3px area 24x25 hit true"],"look":"overview"}

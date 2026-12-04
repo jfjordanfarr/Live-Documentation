@@ -12,7 +12,7 @@
  * the pinned file is asked about, so the picture grows from it, and a second
  * click takes back that pin alone, the subject staying the subject (2026-11-27).
  * With nothing asked about, the layout's start is shown
- * (`forceGraphScope.ts`): in Connections the archipelago, every group's seed
+ * (`forceGraphScope.ts`): in Flow the archipelago, every group's seed
  * and nothing grown; in Structure the root with its children. The whole
  * picture is the root opened, the Whole toggle of the toolbar. Names stand at
  * rest only beside what was asked about and the hovered sphere; the rest are
@@ -230,7 +230,7 @@ export interface ForceGraphViewApi {
    * when the view is shown, else at its next render.
    */
   setMoment(moment: HistoryMoment | null, renames: Renames, energy?: number, changes?: HistoryChanges | null): void;
-  /** The directories the Connections layout has popped open; none where it draws no shells. */
+  /** The directories the Flow layout has popped open; none where it draws no shells. */
   poppedGroups(): ReadonlySet<string>;
   /** Restore popped 3D directory bubbles from a URL snapshot (2026-12-01); applied at the next render. */
   setPoppedGroups(popped: ReadonlySet<string>): void;
@@ -474,7 +474,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
    */
   const wrapping = (): boolean => state.tuning.forceGraph.groupWrappers !== "off";
   /** Whether the connections layout's shells are drawn, whose pops are the view's own (`popped`). */
-  const shelling = (): boolean => wrapping() && state.spatialLayout === "connections";
+  const shelling = (): boolean => wrapping() && state.spatialLayout === "flow";
   const hullOf = (id: string): WrapperHull | undefined => {
     const key = wrapped.get(id) ?? bursts.get(id)?.key;
     return key === undefined ? undefined : bodies.get(key)?.hull;
@@ -1629,7 +1629,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           const parent = resolveLinkEndpoint(link.source), child = resolveLinkEndpoint(link.target);
           if (ids.has(parent)) ids.add(child);
         }
-      } else if (state.spatialLayout === "connections") {
+      } else if (state.spatialLayout === "flow") {
         // Include next-step directory shells attached to the focused file's 1-hop neighbourhood so frontier shells
         // (e.g. Hub · 2, SqlServer · 2) frame wholly inside the canvas margins (2026-11-24).
         const direct = new Set(ids);
@@ -1789,7 +1789,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // what is one step away, and in the structure layout, where zero around a file leaves nothing to open (2026-11-27,
     // `hopsDrawn`); the toolbar and Tuning read the same.
     const hops = hopsDrawn(state.tuning.forceGraph, state.spatialLayout);
-    if (discovery?.kind === "directory" && state.spatialLayout === "connections") {
+    if (discovery?.kind === "directory" && state.spatialLayout === "flow") {
       const explored = directoryAt(discovery.directory);
       // At zero hops a directory is one thing (a trial, 2026-11-27): explored, as opened, it asks about every file under it.
       if (hops === 0) {
@@ -1826,7 +1826,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // Beyond the Hops at the next step, a trial (2026-11-18, the horizon): with wrappers on in the connections layout while
     // something is asked about, the unreached groups' seeds are not drawn and the shells hold only the files one step
     // past what stands (`nextStepFiles`). The start, the structure layout and Group Wrappers Off are as before.
-    const horizon = hasQuestion && wrapping() && state.spatialLayout === "connections" && state.tuning.forceGraph.beyondHops === "next-step";
+    const horizon = hasQuestion && wrapping() && state.spatialLayout === "flow" && state.tuning.forceGraph.beyondHops === "next-step";
     const scopeSeeds = state.spatialLayout === "structure" && hasQuestion && !path?.length
       ? new Set([...structureSeeds(data.nodes, data.links, asked), ...members])
       : new Set([...asked, ...members]);
@@ -2044,7 +2044,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // the horizon, printing stale "51 groups, 91 alone" beside "1 of 1,430 files shown" contradicts the picture (2026-12-01).
     const showGroups = (!horizon && !(cellsMode && hasQuestion)) || wholeRoot;
     const groupSizes = showGroups
-      ? [...componentLandmarks(connectedNeighbours(data.nodes.filter(node => node.directoryPath === undefined && node.archetype !== "related-doc"), data.links, link => linkPulls(link, "connections"))).values()]
+      ? [...componentLandmarks(connectedNeighbours(data.nodes.filter(node => node.directoryPath === undefined && node.archetype !== "related-doc"), data.links, link => linkPulls(link, "flow"))).values()]
       : null;
     const shownLinks = [...data.links.filter(link => scopeHops.has(link.source) && scopeHops.has(link.target)), ...shellWires];
     // At zero hops (a trial, 2026-11-27) only the wires from what was asked about are drawn: one to each thing one step
@@ -2053,7 +2053,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       links: hasQuestion && hopsShown === 0 ? wiresFromAsked(shownLinks, scopeHops) : shownLinks };
     // A scan that has finished no file yet shows no absence: its own sign says what it is doing.
     emptyHint.hidden = picture.nodes.length > 0 || (!!arriving && !moment);
-    deeperDirectory = !picture.nodes.length && discovery?.kind === "directory" && state.spatialLayout === "connections"
+    deeperDirectory = !picture.nodes.length && discovery?.kind === "directory" && state.spatialLayout === "flow"
       && filteredNodes.some(node => under(node.id, directoryAt(discovery.directory))) ? discovery.directory : null;
     const directoryFilteredOut = discovery?.kind === "directory"
       && source.nodes.some(node => under(node.id, directoryAt(discovery.directory)))
@@ -2387,7 +2387,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // Precompute direct-partner salience around `askedAbout` in 3D Connections so strong multi-reference partners
     // lead visually over weak 1-reference leaves and large hubs surface up to five core architectural landmarks (2026-11-25).
     const directSalience = new Map<string, { refs: number; mutual: boolean }>();
-    if (state.spatialLayout === "connections" && askedAbout.size > 0) {
+    if (state.spatialLayout === "flow" && askedAbout.size > 0) {
       for (const link of graphLinks) {
         if (!isReferenceLink(link)) continue;
         const a = resolveLinkEndpoint(link.source), b = resolveLinkEndpoint(link.target);
@@ -2404,7 +2404,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       }
     }
     const coreLandmarks = new Set<string>();
-    if (state.spatialLayout === "connections" && askedAbout.size > 0 && !path?.length && directSalience.size >= 10) {
+    if (state.spatialLayout === "flow" && askedAbout.size > 0 && !path?.length && directSalience.size >= 10) {
       const ranked = [...directSalience.entries()]
         .filter(([id, info]) => {
           if (info.refs < 4) return false;
@@ -2603,7 +2603,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         let alpha: number;
         if (attention) {
           alpha = attention.has(node.id) ? 1 : 0.14;
-        } else if (state.spatialLayout === "connections" && askedAbout.size > 0) {
+        } else if (state.spatialLayout === "flow" && askedAbout.size > 0) {
           if (askedAbout.has(node.id) || members.has(node.id)) {
             alpha = 1;
           } else {

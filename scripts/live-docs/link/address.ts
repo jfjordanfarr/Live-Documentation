@@ -34,11 +34,11 @@ export interface LinkRequest {
   subject?: string;
   /** Whether the 3D Local Map is asked for; the 2D map otherwise, as a fresh page opens. */
   threeD: boolean;
-  /** The 3D layout; Connections when not given. */
+  /** The 3D layout; Structure, a fresh page's, when not given. */
   layout?: SpatialLayout;
   /** The 3D map's Hops; the fewest the layout draws when not given. */
   hops?: number;
-  /** Directories whose 3D bubbles are popped open (`--pop`), in Connections layout. */
+  /** Directories whose 3D bubbles are popped open (`--pop`), in the Flow layout. */
   popped?: readonly string[];
   /** Directories whose files joined to the pins are shown, not the whole directory (`--open-connected`, the hub trial). */
   openConnected?: readonly string[];
@@ -102,8 +102,8 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
       case "--3d": parsed.threeD = true; break;
       case "--layout": {
         const value = optionValue(args, ++index, current).toLowerCase();
-        if (value !== "connections" && value !== "structure") {
-          throw new UsageError("--layout takes connections or structure.");
+        if (value !== "structure" && value !== "flow") {
+          throw new UsageError("--layout takes structure or flow.");
         }
         parsed.layout = once(parsed.layout, current, value);
         break;
@@ -183,8 +183,11 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
   if (request.threeD && request.display.unread === false) {
     throw new UsageError("--unread hidden takes unread files away in the 2D map only; leave out --3d.");
   }
-  if (request.layout === "structure" && requestedPopped.length > 0) {
-    throw new UsageError("--pop opens shells in the Connections layout only; open folders with --open in the Structure layout, or leave --layout out.");
+  // A link that names no layout opens as a fresh page does, in Structure (2026-12-04), so the 3D map's switch from 2D
+  // follows the same choice; a 2D link carries it for that press.
+  const layout: SpatialLayout = request.layout ?? "structure";
+  if (layout === "structure" && requestedPopped.length > 0) {
+    throw new UsageError("--pop opens bubbles in the Flow layout only; add --layout flow, or open folders with --open in the Structure layout.");
   }
 
   // The page's own projection of the docs, which names each file's symbols as the page's pins name them.
@@ -239,14 +242,13 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
     }
   }
 
-  const layout: SpatialLayout = request.layout ?? "connections";
   // The link names every layout setting a fresh page writes for its view (root's ruling of 2026-11-29), the Group
   // Wrappers among them, so the fewest Hops the page draws is known exactly.
   const fresh = getDefaultTuning();
   const wrappers = fresh.forceGraph.groupWrappers;
   const fewest = leastHopsDrawn(wrappers, layout);
   if (request.hops !== undefined && hopsDrawn({ hops: request.hops, groupWrappers: wrappers }, layout) !== request.hops) {
-    throw new UsageError(`The ${layout === "structure" ? "Structure" : "Connections"} layout draws at least ${fewest} hop${fewest === 1 ? "" : "s"}, so the page would show ${fewest} for --hops ${request.hops}; give --hops ${fewest} or more, or leave it out.`);
+    throw new UsageError(`The ${layout === "structure" ? "Structure" : "Flow"} layout draws at least ${fewest} hop${fewest === 1 ? "" : "s"}, so the page would show ${fewest} for --hops ${request.hops}; give --hops ${fewest} or more, or leave it out.`);
   }
 
   const cold = getDefaultFilters();
@@ -272,7 +274,9 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
     // Every layout setting, as the page writes them (`layoutSettingsOf`) over a fresh page's Tuning, with the Hops asked:
     // so that the link is seen the same on every screen, whatever the visitor saved. It governs the visit only; the
     // visitor's saved Tuning is not changed by it. The palette and the mirror are the viewer's and are not written.
-    layout: layoutSettingsOf({ ...fresh, forceGraph: { ...fresh.forceGraph, hops: request.hops ?? fewest } }),
+    // Without --hops the fresh page's own choice is written, which a layout that draws more draws at its fewest, so that
+    // a press from Structure to Flow shows what it shows on a fresh page (zero, the owner's of 2026-11-27).
+    layout: layoutSettingsOf({ ...fresh, forceGraph: { ...fresh.forceGraph, hops: request.hops ?? fresh.forceGraph.hops } }),
     destination
   };
 }

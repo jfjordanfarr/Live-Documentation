@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/estate/Contracts/IPaymentService.cs`
-- Generated At: 2026-11-19T21:10:26.460Z
+- Entry: opening [`{http://estate.example/payments/service}IPaymentService`](#symbol-httpestateexamplepaymentsserviceipaymentservice)
+- Generated At: 2026-12-04T06:08:58.457Z
 
 ## Authored
 ### Purpose
@@ -16,6 +17,10 @@ The payment service's WCF contract, one deployment per workload and environment:
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
+#### `{http://estate.example/payments/service}IPaymentService` {#symbol-httpestateexamplepaymentsserviceipaymentservice}
+- Type: service-contract
+- Source: [source](../../../../../../../../tests/integration/programs/csharp/estate/Contracts/IPaymentService.cs#L6)
+
 #### `IPaymentService` {#symbol-ipaymentservice}
 - Type: interface
 - Source: [source](../../../../../../../../tests/integration/programs/csharp/estate/Contracts/IPaymentService.cs#L7)

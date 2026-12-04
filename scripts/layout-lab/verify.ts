@@ -9,7 +9,7 @@ import { chromium } from "@playwright/test";
 
 import { PERSISTED_UI_KEY } from "../../packages/explorer/src/client/persistence/local-storage";
 import type { ExplorerGraphPayload } from "../../packages/explorer/src/shared/types";
-import { displayNames, LOCAL_MAP, localRetainUrl, readPicture, scoreExpanded, scoreForeign, scoreLength, symbolCounts } from "../../tests/e2e/still-picture";
+import { displayNames, EVERY_CARD, LOCAL_MAP, localRetainUrl, readPicture, scoreExpanded, scoreForeign, scoreLength, symbolCounts } from "../../tests/e2e/still-picture";
 import type { LabConfig } from "./evaluate";
 import { admitCompiledFunctions, ORIGIN, serveBundle, type ScopeRun } from "./scopes";
 import type { Signals } from "./signals";
@@ -38,7 +38,8 @@ export async function verifyConfig(run: ScopeRun, graph: ExplorerGraphPayload, c
     // The lab's numbers are the first paint's: the continuing search is off, so the page keeps the picture it first drew.
     await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: 1, tuning: { localMap: { ...config, searchStarts: 0 } } }) });
     await serveBundle(page);
-    await page.goto(`${ORIGIN}${localRetainUrl(run.base, run.scope)}`);
+    // The lab models every connected file a card, not the folders Pin That Many Use closes by default (2026-12-04).
+    await page.goto(`${ORIGIN}${localRetainUrl(run.base, run.scope, { localMap: EVERY_CARD })}`);
     await page.waitForSelector("#map-container .branch-mode", { timeout: 30_000 });
     await page.waitForSelector("#map-connections .connection-path:not(.bundle-run)", { state: "attached", timeout: 15_000 });
     await page.waitForTimeout(600);

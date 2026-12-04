@@ -73,7 +73,7 @@ The JSON of `--reachable` without `--from`: `{ kind: "reachable", maxDepth, from
 | `--open <directory>` | Open a directory (`.` for the scan root), counted among the pins as the page counts it |
 | `--subject <path>` | The map's subject; default the newest pinned file |
 | `--to <path>[#Symbol]` | The end of a path from the newest pin: a file, a symbol or a directory |
-| `--3d`, `--layout connections\|structure`, `--hops <0-4>` | The 3D map, its layout and Hops; Hops fewer than the layout draws (one in Structure) are refused |
+| `--3d`, `--layout structure\|flow`, `--hops <0-4>` | The 3D map, how it is arranged (Structure by folder, the default, or Flow by connections) and its Hops; Hops fewer than the layout draws (one in Structure) are refused |
 | `--tests`, `--assets`, `--related-docs`, `--citing-docs` `shown\|hidden` | The Display switches, each written into the link; the last two only with `--3d` |
 | `--base <address>` | What the query follows, as `http://localhost:8766`; without it, `/?s=…` |
 | `--json` | `{ kind: "link", address, state }`, the state as the page reads it back: `perspective`, `layout`, `hops`, `subject`, `pins` (oldest first), `destination`, `display` |

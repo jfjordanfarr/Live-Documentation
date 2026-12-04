@@ -11,7 +11,10 @@ export function readPerspective(value: unknown, legacyView?: unknown): LocalMapP
   return legacyView === "graph" || legacyView === "force" ? "3d" : "2d";
 }
 
-/** The 3D Local Map's layout; anything but the declared structure is the connectivity layout. */
+/**
+ * The 3D Local Map's layout; anything but the declared structure is Flow, the connectivity layout, so that an address or
+ * saved place written before 2026-12-04, when Flow was called "connections", opens as what it meant.
+ */
 export function readSpatialLayout(value: unknown): SpatialLayout {
-  return value === "structure" ? "structure" : "connections";
+  return value === "structure" ? "structure" : "flow";
 }

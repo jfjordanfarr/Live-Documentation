@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { closedFamily, fitHandle, fitParentPath, HANDLE_AIR, HANDLE_HOLD, HANDLE_LINE, HANDLE_FLOOR, HANDLE_STRIP, handleParts, handleReach, inEverySibling, stripColumns, wholeAtSeams, type ClosedSibling, type StripBox } from "./directory-handle";
+import { closedFamily, countPressHeight, fitHandle, fitParentPath, HANDLE_AIR, HANDLE_HOLD, HANDLE_LINE, HANDLE_FLOOR, HANDLE_STRIP, handleParts, handleReach, inEverySibling, stripColumns, wholeAtSeams, type ClosedSibling, type StripBox } from "./directory-handle";
 import type { HeldRoom } from "./held-lines";
 import { LOOK_SCALES } from "./ladder-steps";
 import { seamsOf } from "./word-seams";
@@ -199,6 +199,32 @@ describe("the closed boxes of one parent at a far look", () => {
     expect(mixed.cells).toBe(false);
     // A taller box holds the row at that size.
     expect(closedFamily([sibling("src", 400, 100)], overview, floor, 8).cells).toBe(true);
+  });
+
+  it("holds a box's counts at its name's scale, beside its last line where they fit and on the line after where they do not, the name whole", () => {
+    const counted = (name: string, width: number): ClosedSibling => ({ ...sibling(name, width), counts: { width: 40, height: 15 } });
+    // "src" in 400 at 3.6: 95 units across after the chevron hold the name's 30, the gap's 8 and the counts' 40.
+    const beside = closedFamily([counted("src", 400)], overview, floor, 8).boxes[0];
+    expect(beside).toMatchObject({ scale: overview, lines: ["src"], counts: { line: 0, shared: true, top: 0 } });
+    expect(beside.under).toBeCloseTo(66 - 17 * 3.6, 6);
+    // "history" in 240 at the floor: 93 across hold the name's 70 and not the counts beside it, which take the line after.
+    const after = closedFamily([counted("history", 240)], floor, floor, 8).boxes[0];
+    expect(after).toMatchObject({ scale: floor, lines: ["history"], counts: { line: 1, shared: false, top: 15 } });
+    expect(after.under).toBeCloseTo(66 - 32 * floor, 6);
+    // At the overview the name comes down in size before the counts would cut it: whole, at the floor, the counts after it.
+    expect(closedFamily([counted("history", 240)], overview, floor, 8).boxes[0]).toEqual(after);
+    // A box without counts is held as before.
+    expect(closedFamily([sibling("history", 240)], floor, floor, 8).boxes[0].counts).toBeUndefined();
+  });
+
+  it("presses a held count over 24 px on the screen at the look's farthest zoom, within its box, never under 24 units", () => {
+    // At 2.2 and a farthest ratio of 0.285 a unit is 0.627 px: 38.3 units make 24 px, in a box of 120 units.
+    expect(countPressHeight(2.2, 0.285, 120) * 2.2 * 0.285).toBeCloseTo(24, 6);
+    // A box of 66 units holds 30 units at 2.2: the area stops at the box.
+    expect(countPressHeight(2.2, 0.285, 66)).toBeCloseTo(30, 6);
+    // Where a unit is a pixel or more, the area is the 24 units it is at reading size.
+    expect(countPressHeight(3.6, 0.3, 200)).toBe(24);
+    expect(countPressHeight(2.2, 0.285, 20)).toBe(24);
   });
 
   it("is nothing for no boxes", () => {

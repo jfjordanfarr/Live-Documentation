@@ -366,7 +366,7 @@ test("a requested overview follows historical growth, and a manual camera gestur
   const base = "/samples/history-growth/";
   const commits = await commitsOf(page, base);
   await observeGraph(page);
-  await page.goto(entry(base, { spatialLayout: "connections", openDirectories: new Set([""]), commit: commits[0].id }));
+  await page.goto(entry(base, { spatialLayout: "flow", openDirectories: new Set([""]), commit: commits[0].id }));
   await settled(page);
   await page.getByRole("button", { name: "Hide step details", exact: true }).click();
   await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
@@ -487,7 +487,7 @@ test("a deleted file can be found, read and shared in its own lifetime, and rema
 test("a moment draws the documents its files' authored words linked to then, the panel names the links that came and went, and the reader says it reads today's version", async ({ page }) => {
   const commits = await commitsOf(page, "/samples/history/");
   await observeGraph(page);
-  await page.goto(entry("/samples/history/", { spatialLayout: "connections", filters: { showTests: true, showAssets: false, showRelatedDocs: true } }));
+  await page.goto(entry("/samples/history/", { spatialLayout: "flow", filters: { showTests: true, showAssets: false, showRelatedDocs: true } }));
   await settled(page);
   await openHistory(page);
   const documents = async (): Promise<string[]> => (await renderedNodes(page)).map(node => node.id).filter(id => id.startsWith("related:")).sort();
@@ -928,7 +928,7 @@ test("a file renamed onto a dead file's path keeps its own sphere and lines, and
   await observeGraph(page);
   // The connections layout, where the references pull and are drawn: a reference resolved to a left-behind object would be a line to nothing.
   // The root opened: the dead file, an island, is asked about with the rest (discovery, 2026-10-31).
-  await page.goto(entry("/samples/history-collision/", { spatialLayout: "connections", openDirectories: new Set([""]) }));
+  await page.goto(entry("/samples/history-collision/", { spatialLayout: "flow", openDirectories: new Set([""]) }));
   await settled(page);
   await openHistory(page);
   await track(page).focus();

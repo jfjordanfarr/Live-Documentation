@@ -27,7 +27,10 @@
  * SQL string or a `Table` attribute, and a data context's connection name are
  * matched, through the workspace symbol index, to the file that serves them;
  * those edges are observed from a contract, and the ones nothing serves stay
- * as the opening's name. A string of SQL with a verb names what its own text
+ * as the opening's name. A WCF service contract and an ASMX service are
+ * openings by their name in their namespace, and a generated proxy (a WCF
+ * service reference's contract, an ASMX proxy's binding) is joined to the one
+ * file that declares the contract it names (`recordServiceContracts`). A string of SQL with a verb names what its own text
  * holds, read by the function the PowerShell reader shares
  * (`sqlStringObjects`), and a name its holes touch is no name. One name is
  * read, and only there: inside a string of SQL, a constant the same class
@@ -42,13 +45,19 @@
  * The by-name rule, in one sentence a colleague can write their code toward:
  * a C# file is joined to a stored procedure when the procedure's name stands
  * as a plain string where a command's text is set, or is the whole value of a
- * string constant (`procedureNamePlaces`). Its claim is of the text, not of
- * the run: "this file holds that procedure's name there". No constant is
- * folded into it, no use followed, no name resolved; a string that names no
- * procedure, or several, draws nothing and keeps no name. Rules that proved a
- * call from the syntax were taken out on 2026-12-03 after two independent
- * reviews (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/
- * csharp-to-procedures/README.md, sections 11 and 12). A signature's type, a
+ * string constant (`procedureNamePlaces`). A command's text is set by a
+ * command's constructor, by `CommandText`, by a call that also passes
+ * `CommandType.StoredProcedure` (Dapper's and `SqlHelper`'s among them), and
+ * by Enterprise Library's `GetStoredProcCommand` (the census of 2026-12-04,
+ * AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/
+ * sql-naming-census/README.md). Its claim is of the text, not of the run:
+ * "this file holds that procedure's name there". No constant is folded into
+ * it, no use followed, no name resolved; a string that names no procedure, or
+ * several, draws nothing and keeps no name (`procedureByName`, shared with the
+ * PowerShell reader). Rules that proved a call from the syntax were taken out
+ * on 2026-12-03 after two independent reviews (AI-Agent-Workspace/
+ * AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/
+ * README.md, sections 11 and 12). A signature's type, a
  * base's among them, links only to the one type its name as written finds
  * from where it is written, else stays text.
  *
@@ -74,17 +83,19 @@ import type {
 } from "../core";
 import type { ProgramEntry, SourceNotice, WorkspaceSymbolIndex } from "../coreTypes";
 import {
+  DEFAULT_SERVICE_NAMESPACE,
   ROUTE_KIND,
+  SERVICE_CONTRACT_KIND,
   SQL_STRING_VERB,
   bindSqlName,
   chooseServers,
-  expandRouteTemplate,
   matchRoute,
   matchSqlObject,
-  parseRouteSymbol,
+  procedureByName,
   routeSegments,
-  routeShapesOverlap,
   routeSymbolName,
+  serviceContractDeclarers,
+  serviceContractName,
   sqlObjectName,
   sqlStringObjects,
   type SqlObjectName
@@ -130,30 +141,20 @@ interface DeclaredRoute {
   name:      string;
   line:      number;
   character: number;
-  /** An attribute route's path as its templates write it, its inline constraints and optional marks kept. */
-  template?: string;
 }
 
-/** An action Web API 2's convention routes may select: its name in a URL, the HTTP methods it answers, the route values it requires (`uriParameters`), and where its method is declared. */
-interface ConventionAction {
-  name:      string;
-  verbs:     string[];
-  required:  string[];
-  line:      number;
-  character: number;
-}
-
-/**
- * A registration in a project's route table, read from its own text (`MapHttpRoute`, `MapRoute`, `MapPageRoute`,
- * `IgnoreRoute`): its template when a plain string writes it, the parameters its defaults give a value, in lower case
- * (undefined when the defaults are not an object of plain members: any trailing parameter may then be left off), and,
- * for a Web API 2 convention route whose text settles what it serves (`httpRouteTemplate`), the parameters it makes
- * optional. Every registration may take a URL before another, so each is a shape that may shadow another's.
- */
-interface HttpRouteTemplate {
-  template?:   string;
-  defaulted?:  Set<string>;
-  convention?: { optional: Set<string> };
+/** An action an attribute routes, as its own text writes it (`recordRoutes`); `attributeRoutes` names its routes. */
+interface RoutedAction {
+  methodName:  string;
+  /** `[ActionName]`'s plain string; null when it is not one. */
+  actionName?: string | null;
+  /** The templates of its own `Route` attributes, and of ASP.NET Core's verb attributes that carry one; undefined where one is not a plain string. Empty: the class's `Route` serves it. */
+  templates:   Array<string | undefined>;
+  /** The methods its verb attributes name, in upper case; unread when an `AcceptVerbs` names one the text does not settle. */
+  verbs:       string[];
+  verbsUnread: boolean;
+  line:        number;
+  character:   number;
 }
 
 interface DeclaredType {
@@ -174,21 +175,18 @@ interface DeclaredType {
   bases:           NameUse[];
   /** True for a controller: named so, or derived from one, or given a route prefix. */
   isController:    boolean;
-  /** The template a `RoutePrefix` attribute puts before the route of each action that has a `Route` of its own. */
-  routePrefix?:    string;
-  /** The template a class-level `Route` attribute gives each action, joined before an action's own as ASP.NET Core joins them; null when it is not a plain string. */
+  /** The template a `RoutePrefix` attribute (Web API 2's and MVC 5's) puts before each route of the class; null when it is not a plain string. */
+  routePrefix?:    string | null;
+  /** The template a class-level `Route` attribute gives each action with none of its own; null when it is not a plain string. */
   classRoute?:     string | null;
-  routes:          DeclaredRoute[];
   /** The prefix MVC 5's `RouteArea` puts before the `RoutePrefix`; null when it is not a plain string. */
   areaPrefix?:     string | null;
-  /** Whose attribute routing its routes follow (`frameworkOf`). */
-  framework?:      "webapi" | "mvc5" | "core";
-  /**
-   * Set for a class Web API 2 takes for a controller of convention routing: public, not abstract or static, named
-   * `…Controller` (in any case), with `ApiController` written as its base. Its actions are the public methods it
-   * declares that no attribute routes (`webApiActions`).
-   */
-  webApi?:         { controller: string; actions: ConventionAction[] };
+  /** True where the file opens `System.Web.Http` or `System.Web.Mvc`, the .NET Framework's: a class is then a controller only by its name. */
+  frameworkFile:   boolean;
+  /** The attribute-routed actions it declares, read from their own text; their routes are named in `attributeRoutes`, which knows the scan. */
+  routedActions:   RoutedAction[];
+  /** The SOAP service contracts it declares (`recordServiceContracts`), each at the attribute that names it. */
+  serviceContracts: DeclaredRoute[];
   /** The scope its documentation's references are resolved from: inside the type, where its own members are in scope. */
   docScope:        Scope;
 }
@@ -236,8 +234,6 @@ interface FileFacts {
   peerMemberUses: NameUse[];
   configUses:     ConfigUse[];
   routeUses:      RouteUse[];
-  /** The Web API 2 convention routes the file registers (`httpRouteTemplate`). */
-  httpRoutes:     HttpRouteTemplate[];
   /** String expressions that read like SQL: they may name procedures and tables. */
   sqlUses:        StringUse[];
   /** Tables named by `Table` attributes, schema first when given. */
@@ -250,6 +246,8 @@ interface FileFacts {
   procedureNames: string[];
   /** The whole literal value of each string constant the file declares, for the configuration keys among them. */
   constantStrings: string[];
+  /** The SOAP service contracts a generated proxy of the file names (`recordServiceContracts`). */
+  contractUses:   string[];
   /** Each type's own `const string`s of whole literal value, by its qualified name; null where two types of that name share the file. */
   ownConstants:   Map<string, { partial: boolean; constants: Map<string, string> } | null>;
   /** How many times the file declares each identifier, of any kind, anywhere: a name declared once is read with its value. */
@@ -271,6 +269,20 @@ const HTTP_CLIENT_METHODS: ReadonlyMap<string, string> = new Map([
 ]);
 
 const CONTROLLER_BASES = new Set(["ApiController", "Controller", "ControllerBase"]);
+
+/**
+ * A name as XML writes it, as .NET's `XmlConvert.EncodeLocalName` does a WCF contract's or an ASMX service's name: each
+ * character a name may not hold written `_xHHHH_`, so that `My Service` is `My_x0020_Service`.
+ */
+function xmlLocalName(name: string): string {
+  return Array.from(name).map((char, index) => {
+    const valid = index === 0 ? /[\p{L}_]/u : /[\p{L}\p{N}_.-]/u;
+    return valid.test(char) ? char : `_x${(char.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")}_`;
+  }).join("");
+}
+
+/** The bases of a generated ASMX proxy: .NET's `SoapHttpClientProtocol`, and WSE 2's and 3's `WebServicesClientProtocol`. */
+const SOAP_CLIENT_BASES: ReadonlySet<string> = new Set(["SoapHttpClientProtocol", "WebServicesClientProtocol"]);
 
 const TYPE_KINDS: Record<string, string> = {
   class_declaration:     "class",
@@ -536,8 +548,6 @@ function stringParts(node: SyntaxNode | null | undefined): StringPart[] | null {
 // The by-name rule: a stored procedure's name standing as a plain string
 // ---------------------------------------------------------------------------
 
-/** A stored procedure's name as written: one or two parts, each a plain or bracketed identifier, and nothing else. */
-const PROCEDURE_NAME = /^(?:\[[^\]]+\]|[A-Za-z_@#][\w@#$]*)(?:\s*\.\s*(?:\[[^\]]+\]|[A-Za-z_@#][\w@#$]*))?$/u;
 /** `CommandType.StoredProcedure`, written short or qualified. */
 const STORED_PROCEDURE_TYPE = /^(?:global::)?(?:System\.Data\.)?CommandType\.StoredProcedure$/u;
 /** A type member, whose body is where a command's text and type are read together. */
@@ -564,8 +574,10 @@ function argumentValue(argument: SyntaxNode): SyntaxNode | null {
 /**
  * The strings a file holds that may be a stored procedure's name, by what the text literally holds and nothing else:
  * no constant folded, no use followed, no name resolved. A string literal, whole, standing where a command's text is set
- * (the first argument of `new …Command(…)` or `new …DataAdapter(…)`, the value given to `CommandText`, or the argument
- * written right after `CommandType.StoredProcedure`) in a member whose body writes `CommandType.StoredProcedure`; or the
+ * (the first argument of `new …Command(…)` or `new …DataAdapter(…)`, the value given to `CommandText`, or any argument of
+ * a call that also passes `CommandType.StoredProcedure`) in a member whose body writes `CommandType.StoredProcedure` (a
+ * file's top-level statements are one such member, the program's entry); the
+ * first argument of Enterprise Library's `GetStoredProcCommand`, in any member; or the
  * whole literal value of a string constant (`const string`, a field or a local, or a `static readonly string` field),
  * wherever it is declared. Whether a string is a procedure's name is the scan's to say (`contractDependencies`).
  */
@@ -588,15 +600,27 @@ function procedureNamePlaces(root: SyntaxNode): { names: string[]; constants: st
       const name = left?.type === "identifier" ? left.text : left?.type === "member_access_expression" ? left.childForFieldName("name")?.text : undefined;
       if (name === "CommandText") take(node.childForFieldName("right"));
     } else if (node.type === "argument_list") {
+      // A call that passes `CommandType.StoredProcedure`, by place or by name (Dapper's `commandType:`), is given its
+      // procedure's name as a plain string of its own arguments, wherever it stands among them.
       const values = node.namedChildren.filter((child) => child.type === "argument").map(argumentValue);
-      values.forEach((value, index) => {
-        if (value && STORED_PROCEDURE_TYPE.test(value.text.replace(/\s+/gu, ""))) take(values[index + 1]);
-      });
+      if (values.some((value) => value && STORED_PROCEDURE_TYPE.test(value.text.replace(/\s+/gu, "")))) values.forEach(take);
     }
     for (const child of node.namedChildren) commandTexts(child);
   };
+  // Enterprise Library's `GetStoredProcCommand` (and its 2.0 name, `GetStoredProcCommandWrapper`) makes a command for the
+  // stored procedure its first argument names; no command type is written beside it.
+  const storedProcCommands = (node: SyntaxNode): void => {
+    const callee = node.type === "invocation_expression" ? node.childForFieldName("function") : null;
+    const called = callee?.type === "member_access_expression" ? callee.childForFieldName("name") : callee;
+    if (called && /^GetStoredProcCommand(?:Wrapper)?$/u.test(identifierChain(called)?.at(-1) ?? "")) {
+      const first = node.childForFieldName("arguments")?.namedChildren.find((child) => child.type === "argument");
+      if (first) take(argumentValue(first));
+    }
+    for (const child of node.namedChildren) storedProcCommands(child);
+  };
   const visit = (node: SyntaxNode): void => {
     if (TYPE_MEMBERS.has(node.type) && writesStoredProcedure(node)) commandTexts(node);
+    if (TYPE_MEMBERS.has(node.type)) storedProcCommands(node);
     if (node.type === "field_declaration" || node.type === "local_declaration_statement") {
       const modifiers = node.children.filter((child) => child.type === "modifier" || child.type === "const").map((child) => child.text);
       const constant  = modifiers.includes("const") || (node.type === "field_declaration" && modifiers.includes("static") && modifiers.includes("readonly"));
@@ -617,6 +641,10 @@ function procedureNamePlaces(root: SyntaxNode): { names: string[]; constants: st
     if (node.type === "local_declaration_statement") visit(node);
     else for (const child of node.namedChildren) localConstants(child);
   };
+  // A file's top-level statements are one method, the program's entry, and are read as a member's body is.
+  const topLevel = root.namedChildren.filter((child) => child.type === "global_statement");
+  if (topLevel.some(writesStoredProcedure)) topLevel.forEach(commandTexts);
+  topLevel.forEach(storedProcCommands);
   visit(root);
   return { names, constants };
 }
@@ -626,159 +654,64 @@ function literalOf(node: SyntaxNode | undefined): string | undefined {
   return node ? stringLiteralValue(node) : undefined;
 }
 
-/**
- * A class Web API 2's default type resolver takes for a controller, as its declaration writes it: a public class, not
- * abstract, static or generic, named `…Controller` in any case and longer than that, whose base is written
- * `ApiController` (or `System.Web.Http.ApiController`). A class deriving through a base of the project's own is not
- * read: the base's name would have to be followed.
- */
-function isWebApiController(type: DeclaredType, modifiers: ReadonlySet<string>): boolean {
-  // A partial class's other part may make it abstract, or not public; a nested one's enclosing type may hide it.
-  if (type.kind !== "class" || type.arity > 0 || !modifiers.has("public") || modifiers.has("abstract") || modifiers.has("static") || modifiers.has("partial")) return false;
-  if (type.name.length <= "controller".length || !type.name.toLowerCase().endsWith("controller")) return false;
-  const base = type.bases[0];
-  const written = base?.chain.join(".");
-  return (written === "ApiController" || written === "System.Web.Http.ApiController") && (base.arities ?? []).every((arity) => arity === 0);
-}
-
-const ROUTE_PARAMETER_OPTIONAL = /^(?:global::)?(?:System\.Web\.Http\.)?RouteParameter\.Optional$/u;
-
-/**
- * A Web API 2 convention route as `config.Routes.MapHttpRoute(name, routeTemplate, defaults)` registers it, read only
- * where its text settles what it serves: the template a plain string holding `{controller}`; the defaults absent,
- * `null`, or an anonymous object each of whose members is a parameter set to `RouteParameter.Optional`; and no
- * constraints or handler but `null`. A default that names a controller or an action, a constraint, a handler, or a
- * template built at run time is not read, and the route serves nothing the docs can see.
- */
-/** A call's arguments, the positional ones in order and the named ones by name. */
-function callArguments(call: SyntaxNode): { positional: SyntaxNode[]; named: Map<string, SyntaxNode> } | undefined {
-  const positional: SyntaxNode[] = [];
-  const named = new Map<string, SyntaxNode>();
-  for (const argument of call.childForFieldName("arguments")?.namedChildren ?? []) {
-    if (argument.type !== "argument") continue;
-    const expression = argument.namedChildren[argument.namedChildren.length - 1];
-    const label = argument.namedChildren.find((child) => child.type === "name_colon");
-    if (!expression || expression === label) return undefined;
-    if (label) named.set(label.text.replace(/\s*:$/u, "").trim(), expression);
-    else positional.push(expression);
-  }
-  return { positional, named };
-}
-
-/** The members of a route's defaults written as `new { a = x, b = y }`, each name in lower case with its value; undefined for any other expression. */
-function defaultMembers(defaults: SyntaxNode): Map<string, SyntaxNode> | undefined {
-  if (defaults.type !== "anonymous_object_creation_expression") return undefined;
-  // The grammar writes a member as its name, `=` and its value; a member with no `=` (`new { id }`) takes its value from a name.
-  const members = new Map<string, SyntaxNode>();
-  let pending: string | undefined;
-  const children = defaults.children;
-  for (let index = 0; index < children.length; index += 1) {
-    const child = children[index];
-    if (!child.isNamed) continue;
-    if (child.type === "identifier" && children[index + 1]?.type === "=") {
-      pending = child.text.toLowerCase();
-      index += 1;
-      continue;
-    }
-    if (pending === undefined) return undefined;
-    members.set(pending, child);
-    pending = undefined;
-  }
-  return pending === undefined ? members : undefined;
-}
-
-/** Each route-table registration a call makes, by its method's name: where its template and defaults stand. */
-const ROUTE_REGISTRATIONS: ReadonlyMap<string, { template: [string, number]; defaults?: [string, number] }> = new Map([
-  ["MapHttpRoute", { template: ["routeTemplate", 1], defaults: ["defaults", 2] }],
-  ["MapRoute",     { template: ["url", 1], defaults: ["defaults", 2] }],
-  ["MapPageRoute", { template: ["routeUrl", 1] }],
-  ["IgnoreRoute",  { template: ["url", 0] }]
-]);
-
-/**
- * A registration in a project's route table, as `HttpRouteTemplate` holds it. Of a `MapHttpRoute`, the convention
- * route read where its text settles what it serves: the template a plain string holding `{controller}` as a whole
- * segment and no parameter with an inline constraint, default or optional mark (Web API 2's convention routes read none
- * of them: `api/{controller}/{id:int}` answers nothing); the defaults absent, `null`, or an anonymous object each of
- * whose members is a parameter set to `RouteParameter.Optional`; and no constraints or handler but `null`. A default
- * that names a controller or an action, a constraint, a handler, or a template built at run time is not read, and the
- * route serves nothing the docs can see.
- */
-function routeRegistration(call: SyntaxNode, method: string): HttpRouteTemplate | undefined {
-  const shape = ROUTE_REGISTRATIONS.get(method);
-  const args = shape ? callArguments(call) : undefined;
-  if (!shape || !args) return shape ? {} : undefined;
-  const { positional, named } = args;
-  const at = ([name, index]: [string, number]): SyntaxNode | undefined => named.get(name) ?? (named.size === 0 || index < positional.length ? positional[index] : undefined);
-  const template = stringLiteralValue(at(shape.template));
-  if (template === undefined) return {};
-  const defaultsNode = shape.defaults ? at(shape.defaults) : undefined;
-  const members = defaultsNode && defaultsNode.type !== "null_literal" ? defaultMembers(defaultsNode) : new Map<string, SyntaxNode>();
-  const registration: HttpRouteTemplate = { template, ...(shape.defaults && members ? { defaulted: new Set(members.keys()) } : {}) };
-  if (method !== "MapHttpRoute" || !members || !/(?:^|\/)\{controller\}(?:\/|$)/iu.test(template) || /\{[^{}]*[:=?][^{}]*\}/u.test(template)) return registration;
-  for (const [name, value] of named) if (name !== "name" && name !== "routeTemplate" && name !== "defaults" && value.type !== "null_literal") return registration;
-  for (const value of positional.slice(3)) if (value.type !== "null_literal") return registration;
-  for (const [name, value] of members) {
-    if (name === "controller" || name === "action" || !ROUTE_PARAMETER_OPTIONAL.test(value.text.replace(/\s+/gu, ""))) return registration;
-  }
-  return { ...registration, convention: { optional: new Set(members.keys()) } };
-}
-
-/** The types Web API 2 binds from the URI by default (`TypeHelper.CanConvertFromString`), as C# writes them. */
-const URI_BOUND_TYPES: ReadonlySet<string> = new Set([
-  "bool", "byte", "sbyte", "char", "decimal", "double", "float", "int", "uint", "long", "ulong", "short", "ushort", "string",
-  "Boolean", "Byte", "SByte", "Char", "Decimal", "Double", "Single", "Int16", "Int32", "Int64", "UInt16", "UInt32", "UInt64", "String",
-  "Guid", "DateTime", "DateTimeOffset", "TimeSpan", "Uri"
-]);
-
-/** Types Web API 2 never binds from the URI by default, as C# writes them: they come from the body, or from the request. */
-const BODY_BOUND_TYPES: ReadonlySet<string> = new Set(["object", "dynamic", "HttpRequestMessage", "CancellationToken", "JObject", "JToken", "JArray"]);
-const BODY_BOUND_GENERICS = /^(?:List|IList|IEnumerable|ICollection|IReadOnlyList|IReadOnlyCollection|Collection|Dictionary|IDictionary|IReadOnlyDictionary|HashSet|ISet)<.*>$/u;
-
-/**
- * The route values an action needs before Web API 2 will select it (`ApiControllerActionSelector`): the name of each
- * parameter of a simple type with no default value and no `[FromBody]`. A request
- * whose route gives none of a needed value does not reach the action (measured: `[HttpPut] Update(string item)` answers
- * no `PUT api/Shelves`). Undefined when a parameter's type is one the text cannot settle, a type of the project's own,
- * which may be an enum or carry a converter from text: the action is not read.
- */
-function uriParameters(parameterList: SyntaxNode | null): string[] | undefined {
-  const required: string[] = [];
-  for (const parameter of parameterList?.namedChildren ?? []) {
-    if (parameter.type !== "parameter") continue;
-    const name = parameter.childForFieldName("name")?.text;
-    const type = parameter.childForFieldName("type")?.text.replace(/\s+/gu, "").replace(/^global::/u, "");
-    if (!name || !type) return undefined;
-    // A default value: the grammar writes `=` and the value as the parameter's own children.
-    if (parameter.children.some((child) => child.type === "=" || child.type === "equals_value_clause")) continue;
-    // `[FromBody]` takes a value from the body; `[FromUri]` and `[ModelBinder]` on a simple type still need it from the
-    // URI (measured: `Get([FromUri] int id)` answers no `GET api/FromUri`).
-    if (attributesOf(parameter).some((attribute) => attribute.name === "FromBody")) continue;
-    const written = type.replace(/^(?:System\.)+/u, "");
-    const simple = written.replace(/\?$/u, "").replace(/^Nullable<(.*)>$/u, "$1").replace(/^(?:System\.)+/u, "");
-    if (URI_BOUND_TYPES.has(simple)) required.push(name.toLowerCase());
-    else if (!(BODY_BOUND_TYPES.has(written) || written.endsWith("[]") || BODY_BOUND_GENERICS.test(written))) return undefined;
-  }
-  return required;
-}
-
-/**
- * Whose attribute routing a controller's attributes follow, as its text says: ASP.NET Web API 2's for a class whose
- * base is written `ApiController` or a file that opens `System.Web.Http`; MVC 5's for a file that opens
- * `System.Web.Mvc` or a class with a `RoutePrefix`, which only the .NET Framework's two have; ASP.NET Core's otherwise.
- */
-function frameworkOf(type: DeclaredType, usings: readonly string[]): "webapi" | "mvc5" | "core" {
-  const base = type.bases[0]?.chain.join(".");
-  if (base === "ApiController" || base === "System.Web.Http.ApiController" || usings.includes("System.Web.Http")) return "webapi";
-  if (usings.includes("System.Web.Mvc") || type.routePrefix !== undefined || type.areaPrefix !== undefined) return "mvc5";
-  return "core";
-}
-
 /** The HTTP methods Web API 2 lets an action answer by its name when no attribute says (`ReflectedHttpActionDescriptor`): the one its name starts with, in any case, else POST. */
 function webApiVerbsByName(methodName: string): string[] {
   const upper = methodName.toUpperCase();
   const verb = ["GET", "POST", "PUT", "DELETE", "HEAD", "OPTIONS", "PATCH"].find((candidate) => upper.startsWith(candidate));
   return [verb ?? "POST"];
+}
+
+/** The HTTP method an action's name starts with as a word (`GetAll`, not `Getall`), as the reader took it before 2026-12-04; undefined otherwise, which a call of any method matches. */
+function verbFromName(name: string): string | undefined {
+  const match = /^(Get|Post|Put|Delete|Patch|Head|Options)(?=[A-Z_]|$)/u.exec(name);
+  return match ? match[1].toUpperCase() : undefined;
+}
+
+/**
+ * The routes a type's attribute-routed actions serve, by the rule a colleague can be told: *an action's routes are
+ * its own `Route` templates (or ASP.NET Core's `[HttpGet("t")]`), or, with none, the class's `Route`; a bare verb
+ * attribute is no route.* The text settles which framework's joining applies only in two places, and only there is
+ * it Web API 2's and MVC 5's: a class with a `RoutePrefix` or `RouteArea` (only those two frameworks have them), whose
+ * prefix goes first and whose actions' own routes replace the class's, and a class whose base is written
+ * `ApiController` while no type of the scan is named so (so it is Web API 2's). Elsewhere the class's `Route` goes
+ * before an action's own, as ASP.NET Core joins them. The method is the verb attributes'; else, for that surely-Web-API
+ * class, the one the name starts with in any case, or POST (Web API 2's rule); else the one the name starts with as a
+ * word, or any. A prefix, route or action name that is not a plain string leaves every path it would join unknown, and
+ * no route is drawn. Under the .NET Framework's joining, or in a file that opens its namespaces, a class not named
+ * `…Controller` serves nothing (measured against Web API 2 itself, 2026-12-04: AI-Agent-Workspace/
+ * AgentSessionHistory/2026/12/2026-12-04/Probes/web-api-routes/README.md).
+ */
+function attributeRoutes(type: DeclaredType, scanNamesApiController: boolean): DeclaredRoute[] {
+  if (type.routedActions.length === 0 || !(type.isController || type.routePrefix !== undefined)) return [];
+  const base = type.bases[0];
+  const written = base?.chain.join(".");
+  const surelyWebApi = !scanNamesApiController && (written === "ApiController" || written === "System.Web.Http.ApiController") && (base.arities ?? []).every((arity) => arity === 0);
+  const framework = surelyWebApi || type.routePrefix !== undefined || type.areaPrefix !== undefined;
+  if ((framework || type.frameworkFile) && !/.controller$/iu.test(type.name)) return [];
+  const prefix = type.areaPrefix === null || type.routePrefix === null ? null : joinRoute(type.areaPrefix ?? "", type.routePrefix ?? "");
+  const routes: DeclaredRoute[] = [];
+  for (const action of type.routedActions) {
+    const before = framework ? prefix : type.classRoute;
+    const fulls = action.templates.length > 0
+      ? action.templates.map((template) => (template === undefined || (before === null && !template.startsWith("~/")) ? undefined : joinRoute(before ?? "", template)))
+      : [type.classRoute === null || type.classRoute === undefined || (framework && prefix === null) ? undefined : framework ? joinRoute(prefix ?? "", type.classRoute) : type.classRoute];
+    const methods: Array<string | undefined> = action.verbs.length > 0 ? Array.from(new Set(action.verbs))
+      : action.verbsUnread ? [undefined]
+      : surelyWebApi ? webApiVerbsByName(action.methodName)
+      : [verbFromName(action.methodName)];
+    for (const full of fulls) {
+      if (full === undefined) continue;
+      // An attribute route's `{action}` takes only the action's own name, as ASP.NET Core's `[action]` does.
+      const token = /\[action\]|\{action(?:[=:?][^{}]*)?\}/iu;
+      if (token.test(full) && action.actionName === null) continue;
+      const path = full.replace(new RegExp(token.source, "giu"), action.actionName ?? action.methodName);
+      for (const method of methods) {
+        const name = routeSymbolName(method, path);
+        if (!routes.some((route) => route.name === name)) routes.push({ name, line: action.line, character: action.character });
+      }
+    }
+  }
+  return routes;
 }
 
 function joinRoute(prefix: string, template: string): string {
@@ -943,15 +876,20 @@ class FileExtractor {
     peerMemberUses: [],
     configUses:     [],
     routeUses:      [],
-    httpRoutes:     [],
     sqlUses:        [],
     tableUses:      [],
     comments:       [],
     procedureNames: [],
     constantStrings: [],
+    contractUses:    [],
     ownConstants:    new Map(),
     declarations:    new Map()
   };
+
+  /** The `[ServiceContract]`s the file declares, settled once it is read whole (`settleServiceContracts`). */
+  private readonly pendingContracts: Array<{ declared: DeclaredType; typeName: string; contract: DeclaredRoute }> = [];
+  /** The last names of the type arguments of the file's `ClientBase<>` and `DuplexClientBase<>` bases. */
+  private readonly clientContracts = new Set<string>();
 
   extract(root: SyntaxNode): FileFacts {
     let scope: Scope = { namespace: "", enclosingTypes: [], partial: false };
@@ -964,6 +902,7 @@ class FileExtractor {
       if (child.type === "global_statement") this.facts.program = {};
       this.visitDeclaration(child, scope);
     }
+    this.settleServiceContracts();
     return this.facts;
   }
 
@@ -1057,7 +996,9 @@ class FileExtractor {
       members:        [],
       bases:          [],
       isController:   /Controller$/u.test(nameNode.text),
-      routes:         [],
+      routedActions:  [],
+      frameworkFile:  this.facts.usings.some((opened) => opened === "System.Web.Http" || opened === "System.Web.Mvc"),
+      serviceContracts: [],
       docScope:       scope
     };
     const inner: Scope = { namespace: scope.namespace, enclosingTypes: [qualifiedName, ...scope.enclosingTypes], partial: declared.partial };
@@ -1068,13 +1009,10 @@ class FileExtractor {
       if (attribute.name === "RoutePrefix" || attribute.name === "Route") {
         const template = attribute.positional.length === 0 ? "" : literalOf(attribute.positional[0]);
         const written  = template?.replace(/\[controller\]/giu, nameNode.text.replace(/Controller$/u, ""));
-        if (attribute.name === "Route") {
-          declared.classRoute = written ?? null;
-          declared.isController = true;
-        } else if (written !== undefined) {
-          declared.routePrefix = written;
-          declared.isController = true;
-        }
+        // One that is not a plain string leaves every path under it unknown, not empty.
+        if (attribute.name === "Route") declared.classRoute = written ?? null;
+        else declared.routePrefix = written ?? null;
+        declared.isController = true;
       } else if (attribute.name === "RouteArea") {
         // MVC 5 puts an area's prefix, its name unless `AreaPrefix` says otherwise, before the `RoutePrefix`.
         const area = attribute.named.has("AreaPrefix") ? literalOf(attribute.named.get("AreaPrefix")) : attribute.positional.length === 0 ? "" : literalOf(attribute.positional[0]);
@@ -1097,9 +1035,6 @@ class FileExtractor {
             const chain    = identifierChain(typeNode);
             if (chain) declared.bases.push({ chain, scope, arities: arityChain(typeNode) ?? undefined });
           }
-          if (isWebApiController(declared, modifiers) && scope.enclosingTypes.length === 0 && !this.facts.usings.includes("System.Web.Mvc")) {
-            declared.webApi = { controller: declared.name.slice(0, -"controller".length), actions: [] };
-          }
           this.visitExpression(child, inner);
           break;
         case "type_parameter_constraints_clause":
@@ -1111,7 +1046,6 @@ class FileExtractor {
           this.visitExpression(child, inner);
           break;
         case "declaration_list":
-          declared.framework = frameworkOf(declared, this.facts.usings);
           for (const member of child.namedChildren) {
             if (member.type in TYPE_KINDS) {
               this.visitType(member, inner);
@@ -1133,6 +1067,7 @@ class FileExtractor {
           this.visitExpression(child, inner);
       }
     }
+    this.recordServiceContracts(node, declared);
     this.facts.types.push(declared);
   }
 
@@ -1170,7 +1105,7 @@ class FileExtractor {
           ...typeReferencesOf(node.childForFieldName("returns"), "return"),
           ...parameterReferences(node.childForFieldName("parameters"))
         ];
-        if (nameNode && published) this.recordRoutes(node, nameNode, owner, modifiers, typeParameters.length > 0);
+        if (nameNode && published) this.recordRoutes(node, nameNode, owner, modifiers);
         if (nameNode?.text === "Main" && modifiers.has("static")) this.facts.program ??= { symbol: "Main", line: nameNode.startPosition.row + 1 };
         break;
       }
@@ -1213,19 +1148,16 @@ class FileExtractor {
   }
 
   /**
-   * The routes an action serves by attribute: each `Route` template, or ASP.NET Core's verb attribute with one
-   * (`[HttpGet("{id}")]`), under the controller's `RoutePrefix`; or, for an action with none of its own, the class's
-   * `Route`. A verb attribute without a template is no route: under no class-level `Route` it only says which methods
-   * the action answers, and Web API 2 reaches the action by convention (`webApi`), not at its prefix (measured against
-   * Web API 2 itself on 2026-12-04: `[RoutePrefix("api/other")]` and a bare `[HttpPut]` answer nothing at `api/other`).
-   * A template that is not a plain string is read as no route: the action's path is not in the text.
+   * An action an attribute routes, as its own text writes it, for `attributeRoutes` to name its routes: its `Route`
+   * templates and ASP.NET Core's verb attributes that carry one, or, for an action with none, the class's `Route`. A
+   * verb attribute without a template is no route (measured against Web API 2 itself on 2026-12-04:
+   * `[RoutePrefix("api/other")]` and a bare `[HttpPut]` answer nothing at `api/other`; BlogEngine's `LookupsController`
+   * carried the untrue route "PUT "). An action under only the class's `Route` is one the framework would select: a
+   * public instance method that overrides nothing and is not `[NonAction]`.
    */
-  private recordRoutes(node: SyntaxNode, nameNode: SyntaxNode, owner: DeclaredType, modifiers: ReadonlySet<string>, generic: boolean): void {
-    const methodName = nameNode.text;
+  private recordRoutes(node: SyntaxNode, nameNode: SyntaxNode, owner: DeclaredType, modifiers: ReadonlySet<string>): void {
     const verbs: string[] = [];
-    // Each template the action's own attributes write; undefined where one is not a plain string.
     const templates: Array<string | undefined> = [];
-    let verbsWritten = false;
     let verbsUnread = false;
     let nonAction = false;
     let actionName: string | null | undefined;
@@ -1233,12 +1165,10 @@ class FileExtractor {
     for (const attribute of attributesOf(node)) {
       const verb = HTTP_VERB_ATTRIBUTES.get(attribute.name);
       if (verb !== undefined) {
-        verbsWritten = true;
         verbs.push(verb);
         first ??= attribute.node;
         if (attribute.positional.length > 0) templates.push(literalOf(attribute.positional[0]));
       } else if (attribute.name === "AcceptVerbs") {
-        verbsWritten = true;
         first ??= attribute.node;
         for (const argument of attribute.positional) {
           const value = literalOf(argument);
@@ -1254,53 +1184,85 @@ class FileExtractor {
         actionName = literalOf(attribute.positional[0]) ?? null;
       }
     }
-    const action = modifiers.has("public") && !modifiers.has("static") && !modifiers.has("override") && !nonAction;
-    const framework = owner.framework;
+    if (templates.length === 0 && (owner.classRoute === undefined || !modifiers.has("public") || modifiers.has("static") || modifiers.has("override") || nonAction)) return;
+    const at = first ?? node;
+    owner.routedActions.push({ methodName: nameNode.text, actionName, templates, verbs, verbsUnread, line: at.startPosition.row + 1, character: at.startPosition.column + 1 });
+  }
 
-    if (templates.length === 0 && owner.classRoute === undefined) {
-      // No attribute routes it: Web API 2's convention routes may, for a controller it discovers.
-      const required = owner.webApi && action && !generic && !verbsUnread && actionName !== null ? uriParameters(node.childForFieldName("parameters")) : undefined;
-      if (owner.webApi && required) {
-        owner.webApi.actions.push({
-          name:      actionName ?? methodName,
-          verbs:     verbsWritten ? Array.from(new Set(verbs)) : webApiVerbsByName(methodName),
-          required,
-          line:      nameNode.startPosition.row + 1,
-          character: nameNode.startPosition.column + 1
-        });
+  /**
+   * The SOAP service contract a type declares, or the ones a generated proxy names, by the rule in three sentences of
+   * the probe of 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/service-proxies/README.md),
+   * each name written as `openings.ts` writes it (`serviceContractName`), as XML writes a name (`xmlLocalName`):
+   * - an interface or a class with `[ServiceContract]` declares its `Name` (else the type's name) in its `Namespace`
+   *   (else `http://tempuri.org/`); one the generator wrote is a client's copy, and names it instead: one marked
+   *   `[GeneratedCode]`, or the type argument of a `ClientBase<>` or `DuplexClientBase<>` the same file derives from
+   *   (`svcutil`'s output with its marks taken off), settled when the file is read whole (`settleServiceContracts`);
+   * - a class with a `[WebMethod]` instance method of its own is an ASMX service and declares its `[WebService]` `Name`
+   *   (else the class's name) followed by `Soap`, in its `[WebService]` `Namespace` (else `http://tempuri.org/`); a page
+   *   method is static and serves no SOAP, and an abstract or a partial class is not read, since the service is then
+   *   another class, or another half may hold its attribute;
+   * - a class deriving from `SoapHttpClientProtocol` or WSE's `WebServicesClientProtocol` is an ASMX proxy, and names
+   *   each `[WebServiceBinding]`'s `Name` in its `Namespace`.
+   * Each value is a string literal written in the attribute. One written otherwise, a constant or an expression, is not
+   * followed, and the attribute then declares and names nothing; nor does a generic contract without a `Name`, whose
+   * contract name WCF builds from its type arguments. The page method, the abstract and the partial service and the
+   * unmarked proxy are the first review's of 2026-12-04.
+   */
+  private recordServiceContracts(node: SyntaxNode, declared: DeclaredType): void {
+    const attributes = attributesOf(node);
+    /** A named or positional argument's literal: undefined when the attribute does not write it, null when it writes something else. */
+    const argument = (attribute: DeclaredAttribute, name: string, position?: number): string | null | undefined => {
+      const written = attribute.named.get(name) ?? (position === undefined ? undefined : attribute.positional[position]);
+      return written === undefined ? undefined : (wholeLiteral(written) ?? null);
+    };
+    const at = (attribute: DeclaredAttribute | undefined): Pick<DeclaredRoute, "line" | "character"> => {
+      const place = attribute?.node ?? node.childForFieldName("name") ?? node;
+      return { line: place.startPosition.row + 1, character: place.startPosition.column + 1 };
+    };
+    const typeName = declared.name.replace(/^@/u, "");
+    if (declared.kind === "class") {
+      for (const base of node.namedChildren.find((child) => child.type === "base_list")?.namedChildren ?? []) {
+        const generic = base.type === "qualified_name" ? base.childForFieldName("name") : base;
+        if (generic?.type !== "generic_name" || !/^(?:Duplex)?ClientBase$/u.test(identifierChain(generic)?.[0] ?? "")) continue;
+        const contract = identifierChain(generic.namedChildren.find((child) => child.type === "type_argument_list")?.namedChildren[0] ?? null);
+        if (contract) this.clientContracts.add(contract[contract.length - 1].replace(/^@/u, ""));
+      }
+    }
+    const contract = attributes.find((attribute) => attribute.name === "ServiceContract");
+    if (contract && (declared.kind === "interface" || declared.kind === "class")) {
+      const name      = argument(contract, "Name");
+      const namespace = argument(contract, "Namespace");
+      if (name === null || namespace === null || (name === undefined && declared.arity > 0)) return;
+      const written = serviceContractName(namespace ?? DEFAULT_SERVICE_NAMESPACE, xmlLocalName(name ?? typeName));
+      if (attributes.some((attribute) => attribute.name === "GeneratedCode")) this.facts.contractUses.push(written);
+      else this.pendingContracts.push({ declared, typeName, contract: { name: written, ...at(contract) } });
+      return;
+    }
+    if (declared.kind !== "class") return;
+    if (declared.bases.some((base) => SOAP_CLIENT_BASES.has(base.chain[base.chain.length - 1]))) {
+      for (const binding of attributes.filter((attribute) => attribute.name === "WebServiceBinding")) {
+        const name      = argument(binding, "Name", 0);
+        const namespace = argument(binding, "Namespace", 1);
+        if (name && namespace !== null) this.facts.contractUses.push(serviceContractName(namespace ?? DEFAULT_SERVICE_NAMESPACE, name));
       }
       return;
     }
-    if (!(owner.isController || owner.routePrefix !== undefined)) return;
-    // ASP.NET Web API 2 and MVC 5 take a class for a controller only by its name (measured: `[Route("api")]` on
-    // `CatalogController2 : ApiController` answers nothing).
-    if (framework !== "core" && !/controller$/iu.test(owner.name)) return;
-    // An action with no template of its own takes the class's `Route` if it is one the framework would select.
-    if (templates.length === 0 && !action) return;
-    // Web API 2 and MVC 5 put the `RoutePrefix` before the class's `Route` and before an action's own, which replaces
-    // the class's; ASP.NET Core, which has no `RoutePrefix`, joins the class's `Route` before an action's own (measured
-    // for Web API 2: `[RoutePrefix("api/orders")] [Route("{id?}")]` serves `api/orders/{id}`, and an action's
-    // `[Route("{id}/details")]` `api/orders/{id}/details`). A template that is not a plain string leaves unknown every
-    // path joined to it; `~/` sets a template apart from the prefix.
-    // MVC 5's `RouteArea` prefix goes before all of it, and a template that is not a plain string leaves it unknown.
-    const prefix = owner.areaPrefix === null ? null : joinRoute(owner.areaPrefix ?? "", owner.routePrefix ?? "");
-    const before = framework === "core" ? owner.classRoute : prefix;
-    const fulls = templates.length > 0
-      ? templates.map((template) => (template === undefined || (before === null && !template.startsWith("~/")) ? undefined : joinRoute(before ?? "", template)))
-      : [owner.classRoute === null || owner.classRoute === undefined || prefix === null ? undefined : framework === "core" ? owner.classRoute : joinRoute(prefix, owner.classRoute)];
-    // Web API 2 lets an action answer the method its name starts with, else POST; MVC 5 and ASP.NET Core answer any.
-    const inferred = framework === "webapi" ? webApiVerbsByName(methodName) : [undefined];
-    const methods: Array<string | undefined> = verbs.length > 0 ? Array.from(new Set(verbs)) : verbsUnread ? [undefined] : inferred;
-    for (const full of fulls) {
-      if (full === undefined) continue;
-      // An attribute route's `{action}` takes only the action's own name, as ASP.NET Core's `[action]` does.
-      const path = full.replace(/\[action\]|\{action(?:[=:?][^{}]*)?\}/giu, actionName ?? methodName);
-      for (const method of methods) {
-        const name = routeSymbolName(method, path);
-        if (!owner.routes.some((route) => route.name === name)) {
-          owner.routes.push({ name, line: (first ?? node).startPosition.row + 1, character: (first ?? node).startPosition.column + 1, template: path });
-        }
-      }
+    const modifiers = modifiersOf(node);
+    if (modifiers.has("abstract") || modifiers.has("partial")) return;
+    const methods = node.childForFieldName("body")?.namedChildren.filter((member) => member.type === "method_declaration") ?? [];
+    if (!methods.some((method) => !modifiersOf(method).has("static") && attributesOf(method).some((attribute) => attribute.name === "WebMethod"))) return;
+    const service   = attributes.find((attribute) => attribute.name === "WebService");
+    const name      = service ? argument(service, "Name") : undefined;
+    const namespace = service ? argument(service, "Namespace") : undefined;
+    if (name === null || namespace === null) return;
+    declared.serviceContracts.push({ name: serviceContractName(namespace ?? DEFAULT_SERVICE_NAMESPACE, `${xmlLocalName(name ?? typeName)}Soap`), ...at(service) });
+  }
+
+  /** A `[ServiceContract]` the file declares is a client's copy when a `ClientBase<>` of the same file is made over it; else it is declared. */
+  private settleServiceContracts(): void {
+    for (const pending of this.pendingContracts) {
+      if (this.clientContracts.has(pending.typeName)) this.facts.contractUses.push(pending.contract.name);
+      else pending.declared.serviceContracts.push(pending.contract);
     }
   }
 
@@ -1380,10 +1342,6 @@ class FileExtractor {
         if (method !== undefined) {
           const argument = node.childForFieldName("arguments")?.namedChildren.find((child) => child.type === "argument");
           this.recordRouteUse(method, argument?.namedChildren[0], scope);
-        }
-        if (name && ROUTE_REGISTRATIONS.has(name) && callee?.type === "member_access_expression" && !/Extensions$/u.test(callee.childForFieldName("expression")?.text ?? "")) {
-          const route = routeRegistration(node, name);
-          if (route) this.facts.httpRoutes.push(route);
         }
         break;
       }
@@ -1690,11 +1648,7 @@ async function buildTypeTable(workspaceRoot: string, fileIndex: WorkspaceFileInd
     facts:             new Map(),
     reach:             await projectReach(workspaceRoot, fileIndex)
   };
-  const pause = fileIndex?.pause;
   for (const file of await listCSharpFiles(workspaceRoot, fileIndex)) {
-    // The host's turn, where it has one (a page), between one file and the next: this table is built over every `.cs`
-    // file on the first one's analysis, and a slowed page held still through it (2026-12-03).
-    if (pause) await pause();
     let facts: FileFacts;
     try {
       facts = await fileFacts(path.join(workspaceRoot, file), fileIndex);
@@ -2159,14 +2113,10 @@ function toSymbols(
   facts: FileFacts,
   resolve: (documentation: SymbolDocumentation | undefined, scope: Scope) => SymbolDocumentation | undefined,
   bind: (references: TypeReference[] | undefined, scope: Scope) => TypeReference[] | undefined,
-  conventionRoutes: ReadonlyMap<DeclaredType, DeclaredRoute[]> = new Map()
+  scanNamesApiController: boolean
 ): PublicSymbolEntry[] {
   const entries: PublicSymbolEntry[] = [];
   for (const type of facts.types) {
-    for (const route of conventionRoutes.get(type) ?? []) {
-      if (type.routes.some((own) => own.name === route.name)) continue;
-      entries.push({ name: route.name, kind: ROUTE_KIND, location: { line: route.line, character: route.character } });
-    }
     // A type's base list and constraints are read where the type stands, outside it.
     const outside: Scope = { ...type.docScope, enclosingTypes: type.docScope.enclosingTypes.slice(1) };
     entries.push({
@@ -2187,8 +2137,11 @@ function toSymbols(
         typeReferences: bind(member.typeReferences, member.docScope)
       });
     }
-    for (const route of type.routes) {
+    for (const route of attributeRoutes(type, scanNamesApiController)) {
       entries.push({ name: route.name, kind: ROUTE_KIND, location: { line: route.line, character: route.character } });
+    }
+    for (const contract of type.serviceContracts) {
+      entries.push({ name: contract.name, kind: SERVICE_CONTRACT_KIND, location: { line: contract.line, character: contract.character } });
     }
   }
   return entries.sort((left, right) =>
@@ -2383,6 +2336,14 @@ function toDependencies(
     .map(([file, symbols]) => ({ specifier: file, resolvedPath: file, symbols: Array.from(symbols).sort(), kind: "import" as const }));
 
   dependencies.push(...contractDependencies(seen, thisFile, table, narrow, fileIndex, symbolIndex));
+  // A service contract's line to a file the file's other contracts already reach is one line, its names together.
+  const contracts = serviceContractDependencies(facts, thisFile, symbolIndex);
+  for (const entry of contracts.dependencies) {
+    const same = dependencies.find((other) => other.basis === "contract" && other.specifier === entry.specifier);
+    if (same) same.symbols = [...new Set([...same.symbols, ...entry.symbols])].sort(compareText);
+    else dependencies.push(entry);
+  }
+  for (const notice of contracts.notices) noticed.set(`${notice.reason}\u0000${notice.subject}`, notice);
 
   const external = facts.usings
     .filter((namespace) => namespace !== "System" && !namespace.startsWith("System.") && !isWorkspaceNamespace(namespace, table))
@@ -2449,12 +2410,7 @@ function contractDependencies(
   // a C# string is. Each script that creates that procedure is joined. A string that names none, or several, draws
   // nothing and keeps no name: most such strings are no procedure's.
   for (const text of new Set(facts.procedureNames)) {
-    if (!PROCEDURE_NAME.test(text)) continue;
-    const name     = sqlObjectName(text);
-    const declared = bindSqlName({ name }, symbolIndex ? matchSqlObject(name, symbolIndex).filter((object) => object.location.kind === "procedure") : []);
-    // One procedure, however many scripts create it: its schema (`dbo` when none is written) and its name.
-    if (new Set(declared.map((object) => (object.parts.length >= 2 ? object.parts.slice(-2) : ["dbo", ...object.parts]).join(".").toLowerCase())).size !== 1) continue;
-    for (const target of declared) link(target.location.sourcePath, target.name);
+    for (const target of procedureByName(text, symbolIndex)) link(target.location.sourcePath, target.name);
   }
   for (const object of objects) {
     // A name in a C# string is no module's, so a one-part name binds as a loose script's does: to `dbo`'s object.
@@ -2475,119 +2431,31 @@ function contractDependencies(
   return dependencies;
 }
 
-/** A project's route table as its text writes it, and the shapes of the attribute routes its controllers declare, each with its method. */
-interface WebApiProject {
-  registrations: HttpRouteTemplate[];
-  attributeRoutes: Array<{ method?: string; shapes: string[][] }>;
-}
-
-/** The workspace's route tables by project folder, and its classes named `…Controller` by that name less the suffix, in lower case. */
-interface WebApiWorkspace {
-  projects:    Map<string, WebApiProject>;
-  controllers: Map<string, Set<string>>;
-}
-
-const webApiWorkspaceCache = new WeakMap<TypeTable, WebApiWorkspace>();
+/** Why a service contract a proxy names has no link although the scan declares it. */
+export const SERVICE_CONTRACT_REASONS = {
+  several: "service contracts two or more files of the scan declare, left unlinked"
+} as const;
 
 /**
- * A route shape and each shape it has with trailing parameters left off: those `droppable` names, any parameter when it
- * is undefined, or, for an attribute route's template (`"marked"`), each marked optional or given a default inline.
+ * The SOAP service contracts the file's generated proxies name, each joined, observed from a contract, to the one file
+ * that declares it (`serviceContractDeclarers`); one two or more files declare is joined to none and said, and one no
+ * file declares is kept by its name, which a join of another scan may find.
  */
-function routeShapes(template: string, droppable: ReadonlySet<string> | "marked" | undefined): string[][] {
-  const segments = template.trim().replace(/^~?\/+/u, "").split("/").filter((segment) => segment.length > 0);
-  const shapes = [segments];
-  for (let end = segments.length; end > 0; end -= 1) {
-    const segment = segments[end - 1];
-    const parameter = /^\{\*?([^{}:=?]+)[^{}]*\}$/u.exec(segment)?.[1]?.toLowerCase();
-    if (parameter === undefined) break;
-    if (droppable === "marked" ? !/[?=][^{}]*\}$|^\{\*/u.test(segment) : droppable !== undefined && !droppable.has(parameter)) break;
-    shapes.push(segments.slice(0, end - 1));
+function serviceContractDependencies(facts: FileFacts, thisFile: string, symbolIndex: WorkspaceSymbolIndex | undefined): { dependencies: DependencyEntry[]; notices: SourceNotice[] } {
+  const byTarget = new Map<string, string[]>();
+  const unresolved: string[] = [];
+  const notices: SourceNotice[] = [];
+  for (const name of [...new Set(facts.contractUses)].sort(compareText)) {
+    const declarers = serviceContractDeclarers(name, symbolIndex);
+    if (declarers.length === 0) unresolved.push(name);
+    else if (declarers.length > 1) notices.push({ reason: SERVICE_CONTRACT_REASONS.several, subject: name });
+    else if (declarers[0] !== thisFile) byTarget.set(declarers[0], [...(byTarget.get(declarers[0]) ?? []), name]);
   }
-  return shapes;
-}
-
-/** What the workspace registers and declares for Web API 2's convention routing, read once per type table. */
-function webApiWorkspace(table: TypeTable): WebApiWorkspace {
-  let workspace = webApiWorkspaceCache.get(table);
-  if (!workspace) {
-    workspace = { projects: new Map(), controllers: new Map() };
-    for (const [file, facts] of table.facts) {
-      for (const type of facts.types) {
-        if (type.kind !== "class" || type.name.length <= "controller".length || !/controller$/iu.test(type.name)) continue;
-        const name = type.name.slice(0, -"controller".length).toLowerCase();
-        workspace.controllers.set(name, (workspace.controllers.get(name) ?? new Set()).add(type.qualifiedName));
-      }
-      const key = table.reach.projectOf(file);
-      if (key === undefined) continue;
-      const project = workspace.projects.get(key) ?? { registrations: [], attributeRoutes: [] };
-      workspace.projects.set(key, project);
-      project.registrations.push(...facts.httpRoutes);
-      for (const type of facts.types) {
-        for (const route of type.routes) {
-          const pattern = parseRouteSymbol(route.name);
-          project.attributeRoutes.push({ method: pattern.method, shapes: route.template === undefined ? routeShapes(pattern.segments.join("/"), undefined) : routeShapes(route.template, "marked") });
-        }
-      }
-    }
-    webApiWorkspaceCache.set(table, workspace);
-  }
-  return workspace;
-}
-
-/**
- * The routes Web API 2's convention routing serves from each controller of this file, by the rule a colleague can be
- * told in one sentence: *a Web API 2 controller serves each route its own project registers with `MapHttpRoute` as a
- * plain string, `{controller}` read as its name less `Controller` and `{action}` as each action's name, and each
- * action answers the HTTP method its attribute names, or the one its name starts with, or else POST; a path another
- * registration of the project could also take is left.* What is read of a registration is in `routeRegistration`, of
- * a controller in `isWebApiController` and `recordRoutes`. Only the registrations of the controller's own project are
- * read: a test project's, or another application's that loads the same assembly, is no route of this one; a file no
- * project holds serves no convention route. Web API 2 takes a URL by the first registration that matches it and does
- * not try the next, and the order of registrations across files is not in the text, so a path any other registration
- * of the project, or any attribute route, could match is left out; a registration whose template is not a plain string
- * could match any, and leaves out every one. A name two classes of the scan share as `…Controller` serves nothing:
- * Web API 2 refuses a name two controllers of the loaded assemblies share (measured against Web API 2 itself,
- * 2026-12-04, AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-api-routes/README.md).
- */
-function webApiConventionRoutes(facts: FileFacts, thisFile: string, table: TypeTable): Map<DeclaredType, DeclaredRoute[]> {
-  const routes = new Map<DeclaredType, DeclaredRoute[]>();
-  if (!facts.types.some((type) => type.webApi && type.webApi.actions.length > 0)) return routes;
-  const projectFolder = table.reach.projectOf(thisFile);
-  if (projectFolder === undefined) return routes;
-  const workspace = webApiWorkspace(table);
-  const project = workspace.projects.get(projectFolder);
-  if (!project || project.registrations.some((registration) => registration.template === undefined)) return routes;
-  const others = (index: number) => project.registrations.flatMap((registration, at) => (at === index ? [] : routeShapes(registration.template!, registration.defaulted)));
-  for (const type of facts.types) {
-    if (!type.webApi || type.webApi.actions.length === 0) continue;
-    if ((workspace.controllers.get(type.webApi.controller.toLowerCase())?.size ?? 0) !== 1) continue;
-    const served: DeclaredRoute[] = [];
-    const add = (method: string, path: string, action: ConventionAction) => {
-      const name = routeSymbolName(method, path);
-      if (!served.some((route) => route.name === name)) served.push({ name, line: action.line, character: action.character });
-    };
-    project.registrations.forEach((route, index) => {
-      if (!route.convention || route.template === undefined) return;
-      const shadows = others(index);
-      const byAction = /(?:^|\/)\{action\}(?:\/|$)/iu.test(route.template);
-      for (const action of type.webApi!.actions) {
-        const paths = expandRouteTemplate(route.template, route.convention.optional, byAction ? { controller: type.webApi!.controller, action: action.name } : { controller: type.webApi!.controller });
-        for (const path of paths ?? []) {
-          // The route values this path gives: its parameters, the controller, and the action where the template names one.
-          const values = new Set(["controller", ...(byAction ? ["action"] : []), ...routeSegments(path).filter((segment) => segment.startsWith("{")).map((segment) => segment.slice(1, -1).toLowerCase())]);
-          if (!action.required.every((name) => values.has(name))) continue;
-          const shape = path.split("/").filter((segment) => segment.length > 0);
-          if (shadows.some((other) => routeShapesOverlap(shape, other))) continue;
-          for (const verb of action.verbs) {
-            if (project.attributeRoutes.some((other) => (other.method === undefined || other.method === verb) && other.shapes.some((otherShape) => routeShapesOverlap(shape, otherShape)))) continue;
-            add(verb, path, action);
-          }
-        }
-      }
-    });
-    if (served.length > 0) routes.set(type, served);
-  }
-  return routes;
+  const dependencies: DependencyEntry[] = [...byTarget.entries()]
+    .sort(([left], [right]) => compareText(left, right))
+    .map(([file, symbols]) => ({ specifier: file, resolvedPath: file, symbols, kind: "import" as const, basis: "contract" as const }));
+  for (const name of unresolved) dependencies.push({ specifier: name, symbols: [], kind: "import", basis: "contract" });
+  return { dependencies, notices };
 }
 
 /** The workspace files that declare a qualified type name, for adapters of other file kinds. */
@@ -2619,7 +2487,7 @@ export const csharpAdapter: LanguageAdapter = {
     const seen     = withProjectUsings(facts, thisFile, table, reach);
     const narrow   = narrowFor(thisFile, reach);
     const result: SourceAnalysisResult = {
-      symbols:      toSymbols(facts, (documentation, scope) => withTargets(documentation, scope, seen, table, narrow), (references, scope) => boundReferences(references, scope, seen, table, narrow, thisFile), webApiConventionRoutes(facts, thisFile, table)),
+      symbols:      toSymbols(facts, (documentation, scope) => withTargets(documentation, scope, seen, table, narrow), (references, scope) => boundReferences(references, scope, seen, table, narrow, thisFile), table.lastSegments.has("ApiController")),
       dependencies: resolved.dependencies
     };
     if (facts.program) result.program = facts.program;

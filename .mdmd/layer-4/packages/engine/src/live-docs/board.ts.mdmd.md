@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/board.ts`
-- Generated At: 2026-11-19T21:10:11.000Z
+- Generated At: 2026-12-04T06:08:44.150Z
 
 ## Authored
 ### Purpose
@@ -143,9 +143,7 @@ The legend entry for a kind: the board's own, or the tool's default, or nothing.
 ### Dependencies
 - [`document.LiveDocSyntaxError`](./document.ts.mdmd.md#symbol-livedocsyntaxerror)
 - [`document.Reader`](./document.ts.mdmd.md#symbol-reader)
-- [`openings.ADDRESS_KIND`](./openings.ts.mdmd.md#symbol-address_kind)
-- [`openings.ROUTE_KIND`](./openings.ts.mdmd.md#symbol-route_kind)
-- [`openings.SQL_OBJECT_KINDS`](./openings.ts.mdmd.md#symbol-sql_object_kinds)
+- [`openings.OPENING_KINDS`](./openings.ts.mdmd.md#symbol-opening_kinds)
 <!-- LIVE-DOC:END Dependencies -->
 
 <!-- LIVE-DOC:BEGIN Cited By -->

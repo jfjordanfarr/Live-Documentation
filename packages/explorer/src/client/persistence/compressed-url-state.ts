@@ -80,7 +80,11 @@ export interface CompressedPayload {
   d?: string[];
   /** Oldest-first retained-item identities, interleaving file/symbol pins and directory openings. */
   o?: string[];
-  /** The 3D Local Map's layout; omitted for the connections layout (2026-10-14). */
+  /**
+   * The 3D Local Map's layout; omitted for Flow, the connectivity layout (2026-10-14, called Connections until
+   * 2026-12-04). Omission keeps that meaning although Structure is a fresh page's default since 2026-12-04, since every
+   * link written before then omits it for Flow; a link to Structure says so.
+   */
   y?: SpatialLayout;
   /** Shared packing and spatial encoding settings, including advanced edits. */
   l?: LayoutSettings;
@@ -149,7 +153,8 @@ const COLD_FILTERS = getDefaultFilters();
 export const DEFAULT_SNAPSHOT: UrlStateSnapshot = {
   view: "map",
   perspective: "2d",
-  spatialLayout: "connections",
+  // The address's meaning of an omitted layout (`y`), not a fresh page's default: see `y`.
+  spatialLayout: "flow",
   selectedNodeId: null,
   inspection: null,
   pinSet: EMPTY_PIN_SET,

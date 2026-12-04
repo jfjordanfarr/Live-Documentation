@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphShells.ts`
-- Generated At: 2026-12-02T21:13:39.597Z
+- Generated At: 2026-12-04T04:47:03.690Z
 
 ## Authored
 ### Purpose
@@ -290,7 +290,7 @@ The pops of a picture after `directory` is popped open, or wrapped again with ev
 What a body's pop releases, about the place the body stood (2026-11-05; the third round's bodies, 2026-11-07): each of
 its files where its packing held it, and each bubble of its own skin where the skin showed it, as the body of its
 directory, its packing taken from the popped body's (`innerShape`). A bubble is named by `bubbleId`: a directory
-shell's id in the Connections layout, the directory's hub's in the Structure layout, where the bubbles are hubs.
+shell's id in the Flow layout, the directory's hub's in the Structure layout, where the bubbles are hubs.
 
 #### `StructureCell` {#symbol-structurecell}
 - Type: interface

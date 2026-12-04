@@ -22,7 +22,7 @@ import { loadGraph } from "./still-picture";
  */
 test.use({ viewport: { width: 1280, height: 800 } });
 
-const entry = (): string => `/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "connections", filters: { showTests: true, showAssets: false } })}`;
+const entry = (): string => `/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", filters: { showTests: true, showAssets: false } })}`;
 
 /** Choose the wrappers before the page starts, as a saved Tuning choice, keeping the suite's still Local Map search and its arrival at reading size (still-picture.ts, AT_READING_SIZE, written out here because the page runs this). */
 async function chooseWrappers(page: Page, look: GroupWrappers): Promise<void> {
@@ -48,9 +48,9 @@ async function drawnWrappers(page: Page): Promise<{ look: string; seeds: string[
 /** The archipelago's groups of two files or more, each by its seed, and every group's size, over the bundle's own graph. */
 async function expectedGroups(page: Page): Promise<{ wrapped: string[]; sizes: Map<string, number> }> {
   const graph = await loadGraph(page, "/");
-  const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], "connections");
-  const pulls = (link: { kind?: string }): boolean => linkPulls(link, "connections");
-  const scope = spatialScope(data.nodes, data.links, startOf(data.nodes, data.links, "connections", pulls), startHops("connections", getDefaultTuning().forceGraph), pulls);
+  const data = spatialGraphOf(graph, node => (node.archetype || "").toLowerCase() !== "asset", [], "flow");
+  const pulls = (link: { kind?: string }): boolean => linkPulls(link, "flow");
+  const scope = spatialScope(data.nodes, data.links, startOf(data.nodes, data.links, "flow", pulls), startHops("flow", getDefaultTuning().forceGraph), pulls);
   return { wrapped: wrappedSeeds(scope.groups), sizes: scope.groups };
 }
 
@@ -144,7 +144,7 @@ test("the skin wraps every group of two files or more, in place of its seed's ri
  * 2026-11-18 none is drawn while a wrapper is on, and with the wrappers Off the ring stays, that picture's only sign.
  */
 const OWNER_PIN = "packages/engine/src/live-docs/archetype.ts";
-const ownerPicture = (groupWrappers: GroupWrappers): string => `/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "connections",
+const ownerPicture = (groupWrappers: GroupWrappers): string => `/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow",
   pinSet: { entries: [{ nodeId: OWNER_PIN, symbol: "*" }] }, filters: { showTests: true, showAssets: false, showRelatedDocs: true, showCitingDocs: true },
   layout: { forceGraph: { groupWrappers, hops: 1 } } })}`;
 

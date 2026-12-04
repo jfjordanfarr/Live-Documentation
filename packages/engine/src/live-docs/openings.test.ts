@@ -5,12 +5,12 @@ import type { WorkspaceSymbolIndex } from "./coreTypes";
 import {
   bindSqlName,
   chooseServers,
-  expandRouteTemplate,
   homeOf,
   isToolingFile,
   matchRoute,
   matchSqlObject,
   parseRouteSymbol,
+  procedureByName,
   routeSegments,
   routesMatch,
   routeSymbolName,
@@ -22,19 +22,6 @@ import {
 } from "./openings";
 
 describe("routes", () => {
-  it("expands a convention template for one controller and action, leaving off each optional parameter from the end", () => {
-    expect(expandRouteTemplate("api/{controller}/{id}", new Set(["id"]), { controller: "Lookups" })).toEqual(["api/Lookups/{id}", "api/Lookups"]);
-    expect(expandRouteTemplate("api/{Controller}/{action}/{id}/{page}", new Set(["page", "id"]), { controller: "Roles", action: "GetRights" }))
-      .toEqual(["api/Roles/GetRights/{id}/{page}", "api/Roles/GetRights/{id}", "api/Roles/GetRights"]);
-    // A parameter optional only before a required one cannot be left off.
-    expect(expandRouteTemplate("{controller}/{id}/x", new Set(["id"]), { controller: "C" })).toEqual(["C/{id}/x"]);
-    expect(expandRouteTemplate("/api/{controller}/{ID}", new Set(["id"]), { controller: "C" })).toEqual(["api/C/{ID}", "api/C"]);
-    // `{action}` with no action given, or either token inside a segment: not read.
-    expect(expandRouteTemplate("api/{controller}/{action}", new Set(), { controller: "C" })).toBeUndefined();
-    expect(expandRouteTemplate("api/{controller}.json", new Set(), { controller: "C" })).toBeUndefined();
-    expect(expandRouteTemplate("api/x{action}", new Set(), { controller: "C", action: "A" })).toBeUndefined();
-  });
-
   it("normalises a template to its segments", () => {
     expect(routeSegments("/api/payments/{paymentId:guid?}/")).toEqual(["api", "payments", "{paymentId}"]);
     expect(routeSegments("~/files/{*path}")).toEqual(["files", "{*}"]);
@@ -605,6 +592,32 @@ describe("a string of SQL in a source language (sqlStringObjects)", () => {
     expect(files(["SELECT * FROM ", null, ".Orders"])).toEqual([]);
     expect(sqlStringObjects(["SELECT * FROM ", null, " WHERE Id = 1"], index)?.unresolved).toEqual([]);
     expect(files(["SELECT * FROM Orders WHERE Id = ", null])).toEqual(["Database/dbo.Orders.sql"]);
+  });
+});
+
+// The by-name rule's one binding, shared by the C# and PowerShell readers: a plain string that is, whole, one
+// procedure's name.
+describe("a procedure named by a plain string (procedureByName)", () => {
+  const at = (sourcePath: string, kind: string) => ({ liveDocPath: "d", sourcePath, anchor: "a", kind });
+  const index: WorkspaceSymbolIndex = new Map([
+    ["dbo.GetOrder", [at("Database/install.sql", "procedure"), at("Database/upgrade.sql", "procedure")]],
+    ["sales.GetOrder", [at("Database/sales.GetOrder.sql", "procedure")]],
+    ["dbo.Orders", [at("Database/dbo.Orders.sql", "table")]],
+    ["sales.Ship", [at("Database/sales.Ship.sql", "procedure")]],
+    ["billing.Ship", [at("Database/billing.Ship.sql", "procedure")]]
+  ]);
+  const files = (text: string) => procedureByName(text, index).map((object) => object.location.sourcePath);
+
+  it("joins every script that creates the one procedure, a one-part name in dbo", () => {
+    expect(files("GetOrder")).toEqual(["Database/install.sql", "Database/upgrade.sql"]);
+    expect(files("[sales].[GetOrder]")).toEqual(["Database/sales.GetOrder.sql"]);
+  });
+
+  it("joins nothing for a table, a name in no bound schema, a name with more than the name, or no index", () => {
+    expect(files("Orders")).toEqual([]);
+    expect(files("Ship")).toEqual([]);
+    expect(files("EXEC GetOrder")).toEqual([]);
+    expect(procedureByName("GetOrder", undefined)).toEqual([]);
   });
 });
 

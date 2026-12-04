@@ -117,12 +117,6 @@ export interface ExplorerNodePayload {
      * Absent for today's files, whose `publicSymbols` are named.
      */
     symbolCount?: number;
-    /**
-     * The reasons the file's doc lists it as an entry (`declared`, `program`, `command`, `module`, `opening`,
-     * `tooling`), when it lists any; a fresh 3D visit uses their presence to choose its initial layout.
-     * Absent for a file at a step of the history, whose doc the bundle does not carry.
-     */
-    entryReasons?: string[];
 }
 
 /**

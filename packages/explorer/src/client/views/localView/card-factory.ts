@@ -52,8 +52,6 @@ export interface CardContext {
   openDirectory(directory: string): void;
   /** A closed directory's joined counts pressed: show its files joined to the pins, or stop (the hub trial). */
   toggleOpenConnected?(directory: string): void;
-  /** Where the scan root's undrawn files stand: at the picture's foot, or on its handle line at the head (a trial). */
-  rootPlaceAt?(): "foot" | "head";
   recenterNode(node: ExplorerNodePayload): void | Promise<void>;
   togglePinnedSymbol(nodeId: string, symbol: string): void;
   inspectNode(node: ExplorerNodePayload, symbol?: string): void | Promise<void>;
@@ -395,7 +393,7 @@ function joinedCounts(context: CardContext, closed: ClosedDirectory): HTMLElemen
  * directory's box, and on a drawn directory's handle line where the budget left its joined files among its cells, the
  * pin's own folder among them (root, 2026-12-03: what is folded is counted on its folder, and nowhere else).
  */
-export function createJoinedCounts(path: string, joined: JoinedCounts, press: (path: string) => void, tag: "div" | "span" = "span"): HTMLElement {
+export function createJoinedCounts(path: string, joined: JoinedCounts, press: (path: string) => void, tag: "div" | "span" = "span", fold = false): HTMLElement {
   const row = document.createElement(tag);
   row.className = "local-directory-joined";
   for (const [side, count, words] of [["users", joined.users, "that use the pinned files"], ["used", joined.used, "that the pinned files use"]] as const) {
@@ -403,8 +401,11 @@ export function createJoinedCounts(path: string, joined: JoinedCounts, press: (p
     const button = document.createElement("button");
     button.type = "button";
     button.className = `local-disclosure local-reveal-connections local-directory-joined__${side}`;
-    button.textContent = `+${count.toLocaleString()}`;
-    const said = `Open connected: the ${count.toLocaleString()} ${count === 1 ? "file" : "files"} in ${path || "the scan root"} ${words}`;
+    // Folded back, in a card's manner ("−C connected", unconnected-symbols.ts): the count the press opened, with a minus,
+    // on the line of the folder it opened, the press that takes it back (2026-12-04).
+    button.textContent = `${fold ? "−" : "+"}${count.toLocaleString()}`;
+    if (fold) button.setAttribute("aria-pressed", "true");
+    const said = `${fold ? "Fold connected" : "Open connected"}: the ${count.toLocaleString()} ${count === 1 ? "file" : "files"} in ${path || "the scan root"} ${words}`;
     button.setAttribute("aria-label", said);
     button.title = said;
     button.addEventListener("click", event => { event.stopPropagation(); press(path); });
@@ -634,15 +635,17 @@ const cellKind = (kind: string | undefined): string => kind === UNREAD_KIND ? UN
 const SCAN_ROOT = "Scan root";
 
 /**
- * The scan root's place for its own unread files that Display's Show Unread Files unticked leaves undrawn (2026-12-03):
- * the root has no line of its own for the cells a drawn directory shows for what it holds and does not draw, so they
- * stand here, at the picture's own foot (beneath everything, at its left edge, a band's room twice over above it, so
- * that it reads as the whole picture's and not as the card above: root, 2026-12-03), with their count, and the same one
- * trigger opens the same fan-out picker, from which a pin draws a file in its own place, standing back. Never a box: no
- * tab, no outline, no name of our making where a folder's name would stand, since a folder the product made up is a lie
- * about the disk (the owner, 2026-12-03). A count alone in the manner of a card's "+4 unconnected" was drawn beside it
- * for the owner's eye and taken out: it read as the card's control above it, and the cells' line already fades past its
- * width and keeps its count, however many files it holds.
+ * The scan root's line for its own files the picture does not draw (2026-12-03): its unread files that Display's Show
+ * Unread Files unticked leaves undrawn, and under Pin That Many Use its files connected to a pin that the budget leaves
+ * among its cells. The root has no handle of its own for the cells a drawn directory shows for what it holds and does
+ * not draw, so they stand on this line, at the picture's head, named "Scan root" as the top bar names the root, so that
+ * whose its files are is said as a folder's handle says whose its cells are; with their count, and the same one trigger
+ * opens the same fan-out picker, from which a pin draws a file in its own place, standing back. Never a box: no tab, no
+ * outline, since a folder the product made up is a lie about the disk (the owner, 2026-12-03). It stood at the
+ * picture's foot until 2026-12-04, where a stranger took it for the card above it; the head was tried beside it the day
+ * before and is the one form since the owner's "Agreed that at the head of the local map is preferable". A count alone in
+ * the manner of a card's "+4 unconnected" was drawn beside it for the owner's eye and taken out: it read as the card's
+ * control above it, and the cells' line already fades past its width and keeps its count, however many files it holds.
  */
 export function createRootUnread(context: CardContext, hidden: HiddenContents): HTMLElement {
   // Unsupported files alone are counted in their word; with a hub's undrawn joined files among them, the count alone.
@@ -652,7 +655,7 @@ export function createRootUnread(context: CardContext, hidden: HiddenContents): 
   const place = document.createElement("div");
   place.className = "local-unread-place";
   place.setAttribute("role", "group");
-  place.setAttribute("aria-label", why);
+  place.setAttribute("aria-label", `${SCAN_ROOT}: ${said}`);
   const style = context.closedStyle?.() ?? { look: "cells", shape: "tab", cells: "kind" } as const;
   const actions: HiddenCellActions = { pin: file => context.togglePinnedSymbol(file, "*"), open: () => undefined };
   const line = document.createElement("div");
@@ -662,18 +665,10 @@ export function createRootUnread(context: CardContext, hidden: HiddenContents): 
   const words = document.createElement("span");
   words.className = "local-unread-place__count";
   words.textContent = said;
-  line.append(cells, words);
-  // As the scan root's handle line (Tuning's Scan Root's Files, a trial of 2026-12-03), the place stands at the
-  // picture's head and is named as the top bar names the root, so that whose its files are is said, as a folder's
-  // handle says whose its cells are.
-  if (context.rootPlaceAt?.() === "head") {
-    place.classList.add("local-unread-place--head");
-    const name = document.createElement("span");
-    name.className = "local-unread-place__name";
-    name.textContent = SCAN_ROOT;
-    line.prepend(name);
-    place.setAttribute("aria-label", `${SCAN_ROOT}: ${said}`);
-  }
+  const name = document.createElement("span");
+  name.className = "local-unread-place__name";
+  name.textContent = SCAN_ROOT;
+  line.append(name, cells, words);
   // Under the hub trial, the scan root's own files joined to the pins among these cells, counted by side.
   if (hidden.joined) line.append(createJoinedCounts("", hidden.joined, path => context.toggleOpenConnected?.(path)));
   place.append(line);

@@ -1,0 +1,10 @@
+== n20 cards DNN Platform/Dnn.AuthServices.Jwt/Data/DataService.cs
+arrival {"cards":20,"inFrame":9,"readable":9,"minPx":12.3,"medianPx":12.3,"closed":0,"counts":[],"look":"connections"}
+fit {"cards":20,"inFrame":20,"readable":0,"minPx":6.6,"medianPx":6.6,"closed":0,"counts":[],"look":"overview"}
+== n30 cards DNN Platform/Library/Services/Mobile/RedirectionController.cs
+arrival {"cards":30,"inFrame":15,"readable":15,"minPx":9.6,"medianPx":9.6,"closed":0,"counts":[],"look":"connections"}
+fit {"cards":30,"inFrame":30,"readable":0,"minPx":6.7,"medianPx":6.7,"closed":0,"counts":[],"look":"overview"}
+== n40 cards DNN Platform/Library/Services/FileSystem/FileInfo.cs
+== n40 folders DNN Platform/Library/Services/FileSystem/FileInfo.cs
+arrival {"cards":9,"inFrame":5,"readable":5,"minPx":13.9,"medianPx":13.9,"closed":15,"counts":["+1 13.8px area 26x39 hit true","+2 13.8px area 26x39 hit true","+2 13.8px area 26x39 hit true","+1 13.8px area 26x39 hit true","+1 13.8px area 26x39 hit true","+2 13.8px area 26x39 hit true","+3 13.8px area 26x39 hit true","+2 13.8px area 26x39 hit true"],"look":"connections"}
+fit {"cards":9,"inFrame":9,"readable":9,"minPx":10.1,"medianPx":10.1,"closed":15,"counts":["+1 9.0px area 17x17 hit true","+2 10.0px area 18x18 hit true","+2 10.0px area 18x18 hit true","+1 10.0px area 18x18 hit true","+1 10.0px area 18x18 hit true","+2 10.0px area 18x18 hit true","+3 10.0px area 18x18 hit true","+2 10.0px area 18x18 hit true"],"look":"overview"}
