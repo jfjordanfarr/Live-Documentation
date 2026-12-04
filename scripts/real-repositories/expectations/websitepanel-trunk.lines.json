@@ -185,6 +185,62 @@
    "truth": "expected",
    "at": "PasswordControl.ascx.cs:68 names the web resource RandomPassword.js",
    "why": "a script embedded as a web resource is named by its dotted resource name"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/App_Skins/Default/Exchange.ascx",
+   "to": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/TaskManager.asmx",
+   "truth": "true",
+   "at": "Exchange.ascx:11 <asp:ServiceReference Path=\"~/DesktopModules/WebsitePanel/TaskManager.asmx\">, the page's script calling the service through the proxy ASP.NET AJAX makes of it",
+   "why": "a ScriptManager's reference by its Path, `~/` the web application's root (the folder of the page's project file), read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); no reader read a ScriptManager's references before; drawn since the ASP.NET reader reads a ScriptManager's references (2026-12-04)"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/App_Skins/Default/Storefront2.ascx",
+   "to": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/TaskManager.asmx",
+   "truth": "true",
+   "at": "Storefront2.ascx:10 <asp:ServiceReference Path=\"~/DesktopModules/WebsitePanel/TaskManager.asmx\">, the page's script calling the service through the proxy ASP.NET AJAX makes of it",
+   "why": "a ScriptManager's reference by its Path, `~/` the web application's root (the folder of the page's project file), read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); no reader read a ScriptManager's references before; drawn since the ASP.NET reader reads a ScriptManager's references (2026-12-04)"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/App_Skins/Default/Browse2.ascx",
+   "to": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/TaskManager.asmx",
+   "truth": "true",
+   "at": "Browse2.ascx:11 <asp:ServiceReference Path=\"~/DesktopModules/WebsitePanel/TaskManager.asmx\">, the page's script calling the service through the proxy ASP.NET AJAX makes of it",
+   "why": "a ScriptManager's reference by its Path, `~/` the web application's root (the folder of the page's project file), read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); no reader read a ScriptManager's references before; drawn since the ASP.NET reader reads a ScriptManager's references (2026-12-04)"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/App_Skins/Default/Browse3.ascx",
+   "to": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/TaskManager.asmx",
+   "truth": "true",
+   "at": "Browse3.ascx:11 <asp:ServiceReference Path=\"~/DesktopModules/WebsitePanel/TaskManager.asmx\">, the page's script calling the service through the proxy ASP.NET AJAX makes of it",
+   "why": "a ScriptManager's reference by its Path, `~/` the web application's root (the folder of the page's project file), read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); no reader read a ScriptManager's references before; drawn since the ASP.NET reader reads a ScriptManager's references (2026-12-04)"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/App_Skins/Default/Storefront.ascx",
+   "to": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/TaskManager.asmx",
+   "truth": "true",
+   "at": "Storefront.ascx:9 <asp:ServiceReference Path=\"~/DesktopModules/WebsitePanel/TaskManager.asmx\">, the page's script calling the service through the proxy ASP.NET AJAX makes of it",
+   "why": "a ScriptManager's reference by its Path, `~/` the web application's root (the folder of the page's project file), read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); no reader read a ScriptManager's references before; drawn since the ASP.NET reader reads a ScriptManager's references (2026-12-04)"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/App_Skins/Default/Browse1.ascx",
+   "to": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/TaskManager.asmx",
+   "truth": "true",
+   "at": "Browse1.ascx:11 <asp:ServiceReference Path=\"~/DesktopModules/WebsitePanel/TaskManager.asmx\">, the page's script calling the service through the proxy ASP.NET AJAX makes of it",
+   "why": "a ScriptManager's reference by its Path, `~/` the web application's root (the folder of the page's project file), read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); no reader read a ScriptManager's references before; drawn since the ASP.NET reader reads a ScriptManager's references (2026-12-04)"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/App_Skins/Default/VPS.ascx",
+   "to": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/TaskManager.asmx",
+   "truth": "true",
+   "at": "VPS.ascx:11 <asp:ServiceReference Path=\"~/DesktopModules/WebsitePanel/TaskManager.asmx\">, the page's script calling the service through the proxy ASP.NET AJAX makes of it",
+   "why": "a ScriptManager's reference by its Path, `~/` the web application's root (the folder of the page's project file), read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); no reader read a ScriptManager's references before; drawn since the ASP.NET reader reads a ScriptManager's references (2026-12-04)"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/App_Skins/Default/Edit.ascx",
+   "to": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/TaskManager.asmx",
+   "truth": "true",
+   "at": "Edit.ascx:11 <asp:ServiceReference Path=\"~/DesktopModules/WebsitePanel/TaskManager.asmx\">, the page's script calling the service through the proxy ASP.NET AJAX makes of it",
+   "why": "a ScriptManager's reference by its Path, `~/` the web application's root (the folder of the page's project file), read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); no reader read a ScriptManager's references before; drawn since the ASP.NET reader reads a ScriptManager's references (2026-12-04)"
   }
  ]
 }

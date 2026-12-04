@@ -277,6 +277,134 @@ describe("aspNetMarkupAdapter", () => {
     expect(await linksOf("Web/Install/Wizard.aspx", fileIndex)).toEqual(["Web/Scripts/dnn.js", "Web/Install/Wizard.aspx.cs"]);
   });
 
+  // The census of 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md):
+  // WebsitePanel's skins and Appleseed's masters name the service whose proxy their script calls, BugNET's pages the
+  // scripts they load, each by its ScriptManager's `Path`.
+  it("reads the script and the service a server ScriptManager names by `Path`, by the directives' rule, and none a server comment holds or the server writes", async () => {
+    const fileIndex = await workspace({
+      "Web/Web.csproj": webProject,
+      "Web/App_Skins/Default/Edit.ascx": [
+        "<%@ Control Language=\"C#\" %>",
+        "<asp:ScriptManagerProxy ID=\"Proxy\" runat=\"server\">",
+        "  <Services>",
+        "    <asp:ServiceReference Path=\"~/DesktopModules/TaskManager.asmx\" />",
+        "    <ASP:serviceReference InlineScript=\"false\" path='../../Services/Portal.asmx'/>",
+        "  </Services>",
+        "  <Scripts>",
+        "    <asp:ScriptReference Path=\"~/Scripts/jquery.cookie.js\" />",
+        "    <asp:ScriptReference Name=\"MicrosoftAjax.js\" />",
+        "    <asp:ScriptReference Path=\"<%= ScriptsRoot %>/app.js\" />",
+        "    <asp:ScriptReference Path=\"/Scripts/rooted.js\" />",
+        "    <asp:ScriptReference Path=\"~/Scripts/missing.js\" />",
+        "    <%-- <asp:ScriptReference Path=\"~/Scripts/hidden.js\" /> --%>",
+        "  </Scripts>",
+        "</asp:ScriptManagerProxy>",
+        // An HTML comment hides no server control: the proxy still writes its scripts at the form's start.
+        "<!-- <asp:ScriptManagerProxy ID=\"Old\" runat=\"server\"><Services><asp:ServiceReference Path=\"~/Services/Commented.asmx\" /></Services></asp:ScriptManagerProxy> -->"
+      ].join("\n")
+    }, ["Web/DesktopModules/TaskManager.asmx", "Web/Services/Portal.asmx", "Web/Scripts/jquery.cookie.js", "Web/Scripts/hidden.js", "Web/Scripts/rooted.js", "Web/Services/Commented.asmx"]);
+
+    expect(await linksOf("Web/App_Skins/Default/Edit.ascx", fileIndex)).toEqual([
+      "Web/DesktopModules/TaskManager.asmx",
+      "Web/Services/Portal.asmx",
+      "Web/Scripts/jquery.cookie.js",
+      "unresolved /Scripts/rooted.js",
+      "unresolved ~/Scripts/missing.js",
+      "Web/Services/Commented.asmx"
+    ]);
+  });
+
+  // The independent review of 2026-12-04, each from ASP.NET's reference source (System.Web.Extensions ScriptReference's
+  // GetUrlInternal, GetPath, IsDebuggingEnabled and EffectiveScriptMode; CompositeScriptReference.GetUrl; System.Web's
+  // TemplateParser.ProcessBeginTag).
+  it("joins no page to the release script a ScriptReference in debug mode does not fetch", async () => {
+    const fileIndex = await workspace({
+      "Web/Web.csproj": webProject,
+      "Web/Default.aspx": [
+        "<%@ Page Language=\"C#\" %>",
+        "<asp:ScriptManager ID=\"Sm\" runat=\"server\" ScriptMode=\"Debug\"><Scripts>",
+        "  <asp:ScriptReference Path=\"~/Scripts/app.js\" ScriptMode=\"Debug\" />",
+        "  <asp:ScriptReference Path=\"~/Scripts/inherit.js\" ScriptMode=\"Inherit\" />",
+        "  <asp:ScriptReference Name=\"MicrosoftAjax.js\" Path=\"~/Scripts/MicrosoftAjax.js\" />",
+        "  <asp:ScriptReference Path=\"~/Scripts/release.js\" ScriptMode=\"Release\" />",
+        "</Scripts></asp:ScriptManager>"
+      ].join("\n")
+    }, ["Web/Scripts/app.js", "Web/Scripts/app.debug.js", "Web/Scripts/inherit.js", "Web/Scripts/inherit.debug.js", "Web/Scripts/MicrosoftAjax.js", "Web/Scripts/MicrosoftAjax.debug.js", "Web/Scripts/release.js"]);
+
+    expect(await linksOf("Web/Default.aspx", fileIndex)).toEqual(["Web/Scripts/release.js"]);
+  });
+
+  it("joins no page to a script a CompositeScript with its own Path lists but never fetches", async () => {
+    const fileIndex = await workspace({
+      "Web/Web.csproj": webProject,
+      "Web/Default.aspx": [
+        "<%@ Page Language=\"C#\" %>",
+        "<asp:ScriptManager ID=\"Sm\" runat=\"server\">",
+        "  <CompositeScript Path=\"~/Scripts/combined.js\"><Scripts>",
+        "    <asp:ScriptReference Path=\"~/Scripts/a.js\" />",
+        "  </Scripts></CompositeScript>",
+        "</asp:ScriptManager>"
+      ].join("\n")
+    }, ["Web/Scripts/a.js", "Web/Scripts/combined.js"]);
+
+    expect(await linksOf("Web/Default.aspx", fileIndex)).not.toContain("Web/Scripts/a.js");
+  });
+
+  it("joins no page to a ScriptReference that stands in no server ScriptManager: one without runat, one in a code block", async () => {
+    const fileIndex = await workspace({
+      "Web/Web.csproj": webProject,
+      "Web/Literal.aspx": [
+        "<%@ Page Language=\"C#\" %>",
+        "<asp:ScriptManager ID=\"Sm\"><Scripts>",
+        "  <asp:ScriptReference Path=\"~/Scripts/a.js\" />",
+        "</Scripts></asp:ScriptManager>"
+      ].join("\n"),
+      "Web/Code.aspx": [
+        "<%@ Page Language=\"C#\" %>",
+        "<asp:ScriptManager ID=\"Sm\" runat=\"server\"><Scripts>",
+        "<% /* <asp:ScriptReference Path=\"~/Scripts/b.js\" /> */ %>",
+        "</Scripts></asp:ScriptManager>"
+      ].join("\n")
+    }, ["Web/Scripts/a.js", "Web/Scripts/b.js"]);
+
+    expect(await linksOf("Web/Literal.aspx", fileIndex)).toEqual([]);
+    expect(await linksOf("Web/Code.aspx", fileIndex)).toEqual([]);
+  });
+
+  it("joins no handler or service file to a ScriptReference or ServiceReference its code writes", async () => {
+    const fileIndex = await workspace({
+      "Web/Web.csproj": webProject,
+      "Web/Services/Lookup.asmx": [
+        "<%@ WebService Language=\"C#\" Class=\"Lookup\" %>",
+        "/// <summary>Called from Default.aspx through <asp:ScriptManager runat=\"server\"><asp:ServiceReference Path=\"~/Services/Other.asmx\" /></asp:ScriptManager>.</summary>",
+        "public class Lookup : System.Web.Services.WebService { }"
+      ].join("\n"),
+      "Web/Handler.ashx": [
+        "<%@ WebHandler Language=\"C#\" Class=\"Handler\" %>",
+        "public class Handler : System.Web.IHttpHandler {",
+        "  public void ProcessRequest(System.Web.HttpContext c) { c.Response.Write(\"<asp:ScriptManager runat='server'><asp:ScriptReference Path='~/Scripts/a.js' /></asp:ScriptManager>\"); }",
+        "}"
+      ].join("\n")
+    }, ["Web/Services/Other.asmx", "Web/Scripts/a.js"]);
+
+    expect(await linksOf("Web/Services/Lookup.asmx", fileIndex)).toEqual([]);
+    expect(await linksOf("Web/Handler.ashx", fileIndex)).toEqual([]);
+  });
+
+  it("reads `Path` as an attribute of the reference, not as text inside another attribute's value", async () => {
+    const fileIndex = await workspace({
+      "Web/Web.csproj": webProject,
+      "Web/Default.aspx": [
+        "<%@ Page Language=\"C#\" %>",
+        "<asp:ScriptManager ID=\"Sm\" runat=\"server\"><Services>",
+        "  <asp:ServiceReference InlineScript=\"Site.Path='~/Services/a.asmx'\" />",
+        "</Services></asp:ScriptManager>"
+      ].join("\n")
+    }, ["Web/Services/a.asmx"]);
+
+    expect(await linksOf("Web/Default.aspx", fileIndex)).toEqual([]);
+  });
+
   // Microsoft's "Static files in ASP.NET Core": an app serves its web root, `wwwroot` by default, and `~/` in a Razor
   // view names it. The shapes are eShopOnWeb's `_Layout.cshtml` and a nopCommerce plugin's view, measured on 2026-11-21.
   const coreProject = "<Project Sdk=\"Microsoft.NET.Sdk.Web\"><PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup></Project>";
