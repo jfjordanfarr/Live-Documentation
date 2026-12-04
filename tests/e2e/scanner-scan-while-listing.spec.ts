@@ -1,10 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import fs from "node:fs";
-import path from "node:path";
-import { pathToFileURL } from "node:url";
 
 import { textOf } from "@live-documentation/stored-form";
 
+import { dropFolder, openSlowed, SCANNER_HTML } from "./scanner-drop";
 import { makeScaleShapedSample } from "./scanner-sample";
 
 /**
@@ -19,51 +18,11 @@ import { makeScaleShapedSample } from "./scanner-sample";
  * Sources' row for it are those of the same list scanned after the listing has ended.
  */
 
-const REPO = path.resolve(__dirname, "..", "..");
-const SCANNER_HTML = path.join(REPO, "dist", "scanner", "live-documentation-scanner.html");
-
 /** The remembered list: lines that leave out the sample's packages, build output and its scripts' folder. */
 const LIST = "packages/\nbin/\nobj/\n";
 
 /** How long each folder's listing waits before it answers, in milliseconds: enough that Scan is pressed mid-listing. */
 const LISTING_WAITS_MS = 40;
-
-// Plain JavaScript, before the page's own script: the remembered list, and every directory listing made to wait.
-const SETUP = `(() => {
-  try {
-    localStorage.setItem("live-docs-scanner:leave-out-list", ${JSON.stringify(LIST)});
-    localStorage.setItem("live-docs-scanner:leave-out-ignore-case", "true");
-  } catch {}
-  const proto = window.FileSystemDirectoryHandle && FileSystemDirectoryHandle.prototype;
-  if (!proto) return;
-  const original = proto.entries;
-  proto.entries = function (...args) {
-    const it = original.apply(this, args);
-    let waited = false;
-    return {
-      [Symbol.asyncIterator]() { return this; },
-      async next() {
-        if (!waited) { waited = true; await new Promise((resolve) => setTimeout(resolve, ${LISTING_WAITS_MS})); }
-        return it.next();
-      },
-      async return(value) { return it.return ? it.return(value) : { done: true, value }; }
-    };
-  };
-})();`;
-
-async function open(page: Page): Promise<void> {
-  await page.addInitScript({ content: SETUP });
-  await page.goto(pathToFileURL(SCANNER_HTML).href);
-  await expect(page.locator("#scanner-drop-zone")).toBeVisible();
-}
-
-async function drop(page: Page, folder: string): Promise<void> {
-  const cdp = await page.context().newCDPSession(page);
-  const box = (await page.locator("#scanner-drop-zone").boundingBox())!;
-  const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  const data = { items: [], files: [folder], dragOperationsMask: 1 };
-  for (const type of ["dragEnter", "dragOver", "drop"] as const) await cdp.send("Input.dispatchDragEvent", { type, ...at, data });
-}
 
 /** The saved scan's own record of what it left out (its text form's `left-out` rows), and Knowledge Sources' row. */
 async function whatWasLeftOut(page: Page): Promise<{ record: string[]; row: string }> {
@@ -100,8 +59,8 @@ test.describe("Scan pressed while the folder is listed", () => {
 
     // After the listing has ended: the record to equal.
     const after = await context.newPage();
-    await open(after);
-    await drop(after, sample!.root);
+    await openSlowed(after, LIST, LISTING_WAITS_MS);
+    await dropFolder(after, sample!.root);
     await expect(after.locator("#scanner-totals")).toContainText("will be read", { timeout: 90_000 });
     await expect(after.locator("#scanner-list")).toHaveValue(LIST);
     await after.locator("#scanner-start-scan").click();
@@ -111,8 +70,8 @@ test.describe("Scan pressed while the folder is listed", () => {
 
     // Pressed while listing.
     const during = await context.newPage();
-    await open(during);
-    await drop(during, sample!.root);
+    await openSlowed(during, LIST, LISTING_WAITS_MS);
+    await dropFolder(during, sample!.root);
     const totals = during.locator("#scanner-totals");
     const scan = during.locator("#scanner-start-scan");
     await expect(scan).toBeVisible({ timeout: 30_000 });
