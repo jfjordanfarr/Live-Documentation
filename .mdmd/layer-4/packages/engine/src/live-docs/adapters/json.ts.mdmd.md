@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/json.ts`
-- Generated At: 2026-11-24T10:31:38.203Z
+- Generated At: 2026-12-04T13:34:36.672Z
 
 ## Authored
 ### Purpose

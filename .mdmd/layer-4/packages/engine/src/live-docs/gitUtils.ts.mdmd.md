@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/gitUtils.ts`
-- Generated At: 2026-11-19T21:10:11.646Z
+- Generated At: 2026-12-04T13:34:38.717Z
 
 ## Authored
 ### Purpose

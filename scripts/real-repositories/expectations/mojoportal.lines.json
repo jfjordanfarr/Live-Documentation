@@ -106,6 +106,13 @@
    "truth": "expected",
    "at": "DBTag.cs:396 reads mp_Sites, created for MySQL at 2CreateTables.sql:503 (and for each other engine in its own folder)",
    "why": "a name scripts for several engines create: nothing in a C# string says which engine it runs on"
+  },
+  {
+   "from": "mojoPortal.Features.UI/BetterImageGallery/Views/_BetterImageGallery.cshtml",
+   "to": "mojoPortal.Features.UI/BetterImageGallery/BetterImageGalleryController.cs",
+   "truth": "expected",
+   "at": "_BetterImageGallery.cshtml:181 GET @(siteRoot + siteFolderName)api/BetterImageGallery?moduleId=@Model.ModuleID, in the page's own <script> block",
+   "why": "the URL is written after a base the server writes into the script (a Razor expression): a hole (read on 2026-12-04 by builder scripts, Probes/inline-scripts)"
   }
  ]
 }

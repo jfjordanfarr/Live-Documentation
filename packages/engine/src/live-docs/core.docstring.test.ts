@@ -240,8 +240,50 @@ describe("TypeScript signature bindings", () => {
       { name: "Camera", role: "return", binding: { kind: "import", specifier: "./camera", exportedName: "Camera" } }
     ]);
     expect(symbols[4].typeReferences).toEqual([
-      { name: "Own", role: "parameter", parameterName: "value" }, { name: "Own", role: "return" }
+      // Neither imported nor declared in this module: in reach of no workspace declaration (2026-12-04).
+      { name: "Own", role: "parameter", parameterName: "value", binding: { kind: "global" } }, { name: "Own", role: "return", binding: { kind: "global" } }
     ]);
     expect(symbols[5].isDefault).toBe(true);
+  });
+
+  // scripts/windows-proof/digests.ts's `say(level: Level)`, its `Level` declared in the file and not exported, was linked
+  // to a sample program's exported `Level` until 2026-12-04.
+  it("binds a type the file declares, exported or not, to the file itself", () => {
+    const symbols = symbolsOf(`type Level = "notice" | "error";
+      export interface Shown {}
+      namespace Inner { export type Kind = string; }
+      export function say(level: Level, shown: Shown, kind: Inner.Kind): void {}
+    `);
+    const say = symbols.find((symbol) => symbol.name === "say")!;
+    expect(say.typeReferences).toEqual([
+      { name: "Level", role: "parameter", parameterName: "level", binding: { kind: "local" } },
+      { name: "Shown", role: "parameter", parameterName: "shown", binding: { kind: "local" } },
+      { name: "Inner.Kind", role: "parameter", parameterName: "kind", binding: { kind: "local" } }
+    ]);
+  });
+
+  // The independent review of 2026-12-04: a value imported beside a type of the same name the file declares (the
+  // schema idiom, `import { Order }` and `type Order = ReturnType<typeof Order.create>`) was linked to the import.
+  it("binds a type the file declares before an import of the same name, which then brings only a value", () => {
+    const symbols = symbolsOf(`import { Order } from "./models";
+      import * as Shape from "./shapes";
+      type Order = ReturnType<typeof Order.create>;
+      interface Shape { sides: number }
+      export function latest(shape: Shape): Order { throw 0; }
+    `);
+    expect(symbols[0].typeReferences).toEqual([
+      { name: "Shape", role: "parameter", parameterName: "shape", binding: { kind: "local" } },
+      { name: "Order", role: "return", binding: { kind: "local" } }
+    ]);
+  });
+
+  // The same review: a class's own type parameter is not in scope in its `extends` expression, a value.
+  it("binds a class's extends expression past the class's own type parameters", () => {
+    const symbols = symbolsOf(`import { Base } from "./models";
+      export class Derived<Base> extends Base { item?: Base; }
+    `);
+    expect(symbols[0].typeReferences).toEqual([
+      { name: "Base", role: "extends", binding: { kind: "import", specifier: "./models", exportedName: "Base" } }
+    ]);
   });
 });

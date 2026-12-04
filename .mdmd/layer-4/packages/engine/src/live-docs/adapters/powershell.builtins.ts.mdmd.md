@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/powershell.builtins.ts`
-- Generated At: 2026-11-21T05:16:04.776Z
+- Generated At: 2026-12-04T13:34:36.792Z
 
 ## Authored
 ### Purpose

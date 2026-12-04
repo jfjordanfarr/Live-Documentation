@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/cut-signs.ts`
-- Generated At: 2026-12-03T12:03:10.603Z
+- Generated At: 2026-12-04T13:34:47.626Z
 
 ## Authored
 ### Purpose

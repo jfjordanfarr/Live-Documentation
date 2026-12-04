@@ -6,7 +6,7 @@
 - Code Path: `tests/integration/fixtures/entry-points/workspace/src/cli.ts`
 - Entry: command `demo` of [`tests/integration/fixtures/entry-points/workspace/package.json`](../package.json.mdmd.md)
 - Entry: command `start` of [`tests/integration/fixtures/entry-points/workspace/package.json`](../package.json.mdmd.md)
-- Generated At: 2026-11-19T21:10:24.930Z
+- Generated At: 2026-12-04T13:34:59.908Z
 
 ## Authored
 ### Purpose

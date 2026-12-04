@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/live-docs/inspect/emit.ts`
-- Generated At: 2026-12-04T09:18:17.855Z
+- Generated At: 2026-12-04T13:34:52.517Z
 
 ## Authored
 ### Purpose

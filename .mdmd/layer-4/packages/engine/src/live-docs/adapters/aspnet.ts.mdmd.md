@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/aspnet.ts`
-- Generated At: 2026-12-04T06:51:26.958Z
+- Generated At: 2026-12-04T14:00:54.661Z
 
 ## Authored
 ### Purpose

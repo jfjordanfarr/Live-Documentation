@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/sourceText.ts`
-- Generated At: 2026-11-24T10:31:38.957Z
+- Generated At: 2026-12-04T13:34:41.070Z
 
 ## Authored
 ### Purpose

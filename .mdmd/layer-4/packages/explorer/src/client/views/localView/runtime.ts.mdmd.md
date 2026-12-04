@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/runtime.ts`
-- Generated At: 2026-11-25T03:35:22.581Z
+- Generated At: 2026-12-04T13:34:48.587Z
 
 ## Authored
 ### Purpose

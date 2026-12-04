@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/doc-tools/enforce-documentation-links.ts`
 - Entry: command `docs:links:enforce` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-11-22T07:12:57.372Z
+- Generated At: 2026-12-04T13:34:51.469Z
 
 ## Authored
 ### Purpose

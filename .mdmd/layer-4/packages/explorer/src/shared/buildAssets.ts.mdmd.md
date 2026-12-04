@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/buildAssets.ts`
-- Generated At: 2026-11-19T21:10:17.745Z
+- Generated At: 2026-12-04T13:34:49.823Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/pan-zoom.ts`
-- Generated At: 2026-12-01T16:33:58.988Z
+- Generated At: 2026-12-04T13:34:48.526Z
 
 ## Authored
 ### Purpose

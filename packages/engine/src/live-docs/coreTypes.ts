@@ -211,9 +211,16 @@ export interface TypeReference {
    */
   name: string;
 
-  /** Known lexical binding; absent for references whose origin was not established by the reader. */
+  /**
+   * Known lexical binding; absent for references whose origin was not established by the reader. `bound`: a type
+   * parameter, linked nowhere; `global`: in a module, a name neither imported nor declared by the file, which only the
+   * language or an ambient declaration gives, linked nowhere; `local`: the file's own declaration, linked within the
+   * file or nowhere; `import`: the provider the import names.
+   */
   binding?:
     | { kind: "bound" }
+    | { kind: "global" }
+    | { kind: "local" }
     | { kind: "import"; specifier: string; exportedName: string };
 
   /**

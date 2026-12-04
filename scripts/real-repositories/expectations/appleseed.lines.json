@@ -1,0 +1,55 @@
+{
+ "repository": "appleseed",
+ "sampled": "Every call a page's own <script> block makes, found by the independent census of 2026-12-04 (regular expressions over the markup, comments blanked; AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/inline-scripts/census.mts) and read by hand in the source before the script reader read such blocks; a line a colleague expects, with the action that answers the call (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/inline-scripts/README.md)",
+ "lines": [
+  {
+   "from": "Master/Appleseed/Projects/PortableAreas/PageManagerTree/Views/PageManagerTree/Module.ascx",
+   "to": "Master/Appleseed/Projects/PortableAreas/PageManagerTree/Controllers/PageManagerTreeController.cs",
+   "truth": "expected",
+   "at": "Module.ascx:252 and 516 POST /PageManagerTree/PageManagerTree/Create, answered by the controller's create, line 386",
+   "why": "an MVC portable area's route, {area}/{controller}/{action}"
+  },
+  {
+   "from": "Master/Appleseed/WebSites/Appleseed/Portals/_Appleseed/MVCTemplates/Views/PageManagerTree/Module.ascx",
+   "to": "Master/Appleseed/Projects/PortableAreas/PageManagerTree/Controllers/PageManagerTreeController.cs",
+   "truth": "expected",
+   "at": "Module.ascx:252 and 516 POST /PageManagerTree/PageManagerTree/Create, answered by the controller's create, line 386",
+   "why": "the portal's deployed copy of the area's view; an MVC portable area's route"
+  },
+  {
+   "from": "Master/Appleseed/Projects/PortableAreas/MemberRegistrationRequests/Views/MemberRegistrationRequests/Index.cshtml",
+   "to": "Master/Appleseed/Projects/PortableAreas/MemberRegistrationRequests/Controllers/MemberRegistrationRequestsController.cs",
+   "truth": "expected",
+   "at": "Index.cshtml:58 POST /MemberRegistrationRequests/ApproveUser, answered by ApproveUser, line 60",
+   "why": "an MVC route, {controller}/{action}"
+  },
+  {
+   "from": "Master/Appleseed/WebSites/Appleseed/Portals/_Appleseed/MVCTemplates/Views/MemberRegistrationRequests/Index.cshtml",
+   "to": "Master/Appleseed/Projects/PortableAreas/MemberRegistrationRequests/Controllers/MemberRegistrationRequestsController.cs",
+   "truth": "expected",
+   "at": "Index.cshtml:58 POST /MemberRegistrationRequests/ApproveUser, answered by ApproveUser, line 60",
+   "why": "the portal's deployed copy of the area's view; an MVC route"
+  },
+  {
+   "from": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/EvolutilityAdvanced.ModuleRenderer/EvolutilityAdvancedModuleRendererPage.aspx",
+   "to": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/EvolutilityAdvanced.ModuleRenderer/EvolutilityAdvancedModuleRendererService.asmx.cs",
+   "truth": "expected",
+   "at": "EvolutilityAdvancedModuleRendererPage.aspx:45 POST /DesktopModules/CoreModules/EvolutilityAdvanced.ModuleRenderer/EvolutilityAdvancedModuleRendererService.asmx/SelectAllData, answered by SelectAllData, line 44",
+   "why": "an ASMX web service's method, called by its address"
+  },
+  {
+   "from": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/Pages/PageLayout.aspx",
+   "to": "Master/Appleseed/Projects/PortableAreas/Appleseed.Core/Controllers/PageLayoutController.cs",
+   "truth": "expected",
+   "at": "PageLayout.aspx:853 POST /Appleseed.Core/PageLayout/DeleteModuleFromTree and 888 POST /Appleseed.Core/PageLayout/MoveModule, answered at lines 434 and 482",
+   "why": "an MVC portable area's route, {area}/{controller}/{action}"
+  },
+  {
+   "from": "Master/Appleseed/Projects/PortableAreas/FileManager/Views/Home/Module.cshtml",
+   "to": "Master/Appleseed/Projects/PortableAreas/FileManager/Controllers/HomeController.cs",
+   "truth": "expected",
+   "at": "Module.cshtml:313 to 1247, eighteen POSTs to @Url.Action(\"…\") and @Url.Action(\"…\", \"Home\")",
+   "why": "the URL is built on the server by Url.Action: a hole in the script's text"
+  }
+ ]
+}

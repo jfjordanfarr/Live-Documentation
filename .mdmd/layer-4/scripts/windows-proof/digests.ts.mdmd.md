@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/windows-proof/digests.ts`
-- Generated At: 2026-12-04T04:40:43.312Z
+- Generated At: 2026-12-04T13:34:54.341Z
 
 ## Authored
 ### Purpose
@@ -78,7 +78,7 @@ Writes a leg's digests, merging into what the same file already holds (the page'
 #### `say` {#symbol-say}
 - Type: function
 - Source: [source](../../../../scripts/windows-proof/digests.ts#L117)
-- Parameters: `level`: [`Level`](../../tests/integration/programs/typescript/tidepool/src/pool.ts.mdmd.md#symbol-level); `environment`: `NodeJS.ProcessEnv`
+- Parameters: `level`: `Level`; `environment`: `NodeJS.ProcessEnv`
 
 ##### `say` — Summary
 Says a verdict: in a GitHub run, as an annotation that anyone can read through the API; elsewhere, as a plain line.

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/anchored-ranking.ts`
-- Generated At: 2026-11-24T02:21:12.852Z
+- Generated At: 2026-12-04T13:34:45.961Z
 
 ## Authored
 ### Purpose

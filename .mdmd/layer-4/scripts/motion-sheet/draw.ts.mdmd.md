@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/motion-sheet/draw.ts`
-- Generated At: 2026-11-30T19:26:30.790Z
+- Generated At: 2026-12-04T13:34:52.897Z
 
 ## Authored
 ### Purpose

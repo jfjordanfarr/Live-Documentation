@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/forceGraphPhysics.ts`
-- Generated At: 2026-12-02T21:48:25.790Z
+- Generated At: 2026-12-04T13:34:45.031Z
 
 ## Authored
 ### Purpose

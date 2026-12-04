@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/typescript/rosetta/src/models.ts`
-- Generated At: 2026-11-19T21:10:28.573Z
+- Generated At: 2026-12-04T13:31:26.306Z
 
 ## Authored
 ### Purpose
@@ -34,6 +34,7 @@ Summary report produced by the processor.
 #### `createRecord` {#symbol-createrecord}
 - Type: function
 - Source: [source](../../../../../../../../tests/integration/programs/typescript/rosetta/src/models.ts#L24)
+- Returns: [`Record`](#symbol-record)
 
 ##### `createRecord` — Summary
 Factory for creating records with sensible defaults.

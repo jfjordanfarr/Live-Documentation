@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/tooling/workspaceProbes.ts`
-- Generated At: 2026-12-03T18:02:54.574Z
+- Generated At: 2026-12-04T13:34:41.127Z
 
 ## Authored
 ### Purpose

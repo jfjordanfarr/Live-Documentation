@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/stored-form/src/storedForm.ts`
 - Entry: module of [`packages/stored-form/package.json`](../package.json.mdmd.md)
-- Generated At: 2026-12-04T13:36:58.823Z
+- Generated At: 2026-12-04T13:34:51.012Z
 
 ## Authored
 ### Purpose

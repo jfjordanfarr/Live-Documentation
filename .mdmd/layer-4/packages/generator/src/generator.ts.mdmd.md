@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/generator/src/generator.ts`
 - Entry: module of [`packages/generator/package.json`](../package.json.mdmd.md)
-- Generated At: 2026-11-25T06:34:15.214Z
+- Generated At: 2026-12-04T13:34:50.195Z
 
 ## Authored
 ### Purpose

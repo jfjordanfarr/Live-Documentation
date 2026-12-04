@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/ladder-steps.ts`
-- Generated At: 2026-12-04T04:47:11.521Z
+- Generated At: 2026-12-04T13:34:48.231Z
 
 ## Authored
 ### Purpose

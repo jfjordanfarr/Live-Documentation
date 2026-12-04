@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/tuning-levers.ts`
-- Generated At: 2026-12-04T04:46:57.294Z
+- Generated At: 2026-12-04T13:34:42.762Z
 
 ## Authored
 ### Purpose

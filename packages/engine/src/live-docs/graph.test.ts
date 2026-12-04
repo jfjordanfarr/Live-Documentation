@@ -280,7 +280,8 @@ describe("TypeScript binding facts through analysis, composition, markdown and g
         kind: "parameter", to: "src/camera.ts", parameter, toSymbol: parameter === "lens" ? "symbol-lens" : "symbol-camera"
       })]);
     }
-    expect(signatureEdges().filter(edge => edge.to === "src/wrong/names.ts").map(edge => edge.label)).toEqual(["Loose"]);
+    // Loose is neither imported nor declared by use.ts: no namesake another module exports is in its reach (2026-12-04).
+    expect(signatureEdges().filter(edge => edge.to === "src/wrong/names.ts").map(edge => edge.label)).toEqual([]);
   });
 
   it("keeps proven named/star re-export declaration targets ahead of barrel anchors and unrelated namesakes", () => {
@@ -323,11 +324,12 @@ describe("TypeScript binding facts through analysis, composition, markdown and g
     expect(documented).toEqual([expect.objectContaining({ kind: "returns", to: "src/camera.ts", toSymbol: "symbol-camera" })]);
   });
 
-  it("retains origin-free local and legacy name resolution alongside imported bindings", () => {
+  it("resolves a local declaration in its own file, and a name in reach of no declaration nowhere, alongside imported bindings", () => {
     const edges = signatureEdges().filter(edge => edge.from === "symbol-inspect");
     expect(edges).toContainEqual(expect.objectContaining({ parameter: "own", to: "src/wrong/use.ts", toSymbol: "symbol-own" }));
-    // Loose has no known binding: its existing same-language proximity rule still applies.
-    expect(edges).toContainEqual(expect.objectContaining({ parameter: "loose", to: "src/wrong/names.ts", toSymbol: "symbol-loose" }));
+    // Loose is neither imported nor declared here: in a module it reaches no other module's export, so it links nowhere,
+    // where before 2026-12-04 it was linked by proximity to a namesake (the false link of scripts/windows-proof/digests.ts).
+    expect(edges.filter(edge => edge.parameter === "loose")).toEqual([]);
   });
 });
 

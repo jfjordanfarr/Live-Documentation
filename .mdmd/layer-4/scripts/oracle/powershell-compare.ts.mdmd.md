@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/oracle/powershell-compare.ts`
 - Entry: command `oracle:powershell` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-11-24T10:31:41.328Z
+- Generated At: 2026-12-04T13:34:53.462Z
 
 ## Authored
 ### Purpose
@@ -29,7 +29,7 @@ Every file of a folder, folder-relative with `/`, but those of the folders left 
 #### `parserReading` {#symbol-parserreading}
 - Type: function
 - Source: [source](../../../../scripts/oracle/powershell-compare.ts#L105)
-- Returns: [`Reading`](../../tests/e2e/scenarios/reading.ts.mdmd.md#symbol-reading)
+- Returns: `Reading`
 - Parameters: `ast`: [`PowerShellAst`](./powershell-edges.ts.mdmd.md#symbol-powershellast); `shipped`: [`ShippedNames`](./powershell-wires.ts.mdmd.md#symbol-shippednames)
 
 ##### `parserReading` — Summary
@@ -38,7 +38,7 @@ What the parser's facts make of the folder under the rules of `powershell-wires.
 #### `adapterReading` {#symbol-adapterreading}
 - Type: function
 - Source: [source](../../../../scripts/oracle/powershell-compare.ts#L121)
-- Returns: [`Reading`](../../tests/e2e/scenarios/reading.ts.mdmd.md#symbol-reading)
+- Returns: `Reading`
 
 ##### `adapterReading` — Summary
 What the adapter's analyses of the folder's files make of it, read as the parser's are.

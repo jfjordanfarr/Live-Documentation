@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/persistence/compressed-url-state.ts`
-- Generated At: 2026-12-04T04:46:58.257Z
+- Generated At: 2026-12-04T13:34:43.123Z
 
 ## Authored
 ### Purpose

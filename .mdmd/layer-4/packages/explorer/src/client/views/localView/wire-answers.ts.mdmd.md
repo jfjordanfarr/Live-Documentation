@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/wire-answers.ts`
-- Generated At: 2026-11-22T19:55:40.390Z
+- Generated At: 2026-12-04T13:34:48.786Z
 
 ## Authored
 ### Purpose

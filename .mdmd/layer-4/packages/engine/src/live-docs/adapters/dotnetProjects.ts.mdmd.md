@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/dotnetProjects.ts`
-- Generated At: 2026-12-04T08:30:44.144Z
+- Generated At: 2026-12-04T13:34:36.152Z
 
 ## Authored
 ### Purpose

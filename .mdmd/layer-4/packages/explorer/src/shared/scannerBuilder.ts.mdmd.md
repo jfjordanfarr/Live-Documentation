@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/scannerBuilder.ts`
-- Generated At: 2026-12-04T08:14:33.111Z
+- Generated At: 2026-12-04T13:34:49.929Z
 
 ## Authored
 ### Purpose

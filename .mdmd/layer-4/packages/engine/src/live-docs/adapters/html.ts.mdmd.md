@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/html.ts`
-- Generated At: 2026-11-24T10:31:38.149Z
+- Generated At: 2026-12-04T14:00:57.364Z
 
 ## Authored
 ### Purpose
