@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/dotnetConfig.ts`
-- Generated At: 2026-12-04T08:30:44.117Z
+- Generated At: 2026-12-04T18:06:11.800Z
 
 ## Authored
 ### Purpose
@@ -13,7 +13,7 @@ The adapter for .NET configuration files. A `Web.config` or `App.config` publish
 ### Notes
 - Written on 2026-09-27 in the C# rewrite ([Turn 3](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/09/Summarized/2026-09-27.1.SUMMARIZED.md#turn-3)), when configuration keys held in constants and WCF endpoint names began to resolve and their targets had to publish anchors; until then ten docs under the fixtures carried hand-written headings that faked those anchors, a case [the decisions log](../../../../../../layer-3/architectural-decisions.mdmd.md) keeps. On 2026-09-28 it grew the listening addresses, the client-address edges with `configuration` as their basis, the walk of elements in place of flat tag matching, single-quoted attributes and the join of a relative service address to its host's base address ([Turn 34](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/09/Summarized/2026-09-27.1.SUMMARIZED.md#turn-34)).
 - The walk is a tag scanner with a stack of open elements, not an XML parser: it keeps the names of the elements each one sits under, which is what the rules need (`add` under `appSettings` or `connectionStrings`, `endpoint` under `client` or `service`). A `<service>` resets the base address, so a host's base addresses apply to that service's endpoints only.
-- Types named by `contract` and `service name` resolve through `resolveWorkspaceTypes` from `csharp.ts`, the table the C# adapter builds, so a configuration file and the code it configures agree on where a type lives.
+- Types named by `contract` and `service name` resolve through `resolveWorkspaceTypes` from `csharp.ts`, the table the C# adapter builds, so a configuration file and the code it configures agree on where a type lives. Since 2026-12-04 the type is the declaration nearest the configuration file, as the running program loads it: its project's own, else one its compiler sees, else one its output holds, else one anywhere in the scan; several at the nearest place are said, not drawn. Until then every declaration of the scan was linked, and each of Microsoft's WCF samples' configurations ran to every sample that declares its contract ([the record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/what-a-file-sees/README.md)).
 - Its symbol kinds are `setting`, `connection-string`, `service`, `endpoint` and `address`; the C# dependency heuristics link to the first four by name, and `address`, an opening kind, is a door on a board. Measured by `dotnetConfig.test.ts`.
 
 ## Generated
@@ -21,7 +21,7 @@ The adapter for .NET configuration files. A `Web.config` or `App.config` publish
 ### Public Symbols
 #### `dotnetConfigAdapter` {#symbol-dotnetconfigadapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetConfig.ts#L43)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetConfig.ts#L44)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `dotnetConfigAdapter` — Summary
@@ -29,7 +29,7 @@ Language adapter for `.config` files: configuration names and service addresses 
 
 #### `entityModelNames` {#symbol-entitymodelnames}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetConfig.ts#L153)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetConfig.ts#L161)
 - Returns: `EntityModelName`[]
 
 ##### `entityModelNames` — Summary
@@ -40,7 +40,7 @@ model is copied to the output folder instead.
 
 #### `connectionStringValue` {#symbol-connectionstringvalue}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetConfig.ts#L176)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetConfig.ts#L184)
 
 ##### `connectionStringValue` — Summary
 A connection string's value for a keyword, read as ADO.NET's connection string builder reads one: `keyword=value`
@@ -50,7 +50,7 @@ doubled, and the last of a keyword written twice winning (an independent review'
 
 #### `ENTITY_MODEL_REASONS` {#symbol-entity_model_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetConfig.ts#L211)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetConfig.ts#L219)
 
 ##### `ENTITY_MODEL_REASONS` — Summary
 What this reader says it left unlinked of a connection string's model.
@@ -58,6 +58,7 @@ What this reader says it left unlinked of a connection string's model.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`csharp.TYPE_NAME_REASONS`](./csharp.ts.mdmd.md#symbol-type_name_reasons)
 - [`csharp.resolveWorkspaceTypes`](./csharp.ts.mdmd.md#symbol-resolveworkspacetypes)
 - [`dotnetProjects.projectReach`](./dotnetProjects.ts.mdmd.md#symbol-projectreach-function)
 - [`dotnetXml.XmlElement`](./dotnetXml.ts.mdmd.md#symbol-xmlelement) (type-only)
@@ -69,6 +70,7 @@ What this reader says it left unlinked of a connection string's model.
 - [`core.PublicSymbolEntry`](../core.ts.mdmd.md#symbol-publicsymbolentry) (type-only)
 - [`core.SourceAnalysisResult`](../core.ts.mdmd.md#symbol-sourceanalysisresult) (type-only)
 - [`core.WorkspaceSymbolIndex`](../core.ts.mdmd.md#symbol-workspacesymbolindex) (type-only)
+- [`coreTypes.SourceNotice`](../coreTypes.ts.mdmd.md#symbol-sourcenotice) (type-only)
 - [`openings.ADDRESS_KIND`](../openings.ts.mdmd.md#symbol-address_kind)
 - [`openings.PROJECT_KINDS`](../openings.ts.mdmd.md#symbol-project_kinds)
 - [`compareText`](../../tooling/compareText.ts.mdmd.md#symbol-comparetext)

@@ -1,0 +1,20 @@
+file pairs before 24408, after 24389, added 0, lost 19
+not-compiler	DNN Platform/DotNetNuke.Web/Api/Auth/ApiTokens/ApiTokenController.cs -> DNN Platform/Library/Entities/Portals/PortalSettings.cs
+not-compiler	DNN Platform/Library/Common/Utilities/UrlUtils.cs -> DNN Platform/Library/Common/NavigationManager.cs
+not-compiler	DNN Platform/Library/Entities/Modules/Settings/SettingsRepository.cs -> DNN Platform/Library/Entities/Modules/Settings/SerializationManager.cs
+not-compiler	DNN Platform/Library/Obsolete/SerializationController.cs -> DNN Platform/Library/Entities/Modules/Settings/SerializationManager.cs
+COMPILER {"type":[],"member":["Logger.AddFailure","Logger.AddInfo","Logger.AddWarning","Logger.EndJob","Logger.HasWarnings","Logger.Logs","Logger.StartJob","Logger.Valid"]}	DNN Platform/Library/Services/Installer/Installer.cs -> DNN Platform/Library/Services/Installer/Log/Logger.cs
+not-compiler	DNN Platform/Library/Services/Installer/Log/Logger.cs -> DNN Platform/DotNetNuke.Instrumentation/DnnLogger.cs
+not-compiler	DNN Platform/Library/Services/Installer/Packages/PackageInfo.cs -> DNN Platform/Library/Services/Installer/Packages/PackageType.cs
+not-compiler	DNN Platform/Library/Services/Search/Controllers/UserResultController.cs -> DNN Platform/Library/Entities/Portals/PortalSettings.cs
+COMPILER {"type":[],"member":["Logger.Logs"]}	DNN Platform/Library/Services/Upgrade/Upgrade.cs -> DNN Platform/Library/Services/Installer/Log/Logger.cs
+not-compiler	DNN Platform/Tests/DotNetNuke.Tests.AspNetCCP/AspNetClientCapabilityTest.cs -> DNN Platform/Providers/ClientCapabilityProviders/Provider.AspNetCCP/AspNetClientCapability.cs
+not-compiler	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/AdminLogs/AdminLogsController.cs -> DNN Platform/Library/Entities/Portals/PortalSettings.cs
+not-compiler	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/BulkInstall/PackageDependency.cs -> Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/Extensions/Constants.cs
+not-compiler	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/Extensions/Dto/PackageInfoDto.cs -> DNN Platform/Library/Services/Installer/Packages/PackageType.cs
+not-compiler	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/Extensions/Editors/AuthSystemPackageEditor.cs -> DNN Platform/Library/Common/NavigationManager.cs
+not-compiler	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/Pages/Converters.cs -> DNN Platform/Library/Common/NavigationManager.cs
+not-compiler	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/Security/SecurityController.cs -> DNN Platform/Library/Entities/Portals/PortalSettings.cs
+not-compiler	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/Users/Dto/UserBasicDto.cs -> DNN Platform/Library/Entities/Portals/PortalSettings.cs
+not-compiler	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Components/Users/Dto/UserDetailDto.cs -> DNN Platform/Library/Common/NavigationManager.cs
+not-compiler	Dnn.AdminExperience/Library/Dnn.PersonaBar.Library/Controllers/TabsController.cs -> DNN Platform/Library/Entities/Portals/PortalSettings.cs

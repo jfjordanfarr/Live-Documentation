@@ -1,0 +1,11 @@
+file pairs before 8265, after 8255, added 0, lost 10
+not-compiler	Plugins/SuperFlexi/SuperFlexiUI/SuperFlexi/Controls/MarkupDefinitionSetting.ascx.cs -> Web/Global.asax.cs
+not-compiler	Web/Components/mojoBasePage.cs -> Web/Controls/PageHeading.cs
+not-compiler	Web/Controls/Google/GoogleTranslatePanel.cs -> Web/App_MasterPages/layout.Master.cs
+not-compiler	Web/Controls/Microsoft/MsTranslatorControl.cs -> Web/App_MasterPages/layout.Master.cs
+not-compiler	Web/Controls/Sharing/FacebookLikeButton.cs -> Web/App_MasterPages/layout.Master.cs
+not-compiler	Web/Models/SearchResultsViewModel.cs -> Web/Controls/PageTitle.cs
+not-compiler	Web/Services/RecentContentRss.aspx.cs -> Web/channel.ashx.cs
+not-compiler	mojoPortal.Features.UI/Blog/RSS.aspx.cs -> Web/channel.ashx.cs
+not-compiler	mojoPortal.Features.UI/FeedManager/FeedAggregate.aspx.cs -> Web/channel.ashx.cs
+not-compiler	mojoPortal.Features.UI/Forums/RSS.aspx.cs -> Web/channel.ashx.cs

@@ -550,21 +550,40 @@ describe("csharpAdapter", () => {
           expect(await links("Top/Page.cs")).toEqual([]);
         });
 
-        // The review of 2026-12-04: MSBuild builds into OutDir where one is written, and into a RuntimeIdentifier's
-        // folder; it takes the last AssemblyName written, and decodes %XX in a path.
-        it("reads the folder and file as MSBuild builds them: OutDir over OutputPath, a runtime's folder, the last AssemblyName, %XX decoded", async () => {
-          await write("Lib/Lib.csproj", built("bin\\Debug\\", [], ["  <PropertyGroup><OutDir>..\\Bin\\</OutDir><AssemblyName>Old</AssemblyName></PropertyGroup>", "  <PropertyGroup><AssemblyName>Lib</AssemblyName></PropertyGroup>"]));
+        // The second review of 2026-12-04 broke the reading of the build as MSBuild chooses it for one configuration a
+        // second time (a name or an OutDir under a condition, a classic project's default Exe, an SDK Exe that builds a
+        // .dll, a .winmd); the stop rule: what is read now is every name and every folder the project file writes.
+        it("takes every name and folder a project file writes for its build, of any configuration and extension, %XX decoded", async () => {
+          await write("Lib/Lib.csproj", built("bin\\Debug\\", [], ["  <PropertyGroup><OutDir>..\\Bin\\</OutDir><AssemblyName>Lib</AssemblyName></PropertyGroup>", "  <PropertyGroup Condition=\" '$(Configuration)' == 'Mono' \"><AssemblyName>Lib.Mono</AssemblyName></PropertyGroup>"]));
           await write("Lib/Widget.cs", ["namespace Shop { public class Widget { } }"]);
-          await write("Rid/Rid.csproj", ["<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net48</TargetFramework><RuntimeIdentifier>win-x86</RuntimeIdentifier><OutputPath>..\\Bin\\</OutputPath></PropertyGroup></Project>"]);
+          await write("Rid/Rid.csproj", ["<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><RuntimeIdentifier>win-x86</RuntimeIdentifier><OutputPath>..\\Bin\\</OutputPath></PropertyGroup></Project>"]);
           await write("Rid/Gadget.cs", ["namespace Shop { public class Gadget { } }"]);
-          await write("Space/Space.csproj", built("..\\Bin\\", [], ["  <PropertyGroup><AssemblyName>My Lib</AssemblyName></PropertyGroup>"]));
+          await write("Space/Space.csproj", built("..\\Bin\\", [], ["  <PropertyGroup><AssemblyName>My Lib</AssemblyName><OutputType>winmdobj</OutputType></PropertyGroup>"]));
           await write("Space/Gizmo.cs", ["namespace Shop { public class Gizmo { } }"]);
-          await write("Old/Old.csproj", built("bin\\", [["Lib", "..\\Lib\\bin\\Debug\\Lib.dll"], ["Rid", "..\\Bin\\net48\\Rid.dll"]]));
+          await write("Imp/Imp.csproj", ["<Project><Import Project=\"Sdk.props\" Sdk=\"Microsoft.NET.Sdk\" /><PropertyGroup><AssemblyName></AssemblyName><TargetFramework>net48</TargetFramework><OutputPath>..\\Bin\\</OutputPath></PropertyGroup></Project>"]);
+          await write("Imp/Part.cs", ["namespace Shop { public class Part { } }"]);
+          await write("Old/Old.csproj", built("bin\\", [["Lib", "..\\Lib\\bin\\Debug\\Lib.dll"], ["Lib.Mono", "..\\Bin\\Lib.Mono.dll"], ["Rid", "..\\Bin\\net8.0\\Rid.dll"]]));
           await write("Old/Uses.cs", ["namespace Shop { class Uses { Widget widget; Gadget gadget; } }"]);
-          await write("App/App.csproj", built("bin\\", [["Lib", "..\\Bin\\Lib.dll"], ["Rid", "..\\Bin\\net48\\win-x86\\Rid.dll"], ["My Lib", "..\\Bin\\My%20Lib.dll"]]));
-          await write("App/Uses.cs", ["namespace Shop { class Uses { Widget widget; Gadget gadget; Gizmo gizmo; } }"]);
-          expect(await links("Old/Uses.cs")).toEqual([]);
-          expect(await links("App/Uses.cs")).toEqual(["Lib/Widget.cs", "Rid/Gadget.cs", "Space/Gizmo.cs"]);
+          await write("App/App.csproj", built("bin\\", [["Lib", "..\\Bin\\Lib.exe"], ["Rid", "..\\Bin\\net8.0\\win-x86\\Rid.dll"], ["My Lib", "..\\Bin\\My%20Lib.winmd"], ["Imp", "..\\Bin\\net48\\Imp.dll"]]));
+          await write("App/Uses.cs", ["namespace Shop { class Uses { Widget widget; Gadget gadget; Gizmo gizmo; Part part; } }"]);
+          expect(await links("Old/Uses.cs")).toEqual(["Lib/Widget.cs", "Rid/Gadget.cs"]);
+          expect(await links("App/Uses.cs")).toEqual(["Imp/Part.cs", "Lib/Widget.cs", "Rid/Gadget.cs", "Space/Gizmo.cs"]);
+        });
+
+        // The second review: MSBuild takes a hint path's file only when its assembly is the reference's, and the last
+        // HintPath a reference writes.
+        it("joins only where the reference names the file's own assembly, by the last HintPath it writes", async () => {
+          await write("Core/Core.csproj", built("..\\Bin\\"));
+          await write("Core/Thing.cs", ["namespace Shop { public class Thing { } }"]);
+          await write("Other/Other.csproj", built("bin\\", [["Vendor.Core", "..\\Bin\\Core.dll"]]));
+          await write("Other/Uses.cs", ["namespace Shop { class Uses { Thing thing; } }"]);
+          await write("Last/Last.csproj", ["<Project ToolsVersion=\"4.0\"><ItemGroup><Reference Include=\"Core\"><HintPath>..\\lib\\Core.dll</HintPath><HintPath>..\\Bin\\Core.dll</HintPath></Reference></ItemGroup></Project>"]);
+          await write("Last/Uses.cs", ["namespace Shop { class Uses { Thing thing; } }"]);
+          await write("First/First.csproj", ["<Project ToolsVersion=\"4.0\"><ItemGroup><Reference Include=\"Core\"><HintPath>..\\Bin\\Core.dll</HintPath><HintPath>..\\lib\\Core.dll</HintPath></Reference></ItemGroup></Project>"]);
+          await write("First/Uses.cs", ["namespace Shop { class Uses { Thing thing; } }"]);
+          expect(await links("Other/Uses.cs")).toEqual([]);
+          expect(await links("Last/Uses.cs")).toEqual(["Core/Thing.cs"]);
+          expect(await links("First/Uses.cs")).toEqual([]);
         });
 
         // The review's generator: a Bin above the scanned folder (WebsitePanel's Sources scanned alone) is compared as
@@ -587,6 +606,54 @@ describe("csharpAdapter", () => {
           await write("App/App.csproj", built("bin\\", [["Core", "$(SolutionDir)Bin\\Core.dll"]], ["  <!-- <ItemGroup><Reference Include=\"Core\"><HintPath>..\\Bin\\Core.dll</HintPath></Reference></ItemGroup> -->"]));
           await write("App/Uses.cs", ["namespace Shop { class Uses { Thing thing; } }"]);
           expect(await links("App/Uses.cs")).toEqual([]);
+        });
+      });
+
+      describe("a name in a string or a variable (Probes/what-a-file-sees)", () => {
+        // Microsoft's WCF samples: every sample's generated `Properties/Resources.cs` names `"Properties.Resources"` in a
+        // string, and each was linked to the 158 other samples' until the string was read from the file's own project out.
+        it("takes a type named in a string from the file's own project before its references, its output and the scan", async () => {
+          for (const sample of ["One", "Two"]) {
+            await write(`${sample}/${sample}.csproj`, sdk());
+            await write(`${sample}/Properties/Resources.cs`, ["namespace Properties { class Resources { object m = new System.Resources.ResourceManager(\"Properties.Resources\", typeof(Resources).Assembly); } }"]);
+            await write(`${sample}/Properties/Loader.cs`, ["namespace Properties { class Loader { object t = System.Type.GetType(\"Properties.Resources\"); } }"]);
+          }
+          expect(await links("One/Properties/Resources.cs")).toEqual([]);
+          expect(await links("One/Properties/Loader.cs")).toEqual(["One/Properties/Resources.cs"]);
+        });
+
+        // DNN's library loads `DotNetNuke.Web.Mvc.MvcModuleControlFactory` from an assembly it does not reference.
+        it("takes a type named in a string from anywhere in the scan where nothing nearer declares it, and says several there", async () => {
+          await write("Library/Library.csproj", sdk());
+          await write("Library/Factory.cs", ["namespace Dnn { class Factory { object a = Reflection.CreateType(\"Dnn.Mvc.MvcFactory\"); object b = System.Type.GetType(\"Dnn.Twice.Thing\"); } }"]);
+          await write("Mvc/Mvc.csproj", sdk(["../Library/Library.csproj"]));
+          await write("Mvc/MvcFactory.cs", ["namespace Dnn.Mvc { public class MvcFactory { } }"]);
+          await write("Left/Left.csproj", sdk());
+          await write("Left/Thing.cs", ["namespace Dnn.Twice { public class Thing { } }"]);
+          await write("Right/Right.csproj", sdk());
+          await write("Right/Thing.cs", ["namespace Dnn.Twice { public class Thing { } }"]);
+          const analysis = await analyze("Library/Factory.cs");
+          expect(analysis.dependencies.map((entry) => entry.resolvedPath ?? entry.specifier)).toEqual(["Mvc/MvcFactory.cs"]);
+          expect(analysis.notices).toEqual([{ reason: "type names several projects in reach declare, left unlinked", subject: "Dnn.Twice.Thing" }]);
+        });
+
+        // WebsitePanel's CRM proxy declares classes named `service`, `site`, `list`; mojoPortal declares a page `layout`.
+        it("reads a name written where a value stands as the file's variable of that name, not a type of it", async () => {
+          await write("Crm/Crm.csproj", sdk());
+          await write("Crm/CRMProxy.cs", ["namespace Hosting { public partial class site { } public partial class list { } public partial class layout { } }"]);
+          await write("Crm/MailList.cs", ["namespace Hosting { public class MailList { public bool Open; } public class WebSite { public string Version; } }"]);
+          await write("Crm/Provider.cs", [
+            "namespace Hosting {",
+            "  class Provider {",
+            "    private string layout = string.Empty;",
+            "    public string Layout { get { return layout; } }",
+            "    void Run(WebSite site) { site.Version = \"7\"; MailList list = new MailList(); list.Open = true; }",
+            "  }",
+            "}"
+          ]);
+          await write("Crm/Maker.cs", ["namespace Hosting { class Maker { object Make() { var made = new site(); return made; } } }"]);
+          expect(await links("Crm/Provider.cs")).toEqual(["Crm/MailList.cs"]);
+          expect(await links("Crm/Maker.cs")).toEqual(["Crm/CRMProxy.cs"]);
         });
       });
 

@@ -165,6 +165,31 @@ describe("dotnetConfigAdapter", () => {
     expect(result?.dependencies.map((entry) => entry.specifier)).toEqual(["http://search.example/find?a=1&b=2"]);
   });
 
+  // Microsoft's WCF samples: each sample's configuration names `Microsoft.ServiceModel.Samples.ICalculator`, which 24
+  // samples declare; until 2026-12-04 each was linked to every one (Probes/what-a-file-sees).
+  it("links a contract or type a configuration names to the declaration nearest it, and says several at the nearest place", async () => {
+    const files: Record<string, string> = {
+      "One/client/client.csproj": "<Project><ItemGroup><ProjectReference Include=\"..\\shared\\shared.csproj\" /></ItemGroup></Project>",
+      "One/client/App.config": "<configuration><system.serviceModel><client><endpoint address=\"http://localhost/one\" contract=\"Samples.ICalculator\" /><endpoint address=\"http://localhost/x\" contract=\"Samples.IShared\" /><endpoint address=\"http://localhost/y\" contract=\"Samples.ITwice\" /></client></system.serviceModel></configuration>",
+      "One/client/generatedClient.cs": "namespace Samples { public interface ICalculator { } }",
+      "One/shared/shared.csproj": "<Project></Project>",
+      "One/shared/IShared.cs": "namespace Samples { public interface IShared { } }",
+      "Two/client/client.csproj": "<Project></Project>",
+      "Two/client/generatedClient.cs": "namespace Samples { public interface ICalculator { } public interface IShared { } }",
+      "Left/Left.csproj": "<Project></Project>",
+      "Left/ITwice.cs": "namespace Samples { public interface ITwice { } }",
+      "Right/Right.csproj": "<Project></Project>",
+      "Right/ITwice.cs": "namespace Samples { public interface ITwice { } }"
+    };
+    for (const [relative, content] of Object.entries(files)) {
+      await fs.mkdir(path.dirname(path.join(workspaceRoot, relative)), { recursive: true });
+      await fs.writeFile(path.join(workspaceRoot, relative), content, "utf8");
+    }
+    const result = await dotnetConfigAdapter.analyze({ absolutePath: path.join(workspaceRoot, "One/client/App.config"), workspaceRoot, fileIndex: new Set(Object.keys(files)) });
+    expect(result?.dependencies.filter((entry) => entry.resolvedPath).map((entry) => entry.resolvedPath)).toEqual(["One/client/generatedClient.cs", "One/shared/IShared.cs"]);
+    expect(result?.notices).toEqual([{ reason: "type names several projects in reach declare, left unlinked", subject: "Samples.ITwice" }]);
+  });
+
   describe("an Entity Framework connection string's model", () => {
     const connection = (metadata: string) =>
       `<configuration><connectionStrings><add name="ShopEntities" connectionString="metadata=${metadata};provider=System.Data.SqlClient;provider connection string=&quot;data source=.;initial catalog=Shop&quot;" providerName="System.Data.EntityClient" /></connectionStrings></configuration>`;

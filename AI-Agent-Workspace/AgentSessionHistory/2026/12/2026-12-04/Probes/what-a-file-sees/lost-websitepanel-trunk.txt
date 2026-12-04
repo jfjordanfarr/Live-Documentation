@@ -1,0 +1,7 @@
+file pairs before 10712, after 10706, added 0, lost 6
+not-compiler	Sources/WebsitePanel.Providers.HostedSolution/Exchange2007.cs -> Sources/WebsitePanel.Providers.HostedSolution/CRMProxy.cs
+not-compiler	Sources/WebsitePanel.Providers.HostedSolution/ExchangeTransaction.cs -> Sources/WebsitePanel.Providers.HostedSolution/CRMProxy.cs
+not-compiler	Sources/WebsitePanel.Providers.HostedSolution/HostedSharePointServer.cs -> Sources/WebsitePanel.Providers.HostedSolution/CRMProxy.cs
+not-compiler	Sources/WebsitePanel.Providers.HostedSolution/HostedSharePointServerImpl.cs -> Sources/WebsitePanel.Providers.HostedSolution/CRMProxy.cs
+not-compiler	Sources/WebsitePanel.Providers.HostedSolution/OrganizationProvider.cs -> Sources/WebsitePanel.Providers.HostedSolution/CRMProxy.cs
+not-compiler	Sources/WebsitePanel.Server/ExchangeServerHostedEdition.asmx.cs -> Sources/WebsitePanel.Server/ExchangeServer.asmx.cs

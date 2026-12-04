@@ -229,6 +229,31 @@ interface NameUse {
   scope: Scope;
   /** The number of type arguments each segment writes (`X` 0, `X<T>` 1, `X<,>` 2), where the syntax tells it. */
   arities?: number[];
+  /**
+   * Written where a value stands (`site.ColdFusionVersion = "7"`, `return layout;`), not where only a type may: C# looks
+   * such a name up among the variables in scope before any type, so a variable of the file of that name is what it names.
+   */
+  expression?: true;
+}
+
+/**
+ * The places where an identifier standing alone is a value, never a type: C# reads it as a variable, a member or, failing
+ * those, a type's name only as the receiver of a member access (which is read as a chain, not here).
+ */
+const VALUE_PLACES: ReadonlySet<string> = new Set([
+  "argument", "return_statement", "assignment_expression", "arrow_expression_clause", "equals_value_clause", "binary_expression",
+  "conditional_expression", "parenthesized_expression", "interpolation", "expression_statement", "if_statement", "while_statement",
+  "prefix_unary_expression", "postfix_unary_expression", "initializer_expression", "switch_statement", "switch_expression",
+  "element_access_expression", "lock_statement", "yield_statement", "throw_statement", "using_statement"
+]);
+
+/** Whether an identifier stands where a value does ({@link VALUE_PLACES}); the type after `as` or `is` does not. */
+function isValuePlace(node: SyntaxNode): boolean {
+  const parent = node.parent;
+  if (!parent || !VALUE_PLACES.has(parent.type)) return false;
+  if (parent.type !== "binary_expression") return true;
+  const operator = parent.childForFieldName("operator")?.text ?? parent.children.find((child) => !child.isNamed)?.text;
+  return !(operator === "as" || operator === "is") || !parent.childForFieldName("right")?.equals(node);
 }
 
 /** A piece of a string expression: text as written, or a name that may fold to a constant. An empty chain is a part nothing can fold. */
@@ -297,6 +322,8 @@ interface FileFacts {
   ownConstants:   Map<string, { partial: boolean; constants: Map<string, string> } | null>;
   /** How many times the file declares each identifier, of any kind, anywhere: a name declared once is read with its value. */
   declarations:   Map<string, number>;
+  /** The names the file declares as variables: a field, property, event, local, parameter or any other variable, never a type or method. */
+  variables:      Set<string>;
 }
 
 // Maps, not object literals: a name the code writes, such as `[constructor]` or `http.toString(…)`, must not be found
@@ -1128,7 +1155,8 @@ class FileExtractor {
     constantStrings: [],
     contractUses:    [],
     ownConstants:    new Map(),
-    declarations:    new Map()
+    declarations:    new Map(),
+    variables:       new Set()
   };
 
   extract(root: SyntaxNode): FileFacts {
@@ -1581,11 +1609,11 @@ class FileExtractor {
    * scope 2.7 times over, 64 MB of uses that drew nothing, and each identifier as a string of its own, 26,054 names
    * held 659,579 times (2026-12-04, `AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/large-folders/README.md`).
    */
-  private recordNameUse(chain: string[], scope: Scope, arities?: number[] | null): void {
+  private recordNameUse(chain: string[], scope: Scope, arities?: number[] | null, expression = false): void {
     const kept = arities && arities.length === chain.length ? arities : undefined;
-    if (!this.firstUse(scope, `${chain.join(".")}\u0000${kept?.join(",") ?? ""}`)) return;
+    if (!this.firstUse(scope, `${chain.join(".")}\u0000${kept?.join(",") ?? ""}\u0000${expression ? "e" : ""}`)) return;
     const names = chain.map(internedName);
-    this.facts.nameUses.push(kept ? { chain: names, scope, arities: kept } : { chain: names, scope });
+    this.facts.nameUses.push({ chain: names, scope, ...(kept ? { arities: kept } : {}), ...(expression ? { expression: true as const } : {}) });
     if (scope.partial) this.recordPeerMemberUse(names[0], scope);
   }
 
@@ -1691,7 +1719,7 @@ class FileExtractor {
         const nameNode = node.childForFieldName("name");
         const expression = node.childForFieldName("expression");
         if (chain) {
-          this.recordNameUse(chain, scope, arityChain(node));
+          this.recordNameUse(chain, scope, arityChain(node), true);
           this.visitChainGenericArguments(node, scope);
           return;
         } else if (isThis(expression)) {
@@ -1716,7 +1744,7 @@ class FileExtractor {
         return;
       }
       case "identifier":
-        if (!isDeclaredName(node)) this.recordNameUse([node.text], scope, [0]);
+        if (!isDeclaredName(node)) this.recordNameUse([node.text], scope, [0], isValuePlace(node));
         return;
       case "attribute": {
         const nameNode = node.childForFieldName("name");
@@ -2157,7 +2185,7 @@ async function fileFacts(absolutePath: string, reads: SourceReads | undefined): 
   const read = (): Promise<FileFacts> => readTree("c-sharp", readable.text, (root) => {
     const places = procedureNamePlaces(root);
     grammarUnread = unreadLines(root);
-    return { ...new FileExtractor().extract(root), comments: rangesOf(root), unreadLines: joinedSpans(grammarUnread, readable.unread), writtenLines: readable.written, procedureNames: places.names, procedureCommands: places.commands, constantStrings: places.constants, declarations: declarationCounts(root), httpClients: httpClientNames(root) };
+    return { ...new FileExtractor().extract(root), comments: rangesOf(root), unreadLines: joinedSpans(grammarUnread, readable.unread), writtenLines: readable.written, procedureNames: places.names, procedureCommands: places.commands, constantStrings: places.constants, ...declaredNames(root), httpClients: httpClientNames(root) };
   });
   let facts = await read();
   // A conditional section the grammar could not read a line of is read again in one branch.
@@ -2285,9 +2313,6 @@ interface SearchOutcome {
   ambiguous?: boolean;
 }
 
-/** Every declaration, as a reflection lookup by name sees them. */
-const WHOLE_WORKSPACE: Narrow = (records) => records;
-
 /**
  * True when the declarations are not an ambiguity: a single type, the halves of
  * one partial type in one project, or types of one name told apart by their
@@ -2330,6 +2355,36 @@ function narrowFor(file: string, reach: ProjectReach): Narrow {
       if (here.length > 0) return oneType(here, reach) ? here : [];
     }
     return undefined;
+  };
+}
+
+/**
+ * What a type named in a string (reflection's `Type.GetType("…")`, a dotted name in a string literal, a job's type) or
+ * in a configuration file (`type="…"`, `contract="…"`) is taken to be, for a file at `file`: the declaration nearest
+ * it, as a running program finds a type it loads by name. Its own project's, else one its compiler sees (the tiers of
+ * {@link narrowFor}), else one whose assembly stands in its project's output folder (`outputOf`), else one anywhere in
+ * the scan, since a program may load a type from any assembly deployed beside it (DNN's library loads
+ * `DotNetNuke.Web.Mvc.MvcModuleControlFactory` from an assembly it does not reference). The first of these that declares
+ * the name is taken; several declarations there that are not one type leave the name unlinked.
+ *
+ * Until 2026-12-04 such a name was looked up in the whole scan at once, and every declaration of it was linked: in
+ * Microsoft's WCF samples each sample's `Properties.Resources` was linked to the 158 other samples' (25,845 lines), and
+ * each sample's configuration to every sample that declares its contract
+ * (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/what-a-file-sees/README.md).
+ */
+function nearestFor(file: string | undefined, reach: ProjectReach): Narrow {
+  const tiers = file === undefined ? undefined : reach.tiersOf(file);
+  const output = file === undefined ? undefined : reach.outputOf(file);
+  const nearer: string[][] = [...(tiers ?? []), ...(output ? [output] : [])];
+  return (records) => {
+    for (const tier of nearer) {
+      const here = records.filter((record) => {
+        const project = reach.projectOf(record.file);
+        return project !== undefined && tier.includes(project);
+      });
+      if (here.length > 0) return oneType(here, reach) ? here : [];
+    }
+    return records.length > 0 ? (oneType(records, reach) ? records : []) : undefined;
   };
 }
 
@@ -2761,15 +2816,32 @@ const NAMED_DECLARATIONS: ReadonlySet<string> = new Set([
  * local function, a loop's, a catch's, a pattern's, a lambda's or a query's variable. Both branches of a conditional
  * section are read, so a name declared under `#if` and again under `#else` counts twice.
  */
-function declarationCounts(root: SyntaxNode): Map<string, number> {
+/** The declarations of {@link NAMED_DECLARATIONS} that declare no variable: a type, a method, a local function, an enum's member. */
+const NOT_VARIABLES: ReadonlySet<string> = new Set([
+  "local_function_statement", "method_declaration", "enum_member_declaration", "delegate_declaration", "class_declaration", "struct_declaration",
+  "interface_declaration", "enum_declaration", "record_declaration", "record_struct_declaration"
+]);
+
+/**
+ * How many times a file declares each identifier, of any kind and anywhere: a member, a type, a parameter, a local, a
+ * local function, a loop's, a catch's, a pattern's, a lambda's or a query's variable; and of them the names it declares
+ * as variables (every kind but a type, a method, a local function and an enum's member). Both branches of a conditional
+ * section are read, so a name declared under `#if` and again under `#else` counts twice.
+ */
+function declaredNames(root: SyntaxNode): { declarations: Map<string, number>; variables: Set<string> } {
   const counts = new Map<string, number>();
-  const declare = (name: string | undefined) => { if (name) counts.set(name, (counts.get(name) ?? 0) + 1); };
+  const variables = new Set<string>();
+  const declare = (name: string | undefined, variable = true) => {
+    if (!name) return;
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+    if (variable) variables.add(name);
+  };
   const visit = (node: SyntaxNode): void => {
     // The grammar of 2026-12-04 writes `o is ICache client` as a declaration pattern whose last identifier is the name,
     // and `var (client, n) = …` as a tuple pattern of the names it declares.
     if (node.type === "declaration_pattern") declare(node.childForFieldName("name")?.text ?? node.namedChildren.filter((child) => child.type === "identifier").at(-1)?.text);
     if (node.type === "tuple_pattern") for (const child of node.namedChildren) if (child.type === "identifier") declare(child.text);
-    if (NAMED_DECLARATIONS.has(node.type)) declare(node.childForFieldName("name")?.text ?? node.namedChildren.find((child) => child.type === "identifier")?.text);
+    if (NAMED_DECLARATIONS.has(node.type)) declare(node.childForFieldName("name")?.text ?? node.namedChildren.find((child) => child.type === "identifier")?.text, !NOT_VARIABLES.has(node.type));
     else if (node.type === "single_variable_designation" && node.parent?.type !== "declaration_expression") declare(node.text);
     else if (node.type === "foreach_statement" && node.childForFieldName("left")?.type === "identifier") declare(node.childForFieldName("left")!.text);
     else if (node.type === "implicit_parameter" || (node.type === "lambda_expression" && node.childForFieldName("parameters")?.type === "identifier")) declare(node.type === "implicit_parameter" ? node.text : node.childForFieldName("parameters")!.text);
@@ -2777,7 +2849,7 @@ function declarationCounts(root: SyntaxNode): Map<string, number> {
     for (const child of node.namedChildren) visit(child);
   };
   visit(root);
-  return counts;
+  return { declarations: counts, variables };
 }
 
 /**
@@ -2852,6 +2924,11 @@ function toDependencies(
   };
 
   for (const use of facts.nameUses) {
+    // A name written where a value stands is first a variable in scope, as C# looks it up: one the file declares by that
+    // name (`MailList list = …; list.Name = …`) is no use of a type `list` (WebsitePanel's CRM proxy declares one).
+    // Read for the file, not for the scope: a type of the variable's name used as a value elsewhere in the file is also
+    // written where it was declared or made, and is linked there.
+    if (use.expression && facts.variables.has(use.chain[0])) continue;
     const outcome: SearchOutcome = {};
     const records = resolveChain(use.chain, use.scope, seen, table, narrow, use.arities, outcome);
     if (records.length === 0 && (outcome.ambiguous || outcome.outside)) {
@@ -2891,12 +2968,17 @@ function toDependencies(
   }
 
   const fileScope: Scope = { namespace: "", enclosingTypes: [], partial: false };
+  const nearest = nearestFor(thisFile, reach);
   const resolveType = (typeName: string): ResolvedTypeTarget[] => {
     const scopes: Scope[] = [fileScope, ...Array.from(facts.namespaces).map((namespace) => ({ namespace, enclosingTypes: [], partial: false }))];
     const targets = new Map<string, ResolvedTypeTarget>();
     for (const scope of scopes) {
-      // A type named in a string is loaded by reflection, from whatever assembly is loaded, not bound by the compiler.
-      for (const record of resolveChain(typeName.split("."), scope, seen, table, WHOLE_WORKSPACE)) {
+      // A type named in a string is loaded by reflection, from whatever assembly is loaded, not bound by the compiler:
+      // the nearest declaration is the one loaded (`nearestFor`).
+      const outcome: SearchOutcome = {};
+      const records = resolveChain(typeName.split("."), scope, seen, table, nearest, undefined, outcome);
+      if (records.length === 0 && outcome.ambiguous) noticed.set(`${TYPE_NAME_REASONS.ambiguous}\u0000${typeName}`, { reason: TYPE_NAME_REASONS.ambiguous, subject: typeName });
+      for (const record of records) {
         if (record.file !== thisFile) targets.set(record.file, { file: record.file, name: record.type.name });
       }
     }
@@ -3207,15 +3289,22 @@ export async function asmxServicesOf(workspaceRoot: string, fileIndex: Workspace
   return (await asmxServices(workspaceRoot, fileIndex, table)).byAsmx;
 }
 
-/** The workspace files that declare a qualified type name, for adapters of other file kinds. */
+/**
+ * The workspace files that declare a qualified type name a file of another kind names (a configuration file's `type`
+ * or `contract`), the declaration nearest that file as a running program finds it ({@link nearestFor}); `ambiguous`
+ * where several declarations at the nearest place are not one type and none is given.
+ */
 export async function resolveWorkspaceTypes(
   workspaceRoot: string,
   fileIndex: WorkspaceFileIndex | undefined,
-  qualifiedName: string
-): Promise<ResolvedTypeTarget[]> {
+  qualifiedName: string,
+  fromFile: string
+): Promise<{ targets: ResolvedTypeTarget[]; ambiguous: boolean }> {
   beginRun(fileIndex);
-  const table = await typeTable(workspaceRoot, fileIndex);
-  return (table.byQualifiedName.get(qualifiedName) ?? []).map((record) => ({ file: record.file, name: record.type.name }));
+  const table   = await typeTable(workspaceRoot, fileIndex);
+  const records = table.byQualifiedName.get(qualifiedName) ?? [];
+  const nearest = nearestFor(fromFile, table.reach)(records) ?? [];
+  return { targets: nearest.map((record) => ({ file: record.file, name: record.type.name })), ambiguous: records.length > 0 && nearest.length === 0 };
 }
 
 /** Language adapter for C# (`.cs`): tree-sitter symbols and compiler-style name resolution across the workspace. */

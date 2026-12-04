@@ -1,0 +1,9 @@
+{"folder":"appleseed","projects":32,"filesInNoProject":0,"linesToCs":2205,"contractLines":179,"unseen":0,"within-reach-unbound":15}
+within-reach-unbound	Master/Appleseed/Projects/Appleseed.Framework.Core/UI/WebControls/DesktopPanesBase.cs -> Master/Appleseed/Projects/Appleseed.Framework.Core/UI/WebControls/DesktopPaneDesigner.cs	[DesktopPanesDesigner]
+within-reach-unbound	Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/HyperLink.cs -> Master/Appleseed/Projects/Appleseed.Framework.Core/Attributes/History.cs	[History]
+within-reach-unbound	Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/ImageButton.cs -> Master/Appleseed/Projects/Appleseed.Framework.Core/Attributes/History.cs	[History]
+within-reach-unbound	Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/Label.cs -> Master/Appleseed/Projects/Appleseed.Framework.Core/Attributes/History.cs	[History]
+within-reach-unbound	Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/LinkButton.cs -> Master/Appleseed/Projects/Appleseed.Framework.Core/Attributes/History.cs	[History]
+within-reach-unbound	Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Localized/Localize.cs -> Master/Appleseed/Projects/Appleseed.Framework.Core/Attributes/History.cs	[History]
+within-reach-unbound	Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Modules/Pictures.ascx.cs -> Master/Appleseed/Projects/Appleseed.Framework.Core/Attributes/History.cs	[History]
+within-reach-unbound	Master/Appleseed/WebSites/Appleseed/GlobalSuppressions.cs -> Master/Appleseed/WebSites/Appleseed/Setup/History.Designer.cs	[History]

@@ -1,0 +1,9 @@
+{"folder":"mojoportal","projects":25,"filesInNoProject":2,"linesToCs":7398,"contractLines":7,"unseen":0,"within-reach-unbound":38}
+within-reach-unbound	Web/Admin/AdvancedTools.aspx.cs -> mojoPortal.Business.WebHelpers/ResourceFile.cs	[ResourceFile]
+within-reach-unbound	Web/Components/SiteUtils.cs -> Web/Components/SMTP/SmtpSettings.cs	[SmtpSettings]
+within-reach-unbound	Web/Components/mojoBasePage.cs -> Web/Controls/PageHeading.cs	[PageHeading]
+within-reach-unbound	Web/Controllers/FileManager/FileServiceController.cs -> Web/Models/SearchResultsViewModel.cs	[Content]
+within-reach-unbound	Web/Controls/CommentSystems/Controls/CommentEditor.ascx.cs -> Web/Components/SMTP/SmtpSettings.cs	[SmtpSettings]
+within-reach-unbound	Web/Controls/Google/GoogleTranslatePanel.cs -> Web/App_MasterPages/layout.Master.cs	[layout]
+within-reach-unbound	Web/Models/SearchResultsViewModel.cs -> Web/Controls/PageTitle.cs	[PageTitle]
+within-reach-unbound	mojoPortal.Features.UI/Forums/RSS.aspx.cs -> Web/channel.ashx.cs	[channel]

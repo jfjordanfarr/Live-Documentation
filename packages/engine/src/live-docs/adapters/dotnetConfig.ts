@@ -14,8 +14,9 @@ import path from "../../tooling/enginePath";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText } from "../../tooling/sourceText";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, WorkspaceSymbolIndex } from "../core";
+import type { SourceNotice } from "../coreTypes";
 import { ADDRESS_KIND, PROJECT_KINDS } from "../openings";
-import { resolveWorkspaceTypes } from "./csharp";
+import { resolveWorkspaceTypes, TYPE_NAME_REASONS } from "./csharp";
 import { projectReach } from "./dotnetProjects";
 import { xmlAncestor, xmlElements, type XmlElement } from "./dotnetXml";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
@@ -114,9 +115,15 @@ export const dotnetConfigAdapter: LanguageAdapter = {
       }
     }
 
+    // A type or contract the file names is the declaration nearest it, as the running program loads it (`nearestFor` in
+    // `csharp.ts`): its own project's, else one its project's output holds, else one anywhere in the scan; several
+    // there that are not one type are said, not drawn.
     const byFile = new Map<string, Set<string>>();
+    const typeNotices: SourceNotice[] = [];
     for (const typeName of typeNames) {
-      for (const target of await resolveWorkspaceTypes(workspaceRoot, fileIndex, typeName)) {
+      const { targets, ambiguous } = await resolveWorkspaceTypes(workspaceRoot, fileIndex, typeName, thisFile);
+      if (ambiguous) typeNotices.push({ reason: TYPE_NAME_REASONS.ambiguous, subject: typeName });
+      for (const target of targets) {
         const names = byFile.get(target.file) ?? new Set<string>();
         names.add(target.name);
         byFile.set(target.file, names);
@@ -132,7 +139,8 @@ export const dotnetConfigAdapter: LanguageAdapter = {
     dependencies.push(...packages.sort((left, right) => compareText(left.specifier, right.specifier)));
 
     symbols.sort((left, right) => left.location!.line - right.location!.line || compareText(left.name, right.name));
-    return { symbols, dependencies, ...(modelsRead.notices.length > 0 ? { notices: modelsRead.notices } : {}) };
+    const notices = [...typeNotices, ...modelsRead.notices];
+    return { symbols, dependencies, ...(notices.length > 0 ? { notices } : {}) };
   }
 };
 

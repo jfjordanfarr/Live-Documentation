@@ -1,0 +1,35 @@
+{"folder":"wcf","projects":397,"filesInNoProject":3,"linesToCs":29297,"contractLines":136,"unseen":28049,"unbound":25845,"not-code":1864,"namesake":336,"compiler-agrees":3,"no-project":1,"within-reach-unbound":6}
+compiler-agrees	Scenario/DataBinding/WebForms/CS/client/App_Code/Global.asax.cs -> Scenario/DataBinding/WebForms/CS/client/App_Code/generatedClient.cs	[WeatherServiceClient]
+compiler-agrees	Scenario/DataBinding/WebForms/CS/client/Default.aspx.cs -> Scenario/DataBinding/WebForms/CS/client/App_Code/Global.asax.cs	[Global]
+compiler-agrees	Scenario/DataBinding/WebForms/CS/client/Default.aspx.cs -> Scenario/DataBinding/WebForms/CS/client/App_Code/generatedClient.cs	[GetWeatherDataCompletedEventArgs,WeatherServiceClient]
+namesake	Basic/Binding/Net/MSMQ/MessageSecurity/CS/client/Properties/Resources.Designer.cs -> Basic/Binding/WS/TransactionFlow/CS/client/Properties/Resources.cs	[Resources]	compiler: Basic/Binding/Net/MSMQ/MessageSecurity/CS/client/Properties/Resources.cs
+namesake	Basic/Binding/Net/MSMQ/MessageSecurity/CS/client/Properties/Resources.Designer.cs -> Basic/Client/UsingUsing/CS/client/Properties/Resources.cs	[Resources]	compiler: Basic/Binding/Net/MSMQ/MessageSecurity/CS/client/Properties/Resources.cs
+namesake	Basic/Binding/Net/MSMQ/MessageSecurity/CS/client/Properties/Resources.Designer.cs -> Basic/Management/SecurityLockdown/CS/client/Properties/Resources.cs	[Resources]	compiler: Basic/Binding/Net/MSMQ/MessageSecurity/CS/client/Properties/Resources.cs
+namesake	Basic/Binding/Net/MSMQ/MessageSecurity/CS/client/Properties/Resources.Designer.cs -> Basic/Management/TracingAndLogging/CS/client/Properties/Resources.cs	[Resources]	compiler: Basic/Binding/Net/MSMQ/MessageSecurity/CS/client/Properties/Resources.cs
+namesake	Basic/Binding/Net/MSMQ/MessageSecurity/CS/client/Properties/Resources.Designer.cs -> Basic/Services/Hosting/WASHost/TCPActivation/CS/service/Properties/Resources.cs	[Resources]	compiler: Basic/Binding/Net/MSMQ/MessageSecurity/CS/client/Properties/Resources.cs
+namesake	Basic/Binding/Net/MSMQ/MessageSecurity/CS/client/Properties/Resources.Designer.cs -> Basic/Services/MultipleEndpointsSingleUri/CS/service/Properties/Resources.cs	[Resources]	compiler: Basic/Binding/Net/MSMQ/MessageSecurity/CS/client/Properties/Resources.cs
+namesake	Basic/Binding/Net/MSMQ/MessageSecurity/CS/client/Properties/Resources.cs -> Basic/Ajax/JsonSerialization/CS/client/Properties/Resources.cs	[Resources]	compiler: Basic/Binding/Net/MSMQ/MessageSecurity/CS/client/Properties/Resources.Designer.cs
+namesake	Basic/Binding/Net/MSMQ/MessageSecurity/CS/client/Properties/Resources.cs -> Basic/Services/Hosting/WASHost/MsmqActivation/CS/client/properties/Resources.Designer.cs	[Resources]	compiler: Basic/Binding/Net/MSMQ/MessageSecurity/CS/client/Properties/Resources.Designer.cs
+no-project	Scenario/DataBinding/WebForms/CS/client/App_Code/generatedClient.cs -> Scenario/DataBinding/WebForms/CS/service/service.cs	[IWeatherService]
+not-code	Basic/Binding/Custom/Transport/CS/client/App.config -> Basic/Binding/Custom/Transport/CS/service/service.cs	[ICalculator]
+not-code	Basic/Services/Behaviors/Throttling/VB/client/app.config -> Extensibility/Metadata/CustomMexEndpoint/CS/MetadataResolverClient/metadataResolverClient.cs	[ICalculator]
+not-code	Basic/Services/ConfigSimplificationIn40/Web-Hosted/CS/Client/App.config -> Basic/Contract/Service/XmlSerializerFaults/CS/client/generatedClient.cs	[ICalculator]
+not-code	Basic/Services/Hosting/SelfHost/VB/service/App.config -> Basic/Services/Interop/COM/CS/service/service.cs	[CalculatorService,ICalculator]
+not-code	Basic/Services/MultipleContracts/CS/client/App.config -> Basic/Services/MultipleEndpoints/CS/service/service.cs	[ICalculator]
+not-code	Basic/Services/MultipleEndpointsSingleUri/CS/service/Web.config -> Extensibility/Hosting/CustomServiceHost/CS/service/service.cs	[CalculatorService,ICalculator]
+not-code	Extensibility/Metadata/WsdlDocumentation/CS/client/App.config -> Basic/Services/Behaviors/Transactions/CS/client/generatedClient.cs	[ICalculator]
+not-code	Extensibility/Transport/Udp/CS/UdpTestClient/App.config -> Extensibility/Transactions/TransactionMessagePropertyUdpTransport/CS/UdpTestClient/ConfigurableCalculatorService.cs	[ICalculatorContract,IDatagramContract]
+unbound	Basic/Binding/WS/MessageSecurity/Anonymous/CS/client/Properties/Resources.cs -> Basic/Contract/Service/Stream/CS/service/Properties/Resources.cs	[Resources]
+unbound	Basic/Contract/Data/Basic/CS/client/Properties/Resources.cs -> Basic/Binding/Custom/Imperative/CS/client/Properties/Resources.Designer.cs	[Resources]
+unbound	Basic/Contract/Data/Basic/CS/client/Properties/Resources.cs -> Basic/Contract/Service/Oneway/CS/client/Properties/Resources.Designer.cs	[Resources]
+unbound	Basic/Contract/Data/KnownTypes/CS/service/Properties/Resources.cs -> Basic/Services/Hosting/SelfHost/CS/service/Properties/Resources.cs	[Resources]
+unbound	Basic/Contract/Service/Oneway/CS/client/Properties/Resources.Designer.cs -> Extensibility/Interop/AdvancedDispatchByBody/CS/client/Properties/Resources.cs	[Resources]
+unbound	Basic/Management/ETWTracing/CS/client/Properties/Resources.cs -> Basic/Client/RetrieveMetadata/CS/service/Properties/Resources.cs	[Resources]
+unbound	Basic/Services/Hosting/WASHost/MsmqActivation/CS/client/properties/Resources.Designer.cs -> Basic/Services/MultipleContracts/CS/service/Properties/Resources.cs	[Resources]
+unbound	Extensibility/Security/UserNamePasswordValidator/CS/client/Properties/Resources.Designer.cs -> Basic/Management/ETWTracing/CS/client/Properties/Resources.cs	[Resources]
+within-reach-unbound	Basic/Binding/Basic/TransportSecurity/CS/client/CalculatorClientConstructor.cs -> Basic/Binding/Basic/TransportSecurity/CS/client/Connected Services/Microsoft.Samples.TransportSecurity/Reference.cs	[EndpointConfiguration]
+within-reach-unbound	Extensibility/Instancing/Durable/CS/extensions/DurableInstanceContextUtility.cs -> Extensibility/Instancing/Durable/CS/extensions/Properties/Resources.Designer.cs	[Resources]
+within-reach-unbound	Extensibility/Instancing/Initialization/CS/extensions/ResourceHelper.cs -> Extensibility/Instancing/Initialization/CS/extensions/Properties/Resources.Designer.cs	[Resources]
+within-reach-unbound	Extensibility/Instancing/Lifetime/CS/extensions/ResourceHelper.cs -> Extensibility/Instancing/Lifetime/CS/extensions/Properties/Resources.Designer.cs	[Resources]
+within-reach-unbound	Extensibility/Instancing/Pooling/CS/extensions/ResourceHelper.cs -> Extensibility/Instancing/Pooling/CS/extensions/Properties/Resources.Designer.cs	[Resources]
+within-reach-unbound	Scenario/DataBinding/WindowsForms/CS/client/Form1.cs -> Scenario/DataBinding/WindowsForms/CS/client/client.cs	[client]

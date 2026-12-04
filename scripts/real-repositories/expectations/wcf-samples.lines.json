@@ -67,9 +67,8 @@
   {
    "from": "Basic/Binding/Custom/Transport/CS/client/App.config",
    "to": "Basic/Binding/Custom/Transport/CS/client/generatedClient.cs",
-   "truth": "expected",
-   "at": "App.config:6 contract=\"Microsoft.ServiceModel.Samples.ICalculator\"; generatedClient.cs:18 declares it in the client's own project",
-   "why": "drawn once the contract is read from the configuration's own project out; undrawn while it was one of 24 declarations of the scan"
+   "truth": "true",
+   "at": "App.config:6 contract=\"Microsoft.ServiceModel.Samples.ICalculator\"; generatedClient.cs:18 declares it in the client's own project; drawn before the mend among 24 declarations, and after it as the configuration project's own"
   },
   {
    "from": "Basic/Services/MultipleEndpointsSingleUri/CS/service/Web.config",

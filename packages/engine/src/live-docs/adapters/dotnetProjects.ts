@@ -16,8 +16,9 @@
  *   to the compiler, so a name declared there does not bind.
  *
  * A project also sees a project of the scan that it references as a built
- * file: a `<Reference>` whose `<HintPath>` names the very file that project
- * builds, its `OutputPath` (or `OutDir`) joined with its assembly's file name.
+ * file: a `<Reference>` of that assembly whose `<HintPath>` names a file that
+ * project may build, one of the folders its file writes for its output with
+ * one of the assembly names it writes (`readProjectBuild`).
  * Solutions of the 2005 to 2012 era joined their tiers so: every project
  * builds into one shared `Bin` folder and the next tier references the DLL
  * there (WebsitePanel's portal, `..\..\Bin\WebsitePanel.EnterpriseServer.Client.dll`).
@@ -52,6 +53,7 @@ import type { WorkspaceFileIndex } from "./index";
 const PROJECT_REFERENCE   = /<ProjectReference\b([^>]*?)(?:\/>|>([\s\S]*?)<\/ProjectReference>)/giu;
 const SDK_ATTRIBUTE       = /<Project\b[^>]*?\bSdk\s*=\s*"[^"]+"/iu;
 const SDK_ELEMENT         = /<Sdk\b[^>]*?\bName\s*=\s*"[^"]+"/iu;
+const SDK_IMPORT          = /<Import\b[^>]*?\bSdk\s*=\s*"[^"]+"/iu;
 const NO_TRANSITIVE       = /<DisableTransitiveProjectReferences>\s*true\s*<\/DisableTransitiveProjectReferences>/iu;
 const NO_OUTPUT_REFERENCE = /\bReferenceOutputAssembly\s*(?:=\s*"\s*false\s*"|>\s*false\s*<)/iu;
 
@@ -156,54 +158,69 @@ function builtPath(folder: string, written: string): string | undefined {
   return joined === "." ? "" : joined;
 }
 
-/**
- * What a project file builds and which files it references by a `HintPath`, each a path as {@link builtPath} reads it:
- *
- * - the file it builds is its `AssemblyName` (else the project file's name) with `.exe` for an `Exe` or `WinExe`
- *   output type and `.dll` otherwise, each the last the file writes, as MSBuild takes it; it builds that file into
- *   each folder an `OutDir` of any of its configurations names, else each its `OutputPath`s name, as MSBuild's
- *   `OutDir` defaults to the `OutputPath`; an SDK-style project builds each target framework into a folder of that
- *   name under its `OutputPath`, unless it sets `AppendTargetFrameworkToOutputPath` false, and under that a folder of
- *   its `RuntimeIdentifier`, unless it sets `AppendRuntimeIdentifierToOutputPath` false. A default the file does not
- *   write (an SDK-style project's `bin\Debug\net48\`) is not read: no project of the standing run's corpora is
- *   referenced there. Where it is the folder that is not read, the file's name still is (`file`).
- * - a reference is a `<Reference>` with a `<HintPath>` child.
- */
-export function readProjectBuild(projectFile: string, text: string): { file: string | undefined; builds: string[]; hinted: Array<{ name: string; hint: string; target: string | undefined }> } {
-  const { elements, text: content } = xmlElements(text);
-  const valueOf  = (name: string): string | undefined => lastProperty(elements, content, name);
-  const folder   = folderOf(projectFile);
-  const assembly = valueOf("AssemblyName") ?? path.basename(projectFile).replace(/\.[^.]+$/u, "");
-  const output   = (valueOf("OutputType") ?? "").toLowerCase();
-  const file     = assembly.includes("$(") ? undefined : `${assembly}${output === "exe" || output === "winexe" ? ".exe" : ".dll"}`;
+/** A built file's path with its extension taken off, when it is an assembly's (`.dll`, `.exe`, `.winmd`); folded to lower case. */
+function assemblyStem(file: string): string | undefined {
+  const match = /^(.*)\.(?:dll|exe|winmd)$/iu.exec(file);
+  return match?.[1].toLowerCase();
+}
 
-  const sdk        = SDK_ATTRIBUTE.test(content) || SDK_ELEMENT.test(content);
-  const frameworks = sdk && (valueOf("AppendTargetFrameworkToOutputPath") ?? "").toLowerCase() !== "false"
-    ? (valueOf("TargetFrameworks") ?? valueOf("TargetFramework") ?? "").split(";").map((framework) => framework.trim()).filter(Boolean)
-    : undefined;
-  const runtime    = sdk && (valueOf("AppendRuntimeIdentifierToOutputPath") ?? "").toLowerCase() !== "false" ? valueOf("RuntimeIdentifier") : undefined;
-  const written    = (name: string): string[] => elements.filter((element) => element.name.toLowerCase() === name).map((element) => xmlText(content, element).trim());
-  const outDirs    = written("outdir");
-  const folders    = outDirs.length > 0 ? outDirs : written("outputpath").flatMap((outputPath) => {
-    const under = frameworks === undefined ? [outputPath] : frameworks.map((framework) => `${outputPath}/${framework}`);
-    return runtime ? under.map((at) => `${at}/${runtime}`) : under;
-  });
+/**
+ * Where a project file may put its assembly, and which files it references by a `HintPath`, each a path as
+ * {@link builtPath} reads it. Every configuration's answer is taken, every condition met, as the reader takes every
+ * `ProjectReference`; the extension is not asked, since an `.exe`, a `.dll` or a `.winmd` of one name is one assembly:
+ *
+ * - its names: each `AssemblyName` it writes, and the project file's own name where it writes none, an empty one or
+ *   `$(MSBuildProjectName)`; a name written with another property is no name the text gives;
+ * - its folders: each folder an `OutputPath` or `OutDir` it writes names; for an SDK-style project, a target
+ *   framework's folder under each `OutputPath`, and under that its `RuntimeIdentifier`'s, and the `OutputPath` itself
+ *   where it sets `AppendTargetFrameworkToOutputPath` false. A default it does not write (an SDK-style project's
+ *   `bin\Debug\net48\`) is no folder the text gives;
+ * - its builds: each of its names in each of its folders, written `folder/name` without an extension;
+ * - a reference: a `<Reference>` with a `<HintPath>`, the last it writes, as MSBuild takes it.
+ *
+ * Until a second independent review (2026-12-04) this read the build as MSBuild would choose it for one configuration:
+ * the last `AssemblyName`, an `OutDir` over every `OutputPath`, `.exe` for an `Exe`. Each was broken by a case MSBuild
+ * answers otherwise (a name or an `OutDir` under a condition, a classic project's default `Exe`, an SDK `Exe` that
+ * builds a `.dll`, a `.winmd`), the second time a review broke that promise; this reading does not make it.
+ */
+export function readProjectBuild(projectFile: string, text: string): { names: string[]; builds: string[]; hinted: Array<{ name: string; hint: string; target: string | undefined }> } {
+  const { elements, text: content } = xmlElements(text);
+  const written = (name: string): string[] => elements.filter((element) => element.name.toLowerCase() === name).map((element) => xmlText(content, element).trim());
+  const folder  = folderOf(projectFile);
+  const stem    = path.basename(projectFile).replace(/\.[^.]+$/u, "");
+  const assemblyNames = written("assemblyname");
+  const names = new Set<string>();
+  if (assemblyNames.length === 0) names.add(stem.toLowerCase());
+  for (const name of assemblyNames) {
+    if (name === "" || /^\$\(MSBuildProjectName\)$/iu.test(name)) names.add(stem.toLowerCase());
+    else if (!name.includes("$(")) names.add(name.toLowerCase());
+  }
+
+  const sdk        = SDK_ATTRIBUTE.test(content) || SDK_ELEMENT.test(content) || SDK_IMPORT.test(content);
+  const bare       = written("appendtargetframeworktooutputpath").some((value) => value.toLowerCase() === "false");
+  const frameworks = [...written("targetframeworks"), ...written("targetframework")].flatMap((value) => value.split(";")).map((framework) => framework.trim()).filter(Boolean);
+  const runtimes   = written("appendruntimeidentifiertooutputpath").some((value) => value.toLowerCase() === "false") ? [] : written("runtimeidentifier").filter(Boolean);
+  const folders    = [
+    ...written("outdir"),
+    ...written("outputpath").flatMap((outputPath) => (sdk
+      ? [...(bare ? [outputPath] : []), ...frameworks.flatMap((framework) => [`${outputPath}/${framework}`, ...runtimes.map((runtime) => `${outputPath}/${framework}/${runtime}`)])]
+      : [outputPath]))
+  ];
   const builds = new Set<string>();
-  if (file !== undefined) {
-    for (const at of folders.map((written) => builtPath(folder, written))) {
-      if (at !== undefined) builds.add(at === "" ? file : `${at}/${file}`);
-    }
+  for (const at of folders.map((written) => builtPath(folder, written))) {
+    if (at === undefined) continue;
+    for (const name of names) builds.add(at === "" ? name : `${at.toLowerCase()}/${name}`);
   }
 
   const hinted: Array<{ name: string; hint: string; target: string | undefined }> = [];
   for (const element of elements) {
     if (element.name.toLowerCase() !== "reference") continue;
-    const hintElement = element.children.find((child) => child.name.toLowerCase() === "hintpath");
-    if (!hintElement) continue;
-    const hint = xmlText(content, hintElement).trim();
+    const hints = element.children.filter((child) => child.name.toLowerCase() === "hintpath");
+    if (hints.length === 0) continue;
+    const hint = xmlText(content, hints[hints.length - 1]).trim();
     hinted.push({ name: (element.attributes.get("Include") ?? "").split(",")[0].trim(), hint, target: builtPath(folder, hint) });
   }
-  return { file, builds: [...builds], hinted };
+  return { names: [...names], builds: [...builds], hinted };
 }
 
 async function buildReach(workspaceRoot: string, fileIndex: WorkspaceFileIndex): Promise<ProjectReach> {
@@ -232,11 +249,11 @@ async function buildReach(workspaceRoot: string, fileIndex: WorkspaceFileIndex):
     node.transitive ||= transitive;
     nodes.set(folder, node);
 
-    const { file, builds, hinted } = readProjectBuild(projectFile, content);
-    for (const built of builds) add(buildersOf, built.toLowerCase(), projectFile);
-    // A project builds a file of its name wherever its folder is, read or not: one whose output the text does not
+    const { names, builds, hinted } = readProjectBuild(projectFile, content);
+    for (const built of builds) add(buildersOf, built, projectFile);
+    // A project builds an assembly of its name wherever its folder is, read or not: one whose output the text does not
     // place is still a namesake, so that a reference to it is said and not taken for a vendor's.
-    if (file !== undefined) add(namesakesOf, file.toLowerCase(), projectFile);
+    for (const name of names) add(namesakesOf, name, projectFile);
     read.push({ projectFile, hinted });
   }
 
@@ -246,13 +263,16 @@ async function buildReach(workspaceRoot: string, fileIndex: WorkspaceFileIndex):
     const joined: AssemblyReference[] = [];
     for (const { name, hint, target } of hinted) {
       const others   = (projects: Set<string> | undefined): string[] => Array.from(projects ?? []).filter((other) => other !== projectFile).sort();
-      const builders = target === undefined ? [] : others(buildersOf.get(target.toLowerCase()));
+      const built    = target === undefined ? undefined : assemblyStem(target);
+      const named    = assemblyStem(path.posix.basename(target ?? hint.replace(/\\/gu, "/")));
+      // MSBuild takes a hint path's file only when its assembly is the one the reference names.
+      const builders = built === undefined || named === undefined || named !== name.toLowerCase() ? [] : others(buildersOf.get(built));
       if (builders.length === 1) {
         joined.push({ name, hint, project: builders[0] });
         if (folderOf(builders[0]) !== folderOf(projectFile)) node.assemblies.add(folderOf(builders[0]));
         continue;
       }
-      const namesakes = builders.length > 1 ? builders : others(namesakesOf.get(path.posix.basename(target ?? hint.replace(/\\/gu, "/")).toLowerCase()));
+      const namesakes = builders.length > 1 ? builders : named === undefined ? [] : others(namesakesOf.get(named));
       joined.push(namesakes.length > 0 ? { name, hint, namesakes } : { name, hint });
     }
     assemblyReferences.set(projectFile, joined);

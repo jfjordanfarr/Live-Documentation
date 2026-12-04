@@ -1,0 +1,10 @@
+{"folder":"Trunk","projects":61,"filesInNoProject":1,"linesToCs":9345,"contractLines":253,"unseen":1,"unbound":1,"within-reach-unbound":26}
+unbound	Sources/Tools/WebsitePanel.AWStats.Viewer/Providers/WebsitePanel/WebsitePanelAuthenticationProvider.cs -> Sources/WebsitePanel.Providers.Statistics.AWStats/AWStats.cs	[AWStats]
+within-reach-unbound	Sources/WebsitePanel.Providers.DNS.PowerDNS/Properties/AssemblyInfo.cs -> Sources/WebsitePanel.Providers.DNS.PowerDNS/PowerDNS.cs	[PowerDNS]
+within-reach-unbound	Sources/WebsitePanel.Providers.DNS.SimpleDNS/Properties/AssemblyInfo.cs -> Sources/WebsitePanel.Providers.DNS.SimpleDNS/SimpleDNS.cs	[SimpleDNS]
+within-reach-unbound	Sources/WebsitePanel.Providers.FTP.ServU/Properties/AssemblyInfo.cs -> Sources/WebsitePanel.Providers.FTP.ServU/ServU.cs	[ServU]
+within-reach-unbound	Sources/WebsitePanel.Providers.Mail.SmarterMail3/Properties/AssemblyInfo.cs -> Sources/WebsitePanel.Providers.Mail.SmarterMail3/SmarterMail3.cs	[SmarterMail3]
+within-reach-unbound	Sources/WebsitePanel.Providers.OS.Windows2008/Properties/AssemblyInfo.cs -> Sources/WebsitePanel.Providers.OS.Windows2008/Windows2008.cs	[Windows2008]
+within-reach-unbound	Sources/WebsitePanel.Providers.SharePoint.Sps30/Properties/AssemblyInfo.cs -> Sources/WebsitePanel.Providers.SharePoint.Sps30/Sps30.cs	[Sps30]
+within-reach-unbound	Sources/WebsitePanel.Providers.Virtualization.HyperV/Properties/AssemblyInfo.cs -> Sources/WebsitePanel.Providers.Virtualization.HyperV/HyperV.cs	[HyperV]
+within-reach-unbound	Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/WebApplicationGalleryParamControl.ascx.cs -> Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/UserControls/PasswordControl.ascx.cs	[PasswordControl]
