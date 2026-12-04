@@ -152,7 +152,8 @@ describe("aspNetMarkupAdapter", () => {
 
     expect(await linksOf("Web/Site.Master", fileIndex)).toEqual(["Web/Site.Master.cs"]);
     expect(await linksOf("Web/Upload.ashx", fileIndex)).toEqual(["Web/Upload.ashx.cs"]);
-    expect(await linksOf("Web/Lookup.asmx", fileIndex)).toEqual(["Web/App_Code/Lookup.cs"]);
+    // The class the directive names is no class of the scan here (its code-behind is empty): kept by its name, and said.
+    expect(await linksOf("Web/Lookup.asmx", fileIndex)).toEqual(["Web/App_Code/Lookup.cs", "unresolved Web.Lookup"]);
     expect(await linksOf("Web/Global.asax", fileIndex)).toEqual(["Web/Global.asax.cs"]);
     expect(await linksOf("Web/Pricing.svc", fileIndex)).toEqual(["Web/Pricing.svc.cs"]);
     expect(await linksOf("Web/Bare.aspx", fileIndex)).toEqual(["Web/Bare.aspx.cs"]);

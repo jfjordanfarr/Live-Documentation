@@ -116,6 +116,7 @@ import { extractDynamicDependencies, type ConfigReference, type ResolvedTypeTarg
 import { buildDocumentationFromLines, crefName } from "./csharp.xmldoc";
 import { nearestProjectFolder } from "./dotnetPaths";
 import { projectReach, type ProjectReach } from "./dotnetProjects";
+import { solutionIndex, type SolutionIndex } from "./dotnetSolutions";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { inSpaces } from "./spaces";
 import { joinedSpans, rangesOf, readTree, unreadLines, writtenOver, type SyntaxNode } from "./treeSitter";
@@ -2803,7 +2804,8 @@ function toDependencies(
   table: TypeTable,
   reach: ProjectReach,
   fileIndex: WorkspaceFileIndex | undefined,
-  symbolIndex: WorkspaceSymbolIndex | undefined
+  symbolIndex: WorkspaceSymbolIndex | undefined,
+  solutions: SolutionIndex
 ): { dependencies: DependencyEntry[]; notices: SourceNotice[] } {
   const narrow   = narrowFor(thisFile, reach);
   const seen     = withProjectUsings(facts, thisFile, table, reach);
@@ -2881,7 +2883,7 @@ function toDependencies(
 
   dependencies.push(...contractDependencies(seen, thisFile, table, narrow, fileIndex, symbolIndex, noticed));
   // A service contract's line to a file the file's other contracts already reach is one line, its names together.
-  const contracts = serviceContractDependencies(facts, thisFile, symbolIndex);
+  const contracts = serviceContractDependencies(facts, thisFile, symbolIndex, solutions);
   for (const entry of contracts.dependencies) {
     const same = dependencies.find((other) => other.basis === "contract" && other.specifier === entry.specifier);
     if (same) same.symbols = [...new Set([...same.symbols, ...entry.symbols])].sort(compareText);
@@ -3027,17 +3029,22 @@ export const SERVICE_CONTRACT_REASONS = {
 
 /**
  * The SOAP service contracts the file's generated proxies name, each joined, observed from a contract, to the one file
- * that declares it (`serviceContractDeclarers`); one two or more files declare is joined to nothing and said; one no file
+ * that declares it (`serviceContractDeclarers`), bound by the solution: *among the files that declare the contract,
+ * those in a project a solution shares with the proxy's project; where that leaves none, every declarer of the scan*
+ * (`dotnetSolutions.ts`). Then the rule every reader has: exactly one, joined; several, said and counted. One no file
  * declares is kept by its name, its line saying it names a service contract, so that a join of several scans matches it
- * only against another scan's contract doors. Between the second and the third milestone of 2026-12-04 such a name was
- * said and not kept: a kept line did not say its kind, and the join read a contract's name as a route of three segments.
+ * only against another scan's contract doors. The bound was measured before it was built (2026-12-04, the fourth
+ * milestone of `Probes/service-proxies/README.md`): on WebsitePanel's whole export it told 557 of 557 proxies' services
+ * from their copies', and it only ever turns "several, left unlinked" into "one, joined to its own copy's".
  */
-function serviceContractDependencies(facts: FileFacts, thisFile: string, symbolIndex: WorkspaceSymbolIndex | undefined): { dependencies: DependencyEntry[]; notices: SourceNotice[] } {
+function serviceContractDependencies(facts: FileFacts, thisFile: string, symbolIndex: WorkspaceSymbolIndex | undefined, solutions: SolutionIndex): { dependencies: DependencyEntry[]; notices: SourceNotice[] } {
   const byTarget = new Map<string, string[]>();
   const kept: string[] = [];
   const notices: SourceNotice[] = [];
   for (const name of [...new Set(facts.contractUses)].sort(compareText)) {
-    const declarers = serviceContractDeclarers(name, symbolIndex);
+    const every = serviceContractDeclarers(name, symbolIndex);
+    const bound = every.length > 1 ? every.filter((declarer) => solutions.shareSolution(thisFile, declarer)) : [];
+    const declarers = bound.length > 0 ? bound : every;
     if (declarers.length === 0) kept.push(name);
     else if (declarers.length > 1) notices.push({ reason: SERVICE_CONTRACT_REASONS.several, subject: name });
     else if (declarers[0] !== thisFile) byTarget.set(declarers[0], [...(byTarget.get(declarers[0]) ?? []), name]);
@@ -3052,7 +3059,32 @@ function serviceContractDependencies(facts: FileFacts, thisFile: string, symbolI
 /** The ASMX doors of the scan, by the file each stands in: one for each class an `.asmx` file names that the scan finds. */
 type AsmxDoors = Map<string, DeclaredRoute[]>;
 
-const asmxCache = new WeakMap<WorkspaceFileIndex, Promise<AsmxDoors>>();
+/** What one `.asmx` file's `WebService` directive names, and what the scan made of it ({@link asmxServicesOf}). */
+export interface AsmxService {
+  /** The class as the directive writes it, an assembly after a comma dropped, `Outer+Inner` read as `Outer.Inner`. */
+  className: string;
+  /** The C# file whose class gives the service's door: the half of a partial class that carries `[WebService]`. */
+  file?: string;
+  /** The service's contract, `{namespace}nameSoap`, when the class gives a door. */
+  contract?: string;
+  /** Why the class gives no door, when it gives none ({@link ASMX_REASONS}). */
+  unlinked?: string;
+}
+
+/** Why the class an `.asmx` names gives no door. */
+export const ASMX_REASONS = {
+  none:     "ASMX services whose class no C# file of the scan declares, left without a door",
+  several:  "ASMX services whose class two or more classes of the scan could be, left without a door",
+  unread:   "ASMX services whose class gives no contract of its own (a [WebService] name or namespace written otherwise than as a string, a proxy, a WCF contract), left without a door"
+} as const;
+
+/** The scan's ASMX services: the doors by the file each stands in, and what each `.asmx` file's directives name. */
+interface AsmxServices {
+  doors: AsmxDoors;
+  byAsmx: Map<string, AsmxService[]>;
+}
+
+const asmxCache = new WeakMap<WorkspaceFileIndex, Promise<AsmxServices>>();
 
 /**
  * The ASMX services the scan's `.asmx` files name, read once per run, each a door on the class it names: the directive's
@@ -3066,12 +3098,14 @@ const asmxCache = new WeakMap<WorkspaceFileIndex, Promise<AsmxDoors>>();
  * whatever methods it marks (the third milestone of 2026-12-04, and the third review's partial, nested, stale and
  * assembly-qualified cases).
  */
-function asmxServices(workspaceRoot: string, fileIndex: WorkspaceFileIndex | undefined, table: TypeTable): Promise<AsmxDoors> {
-  if (!fileIndex) return Promise.resolve(new Map<string, DeclaredRoute[]>());
+function asmxServices(workspaceRoot: string, fileIndex: WorkspaceFileIndex | undefined, table: TypeTable): Promise<AsmxServices> {
+  if (!fileIndex) return Promise.resolve({ doors: new Map<string, DeclaredRoute[]>(), byAsmx: new Map<string, AsmxService[]>() });
   let pending = asmxCache.get(fileIndex);
   if (!pending) {
     pending = (async () => {
       const doors: AsmxDoors = new Map();
+      const byAsmx = new Map<string, AsmxService[]>();
+      const say = (asmx: string, service: AsmxService): void => { byAsmx.set(asmx, [...(byAsmx.get(asmx) ?? []), service]); };
       const projectOf = (file: string): string => nearestProjectFolder(file, fileIndex) ?? "";
       const placed = new Set<string>();
       for (const file of Array.from(fileIndex).filter((candidate) => /\.asmx$/iu.test(candidate)).sort(compareText)) {
@@ -3086,8 +3120,12 @@ function asmxServices(workspaceRoot: string, fileIndex: WorkspaceFileIndex | und
         for (const directive of readDirectives(text, "webservice").filter((candidate) => candidate.name === "webservice")) {
           const written = directive.attributes.get("class")?.split(",")[0]?.trim().replace(/\+/gu, ".");
           if (!written) continue;
-          const candidates = (table.byQualifiedName.get(written) ?? []).filter((record) => record.type.asmx !== undefined);
-          if (candidates.length === 0) continue;
+          const named = (table.byQualifiedName.get(written) ?? []).filter((record) => record.type.kind === "class");
+          const candidates = named.filter((record) => record.type.asmx !== undefined);
+          if (candidates.length === 0) {
+            say(file, { className: written, unlinked: named.length === 0 ? ASMX_REASONS.none : ASMX_REASONS.unread });
+            continue;
+          }
           const codeBehind = directive.attributes.get("codebehind")?.trim();
           const resolved = codeBehind ? await resolveDirectivePath(codeBehind, file, workspaceRoot, fileIndex) : undefined;
           const behind = resolved && "file" in resolved ? resolved.file : undefined;
@@ -3096,21 +3134,36 @@ function asmxServices(workspaceRoot: string, fileIndex: WorkspaceFileIndex | und
             : near(projectOf(file)).length > 0 ? near(projectOf(file)) : candidates;
           // The halves of one partial class, in one project, are one class; any other two of the name are two classes.
           const one = group.length === 1 || (group.every((record) => record.type.partial) && new Set(group.map((record) => projectOf(record.file))).size === 1);
-          if (!one) continue;
+          if (!one) {
+            say(file, { className: written, unlinked: ASMX_REASONS.several });
+            continue;
+          }
           const ordered = [...group].sort((left, right) => compareText(left.file, right.file));
           const carrier = ordered.find((record) => record.type.asmx!.attributed) ?? ordered.find((record) => record.file === behind) ?? ordered[0];
+          const { attributed: _attributed, ...door } = carrier.type.asmx!;
+          say(file, { className: written, file: carrier.file, contract: door.name });
           const key = `${carrier.file}\u0000${written}`;
           if (placed.has(key)) continue;
           placed.add(key);
-          const { attributed: _attributed, ...door } = carrier.type.asmx!;
           doors.set(carrier.file, [...(doors.get(carrier.file) ?? []), door]);
         }
       }
-      return doors;
+      return { doors, byAsmx };
     })();
     asmxCache.set(fileIndex, pending);
   }
   return pending;
+}
+
+/**
+ * What each `.asmx` file of the scan names, by the file's path, and what the scan made of each: the C# file and the
+ * contract of the class that gives its door, or why it gives none. For the readers of other kinds of file, as the
+ * ASP.NET reader of the `.asmx` itself; read once per run, as the C# reader's own ASMX doors are.
+ */
+export async function asmxServicesOf(workspaceRoot: string, fileIndex: WorkspaceFileIndex | undefined): Promise<ReadonlyMap<string, readonly AsmxService[]>> {
+  beginRun(fileIndex);
+  const table = await typeTable(workspaceRoot, fileIndex);
+  return (await asmxServices(workspaceRoot, fileIndex, table)).byAsmx;
 }
 
 /** The workspace files that declare a qualified type name, for adapters of other file kinds. */
@@ -3137,7 +3190,7 @@ export const csharpAdapter: LanguageAdapter = {
     const content  = readableText(await readSourceText(absolutePath, fileIndex), facts.writtenLines);
     const reach    = await projectReach(workspaceRoot, fileIndex);
     // `resolved.notices` says why each type name left unlinked has no link, for the run to count at its end.
-    const resolved = toDependencies(facts, thisFile, content, table, reach, fileIndex, symbolIndex);
+    const resolved = toDependencies(facts, thisFile, content, table, reach, fileIndex, symbolIndex, await solutionIndex(workspaceRoot, fileIndex));
     // A documentation reference is resolved as a name in code is, from the file with what its project sees.
     const seen     = withProjectUsings(facts, thisFile, table, reach);
     const narrow   = narrowFor(thisFile, reach);
@@ -3147,7 +3200,7 @@ export const csharpAdapter: LanguageAdapter = {
         (documentation, scope) => withTargets(documentation, scope, seen, table, narrow),
         (references, scope) => boundReferences(references, scope, seen, table, narrow, thisFile),
         (type) => attributeRoutes(type, routeContext(type, facts, seen, thisFile, table, narrow)),
-        (await asmxServices(workspaceRoot, fileIndex, table)).get(thisFile) ?? []
+        (await asmxServices(workspaceRoot, fileIndex, table)).doors.get(thisFile) ?? []
       ),
       dependencies: resolved.dependencies
     };

@@ -10,7 +10,8 @@ import * as path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import type { ResolvedSymbolLocation } from "../coreTypes";
-import { csharpAdapter, SERVICE_CONTRACT_REASONS } from "./csharp";
+import { aspNetMarkupAdapter } from "./aspnet";
+import { ASMX_REASONS, csharpAdapter, SERVICE_CONTRACT_REASONS } from "./csharp";
 
 describe("csharpAdapter: SOAP service contracts", () => {
   let workspaceRoot: string;
@@ -280,6 +281,27 @@ describe("csharpAdapter: SOAP service contracts", () => {
       expect(await declared("Site/App_Code/Billing.cs")).toEqual(["{urn:shop}BillingSoap @1"]);
     });
 
+    it("draws the `.asmx` file to the class that gives its door wherever it stands, and keeps by name, and says, a class that gives none", async () => {
+      await write("Web/Web.csproj", ["<Project />"]);
+      await write("Web/Orders.asmx", ["<%@ WebService Language=\"C#\" Class=\"Shop.Services.Orders, Shop.Services\" %>"]);
+      await write("Services/Services.csproj", ["<Project />"]);
+      await write("Services/Orders.cs", ["namespace Shop.Services { [WebService(Namespace = \"urn:shop\")] public class Orders : WebService { } }"]);
+      await write("Web/Gone.asmx", ["<%@ WebService Language=\"C#\" Class=\"Shop.Gone\" %>"]);
+      await write("Web/Twice.asmx", ["<%@ WebService Language=\"C#\" Class=\"Twice\" %>"]);
+      await write("a/Twice.cs", ["public class Twice : WebService { }"]);
+      await write("b/Twice.cs", ["public class Twice : WebService { }"]);
+      await write("Web/Konst.asmx", ["<%@ WebService Language=\"C#\" Class=\"Konst\" %>"]);
+      await write("Web/Konst.cs", ["[WebService(Namespace = Names.Shop)] public class Konst : WebService { }"]);
+      const read = async (file: string) => {
+        const result = await aspNetMarkupAdapter.analyze({ absolutePath: path.join(workspaceRoot, file), workspaceRoot, fileIndex: written });
+        return { lines: result?.dependencies.map((entry) => entry.resolvedPath ?? `kept ${entry.specifier}`), notices: result?.notices ?? [] };
+      };
+      expect(await read("Web/Orders.asmx")).toEqual({ lines: ["Services/Orders.cs"], notices: [] });
+      expect(await read("Web/Gone.asmx")).toEqual({ lines: ["kept Shop.Gone"], notices: [{ reason: ASMX_REASONS.none, subject: "Shop.Gone" }] });
+      expect(await read("Web/Twice.asmx")).toEqual({ lines: ["kept Twice"], notices: [{ reason: ASMX_REASONS.several, subject: "Twice" }] });
+      expect(await read("Web/Konst.asmx")).toEqual({ lines: ["kept Konst"], notices: [{ reason: ASMX_REASONS.unread, subject: "Konst" }] });
+    });
+
     describe("what the third review of 2026-12-04 found lost or claimed falsely, and now holds", () => {
       it("a partial class's door stands on the half that carries [WebService], with its name, whichever half the `.asmx` names", async () => {
         await write("Web/P.asmx.cs", ["public partial class P : WebService { [WebMethod] public int X() { return 1; } }"]);
@@ -376,6 +398,50 @@ describe("csharpAdapter: SOAP service contracts", () => {
       await service("service/service.asmx.cs", "CalculatorService", "[WebService(Namespace = \"http://Microsoft.Samples.WCFClientInteropASMX\")]");
       await write("client/generatedClient.cs", wcfReference("CalculatorServiceSoap", "[System.ServiceModel.ServiceContractAttribute(Namespace=\"http://Microsoft.Samples.WCFClientInteropASMX\", ConfigurationName=\"CalculatorServiceSoap\")]", "System.ServiceModel"));
       expect((await joined("client/generatedClient.cs")).lines).toEqual([{ specifier: "service/service.asmx.cs", symbols: ["{http://Microsoft.Samples.WCFClientInteropASMX}CalculatorServiceSoap"] }]);
+    });
+
+    describe("bound by the solution: among the declarers, those in a project a solution shares with the proxy's; where none, every declarer", () => {
+      const sln = (...projects: string[]) => projects.flatMap((project) => [`Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "x", "${project}", "{00000000-0000-0000-0000-000000000000}"`, "EndProject"]);
+      const reference = wcfReference("ICatalogService", "[System.ServiceModel.ServiceContractAttribute(ConfigurationName=\"eShopServiceReference.ICatalogService\")]");
+
+      it("joins each copy's client to its own copy's service, as eShopModernizing's two solutions list them", async () => {
+        for (const copy of ["Legacy", "Modernized"]) {
+          await write(`${copy}/${copy}.sln`, sln("src\\eShopWinForms\\eShopWinForms.csproj", "src\\eShopWCFService\\eShopWCFService.csproj"));
+          await write(`${copy}/src/eShopWinForms/eShopWinForms.csproj`, ["<Project />"]);
+          await write(`${copy}/src/eShopWinForms/Connected Services/eShopServiceReference/Reference.cs`, reference);
+          await write(`${copy}/src/eShopWCFService/eShopWCFService.csproj`, ["<Project />"]);
+          await write(`${copy}/src/eShopWCFService/ICatalogService.cs`, wcfContract("ICatalogService"));
+        }
+        for (const copy of ["Legacy", "Modernized"]) {
+          expect(await joined(`${copy}/src/eShopWinForms/Connected Services/eShopServiceReference/Reference.cs`)).toEqual({ lines: [{ specifier: `${copy}/src/eShopWCFService/ICatalogService.cs`, symbols: ["{http://tempuri.org/}ICatalogService"] }], notices: [] });
+        }
+      });
+
+      it("joins none, and says so, where no solution holds the proxy, or one holds two declarers; and keeps a sole declarer outside the proxy's solution", async () => {
+        // No solution holds the client: every declarer of the scan stands, two of them.
+        await write("Loose/Reference.cs", reference);
+        // One solution holds the client and both services: the bound leaves two.
+        await write("Both/Both.sln", sln("Client\\Client.csproj", "A\\A.csproj", "B\\B.csproj"));
+        await write("Both/Client/Client.csproj", ["<Project />"]);
+        await write("Both/Client/Reference.cs", reference);
+        await write("Both/A/A.csproj", ["<Project />"]);
+        await write("Both/A/ICatalogService.cs", wcfContract("ICatalogService"));
+        await write("Both/B/B.csproj", ["<Project />"]);
+        await write("Both/B/ICatalogService.cs", wcfContract("ICatalogService"));
+        // A gateway's solution holds no hub; the hub's contract is declared once, elsewhere: it is joined, as before the bound.
+        await write("Gateway/Gateway.sln", sln("Gateway.csproj"));
+        await write("Gateway/Gateway.csproj", ["<Project />"]);
+        await write("Gateway/HubReference.cs", wcfReference("IPaymentHub", "[System.ServiceModel.ServiceContractAttribute(Namespace=\"urn:hub\", ConfigurationName=\"Hub.IPaymentHub\")]"));
+        await write("Hub/Hub.sln", sln("Hub.csproj"));
+        await write("Hub/Hub.csproj", ["<Project />"]);
+        await write("Hub/IPaymentHub.cs", wcfContract("IPaymentHub", "[ServiceContract(Namespace = \"urn:hub\")]"));
+
+        const several = [{ reason: SERVICE_CONTRACT_REASONS.several, subject: "{http://tempuri.org/}ICatalogService" }];
+        const contractsOnly = async (file: string) => { const result = await joined(file); return { lines: result.lines, notices: result.notices.filter((notice) => notice.reason.startsWith("service contracts")) }; };
+        expect(await contractsOnly("Loose/Reference.cs")).toEqual({ lines: [], notices: several });
+        expect(await contractsOnly("Both/Client/Reference.cs")).toEqual({ lines: [], notices: several });
+        expect((await joined("Gateway/HubReference.cs")).lines).toEqual([{ specifier: "Hub/IPaymentHub.cs", symbols: ["{urn:hub}IPaymentHub"] }]);
+      });
     });
 
     it("joins none when two files declare the contract, and says so", async () => {

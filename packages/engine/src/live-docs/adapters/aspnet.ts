@@ -3,6 +3,7 @@ import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText, throwIfMachineFailure } from "../../tooling/sourceText";
 import type { DependencyEntry, SourceAnalysisResult } from "../core";
 import type { SourceNotice } from "../coreTypes";
+import { asmxServicesOf } from "./csharp";
 import { folderOf, isProjectFile, joinWorkspacePath, lookUpWorkspaceFile, nearestProjectFolder, workspaceFile } from "./dotnetPaths";
 import { extractElementIds, withoutHtmlComments } from "./html";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
@@ -84,6 +85,18 @@ export const aspNetMarkupAdapter: LanguageAdapter = {
     if (razor) {
       const codeBehind = workspaceFile(`${thisFile}.cs`, fileIndex);
       if (codeBehind) dependencies.push(fileDependency(codeBehind));
+    }
+    // An ASMX service's file names its class: a line to the C# file whose class gives the service its door, or the
+    // class kept by name, and said, where the scan finds none to give it (the C# reader's `asmxServicesOf`).
+    if (extension === ".asmx") {
+      for (const service of (await asmxServicesOf(workspaceRoot, fileIndex)).get(thisFile) ?? []) {
+        if (service.file) {
+          dependencies.push(fileDependency(service.file));
+        } else {
+          dependencies.push({ specifier: service.className, symbols: [], kind: "import" });
+          notices.push({ reason: service.unlinked!, subject: service.className });
+        }
+      }
     }
 
     const result: SourceAnalysisResult = {
