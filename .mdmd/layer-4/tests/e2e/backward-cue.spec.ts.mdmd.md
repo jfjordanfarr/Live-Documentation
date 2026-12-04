@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/backward-cue.spec.ts`
-- Generated At: 2026-11-25T02:53:41.560Z
+- Generated At: 2026-12-04T07:21:15.871Z
 
 ## Authored
 ### Purpose
@@ -27,6 +27,10 @@ _No public symbols detected_
 - [`palette.DEFAULT_PALETTE`](../../packages/explorer/src/client/palette.ts.mdmd.md#symbol-default_palette)
 - [`palette.PALETTES`](../../packages/explorer/src/client/palette.ts.mdmd.md#symbol-palettes)
 - [`palette.channels`](../../packages/explorer/src/client/palette.ts.mdmd.md#symbol-channels)
+- [`compressed-url-state.DEFAULT_SNAPSHOT`](../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-default_snapshot)
+- [`compressed-url-state.compressSnapshot`](../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-compresssnapshot)
+- [`compressed-url-state.decompressSnapshot`](../../packages/explorer/src/client/persistence/compressed-url-state.ts.mdmd.md#symbol-decompresssnapshot)
+- [`local-storage.PERSISTED_NAV_KEY`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-persisted_nav_key)
 - [`local-storage.PERSISTED_UI_KEY`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-persisted_ui_key)
 - [`local-storage.PERSISTED_UI_VERSION`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-persisted_ui_version)
 - [`returning-connections.backwardStrength`](../../packages/explorer/src/client/views/localView/returning-connections.ts.mdmd.md#symbol-backwardstrength-function)

@@ -775,7 +775,13 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   const graphButton = document.createElement("button");
   graphButton.textContent = "3D";
   graphButton.title = "Local Map in 3D";
-  graphButton.addEventListener("click", () => changePerspective("3d"));
+  graphButton.addEventListener("click", () => {
+    // The cue counts connections the 2D picture cannot draw in order, which only Flow draws in 3D; Structure draws none of
+    // them (pictured 2026-12-04: 0 of 9 on this repository's branch-renderer.ts). So its press enters Flow, chosen and
+    // remembered as a press of Flow is; without the cue, or already in Flow, the press keeps the 3D choice as it stands.
+    if (state.perspective === "2d" && shownStrength !== "none" && state.spatialLayout === "structure" && !changingPerspective) state.spatialLayout = "flow";
+    changePerspective("3d");
+  });
   // Where the browser cannot draw 3D (2026-11-21) the control stays where a person looks for it and is not offered:
   // `aria-disabled` rather than `disabled`, which would take its focus stop and with it the explanation a keyboard reaches.
   // Its press asks for 3D, which shows the 2D map already shown, and so does nothing.
