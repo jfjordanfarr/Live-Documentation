@@ -1529,15 +1529,18 @@ export function sqlSeveralNotice(subject: string): { reason: string; subject: st
  * command's text, `GetStoredProcCommand`, a call that passes `CommandType.StoredProcedure`), when no script of the scan
  * creates anything of that name: kept as a contract by name, as a string of SQL keeps one, so that a scan of code
  * without its database still says which procedures it calls and a map of several scans can match it. Undefined when the
- * string is no procedure's name as written, or the scan creates an object of that name (bound or not), or there is no
- * index to look in.
+ * string is no procedure's name as written, or the name binds to an object the scan creates ({@link bindSqlName}), or
+ * there is no index to look in. A one-part name that only another schema's object bears binds to none and is kept, so
+ * that nothing is dropped in silence (root's ruling of 2026-12-04: Subtext's `subtext_AddLogEntry`, whose procedure is
+ * created in a template's schema).
  */
 export function procedureNameKept(text: string, index: WorkspaceSymbolIndex | undefined): string | undefined {
   const written = text.trim();
   // A variable (`@id`), a temporary object (`#work`) or a word T-SQL reserves (`RECONFIGURE`, a batch of its own) is no
   // procedure another scan could create.
   if (!index || !PROCEDURE_NAME.test(written) || /^[@#]/u.test(written) || SQL_RESERVED.has(written.toUpperCase())) return undefined;
-  return matchSqlObject(sqlObjectName(written), index).length === 0 ? written : undefined;
+  const name = sqlObjectName(written.replace(/\s*\.\s*(?![^[]*\])/gu, "."));
+  return bindSqlName({ name }, matchSqlObject(name, index)).length === 0 ? written : undefined;
 }
 
 /** The declared objects by the last part of their name, so that a name is matched only against those it could match; read once per index. */
