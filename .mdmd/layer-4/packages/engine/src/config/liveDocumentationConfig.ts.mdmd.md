@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/config/liveDocumentationConfig.ts`
-- Generated At: 2026-11-19T22:40:09.712Z
+- Generated At: 2026-12-04T07:04:43.090Z
 
 ## Authored
 ### Purpose
@@ -104,7 +104,7 @@ empty because nothing reads it ({@link hasReader}).
 
 #### `LIVE_DOCUMENTATION_SOURCE_FILE_NAMES` {#symbol-live_documentation_source_file_names}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L156)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L158)
 
 ##### `LIVE_DOCUMENTATION_SOURCE_FILE_NAMES` — Summary
 The names of the files an adapter reads by name rather than by extension:
@@ -114,7 +114,7 @@ registry's file names to this list.
 
 #### `LIVE_DOCUMENTATION_ASSET_EXTENSIONS` {#symbol-live_documentation_asset_extensions}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L168)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L170)
 
 ##### `LIVE_DOCUMENTATION_ASSET_EXTENSIONS` — Summary
 The extensions of the static assets, images, fonts and media: files with
@@ -123,7 +123,7 @@ of their docs are the whole truth and need no note saying otherwise.
 
 #### `hasReader` {#symbol-hasreader}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L183)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L185)
 
 ##### `hasReader` — Summary
 True when the TypeScript parser or a language adapter reads the file, by
@@ -137,14 +137,14 @@ sections are empty, unless it is an image, a font or a recording
 
 #### `isMediaAsset` {#symbol-ismediaasset}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L191)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L193)
 
 ##### `isMediaAsset` — Summary
 True for an image, a font or a recording, by its extension: a file with nothing for a reader to find.
 
 #### `noReaderHandles` {#symbol-noreaderhandles}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L206)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L208)
 
 ##### `noReaderHandles` — Summary
 True for a file no reader handles that could hold what a reader finds: not
@@ -158,7 +158,7 @@ unreachable, since the wires out of it and into it are unknown.
 
 #### `LIVE_DOCUMENTATION_DEFAULT_GLOBS` {#symbol-live_documentation_default_globs}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L222)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L224)
 
 ##### `LIVE_DOCUMENTATION_DEFAULT_GLOBS` — Summary
 The default glob: every file, anywhere in the workspace, hidden ones
@@ -174,7 +174,7 @@ that wants a narrower set names its own globs.
 
 #### `DEFAULT_LIVE_DOCUMENTATION_CONFIG` {#symbol-default_live_documentation_config}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L232)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L234)
 - Returns: [`LiveDocumentationConfig`](#symbol-livedocumentationconfig)
 
 ##### `DEFAULT_LIVE_DOCUMENTATION_CONFIG` — Summary
@@ -187,7 +187,7 @@ config file.
 
 #### `normalizeLiveDocumentationConfig` {#symbol-normalizelivedocumentationconfig}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L259)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L261)
 - Returns: [`LiveDocumentationConfig`](#symbol-livedocumentationconfig)
 - Parameters: `input`: [`LiveDocumentationConfigInput`](#symbol-livedocumentationconfiginput)
 
@@ -208,7 +208,7 @@ A complete, immutable configuration ready for pipeline consumption.
 
 #### `parseLiveDocumentationConfigBytes` {#symbol-parselivedocumentationconfigbytes}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L316)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L318)
 - Returns: [`LiveDocumentationConfigInput`](#symbol-livedocumentationconfiginput)
 
 ##### `parseLiveDocumentationConfigBytes` — Summary

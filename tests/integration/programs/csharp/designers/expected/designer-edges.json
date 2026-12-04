@@ -11,7 +11,7 @@
         { "name": "InMemoryOrders", "kind": "data-table" }
       ],
       "joins": [
-        { "to": "Database/dbo.Orders.sql", "object": "dbo.Orders", "why": "the Orders adapter's select command, SQL text with an escaped >" },
+        { "to": "Database/dbo.Orders.sql", "object": "dbo.Consignments", "why": "the Orders adapter's select command, SQL text with an escaped >" },
         { "to": "Database/dbo.Orders.sql", "object": "dbo.Order Details", "why": "the Orders adapter's insert command, SQL text naming [dbo].[Order Details]" },
         { "to": "Database/dbo.Orders.sql", "object": "dbo.vw_OrderSummary", "why": "the OpenSummary query, SQL text in a CDATA section" },
         { "to": "Database/dbo.Procedures.sql", "object": "dbo.usp_GetOrder", "why": "the FillByOrder query, a stored procedure's command" },
@@ -38,7 +38,7 @@
         { "name": "NotInTheScan", "kind": "query" }
       ],
       "joins": [
-        { "to": "Database/dbo.Orders.sql", "object": "dbo.Orders", "why": "<Table Name=\"dbo.Orders\">" },
+        { "to": "Database/dbo.Orders.sql", "object": "dbo.Consignments", "why": "<Table Name=\"dbo.Consignments\">" },
         { "to": "Database/dbo.Orders.sql", "object": "dbo.Order Details", "why": "<Table Name=\"dbo.[Order Details]\">" },
         { "to": "Database/dbo.Orders.sql", "object": "dbo.vw_OrderSummary", "why": "<Table Name> naming a view" },
         { "to": "Database/dbo.Procedures.sql", "object": "dbo.usp_GetOrder", "why": "<Function Name=\"dbo.usp_GetOrder\">, not its Method" },
@@ -55,14 +55,14 @@
         { "name": "usp_Renamed_Import", "kind": "query" }
       ],
       "joins": [
-        { "to": "Database/dbo.Orders.sql", "object": "dbo.Orders", "why": "the storage entity set Order, whose Table is Orders; and the CloseOrder function's command text" },
+        { "to": "Database/dbo.Orders.sql", "object": "dbo.Consignments", "why": "the storage entity set Order, whose Table is Consignments; and the CloseOrder function's command text" },
         { "to": "Database/dbo.Orders.sql", "object": "dbo.vw_OrderSummary", "why": "the OrderSummary entity set's defining query" },
         { "to": "Database/dbo.Procedures.sql", "object": "dbo.Sales by Year", "why": "the storage function Sales_by_Year, whose StoreFunctionName is 'Sales by Year'" },
         { "to": "Database/dbo.Procedures.sql", "object": "dbo.tvf_OpenOrders", "why": "a composable storage function" },
         { "to": "Database/dbo.Procedures.sql", "object": "dbo.fn_OrderTotal", "why": "a storage function that leaves IsComposable out, which Entity Framework reads as true" }
       ],
       "names": [
-        { "name": "StoreModelStoreContainer.Customers", "why": "an entity set that writes no Schema: Entity Framework takes its container's name as the schema" }
+        { "name": "StoreModelStoreContainer.Patrons", "why": "an entity set that writes no Schema: Entity Framework takes its container's name as the schema" }
       ]
     },
     "Legacy/Legacy.edmx": {
@@ -71,7 +71,7 @@
         { "name": "GetOrder", "kind": "query" }
       ],
       "joins": [
-        { "to": "Database/dbo.Orders.sql", "object": "dbo.Orders", "why": "a version 1.0 model with prefixed elements: ssdl:EntitySet Orders, no Schema, in a container named dbo" },
+        { "to": "Database/dbo.Orders.sql", "object": "dbo.Consignments", "why": "a version 1.0 model with prefixed elements: ssdl:EntitySet Orders whose Table is Consignments, no Schema, in a container named dbo" },
         { "to": "Database/dbo.Procedures.sql", "object": "dbo.usp_GetOrder", "why": "ssdl:Function usp_GetOrder, not composable" }
       ],
       "names": []

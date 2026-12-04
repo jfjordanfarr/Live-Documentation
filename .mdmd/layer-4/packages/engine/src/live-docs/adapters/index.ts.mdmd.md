@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/index.ts`
-- Generated At: 2026-12-03T18:02:53.057Z
+- Generated At: 2026-12-04T07:04:43.961Z
 
 ## Authored
 ### Purpose
@@ -21,7 +21,7 @@ Owns the shared language-adapter registry and `analyzeWithLanguageAdapters`, let
 ### Public Symbols
 #### `WorkspaceFileIndex` {#symbol-workspacefileindex}
 - Type: type
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/index.ts#L43)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/index.ts#L44)
 - Returns: [`LiveDocumentationArchetype`](../../config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationarchetype)
 
 ##### `WorkspaceFileIndex` — Summary
@@ -42,7 +42,7 @@ object: what a reader keeps of a run is kept by it (a `WeakMap` keyed by it).
 
 #### `LanguageAdapter` {#symbol-languageadapter}
 - Type: interface
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/index.ts#L57)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/index.ts#L58)
 
 ##### `LanguageAdapter` — Summary
 Contract for a language-specific source analyser.
@@ -56,14 +56,14 @@ the first whose `extensions` include its extension.
 
 #### `LANGUAGE_ADAPTERS` {#symbol-language_adapters}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/index.ts#L87)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/index.ts#L88)
 
 ##### `LANGUAGE_ADAPTERS` — Summary
 Every language adapter, in the order they are asked: the first whose file names include a file's name reads it, else the first whose extensions include its extension.
 
 #### `analyzeWithLanguageAdapters` {#symbol-analyzewithlanguageadapters}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/index.ts#L119)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/index.ts#L123)
 
 ##### `analyzeWithLanguageAdapters` — Summary
 Attempts to analyse a source file using the configured language adapters.
@@ -85,6 +85,9 @@ Analyzer output when an adapter reads the file by its name or its extension, oth
 - [`cargo.cargoAdapter`](./cargo.ts.mdmd.md#symbol-cargoadapter)
 - [`csharp.csharpAdapter`](./csharp.ts.mdmd.md#symbol-csharpadapter)
 - [`css.cssAdapter`](./css.ts.mdmd.md#symbol-cssadapter)
+- [`designers.entityModelAdapter`](./designers.ts.mdmd.md#symbol-entitymodeladapter)
+- [`designers.linqToSqlAdapter`](./designers.ts.mdmd.md#symbol-linqtosqladapter)
+- [`designers.typedDataSetAdapter`](./designers.ts.mdmd.md#symbol-typeddatasetadapter)
 - [`dotnetConfig.dotnetConfigAdapter`](./dotnetConfig.ts.mdmd.md#symbol-dotnetconfigadapter)
 - [`go.goAdapter`](./go.ts.mdmd.md#symbol-goadapter)
 - [`gomod.goModAdapter`](./gomod.ts.mdmd.md#symbol-gomodadapter)

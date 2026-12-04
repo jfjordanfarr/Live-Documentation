@@ -18,7 +18,7 @@
     <edmx:StorageModels>
       <ssdl:Schema Namespace="LegacyModel.Store" Alias="Self" xmlns:ssdl="http://schemas.microsoft.com/ado/2006/04/edm/ssdl" Provider="System.Data.SqlClient" ProviderManifestToken="2005">
         <ssdl:EntityContainer Name="dbo">
-          <ssdl:EntitySet Name="Orders" EntityType="LegacyModel.Store.Orders" />
+          <ssdl:EntitySet Name="Orders" EntityType="LegacyModel.Store.Orders" Table="Consignments" />
         </ssdl:EntityContainer>
         <ssdl:EntityType Name="Orders">
           <ssdl:Key>

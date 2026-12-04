@@ -17,7 +17,7 @@
           </Key>
           <Property Name="OrderId" Type="int" Nullable="false" />
         </EntityType>
-        <EntityType Name="Customers">
+        <EntityType Name="Patrons">
           <Key>
             <PropertyRef Name="Id" />
           </Key>
@@ -40,19 +40,19 @@
           <Parameter Name="OrderId" Type="int" Mode="In" />
         </Function>
         <Function Name="CloseOrder" IsComposable="false">
-          <CommandText>UPDATE dbo.Orders SET Total = 0 WHERE OrderId = @OrderId</CommandText>
+          <CommandText>UPDATE dbo.Consignments SET Total = 0 WHERE OrderId = @OrderId</CommandText>
           <Parameter Name="OrderId" Type="int" Mode="In" />
         </Function>
         <Function Name="LEN" BuiltIn="true" IsComposable="true" ReturnType="int" />
         <!-- <Function Name="CommentedProc" IsComposable="false" Schema="dbo" /> -->
         <EntityContainer Name="StoreModelStoreContainer">
-          <EntitySet Name="Order" EntityType="Self.Order" Schema="dbo" Table="Orders" store:Type="Tables" />
+          <EntitySet Name="Order" EntityType="Self.Order" Schema="dbo" Table="Consignments" store:Type="Tables" />
           <EntitySet Name="OrderSummary" EntityType="Self.OrderSummary" store:Type="Views" store:Schema="dbo">
             <DefiningQuery>SELECT
     [OrderSummary].[OrderId] AS [OrderId]
     FROM [dbo].[vw_OrderSummary] AS [OrderSummary]</DefiningQuery>
           </EntitySet>
-          <EntitySet Name="Customers" EntityType="Self.Customers" store:Type="Tables" />
+          <EntitySet Name="Patrons" EntityType="Self.Patrons" store:Type="Tables" />
         </EntityContainer>
       </Schema>
     </edmx:StorageModels>
