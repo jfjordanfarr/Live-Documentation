@@ -103,11 +103,11 @@ jobs:
 
       - name: Say what the real repositories gave
         if: ${{ !cancelled() && github.event_name != 'push' && hashFiles('dist/windows-proof/real-repositories/real-repositories.json') != '' }}
-        run: npx tsx --tsconfig tsconfig.base.json scripts/windows-proof/real-verdict.ts dist/windows-proof/real-repositories/real-repositories.json
+        run: npm run proof:windows:real-verdict -- dist/windows-proof/real-repositories/real-repositories.json
 
       - name: Sample folders as checked out, with CRLF, and under a long path
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: npx tsx --tsconfig tsconfig.base.json scripts/windows-proof/facts.ts --out "dist/windows-proof/digests/node-${{ runner.os }}.digests.json" --scans "$RUNNER_TEMP/real-repositories/runs"
+        run: npm run proof:windows:facts -- --out "dist/windows-proof/digests/node-${{ runner.os }}.digests.json" --scans "$RUNNER_TEMP/real-repositories/runs"
 
       - name: Keep the run's own output as text
         if: always()
@@ -296,6 +296,6 @@ jobs:
       - name: Every folder gives one stored form on every machine and in every browser
         # Every leg the run must have is named, so that a leg that never ran is said and not passed over.
         run: >-
-          npx tsx --tsconfig tsconfig.base.json scripts/windows-proof/compare.ts legs
+          npm run proof:windows:compare -- legs
           --expect "node on win32" --expect "node on linux"
           --expect "page in chromium on win32" --expect "page in msedge on win32" --expect "page in chromium on linux"

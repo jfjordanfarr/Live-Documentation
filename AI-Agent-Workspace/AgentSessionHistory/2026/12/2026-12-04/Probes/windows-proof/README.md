@@ -64,10 +64,10 @@ Left unsettled by reading: whether Windows PowerShell 5.1 on the image runs `npm
 
 ```bash
 npm run build
-npx tsx --tsconfig tsconfig.base.json scripts/windows-proof/facts.ts --out /tmp/legs/node-linux.digests.json
+npm run proof:windows:facts -- --out /tmp/legs/node-linux.digests.json
 npm run live-docs:scanner && node tests/page-scan/build-page.mjs --out dist/page-scan
 node scripts/browser-lane.mjs --label <who> -- npx playwright test --config scripts/windows-proof/playwright.config.ts scripts/windows-proof/scanning-page.spec.ts
-npx tsx --tsconfig tsconfig.base.json scripts/windows-proof/compare.ts /tmp/legs dist/windows-proof/digests
+npm run proof:windows:compare -- /tmp/legs dist/windows-proof/digests
 ```
 
 The page's spec held the lane 107 s here for its five folders in one browser.

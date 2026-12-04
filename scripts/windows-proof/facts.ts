@@ -6,7 +6,7 @@
  * the LF copy's digest is written, for the comparison with another machine's (`compare.ts`). Folders already scanned
  * by the standing run over real repositories may be added by `--scans`, each `<name>/scan.fpk` digested as it is.
  *
- *   npx tsx --tsconfig tsconfig.base.json scripts/windows-proof/facts.ts --out <file> [--scans <folder>] [--only <name>]
+ *   npm run proof:windows:facts -- --out <file> [--scans <folder>] [--only <name>]
  *
  * Exits 1 when a copy gives other bytes than its LF copy, or a file could not be mapped; the digests are written
  * either way.
@@ -77,7 +77,7 @@ async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
     console.log([
-      "Usage: npx tsx --tsconfig tsconfig.base.json scripts/windows-proof/facts.ts --out <file> [--scans <folder>] [--only <name>]",
+      "Usage: npm run proof:windows:facts -- --out <file> [--scans <folder>] [--only <name>]",
       "",
       "Scans every sample folder as checked out, with CRLF line endings, and under a path past 260 characters,",
       "holds the three to the same stored form, and writes the LF copy's digest of each to <file>.",

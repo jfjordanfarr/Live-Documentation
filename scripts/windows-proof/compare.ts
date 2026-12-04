@@ -3,7 +3,7 @@
  * from the scanning page in each browser) held to one another, so that a folder scanned on Windows gives the same
  * stored form, byte for byte, as on Linux, and the page in Edge the same as in Chromium.
  *
- *   npx tsx --tsconfig tsconfig.base.json scripts/windows-proof/compare.ts <folder or file> ...
+ *   npm run proof:windows:compare -- <folder or file> ...
  *
  * Exits 1 when any folder's digests of one kind disagree, or when there was nothing to compare.
  *
@@ -15,7 +15,7 @@ import { compareDigests, readDigestFiles, say } from "./digests";
 async function main(): Promise<void> {
   const argv = process.argv.slice(2);
   if (argv.includes("--help") || argv.includes("-h")) {
-    console.log("Usage: npx tsx --tsconfig tsconfig.base.json scripts/windows-proof/compare.ts [--expect <label>]... <folder or file> ...");
+    console.log("Usage: npm run proof:windows:compare -- [--expect <label>]... <folder or file> ...");
     console.log("--expect names a leg that must be among those read, as \"page in msedge on win32\" (can repeat).");
     return;
   }

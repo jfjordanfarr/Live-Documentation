@@ -170,6 +170,18 @@
     "scripts/real-repositories/real-repositories.ts": [
       "command proof:real-repositories of package.json"
     ],
+    "scripts/windows-proof/compare.ts": [
+      "command proof:windows:compare of package.json"
+    ],
+    "scripts/windows-proof/facts.ts": [
+      "command proof:windows:facts of package.json"
+    ],
+    "scripts/windows-proof/playwright.config.ts": [
+      "tooling"
+    ],
+    "scripts/windows-proof/real-verdict.ts": [
+      "command proof:windows:real-verdict of package.json"
+    ],
     "scripts/safe-to-commit.mjs": [
       "command ci-check of package.json",
       "command safe:commit of package.json"

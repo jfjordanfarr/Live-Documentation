@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/windows-proof/facts.ts`
-- Generated At: 2026-12-04T04:44:06.598Z
+- Entry: command `proof:windows:facts` of [`package.json`](../../package.json.mdmd.md)
+- Generated At: 2026-12-04T05:03:02.349Z
 
 ## Authored
 ### Purpose

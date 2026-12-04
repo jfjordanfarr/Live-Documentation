@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/windows-proof/compare.ts`
-- Generated At: 2026-12-04T04:54:39.743Z
+- Entry: command `proof:windows:compare` of [`package.json`](../../package.json.mdmd.md)
+- Generated At: 2026-12-04T05:03:02.310Z
 
 ## Authored
 ### Purpose

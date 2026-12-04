@@ -4,7 +4,7 @@
  * finish cleanly: the run itself exits 0 whenever it wrote its table, which is right for a person reading the table
  * and wrong for a job whose colour is read first.
  *
- *   npx tsx --tsconfig tsconfig.base.json scripts/windows-proof/real-verdict.ts <real-repositories.json>
+ *   npm run proof:windows:real-verdict -- <real-repositories.json>
  *
  * @module
  */

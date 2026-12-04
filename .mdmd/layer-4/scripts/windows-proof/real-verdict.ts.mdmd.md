@@ -4,7 +4,8 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/windows-proof/real-verdict.ts`
-- Generated At: 2026-12-04T04:34:15.395Z
+- Entry: command `proof:windows:real-verdict` of [`package.json`](../../package.json.mdmd.md)
+- Generated At: 2026-12-04T05:03:02.370Z
 
 ## Authored
 ### Purpose
