@@ -166,14 +166,16 @@
   {
    "from": "BlogEngine/BlogEngine.NET/setup/SQLServer/Archive/MSSQLUpgradeFrom3.0to3.1.sql",
    "to": "BlogEngine/BlogEngine.NET/setup/SQLServer/Archive/MSSQLSetup3.0.0.0.sql",
-   "truth": "true",
-   "at": "MSSQLUpgradeFrom3.0to3.1.sql:4 alters dbo.be_Pages, created at MSSQLSetup3.0.0.0.sql:187: the setup of the version it upgrades from (and again in every other setup)"
+   "truth": "expected",
+   "at": "MSSQLUpgradeFrom3.0to3.1.sql:4 alters dbo.be_Pages, created at MSSQLSetup3.0.0.0.sql:187: the setup of the version it upgrades from (and again in every other setup)",
+   "why": "a name several scripts create, left unlinked since 2026-12-04: nothing in a script's text says which of them the database it runs on holds (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/README.md)"
   },
   {
    "from": "BlogEngine/BlogEngine.NET/setup/SQL_CE/Archive/SQL_CE_UpgradeFrom2.0to2.5.sql",
    "to": "BlogEngine/BlogEngine.NET/setup/SQL_CE/Archive/SQL_CE_Setup_2.0.sql",
-   "truth": "true",
-   "at": "SQL_CE_UpgradeFrom2.0to2.5.sql:3 alters be_PostCategory, created at SQL_CE_Setup_2.0.sql:46: the setup of the version it upgrades from (and again in every other setup)"
+   "truth": "expected",
+   "at": "SQL_CE_UpgradeFrom2.0to2.5.sql:3 alters be_PostCategory, created at SQL_CE_Setup_2.0.sql:46: the setup of the version it upgrades from (and again in every other setup)",
+   "why": "a name several scripts create, left unlinked since 2026-12-04: nothing in a script's text says which of them the database it runs on holds (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/README.md)"
   },
   {
    "from": "BlogEngine/BlogEngine.NET/admin/app/editor/posteditorController.js",

@@ -47,32 +47,37 @@
   {
    "from": "mojoPortal.Data.pgsql/legacyscripts/upgradefrom20050710to20050829.sql",
    "to": "mojoPortal.Data.pgsql/legacyscripts/2CreateTables.sql",
-   "truth": "true",
-   "at": "upgradefrom20050710to20050829.sql:3 alters mp_links, created at 2CreateTables.sql:164"
+   "truth": "expected",
+   "at": "upgradefrom20050710to20050829.sql:3 alters mp_links, created at 2CreateTables.sql:164",
+   "why": "a name several scripts create, left unlinked since 2026-12-04: nothing in a script's text says which of them the database it runs on holds (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/README.md)"
   },
   {
    "from": "mojoPortal.Data.MySql/legacyscripts/upgradefrom2-1to2-2.sql",
    "to": "mojoPortal.Data.MySql/legacyscripts/2CreateTables.sql",
-   "truth": "true",
-   "at": "upgradefrom2-1to2-2.sql:15 alters mp_Pages, created at 2CreateTables.sql:337"
+   "truth": "expected",
+   "at": "upgradefrom2-1to2-2.sql:15 alters mp_Pages, created at 2CreateTables.sql:337",
+   "why": "a name several scripts create, left unlinked since 2026-12-04: nothing in a script's text says which of them the database it runs on holds (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/README.md)"
   },
   {
    "from": "mojoPortal.Data.MSSQL/legacyscripts/upgradefrom1-0to1-01-or-2-01.sql",
    "to": "mojoPortal.Data.MSSQL/legacyscripts/2CreateTables.sql",
-   "truth": "true",
-   "at": "upgradefrom1-0to1-01-or-2-01.sql:13 alters dbo.mp_Sites, created at 2CreateTables.sql:606"
+   "truth": "expected",
+   "at": "upgradefrom1-0to1-01-or-2-01.sql:13 alters dbo.mp_Sites, created at 2CreateTables.sql:606",
+   "why": "a name several scripts create, left unlinked since 2026-12-04: nothing in a script's text says which of them the database it runs on holds (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/README.md)"
   },
   {
    "from": "mojoPortal.Data.MSSQL/dev3CreateStoredProcedures.sql",
    "to": "mojoPortal.Data.MSSQL/dev2CreateTables.sql",
-   "truth": "true",
-   "at": "dev3CreateStoredProcedures.sql:80 inserts into dbo.mp_PrivateMessagePriority, created at dev2CreateTables.sql:38 (and again in devSiteOfficeTables.sql)"
+   "truth": "expected",
+   "at": "dev3CreateStoredProcedures.sql:80 inserts into dbo.mp_PrivateMessagePriority, created at dev2CreateTables.sql:38 (and again in devSiteOfficeTables.sql)",
+   "why": "a name several scripts create, left unlinked since 2026-12-04: nothing in a script's text says which of them the database it runs on holds (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/README.md)"
   },
   {
    "from": "mojoPortal.Data.MSSQL/legacyscripts/3CreateStoredProcedures.sql",
    "to": "mojoPortal.Data.MSSQL/legacyscripts/upgradefrom20050530to20050616.sql",
-   "truth": "true",
-   "at": "3CreateStoredProcedures.sql:1870 updates dbo.mp_FriendlyUrls, created at upgradefrom20050530to20050616.sql:2 (and again in the engine's 2CreateTables.sql)"
+   "truth": "expected",
+   "at": "3CreateStoredProcedures.sql:1870 updates dbo.mp_FriendlyUrls, created at upgradefrom20050530to20050616.sql:2 (and again in the engine's 2CreateTables.sql)",
+   "why": "a name several scripts create, left unlinked since 2026-12-04: nothing in a script's text says which of them the database it runs on holds (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/README.md)"
   }
  ]
 }

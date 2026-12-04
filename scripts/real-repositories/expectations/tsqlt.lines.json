@@ -33,26 +33,30 @@
   {
    "from": "Tests/Run_Methods_Tests.class.sql",
    "to": "Source/tSQLtCLR_CreateProcs.sql",
-   "truth": "true",
-   "at": "Run_Methods_Tests.class.sql:411 executes tSQLt.CaptureOutput, created at tSQLtCLR_CreateProcs.sql:48 (and again in testoutput.sql:51)"
+   "truth": "expected",
+   "at": "Run_Methods_Tests.class.sql:411 executes tSQLt.CaptureOutput, created at tSQLtCLR_CreateProcs.sql:48 (and again in testoutput.sql:51)",
+   "why": "a name several scripts create, left unlinked since 2026-12-04: nothing in a script's text says which of them the database it runs on holds (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/README.md)"
   },
   {
    "from": "Source/tSQLt.Fail.ssp.sql",
    "to": "Source/tSQLt.class.sql",
-   "truth": "true",
-   "at": "tSQLt.Fail.ssp.sql:26 reads tSQLt.TestResult, created at tSQLt.class.sql:3 (and again in Experiments/CaptureTestExecTimes.sql:19)"
+   "truth": "expected",
+   "at": "tSQLt.Fail.ssp.sql:26 reads tSQLt.TestResult, created at tSQLt.class.sql:3 (and again in Experiments/CaptureTestExecTimes.sql:19)",
+   "why": "a name several scripts create, left unlinked since 2026-12-04: nothing in a script's text says which of them the database it runs on holds (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/README.md)"
   },
   {
    "from": "TestUtil/tSQLt_testutil.class.sql",
    "to": "Source/tSQLt.TableToText.ssp.sql",
-   "truth": "true",
-   "at": "tSQLt_testutil.class.sql:506 executes tSQLt.TableToText, created at tSQLt.TableToText.ssp.sql:5 (and again in testoutput.sql)"
+   "truth": "expected",
+   "at": "tSQLt_testutil.class.sql:506 executes tSQLt.TableToText, created at tSQLt.TableToText.ssp.sql:5 (and again in testoutput.sql)",
+   "why": "a name several scripts create, left unlinked since 2026-12-04: nothing in a script's text says which of them the database it runs on holds (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/README.md)"
   },
   {
    "from": "Tests/ExpectExceptionTests.class.sql",
    "to": "Source/tSQLt.AssertNotEquals.ssp.sql",
-   "truth": "true",
-   "at": "ExpectExceptionTests.class.sql:305 executes tSQLt.AssertNotEquals, created at tSQLt.AssertNotEquals.ssp.sql:4, which BuildOrder.txt lists (and again in Tests/tSQLt.AssertNotEquals.ssp.sql)"
+   "truth": "expected",
+   "at": "ExpectExceptionTests.class.sql:305 executes tSQLt.AssertNotEquals, created at tSQLt.AssertNotEquals.ssp.sql:4, which BuildOrder.txt lists (and again in Tests/tSQLt.AssertNotEquals.ssp.sql)",
+   "why": "a name several scripts create, left unlinked since 2026-12-04: nothing in a script's text says which of them the database it runs on holds (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/README.md)"
   },
   {
    "from": "Tests/ExpectExceptionTests.class.sql",

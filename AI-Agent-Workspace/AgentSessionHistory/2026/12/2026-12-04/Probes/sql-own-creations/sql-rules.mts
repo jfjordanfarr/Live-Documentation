@@ -16,6 +16,9 @@
  *   own+unique   none for an own name; the one for a unique name; none for a name several create
  *   own+nearest  none for an own name; the one for a unique name; for a name several create, the one in the folder
  *                nearest the script (longest shared folder path), when exactly one is nearest; none otherwise
+ *   own+named    none for an own name; the one for a unique name; for a name several create, the one script named
+ *                for the object (a dot-separated piece of its file name, the extension off, is the object's name,
+ *                as `tSQLt.TableToText.ssp.sql` or `CommandExecute.sql`), when exactly one is; none otherwise
  * A line is a file pair, as the map draws it: a pair is drawn when any use draws it.
  *
  * 2026-12-04, builder sql. Run from the repository root. Prints paths, names and counts only.
@@ -90,8 +93,11 @@ const classOf = (use: Use): Class => {
   if (use.bound.some((object) => object.file === use.file)) return "own";
   return new Set(use.bound.map((object) => object.file)).size === 1 ? "unique" : "several";
 };
-const RULES = ["today", "own", "own+unique", "own+nearest"] as const;
+const RULES = ["today", "own", "own+unique", "own+nearest", "own+named"] as const;
 type Rule = typeof RULES[number];
+/** Whether a script's file is named for the object: one of the dot-separated pieces of its name, the extension off, is the object's name. */
+const namedFor = (file: string, object: Declared): boolean =>
+  file.slice(file.lastIndexOf("/") + 1).replace(/\.sql$/iu, "").toLowerCase().split(".").includes(object.parts[object.parts.length - 1]);
 function drawn(rule: Rule, use: Use): string[] {
   const others = [...new Set(use.bound.map((object) => object.file).filter((file) => file !== use.file))];
   const kind = classOf(use);
@@ -99,6 +105,10 @@ function drawn(rule: Rule, use: Use): string[] {
   if (kind === "own") return [];
   if (rule === "own" || kind === "unique") return others;
   if (rule === "own+unique") return [];
+  if (rule === "own+named") {
+    const named = [...new Set(use.bound.filter((object) => namedFor(object.file, object)).map((object) => object.file))];
+    return named.length === 1 ? named : [];
+  }
   const best = Math.max(...others.map((other) => shared(use.file, other)));
   const nearest = others.filter((other) => shared(use.file, other) === best);
   return nearest.length === 1 ? nearest : [];

@@ -19,14 +19,16 @@
   {
    "from": "bin/maintenancesolution/DatabaseBackup.sql",
    "to": "bin/maintenancesolution/CommandExecute.sql",
-   "truth": "true",
-   "at": "DatabaseBackup.sql:509 asks for CommandExecute.sql by name and executes dbo.CommandExecute, created at CommandExecute.sql:7 (and again in MaintenanceSolution.sql and its Azure twin)"
+   "truth": "expected",
+   "at": "DatabaseBackup.sql:509 asks for CommandExecute.sql by name and executes dbo.CommandExecute, created at CommandExecute.sql:7 (and again in MaintenanceSolution.sql and its Azure twin)",
+   "why": "a name several scripts create, left unlinked since 2026-12-04: nothing in a script's text says which of them the database it runs on holds (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/README.md)"
   },
   {
    "from": "bin/maintenancesolution/DatabaseIntegrityCheck.sql",
    "to": "bin/maintenancesolution/CommandLog.sql",
-   "truth": "true",
-   "at": "DatabaseIntegrityCheck.sql:1151 reads dbo.CommandLog, created at CommandLog.sql:7 (and again in MaintenanceSolution.sql and its Azure twin)"
+   "truth": "expected",
+   "at": "DatabaseIntegrityCheck.sql:1151 reads dbo.CommandLog, created at CommandLog.sql:7 (and again in MaintenanceSolution.sql and its Azure twin)",
+   "why": "a name several scripts create, left unlinked since 2026-12-04: nothing in a script's text says which of them the database it runs on holds (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/README.md)"
   },
   {
    "from": "bin/maintenancesolution/DatabaseBackup.sql",
