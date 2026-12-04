@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/oracle/sql-compare.ts`
 - Entry: command `oracle:sql` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-12-04T06:21:43.262Z
+- Generated At: 2026-12-04T06:53:15.672Z
 
 ## Authored
 ### Purpose
@@ -73,7 +73,7 @@ Whether a used name is SQL Server's own: a system schema, or an `xml` method on 
 
 #### `searchedSchemas` {#symbol-searchedschemas}
 - Type: function
-- Source: [source](../../../../scripts/oracle/sql-compare.ts#L294)
+- Source: [source](../../../../scripts/oracle/sql-compare.ts#L298)
 
 ##### `searchedSchemas` — Summary
 The schemas, in the order T-SQL searches them, in which a used name may bind, each case folded; a schema not written
@@ -81,7 +81,7 @@ is the default one. None when the name is on a linked server and omits its schem
 
 #### `bindName` {#symbol-bindname}
 - Type: function
-- Source: [source](../../../../scripts/oracle/sql-compare.ts#L307)
+- Source: [source](../../../../scripts/oracle/sql-compare.ts#L311)
 - Returns: `Created`[]
 - Parameters: `created`: `Created`[]
 
@@ -91,21 +91,21 @@ without a written schema is in its creator's default schema, taken as `dbo`.
 
 #### `SqlReport` {#symbol-sqlreport}
 - Type: interface
-- Source: [source](../../../../scripts/oracle/sql-compare.ts#L449)
+- Source: [source](../../../../scripts/oracle/sql-compare.ts#L453)
 
 ##### `SqlReport` — Summary
 What the comparison found.
 
 #### `drawSample` {#symbol-drawsample}
 - Type: function
-- Source: [source](../../../../scripts/oracle/sql-compare.ts#L497)
+- Source: [source](../../../../scripts/oracle/sql-compare.ts#L501)
 
 ##### `drawSample` — Summary
 Draws `count` of the files, in a Fisher–Yates shuffle of their sorted list by the seed, returned sorted.
 
 #### `compareSql` {#symbol-comparesql}
 - Type: function
-- Source: [source](../../../../scripts/oracle/sql-compare.ts#L515)
+- Source: [source](../../../../scripts/oracle/sql-compare.ts#L519)
 - Parameters: `record`: [`ScriptDomRecord`](./sql-scriptdom.ts.mdmd.md#symbol-scriptdomrecord)
 
 ##### `compareSql` — Summary
@@ -113,7 +113,7 @@ Sets the adapter's reading of the graded files beside the parser's record.
 
 #### `sqlSources` {#symbol-sqlsources}
 - Type: function
-- Source: [source](../../../../scripts/oracle/sql-compare.ts#L679)
+- Source: [source](../../../../scripts/oracle/sql-compare.ts#L683)
 
 ##### `sqlSources` — Summary
 The files of a folder ScriptDom reads: every `.sql` file, but a fixture's build outputs and its own records.

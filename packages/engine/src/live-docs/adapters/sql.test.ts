@@ -210,6 +210,31 @@ describe("sqlAdapter", () => {
     expect(results.get("Seed.sql")?.dependencies.map((dependency) => dependency.resolvedPath)).toEqual(["GuidIdArray.sql", "GuidIdArrayTable.sql"]);
   });
 
+  it("reads no column alias after an unended DECLARE as a type, and binds a type written without its schema by dbo, not by the procedure's schema", async () => {
+    // Two of the independent review's cases of 2026-12-04, each a line drawn that the code does not make. A type written
+    // without its schema is looked up as "the default schema of the current user in the current database. The dbo
+    // schema." (Microsoft Learn, CREATE TABLE, type_schema_name): the module's schema plays no part.
+    const results = await readScripts({
+      "flag.sql":          "CREATE TYPE dbo.Flag FROM BIT;",
+      "report.sql":        "CREATE PROCEDURE dbo.Report @Count INT, @Done BIT AS\nDECLARE @n INT = @Count\nSELECT @n AS Total, @Done AS Flag;",
+      "phone-archive.sql": "CREATE TYPE archive.Phone FROM VARCHAR(20);",
+      "phone-dbo.sql":     "CREATE TYPE dbo.Phone FROM VARCHAR(20);",
+      "proc.sql":          "CREATE PROCEDURE archive.SavePhone @p Phone AS SELECT @p;"
+    });
+    const lines = (file: string) => (results.get(file)?.dependencies ?? []).map((dependency) => `${dependency.specifier} ${dependency.symbols.join(",")}`);
+    expect(lines("report.sql")).toEqual([]);
+    expect(lines("proc.sql")).toEqual(["phone-dbo.sql dbo.Phone"]);
+  });
+
+  it("reads the table an UPDATE, a DELETE or an INSERT with TOP (n) writes", async () => {
+    // The independent review's case, met in Bitwarden's migrations: `TOP` is reserved, so the name after it was never read.
+    const results = await readScripts({
+      "queue.sql": "CREATE TABLE dbo.Queue (Id INT, Taken BIT);",
+      "take.sql":  "UPDATE TOP (1) dbo.Queue SET Taken = 1 WHERE Taken = 0;\nDELETE TOP (10) PERCENT dbo.Queue WHERE Taken = 1;\nINSERT TOP (5) INTO dbo.Queue (Id) SELECT 1;"
+    });
+    expect(results.get("take.sql")?.dependencies.map((dependency) => `${dependency.specifier} ${dependency.symbols.join(",")}`)).toEqual(["queue.sql dbo.Queue"]);
+  });
+
   it("draws a column's type to its type, in a table, a table type and a table variable, and keeps no name for a type nothing creates", async () => {
     const results = await readScripts({
       "Phone.sql":    "CREATE TYPE dbo.Phone FROM NVARCHAR(20) NOT NULL;",

@@ -279,8 +279,12 @@ export function isSqlServerOwn(reference: Pick<ScriptDomReference, "how" | "name
 /** The default schema the text never gives, taken as the one a user is created with. */
 const DEFAULT_SCHEMA = "dbo";
 
-/** The ways of naming an object that are DDL, which bind by the user's default schema even inside a module. */
-const DDL_HOWS: ReadonlySet<ScriptDomHow> = new Set(["truncate", "alter-table", "foreign-key", "alter", "drop", "index-on", "trigger-on"]);
+/**
+ * The ways of naming an object that bind by the user's default schema even inside a module: DDL's, and a type's, which
+ * Microsoft Learn's CREATE TABLE gives as looked up in "the default schema of the current user in the current database.
+ * The dbo schema." (type_schema_name), no module's.
+ */
+const DDL_HOWS: ReadonlySet<ScriptDomHow> = new Set(["truncate", "alter-table", "foreign-key", "alter", "drop", "index-on", "trigger-on", "type"]);
 
 /** The schema a module's one-part names bind by: its own, or a trigger's table's when the trigger's name writes none. */
 function moduleSchema(module: ScriptDomModule): string | undefined {

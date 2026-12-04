@@ -697,7 +697,7 @@ function declaredTypes(tokens: SqlToken[], start: number): Array<{ parts: string
     if (isSymbol(token, "(")) { depth += 1; continue; }
     if (isSymbol(token, ")")) { if ((depth -= 1) < 0) break; continue; }
     if (depth > 1) continue;
-    if (depth === 0 && (isSymbol(token, ";") || (token.kind === "word" && SQL_DECLARATIONS_END.has(token.value.toUpperCase()) && tokens[at - 1]?.kind !== "variable"))) break;
+    if (depth === 0 && (isSymbol(token, ";") || (token.kind === "word" && SQL_DECLARATIONS_END.has(token.value.toUpperCase()) && !(isWord(token, "AS") && tokens[at - 1]?.kind === "variable")))) break;
     if (token.kind !== "variable" || (at !== start && !isSymbol(tokens[at - 1], ",") && !isSymbol(tokens[at - 1], "("))) continue;
     const typeAt = isWord(tokens[at + 1], "AS") ? at + 2 : at + 1;
     // A table variable, `DECLARE @t TABLE (…)`, declares its columns' types.
@@ -746,6 +746,13 @@ function itemEnd(tokens: SqlToken[], start: number, close: number): number {
  */
 function foreignKeyAction(before: SqlToken | undefined, after: SqlToken | undefined): boolean {
   return isWord(before, "ON") && isWord(after, "NO", "CASCADE", "SET", "RESTRICT", "CURRENT_TIMESTAMP");
+}
+
+/** The index past T-SQL's `TOP (n) [PERCENT]` of an `UPDATE`, a `DELETE`, an `INSERT` or a `MERGE` at `at`, or `at` itself where none stands. */
+function pastTop(tokens: SqlToken[], at: number): number {
+  if (!isWord(tokens[at], "TOP") || !isSymbol(tokens[at + 1], "(")) return at;
+  const end = groupEnd(tokens, at + 1);
+  return isWord(tokens[end], "PERCENT") ? end + 1 : end;
 }
 
 /** The index just past the parenthesised group opening at `open`. */
@@ -1007,7 +1014,9 @@ function readSqlText(text: string, place: SqlPlace, into: SqlReading): void {
       if (parts.length === 1 && expressions.has(last.toLowerCase())) return;
       if (target && parts.length === 1 && statementSources(tokens, at).has(last.toLowerCase())) return;
       const raw = sqlWrittenName(place.server ? onServer(place.server, parts) : parts);
-      const bindsBy = moduleSchema !== undefined && !SQL_DDL_VERBS.has(verb) ? { moduleSchema } : {};
+      // A type written without its schema is looked up in "the default schema of the current user in the current database"
+      // and then dbo (Microsoft Learn, CREATE TABLE, type_schema_name), never in its module's, as DDL's names are.
+      const bindsBy = moduleSchema !== undefined && !SQL_DDL_VERBS.has(verb) && verb !== SQL_TYPE_VERB ? { moduleSchema } : {};
       (verb === SQL_TYPE_VERB ? into.types : references).push({ verb, name: sqlObjectName(raw), raw, ...bindsBy });
     };
     /** Reads an executed string's text, which runs where the statement that executes it runs, or on the server named. */
@@ -1113,10 +1122,13 @@ function readSqlText(text: string, place: SqlPlace, into: SqlReading): void {
       } else if (word === "UPDATE" && !foreignKeyAction(previous, tokens[at])) {
         verb = word;
         target = true;
+        at = pastTop(tokens, at);
       } else if (word === "INSERT" || word === "MERGE") {
+        at = pastTop(tokens, at);
         verb = isWord(tokens[at], "INTO") ? `${word} INTO` : word;
         at += verb === word ? 0 : 1;
       } else if (word === "DELETE" && !foreignKeyAction(previous, tokens[at])) {
+        at = pastTop(tokens, at);
         verb = isWord(tokens[at], "FROM") ? "DELETE FROM" : word;
         at += verb === word ? 0 : 1;
         target = true;
