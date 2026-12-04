@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { spatialGraphOf } from "../../packages/explorer/src/client/views/forceGraphData";
+import { MIN_SPATIAL_HIT_RADIUS } from "../../packages/explorer/src/client/views/forceGraphLabels";
 import { linkPulls } from "../../packages/explorer/src/client/views/forceGraphLayout";
 import { spatialScope, startHops, startOf } from "../../packages/explorer/src/client/views/forceGraphScope";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
@@ -47,19 +48,41 @@ async function archipelago(page: Page): Promise<Sphere> {
   return seed;
 }
 
-/** What the pointer holds and what is faded, as the page draws it. */
-async function looking(page: Page, at: { x: number; y: number }): Promise<{ hovered: string | null; faded: number; under: string | null; building: string | null }> {
-  const spheres = await renderedNodes(page);
-  const under = spheres.filter(sphere => Math.hypot(sphere.x - at.x, sphere.y - at.y) <= sphere.screenRadius).sort((a, b) => a.depth - b.depth)[0];
-  return { hovered: await map(page).getAttribute("data-hovered-node"), faded: spheres.filter(sphere => sphere.opacity < FADED).length,
-    under: under?.id ?? null, building: await map(page).getAttribute("data-building") };
+/**
+ * The sphere the page's pointer takes at a place, by its own rule (`nodeAt`, 2026-12-01): one drawn over the place, the
+ * nearest to the eye; failing that, the nearest whose centre lies within its radius or the 14 px every sphere's target
+ * reaches, so that a sphere a few pixels across is a target as a large one is.
+ */
+function sphereAt(spheres: readonly Sphere[], at: { x: number; y: number }): Sphere | undefined {
+  const distance = (sphere: Sphere): number => Math.hypot(sphere.x - at.x, sphere.y - at.y);
+  const drawnOver = spheres.filter(sphere => distance(sphere) <= sphere.screenRadius).sort((a, b) => a.depth - b.depth)[0];
+  return drawnOver ?? spheres.filter(sphere => distance(sphere) <= Math.max(sphere.screenRadius, MIN_SPATIAL_HIT_RADIUS)).sort((a, b) => distance(a) - distance(b))[0];
 }
 
-/** The largest sphere near the picture's middle depth whose place on the screen holds, within a pixel, between two readings. */
+/** What the pointer holds and what is faded, as the page draws it. */
+async function looking(page: Page, at: { x: number; y: number }): Promise<{ hovered: string | null; faded: number; under: string | null; takes: string | null; building: string | null }> {
+  const spheres = await renderedNodes(page);
+  // `under`: a sphere drawn over the place; `takes`: the sphere the pointer there takes, by the page's rule.
+  const under = spheres.filter(sphere => Math.hypot(sphere.x - at.x, sphere.y - at.y) <= sphere.screenRadius).sort((a, b) => a.depth - b.depth)[0];
+  return { hovered: await map(page).getAttribute("data-hovered-node"), faded: spheres.filter(sphere => sphere.opacity < FADED).length,
+    under: under?.id ?? null, takes: sphereAt(spheres, at)?.id ?? null, building: await map(page).getAttribute("data-building") };
+}
+
+/**
+ * The largest sphere near the picture's middle depth whose place on the screen holds, within a pixel, between two
+ * readings, and which the pointer at its centre takes by the page's rule (`sphereAt`), no other sphere nearer.
+ *
+ * Until 2026-12-04 a sphere had to be 6 px across or more. That floor was written on 2026-11-18, before every sphere
+ * took a 14 px target (2026-12-01), and it rode on this repository's map: on main at `e914bb486` the grown picture of
+ * the seed clicked, `liveDocumentationConfig.ts` (524 spheres, 274 of them other groups' seeds spread to the frame's
+ * edges), held 3 spheres of 6 px at rest; on 2026-12-04, after eight readers landed, the same seed's picture (559
+ * spheres) held none, and the case waited its 90 s for a target that could not come, though the picture rested in 14 s.
+ */
 async function steadySphere(page: Page): Promise<Sphere> {
   let found: Sphere | undefined;
   await expect.poll(async () => {
-    const first = (await renderedNodes(page)).filter(sphere => sphere.screenRadius >= 6 && sphere.depth > -1 && sphere.depth < 1).sort((a, b) => b.screenRadius - a.screenRadius);
+    const drawn = await renderedNodes(page);
+    const first = drawn.filter(sphere => sphere.depth > -1 && sphere.depth < 1 && sphereAt(drawn, sphere)?.id === sphere.id).sort((a, b) => b.screenRadius - a.screenRadius);
     // No frame needs awaiting between the two readings: one reading takes 93 to 150 ms against a frame of about 25 ms,
     // so the pair spans 6 to 8 frames; none of 46 pairs fell inside one frame (measured 2026-11-19, two workers).
     const again = new Map((await renderedNodes(page)).map(sphere => [sphere.id, sphere]));
@@ -131,7 +154,7 @@ test("a click on a seed with the pointer kept still: nothing hovers or fades whi
     let left = false, pressable = false, faded = false;
     while (!faded && !left && Date.now() - moved < 3_000) {
       const now = await looking(page, target);
-      if (now.under !== target.id && Date.now() - moved < RIPENS) left = true;
+      if (now.takes !== target.id && Date.now() - moved < RIPENS) left = true;
       if (now.hovered === "true") pressable = true;
       if (now.faded > 0) faded = true;
     }
