@@ -15,6 +15,8 @@ Written on 2026-11-16 with the lever and rewritten the same day when the choice 
 
 Since 2026-11-20 the manifest's returnless order is the cheaper picture at any Return Cost, nought included: the manifest and its adapters came to read their source through `tooling/sourceText.ts`, and that card changed the wires. The first two cases still read the move and the first draw there; the link's case reads the cost on the Rosetta C# program's `Models/ModelFactory.cs` and `Models/Record.cs`, whose other order returns one reference where the greedy order returns two and spends some 1,800 px more wire, so that a link naming 500 keeps the greedy order and one naming 4,000 moves. It goes red when the search is made to ignore the link's cost ([the measurements](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/landing-reds/README.md#return-cost-on-adaptersmanifestts)).
 
+Since 2026-12-04 ([the day's record](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/2026-12-04.1.record.md)) that is no longer so: as this repository's adapters grew that day, at the default Return Cost of 1,500 the returnless order is 1,027 px cheaper before its move and 673 px dearer with the move's churn of 1,700, and the search keeps the greedy order, by its rule; it moves from about 1,725. The first case reads the move at a link's Return Cost of 4,000, the value the link's case moves at. Measured with Pin That Many Use on and off alike (15 cards, no folder closed): the fold has no part in it.
+
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
