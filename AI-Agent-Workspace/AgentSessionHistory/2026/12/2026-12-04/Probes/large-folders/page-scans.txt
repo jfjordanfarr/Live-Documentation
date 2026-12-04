@@ -1,0 +1,33 @@
+[trunk-scan] page loaded at 2.9 s
+[trunk-scan] first screen at 3.0 s
+[trunk-scan] folder given at 5.8 s
+[trunk-scan] leave-out screen walked at 6.7 s: 2,819 files will be read · 719 unsupported · 427 with nothing to read · 0 files left out
+[trunk-scan] cores all, processor slowed 1x
+[trunk-scan]     2.9 s  (welcome)                              3.0 s  longest task   1983 ms, 1 long tasks, 2.0 s in all; last words "(welcome)"
+[trunk-scan]     5.8 s  Listing Files                          0.1 s  longest task     72 ms, 1 long tasks, 0.1 s in all; last words "Listing Files... (3,965)"
+[trunk-scan]     5.9 s  (leave-out)                            0.8 s  longest task    150 ms, 1 long tasks, 0.1 s in all; last words "(leave-out)"
+[trunk-scan]     6.7 s  Listing Files                          2.3 s  longest task     71 ms, 1 long tasks, 0.1 s in all; last words "Listing Files... (2,006)"
+[trunk-scan]     9.0 s  Reading File Text                     70.9 s  longest task      0 ms, 0 long tasks, 0.0 s in all; last words "Reading File Text... (3,957/3,965)"
+[trunk-scan]    79.9 s  Connecting Files                      12.4 s  longest task      0 ms, 0 long tasks, 0.0 s in all; last words "Connecting Files... (3,963/3,965)"
+[trunk-scan]    92.4 s  Saving                                 0.1 s  longest task      0 ms, 0 long tasks, 0.0 s in all; last words "Saving... (100%)"
+[trunk-scan]    92.4 s  Opening Map                            1.8 s  longest task    533 ms, 4 long tasks, 0.9 s in all; last words "Opening Map..."
+[trunk-scan]    94.2 s  (the Explorer, drawing and after)      5.3 s  longest task      0 ms, 0 long tasks, 0.0 s in all; last words "(the Explorer, drawing and after)"
+[trunk-scan] from opening to the Explorer: 1.8 s
+[trunk-scan] ended explorer after 94.2 s; peak renderer 707 MiB, all browser processes 1042 MiB; page heap 26 MiB (sampled)
+[dnn-scan-2c] page loaded at 1.9 s
+[dnn-scan-2c] first screen at 1.9 s
+[dnn-scan-2c] folder given at 7.2 s
+[dnn-scan-2c] leave-out screen walked at 8.3 s: 6,804 files will be read · 1,803 unsupported · 2,333 with nothing to read · 8 files left out
+[dnn-scan-2c] cores 2, processor slowed 1x
+[dnn-scan-2c]     1.8 s  (welcome)                              5.4 s  longest task   4407 ms, 1 long tasks, 4.4 s in all; last words "(welcome)"
+[dnn-scan-2c]     7.2 s  Listing Files                          0.3 s  longest task    127 ms, 1 long tasks, 0.1 s in all; last words "Listing Files... (10,948)"
+[dnn-scan-2c]     7.5 s  (leave-out)                            0.9 s  longest task    414 ms, 1 long tasks, 0.4 s in all; last words "(leave-out)"
+[dnn-scan-2c]     8.3 s  Listing Files                          3.9 s  longest task     78 ms, 1 long tasks, 0.1 s in all; last words "Listing Files... (10,938)"
+[dnn-scan-2c]    12.2 s  Reading File Text                    115.9 s  longest task    429 ms, 4 long tasks, 0.8 s in all; last words "Reading File Text... (10,776/10,776)"
+[dnn-scan-2c]   128.0 s  Connecting Files                      51.7 s  longest task      0 ms, 0 long tasks, 0.0 s in all; last words "Connecting Files... (10,767/10,776)"
+[dnn-scan-2c]   179.8 s  Saving                                 0.1 s  longest task      0 ms, 0 long tasks, 0.0 s in all; last words "Saving... (100%)"
+[dnn-scan-2c]   179.9 s  Opening Map                            4.0 s  longest task    929 ms, 6 long tasks, 1.6 s in all; last words "Opening Map..."
+[dnn-scan-2c]   183.9 s  (the Explorer, drawing and after)      5.5 s  longest task    102 ms, 1 long tasks, 0.1 s in all; last words "(the Explorer, drawing and after)"
+[dnn-scan-2c] from opening to the Explorer: 4.0 s
+[dnn-scan-2c] ended explorer after 184.0 s; peak renderer 899 MiB, all browser processes 1632 MiB; page heap 28 MiB (sampled)
+[trunk-scan] command line: 93.1 s, load 9.71

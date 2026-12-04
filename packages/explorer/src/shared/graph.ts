@@ -38,16 +38,69 @@ const ROLE_OF_LINE = {
 const isReference = (edge: GraphEdge): boolean => edge.kind !== "import" && edge.kind !== "re-export";
 
 /**
- * Projects the graph into the Explorer's node-and-link payload.
+ * Projects the graph into the Explorer's node-and-link payload. A payload made for the same graph by
+ * {@link explorerGraphInTurns} is taken, once, in its place.
  */
 export function explorerGraphOf(graph: LiveDocGraph): ExplorerGraphPayload {
+    const made = madeInTurns.get(graph);
+    if (made) {
+        madeInTurns.delete(graph);
+        return made;
+    }
+    const steps = explorerGraphSteps(graph);
+    for (;;) {
+        const step = steps.next();
+        if (step.done) return step.value;
+    }
+}
+
+/**
+ * The payloads {@link explorerGraphInTurns} made, each for the one {@link explorerGraphOf} that asks next for its graph:
+ * taken once, since a view may change what it is handed (the force layout writes positions into the nodes).
+ */
+const madeInTurns = new WeakMap<LiveDocGraph, ExplorerGraphPayload>();
+
+/**
+ * The same projection, made a file at a time with a turn for the page about every `sliceMs` (2026-12-04): on WebsitePanel's
+ * whole export (45,247 files) it was 1.9 s of a 7.2 s task in which the page did not answer while the map first opened
+ * (`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/large-folders/README.md`). What it makes is kept
+ * for the next {@link explorerGraphOf} of the same graph.
+ */
+export async function explorerGraphInTurns(graph: LiveDocGraph, turn: (done: number, total: number) => Promise<void>, sliceMs = 30): Promise<void> {
+    const steps = explorerGraphSteps(graph);
+    const total = STEPS_A_FILE * Object.keys(graph.files).length;
+    let done = 0;
+    let since = performance.now();
+    for (;;) {
+        const step = steps.next();
+        if (step.done) {
+            madeInTurns.set(graph, step.value);
+            return;
+        }
+        done += 1;
+        if (performance.now() - since >= sliceMs) {
+            await turn(done, total);
+            since = performance.now();
+        }
+    }
+}
+
+/** How many steps {@link explorerGraphSteps} takes for each file: one in each of its three passes. */
+export const STEPS_A_FILE = 3;
+
+/** The projection, the one way it is made: a step after each file of each of its passes, and the payload at the end. */
+function* explorerGraphSteps(graph: LiveDocGraph): Generator<void, ExplorerGraphPayload> {
     const links: ExplorerLinkPayload[] = [];
     const seen = new Map<string, ExplorerLinkPayload>();
     let dependenciesOutsideScan = 0;
+    const files = Object.values(graph.files);
     // Resolve the docs' anchors once, before presentation. A heading's kind/overload suffix is identity,
     // not decoration: dropping it merges, for example, Walk (interface) and walk (function).
-    const names = new Map(Object.values(graph.files).map(file => [file.codePath,
-        new Map(file.symbols.map(symbol => [symbol.slug, symbol.name]))]));
+    const names = new Map<string, Map<string | undefined, string>>();
+    for (const file of files) {
+        names.set(file.codePath, new Map(file.symbols.map(symbol => [symbol.slug, symbol.name])));
+        yield;
+    }
     const nameOfAnchor = (file: string, anchor: string | undefined): string | undefined => names.get(file)?.get(anchor) ?? anchor;
 
     const addLink = (
@@ -71,7 +124,8 @@ export function explorerGraphOf(graph: LiveDocGraph): ExplorerGraphPayload {
         links.push(link);
     };
 
-    const nodes: ExplorerNodePayload[] = Object.values(graph.files).map(file => {
+    const nodes: ExplorerNodePayload[] = [];
+    for (const file of files) {
         const nameOfSlug = names.get(file.codePath)!;
         const dependencies: ExplorerDependencyReference[] = [];
 
@@ -116,7 +170,7 @@ export function explorerGraphOf(graph: LiveDocGraph): ExplorerGraphPayload {
             }
         }
 
-        return {
+        nodes.push({
             id: file.codePath,
             name: file.codePath.slice(file.codePath.lastIndexOf("/") + 1),
             codePath: file.codePath,
@@ -130,12 +184,14 @@ export function explorerGraphOf(graph: LiveDocGraph): ExplorerGraphPayload {
             publicSymbols: file.symbols.map(symbol => symbol.name),
             publicSymbolsExtended: publicSymbolsExtendedOf(file),
             ...(file.unreadLines !== undefined && file.unreadLines.length > 0 ? { unreadLines: lineSpansWords(file.unreadLines) } : {})
-        };
-    });
+        });
+        yield;
+    }
 
     // Type references become edges of their own kind, after every dependency edge:
     // the providing file is the target, the consuming symbol the source.
     for (const node of nodes) {
+        yield;
         for (const symbol of node.publicSymbolsExtended ?? []) {
             for (const reference of symbol.typeReferences ?? []) {
                 if (!reference.isResolved || !reference.targetId) {

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/stored-scan.test.ts`
-- Generated At: 2026-11-25T06:34:13.964Z
+- Generated At: 2026-12-04T18:05:18.925Z
 
 ## Authored
 ### Purpose
@@ -21,8 +21,9 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- `@live-documentation/stored-form` - `Scan`, `graphOf`, `writeScan`
+- `@live-documentation/stored-form` - `CHUNK`, `Scan`, `graphOf`, `readScan`, `writeScan`
 - `node:crypto` - `createHash`
+- [`graph.LiveDocGraph`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph) (type-only)
 - [`errors.ExplorerRefusal`](./errors.ts.mdmd.md#symbol-explorerrefusal)
 - [`stored-scan.EmbeddedScanMeta`](./stored-scan.ts.mdmd.md#symbol-embeddedscanmeta) (type-only)
 - [`stored-scan.SCAN_META_ELEMENT_ID`](./stored-scan.ts.mdmd.md#symbol-scan_meta_element_id)
@@ -32,5 +33,7 @@ _No public symbols detected_
 - [`stored-scan.hydrateStoredScan`](./stored-scan.ts.mdmd.md#symbol-hydratestoredscan)
 - [`stored-scan.readEmbeddedScan`](./stored-scan.ts.mdmd.md#symbol-readembeddedscan)
 - [`stored-scan.serializeSelfContainedHtml`](./stored-scan.ts.mdmd.md#symbol-serializeselfcontainedhtml)
-- `vitest` - `describe`, `expect`, `it`
+- [`graph.STEPS_A_FILE`](../shared/graph.ts.mdmd.md#symbol-steps_a_file)
+- [`graph.explorerGraphOf`](../shared/graph.ts.mdmd.md#symbol-explorergraphof)
+- `vitest` - `describe`, `expect`, `it`, `vi`
 <!-- LIVE-DOC:END Dependencies -->

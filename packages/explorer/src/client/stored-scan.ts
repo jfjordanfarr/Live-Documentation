@@ -4,17 +4,44 @@
  * @remarks
  * Pure browser-safe module: decodes base64 safely in chunks (never spreading large byte arrays onto the call stack),
  * verifies embedded or opened `.fpk` scans via `@live-documentation/stored-form`'s `readScan` and derives their
- * `LiveDocGraph` via `graphOf`, and clones the startup pristine DOM root to save filled or blank self-contained HTML
- * copies whose executable `<script>` keeps the exact same SHA-256 CSP hash across generations.
+ * `LiveDocGraph` as `graphOf` does, in slices that give the page its turns, and clones the startup pristine DOM root
+ * to save filled or blank self-contained HTML copies whose executable `<script>` keeps the exact same SHA-256 CSP hash
+ * across generations.
  *
  * @module stored-scan
  */
 
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
-import { graphOf, readScan, type Scan } from "@live-documentation/stored-form";
+import { CHUNK, type GraphFile, graphViewOf, readScan, type Scan } from "@live-documentation/stored-form";
 
+import { explorerGraphInTurns, STEPS_A_FILE } from "../shared/graph";
 import type { StaticExplorerData } from "../shared/staticExplorerData";
 import { ExplorerRefusal } from "./errors";
+
+/**
+ * How long a slice of the graph's making runs before the page is given a turn: the 50 ms of work at a time in which a
+ * page still answers a person within a tenth of a second (RAIL's budget for idle work). Each turn costs the page a
+ * timer and a frame of the progress drawn: in slices of 30 ms, on two cores with the processor slowed four times,
+ * WebsitePanel's trunk opened in 17.0 s where it had taken 13.3 s in one piece (2026-12-04).
+ */
+const SLICE_MS = 50;
+
+/**
+ * A turn for the page: the rest of the work waits behind whatever the page has to do, a frame among it. Taken through a
+ * message, not a timer: a timer nested many times waits at least 4 ms, and a browser lets the timers of a tab out of
+ * sight run about once a second, which would stretch the hundreds of turns of a large opening into minutes for a
+ * person who looked at another tab meanwhile (an independent review, 2026-12-04).
+ */
+function pageTurn(): Promise<void> {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => {
+      channel.port1.close();
+      resolve();
+    };
+    channel.port2.postMessage(undefined);
+  });
+}
 
 /** Metadata stored alongside an embedded stored-form scan in `#live-docs-scan-meta`. */
 export interface EmbeddedScanMeta {
@@ -77,23 +104,56 @@ export function base64ToBytes(b64: string): Uint8Array {
 }
 
 /**
- * Verifies raw stored-form (`.fpk`) bytes with {@link readScan} and projects them to {@link StaticExplorerData} via
- * {@link graphOf}. Throws {@link ExplorerRefusal} when the bytes are refused.
+ * Verifies raw stored-form (`.fpk`) bytes with {@link readScan} and projects them to {@link StaticExplorerData}, the
+ * graph `graphOf` derives, made through {@link graphViewOf}. Between slices the page is given a turn, and `step` is told
+ * the work done of the whole, to draw it. Throws {@link ExplorerRefusal} when the bytes are refused.
  */
 export async function hydrateStoredScan(
   bytes: Uint8Array,
-  options: { step?: (done: number, total: number) => Promise<void> } = {}
+  options: { step?: (done: number, total: number) => void | Promise<void> } = {}
 ): Promise<{ data: StaticExplorerData; scan: Scan }> {
-  // Two steps, each its own task where the caller gives the page a turn between them: on a slowed machine the two in one
-  // held the page still for seconds after "Saving... (100%)" and while a saved copy opened (2026-12-03).
-  await options.step?.(0, 2);
-  const read = await readScan(bytes);
+  // In slices, each its own task, with a turn for the page between them, and the work said as it goes: reading back
+  // a section of records (256 files) at a time, then the graph a file at a time for about a frame's length. Until
+  // 2026-12-03 the two were one task; until 2026-12-04 each was one task of its own, and on WebsitePanel's whole export
+  // (45,247 files) the page did not answer for 29 s, 16.7 of them in one task (`AI-Agent-Workspace/AgentSessionHistory/
+  // 2026/12/2026-12-04/Probes/large-folders/README.md`). The graph is `graphOf`'s, file by file through its view; and
+  // the Explorer's projection of it is made here in the same way, for the Explorer to take when it starts.
+  // The work of the whole, in files' worth: each section of records read as the files it holds, then each file of the
+  // graph, then the projection's steps. The sections are known when the reading begins, and the files are taken to
+  // fill them until the reading ends and says how many there are, so that the share done only ever grows (it fell
+  // back to nothing after the reading, until an independent review of 2026-12-04 found it).
+  let reading = CHUNK;
+  let files = CHUNK;
+  const total = (): number => reading + files + STEPS_A_FILE * files;
+  // A turn for the page about every `SLICE_MS`, and at the start and the end; `step` is told the work done then.
+  let since = -Infinity;
+  const due = (): boolean => performance.now() - since >= SLICE_MS;
+  const said = async (done: number, now = false): Promise<void> => {
+    if (!now && !due()) return;
+    await options.step?.(done, total());
+    await pageTurn();
+    since = performance.now();
+  };
+  await said(0, true);
+  const read = await readScan(bytes, {
+    step: (done, sections) => {
+      reading = files = sections * CHUNK;
+      return said(done * CHUNK);
+    }
+  });
   if (!read.ok) {
     throw new ExplorerRefusal(`The saved scan could not be opened: ${read.reason}`);
   }
-  await options.step?.(1, 2);
-  const graph = graphOf(read.value) as unknown as LiveDocGraph;
-  await options.step?.(2, 2);
+  const view = graphViewOf(read.value);
+  files = view.paths.length;
+  const made = Object.create(null) as Record<string, GraphFile>;
+  for (let i = 0; i < files; i += 1) {
+    made[view.paths[i]] = view.file(view.paths[i])!;
+    if (due()) await said(reading + i + 1);
+  }
+  const graph = { root: view.root, baseLayer: view.baseLayer, extension: view.extension, files: made } as unknown as LiveDocGraph;
+  await explorerGraphInTurns(graph, (done) => said(reading + files + done), SLICE_MS);
+  await said(total(), true);
   return {
     // What the scan says of what it left out, counts only, for Knowledge Sources to say.
     data: { graph, leftOut: read.value.head.leftOut },

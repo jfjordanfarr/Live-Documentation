@@ -1,0 +1,37 @@
+total 19.02 s
+   14.03 s  (program) :0
+    2.49 s  (idle) :0
+    0.72 s  __require2 scanner/live-documentation-scanner.html:8634
+    0.36 s  __init scanner/live-documentation-scanner.html:8626
+    0.23 s  __copyProps scanner/live-documentation-scanner.html:8641
+-- a stretch of 11694 ms busy:
+     11693 ms  (root)
+      9379 ms  (program)
+      2242 ms  (anon)
+      2231 ms  packages/explorer/src/client/scanner-entry.ts
+      2231 ms  __require2
+      2129 ms  __init
+      1548 ms  packages/generator/src/generatorCore.ts
+      1548 ms  packages/explorer/src/client/scan-worker.ts
+      1202 ms  packages/engine/src/live-docs/adapters/treeSitter.ts
+      1183 ms  packages/engine/src/live-docs/processMark.ts
+       457 ms  packages/explorer/src/client/index.ts
+       396 ms  ../../../node_modules/typescript/lib/typescript.js
+       238 ms  __toESM
+       227 ms  __copyProps
+       223 ms  packages/explorer/src/client/views/forceGraphView.ts
+       216 ms  packages/engine/src/live-docs/discoveryCore.ts
+       120 ms  ../../../node_modules/three/build/three.module.js
+       116 ms  packages/explorer/src/client/scanner-ui.ts
+       109 ms  packages/engine/src/live-docs/adapters/index.ts
+        99 ms  startPage
+        85 ms  packages/engine/src/live-docs/dependencies.ts
+        72 ms  (garbage collector)
+        70 ms  __export
+        64 ms  packages/explorer/src/client/download.ts
+        63 ms  packages/engine/src/live-docs/symbolExtraction.ts
+        60 ms  ../../../node_modules/jszip/dist/jszip.min.js
+        56 ms  s
+        56 ms  packages/engine/src/live-docs/sourceAnalysis.ts
+        55 ms  u
+        54 ms  10../defaults

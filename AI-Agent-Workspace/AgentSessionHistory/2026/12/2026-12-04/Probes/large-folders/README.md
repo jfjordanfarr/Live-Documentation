@@ -106,6 +106,10 @@ Not measured: a scan of the whole export in the page (it would take longer than 
 - **Open, for root and the owner: what the person is told before a scan this large.** At the command line the whole export now needs about 1.3 GB of heap and 2 GB resident. A tab on a weak machine holds the scan's worker and, at "Opening Map...", the page's graph of the whole (290 MB of the page's heap after opening). Whether the page should, at the leave-out screen, say that a folder of this many files may not fit and propose the folders to leave out (the screen already proposes folders), or say nothing and let it run, changes what a person is shown; the measurement says a weak machine with 4 GB would be at its edge.
 - **Next, by size**: move the stored form's reading back and the graph's derivation off the page's thread (into the worker the scan already has, or into one for a saved scan), and find why the graph of the whole export is 318 MB from a stored form of 6.5 MB; then flatten the strings the readers keep, so that a file's text can be let go after its second pass.
 
+## The second milestone
+
+The same day's second brief, on the page: opening a large scan in slices, how long a scan takes in the page and why, the page's own start, and what a person could be told before a folder too large for their machine, with stills: [the-page.md](the-page.md).
+
 ## Run it again
 
 From the repository root, with the corpora fetched by `npm run proof:real-repositories`: `instruments/run.sh <tree> <folder> <label> [heap MiB]` (each instrument's paths name the builder's scratch folder, as run); `node --max-old-space-size=24000 instruments/heap.mjs <snapshot> [MB] [depth]` with `SIGNATURE=0`, `FIELDS=<id>`, `SHAPES=1`, `DEDUPE=1` or `RETAINERS=<id>` for the readings above (a snapshot is written by `run.sh` with `SNAP_ON="Built symbol index"` or `SNAP_EXIT=<file>`); `node scripts/browser-lane.mjs --label <who> -- node instruments/page.mjs scan <folder> <label>` or `open <file.fpk> <label>`, with `TREE` naming the checkout whose `dist/scanner` is opened.

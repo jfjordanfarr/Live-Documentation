@@ -1,0 +1,172 @@
+browser-lane: scale holds the lane (waited 0.0 s, cap 300 s)
+[trunk-before-2c]    16.0 s  Opening saved scan on your machine    13.3 s  longest task   5598 ms, 3 long tasks, 13.2 s in all; last words "Opening saved scan on your machine..."
+[trunk-before-2c]    29.3 s  (the Explorer, drawing and after)      5.7 s  longest task    244 ms, 2 long tasks, 0.3 s in all; last words "(the Explorer, drawing and after)"
+[trunk-before-2c] from opening to the Explorer: 13.3 s
+[trunk-before-2c] ended explorer after 29.6 s; peak renderer 358 MiB, all browser processes 1022 MiB; page heap 65 MiB (sampled)
+[trunk-after-2c]    15.4 s  Opening saved scan on your machine    17.0 s  longest task   3954 ms, 34 long tasks, 9.1 s in all; last words "Opening saved scan on your machine..."
+[trunk-after-2c]    32.5 s  (the Explorer, drawing and after)      5.9 s  longest task    300 ms, 2 long tasks, 0.4 s in all; last words "(the Explorer, drawing and after)"
+[trunk-after-2c] from opening to the Explorer: 17.0 s
+[trunk-after-2c] ended explorer after 32.8 s; peak renderer 362 MiB, all browser processes 1021 MiB; page heap 43 MiB (sampled)
+browser-lane: released after 77.8 s, exit 0
+browser-lane: scale holds the lane (waited 0.0 s, cap 300 s)
+[dnn-before-2c]    15.3 s  Opening saved scan on your machine    25.3 s  longest task   9905 ms, 3 long tasks, 25.2 s in all; last words "Opening saved scan on your machine..."
+[dnn-before-2c]    40.6 s  (the Explorer, drawing and after)      6.0 s  longest task    499 ms, 2 long tasks, 0.6 s in all; last words "(the Explorer, drawing and after)"
+[dnn-before-2c] from opening to the Explorer: 25.3 s
+[dnn-before-2c] ended explorer after 41.1 s; peak renderer 459 MiB, all browser processes 1119 MiB; page heap 169 MiB (sampled)
+[dnn-after-2c]    15.4 s  Opening saved scan on your machine    31.5 s  longest task   7127 ms, 48 long tasks, 14.4 s in all; last words "Opening saved scan on your machine..."
+[dnn-after-2c]    46.9 s  (the Explorer, drawing and after)      6.1 s  longest task    568 ms, 3 long tasks, 0.7 s in all; last words "(the Explorer, drawing and after)"
+[dnn-after-2c] from opening to the Explorer: 31.5 s
+[dnn-after-2c] ended explorer after 47.5 s; peak renderer 426 MiB, all browser processes 1089 MiB; page heap 38 MiB (sampled)
+browser-lane: released after 103.9 s, exit 0
+browser-lane: scale holds the lane (waited 0.0 s, cap 300 s)
+[trunk-before-4c]    16.4 s  Opening saved scan on your machine    14.1 s  longest task   5746 ms, 3 long tasks, 14.0 s in all; last words "Opening saved scan on your machine..."
+[trunk-before-4c]    30.5 s  (the Explorer, drawing and after)      5.9 s  longest task    329 ms, 2 long tasks, 0.4 s in all; last words "(the Explorer, drawing and after)"
+[trunk-before-4c] from opening to the Explorer: 14.1 s
+[trunk-before-4c] ended explorer after 30.8 s; peak renderer 361 MiB, all browser processes 1022 MiB; page heap 82 MiB (sampled)
+[trunk-after-4c]    15.4 s  Opening saved scan on your machine    29.6 s  longest task   6338 ms, 64 long tasks, 14.9 s in all; last words "Opening saved scan on your machine..."
+[trunk-after-4c]    45.0 s  (the Explorer, drawing and after)      8.2 s  longest task    493 ms, 5 long tasks, 1.0 s in all; last words "(the Explorer, drawing and after)"
+[trunk-after-4c] from opening to the Explorer: 29.6 s
+[trunk-after-4c] ended explorer after 45.8 s; peak renderer 388 MiB, all browser processes 1045 MiB; page heap 32 MiB (sampled)
+browser-lane: released after 94.2 s, exit 0
+browser-lane: scale holds the lane (waited 0.0 s, cap 300 s)
+[dnn-before-4c]    20.6 s  Opening saved scan on your machine    23.1 s  longest task   8926 ms, 3 long tasks, 23.0 s in all; last words "Opening saved scan on your machine..."
+[dnn-before-4c]    43.7 s  (the Explorer, drawing and after)      6.1 s  longest task    517 ms, 2 long tasks, 0.6 s in all; last words "(the Explorer, drawing and after)"
+[dnn-before-4c] from opening to the Explorer: 23.1 s
+[dnn-before-4c] ended explorer after 44.3 s; peak renderer 426 MiB, all browser processes 1087 MiB; page heap 20 MiB (sampled)
+[dnn-after-4c]    21.5 s  Opening saved scan on your machine    44.5 s  longest task   5197 ms, 103 long tasks, 22.1 s in all; last words "Opening saved scan on your machine..."
+[dnn-after-4c]    66.1 s  (the Explorer, drawing and after)      5.9 s  longest task    486 ms, 3 long tasks, 0.6 s in all; last words "(the Explorer, drawing and after)"
+[dnn-after-4c] from opening to the Explorer: 44.5 s
+[dnn-after-4c] ended explorer after 66.6 s; peak renderer 403 MiB, all browser processes 1063 MiB; page heap 40 MiB (sampled)
+browser-lane: released after 128.9 s, exit 0
+browser-lane: scale holds the lane (waited 0.0 s, cap 300 s)
+[export-after2-2c] page loaded at 12.2 s
+[export-after2-2c] first screen at 12.4 s
+[export-after2-2c] cores 2, processor slowed 4x
+[export-after2-2c]    12.1 s  (welcome)                              0.4 s  longest task     71 ms, 1 long tasks, 0.1 s in all; last words "(welcome)"
+[export-after2-2c]    12.4 s  Opening saved scan on your machine   112.3 s  longest task  18102 ms, 300 long tasks, 52.2 s in all; last words "Opening saved scan on your machine..."
+[export-after2-2c]   124.8 s  (the Explorer, drawing and after)      5.8 s  longest task    223 ms, 2 long tasks, 0.3 s in all; last words "(the Explorer, drawing and after)"
+[export-after2-2c] from opening to the Explorer: 112.3 s
+[export-after2-2c] ended explorer after 125.0 s; peak renderer 960 MiB, all browser processes 1620 MiB; page heap 18 MiB (sampled)
+browser-lane: released after 132.6 s, exit 0
+browser-lane: waiting behind root
+browser-lane: scale holds the lane (waited 10.1 s, cap 300 s)
+[export-after2-4c] page loaded at 11.8 s
+[export-after2-4c] first screen at 12.0 s
+[export-after2-4c] cores 4, processor slowed 4x
+[export-after2-4c]    11.7 s  (welcome)                              0.4 s  longest task     72 ms, 1 long tasks, 0.1 s in all; last words "(welcome)"
+[export-after2-4c]    12.1 s  Opening saved scan on your machine   105.3 s  longest task  12018 ms, 281 long tasks, 44.7 s in all; last words "Opening saved scan on your machine..."
+[export-after2-4c]   117.4 s  (the Explorer, drawing and after)      5.4 s  longest task    111 ms, 1 long tasks, 0.1 s in all; last words "(the Explorer, drawing and after)"
+[export-after2-4c] from opening to the Explorer: 105.3 s
+[export-after2-4c] ended explorer after 117.5 s; peak renderer 993 MiB, all browser processes 1654 MiB; page heap 25 MiB (sampled)
+browser-lane: released after 124.6 s, exit 0
+browser-lane: scale holds the lane (waited 0.0 s, cap 300 s)
+[export-before-4c] page loaded at 9.1 s
+[export-before-4c] first screen at 9.2 s
+[export-before-4c] cores 4, processor slowed 4x
+[export-before-4c]     9.0 s  (welcome)                              0.3 s  longest task     59 ms, 1 long tasks, 0.1 s in all; last words "(welcome)"
+[export-before-4c]     9.3 s  Opening saved scan on your machine    79.0 s  longest task  39056 ms, 3 long tasks, 78.9 s in all; last words "Opening saved scan on your machine..."
+[export-before-4c]    88.2 s  (the Explorer, drawing and after)      7.1 s  longest task    531 ms, 4 long tasks, 0.9 s in all; last words "(the Explorer, drawing and after)"
+[export-before-4c] from opening to the Explorer: 79.0 s
+[export-before-4c] ended explorer after 89.0 s; peak renderer 994 MiB, all browser processes 1653 MiB; page heap 25 MiB (sampled)
+browser-lane: released after 97.5 s, exit 0
+[export-before-2c] page loaded at 14.0 s
+[export-before-2c] first screen at 14.2 s
+[export-before-2c] cores 2, processor slowed 4x
+[export-before-2c]    13.9 s  (welcome)                              0.4 s  longest task     75 ms, 1 long tasks, 0.1 s in all; last words "(welcome)"
+[export-before-2c]    14.3 s  Opening saved scan on your machine   116.2 s  longest task  59454 ms, 3 long tasks, 116.0 s in all; last words "Opening saved scan on your machine..."
+[export-before-2c]   130.5 s  (the Explorer, drawing and after)      5.7 s  longest task    180 ms, 2 long tasks, 0.2 s in all; last words "(the Explorer, drawing and after)"
+[export-before-2c] from opening to the Explorer: 116.2 s
+[export-before-2c] ended explorer after 130.7 s; peak renderer 1008 MiB, all browser processes 1670 MiB; page heap 17 MiB (sampled)
+[trunk-open-before-2c] page loaded at 16.5 s
+[trunk-open-before-2c] first screen at 16.8 s
+[trunk-open-before-2c] cores 2, processor slowed 4x
+[trunk-open-before-2c]    16.2 s  (welcome)                              0.7 s  longest task    158 ms, 2 long tasks, 0.2 s in all; last words "(welcome)"
+[trunk-open-before-2c]    16.9 s  Opening saved scan on your machine    15.2 s  longest task   6471 ms, 3 long tasks, 15.1 s in all; last words "Opening saved scan on your machine..."
+[trunk-open-before-2c]    32.1 s  (the Explorer, drawing and after)      5.9 s  longest task    304 ms, 2 long tasks, 0.4 s in all; last words "(the Explorer, drawing and after)"
+[trunk-open-before-2c] from opening to the Explorer: 15.2 s
+[trunk-open-before-2c] ended explorer after 32.5 s; peak renderer 368 MiB, all browser processes 1028 MiB; page heap 93 MiB (sampled)
+[trunk-open-after-2c] page loaded at 31.0 s
+[trunk-open-after-2c] first screen at 31.4 s
+[trunk-open-after-2c] cores 2, processor slowed 4x
+[trunk-open-after-2c]    30.9 s  (welcome)                              0.6 s  longest task    127 ms, 1 long tasks, 0.1 s in all; last words "(welcome)"
+[trunk-open-after-2c]    31.5 s  Opening saved scan on your machine    20.3 s  longest task   5830 ms, 41 long tasks, 12.7 s in all; last words "Opening saved scan on your machine..."
+[trunk-open-after-2c]    51.7 s  (the Explorer, drawing and after)      6.0 s  longest task    320 ms, 2 long tasks, 0.4 s in all; last words "(the Explorer, drawing and after)"
+[trunk-open-after-2c] from opening to the Explorer: 20.3 s
+[trunk-open-after-2c] ended explorer after 52.1 s; peak renderer 351 MiB, all browser processes 1011 MiB; page heap 32 MiB (sampled)
+browser-lane: waiting behind parse
+browser-lane: scale holds the lane (waited 101.6 s, cap 300 s)
+[dnn50-before-2c]     6.8 s  Opening saved scan on your machine    10.7 s  longest task   3924 ms, 3 long tasks, 10.7 s in all; last words "Opening saved scan on your machine..."
+[dnn50-before-2c]    17.6 s  (the Explorer, drawing and after)      5.5 s  longest task    247 ms, 1 long tasks, 0.2 s in all; last words "(the Explorer, drawing and after)"
+[dnn50-before-2c] from opening to the Explorer: 10.7 s
+[dnn50-before-2c] ended explorer after 17.8 s; peak renderer 454 MiB, all browser processes 1110 MiB; page heap 20 MiB (sampled)
+[dnn50-after-2c]     6.5 s  Opening saved scan on your machine     9.0 s  longest task   2216 ms, 85 long tasks, 7.7 s in all; last words "Opening saved scan on your machine..."
+[dnn50-after-2c]    15.5 s  (the Explorer, drawing and after)      5.4 s  longest task    187 ms, 1 long tasks, 0.2 s in all; last words "(the Explorer, drawing and after)"
+[dnn50-after-2c] from opening to the Explorer: 9.0 s
+[dnn50-after-2c] ended explorer after 15.7 s; peak renderer 417 MiB, all browser processes 1076 MiB; page heap 38 MiB (sampled)
+browser-lane: released after 46.3 s, exit 0
+browser-lane: waiting behind layouts, census, parse
+browser-lane: scale holds the lane (waited 326.8 s, cap 300 s)
+[export50-before-2c] page loaded at 17.7 s
+[export50-before-2c] first screen at 17.9 s
+[export50-before-2c] cores 2, processor slowed 4x
+[export50-before-2c]    17.6 s  (welcome)                              0.3 s  longest task     58 ms, 1 long tasks, 0.1 s in all; last words "(welcome)"
+[export50-before-2c]    17.9 s  Opening saved scan on your machine    74.1 s  longest task  36087 ms, 3 long tasks, 73.9 s in all; last words "Opening saved scan on your machine..."
+[export50-before-2c]    91.9 s  (the Explorer, drawing and after)      5.5 s  longest task    114 ms, 2 long tasks, 0.2 s in all; last words "(the Explorer, drawing and after)"
+[export50-before-2c] from opening to the Explorer: 74.1 s
+[export50-before-2c] ended explorer after 92.1 s; peak renderer 927 MiB, all browser processes 1584 MiB; page heap 25 MiB (sampled)
+browser-lane: released after 101.7 s, exit 0
+browser-lane: waiting behind census, layouts, parse
+browser-lane: scale holds the lane (waited 186.3 s, cap 300 s)
+[export50-after-2c] page loaded at 9.1 s
+[export50-after-2c] first screen at 9.2 s
+[export50-after-2c] cores 2, processor slowed 4x
+[export50-after-2c]     9.0 s  (welcome)                              0.3 s  longest task     65 ms, 1 long tasks, 0.1 s in all; last words "(welcome)"
+[export50-after-2c]     9.3 s  Opening saved scan on your machine    68.6 s  longest task  11778 ms, 711 long tasks, 60.8 s in all; last words "Opening saved scan on your machine..."
+[export50-after-2c]    77.9 s  (the Explorer, drawing and after)      5.4 s  longest task    101 ms, 2 long tasks, 0.2 s in all; last words "(the Explorer, drawing and after)"
+[export50-after-2c] from opening to the Explorer: 68.6 s
+[export50-after-2c] ended explorer after 78.0 s; peak renderer 969 MiB, all browser processes 1632 MiB; page heap 17 MiB (sampled)
+browser-lane: released after 84.8 s, exit 0
+browser-lane: waiting behind census, layouts, parse
+browser-lane: scale holds the lane (waited 174.1 s, cap 300 s)
+[dnn50-before-4c]     8.3 s  Opening saved scan on your machine    11.3 s  longest task   4149 ms, 3 long tasks, 11.2 s in all; last words "Opening saved scan on your machine..."
+[dnn50-before-4c]    19.6 s  (the Explorer, drawing and after)      5.7 s  longest task    309 ms, 2 long tasks, 0.4 s in all; last words "(the Explorer, drawing and after)"
+[dnn50-before-4c] from opening to the Explorer: 11.3 s
+[dnn50-before-4c] ended explorer after 20.0 s; peak renderer 455 MiB, all browser processes 1115 MiB; page heap 93 MiB (sampled)
+[dnn50-after-4c]     7.6 s  Opening saved scan on your machine    13.9 s  longest task   4219 ms, 120 long tasks, 13.1 s in all; last words "Opening saved scan on your machine..."
+[dnn50-after-4c]    21.5 s  (the Explorer, drawing and after)      5.6 s  longest task    276 ms, 2 long tasks, 0.3 s in all; last words "(the Explorer, drawing and after)"
+[dnn50-after-4c] from opening to the Explorer: 13.9 s
+[dnn50-after-4c] ended explorer after 21.8 s; peak renderer 426 MiB, all browser processes 1087 MiB; page heap 32 MiB (sampled)
+browser-lane: released after 55.0 s, exit 0
+browser-lane: waiting behind parse, layouts
+browser-lane: scale holds the lane (waited 115.1 s, cap 300 s)
+[export50-before-4c] page loaded at 7.9 s
+[export50-before-4c] first screen at 8.0 s
+[export50-before-4c] cores 4, processor slowed 4x
+[export50-before-4c]     7.8 s  (welcome)                              0.2 s  longest task      0 ms, 0 long tasks, 0.0 s in all; last words "(welcome)"
+[export50-before-4c]     8.0 s  Opening saved scan on your machine    76.6 s  longest task  36450 ms, 3 long tasks, 76.5 s in all; last words "Opening saved scan on your machine..."
+[export50-before-4c]    84.6 s  (the Explorer, drawing and after)      5.8 s  longest task    264 ms, 2 long tasks, 0.3 s in all; last words "(the Explorer, drawing and after)"
+[export50-before-4c] from opening to the Explorer: 76.6 s
+[export50-before-4c] ended explorer after 85.0 s; peak renderer 938 MiB, all browser processes 1597 MiB; page heap 17 MiB (sampled)
+browser-lane: released after 91.8 s, exit 0
+browser-lane: waiting behind parse
+browser-lane: scale holds the lane (waited 215.7 s, cap 300 s)
+[export50-after-4c] page loaded at 8.7 s
+[export50-after-4c] first screen at 8.8 s
+[export50-after-4c] cores 4, processor slowed 4x
+[export50-after-4c]     8.6 s  (welcome)                              0.2 s  longest task      0 ms, 0 long tasks, 0.0 s in all; last words "(welcome)"
+[export50-after-4c]     8.9 s  Opening saved scan on your machine    78.3 s  longest task  21456 ms, 745 long tasks, 72.9 s in all; last words "Opening saved scan on your machine..."
+[export50-after-4c]    87.2 s  (the Explorer, drawing and after)      5.4 s  longest task    138 ms, 2 long tasks, 0.2 s in all; last words "(the Explorer, drawing and after)"
+[export50-after-4c] from opening to the Explorer: 78.3 s
+[export50-after-4c] ended explorer after 87.3 s; peak renderer 996 MiB, all browser processes 1655 MiB; page heap 17 MiB (sampled)
+browser-lane: released after 93.8 s, exit 0
+browser-lane: waiting behind layouts, parse
+browser-lane: scale holds the lane (waited 151.0 s, cap 300 s)
+[trunk50-before-4c]     8.2 s  Opening saved scan on your machine     6.7 s  longest task   2808 ms, 3 long tasks, 6.6 s in all; last words "Opening saved scan on your machine..."
+[trunk50-before-4c]    14.9 s  (the Explorer, drawing and after)      5.4 s  longest task    133 ms, 1 long tasks, 0.1 s in all; last words "(the Explorer, drawing and after)"
+[trunk50-before-4c] from opening to the Explorer: 6.7 s
+[trunk50-before-4c] ended explorer after 15.0 s; peak renderer 359 MiB, all browser processes 1014 MiB; page heap 58 MiB (sampled)
+[trunk50-after-4c]     7.4 s  Opening saved scan on your machine     6.4 s  longest task   1545 ms, 58 long tasks, 6.0 s in all; last words "Opening saved scan on your machine..."
+[trunk50-after-4c]    13.8 s  (the Explorer, drawing and after)      5.4 s  longest task    114 ms, 1 long tasks, 0.1 s in all; last words "(the Explorer, drawing and after)"
+[trunk50-after-4c] from opening to the Explorer: 6.4 s
+[trunk50-after-4c] ended explorer after 14.0 s; peak renderer 358 MiB, all browser processes 1017 MiB; page heap 32 MiB (sampled)
+browser-lane: released after 42.0 s, exit 0

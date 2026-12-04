@@ -1620,11 +1620,17 @@ function equalLists(a: readonly number[], b: readonly number[]): boolean {
 }
 
 /** Reads and checks a whole scan: every section against its hash, every fact, and every derived section against what it derives from. */
-export async function readScan(bytes: Uint8Array): Promise<Result<Scan & { name: string }>> {
+export async function readScan(bytes: Uint8Array, options: { step?: (done: number, total: number) => Promise<void> } = {}): Promise<Result<Scan & { name: string }>> {
   return settle(async () => {
     const scan = await opening(bytes);
-    // The walk: every section read and checked in order, nothing of its facts kept.
-    for (let k = 0; k < scan.chunks; k += 1) await scan.readChunk(k);
+    // The walk: every section read and checked in order, nothing of its facts kept. A caller may take a turn after each
+    // section (`step`), as a page does to keep answering: the sections ahead are inflated before they are asked for, so
+    // that the walk's awaits alone never let the page's thread go (2026-12-04: a single task of 16.7 s, with the graph,
+    // on WebsitePanel's whole export).
+    for (let k = 0; k < scan.chunks; k += 1) {
+      await scan.readChunk(k);
+      await options.step?.(k + 1, scan.chunks);
+    }
     scan.forget();
     const files = lazyList(scan.paths.length, (i) => scan.fileAt(i));
     graphIndexes.set(files, scan.graphIndex());

@@ -2706,8 +2706,10 @@ export function createScannerController(options: ScannerControllerOptions): Scan
 
     return {
       update(heading: string, percent: number | null, detail = ""): void {
-        headingEl.textContent = heading;
-        fileEl.textContent = detail;
+        // Words set only when they change: setting the same words again replaces their text and costs the page a layout,
+        // at each of the hundreds of turns a large scan's opening takes (2026-12-04).
+        if (headingEl.textContent !== heading) headingEl.textContent = heading;
+        if (fileEl.textContent !== detail) fileEl.textContent = detail;
         if (percent === null) {
           fillEl.classList.add("is-indeterminate");
           fillEl.style.width = "";
@@ -2793,14 +2795,11 @@ export function createScannerController(options: ScannerControllerOptions): Scan
 
       progressUi.update(SCAN_WORDS.saving(100), SCAN_BAR.saving[1]);
       await yieldFrame();
-      // The stored form read back and the Explorer drawn: said as work, in steps that each give the page a turn.
+      // The stored form read back and the Explorer drawn: said as work, in slices that each give the page a turn.
       progressUi.update(SCAN_WORDS.opening, SCAN_BAR.opening[0]);
       await yieldFrame();
       const { data } = await hydrateStoredScan(storedFormBytes, {
-        step: async (done, total) => {
-          progressUi.update(SCAN_WORDS.opening, along("opening", done, total));
-          await yieldFrame();
-        }
+        step: (done, total) => progressUi.update(SCAN_WORDS.opening, along("opening", done, total))
       });
       const meta: EmbeddedScanMeta = {
         folderName: adapter.label,
@@ -2834,10 +2833,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     const openingUi = showOpeningSavedScan();
     await yieldFrame();
     const { data, scan } = await hydrateStoredScan(bytes, {
-      step: async (done, total) => {
-        openingUi.update(TRUST_OPENING_SAVED, (100 * done) / total);
-        await yieldFrame();
-      }
+      step: (done, total) => openingUi.update(TRUST_OPENING_SAVED, (100 * done) / total)
     });
     const mergedMeta: EmbeddedScanMeta = {
       source: "saved",
