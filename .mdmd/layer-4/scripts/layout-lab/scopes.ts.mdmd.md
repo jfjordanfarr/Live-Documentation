@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/scopes.ts`
-- Generated At: 2026-12-04T13:34:52.155Z
+- Generated At: 2026-12-04T16:44:40.254Z
 
 ## Authored
 ### Purpose
@@ -27,23 +27,32 @@ The disk-serving helpers came from the [October 6 lab](../../../../AI-Agent-Work
 ##### `ScopeRun` — Summary
 A retained scope over a built bundle: a named deck scope or another explicitly supplied set of files.
 
+#### `FOLDED_SCOPE` {#symbol-folded_scope}
+- Type: const
+- Source: [source](../../../../scripts/layout-lab/scopes.ts#L30)
+- Returns: [`ScopeRun`](#symbol-scoperun)
+
+##### `FOLDED_SCOPE` — Summary
+The folded picture's scope (2026-12-04): the shelf sample's registry, joined to thirty-two files, which Pin That Many
+Use draws with its folders closed and counted, as a person first meets it; the deck's scopes are drawn every card.
+
 #### `DIST` {#symbol-dist}
 - Type: const
-- Source: [source](../../../../scripts/layout-lab/scopes.ts#L22)
+- Source: [source](../../../../scripts/layout-lab/scopes.ts#L33)
 
 ##### `DIST` — Summary
-The built Explorer, which `npm run live-docs:visualize` and `:estate` write.
+The built Explorer, which `npm run live-docs:visualize`, `:estate` and `:shelf` write.
 
 #### `ORIGIN` {#symbol-origin}
 - Type: const
-- Source: [source](../../../../scripts/layout-lab/scopes.ts#L25)
+- Source: [source](../../../../scripts/layout-lab/scopes.ts#L36)
 
 ##### `ORIGIN` — Summary
 The origin the lab serves a bundle under; nothing listens there, the page's requests are answered from disk.
 
 #### `findScope` {#symbol-findscope}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/scopes.ts#L28)
+- Source: [source](../../../../scripts/layout-lab/scopes.ts#L39)
 - Returns: [`ScopeRun`](#symbol-scoperun)
 
 ##### `findScope` — Summary
@@ -51,21 +60,21 @@ A scope by `bundle/scope`, as in `repository/five files`, `repository/five`, `es
 
 #### `retainedSubject` {#symbol-retainedsubject}
 - Type: const
-- Source: [source](../../../../scripts/layout-lab/scopes.ts#L37)
+- Source: [source](../../../../scripts/layout-lab/scopes.ts#L49)
 
 ##### `retainedSubject` — Summary
 The subject of the scope's retained picture: its first file, as the deck's retained rows open it.
 
 #### `scopeSlug` {#symbol-scopeslug}
 - Type: const
-- Source: [source](../../../../scripts/layout-lab/scopes.ts#L40)
+- Source: [source](../../../../scripts/layout-lab/scopes.ts#L52)
 
 ##### `scopeSlug` — Summary
 The scope's short key, for file names: `repository-five-files`.
 
 #### `serveBundle` {#symbol-servebundle}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/scopes.ts#L48)
+- Source: [source](../../../../scripts/layout-lab/scopes.ts#L60)
 - Parameters: `page`: `Page`
 
 ##### `serveBundle` — Summary
@@ -73,7 +82,7 @@ Answers the page's requests under the lab's origin from the built bundle on disk
 
 #### `admitCompiledFunctions` {#symbol-admitcompiledfunctions}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/scopes.ts#L69)
+- Source: [source](../../../../scripts/layout-lab/scopes.ts#L81)
 - Parameters: `page`: `Page`
 
 ##### `admitCompiledFunctions` — Summary
@@ -84,7 +93,7 @@ would fail on its first line; this defines the helper there as the identity.
 
 #### `loadBundleGraph` {#symbol-loadbundlegraph}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/scopes.ts#L74)
+- Source: [source](../../../../scripts/layout-lab/scopes.ts#L86)
 - Parameters: `run`: [`ScopeRun`](#symbol-scoperun)
 
 ##### `loadBundleGraph` — Summary
@@ -92,7 +101,7 @@ The scope's bundle as the client projects it, read from disk.
 
 #### `loadBundleData` {#symbol-loadbundledata}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/scopes.ts#L79)
+- Source: [source](../../../../scripts/layout-lab/scopes.ts#L91)
 - Parameters: `run`: [`ScopeRun`](#symbol-scoperun)
 
 ##### `loadBundleData` — Summary

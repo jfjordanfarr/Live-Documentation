@@ -10,7 +10,7 @@
  */
 import type { SymbolOrder, UnconnectedRows } from "../../packages/explorer/src/client/types";
 import type { SceneMeasurer } from "../../packages/explorer/src/client/views/localView/branch-scene";
-import { compareSymbolNames, edgeKey, type BranchGraph } from "../../packages/explorer/src/client/views/localView/branches";
+import { compareSymbolNames, edgeKey, isClosedDirectory, type BranchGraph } from "../../packages/explorer/src/client/views/localView/branches";
 import { HANDLE_STRIP } from "../../packages/explorer/src/client/views/localView/directory-handle";
 import { connectionCount, returningConnections } from "../../packages/explorer/src/client/views/localView/returning-connections";
 import type { LocalEdge } from "../../packages/explorer/src/client/views/localView/types";
@@ -150,11 +150,20 @@ export function capturedMeasurer(capture: Capture, branches: BranchGraph, option
     if (!card) throw new Error(`The capture has no card ${JSON.stringify(id)}; the scope's exploration has changed since it was taken.`);
     return card;
   };
+  // The closed folders of a folded picture (Pin That Many Use, 2026-12-04), each a box the capture holds as the page drew
+  // it: as wide as its content asks, under the cap, and as tall as the page drew it. Its height is the page's at the
+  // width it was drawn at, which the layout's own width choices for it do not change at the page's tuning.
+  const boxes = new Map(branches.subgraph.nodes.filter(isClosedDirectory).map(node => {
+    const box = capture.closed?.[node.id];
+    if (!box) throw new Error(`The capture has no closed folder ${JSON.stringify(node.id)}; the scope's exploration has changed since it was taken.`);
+    return [node.id, box] as const;
+  }));
   return {
     metrics,
     widths(cardMaxWidth) {
       widthCap = cardMaxWidth ?? Infinity;
       const widths = new Map<string, number>();
+      for (const [id, box] of boxes) widths.set(id, Math.min(box.naturalWidth, cardMaxWidth ?? Infinity));
       for (const id of views.keys()) {
         const card = cardOf(id);
         if (card.readingWidth) {
@@ -168,7 +177,9 @@ export function capturedMeasurer(capture: Capture, branches: BranchGraph, option
     measure(cardWidths, labelWidths) {
       const heights = new Map<string, number>();
       metrics.clear();
+      for (const [id, box] of boxes) heights.set(id, box.height);
       for (const [id, width] of cardWidths) {
+        if (boxes.has(id)) continue;
         const card = cardOf(id), readingWidth = readingWidths.get(id);
         const found = cardMetrics(capture, readingWidth ? { ...card, maxWidth: readingWidth } : card,
           Math.min(width, widthCap), views.get(id)!);
