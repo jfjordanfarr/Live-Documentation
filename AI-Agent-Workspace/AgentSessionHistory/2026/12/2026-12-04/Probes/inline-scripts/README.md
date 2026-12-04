@@ -39,3 +39,45 @@ Grouped by what the URL is, as written in the page. "Served by" is the code that
 ## Held in the standing run
 
 Before the reader was touched, the lines a colleague expects were added as `expected` to `scripts/real-repositories/expectations/`: seven in a new `appleseed.lines.json` (the literal calls above, and FileManager's server-built ones), two in a new `dnn-platform.lines.json` (ContactList's and EditUser's computed bases), one in `mojoportal.lines.json` (the gallery's server-written base). Each says why it may stay undrawn.
+
+## What the reader then gave, and why it is not on the branch to merge
+
+**Built** (`354ac1d71`, kept on the branch `scripts-inline-blocks-comparison`): each `<script>` block a browser runs, in `.html`, `.htm`, Web Forms and Razor markup, parsed at the page's lines as the page's own script, its calls joined by the `.js` rule of `heuristics/routes.ts`; what the server writes into a block held as a hole (`<%= %>`, `<%: %>`, `<%# %>`, `<%$ %>`, Razor's `@Model.X`, `@Url.Action(…)`, `@(…)`), code blocks as nothing; blocks with `src`, `runat="server"`, or a type that is not script not read; one reading of `<script>` elements shared by the HTML and ASP.NET readers (`markupText.ts`).
+
+**Lines gained on the six repositories, by the product's own functions ([gained.mts](gained.mts)): none.** Seventeen routes kept by name, each the route as the page writes it, none joined to a file:
+
+| Corpus | Routes kept by name | What they are |
+| --- | ---: | --- |
+| Appleseed | 8 | the literal calls above: MVC area and conventional routes, an ASMX method, a page method; no reader serves these as routes |
+| DNN Platform | 5 | `{}ModerationService/{}`, `{}ProfileService/UpdateVanityUrl`, `{}DesktopModules/MVC/ContactList/Contact/…` (2): after a computed base |
+| Rock RMS | 3 | `GET %(RootUrl)/api/RestControllers/…` (2), a server template the text cannot know; `POST {}&getSelectedFileResult=true`, after `window.location` |
+| mojoPortal | 1 | `GET {}api/BetterImageGallery`, after a server-written base |
+| BlogEngine.NET, WebsitePanel trunk | 0 | |
+
+Every hand reading's `expected` line stays undrawn, as its `why` says.
+
+**The independent review** (a subagent of the builder's tier, given the code and the rule's sentence only) drew 17 false lines in made code and lost 4 true calls:
+- **server code holding a `<script>`**: in a `<% %>` code block's C# comment, in a Razor `@{ }` comment, in `@functions` and `@("…")` strings (HTML-encoded by Razor), split across two C# strings, and in an `.ashx` handler's C# comment;
+- **server output not held as a hole**: `<% = ApiRoot %>` (ASP.NET reads `<%\s*=` as output) and `<% Response.Write(…); %>` before `/api/orders`, leaving a literal URL;
+- **text a browser never runs as script**: `<script for="…" event="…">`, Annex B's HTML-like comments (`<!--` anywhere, `-->` at a line's start) inside a block, `<xmp>`, `<iframe>`, `<noscript>`, a `<?` bogus comment, the double-escaped state of `<!--<script>` in a string, an SVG comment, an unquoted server expression ending a start tag early;
+- **Razor's grammar**: `<text>` read as JSX, `@:` inside `@{ }` erased, an apostrophe or a brace in a C# comment unbalancing the hole, `@(…)` after a letter, `@await`.
+
+The guarantee the rule rests on, that no server code and nothing HTML does not run is read as script, was broken by more than two different means in one round. By the guide's stop rule, mending stopped: the reading was taken out of the branch to merge (`6f3435a00`), and the simplest design that does not need the guarantee is handed back, with this measurement:
+
+- **Web Forms pages only (`.aspx`, `.ascx`, `.master`) and `.html`, not Razor.** Every `<% … %>` region written over as a hole before anything else is read, so no server code is scanned for `<script>` and no output is erased; `for`/`event` blocks not read. What it still needs: an HTML tokenizer that follows WHATWG's raw-text elements and comment states, which `markupText.ts` does not (the same tokenizer already decides ids and `src` for every page). Razor needs Razor's own parser.
+- **Or nothing**, until the owner's own pages show the shape: on these six repositories no page's own block holds a literal call a reader joins.
+
+## The TypeScript reader's false link by a bare type name
+
+[typelinks.mts](typelinks.mts) holds every type link of this repository's Live Docs (`Returns`, `Parameters`, `Extends`, `Implements`, `Constraints` of `.ts` and `.tsx` docs) to the TypeScript compiler's checker over the same files.
+
+| | Links | Agree with the compiler | Differ |
+| --- | ---: | ---: | ---: |
+| Before (`1074dad90`) | 1,935 | 1,929 | 6: three to a namesake another file exports while the file declares its own (`scripts/windows-proof/digests.ts` `Level`, `scripts/oracle/powershell-compare.ts` `Reading` twice), three to the file an import names, which re-exports the compiler's declaration |
+| After (`6f3435a00`) | 1,933 | 1,930 | 3: the re-exports only |
+
+The rule now: a type the file declares, exported or not, links within the file or nowhere, and wins over an import of the same name (which then brings only a value, the schema idiom the review found); in a module, a name neither imported nor declared links nowhere (it is the language's or an ambient declaration's); a class's own type parameters are not in scope in its `extends` expression. A local type that shadows a built-in name (`tests/integration/programs/typescript/rosetta/src/models.ts`'s own `Record`) is now kept and linked to itself. The review's other cases are losses, not false links, and are left: `import X = require(…)` and `import X = A.B` link nowhere, a type in `declare global` links nowhere (it is no symbol of the file), a local value in `extends` (a mixin) links nowhere, and a `.d.ts` beside a `.js` links to the `.js`.
+
+## The classic scripts' uses, with pages' blocks as declarers
+
+Asked for the comparison branch's rule (a script's use of a name goes to the one other classic script that declares it): would counting what pages' own blocks declare at their own level change its numbers? [inline-declarers.mts](inline-declarers.mts), over the 106 lines of [the classic scripts' answers](../classic-scripts/answers/): **no line and no name of them is also declared by any page's own block** on any of the nine repositories. The four false lines and the arguable one stay as they were (their causes were a script's own undeclared global and alternative builds, not inline scripts); the made case of the first review stands as a risk real code here does not show.
