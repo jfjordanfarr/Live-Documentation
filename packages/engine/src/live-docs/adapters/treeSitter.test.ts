@@ -2,7 +2,7 @@ import nodeFs, { promises as fs } from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import os from "node:os";
 import path from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { Language, Node, Parser, Tree } from "web-tree-sitter";
 
 import { grammarParser, readTree, type SyntaxNode } from "./treeSitter";
@@ -37,6 +37,29 @@ const PASSES: Array<[string, (root: string, file: string) => Promise<unknown>]> 
 ];
 
 describe("anything thrown while a tree is taken, read or released", () => {
+  // The first case to import the engine pays for the whole of it being transformed and for a grammar's first load, which
+  // on a machine busy with other work passed the five seconds a case is given: on 2026-12-04 every builder's run beside
+  // others reported "a trap in the parse, in the index pass" red and green alone. That cost is the test runner's, not a
+  // case's, so it is paid here, where a hook's own time is allowed, and each case then measures only what it tests.
+  beforeAll(async () => {
+    for (const [, run] of PASSES) {
+      const root = await fs.mkdtemp(path.join(os.tmpdir(), "tree-warm-"));
+      try {
+        const file = path.join(root, "module.py");
+        await fs.writeFile(file, "import os\n");
+        await run(root, file);
+      } finally {
+        await fs.rm(root, { recursive: true, force: true });
+      }
+    }
+  }, 120_000);
+
+  // A case cut off by its time leaves its fault armed for the next call, which was the next case's (the isolation fault
+  // noted the same day: one timeout failed the case after it).
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   // The runtime restores none of its state when a call into its one WebAssembly module throws, and which throws were
   // the module's cannot be told from the error, so every throw marks the process, and the history's worker publishes
   // nothing more (until 2026-11-20 only a `RuntimeError` thrown inside `parse` marked it).

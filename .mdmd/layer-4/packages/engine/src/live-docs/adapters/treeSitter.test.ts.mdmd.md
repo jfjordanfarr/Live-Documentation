@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/adapters/treeSitter.test.ts`
-- Generated At: 2026-11-22T07:12:52.509Z
+- Generated At: 2026-12-04T17:42:30.010Z
 
 ## Authored
 ### Purpose
@@ -28,6 +28,6 @@ _No public symbols detected_
 - [`treeSitter.SyntaxNode`](./treeSitter.ts.mdmd.md#symbol-syntaxnode) (type-only)
 - [`treeSitter.grammarParser`](./treeSitter.ts.mdmd.md#symbol-grammarparser)
 - [`treeSitter.readTree`](./treeSitter.ts.mdmd.md#symbol-readtree)
-- `vitest` - `describe`, `expect`, `it`, `vi`
+- `vitest` - `afterEach`, `beforeAll`, `describe`, `expect`, `it`, `vi`
 - `web-tree-sitter` - `Language`, `Node`, `Parser`, `Tree`
 <!-- LIVE-DOC:END Dependencies -->
