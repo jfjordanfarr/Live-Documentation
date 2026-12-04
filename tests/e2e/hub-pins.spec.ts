@@ -212,5 +212,8 @@ test("no count stands outside its folder's box or over a name, where folders of 
     if (at === "one press out from Fit") await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
     await localMapSettled(page);
     expect(await countFaults(page), `the counts at ${at} (${await map.getAttribute("data-look")})`).toEqual([]);
+    // And none of the ten has had to let its count go: each name, broken onto two lines or not, keeps its count's line.
+    expect(await page.locator('#map-container .local-directory-closed[data-directory^="src/app/"] .local-directory-joined .local-disclosure').evaluateAll(counts =>
+      counts.filter(count => count instanceof HTMLElement && count.checkVisibility()).length), `the counts drawn at ${at}`).toBe(10);
   }
 });

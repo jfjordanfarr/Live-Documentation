@@ -607,9 +607,9 @@ span.local-disclosure { cursor: default; }
    box's own click by its own. */
 .local-directory-joined { display: inline-flex; align-items: center; gap: 4px; }
 .local-directory-joined--box { position: absolute; right: 8px; bottom: 6px; z-index: 1; }
-/* A box that counts keeps room down for its name's line and the counts' own at the floor's scale (COUNTED_ROOM): the
+/* A box that counts keeps room down for two lines of its name and the counts' own at the floor's scale (COUNTED_ROOM): the
    room measured from the content's top to the air above the foot, its top padding, the air and its two borders. */
-.local-directory-closed--counted { min-height: calc((var(--closed-counted-room, 66) + 10 + 2 + 2) * 1px); }
+.local-directory-closed--counted { min-height: calc((var(--closed-counted-room, 99) + 10 + 2 + 2) * 1px); }
 .local-directory-joined .local-disclosure { margin-top: 0; min-height: 24px; font-weight: 600; border-radius: 6px; background: rgba(var(--ground-sheen-rgb), 0.06); }
 /* Each count is pressed over 24 px down about its middle and at least 24 across, out of flow (2026-12-04). */
 .local-directory-joined .local-disclosure::after { content: ""; position: absolute; top: calc(50% - 12px); left: min(0px, calc(50% - 12px)); right: min(0px, calc(50% - 12px)); height: 24px; }

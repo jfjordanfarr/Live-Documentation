@@ -215,11 +215,13 @@ export const CLOSED_COUNTS_GAP = 8;
 
 /**
  * The room down a closed box that counts its connected files keeps for its name, in the map's own units, at every look
- * (2026-12-04): two lines at the floor's scale, the name's and the counts' own, so that counts no box holds beside its
- * name stand on the line after it inside the box. Without it a narrow box's counts stood below the box, over the next
- * box's name (DNN Platform's `Entities` over `Services`).
+ * (2026-12-04): three lines at the floor's scale, two for the name and the counts' own, so that counts no box holds
+ * beside its name stand on the line after it inside the box. Without it a narrow box's counts stood below the box, over
+ * the next box's name (DNN Platform's `Entities` over `Services`). Two lines were tried first: in a box of least width a
+ * name breaks onto two lines at the floor ("Entitie / s"), and the counts of six boxes in ten gave way, which a stranger
+ * read as information dropped where wires ran into the box.
  */
-export const COUNTED_ROOM = 2 * HANDLE_LINE * HANDLE_FLOOR;
+export const COUNTED_ROOM = 3 * HANDLE_LINE * HANDLE_FLOOR;
 /** The least height of a count's press area on the screen, in CSS px: WCAG 2.2's 24 (the owner, 2026-12-01). */
 export const COUNT_PRESS = 24;
 
