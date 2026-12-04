@@ -74,7 +74,8 @@
     "contact:sheet": "tsx --tsconfig ./tsconfig.base.json scripts/contact-sheet/contact-sheet.ts",
     "layout:lab": "tsx --tsconfig ./tsconfig.base.json scripts/layout-lab/lab.ts",
     "motion:sheet": "tsx --tsconfig ./tsconfig.base.json scripts/motion-sheet/motion-sheet.ts",
-    "ci-check": "node ./scripts/safe-to-commit.mjs --skip-git-status --check-live-docs"
+    "ci-check": "node ./scripts/safe-to-commit.mjs --skip-git-status --check-live-docs",
+    "ci:status": "node ./scripts/ci-status.mjs"
   },
   "devDependencies": {
     "@chenglou/pretext": "^0.0.9",

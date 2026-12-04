@@ -5,7 +5,7 @@
 - Archetype: test
 - Code Path: `tests/tsconfig.json`
 - Entry: tooling
-- Generated At: 2026-11-19T21:10:29.021Z
+- Generated At: 2026-12-04T04:29:45.849Z
 
 ## Authored
 ### Purpose
@@ -14,6 +14,7 @@ Type-check every executable TypeScript test without emitting files, so a transpi
 ### Notes
 - Extends the repository's base TypeScript settings and includes package, script, integration, and browser tests, and, since 2026-10-22, the ambient contract for `d3-force-3d`, which the 3D layout's tests need and no longer receive through an import. Fixture and sample program sources are inputs to tests and are excluded from this project.
 - Since 2026-11-21 it also checks `tests/page-scan/`, the check that the engine runs in a browser page ([its browser spec](./e2e/page-scan.spec.ts.mdmd.md)); its plain JavaScript modules, reached through the tests' imports, are read for their types but, as `allowJs` without `checkJs` has it, not checked.
+- Since 2026-12-04 it references the stored form's project: the base configuration maps that package's name onto its source, which needs the ES2024 library this project does not have, so the tests read its declarations instead, built first by `npm run build`.
 - The integration-only checker began as the VS Code Electron harness project and became a `noEmit` gate when that harness was retired on 2026-09-27. This file supersedes it with one test-wide gate; `scripts/verify.mjs` runs the checker.
 
 ## Generated
@@ -53,6 +54,9 @@ Type-check every executable TypeScript test without emitting files, so a transpi
 - Type: key
 
 #### `exclude` {#symbol-exclude}
+- Type: key
+
+#### `references` {#symbol-references}
 - Type: key
 <!-- LIVE-DOC:END Public Symbols -->
 

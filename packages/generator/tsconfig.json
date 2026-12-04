@@ -11,6 +11,7 @@
     "src/**/*.spec.ts"
   ],
   "references": [
-    { "path": "../engine" }
+    { "path": "../engine" },
+    { "path": "../stored-form" }
   ]
 }

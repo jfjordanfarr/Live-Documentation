@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/stored-form/tsconfig.cjs.json`
 - Entry: tooling
-- Generated At: 2026-11-25T06:09:17.462Z
+- Generated At: 2026-12-04T04:29:40.997Z
 
 ## Authored
 ### Purpose
@@ -13,6 +13,8 @@ Secondary TypeScript build configuration emitting the CommonJS build (`dist/cjs/
 
 ### Notes
 Added on `day/2026-11-25` (Turn 4, Track 3; see `2026-11-25.1.record.md`) while keeping `packages/stored-form/src/storedForm.ts` zero-import and runtime-agnostic (`types: []`).
+
+Since 2026-12-04 it inherits `composite` from the primary configuration and keeps its own record of what it built in `dist/cjs/`, apart from the primary build's. The repository's commands no longer load this build: they run the source through the base configuration's mapping. It remains what the package's manifest exports to `require`, for the compiled packages and for the day the stored form is published on its own.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
@@ -30,6 +32,9 @@ Added on `day/2026-11-25` (Turn 4, Track 3; see `2026-11-25.1.record.md`) while 
 - Type: key
 
 #### `compilerOptions:outDir` {#symbol-compileroptionsoutdir}
+- Type: key
+
+#### `compilerOptions:tsBuildInfoFile` {#symbol-compileroptionstsbuildinfofile}
 - Type: key
 <!-- LIVE-DOC:END Public Symbols -->
 
