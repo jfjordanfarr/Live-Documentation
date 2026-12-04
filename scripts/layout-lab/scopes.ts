@@ -16,9 +16,20 @@ import type { ExplorerGraphPayload } from "../../packages/explorer/src/shared/ty
 import { DECK_SCOPES, type DeckScope } from "../../tests/e2e/scopes";
 
 /** A retained scope over a built bundle: a named deck scope or another explicitly supplied set of files. */
-export type ScopeRun = Omit<DeckScope, "scopeName"> & { scopeName: string };
+export type ScopeRun = Omit<DeckScope, "scopeName" | "bundle"> & {
+  scopeName: string;
+  bundle: DeckScope["bundle"] | "shelf";
+  /** Drawn as the page draws it by default, folded by Pin That Many Use; absent, every connected file a card (`EVERY_CARD`). */
+  folded?: boolean;
+};
 
-/** The built Explorer, which `npm run live-docs:visualize` and `:estate` write. */
+/**
+ * The folded picture's scope (2026-12-04): the shelf sample's registry, joined to thirty-two files, which Pin That Many
+ * Use draws with its folders closed and counted, as a person first meets it; the deck's scopes are drawn every card.
+ */
+export const FOLDED_SCOPE: ScopeRun = { bundle: "shelf", base: "/samples/shelf/", scopeName: "folded", scope: ["src/commands/core/registry.ts"], subject: "src/commands/core/registry.ts", folded: true };
+
+/** The built Explorer, which `npm run live-docs:visualize`, `:estate` and `:shelf` write. */
 export const DIST = path.resolve(__dirname, "../../dist/explorer");
 
 /** The origin the lab serves a bundle under; nothing listens there, the page's requests are answered from disk. */
@@ -28,8 +39,9 @@ export const ORIGIN = "http://lab.local";
 export function findScope(key: string): ScopeRun {
   const [bundle, ...rest] = key.split("/");
   const name = rest.join("/").trim().toLowerCase();
-  const found = DECK_SCOPES.find(run => run.bundle === bundle && (run.scopeName === name || run.scopeName.startsWith(name)));
-  if (!found) throw new Error(`No scope ${JSON.stringify(key)}; the scopes are ${DECK_SCOPES.map(run => `${run.bundle}/${run.scopeName}`).join(", ")}.`);
+  const runs: ScopeRun[] = [...DECK_SCOPES, FOLDED_SCOPE];
+  const found = runs.find(run => run.bundle === bundle && (run.scopeName === name || run.scopeName.startsWith(name)));
+  if (!found) throw new Error(`No scope ${JSON.stringify(key)}; the scopes are ${runs.map(run => `${run.bundle}/${run.scopeName}`).join(", ")}.`);
   return found;
 }
 

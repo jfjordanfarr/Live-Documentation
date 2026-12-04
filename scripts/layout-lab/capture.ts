@@ -175,6 +175,13 @@ export interface Capture {
   filters?: Pick<ExplorerFilters, "showTests" | "showAssets">;
   /** The page's Unconnected setting at capture; absent in older captures (when Shown was the default). */
   unconnected?: UnconnectedRows;
+  /** Whether the page drew Pin That Many Use's folded picture; absent for every card a card (`EVERY_CARD`) and in older captures. */
+  folded?: boolean;
+  /**
+   * Each closed folder's box by its directory, in the map's units: its width as its content asks (read as a card's is),
+   * and the width and height the page drew it at; absent where none was drawn.
+   */
+  closed?: Record<string, { naturalWidth: number; width: number; height: number }>;
 }
 
 const PRETEXT_DIST = path.join(path.dirname(require.resolve("@chenglou/pretext/package.json")), "dist");
@@ -189,8 +196,9 @@ export async function captureScope(run: ScopeRun, preset: LayoutPreset = "relaxe
     await serveBundle(page);
     // A capture is of the first paint: the continuing search is off, so the page keeps the picture it first drew.
     await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...LAYOUT_PRESETS[preset].localMap, searchStarts: 0 } } }) });
-    // The lab models every connected file a card, not the folders Pin That Many Use closes by default (2026-12-04).
-    await page.goto(`${ORIGIN}${localRetainUrl(run.base, run.scope, { localMap: EVERY_CARD })}`);
+    // The deck's scopes are drawn with every connected file a card; a folded scope as the page draws it by default, its
+    // folders closed and counted by Pin That Many Use (2026-12-04), which the lab holds its closed boxes for.
+    await page.goto(`${ORIGIN}${localRetainUrl(run.base, run.scope, run.folded ? undefined : { localMap: EVERY_CARD })}`);
     return await captureFromPage(page, run);
   } finally {
     await browser.close();
@@ -226,7 +234,7 @@ export async function captureFromPage(page: Page, run: ScopeRun): Promise<Captur
   return { bundle: run.bundle, base: run.base, scopeName: run.scopeName, subject: run.subject, files: [...run.scope], capturedAt: new Date().toISOString(), ...read };
 }
 
-type PageCapture = Pick<Capture, "userAgent" | "fonts" | "constants" | "cards" | "truth" | "warnings" | "filters" | "unconnected">;
+type PageCapture = Pick<Capture, "userAgent" | "fonts" | "constants" | "cards" | "truth" | "warnings" | "filters" | "unconnected" | "folded" | "closed">;
 
 /** A card's title as the page laid it out, for the drift check in node by the card model's own rule (`titleHeight`). */
 interface TitleCheck { text: string; width: number; own: number; lineWidths: number[]; lineHeight: number; room: TitleRoom | null }
@@ -654,11 +662,23 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
       const directory = label.dataset.directory ?? label.textContent ?? "";
       labelHeights[directory] = label.offsetHeight;
     }
+    // Under Pin That Many Use (the default since 2026-12-04) the picture holds closed folders, each a box whose size
+    // the page's own rules set (its name's floor, its counts' room, its look's cells) and no choice of the layout's
+    // changes: read as drawn, in the map's units, and given back to the layout by the lab's measurer as the page's own
+    // measure of it.
+    const folded = document.querySelector<HTMLSelectElement>("#tuning-hub-pins")?.value === "folders";
+    const closed: Record<string, { naturalWidth: number; width: number; height: number }> = {};
+    wrappers.forEach((wrapper, i) => {
+      const box = wrapper.querySelector<HTMLElement>(".local-directory-closed[data-directory]");
+      if (box && !wrapper.querySelector(".node-card")) closed[box.dataset.directory!] = { naturalWidth: naturals[i], width: wrapper.offsetWidth, height: wrapper.offsetHeight };
+    });
     return {
       userAgent: navigator.userAgent,
       fonts,
       constants: constants!,
       cards,
+      ...(folded ? { folded } : null),
+      ...(Object.keys(closed).length ? { closed } : null),
       truth: { placementCost: Number(root.dataset.placementCost), pictureWidth: px(root.style.width), pictureHeight: px(root.style.height), labelHeights },
       warnings,
       titleChecks,

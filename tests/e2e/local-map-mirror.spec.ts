@@ -9,11 +9,13 @@ import { displayNames, loadGraph, localMapStill } from "./still-picture";
 
 /**
  * The mirror (2026-11-22): the 2D Local Map's toolbar button draws the same picture the other way round, what uses on
- * the left, and the choice is the person's own. Read on this repository's map, the pathfinder in focus, which has
- * files on both sides of it; nothing remembered but the suite's stilled search.
+ * the left, and the choice is the person's own. Read on the estate sample's hub proxy, which has files on both sides of
+ * it; nothing remembered but the suite's stilled search. Until 2026-12-04 these cases read this repository's own
+ * pathfinder, whose picture moved whenever the repository grew.
  */
-const SUBJECT = "packages/explorer/src/client/pathfind.ts";
-const ADDRESS = `/?view=local&node=${SUBJECT}`;
+const ESTATE = "/samples/estate/";
+const SUBJECT = "Gateway/Wcf/HubProxy.cs";
+const ADDRESS = `${ESTATE}?view=local&node=${SUBJECT}`;
 const button = (page: Page) => page.getByRole("button", { name: "Mirror the map", exact: true });
 const layer = (page: Page) => page.locator("#map-viewport");
 
@@ -120,17 +122,17 @@ test("the choice outlasts a reload, and no link carries it", async ({ page, brow
 });
 
 test("a mirrored picture keeps every law of the picture, the sides exchanged", async ({ page, baseURL }, testInfo) => {
-  const graph = await loadGraph(page, "/");
+  const graph = await loadGraph(page, ESTATE);
   const names = displayNames(graph, graph.nodes.map(node => node.id));
   const watch = watchPage(page, baseURL!);
   await page.goto(ADDRESS);
   const broken = (laws: ReturnType<(typeof LAWS)[number]>[]): string[] => laws.filter(verdict => verdict.outcome === "broken").map(verdict => `${verdict.judgment}: ${verdict.findings.join("; ")}`);
-  const laidOut = await readSettled(page, { scenario: "the pathfinder as laid out", map: "/", watch, names, shotPath: path.join(testInfo.outputDir, "as-laid-out.png") });
+  const laidOut = await readSettled(page, { scenario: "the hub proxy as laid out", map: ESTATE, watch, names, shotPath: path.join(testInfo.outputDir, "as-laid-out.png") });
   expect(laidOut.mirrored).toBeUndefined();
   expect(usesLeftOfferingsRight(laidOut)).toMatchObject({ judgment: "uses enter on the left and offerings leave on the right", outcome: "kept" });
   await button(page).click();
   await atRest(page, true);
-  const reading = await readSettled(page, { scenario: "the pathfinder mirrored", map: "/", watch, names, shotPath: path.join(testInfo.outputDir, "mirrored.png") });
+  const reading = await readSettled(page, { scenario: "the hub proxy mirrored", map: ESTATE, watch, names, shotPath: path.join(testInfo.outputDir, "mirrored.png") });
   expect(reading.mirrored).toBe(true);
   expect(reading.wires.length).toBeGreaterThan(10);
   expect(usesLeftOfferingsRight(reading)).toMatchObject({ judgment: "uses enter on the right and offerings leave on the left", outcome: "kept" });

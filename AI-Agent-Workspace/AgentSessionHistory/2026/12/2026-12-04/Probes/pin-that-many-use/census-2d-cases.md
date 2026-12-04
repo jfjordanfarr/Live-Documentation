@@ -22,6 +22,22 @@ The owner's word of 2026-11-12 adds a class that does not move whatever its subj
 - **Group A, 87 cases,** open files under `tests/integration/programs/...` through `/`: the subject's own connections are fixed, the picture around them can still move. Listed by spec, not classified.
 - **Group B, about 32 cases,** open 2D on `/` but assert only the page's chrome, the reader, the search list or Tuning. Not counted.
 
+## Moves
+
+A case counts as moved only once it has been seen to fail on the sample with what it protects broken, in a scratch build that carried one batch's breaks and was then built again without them.
+
+- **Fifth milestone:** `wire-answers` "everything of a card takes the pointer before a wire's reach" moved to shelf with every card asked for. Broken: a card's own controls taken out of what stands before a wire.
+- **Left, do not try again: `wire-answers` "the hand's spot is gone when the picture moves under a resting pointer"** (line 523 at `be42ba8b2`). On shelf, both of its zoom presses from the arrival change the look, and a change of look moves a card's held controls. The case predicts where a control lands from the camera alone, so shelf cannot show what it protects. It stays on this repository by design of the case, not for want of time.
+- **Sixth milestone, `local-map-mirror`'s nine pathfinder cases** moved to estate's `Gateway/Wcf/HubProxy.cs`, which has files on both sides and draws more than ten wires. One scratch build carried five breaks, and each case failed on one of them:
+  - the flip taken out of the mirrored picture failed the press, law, turn and cut cases on positions or the law of the sides;
+  - a lock that drops a second press within two seconds failed the keyboard and double-press cases;
+  - the choice not saved failed the reload case;
+  - the button never hidden failed the 3D and World Map case;
+  - reduced motion ignored failed its case.
+- **Left from `local-map-mirror`:**
+  - `:318` (a step's cut recounted when mirrored) needs a directory that no view holds at reading size and whose cards go past a side edge, since its "not where they lay" asks that mirroring changes which edges are passed. Not tried: shelf's one candidate, `src/commands`, is one folder of seventeen cards, which seemed likelier to run past the bottom than a side.
+  - `:356` (the key's kinds steady through a turn) moved cleanly to estate's `PaymentService`, but no break of the key's watcher was found in the time, so it stays until one is.
+
 ## The cases
 
 "Shelf" is `/samples/shelf/` with `SHELF_HUB`; "+EVERY_CARD" asks for every connected file as a card (31 or more cards). "(twin)" means the same loop already runs a variant on a sample. "?" marks a feature the agent believed the sample has and did not check.
@@ -64,7 +80,7 @@ The owner's word of 2026-11-12 adds a class that does not move whatever its subj
 | local-map-directories:739 | the nominal card near the page's median card | client opened | unsure | "The unpinned cards measured on 2026-11-13 stood 154 to 208 tall" | — |
 | local-map-framing:84,125,167 (3) | a tall root starts at its top; a wide one at its left; Fit frames all | root, client | incidental | generic | cheap → estate root at a smaller viewport |
 | local-map-hidden:103,119 (2) | change drawn on return; the search pauses when hidden | five repository files | incidental | "by default this repository's five files" | cheap → estate FIVE_ESTATE (:74 already) |
-| local-map-mirror:39,80,97,122,146,219,260,271,295,318,356 (11) | mirror press, keys, laws, turn and cut, recount, key | `client/pathfind.ts`, `scripts` | incidental | "which has files on both sides of it" | cheap → estate `HubProxy.cs`; :318 shelf `src/commands` |
+| local-map-mirror:39,80,97,122,146,219,260,271,295,318,356 (11) | mirror press, keys, laws, turn and cut, recount, key | `client/pathfind.ts`, `scripts` | incidental | "which has files on both sides of it" | cheap → estate `HubProxy.cs`; :318 shelf `src/commands`. **Moved (sixth milestone):** the nine on the pathfinder, to estate's `Gateway/Wcf/HubProxy.cs`. **Left:** :318 and :356, see Moves |
 | local-map-overview:80,215 (2) | overview wires per pair; a pinned symbol's wires | `still-picture.ts` +EVERY_CARD | incidental | generic | cheap → estate |
 | local-map-overview:263 | zooming out stops where a large map fits | `still-picture.ts` | incidental | "the whole of a large map" | costly: needs a fit beyond the last step (shelf +EVERY_CARD?) |
 | local-map-overview-names:52 | an overview name not broken in a word | `client/types.ts` +EVERY_CARD | incidental | "neighbours' cards are narrow beside their names' longest words" | cheap? → shelf +EVERY_CARD |
@@ -84,7 +100,7 @@ The owner's word of 2026-11-12 adds a class that does not move whatever its subj
 | unread-files:56,90,136,198 (4) | an unread card stands back; Not supported yet | `.gitattributes` at the root | incidental | generic | cheap? → estate (`Estate.sln` or `.csproj` if unread) |
 | way-down:128 | the board's declared wire offers no way down | this repository's board | **by design** | "on this repository's board" | — |
 | webgl-refused:81 (repository variant) | a 3D link shows 2D | `graph.ts` | incidental | (estate twin) | cheap → estate (twin) |
-| wire-answers:274,519 (2) | a card beats a wire's reach; the hand's spot after a zoom | `still-picture.ts` +EVERY_CARD | incidental | "until this repository's picture of still-picture.ts gained a card … its wires moved" | cheap → shelf +EVERY_CARD (folded twin at :449) |
+| wire-answers:274,519 (2) | a card beats a wire's reach; the hand's spot after a zoom | `still-picture.ts` +EVERY_CARD | incidental | "until this repository's picture of still-picture.ts gained a card … its wires moved" | cheap → shelf +EVERY_CARD (folded twin at :449). **Moved (fifth milestone):** :274. **Left, do not try again:** :519 (now :523), see Moves |
 | wire-answers:721 | design audit, both levers | `pathfind.ts` | incidental | (estate twin :714) | cheap → estate (twin) |
 | zoom-looks:348,381,531,582,612,710 (6) | names in buttons; the far-look standard; font lines; even gaps; a closed box's name; counts | five and chain files, `documentationLinks.ts`, `doc-tools` | incidental | "where the still picture's instrument found six names running past" | cheap → shelf (:658 is the folded twin) |
 

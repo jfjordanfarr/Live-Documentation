@@ -4,7 +4,7 @@ import { getDefaultTuning, PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../
 import type { StaticExplorerData } from "../../packages/explorer/src/shared/staticExplorerData";
 import { captureFromPage } from "../../scripts/layout-lab/capture";
 import { baselineConfig, driftOf, evaluate, layOut, type CycleSearch, type CycleTerms } from "../../scripts/layout-lab/evaluate";
-import { loadBundleGraph, type ScopeRun } from "../../scripts/layout-lab/scopes";
+import { FOLDED_SCOPE, loadBundleGraph, type ScopeRun } from "../../scripts/layout-lab/scopes";
 import { DECK_SCOPES } from "./scopes";
 import { askEveryCard, AT_READING_SIZE, arriveAtReadingSize, EVERY_CARD, localMapSettled, localRetainUrl } from "./still-picture";
 
@@ -18,7 +18,8 @@ import { askEveryCard, AT_READING_SIZE, arriveAtReadingSize, EVERY_CARD, localMa
  *
  * Every case asks for the picture with every connected file a card (`EVERY_CARD`), the 2D map's default until
  * 2026-12-04: the lab models cards, and no folder closed and counted by Pin That Many Use, which is the default since
- * then and folds the repository's scopes (their pins join over a hundred files). The lab holds no twin of that picture.
+ * then and folds the repository's scopes (their pins join over a hundred files). The folded picture's own case stands on
+ * the shelf sample, where the lab holds the closed folders' boxes at the page's measure (2026-12-04).
  */
 test.beforeEach(async ({ page }) => { await askEveryCard(page); });
 
@@ -76,6 +77,25 @@ for (const run of DECK_SCOPES) {
     if (chosen.start === "ranked") expect(chosen.cost).toBe(ranked.cost);
   });
 }
+
+// The lab's twin of the folded picture (2026-12-04): the shelf sample's registry as the page draws it by default, Pin
+// That Many Use's folders closed and counted beside the pin's path, the boxes held by the lab at the page's measure of
+// them and the rest laid out by the lab's own model. Written over the file's every-card tuning: the folded picture is
+// the one a person meets first, and the drift check now covers it.
+test("the layout lab reproduces the folded page to the pixel: shelf, its registry pinned", async ({ page }) => {
+  await arriveAtReadingSize(page, false);
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.goto(localRetainUrl(FOLDED_SCOPE.base, FOLDED_SCOPE.scope));
+  await expect(page.locator("#tuning-hub-pins"), "the page's default picture, folded").toHaveValue("folders");
+  const capture = await captureFromPage(page, FOLDED_SCOPE);
+  expect(capture.folded, "the capture says the picture was folded").toBe(true);
+  expect(Object.keys(capture.closed ?? {}).sort(), "the closed folders beside the pin's path").toEqual(["src/backgroundJobScheduling", "src/cli", "src/internationalization", "src/plugins", "src/util", "tests"]);
+  expect(capture.warnings, "Pretext lays out every text as the page does").toEqual([]);
+  const graph = await loadBundleGraph(FOLDED_SCOPE);
+  const baseline = layOut(capture, graph, FOLDED_SCOPE, baselineConfig());
+  expect(driftOf(capture, baseline), "the lab's baseline is the page").toEqual([]);
+  expect(baseline.scene.placement.cost).toBe(capture.truth.placementCost);
+});
 
 for (const run of [DECK_SCOPES[0], DECK_SCOPES[3]]) {
   test(`the captured reading text predicts a narrower card cap: ${run.bundle}`, async ({ page }) => {
