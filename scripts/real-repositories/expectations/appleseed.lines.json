@@ -50,6 +50,62 @@
    "truth": "expected",
    "at": "Module.cshtml:313 to 1247, eighteen POSTs to @Url.Action(\"…\") and @Url.Action(\"…\", \"Home\")",
    "why": "the URL is built on the server by Url.Action: a hole in the script's text"
+  },
+  {
+   "from": "Master/Appleseed/WebSites/Appleseed/Design/DesktopLayouts/Readable.Bootstrap/SiteMaster.master",
+   "to": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/Admin/PortalService.asmx",
+   "truth": "expected",
+   "at": "SiteMaster.master:25 <asp:ServiceReference Path=\"~/DesktopModules/CoreModules/Admin/PortalService.asmx\">",
+   "why": "a ScriptManager's reference by its Path, `~/` the web application's root (the folder of the page's project file), read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); no reader read a ScriptManager's references before"
+  },
+  {
+   "from": "Master/Appleseed/WebSites/Appleseed/Design/DesktopLayouts/Flatly.Bootstrap/SiteMaster.master",
+   "to": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/Admin/PortalService.asmx",
+   "truth": "expected",
+   "at": "SiteMaster.master:26 <asp:ServiceReference Path=\"~/DesktopModules/CoreModules/Admin/PortalService.asmx\">",
+   "why": "a ScriptManager's reference by its Path, `~/` the web application's root (the folder of the page's project file), read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); no reader read a ScriptManager's references before"
+  },
+  {
+   "from": "Master/Appleseed/WebSites/Appleseed/Design/DesktopLayouts/Modern-Business.Bootstrap/SiteMaster.master",
+   "to": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/Admin/PortalService.asmx",
+   "truth": "expected",
+   "at": "SiteMaster.master:26 <asp:ServiceReference Path=\"~/DesktopModules/CoreModules/Admin/PortalService.asmx\">",
+   "why": "a ScriptManager's reference by its Path, `~/` the web application's root (the folder of the page's project file), read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); no reader read a ScriptManager's references before"
+  },
+  {
+   "from": "Master/Appleseed/WebSites/Appleseed/Design/DesktopLayouts/Appleseed.Admin/SiteMaster.master",
+   "to": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/Admin/PortalService.asmx",
+   "truth": "expected",
+   "at": "SiteMaster.master:38 <asp:ServiceReference Path=\"~/DesktopModules/CoreModules/Admin/PortalService.asmx\">",
+   "why": "a ScriptManager's reference by its Path, `~/` the web application's root (the folder of the page's project file), read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); no reader read a ScriptManager's references before"
+  },
+  {
+   "from": "Master/Appleseed/WebSites/Appleseed/Design/DesktopLayouts/Landing-Page.Bootstrap/SiteMaster.master",
+   "to": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/Admin/PortalService.asmx",
+   "truth": "expected",
+   "at": "SiteMaster.master:29 <asp:ServiceReference Path=\"~/DesktopModules/CoreModules/Admin/PortalService.asmx\">",
+   "why": "a ScriptManager's reference by its Path, `~/` the web application's root (the folder of the page's project file), read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); no reader read a ScriptManager's references before"
+  },
+  {
+   "from": "Master/Appleseed/WebSites/Appleseed/Design/DesktopLayouts/Cosmo.Bootstrap/SiteMaster.master",
+   "to": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/Admin/PortalService.asmx",
+   "truth": "expected",
+   "at": "SiteMaster.master:26 <asp:ServiceReference Path=\"~/DesktopModules/CoreModules/Admin/PortalService.asmx\">",
+   "why": "a ScriptManager's reference by its Path, `~/` the web application's root (the folder of the page's project file), read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); no reader read a ScriptManager's references before"
+  },
+  {
+   "from": "Master/Appleseed/WebSites/Appleseed/Design/DesktopLayouts/Freelancer.Bootstrap/SiteMaster.master",
+   "to": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/Admin/PortalService.asmx",
+   "truth": "expected",
+   "at": "SiteMaster.master:29 <asp:ServiceReference Path=\"~/DesktopModules/CoreModules/Admin/PortalService.asmx\">",
+   "why": "a ScriptManager's reference by its Path, `~/` the web application's root (the folder of the page's project file), read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); no reader read a ScriptManager's references before"
+  },
+  {
+   "from": "Master/Appleseed/WebSites/Appleseed/Shared/SiteMasterDefault.master",
+   "to": "Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/Admin/PortalService.asmx",
+   "truth": "expected",
+   "at": "SiteMasterDefault.master:18 <asp:ServiceReference Path=\"~/DesktopModules/CoreModules/Admin/PortalService.asmx\">",
+   "why": "a ScriptManager's reference by its Path, `~/` the web application's root (the folder of the page's project file), read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); no reader read a ScriptManager's references before"
   }
  ]
 }

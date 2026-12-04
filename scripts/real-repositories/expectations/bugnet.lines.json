@@ -1,0 +1,41 @@
+{
+ "repository": "bugnet",
+ "sampled": "Every reference a page's ScriptManager makes by Path, found by a text search of 2026-12-04 and read by hand in the source (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md)",
+ "lines": [
+  {
+   "from": "src/BugNET_WAP/Issues/IssueSearch.aspx",
+   "to": "src/BugNET_WAP/Scripts/jquery.cookie.js",
+   "truth": "expected",
+   "at": "IssueSearch.aspx:9 <asp:ScriptReference Path=\"~/Scripts/jquery.cookie.js\">, a script the page loads",
+   "why": "a ScriptManager's reference by its Path, `~/` the web application's root (the folder of the page's project file), read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); no reader read a ScriptManager's references before"
+  },
+  {
+   "from": "src/BugNET_WAP/Projects/ChangeLog.aspx",
+   "to": "src/BugNET_WAP/Scripts/jquery.cookie.js",
+   "truth": "expected",
+   "at": "ChangeLog.aspx:8 <asp:ScriptReference Path=\"~/Scripts/jquery.cookie.js\">, a script the page loads",
+   "why": "a ScriptManager's reference by its Path, `~/` the web application's root (the folder of the page's project file), read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); no reader read a ScriptManager's references before"
+  },
+  {
+   "from": "src/BugNET_WAP/Projects/Roadmap.aspx",
+   "to": "src/BugNET_WAP/Scripts/jquery.cookie.js",
+   "truth": "expected",
+   "at": "Roadmap.aspx:8 <asp:ScriptReference Path=\"~/Scripts/jquery.cookie.js\">, a script the page loads",
+   "why": "a ScriptManager's reference by its Path, `~/` the web application's root (the folder of the page's project file), read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); no reader read a ScriptManager's references before"
+  },
+  {
+   "from": "src/BugNET_WAP/Administration/Projects/UserControls/ProjectCategories.ascx",
+   "to": "src/BugNET_WAP/Scripts/jquery.jstree.js",
+   "truth": "expected",
+   "at": "ProjectCategories.ascx:6 <asp:ScriptReference Path=\"~/Scripts/jquery.jstree.js\">, a script the page loads",
+   "why": "a ScriptManager's reference by its Path, `~/` the web application's root (the folder of the page's project file), read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); no reader read a ScriptManager's references before"
+  },
+  {
+   "from": "src/BugNET_WAP/Administration/Projects/UserControls/ProjectCategories.ascx",
+   "to": "src/BugNET_WAP/Scripts/jquery.cookie.js",
+   "truth": "expected",
+   "at": "ProjectCategories.ascx:7 <asp:ScriptReference Path=\"~/Scripts/jquery.cookie.js\">, a script the page loads",
+   "why": "a ScriptManager's reference by its Path, `~/` the web application's root (the folder of the page's project file), read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); no reader read a ScriptManager's references before"
+  }
+ ]
+}

@@ -26,6 +26,7 @@ import appleseedLines from "./expectations/appleseed.lines.json";
 import appleseedProcedures from "./expectations/appleseed.procedures.json";
 import bitwardenSqlLines from "./expectations/bitwarden-sql.lines.json";
 import blogengineLines from "./expectations/blogengine.lines.json";
+import bugnetLines from "./expectations/bugnet.lines.json";
 import bugnetProcedures from "./expectations/bugnet.procedures.json";
 import dbatoolsLines from "./expectations/dbatools.lines.json";
 import dnnPlatformLines from "./expectations/dnn-platform.lines.json";
@@ -266,6 +267,7 @@ const LINE_ORACLES: Readonly<Record<string, LineOracle>> = {
   appleseed:                 appleseedLines as LineOracle,
   "bitwarden-sql":           bitwardenSqlLines as LineOracle,
   blogengine:                blogengineLines as LineOracle,
+  bugnet:                    bugnetLines as LineOracle,
   dbatools:                  dbatoolsLines as LineOracle,
   "dnn-platform":            dnnPlatformLines as LineOracle,
   "eshop-modernizing":       eshopModernizingLines as LineOracle,
