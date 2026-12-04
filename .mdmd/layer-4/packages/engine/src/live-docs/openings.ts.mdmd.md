@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/openings.ts`
-- Generated At: 2026-12-03T23:39:28.599Z
+- Generated At: 2026-12-04T06:08:45.176Z
 
 ## Authored
 ### Purpose
@@ -79,9 +79,16 @@ The kind of the symbol a package manifest publishes.
 ##### `MANIFEST_KINDS` — Summary
 The kinds that mark a doc as a manifest's, whose external dependencies are what a thing stands on.
 
-#### `OPENING_KINDS` {#symbol-opening_kinds}
+#### `SERVICE_CONTRACT_KIND` {#symbol-service_contract_kind}
 - Type: const
 - Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L36)
+
+##### `SERVICE_CONTRACT_KIND` — Summary
+The kind of a symbol that is a SOAP service's contract, a WCF contract or an ASMX service, by its name in its namespace ({@link serviceContractName}).
+
+#### `OPENING_KINDS` {#symbol-opening_kinds}
+- Type: const
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L38)
 - Returns: `ReadonlySet`
 
 ##### `OPENING_KINDS` — Summary
@@ -89,7 +96,7 @@ The kinds of symbols that are openings: a file that serves one is an entry, sinc
 
 #### `isToolingFile` {#symbol-istoolingfile}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L76)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L78)
 
 ##### `isToolingFile` — Summary
 True when a file is one a tool reads and no file imports: by its name, a
@@ -107,14 +114,14 @@ it runs.
 
 #### `RoutePattern` {#symbol-routepattern}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L88)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L90)
 
 ##### `RoutePattern` — Summary
 A route as a call names it or a controller serves it: the method, when known, and the path's segments.
 
 #### `routeSegments` {#symbol-routesegments}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L98)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L100)
 
 ##### `routeSegments` — Summary
 The segments of a route template, without its scheme and host, leading `~/`
@@ -122,21 +129,21 @@ or `/`, query string, parameter constraints or optional marks.
 
 #### `isHttpMethod` {#symbol-ishttpmethod}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L119)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L121)
 
 ##### `isHttpMethod` — Summary
 True when the text looks like an HTTP method.
 
 #### `routeSymbolName` {#symbol-routesymbolname}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L124)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L126)
 
 ##### `routeSymbolName` — Summary
 The name of a route symbol: the method, when known, then the normalised path.
 
 #### `parseRouteSymbol` {#symbol-parseroutesymbol}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L130)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L132)
 - Returns: [`RoutePattern`](#symbol-routepattern)
 
 ##### `parseRouteSymbol` — Summary
@@ -144,7 +151,7 @@ Reads a route symbol's name back into a pattern.
 
 #### `routesMatch` {#symbol-routesmatch}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L140)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L142)
 - Parameters: `call`: [`RoutePattern`](#symbol-routepattern); `served`: [`RoutePattern`](#symbol-routepattern)
 
 ##### `routesMatch` — Summary
@@ -152,14 +159,14 @@ True when a call names the served route: the same method when both are known, th
 
 #### `ServedRoute` {#symbol-servedroute}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L163)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L165)
 
 ##### `ServedRoute` — Summary
 A route some file serves, as the symbol index records it.
 
 #### `servedRoutes` {#symbol-servedroutes}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L172)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L174)
 - Returns: [`ServedRoute`](#symbol-servedroute)[]
 - Parameters: `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 
@@ -168,7 +175,7 @@ Every route symbol of the workspace, read once per index.
 
 #### `matchRoute` {#symbol-matchroute}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L189)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L191)
 - Returns: [`ServedRoute`](#symbol-servedroute)[]
 - Parameters: `call`: [`RoutePattern`](#symbol-routepattern); `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 
@@ -177,7 +184,7 @@ The served routes a call matches, in index order.
 
 #### `homeOf` {#symbol-homeof}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L222)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L224)
 - Parameters: `fileIndex`: `Iterable`
 
 ##### `homeOf` — Summary
@@ -186,7 +193,7 @@ among the workspace's files, or the workspace root when there is none.
 
 #### `chooseServers` {#symbol-chooseservers}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L249)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L251)
 - Returns: [`ServedRoute`](#symbol-servedroute)[]
 - Parameters: `matches`: [`ServedRoute`](#symbol-servedroute)[]; `fileIndex`: `Iterable`
 
@@ -200,23 +207,61 @@ wins. When only one side serves the route, that side is the answer, and
 several servers on the chosen side are all kept, since the files alone
 cannot say which one answers.
 
+#### `DEFAULT_SERVICE_NAMESPACE` {#symbol-default_service_namespace}
+- Type: const
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L264)
+
+##### `DEFAULT_SERVICE_NAMESPACE` — Summary
+The namespace WCF and ASMX give a contract, a service or a binding whose attribute writes none.
+
+#### `serviceContractName` {#symbol-servicecontractname}
+- Type: function
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L272)
+
+##### `serviceContractName` — Summary
+A SOAP service contract's name: its name in its namespace, written `{namespace}name`, the name WSDL gives the
+service's port type. A WCF contract's is its `[ServiceContract]` `Name`, else the interface's name; an ASMX service's
+is its `[WebService]` `Name`, else the class's, followed by `Soap`, as ASMX names its binding and port type. Both
+sides are compared whole, as XML compares names: case and a trailing slash of the namespace count.
+
+#### `isServiceContractName` {#symbol-isservicecontractname}
+- Type: function
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L277)
+
+##### `isServiceContractName` — Summary
+True for a name {@link serviceContractName} writes: a namespace in braces, then a name with no slash, colon, brace or space.
+
+#### `serviceContractDeclarers` {#symbol-servicecontractdeclarers}
+- Type: function
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L290)
+- Parameters: `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
+
+##### `serviceContractDeclarers` — Summary
+The files of the scan that declare a service contract, by its name; the declarations of one file are one.
+
+##### `serviceContractDeclarers` — Remarks
+A proxy is joined to a contract only when exactly one file declares it: a scan holds one contract twice when it holds
+copies of a system side by side (a legacy and a modernized solution, a trunk and its branches, a folder of samples),
+and joining every copy would draw a line to each that the proxy was not made from. The probe of 2026-12-04,
+`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/service-proxies/README.md`.
+
 #### `SqlObjectName (interface)` {#symbol-sqlobjectname-interface}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L262)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L300)
 
 ##### `SqlObjectName (interface)` — Summary
 An object a database script declares or names: its last two name parts, lowercased, and whether a linked server carries it.
 
 #### `sqlNameParts` {#symbol-sqlnameparts}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L268)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L306)
 
 ##### `sqlNameParts` — Summary
 The parts of a written name, split at the dots outside its quoted names, each quoted name unquoted.
 
 #### `sqlWrittenName` {#symbol-sqlwrittenname}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L298)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L336)
 
 ##### `sqlWrittenName` — Summary
 A name's parts written as one name: joined by dots, a part bare unless it
@@ -228,7 +273,7 @@ back into the same parts.
 
 #### `sqlObjectName (function)` {#symbol-sqlobjectname-function}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L308)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L346)
 - Returns: [`SqlObjectName`](#symbol-sqlobjectname-interface)
 
 ##### `sqlObjectName (function)` — Summary
@@ -239,21 +284,21 @@ schema to its default, a user's in that database, which no text gives and is tak
 
 #### `SqlDeclaration` {#symbol-sqldeclaration}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L768)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L806)
 
 ##### `SqlDeclaration` — Summary
 One object a script declares.
 
 #### `SqlReference` {#symbol-sqlreference}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L777)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L815)
 
 ##### `SqlReference` — Summary
 One object a script or a query names.
 
 #### `readSql` {#symbol-readsql}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L804)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L842)
 
 ##### `readSql` — Summary
 What a script creates and what it names, read from its tokens batch by
@@ -274,7 +319,7 @@ built-in table function, or a method of the `xml` type.
 
 #### `tsqltTestClasses` {#symbol-tsqlttestclasses}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L819)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L857)
 
 ##### `tsqltTestClasses` — Summary
 The schemas a script makes tSQLt test classes, case folded: `EXEC tSQLt.NewTestClass 'Name'`, the name given as a
@@ -283,7 +328,7 @@ procedures of such a schema whose names begin with `test` (tsqlt.org, NewTestCla
 
 #### `sqlDeclarations` {#symbol-sqldeclarations}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1026)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1064)
 - Returns: [`SqlDeclaration`](#symbol-sqldeclaration)[]
 
 ##### `sqlDeclarations` — Summary
@@ -291,7 +336,7 @@ Every object a script creates.
 
 #### `sqlReferences` {#symbol-sqlreferences}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1031)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1069)
 - Returns: [`SqlReference`](#symbol-sqlreference)[]
 
 ##### `sqlReferences` — Summary
@@ -299,14 +344,14 @@ Every object the text names after a verb that reads, writes, calls or alters it.
 
 #### `DeclaredSqlObject` {#symbol-declaredsqlobject}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1036)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1074)
 
 ##### `DeclaredSqlObject` — Summary
 A database object some script declares, as the symbol index records it.
 
 #### `declaredSqlObjects` {#symbol-declaredsqlobjects}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1045)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1083)
 - Returns: [`DeclaredSqlObject`](#symbol-declaredsqlobject)[]
 - Parameters: `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 
@@ -315,7 +360,7 @@ Every procedure, table, view and function symbol of the workspace, read once per
 
 #### `sqlNameMatches` {#symbol-sqlnamematches}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1066)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1104)
 - Parameters: `name`: [`SqlObjectName`](#symbol-sqlobjectname-interface); `declared`: [`SqlObjectName`](#symbol-sqlobjectname-interface)
 
 ##### `sqlNameMatches` — Summary
@@ -325,7 +370,7 @@ a declared `X`.
 
 #### `matchSqlObject` {#symbol-matchsqlobject}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1075)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1113)
 - Returns: [`DeclaredSqlObject`](#symbol-declaredsqlobject)[]
 - Parameters: `name`: [`SqlObjectName`](#symbol-sqlobjectname-interface); `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 
@@ -334,7 +379,7 @@ The declared objects a name matches, by {@link sqlNameMatches}.
 
 #### `bindSqlName` {#symbol-bindsqlname}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1099)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1137)
 - Returns: `Declared`[]
 - Parameters: `matches`: `Declared`[]
 
@@ -351,21 +396,21 @@ and an object declared without a schema, in its creator's default schema, as `db
 
 #### `SQL_STRING_VERB` {#symbol-sql_string_verb}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1111)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1149)
 
 ##### `SQL_STRING_VERB` — Summary
 The verbs by which a string of a source language reads as SQL: a string none of whose own text holds one is no SQL.
 
 #### `SqlStringObjects (interface)` {#symbol-sqlstringobjects-interface}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1117)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1155)
 
 ##### `SqlStringObjects (interface)` — Summary
 The objects a string of SQL names: those the scan declares, and the names as written of those it does not.
 
 #### `sqlStringObjects (function)` {#symbol-sqlstringobjects-function}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1130)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1168)
 - Returns: [`SqlStringObjects`](#symbol-sqlstringobjects-interface)
 - Parameters: `pieces`: `ReadonlyArray`; `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 

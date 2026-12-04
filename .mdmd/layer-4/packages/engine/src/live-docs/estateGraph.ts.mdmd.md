@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/estateGraph.ts`
-- Generated At: 2026-11-22T07:12:52.906Z
+- Generated At: 2026-12-04T06:08:44.549Z
 
 ## Authored
 ### Purpose
@@ -21,14 +21,14 @@ The estate's graph: the scans a board names, one graph per folder scanned alone,
 ### Public Symbols
 #### `EstateScan` {#symbol-estatescan}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/estateGraph.ts#L35)
+- Source: [source](../../../../../../packages/engine/src/live-docs/estateGraph.ts#L37)
 
 ##### `EstateScan` — Summary
 One scan of the estate: the folder it covers and the graph its docs derive.
 
 #### `deriveEstateGraph` {#symbol-deriveestategraph}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/estateGraph.ts#L64)
+- Source: [source](../../../../../../packages/engine/src/live-docs/estateGraph.ts#L66)
 - Returns: [`LiveDocGraph`](./graph.ts.mdmd.md#symbol-livedocgraph)
 - Parameters: `scans`: [`EstateScan`](#symbol-estatescan)[]; `location`: [`DocLocation`](./graph.ts.mdmd.md#symbol-doclocation)
 
@@ -44,7 +44,7 @@ Joins the scans of an estate into one graph.
 
 #### `contains` {#symbol-contains}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/estateGraph.ts#L197)
+- Source: [source](../../../../../../packages/engine/src/live-docs/estateGraph.ts#L205)
 
 ##### `contains` — Summary
 True when `inner` is the same folder as `outer` or lies inside it; the empty folder is the root and contains everything.
@@ -63,7 +63,9 @@ True when `inner` is the same folder as `outer` or lies inside it; the empty fol
 - [`openings.MANIFEST_KINDS`](./openings.ts.mdmd.md#symbol-manifest_kinds)
 - [`openings.PROJECT_KINDS`](./openings.ts.mdmd.md#symbol-project_kinds)
 - [`openings.ROUTE_KIND`](./openings.ts.mdmd.md#symbol-route_kind)
+- [`openings.SERVICE_CONTRACT_KIND`](./openings.ts.mdmd.md#symbol-service_contract_kind)
 - [`openings.SQL_OBJECT_KINDS`](./openings.ts.mdmd.md#symbol-sql_object_kinds)
+- [`openings.isServiceContractName`](./openings.ts.mdmd.md#symbol-isservicecontractname)
 - [`openings.parseRouteSymbol`](./openings.ts.mdmd.md#symbol-parseroutesymbol)
 - [`openings.routesMatch`](./openings.ts.mdmd.md#symbol-routesmatch)
 - [`openings.sqlNameMatches`](./openings.ts.mdmd.md#symbol-sqlnamematches)

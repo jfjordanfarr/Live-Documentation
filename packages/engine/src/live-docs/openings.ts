@@ -32,8 +32,10 @@ export const PROJECT_KINDS: ReadonlySet<string> = new Set(["library", "program",
 export const PACKAGE_KIND = "package";
 /** The kinds that mark a doc as a manifest's, whose external dependencies are what a thing stands on. */
 export const MANIFEST_KINDS: ReadonlySet<string> = new Set([...PROJECT_KINDS, PACKAGE_KIND]);
+/** The kind of a symbol that is a SOAP service's contract, a WCF contract or an ASMX service, by its name in its namespace ({@link serviceContractName}). */
+export const SERVICE_CONTRACT_KIND = "service-contract";
 /** The kinds of symbols that are openings: a file that serves one is an entry, since its caller is outside the scan. */
-export const OPENING_KINDS: ReadonlySet<string> = new Set([ROUTE_KIND, ADDRESS_KIND, ...SQL_OBJECT_KINDS]);
+export const OPENING_KINDS: ReadonlySet<string> = new Set([ROUTE_KIND, ADDRESS_KIND, SERVICE_CONTRACT_KIND, ...SQL_OBJECT_KINDS]);
 
 const MANIFEST_NAMES: ReadonlySet<string> = new Set(["package.json", "pom.xml", "build.gradle", "build.gradle.kts", "go.mod", "Cargo.toml", "pyproject.toml", "Gemfile"]);
 const PROJECT_FILE = /\.(?:csproj|vbproj|fsproj)$/iu;
@@ -252,6 +254,42 @@ export function chooseServers(matches: ServedRoute[], caller: string, fileIndex:
   const away = matches.filter((route) => !atHome.includes(route));
   const preferred = prefersHome ? atHome : away;
   return preferred.length > 0 ? preferred : (prefersHome ? away : atHome);
+}
+
+// ============================================================================
+// SOAP service contracts
+// ============================================================================
+
+/** The namespace WCF and ASMX give a contract, a service or a binding whose attribute writes none. */
+export const DEFAULT_SERVICE_NAMESPACE = "http://tempuri.org/";
+
+/**
+ * A SOAP service contract's name: its name in its namespace, written `{namespace}name`, the name WSDL gives the
+ * service's port type. A WCF contract's is its `[ServiceContract]` `Name`, else the interface's name; an ASMX service's
+ * is its `[WebService]` `Name`, else the class's, followed by `Soap`, as ASMX names its binding and port type. Both
+ * sides are compared whole, as XML compares names: case and a trailing slash of the namespace count.
+ */
+export function serviceContractName(namespace: string, name: string): string {
+  return `{${namespace}}${name}`;
+}
+
+/** True for a name {@link serviceContractName} writes: a namespace in braces, then a name with no slash, colon, brace or space. */
+export function isServiceContractName(text: string): boolean {
+  return /^\{[^{}]+\}[^\s/:{}]+$/u.test(text);
+}
+
+/**
+ * The files of the scan that declare a service contract, by its name; the declarations of one file are one.
+ *
+ * @remarks
+ * A proxy is joined to a contract only when exactly one file declares it: a scan holds one contract twice when it holds
+ * copies of a system side by side (a legacy and a modernized solution, a trunk and its branches, a folder of samples),
+ * and joining every copy would draw a line to each that the proxy was not made from. The probe of 2026-12-04,
+ * `AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/service-proxies/README.md`.
+ */
+export function serviceContractDeclarers(name: string, index: WorkspaceSymbolIndex | undefined): string[] {
+  const files = new Set((index?.get(name) ?? []).filter((location) => location.kind === SERVICE_CONTRACT_KIND).map((location) => location.sourcePath));
+  return [...files].sort();
 }
 
 // ============================================================================
