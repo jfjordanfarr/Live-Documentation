@@ -56,6 +56,12 @@ describe("deriveLiveDocGraph", () => {
   const index = doc("src/index.ts", { dependencies: [{ label: "walk", link: "./graph/walk.ts.md", qualifiers: ["re-export"] }] });
   const graph = deriveLiveDocGraph([walk, index, types], location);
 
+  it("carries a doc's unread lines onto its file, and none where it has none", () => {
+    const partly = deriveLiveDocGraph([doc("src/Proxy.cs", { unreadLines: [{ from: 1, to: 350 }] }), types], location);
+    expect(partly.files["src/Proxy.cs"].unreadLines).toEqual([{ from: 1, to: 350 }]);
+    expect("unreadLines" in partly.files["src/types.ts"]).toBe(false);
+  });
+
   it("keys the files by code path, in order, each carrying its parsed doc, Entry lines included", () => {
     expect(Object.keys(graph.files)).toEqual(["src/graph/walk.ts", "src/index.ts", "src/types.ts"]);
     expect(graph.files["src/types.ts"]).toMatchObject({ ...types.doc, docPath: types.docPath });

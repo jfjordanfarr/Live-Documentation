@@ -197,12 +197,17 @@ export interface Reachability {
   unreachable: string[];
   /**
    * The files no path from a start reaches whose kind no reader handles
-   * ({@link noReaderHandles}), or whose reader could not read some of their
-   * lines (`unreadLines`), in path order: whatever wires them is unknown, since
-   * an unread line may declare what another file uses, so they are neither
-   * reached nor unreachable but not read (the second since 2026-12-04).
+   * ({@link noReaderHandles}), in path order: whatever wires them is unknown,
+   * so they are neither reached nor unreachable but not read.
    */
   unread: string[];
+  /**
+   * The files no path from a start reaches whose reader could not read some of
+   * their lines (`unreadLines`), in path order: an unread line may declare what
+   * another file uses, so they too are neither reached nor unreachable (since
+   * 2026-12-04). Apart from `unread`, whose kind no reader handles.
+   */
+  partlyRead: string[];
   /** The files that only a path from a test reaches, in path order; empty when the starts were given. */
   testsOnly: string[];
 }
@@ -212,10 +217,10 @@ export interface Reachability {
  * each depends on: one walk from every start, and, from the entries, a second
  * from the entries that are not tests, so that what only a test reaches is told
  * apart. A file asked for that the graph does not hold is left out. A file no
- * path reaches whose kind no reader handles, or some of whose lines its reader
- * could not read, is listed as not read, apart from the unreachable: a workflow
- * or a shell script is not dead code because nothing yet reads its wires, nor a
- * C# file whose declarations the grammar could not read.
+ * path reaches whose kind no reader handles is listed as not read, and one some
+ * of whose lines its reader could not read as partly read, each apart from the
+ * unreachable: a workflow or a shell script is not dead code because nothing yet
+ * reads its wires, nor a C# file whose declarations the grammar could not read.
  *
  * @param graph - The graph to walk.
  * @param asked - The files to walk from; the graph's entry points when absent.
@@ -236,15 +241,15 @@ export function reachability(
   const reached = [...fromAll].map(([codePath, hops]) => ({ codePath, hops })).sort((a, b) => a.hops - b.hops || compare(a.codePath, b.codePath));
   const startSet = new Set(startPaths);
   const unreached = files.filter((id) => !startSet.has(id) && !fromAll.has(id));
-  const notReadWhole = (id: string): boolean => noReaderHandles(id) || (graph.files[id].unreadLines?.length ?? 0) > 0;
-  const unread = unreached.filter(notReadWhole);
-  const unreachable = unreached.filter((id) => !notReadWhole(id));
+  const unread = unreached.filter((id) => noReaderHandles(id));
+  const partlyRead = unreached.filter((id) => !noReaderHandles(id) && (graph.files[id].unreadLines?.length ?? 0) > 0);
+  const unreachable = unreached.filter((id) => !noReaderHandles(id) && !partlyRead.includes(id));
   let testsOnly: string[] = [];
   if (!asked) {
     const fromCode = reachFrom(starts.filter((start) => !start.test).map((start) => start.codePath), neighbours, maxDepth);
     testsOnly = files.filter((id) => fromAll.has(id) && !fromCode.has(id));
   }
-  return { from: asked ? "asked" : "entries", starts, reached, unreachable, unread, testsOnly };
+  return { from: asked ? "asked" : "entries", starts, reached, unreachable, unread, partlyRead, testsOnly };
 }
 
 function compare(a: string, b: string): number {

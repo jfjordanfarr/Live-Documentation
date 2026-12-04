@@ -66,6 +66,14 @@ const REPRODUCTIONS: Record<string, { from: string; text: string }> = {
     from: "the web references Visual Studio generates, such as Subtext's Web References/com.community-credit.www/Reference.cs",
     text: "public class Reference\n{\n}\n#pragma warning restore 1591"
   },
+  "a type in each branch of a conditional section": {
+    from: "log4net as Dnn.Platform holds it, DotNetNuke.Log4net/log4net/Appender/FileAppender.cs's InterProcessLock",
+    text: "namespace Log\n{\n#if DEBUG\n    public class DebugOnly\n    {\n#if TRACE\n        public void Trace() { }\n#endif\n    }\n#elif NETCF\n    public class CompactOnly { }\n#else\n    public class ReleaseOnly { }\n#endif\n    public class Plain { }\n}\n"
+  },
+  "a type's header in each branch of a conditional section": {
+    from: "log4net as Dnn.Platform holds it, DotNetNuke.Log4net/log4net/Util/PropertiesDictionary.cs",
+    text: "namespace Log\n{\n#if NETCF\n    public sealed class Properties : Base, IDictionary\n#else\n    [Serializable]\n    public sealed class Properties : Base, ISerializable, IDictionary\n#endif\n    {\n        public Properties() { }\n    }\n}\n"
+  },
   "a conditional section inside a declaration": {
     from: "log4net as Dnn.Platform holds it, DotNetNuke.Log4net/log4net/Core/LoggingEvent.cs",
     text: "#if !NETCF\n[Serializable]\n#endif\npublic class LoggingEvent\n#if !NETCF\n    : ISerializable\n#endif\n{\n    public class Data\n    {\n    }\n}\n\npublic class LoggingEventData\n{\n}\n"
@@ -88,7 +96,7 @@ async function readCSharp(text: string, name = "File.cs"): Promise<SourceAnalysi
 
 /** The declarations the text makes that the reader neither drew nor said it could not read, as `line: keyword name`. */
 function silentlyMissing(text: string, result: SourceAnalysisResult): string[] {
-  const drawn = new Set(result.symbols.filter((symbol) => TYPE_KINDS.has(symbol.kind)).map((symbol) => symbol.name));
+  const drawn = new Set(result.symbols.filter((symbol) => TYPE_KINDS.has(symbol.kind)).map((symbol) => symbol.name.replace(/^@/u, "")));
   const unread = (line: number): boolean => (result.unreadLines ?? []).some((span) => span.from <= line && line <= span.to);
   return declaredInText("csharp", text)
     .filter((declaration) => !drawn.has(declaration.name.replace(/^@/u, "")) && !unread(declaration.line))

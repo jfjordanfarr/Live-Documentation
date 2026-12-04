@@ -5,8 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/oracle/csharp-compiler.cs`
 - Entry: program
-- Unread Lines: 1-4
-- Generated At: 2026-12-04T08:26:09.359Z
+- Generated At: 2026-12-04T09:18:18.275Z
 
 ## Authored
 ### Purpose

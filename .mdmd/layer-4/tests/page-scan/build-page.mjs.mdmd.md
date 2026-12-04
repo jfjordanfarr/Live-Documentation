@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/page-scan/build-page.mjs`
-- Generated At: 2026-11-30T16:25:50.644Z
+- Generated At: 2026-12-04T08:14:41.084Z
 
 ## Authored
 ### Purpose
@@ -36,25 +36,26 @@ that a call of one throws in the page, and `node-needs.json` lists them.
 
 #### `GRAMMARS` {#symbol-grammars}
 - Type: const
-- Source: [source](../../../../tests/page-scan/build-page.mjs#L43)
+- Source: [source](../../../../tests/page-scan/build-page.mjs#L44)
 
 ##### `GRAMMARS` — Summary
-The `.wasm` files the readers load, as absolute paths: the tree-sitter runtime, the engine's own build of the
-PowerShell grammar, and the bundled grammars the other readers name (`readTree("<grammar>", …)`). The page inflates
-each into `PAGE_GRAMMARS` by its `data-grammar` key (`"runtime"` or `<grammar>`). The packages' files are found by
-Node's resolution; until 2026-11-30 they were read from a `node_modules` under the checkout, which a git worktree does
-not have, and the suite's bundles could not be built there.
+The `.wasm` files the readers load, as absolute paths: the tree-sitter runtime and the grammars the readers name
+(`readTree("<grammar>", …)`), each the engine's own build under `packages/engine/grammars/<grammar>/` where there is
+one (PowerShell's and C#'s), as the Node host prefers it, and otherwise the bundled one. The page inflates each into
+`PAGE_GRAMMARS` by its `data-grammar` key (`"runtime"` or `<grammar>`). The packages' files are found by Node's
+resolution; until 2026-11-30 they were read from a `node_modules` under the checkout, which a git worktree does not
+have, and the suite's bundles could not be built there.
 
 #### `bundleScanner` {#symbol-bundlescanner}
 - Type: function
-- Source: [source](../../../../tests/page-scan/build-page.mjs#L74)
+- Source: [source](../../../../tests/page-scan/build-page.mjs#L77)
 
 ##### `bundleScanner` — Summary
 The bundle of the page's script, built in memory: its text and esbuild's metafile.
 
 #### `bundleInputs` {#symbol-bundleinputs}
 - Type: function
-- Source: [source](../../../../tests/page-scan/build-page.mjs#L96)
+- Source: [source](../../../../tests/page-scan/build-page.mjs#L99)
 
 ##### `bundleInputs` — Summary
 The files a bundle was built from, repository-relative, each with the digest of its bytes, to tell a page built
@@ -63,7 +64,7 @@ package's `browser` field turns off), which are left out.
 
 #### `buildScanPage` {#symbol-buildscanpage}
 - Type: function
-- Source: [source](../../../../tests/page-scan/build-page.mjs#L101)
+- Source: [source](../../../../tests/page-scan/build-page.mjs#L104)
 
 ##### `buildScanPage` — Summary
 Writes `page.html` and `inputs.json` into `out`; returns the page's path.

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/knownDifferences.ts`
-- Generated At: 2026-12-04T08:36:28.769Z
+- Generated At: 2026-12-04T09:18:07.437Z
 
 ## Authored
 ### Purpose
@@ -25,7 +25,7 @@ One cause of known differences, as the ledger states it.
 
 #### `KNOWN_CAUSES` {#symbol-known_causes}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/knownDifferences.ts#L35)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/knownDifferences.ts#L36)
 
 ##### `KNOWN_CAUSES` — Summary
 The ledger's causes. Every case of the readers' tests in which a reader reads a text otherwise than its language does
@@ -36,13 +36,14 @@ counted it). A test runs each case through heldToLedger (knownDifferences.ts): a
 mend takes it out of the ledger in the same change, and a failing case this ledger does not list fails. Each case is
 `<test file> > <the test's full name>`. Every cause here waits on one of two designs, measured before it is built: a
 dialect for each SQL script, or a markup reader that reads the code a page holds by that code's own parse
-(2026-11-21, the second review that broke the comment guard by new means). The C# causes of 2026-12-04 are the
-grammar's own, each a file the compiler parses whole and the grammar does not, and each line of it the doc names as
-not read (`unreadLines.test.ts`); they wait on the engine's build of the grammar (`packages/engine/grammars`).
+(2026-11-21, the second review that broke the comment guard by new means). The C# cause of 2026-12-04 is the
+grammar's own, a file the compiler parses whole and the grammar does not, each line of it the doc names as not read
+(`unreadLines.test.ts`); the other causes of that day's census the engine's build of the grammar mended
+(`packages/engine/grammars/c-sharp`), and this one waits on a grammar that reads a directive between any two tokens.
 
 #### `heldToLedger` {#symbol-heldtoledger}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/knownDifferences.ts#L185)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/knownDifferences.ts#L158)
 
 ##### `heldToLedger` — Summary
 Runs a case's check, held to the ledger: a listed case's check must fail, and one that passes throws, saying that
@@ -50,7 +51,7 @@ the case is no longer wrong and is to be taken out of the ledger; an unlisted ca
 
 #### `listedButNotRun` {#symbol-listedbutnotrun}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/knownDifferences.ts#L200)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/knownDifferences.ts#L173)
 
 ##### `listedButNotRun` — Summary
 The cases the ledger lists for a test file that the file has not run through {@link heldToLedger}.

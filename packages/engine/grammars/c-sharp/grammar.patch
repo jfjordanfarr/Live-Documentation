@@ -1,0 +1,194 @@
+diff --git a/grammar.js b/grammar.js
+index 54b2308..6352aa0 100644
+--- a/grammar.js
++++ b/grammar.js
+@@ -116,6 +116,13 @@ export default grammar({
+     // reserved identifier (when there's no further type). Keep all
+     // three alive until later tokens disambiguate.
+     [$.receiver_parameter, $.scoped_type, $._reserved_identifier],
++
++    // Live Documentation's patch: `async` is a lambda's or an anonymous method's modifier and a name, kept both until
++    // what follows decides; a lambda's bare parameter takes no return type, which leaves `[ref T x` open both ways.
++    [$.modifier, $._lambda_async, $._reserved_identifier],
++    [$.modifier, $._lambda_async],
++    [$._lambda_async, $._reserved_identifier],
++    [$.ref_type, $.declaration_expression],
+   ],
+ 
+   externals: $ => [
+@@ -137,6 +144,8 @@ export default grammar({
+     $._lambda_paren_open,
+     // `#if` immediately followed (after the condition line) by `else`.
+     $._preproc_else_if_start,
++    // The end of a directive's line, or of the file where its last line has no line break.
++    $._directive_end,
+   ],
+ 
+   extras: $ => [
+@@ -1897,15 +1906,22 @@ export default grammar({
+ 
+     _lambda_expression_init: $ => prec(-1, seq(
+       repeat($._attribute_list),
+-      repeat(prec(-1, alias(choice('static', 'async'), $.modifier))),
+-      optional(field('type', $.type)),
+-      field('parameters', $._lambda_parameters),
++      repeat(prec(-1, alias(choice('static', $._lambda_async), $.modifier))),
++      // A lambda's return type stands only before a parenthesized parameter list (C#'s "Anonymous function
++      // expressions"), so that `async x => x`, with `async` also a name, is read as C# reads it: an async lambda.
++      choice(
++        seq(optional(field('type', $.type)), field('parameters', $._lambda_parameters)),
++        field('parameters', alias($.identifier, $.implicit_parameter)),
++      ),
+     ),
+     ),
+ 
++    // `async` before a lambda or an anonymous method is its modifier where it could also be read as a name, as
++    // `implicit_type` prefers `var`: C# reads `async () => {}` as an async lambda.
++    _lambda_async: _ => prec.dynamic(1, 'async'),
++
+     _lambda_parameters: $ => prec(-1, choice(
+       $.parameter_list,
+-      alias($.identifier, $.implicit_parameter),
+       // C# 14: `(ref x) => x`, `(out y) => ...`, `(text, out result) => ...`
+       // The opening '(' is recognized via the external _lambda_paren_open
+       // token, which the scanner only emits when it can confirm a closing
+@@ -1939,7 +1955,7 @@ export default grammar({
+     )),
+ 
+     anonymous_method_expression: $ => seq(
+-      repeat(prec(-1, alias(choice('static', 'async'), $.modifier))),
++      repeat(prec(-1, alias(choice('static', $._lambda_async), $.modifier))),
+       'delegate',
+       optional(field('parameters', $.parameter_list)),
+       $.block,
+@@ -2218,6 +2234,13 @@ export default grammar({
+ 
+     _reserved_identifier: _ => choice(
+       'alias',
++      // Live Documentation's patch: contextual keywords C# lets a name be, met as names in real code: `bool async`
++      // in the proxies `wsdl.exe` generates, `await` outside an async method, a control named `required`, a
++      // pattern's designation named `with`.
++      'async',
++      'await',
++      'required',
++      'with',
+       'ascending',
+       'by',
+       'descending',
+@@ -2315,13 +2338,13 @@ export default grammar({
+     preproc_region: $ => seq(
+       preprocessor('region'),
+       optional(field('content', $.preproc_arg)),
+-      /\n/,
++      $._directive_end,
+     ),
+ 
+     preproc_endregion: $ => seq(
+       preprocessor('endregion'),
+       optional(field('content', $.preproc_arg)),
+-      /\n/,
++      $._directive_end,
+     ),
+ 
+     preproc_line: $ => seq(
+@@ -2338,7 +2361,7 @@ export default grammar({
+           $.string_literal,
+         ),
+       ),
+-      /\n/,
++      $._directive_end,
+     ),
+ 
+     preproc_pragma: $ => seq(
+@@ -2353,38 +2376,38 @@ export default grammar({
+             ))),
+         seq('checksum', $.string_literal, $.string_literal, $.string_literal),
+       ),
+-      /\n/,
++      $._directive_end,
+     ),
+ 
+-    preproc_nullable: _ => seq(
++    preproc_nullable: $ => seq(
+       preprocessor('nullable'),
+       choice('enable', 'disable', 'restore'),
+       optional(choice('annotations', 'warnings')),
+-      /\n/,
++      $._directive_end,
+     ),
+ 
+     preproc_error: $ => seq(
+       preprocessor('error'),
+       $.preproc_arg,
+-      /\n/,
++      $._directive_end,
+     ),
+ 
+     preproc_warning: $ => seq(
+       preprocessor('warning'),
+       $.preproc_arg,
+-      /\n/,
++      $._directive_end,
+     ),
+ 
+     preproc_define: $ => seq(
+       preprocessor('define'),
+       $.preproc_arg,
+-      /\n/,
++      $._directive_end,
+     ),
+ 
+     preproc_undef: $ => seq(
+       preprocessor('undef'),
+       $.preproc_arg,
+-      /\n/,
++      $._directive_end,
+     ),
+ 
+     shebang_directive: _ => token(seq('#!', /.*/)),
+diff --git a/src/scanner.c b/src/scanner.c
+index 385e83b..41c311c 100644
+--- a/src/scanner.c
++++ b/src/scanner.c
+@@ -20,6 +20,7 @@ enum TokenType {
+     RAW_STRING_CONTENT,
+     LAMBDA_PAREN_OPEN,
+     PREPROC_ELSE_IF_START,
++    DIRECTIVE_END,
+ };
+ 
+ typedef enum {
+@@ -354,6 +355,23 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
+     // `return (false, $"...");`). When the scanner consumed `(` but
+     // didn't confirm a lambda, return false here so tree-sitter
+     // rewinds and lets the built-in `(` tokenizer match.
++    // A directive's line ends at a line break, or at the end of the file. Not in error recovery, where every symbol is valid.
++    if (valid_symbols[DIRECTIVE_END] && !valid_symbols[OPT_SEMI]) {
++        while (lexer->lookahead == ' ' || lexer->lookahead == '\t' || lexer->lookahead == '\r') {
++            skip(lexer);
++        }
++        if (lexer->lookahead == '\n') {
++            advance(lexer);
++            lexer->result_symbol = DIRECTIVE_END;
++            return true;
++        }
++        if (lexer->eof(lexer)) {
++            lexer->result_symbol = DIRECTIVE_END;
++            return true;
++        }
++        return false;
++    }
++
+     if (valid_symbols[LAMBDA_PAREN_OPEN]) {
+         switch (scan_lambda_paren_open(lexer)) {
+             case LAMBDA_SCAN_SUCCESS:
+@@ -377,6 +395,9 @@ bool tree_sitter_c_sharp_external_scanner_scan(void *payload, TSLexer *lexer, co
+ 
+     if (valid_symbols[OPT_SEMI]) {
+         lexer->result_symbol = OPT_SEMI;
++        while (iswspace(lexer->lookahead)) {
++            skip(lexer);
++        }
+         if (lexer->lookahead == ';') {
+             advance(lexer);
+         }

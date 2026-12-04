@@ -34,16 +34,19 @@ export const STAND_INS = {};
 const resolvePackage = createRequire(import.meta.url).resolve;
 
 /**
- * The `.wasm` files the readers load, as absolute paths: the tree-sitter runtime, the engine's own build of the
- * PowerShell grammar, and the bundled grammars the other readers name (`readTree("<grammar>", …)`). The page inflates
- * each into `PAGE_GRAMMARS` by its `data-grammar` key (`"runtime"` or `<grammar>`). The packages' files are found by
- * Node's resolution; until 2026-11-30 they were read from a `node_modules` under the checkout, which a git worktree does
- * not have, and the suite's bundles could not be built there.
+ * The `.wasm` files the readers load, as absolute paths: the tree-sitter runtime and the grammars the readers name
+ * (`readTree("<grammar>", …)`), each the engine's own build under `packages/engine/grammars/<grammar>/` where there is
+ * one (PowerShell's and C#'s), as the Node host prefers it, and otherwise the bundled one. The page inflates each into
+ * `PAGE_GRAMMARS` by its `data-grammar` key (`"runtime"` or `<grammar>`). The packages' files are found by Node's
+ * resolution; until 2026-11-30 they were read from a `node_modules` under the checkout, which a git worktree does not
+ * have, and the suite's bundles could not be built there.
  */
 export const GRAMMARS = [
   resolvePackage("web-tree-sitter/web-tree-sitter.wasm"),
-  path.join(REPO, "packages/engine/grammars/powershell/tree-sitter-powershell.wasm"),
-  ...["c-sharp", "cpp", "go", "java", "python", "ruby", "rust"].map((grammar) => resolvePackage(`@vscode/tree-sitter-wasm/wasm/tree-sitter-${grammar}.wasm`))
+  ...["powershell", "c-sharp", "cpp", "go", "java", "python", "ruby", "rust"].map((grammar) => {
+    const own = path.join(REPO, "packages/engine/grammars", grammar, `tree-sitter-${grammar}.wasm`);
+    return fs.existsSync(own) ? own : resolvePackage(`@vscode/tree-sitter-wasm/wasm/tree-sitter-${grammar}.wasm`);
+  })
 ];
 
 /** A file's path from the repository's root, with forward slashes, as `inputs.json` names the files a page was built from. */
