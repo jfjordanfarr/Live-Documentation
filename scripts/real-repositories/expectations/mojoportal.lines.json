@@ -78,6 +78,20 @@
    "truth": "expected",
    "at": "3CreateStoredProcedures.sql:1870 updates dbo.mp_FriendlyUrls, created at upgradefrom20050530to20050616.sql:2 (and again in the engine's 2CreateTables.sql)",
    "why": "a name several scripts create, left unlinked since 2026-12-04: nothing in a script's text says which of them the database it runs on holds (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/README.md)"
+  },
+  {
+   "from": "mojoPortal.Data.MSSQL/legacyscripts/upgradefrom2-01to2.1.sql",
+   "to": "mojoPortal.Data.MSSQL/legacyscripts/2CreateTables.sql",
+   "truth": "expected",
+   "at": "upgradefrom2-01to2.1.sql:36 reads mp_Modules, created for SQL Server at 2CreateTables.sql:823 (and for each other engine in its own folder)",
+   "why": "a name several scripts create, left unlinked (read on 2026-12-04 by builder sql for the bounds of a script's database, AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md)"
+  },
+  {
+   "from": "mojoPortal.Data.pgsql/legacyscripts/upgradefrom20050912to1.0.sql",
+   "to": "mojoPortal.Data.pgsql/legacyscripts/2CreateTables.sql",
+   "truth": "expected",
+   "at": "upgradefrom20050912to1.0.sql:34 locks mp_sites, created for PostgreSQL at 2CreateTables.sql:340 (and for each other engine in its own folder)",
+   "why": "a name several scripts create, left unlinked (read on 2026-12-04 by builder sql for the bounds of a script's database, AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md)"
   }
  ]
 }
