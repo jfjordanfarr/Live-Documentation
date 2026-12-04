@@ -2935,9 +2935,16 @@ function contractDependencies(
   noticed: Map<string, SourceNotice>
 ): DependencyEntry[] {
   const byTarget = new Map<string, Set<string>>();
-  /** Each name kept without a link, with the kind of opening it names (`KEPT_NAME_KINDS`): a route, a procedure, or a database's object of a kind SQL does not say. */
+  /**
+   * Each name kept without a link, with the kind of opening it names (`KEPT_NAME_KINDS`): a route, a procedure, or a
+   * database's object of a kind SQL does not say. A name two places of the file say different kinds of (`EXEC Foo` in one
+   * string, `FROM Foo` in another) is any of a database's objects, as the SQL reader says it, whichever place comes first.
+   */
   const unresolved = new Map<string, string>();
-  const keep = (name: string, kind: string): void => { if (!unresolved.has(name)) unresolved.set(name, kind); };
+  const keep = (name: string, kind: string): void => {
+    const before = unresolved.get(name);
+    unresolved.set(name, before === undefined || before === kind ? kind : DATABASE_OBJECT_KIND);
+  };
   // A SQL name two or more scripts create is joined to none, and said, as the SQL reader says it.
   const sayUnlinked = (name: string): void => { const notice = sqlSeveralNotice(name); noticed.set(`${notice.reason}\u0000${name}`, notice); };
   const link = (file: string, symbol: string) => {

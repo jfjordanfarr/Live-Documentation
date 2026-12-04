@@ -8,6 +8,21 @@ describe("the scripts SQLCMD's :r runs", () => {
     const text = [":r .\\Data.Roles.sql", "  :r \"..\\Seed Data\\Users.sql\"", "/* :r .\\Old.sql */", ":r $(Folder)\\Built.sql", "-- :r .\\Commented.sql", ":r ..\\..\\..\\Outside.sql"].join("\n");
     expect(sqlcmdIncludes("Db/Scripts/Post.sql", text)).toEqual(["Db/Scripts/Data.Roles.sql", "Db/Seed Data/Users.sql"]);
   });
+
+  it("reads a `:r` after a `/*` that a line comment, a string or a quoted name holds, and none inside a string", () => {
+    // The independent review of the `:r` reading, 2026-12-04: a `/*` in any of the three hid every `:r` after it.
+    expect(sqlcmdIncludes("Db/Scripts/Post.sql", "-- /* old banner\n:r .\\A.sql")).toEqual(["Db/Scripts/A.sql"]);
+    expect(sqlcmdIncludes("Db/Scripts/Post.sql", "SELECT * FROM t WHERE c LIKE '%/*%'\n:r .\\B.sql")).toEqual(["Db/Scripts/B.sql"]);
+    expect(sqlcmdIncludes("Db/Scripts/Post.sql", "SELECT [a/*b] FROM t\r\n:r .\\Q.sql")).toEqual(["Db/Scripts/Q.sql"]);
+    expect(sqlcmdIncludes("Db/Scripts/Post.sql", "PRINT '\n:r .\\J.sql\n'\n:r .\\K.sql")).toEqual(["Db/Scripts/K.sql"]);
+    // An apostrophe in a path opens no string over the lines after it.
+    expect(sqlcmdIncludes("Db/Scripts/Post.sql", ":r .\\O'Brien.sql\n:r .\\L.sql")).toEqual(["Db/Scripts/O'Brien.sql", "Db/Scripts/L.sql"]);
+  });
+
+  it("reads no path written from the disk's or a drive's root", () => {
+    // The same review: `/x/E.sql` was read as the script's folder's `x/E.sql`.
+    expect(sqlcmdIncludes("Db/Scripts/Post.sql", ":r /x/E.sql\n:r \\x\\G.sql\n:r C:\\x\\F.sql\n:r .\\M.sql")).toEqual(["Db/Scripts/M.sql"]);
+  });
 });
 
 describe("the scripts a SQL Server database project lists", () => {

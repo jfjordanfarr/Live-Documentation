@@ -1389,6 +1389,31 @@ describe("csharpAdapter", () => {
       ]);
     });
 
+    // The independent review of the kept kinds, 2026-12-04: the first place a name was kept from chose its kind.
+    it("keeps a name two strings name by different verbs as any of a database's objects, whichever string comes first", async () => {
+      const callerPath = await write("Reports/Mixed.cs", [
+        "namespace Shop.Reports",
+        "{",
+        "    public class Mixed",
+        "    {",
+        "        public void RunFoo() { Database.SqlQuery<int>(\"EXEC Foo\"); }",
+        "        public void ReadFoo() { Database.SqlQuery<int>(\"SELECT * FROM Foo\"); }",
+        "        public void ReadBar() { Database.SqlQuery<int>(\"SELECT * FROM Bar\"); }",
+        "        public void RunBar() { Database.SqlQuery<int>(\"EXEC Bar\"); }",
+        "        public void RunBaz() { Database.SqlQuery<int>(\"EXEC Baz\"); }",
+        "    }",
+        "}"
+      ]);
+
+      const result = await csharpAdapter.analyze({ absolutePath: callerPath, workspaceRoot, fileIndex: written, symbolIndex: new Map() });
+
+      expect(result?.dependencies).toEqual([
+        { specifier: "Bar", symbols: [], kind: "import", basis: "contract", opening: "database-object" },
+        { specifier: "Baz", symbols: [], kind: "import", basis: "contract", opening: "procedure" },
+        { specifier: "Foo", symbols: [], kind: "import", basis: "contract", opening: "database-object" }
+      ]);
+    });
+
     // A statement where a statement begins (the sql-naming-census record of 2026-12-04, section 9): a statement's verb
     // counts only at the string's start, a line's start, or after `;`, a bracket, a quote or a keyword that ends a clause;
     // the string's clauses are read only when one counts, or when the string is a query's fragment beginning with FROM, a

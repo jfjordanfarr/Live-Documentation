@@ -509,7 +509,7 @@ const SQL_DDL_VERBS: ReadonlySet<string> = new Set(["TRUNCATE TABLE", "ALTER TAB
 const SQL_KINDS_WITH_FROM: ReadonlySet<string> = new Set(["TYPE", "USER", "LOGIN", "CERTIFICATE", "ASSEMBLY", "KEY"]);
 
 /** One token of SQL text. */
-interface SqlToken {
+export interface SqlToken {
   /** A bare word, a quoted name, an `@` variable, a string, a number, one character of punctuation, or the end of a batch. */
   kind: "word" | "name" | "variable" | "string" | "number" | "symbol" | "batch";
   /** A word or a quoted name as the database reads it, unquoted; a symbol's characters. */
@@ -624,7 +624,7 @@ function isSpace(code: number): boolean {
  * line, T-SQL's batch separator, and a `/` alone on its line, Oracle's, end a
  * batch.
  */
-function sqlTokens(text: string): SqlToken[] {
+export function sqlTokens(text: string): SqlToken[] {
   const tokens: SqlToken[] = [];
   let index = 0;
   let line  = 1;

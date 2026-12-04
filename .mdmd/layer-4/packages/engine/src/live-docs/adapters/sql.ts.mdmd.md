@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/sql.ts`
-- Generated At: 2026-12-04T13:36:46.650Z
+- Generated At: 2026-12-04T15:51:53.090Z
 
 ## Authored
 ### Purpose
@@ -47,6 +47,7 @@ Language adapter for SQL scripts: created objects as symbols, named objects as d
 - [`openings.matchSqlObject`](../openings.ts.mdmd.md#symbol-matchsqlobject)
 - [`openings.readSql`](../openings.ts.mdmd.md#symbol-readsql)
 - [`openings.sqlCreators`](../openings.ts.mdmd.md#symbol-sqlcreators)
+- [`openings.sqlKeptKind`](../openings.ts.mdmd.md#symbol-sqlkeptkind)
 - [`openings.sqlNameMatches`](../openings.ts.mdmd.md#symbol-sqlnamematches)
 - [`openings.sqlObjectName`](../openings.ts.mdmd.md#symbol-sqlobjectname-function)
 - [`openings.tsqltTestClasses`](../openings.ts.mdmd.md#symbol-tsqlttestclasses)

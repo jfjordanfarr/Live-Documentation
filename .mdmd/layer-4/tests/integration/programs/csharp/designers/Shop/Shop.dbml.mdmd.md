@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/designers/Shop/Shop.dbml`
-- Generated At: 2026-12-04T13:37:10.007Z
+- Generated At: 2026-12-04T15:52:37.726Z
 
 ## Authored
 ### Purpose
@@ -48,7 +48,7 @@ A LINQ to SQL model: tables, a bracketed name, a view, a procedure called by ano
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
 - `dbo.OnlyAProcedure` (contract, database-object)
-- `dbo.usp_NotInTheScan` (contract, database-object)
+- `dbo.usp_NotInTheScan` (contract, procedure)
 - [`dbo.Orders.dbo.Consignments`](../Database/dbo.Orders.sql.mdmd.md#symbol-dboconsignments) (contract)
 - [`dbo.Orders.dbo.Order Details`](../Database/dbo.Orders.sql.mdmd.md#symbol-dboorder-details) (contract)
 - [`dbo.Orders.dbo.vw_OrderSummary`](../Database/dbo.Orders.sql.mdmd.md#symbol-dbovw_ordersummary) (contract)

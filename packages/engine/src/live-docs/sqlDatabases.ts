@@ -13,7 +13,7 @@ import path from "../tooling/enginePath";
 import { readSourceText, throwIfMachineFailure } from "../tooling/sourceText";
 import { withoutXmlComments } from "./adapters/dotnetXml";
 import type { WorkspaceFileIndex } from "./adapters/index";
-import type { SqlScriptBounds } from "./openings";
+import { sqlTokens, type SqlScriptBounds } from "./openings";
 
 const runs = new WeakMap<WorkspaceFileIndex, Promise<SqlScriptBounds>>();
 
@@ -69,34 +69,41 @@ async function readProjects(workspaceRoot: string, fileIndex: WorkspaceFileIndex
   return { projectsOf: (file) => projects.get(file) ?? [] };
 }
 
+/** A line of SQLCMD's `:r path`, the path in double quotes or bare. */
+const SQLCMD_INCLUDE = /^[ \t]*:r[ \t]+(?:"([^"\r\n]+)"|(\S+))[ \t]*$/iu;
+
 /**
  * The workspace paths a script runs with SQLCMD's `:r path` (`:r .\Data.Roles.sql`, `:r "..\Seed Data\Users.sql"`), each
  * read relative to the script's own folder, as SQL Server's database projects resolve it; a path a variable builds
- * (`$(Folder)`) is none.
+ * (`$(Folder)`) or one written from a drive's or the disk's root is none.
  */
 export function sqlcmdIncludes(script: string, text: string): string[] {
   const folder = script.includes("/") ? script.slice(0, script.lastIndexOf("/") + 1) : "";
+  // A `:r` line counts only where the SQL reader's own tokens find it begun, first on its line: not inside a comment,
+  // a string or a quoted name, however a `/*`, `'` or `[` before it opened that. Each such line is read with its path
+  // set aside, so that an apostrophe in a path opens no string over what follows.
+  const lines = text.split(/\r\n|\n|\r/u);
+  const written = new Map<number, string>();
+  const masked = lines.map((line, index) => {
+    const match = SQLCMD_INCLUDE.exec(line);
+    if (!match) return line;
+    written.set(index + 1, match[1] ?? match[2]);
+    return ":r";
+  });
+  if (written.size === 0) return [];
+  const tokens = sqlTokens(masked.join("\n"));
   const runs: string[] = [];
-  // A `:r` inside a block comment runs nothing: the comment is blanked first, nested as T-SQL nests it, lines kept.
-  for (const match of withoutBlockComments(text).matchAll(/^[ \t]*:r[ \t]+(?:"([^"\r\n]+)"|(\S+))[ \t]*$/gimu)) {
-    const written = match[1] ?? match[2];
-    if (written.includes("$(")) continue;
-    const resolved = joined(folder, written);
+  tokens.forEach((token, position) => {
+    const after = tokens[position + 1];
+    if (token.kind !== "symbol" || token.value !== ":" || !written.has(token.line)) return;
+    if (position > 0 && tokens[position - 1].end >= token.line) return;
+    if (after?.kind !== "word" || after.value.toLowerCase() !== "r" || after.line !== token.line) return;
+    const path = written.get(token.line)!;
+    if (path.includes("$(") || /^(?:[\\/]|[A-Za-z]:)/u.test(path)) return;
+    const resolved = joined(folder, path);
     if (!resolved.startsWith("../")) runs.push(resolved);
-  }
+  });
   return runs;
-}
-
-/** A script's text with its block comments, nested as T-SQL nests them, made spaces, its line breaks kept. */
-function withoutBlockComments(text: string): string {
-  let depth = 0;
-  let out = "";
-  for (let index = 0; index < text.length; index += 1) {
-    if (text[index] === "/" && text[index + 1] === "*") { depth += 1; out += "  "; index += 1; continue; }
-    if (depth > 0 && text[index] === "*" && text[index + 1] === "/") { depth -= 1; out += "  "; index += 1; continue; }
-    out += depth > 0 && text[index] !== "\n" && text[index] !== "\r" ? " " : text[index];
-  }
-  return out;
 }
 
 /**
