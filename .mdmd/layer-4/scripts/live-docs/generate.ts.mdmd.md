@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/live-docs/generate.ts`
 - Entry: command `live-docs:generate` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-12-04T15:54:41.966Z
+- Generated At: 2026-12-04T17:33:19.814Z
 
 ## Authored
 ### Purpose
@@ -36,7 +36,9 @@ _No public symbols detected_
 - [`liveDocumentationConfig.LiveDocumentationConfigInput`](../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationconfiginput) (type-only)
 - [`liveDocumentationConfig.isUnsupported`](../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-isunsupported)
 - [`liveDocumentationConfig.normalizeLiveDocumentationConfig`](../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-normalizelivedocumentationconfig)
-- [`document.unreadLinesWords`](../../packages/engine/src/live-docs/document.ts.mdmd.md#symbol-unreadlineswords)
+- [`document.NOT_READ`](../../packages/engine/src/live-docs/document.ts.mdmd.md#symbol-not_read)
+- [`document.PARTLY_READ`](../../packages/engine/src/live-docs/document.ts.mdmd.md#symbol-partly_read)
+- [`document.lineSpansWords`](../../packages/engine/src/live-docs/document.ts.mdmd.md#symbol-linespanswords)
 - [`processMark.machineFailure`](../../packages/engine/src/live-docs/processMark.ts.mdmd.md#symbol-machinefailure)
 - [`compareText`](../../packages/engine/src/tooling/compareText.ts.mdmd.md#symbol-comparetext)
 - [`generator.LiveDocGeneratorResult`](../../packages/generator/src/generator.ts.mdmd.md#symbol-livedocgeneratorresult) (type-only)

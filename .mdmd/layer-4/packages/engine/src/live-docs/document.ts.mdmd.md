@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/document.ts`
-- Generated At: 2026-12-04T15:54:24.457Z
+- Generated At: 2026-12-04T17:33:13.898Z
 
 ## Authored
 ### Purpose
@@ -220,9 +220,27 @@ Writes a Live Doc as markdown. The output always ends with one newline.
 Runs of lines in words, as the `Unread Lines` line writes them and the command line says them: each run as its first
 and last line joined by a hyphen, or the one line, the runs apart by a comma and a space (`3-40, 52`).
 
+#### `PARTLY_READ` {#symbol-partly_read}
+- Type: const
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L495)
+
+##### `PARTLY_READ` — Summary
+The heading of the files some of whose lines their reader could not read, wherever such files are listed: Knowledge
+Sources, `inspect --reachable` and the generator's last lines (2026-12-04). A file of a kind a reader reads, so not
+unsupported.
+
+#### `NOT_READ` {#symbol-not_read}
+- Type: const
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L502)
+
+##### `NOT_READ` — Summary
+The heading of the files their reader read none of ({@link LiveDoc.unreadWhole}), listed apart from the partly read
+wherever those are (2026-12-04, root: "a file read not at all is not 'partly read'"): a kind a reader reads, so not
+unsupported either. The words of the card form shown to the owner that day; that form is the owner's to choose.
+
 #### `unreadLinesWords` {#symbol-unreadlineswords}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L497)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L511)
 
 ##### `unreadLinesWords` — Summary
 A file's unread lines in words, as its doc's `Unread Lines` line, the command line and the Explorer say them: the
@@ -230,7 +248,7 @@ runs ({@link lineSpansWords}), and after them "(the whole file)" when its reader
 
 #### `everyLineUnread` {#symbol-everylineunread}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L506)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L520)
 
 ##### `everyLineUnread` — Summary
 True when the runs hold every line of the text that holds anything but spaces: the reader read none of the file.
@@ -239,7 +257,7 @@ unread whole, nor one with no run.
 
 #### `renderSymbolBlocks` {#symbol-rendersymbolblocks}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L576)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L590)
 - Parameters: `symbols`: [`SymbolBlock`](#symbol-symbolblock)[]
 
 ##### `renderSymbolBlocks` — Summary
@@ -247,14 +265,14 @@ Writes the body of the `Public Symbols` section: the lines between its markers.
 
 #### `LINKS_SECTION` {#symbol-links_section}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L652)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L666)
 
 ##### `LINKS_SECTION` — Summary
 The `#####` section of a symbol that lists the references its documentation makes.
 
 #### `DocumentationReference` {#symbol-documentationreference}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L663)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L677)
 
 ##### `DocumentationReference` — Summary
 One reference a symbol's documentation makes, as a line of its {@link LINKS_SECTION} section: the name as the author
@@ -267,7 +285,7 @@ files, the parts of a partial type or the overloads a name alone names, is a lin
 
 #### `documentationReferenceLine` {#symbol-documentationreferenceline}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L677)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L691)
 - Parameters: `reference`: [`DocumentationReference`](#symbol-documentationreference)
 
 ##### `documentationReferenceLine` — Summary
@@ -275,7 +293,7 @@ Writes a reference as a line of the {@link LINKS_SECTION} section; its text may 
 
 #### `readDocumentationReference` {#symbol-readdocumentationreference}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L687)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L701)
 - Returns: [`DocumentationReference`](#symbol-documentationreference)
 
 ##### `readDocumentationReference` — Summary
@@ -284,14 +302,14 @@ undefined for a line of another form, a web link (`- [label](https://…)`) or a
 
 #### `LiveDocSyntaxError` {#symbol-livedocsyntaxerror}
 - Type: class
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L840)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L854)
 
 ##### `LiveDocSyntaxError` — Summary
 Thrown when text is not a Live Doc. `line` is one-based.
 
 #### `parseLiveDoc` {#symbol-parselivedoc}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L848)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L862)
 - Returns: [`LiveDoc`](#symbol-livedoc)
 
 ##### `parseLiveDoc` — Summary
@@ -299,7 +317,7 @@ Reads a Live Doc back from markdown, refusing anything outside the grammar.
 
 #### `authoredBlockOf` {#symbol-authoredblockof}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L1277)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L1291)
 
 ##### `authoredBlockOf` — Summary
 The authored block of any text that has one, whatever else the text holds.
@@ -311,7 +329,7 @@ is nothing to carry.
 
 #### `Reader` {#symbol-reader}
 - Type: class
-- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L1304)
+- Source: [source](../../../../../../packages/engine/src/live-docs/document.ts#L1318)
 
 ##### `Reader` — Summary
 Reads a text line by line for the parsers, and fails with the line number when the grammar is not met. A line ends

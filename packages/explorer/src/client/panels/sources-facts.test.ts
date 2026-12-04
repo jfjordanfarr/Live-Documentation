@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { explorerGraphOf } from "../../shared/graph";
-import { leftOutWords, scanLeftOutWords, sourcesFacts as factsWithTotal, symbolCount, unsupportedReason, type SourcesFactsOptions } from "./sources-facts";
+import { leftOutWords, NOT_READ, PARTLY_READ, scanLeftOutWords, sourcesFacts as factsWithTotal, symbolCount, unsupportedReason, type SourcesFactsOptions } from "./sources-facts";
 
 type LiveDocGraph = Parameters<typeof factsWithTotal>[0];
 type GraphFile = LiveDocGraph["files"][string];
@@ -187,6 +187,19 @@ describe("what nothing references", () => {
     const { symbolsUnreferenced } = sourcesFacts(SAMPLE);
     expect(symbolsUnreferenced.map(entry => entry.path)).not.toContain("src/core.test.ts");
     expect(symbolsUnreferenced.map(entry => entry.path)).not.toContain("assets/data.json");
+  });
+});
+
+describe("a file its reader read none of", () => {
+  it("is listed apart, as not read, with its lines, and neither partly read nor unreachable (2026-12-04)", () => {
+    const broken = { ...file("settings/broken.json", "implementation", [], []), unreadLines: [{ from: 1, to: 3 }], unreadWhole: true as const };
+    const proxy = { ...file("Proxy.cs", "implementation", [], []), unreadLines: [{ from: 4, to: 9 }] };
+    const graph = { ...SAMPLE, files: { ...SAMPLE.files, [broken.codePath]: broken, [proxy.codePath]: proxy } };
+    const { reach } = factsWithTotal(graph, { references: 0 });
+    expect(reach.notRead).toEqual([{ path: "settings/broken.json", archetype: "implementation", lines: "1-3" }]);
+    expect(reach.partlyRead).toEqual([{ path: "Proxy.cs", archetype: "implementation", lines: "4-9" }]);
+    expect(reach.unreachable.map(entry => entry.path)).not.toContain("settings/broken.json");
+    expect([NOT_READ, PARTLY_READ]).toEqual(["Not read", "Partly read"]);
   });
 });
 

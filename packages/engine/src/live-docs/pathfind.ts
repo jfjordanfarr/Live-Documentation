@@ -205,9 +205,14 @@ export interface Reachability {
    * The files no path from a start reaches whose reader could not read some of
    * their lines (`unreadLines`), in path order: an unread line may declare what
    * another file uses, so they too are neither reached nor unreachable (since
-   * 2026-12-04). Apart from `unsupported`, which no reader read.
+   * 2026-12-04). Apart from `unsupported`, which no reader read, and from `notRead`.
    */
   partlyRead: string[];
+  /**
+   * The files no path from a start reaches whose reader read none of their lines (`unreadWhole`), in path order: of a
+   * kind a reader reads, so not unsupported, and read not at all, so not partly read (2026-12-04).
+   */
+  notRead: string[];
   /** The files that only a path from a test reaches, in path order; empty when the starts were given. */
   testsOnly: string[];
 }
@@ -242,15 +247,17 @@ export function reachability(
   const startSet = new Set(startPaths);
   const unreached = files.filter((id) => !startSet.has(id) && !fromAll.has(id));
   const unsupported = unreached.filter((id) => isUnsupported(graph.files[id]));
-  const partlyRead = unreached.filter((id) => !isUnsupported(graph.files[id]) && (graph.files[id].unreadLines?.length ?? 0) > 0);
-  const apart = new Set([...unsupported, ...partlyRead]);
+  const withUnreadLines = unreached.filter((id) => !isUnsupported(graph.files[id]) && (graph.files[id].unreadLines?.length ?? 0) > 0);
+  const notRead = withUnreadLines.filter((id) => graph.files[id].unreadWhole === true);
+  const partlyRead = withUnreadLines.filter((id) => graph.files[id].unreadWhole !== true);
+  const apart = new Set([...unsupported, ...withUnreadLines]);
   const unreachable = unreached.filter((id) => !apart.has(id));
   let testsOnly: string[] = [];
   if (!asked) {
     const fromCode = reachFrom(starts.filter((start) => !start.test).map((start) => start.codePath), neighbours, maxDepth);
     testsOnly = files.filter((id) => fromAll.has(id) && !fromCode.has(id));
   }
-  return { from: asked ? "asked" : "entries", starts, reached, unreachable, unsupported, partlyRead, testsOnly };
+  return { from: asked ? "asked" : "entries", starts, reached, unreachable, unsupported, partlyRead, notRead, testsOnly };
 }
 
 function compare(a: string, b: string): number {

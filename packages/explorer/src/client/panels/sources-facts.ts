@@ -19,7 +19,7 @@
  */
 
 import { hasReader, isUnsupported } from "@live-documentation/engine/config/liveDocumentationConfig";
-import { entryWords, unreadLinesWords, type Entry } from "@live-documentation/engine/live-docs/document";
+import { entryWords, lineSpansWords, type Entry } from "@live-documentation/engine/live-docs/document";
 import { fileAt, type GraphFile, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { connectionsToLeftOut } from "@live-documentation/engine/live-docs/leftOutPaths";
 import { fileGroups, reachability, type FileGroups } from "@live-documentation/engine/live-docs/pathfind";
@@ -105,6 +105,11 @@ export interface Reach {
    * so they are neither reached nor unreachable (since 2026-12-04).
    */
   partlyRead: Array<FileByArchetype & { lines: string }>;
+  /**
+   * The files no path from a start reaches whose reader read none of their lines, in path order, each with those lines
+   * in words, as `inspect --reachable` lists them: apart from the partly read and from the unsupported (2026-12-04).
+   */
+  notRead: Array<FileByArchetype & { lines: string }>;
   /** The files only a path from a test reaches, in path order; empty when the starts were asked for. */
   testsOnly: FileByArchetype[];
 }
@@ -263,7 +268,8 @@ function reachOf(graph: LiveDocGraph, from: readonly string[] | undefined, sampl
     reached: result.reached.map(file => ({ path: file.codePath, hops: file.hops })),
     unreachable: result.unreachable.map(classed),
     unsupported: result.unsupported.map(classed),
-    partlyRead: result.partlyRead.map(path => ({ ...classed(path), lines: unreadLinesWords(fileAt(graph.files, path)?.unreadLines ?? [], fileAt(graph.files, path)?.unreadWhole) })),
+    partlyRead: result.partlyRead.map(path => ({ ...classed(path), lines: lineSpansWords(fileAt(graph.files, path)?.unreadLines ?? []) })),
+    notRead: result.notRead.map(path => ({ ...classed(path), lines: lineSpansWords(fileAt(graph.files, path)?.unreadLines ?? []) })),
     testsOnly: result.testsOnly.map(classed)
   };
 }
@@ -281,10 +287,10 @@ function reachOf(graph: LiveDocGraph, from: readonly string[] | undefined, sampl
 export const UNSUPPORTED = "Unsupported";
 
 /**
- * Knowledge Sources' heading for the files whose reader could not read some of their lines, beside "Unsupported", as
- * `inspect --reachable` says "Partly read" (2026-12-04): a file of a kind a reader reads, so not unsupported.
+ * Knowledge Sources' headings for the files whose reader could not read some of their lines, and for those whose reader
+ * read none, beside "Unsupported": the engine's, which `inspect --reachable` and the generator's last lines say too.
  */
-export const PARTLY_READ = "Partly read";
+export { NOT_READ, PARTLY_READ } from "@live-documentation/engine/live-docs/document";
 
 /** The reader panel's label beside a file's unread lines, the doc's own words for them (`- Unread Lines:`). */
 export const UNREAD_LINES_LABEL = "Unread lines:";

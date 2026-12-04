@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/sources-view.ts`
-- Generated At: 2026-12-04T16:28:36.214Z
+- Generated At: 2026-12-04T17:33:15.530Z
 
 ## Authored
 ### Purpose
@@ -53,7 +53,7 @@ The command a person copies to compute a history the bundle lacks.
 
 #### `renderSourcesView` {#symbol-rendersourcesview}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-view.ts#L429)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-view.ts#L438)
 - Parameters: `config`: [`SourcesViewConfig`](#symbol-sourcesviewconfig)
 
 ##### `renderSourcesView` — Summary
@@ -66,6 +66,7 @@ Render the panel into its container and wire its buttons and its field.
 - [`dom.requireElement`](../dom.ts.mdmd.md#symbol-requireelement)
 - [`graph-helpers.escapeHtml`](../graph-helpers.ts.mdmd.md#symbol-escapehtml)
 - [`sources-facts.FileByArchetype`](./sources-facts.ts.mdmd.md#symbol-filebyarchetype) (type-only)
+- [`sources-facts.NOT_READ`](./sources-facts.ts.mdmd.md#symbol-not_read)
 - [`sources-facts.PARTLY_READ`](./sources-facts.ts.mdmd.md#symbol-partly_read)
 - [`sources-facts.SourcesFacts`](./sources-facts.ts.mdmd.md#symbol-sourcesfacts-interface) (type-only)
 - [`sources-facts.StartFile`](./sources-facts.ts.mdmd.md#symbol-startfile) (type-only)

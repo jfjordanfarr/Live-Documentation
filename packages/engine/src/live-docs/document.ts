@@ -487,6 +487,20 @@ export function lineSpansWords(spans: readonly LineSpan[]): string {
   return spans.map((span) => (span.from === span.to ? `${span.from}` : `${span.from}-${span.to}`)).join(", ");
 }
 
+/**
+ * The heading of the files some of whose lines their reader could not read, wherever such files are listed: Knowledge
+ * Sources, `inspect --reachable` and the generator's last lines (2026-12-04). A file of a kind a reader reads, so not
+ * unsupported.
+ */
+export const PARTLY_READ = "Partly read";
+
+/**
+ * The heading of the files their reader read none of ({@link LiveDoc.unreadWhole}), listed apart from the partly read
+ * wherever those are (2026-12-04, root: "a file read not at all is not 'partly read'"): a kind a reader reads, so not
+ * unsupported either. The words of the card form shown to the owner that day; that form is the owner's to choose.
+ */
+export const NOT_READ = "Not read";
+
 /** What follows the runs of a file its reader read none of ({@link LiveDoc.unreadWhole}). */
 const WHOLE_FILE = " (the whole file)";
 

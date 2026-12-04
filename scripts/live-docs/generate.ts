@@ -10,7 +10,7 @@ import {
   isUnsupported,
   normalizeLiveDocumentationConfig
 } from "@live-documentation/engine/config/liveDocumentationConfig";
-import { unreadLinesWords } from "@live-documentation/engine/live-docs/document";
+import { lineSpansWords, NOT_READ, PARTLY_READ } from "@live-documentation/engine/live-docs/document";
 import { machineFailure } from "@live-documentation/engine/live-docs/processMark";
 import { compareText } from "@live-documentation/engine/tooling/compareText";
 
@@ -422,9 +422,14 @@ async function main(): Promise<void> {
 
   // The files whose reader could not read some of their lines, each by name with those lines, as their docs say
   // (`Unread Lines`): a file the reader could not read is never shown as one that declares and uses nothing (2026-12-04).
-  const { unreadLines } = layer4Result;
-  if (unreadLines.length > 0) {
-    console.log(`[live-docs] Partly read, so their docs name the lines their reader could not read: ${unreadLines.map(({ sourcePath, lines, whole }) => `${sourcePath} (${unreadLinesWords(lines, whole)})`).join("; ")}.`);
+  // A file its reader read none of is listed apart, as not read, and not among the partly read (2026-12-04).
+  const partly = layer4Result.unreadLines.filter(({ whole }) => !whole);
+  const notRead = layer4Result.unreadLines.filter(({ whole }) => whole);
+  if (partly.length > 0) {
+    console.log(`[live-docs] ${PARTLY_READ}, so their docs name the lines their reader could not read: ${partly.map(({ sourcePath, lines }) => `${sourcePath} (${lineSpansWords(lines)})`).join("; ")}.`);
+  }
+  if (notRead.length > 0) {
+    console.log(`[live-docs] ${NOT_READ}, so their docs say their reader read none of their lines: ${notRead.map(({ sourcePath, lines }) => `${sourcePath} (${lineSpansWords(lines)})`).join("; ")}.`);
   }
 
   // What the readers said they left undrawn, a line a reason with its count; its subjects with --verbose.
