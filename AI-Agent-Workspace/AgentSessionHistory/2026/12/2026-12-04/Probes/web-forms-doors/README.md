@@ -58,6 +58,22 @@ The brief set the proxies ASP.NET AJAX generates out of scope "unless you find i
 
 The rule, in a sentence: *a page is joined to the script or service its ScriptManager names by `Path`, resolved as a directive's path is.*
 
+## Built, and reviewed
+
+The ASP.NET markup reader (`packages/engine/src/live-docs/adapters/aspnet.ts`, `resolveScriptManagerReferences`) reads them; the 21 expected lines were then drawn, and brought level to `true` by the protocol `expectations.ts` describes.
+
+**The independent review** (a subagent of the builder's tier, given the code and the sentence; it read Microsoft's reference source for System.Web.Extensions' `ScriptReference`, `ScriptReferenceBase`, `ServiceReference`, `ScriptManager`, `ScriptManagerProxy`, `CompositeScriptReference` and System.Web's `TemplateParser`) found the first sentence untrue of ASP.NET in five ways, every one in made markup, none in the 21 real references, which it read by hand and found all true:
+
+- a script reference in debug mode is fetched as `….debug.js`: one with `ScriptMode="Debug"`, `Inherit` under a debug ScriptManager or `<compilation debug="true">`, or a `Name` beside its `Path` (Microsoft's own idiom for serving the framework's scripts from the site);
+- a `CompositeScript` with a `Path` of its own is fetched from that path alone;
+- a tag in no ScriptManager marked `runat="server"` is sent to the browser as text (`TemplateParser.ProcessBeginTag`), and one in a code block is code;
+- an `.asmx` or `.ashx` holds code after its directive, never markup;
+- `Path` was found inside another attribute's value.
+
+All five mended, each behind the review's case as a test. The review also showed that an HTML comment hides no server control: a ScriptManagerProxy inside `<!-- -->` still writes its scripts at the form's start, so such a reference is now read (a true line the first version missed). The sentence as built: *a page, user control or master page is joined to the service its server ScriptManager names by `Path`, and to the script it names by `Path` alone, resolved as a directive's path is.* Not judgeable from the text, and said: an `OnResolveScriptReference` handler in the code-behind can rewrite a path. The fourth review's "new means" of the third milestone: no real instance among these.
+
+**The standing run, whole and strict**, on the reviewed rule: exit 0; no true line lost and nothing broken on any held corpus; WebsitePanel trunk 34 true lines drawn of 38 (the 8 references among them), Appleseed 8 true of 15 (the other 7 are the `scripts` builder's expected inline calls), BugNET 5 of 5. `websitepanel-svn` ran out of its 2 GiB heap, as it does.
+
 ## The 31 `HttpClient` calls the third milestone's rule misses
 
 Read by hand: 16 (aspnet/samples' Todo clients) stand on a property `HttpClient HttpClient { get; set; }` the file declares, which the rule already reads (the census of the third milestone missed the property form); their URLs are constants, so no route is named. 14 stand on something that is no `HttpClient` (DNN's `new GoogleCredentialDataStore(…).GetAsync<T>(…)` three times and its QuickIO `File` and `Directory` wrappers, Rock's own `CommunityKnowledgeBaseClient` eight times and Elasticsearch's `Indices`): their exclusion is right. One stands on `var client = server.CreateClient()` in a test: the name `CreateClient` does not settle the type (Azure's and others' clients are made by methods of that name), so it is left. Nothing more is settled by the text; nothing was built.
