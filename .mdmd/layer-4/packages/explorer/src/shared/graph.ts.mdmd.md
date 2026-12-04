@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/graph.ts`
-- Generated At: 2026-12-04T13:32:29.913Z
+- Generated At: 2026-12-04T17:18:47.168Z
 
 ## Authored
 ### Purpose
@@ -24,16 +24,35 @@ Signature facts remain available as dependency metadata but are emitted as links
 ### Public Symbols
 #### `explorerGraphOf` {#symbol-explorergraphof}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L43)
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L44)
 - Returns: [`ExplorerGraphPayload`](./types.ts.mdmd.md#symbol-explorergraphpayload)
 - Parameters: `graph`: [`LiveDocGraph`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph)
 
 ##### `explorerGraphOf` — Summary
-Projects the graph into the Explorer's node-and-link payload.
+Projects the graph into the Explorer's node-and-link payload. A payload made for the same graph by
+{@link explorerGraphInTurns} is taken, once, in its place.
+
+#### `explorerGraphInTurns` {#symbol-explorergraphinturns}
+- Type: function
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L69)
+- Parameters: `graph`: [`LiveDocGraph`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph)
+
+##### `explorerGraphInTurns` — Summary
+The same projection, made a file at a time with a turn for the page about every `sliceMs` (2026-12-04): on WebsitePanel's
+whole export (45,247 files) it was 1.9 s of a 7.2 s task in which the page did not answer while the map first opened
+(`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/large-folders/README.md`). What it makes is kept
+for the next {@link explorerGraphOf} of the same graph.
+
+#### `STEPS_A_FILE` {#symbol-steps_a_file}
+- Type: const
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L89)
+
+##### `STEPS_A_FILE` — Summary
+How many steps {@link explorerGraphSteps} takes for each file: one in each of its three passes.
 
 #### `documentedReferences` {#symbol-documentedreferences}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L173)
+- Source: [source](../../../../../../packages/explorer/src/shared/graph.ts#L229)
 
 ##### `documentedReferences` — Summary
 How many documented references the links carry between two files of the

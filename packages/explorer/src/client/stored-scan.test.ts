@@ -1,8 +1,10 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
-import { graphOf, writeScan, type Scan } from "@live-documentation/stored-form";
+import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
+import { graphOf, readScan, writeScan, type Scan } from "@live-documentation/stored-form";
 
+import { explorerGraphOf, STEPS_A_FILE } from "../shared/graph";
 import { ExplorerRefusal } from "./errors";
 import {
   base64ToBytes,
@@ -217,6 +219,47 @@ describe("hydrateStoredScan", () => {
     expect(hydrated.data.graph.files["src/app.ts"].outbound).toEqual(["src/config.ts"]);
     expect(hydrated.data.graph.files["src/config.ts"].inbound).toEqual(["src/app.ts"]);
     expect(hydrated.scan.head.scanner).toBe("live-documentation 0.0.0");
+  });
+
+  it("gives the page a turn after each section of records and says the work done of the whole, to graphOf's graph", async () => {
+    // Three sections of records (256 files each), every file linking to the next, so that the graph has wires both ways.
+    const count = 600;
+    const name = (i: number): string => `src/f${String(i).padStart(3, "0")}.ts`;
+    const files = Array.from({ length: count }, (_, i) => ({
+      codePath: name(i),
+      layer: 4,
+      entries: [],
+      authored: "### Purpose\nA file.",
+      symbols: [],
+      dependencies: i + 1 < count ? [{ label: `./f${String(i + 1).padStart(3, "0")}`, link: `f${String(i + 1).padStart(3, "0")}.ts.md`, qualifiers: [] }] : []
+    }));
+    const written = await writeScan({ head: { location: { root: ".live-documentation", baseLayer: "source", extension: ".md" }, scanner: "live-documentation 0.0.0", leftOut: [] }, files });
+    expect(written.ok).toBe(true);
+    if (!written.ok) return;
+
+    const steps: Array<[number, number]> = [];
+    const hydrated = await hydrateStoredScan(written.value, { step: async (done, total) => void steps.push([done, total]) });
+    const read = await readScan(written.value);
+    if (!read.ok) throw new Error(read.reason);
+    expect(JSON.stringify(hydrated.data.graph)).toBe(JSON.stringify(graphOf(read.value)));
+    expect(hydrated.data.graph.files[name(1)].inbound).toEqual([name(0)]);
+
+    // A turn after each of the three sections, the work done never going back, and the whole said at the end.
+    expect(steps.length).toBeGreaterThanOrEqual(5);
+    expect(steps[0][0]).toBe(0);
+    expect(steps.slice(1, 4).map(([done]) => done)).toEqual([1, 2, 3]);
+    for (let i = 1; i < steps.length; i += 1) expect(steps[i][0]).toBeGreaterThanOrEqual(steps[i - 1][0]);
+    for (let i = 4; i < steps.length; i += 1) expect(steps[i][1]).toBe(3 + count + STEPS_A_FILE * count);
+    expect(steps[steps.length - 1]).toEqual([3 + count + STEPS_A_FILE * count, 3 + count + STEPS_A_FILE * count]);
+
+    // The Explorer's projection, made in the same turns, is the one it makes itself, and is taken once: a second asking
+    // makes its own, since a view may write into what it is handed.
+    const fresh = explorerGraphOf(graphOf(read.value) as unknown as LiveDocGraph);
+    const taken = explorerGraphOf(hydrated.data.graph);
+    expect(JSON.stringify(taken)).toBe(JSON.stringify(fresh));
+    const again = explorerGraphOf(hydrated.data.graph);
+    expect(again).not.toBe(taken);
+    expect(JSON.stringify(again)).toBe(JSON.stringify(fresh));
   });
 
   it("throws ExplorerRefusal when the stored-form bytes are tampered or truncated", async () => {

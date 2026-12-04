@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `packages/stored-form/src/storedForm.ts`
 - Entry: module of [`packages/stored-form/package.json`](../package.json.mdmd.md)
-- Generated At: 2026-12-04T13:34:51.012Z
+- Generated At: 2026-12-04T17:18:47.696Z
 
 ## Authored
 ### Purpose
@@ -261,14 +261,14 @@ Reads and checks a whole scan: every section against its hash, every fact, and e
 
 #### `TEXT_FORMAT` {#symbol-text_format}
 - Type: const
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1661)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1667)
 
 ##### `TEXT_FORMAT` — Summary
 The text form's first line names the layout: provisional, as {@link SIGNATURE} is.
 
 #### `textOfScan` {#symbol-textofscan}
 - Type: function
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1755)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1761)
 - Parameters: `scan`: [`Scan`](#symbol-scan)
 
 ##### `textOfScan` — Summary
@@ -276,7 +276,7 @@ The text form of a scan: one fact a line, each line a JSON array, the head first
 
 #### `textOf` {#symbol-textof}
 - Type: function
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1764)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1770)
 
 ##### `textOf` — Summary
 The text form of a stored scan's bytes: read and checked whole first, then written line by line and counted as it is
@@ -285,7 +285,7 @@ times, so a small file can have a very long text.
 
 #### `scanOfText` {#symbol-scanoftext}
 - Type: function
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1777)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1783)
 - Returns: [`Result`](#symbol-result)
 
 ##### `scanOfText` — Summary
@@ -295,28 +295,28 @@ byte-order mark, decoded strictly; given a string, it is taken as those bytes de
 
 #### `bytesOfText` {#symbol-bytesoftext}
 - Type: function
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1916)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1922)
 
 ##### `bytesOfText` — Summary
 Reads the text form and writes its layout: the bytes {@link textOf} came from, when it came from bytes.
 
 #### `EdgeKind` {#symbol-edgekind}
 - Type: type
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1926)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1932)
 
 ##### `EdgeKind` — Summary
 How an edge arose.
 
 #### `GraphEdge` {#symbol-graphedge}
 - Type: interface
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1929)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1935)
 
 ##### `GraphEdge` — Summary
 One reference a file makes, with the scanned file it lands on, if any.
 
 #### `KEPT_NAME_KINDS` {#symbol-kept_name_kinds}
 - Type: const
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1948)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1954)
 - Returns: `ReadonlySet`
 
 ##### `KEPT_NAME_KINDS` — Summary
@@ -326,14 +326,14 @@ same as the engine's `KEPT_NAME_KINDS` (`openings.ts`), which this package does 
 
 #### `GraphFile` {#symbol-graphfile}
 - Type: interface
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1951)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1957)
 
 ##### `GraphFile` — Summary
 One file of the graph: its facts without what its links name, and its edges and wires.
 
 #### `DocumentationEdge` {#symbol-documentationedge}
 - Type: interface
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1977)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1983)
 
 ##### `DocumentationEdge` — Summary
 One reference a symbol's documentation makes to a scanned file: the author's word that the two are related, which
@@ -341,7 +341,7 @@ is not a use, so that nothing that follows the edges or the wires follows it.
 
 #### `Graph` {#symbol-graph}
 - Type: interface
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1987)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1993)
 - Extends: [`Location`](#symbol-location)
 
 ##### `Graph` — Summary
@@ -349,7 +349,7 @@ The graph of a scan: its location and every file keyed by path, in path order.
 
 #### `docPathOf` {#symbol-docpathof}
 - Type: function
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L1994)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2000)
 - Parameters: `location`: [`Location`](#symbol-location)
 
 ##### `docPathOf` — Summary
@@ -357,7 +357,7 @@ Where a file's document is: the location's root, its base layer, and the path wi
 
 #### `GraphView` {#symbol-graphview}
 - Type: interface
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2007)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2013)
 - Extends: [`Location`](#symbol-location)
 
 ##### `GraphView` — Summary
@@ -365,7 +365,7 @@ The graph of a scan, each file's part built only when it is asked for.
 
 #### `graphViewOf` {#symbol-graphviewof}
 - Type: function
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2020)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2026)
 - Returns: [`GraphView`](#symbol-graphview)
 - Parameters: `scan`: [`Scan`](#symbol-scan)
 
@@ -377,7 +377,7 @@ rest wait until it is asked for. A link lands on a file when what it names was s
 
 #### `graphOf` {#symbol-graphof}
 - Type: function
-- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2173)
+- Source: [source](../../../../../packages/stored-form/src/storedForm.ts#L2179)
 - Returns: [`Graph`](#symbol-graph)
 - Parameters: `scan`: [`Scan`](#symbol-scan)
 
