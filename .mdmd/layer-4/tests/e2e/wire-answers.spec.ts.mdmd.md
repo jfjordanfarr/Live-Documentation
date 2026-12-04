@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/wire-answers.spec.ts`
-- Generated At: 2026-12-04T11:21:13.738Z
+- Generated At: 2026-12-04T14:17:20.402Z
 
 ## Authored
 ### Purpose
@@ -37,5 +37,7 @@ _No public symbols detected_
 - [`still-picture.AT_READING_SIZE`](./still-picture.ts.mdmd.md#symbol-at_reading_size)
 - [`still-picture.EVERY_CARD`](./still-picture.ts.mdmd.md#symbol-every_card)
 - [`still-picture.LOCAL_MAP`](./still-picture.ts.mdmd.md#symbol-local_map)
+- [`still-picture.SHELF`](./still-picture.ts.mdmd.md#symbol-shelf)
+- [`still-picture.SHELF_HUB`](./still-picture.ts.mdmd.md#symbol-shelf_hub)
 - [`still-picture.localMapSettled`](./still-picture.ts.mdmd.md#symbol-localmapsettled)
 <!-- LIVE-DOC:END Dependencies -->

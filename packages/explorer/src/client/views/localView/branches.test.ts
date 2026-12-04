@@ -919,6 +919,14 @@ describe("a pin on a file that many use (the hub trial, 2026-12-03)", () => {
     for (const disclosure of result.directories.values()) add(disclosure.hidden.joined);
     add(result.rootUnread?.joined);
     expect(counted, "the folded joined files counted on the folders").toEqual(expected);
+    // A drawn directory's count stands on its band's handle: every directory counting joined files, or folding back
+    // those asked for, is a band of the ordered picture (2026-12-04: one collapsed into its only child said them nowhere).
+    const bands: string[] = [];
+    const walk = (list: ReturnType<typeof orderExploration>["order"]["bands"][number]["children"]): void => { for (const band of list) { bands.push(band.directory); walk(band.children); } };
+    walk(orderExploration(result).order.bands);
+    for (const [directory, disclosure] of result.directories) {
+      if (disclosure.hidden.joined || disclosure.asked) expect(bands, `${directory}, which counts joined files, is drawn`).toContain(directory);
+    }
   }
 
   it("changes nothing while the joined files number at most N", () => {
@@ -980,6 +988,23 @@ describe("a pin on a file that many use (the hub trial, 2026-12-03)", () => {
     // The root has no handle for its cells: its two stand at the picture's foot.
     expect(result.rootUnread?.files).toEqual(["top1.ts", "top2.ts"]);
     holdsTheOracle(graph, result, ["lib/hub.ts"]);
+  });
+
+  // The shelf sample's shape (2026-12-04): the pin's folder's own few are cards; the folder above it has more than the
+  // budget left and draws none of its own, only the pin's folder, so its count is its handle's alone.
+  it("draws the folder above the pin's whose connected files go to its cells, though it holds the pin's folder alone", () => {
+    const graph = hubGraph("src/commands/core/registry.ts", ["src/commands/core/help.ts", ...range("src/commands/c", N + 1), "src/cli/main.ts"]);
+    const result = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "src/commands/core/registry.ts", "*"), () => true, { hub: { limit: N } });
+    expect(cardsOf(result)).toEqual(["src/commands/core/help.ts", "src/commands/core/registry.ts"]);
+    expect(result.directories.get("src/commands")!.hidden.joined).toEqual({ users: N + 1, used: 0 });
+    holdsTheOracle(graph, result, ["src/commands/core/registry.ts"]);
+    expect(result.order.kept).toEqual(new Set(["src/commands"]));
+    // What the picture folded around, whose conduits to the closed folders stand at rest: the pin; a landing the same.
+    expect(result.foldedAround).toEqual(new Set(["src/commands/core/registry.ts"]));
+    const landed = exploreBranches(graph.nodes.find(item => item.id === "src/commands/core/registry.ts")!, graph, EMPTY_PIN_SET, () => true, { hub: { limit: N } });
+    expect(landed.foldedAround).toEqual(new Set(["src/commands/core/registry.ts"]));
+    expect(exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "src/commands/core/registry.ts", "*"), () => true).foldedAround, "the trial off, nothing").toBeUndefined();
+    expect(exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "src/commands/core/registry.ts", "*"), () => true, { hub: { limit: 100 } }).foldedAround, "nothing folded, nothing").toBeUndefined();
   });
 
   it("draws the connected files of a folder opened whole as cards, wired to the pin, beside its other files as members", () => {

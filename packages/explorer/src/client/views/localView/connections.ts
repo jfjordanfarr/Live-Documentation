@@ -1063,8 +1063,11 @@ function prepareDirectoryConduits(context: ConnectionsContext): PreparedDirector
   if (!graph || activePath) return null;
 
   const mode = state.tuning.localMap.directoryLayout === "structure" ? "grid" : "flow";
-  // Under the hub trial a pinned file's conduits to the closed folders stand at rest (directory-conduits.ts).
-  const resting = new Set(state.tuning.localMap.hubPins === "folders" ? (state.pins?.entries ?? []).map(pin => pin.nodeId) : []);
+  // Under the hub trial a pinned file's conduits to the closed folders stand at rest (directory-conduits.ts), and so do
+  // those of every file the picture folded around, the subject landed on among them (2026-12-04: a search's landing,
+  // folded as a pin is, stood among its counted folders with no line to any).
+  const resting = new Set(state.tuning.localMap.hubPins === "folders"
+    ? [...(state.pins?.entries ?? []).map(pin => pin.nodeId), ...(context.branches?.foldedAround ?? [])] : []);
   // Folder Grid stays 100% calm at rest (0 conduits drawn) until a closed directory box is hovered/focused.
   if (mode === "grid" && !hoveredDir && !resting.size) return null;
 

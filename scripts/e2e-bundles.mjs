@@ -31,7 +31,8 @@ export const SUITE_BUNDLES = [
   },
   { script: "live-docs:visualize:rosetta", folders: ["samples/rosetta/*"] },
   { script: "live-docs:visualize:tidepool", folders: ["samples/tidepool"] },
-  { script: "live-docs:visualize:powershell", folders: ["samples/powershell"] }
+  { script: "live-docs:visualize:powershell", folders: ["samples/powershell"] },
+  { script: "live-docs:visualize:shelf", folders: ["samples/shelf"] }
 ];
 
 /** The sources whose change changes the client's built script: the client's own files, tests aside, and its builder. */

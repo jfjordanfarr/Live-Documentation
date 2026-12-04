@@ -36,6 +36,8 @@ export interface BranchGraph {
   unshownConnections: number;
   /** Those undrawn inter-file pair lines, kept so 2D Structure card hover can highlight connected partners without drawing wires. */
   unshownPairs: readonly LocalEdge[];
+  /** The exploration's {@link Exploration.foldedAround}. */
+  foldedAround?: ReadonlySet<string>;
 }
 
 /** The ranking of retained files into columns, and the references the ranking reads backward. */
@@ -254,6 +256,11 @@ export interface Exploration {
    * directory's box or among a drawn directory's cells), so that their cells can be told from the rest; empty otherwise.
    */
   joinedUndrawn: ReadonlySet<string>;
+  /**
+   * Under the hub trial, the files the picture folded around (the subject landed on, the pins and the files read), whose
+   * conduits to the closed folders stand at rest; absent otherwise.
+   */
+  foldedAround?: ReadonlySet<string>;
   /** What the order step takes, its sweeps and start apart. */
   order: Omit<OrderInput, "sweeps" | "seed" | "start">;
 }
@@ -767,6 +774,7 @@ export function exploreBranches(
     members,
     closed,
     joinedUndrawn,
+    ...(fold?.folded.size ? { foldedAround: pinnedFiles } : null),
     rootUnread: rootUnread.length
       ? { files: rootUnread, directories: [], contents: { files: rootUnread.map(hiddenCellOf), subdirectories: [] }, ...(cellCounts.has("") ? { joined: cellCounts.get(""), ...(opensNothing("", false) ? { opensNothing: true as const } : null) } : null) }
       : null,
@@ -784,7 +792,11 @@ export function exploreBranches(
       edges: forward,
       internal,
       // Under the directory flow trial a directory's closed boxes keep the head of their columns, a band above its files.
-      ...(flow ? { leading: new Set(closed.keys()) } : null)
+      ...(flow ? { leading: new Set(closed.keys()) } : null),
+      // A directory whose handle counts its connected files, or folds back those asked for, is drawn though it holds
+      // one band alone: collapsed into it, as a directory that draws nothing of its own is, it said them nowhere
+      // (2026-12-04, the shelf sample's `src/commands`, seventeen commands among its cells and no line to stand on).
+      ...(fold ? { kept: new Set([...directories].filter(([, disclosure]) => disclosure.hidden.joined || disclosure.asked).map(([directory]) => directory)) } : null)
     }
   };
 }
@@ -815,7 +827,8 @@ export function orderExploration(exploration: Exploration, options: OrderOptions
     order,
     unshownConnections: exploration.unshownConnections,
     unshownPairs: exploration.unshownPairs,
-    ...(exploration.flow ? { flow: true } : null)
+    ...(exploration.flow ? { flow: true } : null),
+    ...(exploration.foldedAround ? { foldedAround: exploration.foldedAround } : null)
   };
 }
 

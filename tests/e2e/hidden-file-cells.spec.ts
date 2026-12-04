@@ -3,7 +3,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { decompressSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import type { HiddenFilesLook } from "../../packages/explorer/src/client/types";
-import { AT_READING_SIZE, EVERY_CARD, localMapSettled } from "./still-picture";
+import { AT_READING_SIZE, EVERY_CARD, localMapSettled, SHELF, SHELF_HUB } from "./still-picture";
 
 /**
  * Hidden Files, a trial of 2026-11-17 behind Tuning → 2D Layout (the owner: "Could those be represented as cute little
@@ -27,11 +27,11 @@ async function still(page: Page): Promise<void> {
   await page.waitForTimeout(500);
 }
 
-/** A fresh visitor with the given Hidden Files choice, at the pathfind picture or another address. */
-async function visit(browser: Browser, hiddenFiles: HiddenFilesLook, address = `/?view=local&node=${SUBJECT}`) {
+/** A fresh visitor with the given Hidden Files choice, at the pathfind picture or another address; every connected file a card unless `folded`. */
+async function visit(browser: Browser, hiddenFiles: HiddenFilesLook, address = `/?view=local&node=${SUBJECT}`, folded = false) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
-    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0, hiddenFiles } } })
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...(folded ? {} : EVERY_CARD), searchStarts: 0, hiddenFiles } } })
   });
   const page = await context.newPage();
   await page.goto(address);
@@ -114,6 +114,54 @@ test("Cells moves no card, box, membrane or handle at any look, bundles cells un
       // At reading size the owner's picture draws marks in most handles, history's among them, in its count's room.
       expect(Object.values(marks).filter(handle => handle.hasTrigger).length).toBeGreaterThan(5);
       expect(marks[HISTORY].hasTrigger).toBe(true);
+    }
+  }
+  await count.context.close();
+  await cells.context.close();
+});
+
+/**
+ * The same, on the folded picture a person meets first (Pin That Many Use, the default since 2026-12-04): the shelf
+ * sample's registry, the folder above the pin's (`src/commands`) holding its seventeen joined commands among its cells,
+ * told from its other cells and counted on its line, beside the folders closed and counted around it. Until 2026-12-04
+ * that folder held the pin's folder alone, was collapsed into it, and drew neither its cells nor its count.
+ */
+test("on the folded picture, a folder's joined files stand among its cells and are counted on its line beside the closed boxes, and Cells moves nothing at any look", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const address = `${SHELF}?view=local&node=${encodeURIComponent(SHELF_HUB)}`;
+  const count = await visit(browser, "count", address, true), cells = await visit(browser, "cells", address, true);
+  const commands = "src/commands";
+  /** The folder's line: its count of joined files, and under Cells the joined cells told from the rest. */
+  const line = (page: Page) => page.evaluate(directory => {
+    const label = document.querySelector<HTMLElement>(`#map-container .local-directory-label[data-directory="${directory}"]`);
+    if (!label) return null;
+    const joined = label.querySelector<HTMLElement>(".local-directory-joined");
+    const marks = label.querySelector<SVGElement>(".local-handle-cells");
+    return {
+      joined: joined ? [...joined.children].map(count => count.textContent) : [],
+      shown: joined ? joined.checkVisibility({ opacityProperty: true }) : false,
+      told: marks ? { field: marks.hasAttribute("data-joined"), joined: marks.querySelectorAll(".local-cell[data-joined]").length, cells: marks.querySelectorAll(".local-cell").length } : null
+    };
+  }, commands);
+  for (const lod of ["", "far", "overview"]) {
+    if (lod) { await zoomTo(count.page, lod); await zoomTo(cells.page, lod); }
+    const where = lod || "reading";
+    await expect(count.page.locator("#tuning-hub-pins"), "the product's default picture, folded").toHaveValue("folders");
+    expect(await count.page.locator("#map-container .local-directory-closed").count(), `${where}: the closed boxes beside the pin's path`).toBe(6);
+    const expected = await placements(count.page);
+    expect(await placements(cells.page), `${where}: no rectangle moves`).toEqual(expected);
+    for (const [look, page] of [["Count", count.page], ["Cells", cells.page]] as const) {
+      const drawn = await line(page);
+      expect(drawn, `${where}, ${look}: ${commands} drawn, its line its own`).not.toBeNull();
+      expect(drawn!.joined, `${where}, ${look}: its seventeen joined commands counted on its line`).toEqual(["+17"]);
+    }
+    if (!lod) {
+      // At reading size Cells draws the folder's cells, the joined seventeen told from the rest, under one trigger.
+      const drawn = (await line(cells.page))!;
+      expect(drawn.shown, "the count drawn").toBe(true);
+      expect(drawn.told?.field, "the field marks its joined cells").toBe(true);
+      expect(drawn.told?.joined, "joined cells drawn").toBeGreaterThan(0);
+      expect((await handles(cells.page))[commands]?.hasTrigger, "one trigger for the cells").toBe(true);
     }
   }
   await count.context.close();

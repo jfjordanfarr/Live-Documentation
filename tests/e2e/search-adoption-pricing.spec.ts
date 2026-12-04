@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { FIVE_ESTATE } from "./scopes";
-import { AT_READING_SIZE, EVERY_CARD, localMapSettled, localMapStill, localMapUrl, localRetainUrl } from "./still-picture";
+import { AT_READING_SIZE, EVERY_CARD, localMapSettled, localMapStill, localMapUrl, localRetainUrl, SHELF, SHELF_HUB } from "./still-picture";
 
 /**
  * The continuing search's adoptions priced from the page's kept answers (2026-11-30): the oracle under that change of
@@ -19,8 +19,9 @@ import { AT_READING_SIZE, EVERY_CARD, localMapSettled, localMapStill, localMapUr
  * against the scene the search priced, and every endpoint's pin from the cards' rows read again against the kept rows.
  * Each case reads the record the page adds up over its adoptions and asks that adoptions, cards, wires and pins were
  * compared and that no difference was found. Pictures: this repository's map (two retained files, with a directory
- * opened, a file pinned and the directory closed; one file landed on) and the estate sample, at the reading look and at
- * the connections look; the search does not run at the overview with files only.
+ * opened, a file pinned and the directory closed; one file landed on), the estate sample, and the shelf sample's folded
+ * picture (2026-12-04) with a closed folder's count pressed and folded back, at the reading look and at the connections
+ * look; the search does not run at the overview with files only.
  *
  * Since the owner's decision of 2026-11-30 the search's defaults are eight starts before the picture and a least gain of
  * 0.1 per cent, and on this repository's two pictures the search then adopts nothing at all, at either look or after any
@@ -87,7 +88,18 @@ const openPinClose: Presses = async page => {
 /** The search as it was until 2026-11-30, which still adopts on this repository's pictures. */
 const SEARCH_UNTIL_2026_11_30 = { orderStarts: 2, searchLeastGain: 0 };
 
-const PICTURES: Array<{ name: string; address: string; presses: Presses; repository: boolean; search: Record<string, number> }> = [
+/**
+ * On the folded picture (Pin That Many Use, the default since 2026-12-04): a closed folder's count pressed, Open
+ * Connected, and the count its press left on the folder's line pressed to fold it back.
+ */
+const openConnectedTwice: Presses = async page => {
+  await press(page, '#map-container .local-directory-closed[data-directory="src/cli"] .local-directory-joined button');
+  await press(page, '#map-container .local-directory-label[data-directory="src/cli"] .local-directory-joined button[aria-pressed="true"]');
+};
+
+const PICTURES: Array<{ name: string; address: string; presses: Presses; repository: boolean; search: Record<string, number>; folded?: boolean }> = [
+  // The folded picture as it ships, on a sample that does not grow: cards, closed boxes and their counts.
+  { name: "the shelf sample, folded", address: localMapUrl(SHELF, SHELF_HUB), presses: openConnectedTwice, repository: false, search: SEARCH_UNTIL_2026_11_30, folded: true },
   { name: "this repository's map, two retained files", address: localRetainUrl("/", [GRAPH, "packages/explorer/src/shared/staticBuilder.ts"]), presses: openPinClose, repository: true, search: SEARCH_UNTIL_2026_11_30 },
   { name: "this repository's map, one file landed on", address: localMapUrl("/", GRAPH), presses: pinTwice, repository: true, search: SEARCH_UNTIL_2026_11_30 },
   { name: "the estate sample", address: localRetainUrl("/samples/estate/", FIVE_ESTATE), presses: pinTwice, repository: false, search: {} }
@@ -104,7 +116,7 @@ for (const picture of PICTURES) {
     await page.addInitScript(({ key, value }) => {
       localStorage.setItem(key, value);
       (window as Window & { __localMapAdoptionOracle?: boolean }).__localMapAdoptionOracle = true;
-    }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, ...picture.search } } }) });
+    }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...(picture.folded ? {} : EVERY_CARD), ...picture.search } } }) });
     await page.goto(picture.address);
     await page.locator("#view-map.active .local-placed").waitFor({ state: "visible", timeout: 60_000 });
     await searched(page);

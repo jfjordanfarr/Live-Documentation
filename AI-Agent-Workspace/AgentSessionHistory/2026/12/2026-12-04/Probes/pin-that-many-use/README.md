@@ -120,3 +120,32 @@ From the connections look out a closed folder's name is held no smaller than the
 - **It is knowable from the graph, without the every-card layout.** The exploration with every card, ranking included, takes 21 to 40 ms in Node (median of five); the cost is not there. What took 60 to 165 s on `types.ts` was the every-card picture's layout and continuing search.
 - **It is not the same number.** The ranking's back edges (13 on `branch-renderer.ts`) are what the ranking leaves returning before the order step and the search choose the picture; the cue counts what the drawn picture returns (8). Counting what the pin has would light the cue on the folded picture with the ranking's number, which no picture drawn shows.
 - **So the question for the owner:** with folders closed by default, should the 3D button say "this pin's neighbourhood has returning connections" (known in tens of milliseconds, a number no 2D picture draws), or "this picture draws returning connections" (as now, dark on most folded pins)?
+
+## Fourth milestone, the same day: the folded picture's own browser cases
+
+The cases the brief ranked were written on a new sample that does not grow, `tests/integration/programs/typescript/shelf` (served at `/samples/shelf/`): its `src/commands/core/registry.ts` is joined to 32 files, so its default picture is folded, with every part of the fold in one frame (the pin's folder's three cards, `src/commands` with seventeen commands among its cells, six closed boxes, one two folders deep, one at the scan root, one name that breaks between its words and one that is a single long word). No fixed sample had a file joined to more than 12. The pictures are [m4-shelf-before-kept-band.jpg](../../Screenshots/pin-that-many-use/m4-shelf-before-kept-band.jpg) and [m4-shelf-after-kept-band.jpg](../../Screenshots/pin-that-many-use/m4-shelf-after-kept-band.jpg).
+
+### Two faults of the fold the sample showed, mended at their cause
+
+- **A folder counting joined files was collapsed away.** `src/commands` holds no card of its own, only the pin's folder `core`, so the bands' single-child collapse (directory-bands.ts) folded it into `core`: its seventeen commands, among its cells and counted on its line, were drawn and counted nowhere. A directory whose line counts joined files or folds back those asked for is now kept as a band of its own (`kept`, from branches.ts through branch-order.ts). The hub oracle in branches.test.ts now also asks that every such directory is a band of the ordered picture; it fails without the mend ("src/commands, which counts joined files, is drawn").
+- **A landing stood among its counted folders with no line to any.** The fold treats the subject landed on as a pin, but the conduits to the closed folders stood at rest only for pins: after a search's landing, the six boxes had counts and no conduit. The exploration now carries the files it folded around (`foldedAround`, set only when something was folded), and their conduits stand at rest.
+
+### What each new case protects, and how it was seen to fail
+
+One scratch build broke six things at once, each case's own, and the cases were run on it (then the breaks were taken out and the cases run again on the mended build, all passing):
+
+| Case | Broken | Seen to fail with |
+| --- | --- | --- |
+| wire-answers: a folder's count under a wire's reach takes the pointer, opening and folding back | the counts taken out of what stands before a wire (wire-answers.ts) | "no wire's words while the pointer rests on a closed box's count": `help.ts uses registry.ts`, the laid wire's words |
+| zoom-looks: no name of a card or a closed box is a fault, none breaks inside a word, every look | a closed name's seams, and its box's floor, made every character | `internationalization drawn ["internationalizat","ion"]`, presses 3 to 6 |
+| hidden-file-cells: a folder's joined files among its cells and counted on its line beside the closed boxes | `kept` off | "src/commands drawn, its line its own": null |
+| local-map-overview: each card's pairs and conduits, one each way, end to end, and back in | `foldedAround` off | no conduits at the connections look |
+| first-draw-pricing and search-adoption-pricing, the shelf's folded picture | the kept answers priced a counted line a pixel taller | 392 differences in each |
+
+The wire case lays a wire's route over the count: as drawn, on the shelf and out to the overview and after each count's press, no count or folder line stands in a wire's reach. What joins the pin to a closed folder is a conduit, which takes no pointer, and the few wires between cards keep to the pin's folder. With three more of the shelf's files pinned and `tests`' count pressed, the More of `tests/commands` did stand in one.
+
+### Seen and not mended
+
+- **A narrow folder with a long name loses its fold-back.** `internationalization`'s count pressed draws its one file, and the folder's line, one card wide, holds the name cut ("internati…") and More, and no "−1": the only press that folds it back is not drawn.
+- **The lab's twin of closed folders is not built.** The lab still models every card only.
+- **`force-graph-pressable` on the owner's picture in Flow** is the product's settle and the case's reloads together. The 3D picture is built in about 13 s, then stays `aria-busy` while the motion settles: 53 s and about 800 substeps in one probe, over 65 s in another, and over the case's 120 s in the suite. The case loads the picture afresh before every bubble it walks.

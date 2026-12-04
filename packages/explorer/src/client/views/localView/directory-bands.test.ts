@@ -198,6 +198,29 @@ describe("computeDirectoryBands", () => {
       expect(bands[0].children).toHaveLength(2);
     });
 
+    // The shelf sample's fold (2026-12-04): `src/commands` holds no card of its own, only `core`, and its handle counts
+    // the seventeen commands among its cells. Collapsed into `core`, it said them nowhere.
+    it("keeps a kept directory as a band of its own around its only child, collapsed neither into it nor through it", () => {
+      const nodes = new Map([
+        ["src/commands/core/registry.ts", makeFlowNode("src/commands/core/registry.ts", 0, "src/commands/core")],
+        ["src/commands/core/help.ts", makeFlowNode("src/commands/core/help.ts", 1, "src/commands/core")],
+        ["src/cli", makeFlowNode("src/cli", 1, "src")],
+      ]);
+      const collapsed = computeDirectoryBands(nodes, "");
+      expect(collapsed[0].directory).toBe("src");
+      expect(collapsed[0].children.map(band => band.directory).sort()).toEqual(["src", "src/commands/core"]);
+      const kept = computeDirectoryBands(nodes, "", new Set(["src/commands"]));
+      expect(kept[0].children.map(band => band.directory).sort()).toEqual(["src", "src/commands"]);
+      const commands = kept[0].children.find(band => band.directory === "src/commands")!;
+      expect(commands.children.map(band => band.directory)).toEqual(["src/commands/core"]);
+      expect(commands.allNodeIds).toEqual(["src/commands/core/help.ts", "src/commands/core/registry.ts"]);
+      expect([commands.minColumn, commands.maxColumn]).toEqual([0, 1]);
+      // A kept directory at the head of a chain: `a` alone above `a/b`, kept, alone above `a/b/c`.
+      const chain = computeDirectoryBands(new Map([["a/b/c/x.ts", makeFlowNode("a/b/c/x.ts", 0, "a/b/c")]]), "", new Set(["a/b"]));
+      expect(chain.map(band => band.directory)).toEqual(["a/b"]);
+      expect(chain[0].children.map(band => band.directory)).toEqual(["a/b/c"]);
+    });
+
     it("assigns child band rows via interval scheduling", () => {
       // Parent with 3 children at interleaving columns
       const nodes = new Map([

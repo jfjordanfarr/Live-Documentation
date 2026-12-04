@@ -1,0 +1,10 @@
+{
+  "name": "shelf",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A small command-line tool that keeps a shelf of notes: every command registers itself with one registry.",
+  "type": "module",
+  "bin": { "shelf": "src/cli/main.ts" },
+  "scripts": { "test": "vitest run" },
+  "devDependencies": { "typescript": "^5.6.0", "vitest": "^2.1.0" }
+}
