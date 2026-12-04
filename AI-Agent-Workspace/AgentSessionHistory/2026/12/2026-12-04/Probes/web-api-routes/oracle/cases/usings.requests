@@ -1,0 +1,14 @@
+# Each route the reader gives
+GET api/orders
+GET api/orders/5/lines
+POST api/orders/lookup
+POST api/orders/run
+GET api/items/5
+GET api/parts/recent
+# What the reader gives no route: the joined path of the second round's E, the GET of R6 and R7, a partial part's
+# route without its prefix, and the path it has with it (a miss)
+GET api/orders/api/orders/5/lines
+GET api/orders/lookup
+GET api/orders/run
+GET 5
+GET api/parts/5
