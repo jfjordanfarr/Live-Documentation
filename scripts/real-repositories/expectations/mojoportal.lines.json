@@ -92,6 +92,20 @@
    "truth": "expected",
    "at": "upgradefrom20050912to1.0.sql:34 locks mp_sites, created for PostgreSQL at 2CreateTables.sql:340 (and for each other engine in its own folder)",
    "why": "a name several scripts create, left unlinked (read on 2026-12-04 by builder sql for the bounds of a script's database, AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md)"
+  },
+  {
+   "from": "mojoPortal.Data.MySql/DBTag.cs",
+   "to": "mojoPortal.Data.MSSQL/legacyscripts/2CreateTables.sql",
+   "truth": "false",
+   "at": "DBTag.cs:396 reads mp_Sites in MySQL's data layer",
+   "why": "another engine's script: the MySQL data layer never meets SQL Server's table (read on 2026-12-04 by builder sql for callers outside SQL)"
+  },
+  {
+   "from": "mojoPortal.Data.MySql/DBTag.cs",
+   "to": "mojoPortal.Data.MySql/legacyscripts/2CreateTables.sql",
+   "truth": "expected",
+   "at": "DBTag.cs:396 reads mp_Sites, created for MySQL at 2CreateTables.sql:503 (and for each other engine in its own folder)",
+   "why": "a name scripts for several engines create: nothing in a C# string says which engine it runs on"
   }
  ]
 }
