@@ -548,7 +548,10 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
 
   const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const moveMs = reduced ? 0 : Math.max(0, tuning.moveMs);
-  const measuredRows = chosen === outcomes[0] ? measured.rows : rowsOf(controller, stage, scale, branches);
+  // The rows as the first start measured them serve the search for the chosen start too: its trials are priced from them
+  // for every order (`answersMeasurer`), as the chosen start itself was. Until 2026-12-03 a chosen start other than the
+  // first read every card's rows again, a layout of the page and about 30 ms of a pin of 25 cards' first task.
+  const measuredRows = measured.rows;
   showScene(controller, stage, scene, sceneTuning, previous ? moveMs : 0, leaving, entering, oldRows);
   for (const [id, target] of refocusDisclosure) {
     const wrapper = stage.wrappers.get(id);
