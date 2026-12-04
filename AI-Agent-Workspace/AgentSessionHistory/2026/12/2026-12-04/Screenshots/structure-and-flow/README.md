@@ -58,3 +58,14 @@ The builder's judgement:
 - **Zigzag** reads as a line chart.
 
 Fan was kept; the resemblance to Share is for the owner's eye.
+
+## The cue's press now enters Flow (later the same day)
+
+Root ruled from the amber-press pictures above that the lit 3D button, pressed while the 3D choice is Structure, enters Flow: chosen and remembered as a press of Flow is, with the subject kept. Taken on `day/2026-12-04` after the first round's merge (`05684bbf1`), with the change on top.
+
+| File | What it shows |
+| --- | --- |
+| `cue-estate-before-2d.jpg` | The estate's `PaymentService.cs`, pinned by a 2D link that carries Structure, as the link command writes one. The 3D button is lit: "1 connection runs backward in 2D. Explore this scope in 3D." |
+| `cue-estate-after-3d.jpg` | The same press, now. The picture is Flow with Flow pressed: the file's partners, `Contracts` and `Data`, are drawn with their wires. Before the change, the same press showed `estate-structure-4b-pressed.jpg`, Structure with no reference drawn. |
+
+On this repository the same link to `branch-renderer.ts` no longer lights the cue on the merged state, so its press stays in Structure, as it should. The likely cause, not yet confirmed: Pin That Many Use became the 2D default (`369bbc402`), and the pinned picture now draws no returning connection.
