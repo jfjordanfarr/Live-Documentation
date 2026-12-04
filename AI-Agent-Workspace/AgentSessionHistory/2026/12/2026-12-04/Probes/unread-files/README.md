@@ -124,4 +124,70 @@ What held, in the reviewer's words: over all 32,481 C# files of eight corpora, a
 - **Decided: a Metadata line, not a section, and not the authored note.** Unsupported kinds keep their path-derived rule and their authored note; a file of a supported kind that could not be read is a generated, changing fact, so it is generated.
 - **Decided: 0.24.0 with a patch,** over a patched 0.23.1, which would have needed every fix of upstream's year backported, and over unpatched 0.24.0, which keeps the WebsitePanel fault. One build script for every grammar of the engine's own, `packages/engine/grammars/build.sh <name>`, in place of PowerShell's own copy; it rebuilt PowerShell's committed wasm byte for byte.
 - **Open, for the root and the owner: how the Explorer shows it.** The engine and the command line carry it; the page does not yet say it. Three forms, in words: (1) a file whose unread lines span it whole recedes as an unsupported file does, with the sentence "Live Documentation could not read this file's C#" in place of "cannot read .yml files yet", and a part-unread file shows the lines in its reader panel only; (2) a mark of the caution hue on the card's corner for any unread line, its lines under the pointer; (3) no sign on the card: a list "Partly read" in Knowledge Sources beside "Unsupported", and the lines in the reader panel. Recommended: (3) now and (1) for the whole-file case, since it reuses the sign the owner chose for "nothing of this is on the map"; (2) adds a sign of our own for a rare state. Whether a doc's runs cover the whole file needs the file's line count, which the doc does not carry; the reader knows it, and could write the runs as `all` when the root is an error, if the picture wants it.
-- **Next**: the remaining cause (a conditional section inside a declaration) is the grammar's, and besides its said lines it costs `RollingFileAppender.cs`'s 11 methods, said nowhere: a mend in the grammar's handling of directives, since a reader cannot mend it without rewriting text, which the brief ruled out, and a held test of members as well as types; the PowerShell census grouped by cause, as C#'s is here; the history's summaries carrying the field; the Explorer's form (above); offering the patch upstream with its corpus tests.
+- **Next** (as written at the second milestone; the first item was done at the third, below): the remaining cause (a conditional section inside a declaration), which besides its said lines cost `RollingFileAppender.cs`'s 11 methods said nowhere, and a held test of members as well as types; the PowerShell census grouped by cause, as C#'s is here; the history's summaries carrying the field; the Explorer's form (above); offering the patch upstream with its corpus tests.
+
+## The third milestone, the evening of 2026-12-04: the silent loss mended, the reader panel, and two forms for the owner
+
+Made by the same builder on a worktree reset to `1074dad90`, on the root's brief of that evening.
+
+### The conditional sections the grammar cannot read
+
+The grammar reads a section `#if` … `#endif` as one construct of its own, so it cannot read one that splits a statement or a declaration. log4net's `RollingFileAppender.cs` puts a `try {` in one `#if !NETCF` and its `} finally { … }` in a second. The grammar paired the braces otherwise than any build does and took the eleven methods after them for local functions: neither drawn nor said unread, the one silent loss of the census.
+
+A grammar cannot mend this. C# compiles one branch of each section; a grammar that reads every branch at once cannot pair braces that each branch pairs differently. So the reader reads such a section as a build does (`withoutSplitSections` in `csharp.ts`):
+
+- **Which sections.** One that a branch leaves a brace, a parenthesis or a bracket open in, or closes one it did not open. Also one the grammar could not read a line of: a class's header in `#if NETCF` … `#else`, with no bracket in it. Brackets are counted, and directives found, outside comments, strings, characters and the holes of interpolations (`codeLines`).
+- **Which branch.** The one a build compiles that defines only the file's own `#define`s (`conditionInBuild`). That is `#if !NETCF` and not `#if NETCF`; an `#else` where no condition before it holds; none where none does. This is the build Roslyn reads with no symbol given, which the oracles read too.
+- **The first branch was tried and given up.** log4net writes `#if NETSTANDARD` before branches only an older build compiles. Read alone, the first branch left a `using {` open and lost a method of `XmlConfigurator.cs`, which the member measure below found.
+- **What is said.** The section's directives and its other branches are written over in spaces, their lines kept. The other branches' lines that hold anything are said unread, beside the grammar's own.
+- **Everything else is as before.** A section whose every branch closes what it opens, and that the grammar reads, is read in every branch. A file with no `#if` is parsed once and its text is unchanged.
+
+**The member measure** is `roslyn-members.cs`, the compiler's own list of the members the reader draws, and `members-held.mts`, which holds each corpus's scan to it. In the standing run of that evening, every member Roslyn sees with no symbol given is drawn on its own line:
+
+| Corpus | Members Roslyn sees | Drawn on their line | On a line said unread | Neither |
+| --- | ---: | ---: | ---: | ---: |
+| Dnn.Platform | 32,918 | 32,918 | 0 | 0 |
+| mojoPortal | 25,317 | 25,317 | 0 | 0 |
+| BugNET | 6,857 | 6,857 | 0 | 0 |
+| Appleseed | 9,221 | 9,221 | 0 | 0 |
+| Subtext | 6,159 | 6,159 | 0 | 0 |
+| WebsitePanel's trunk | 38,529 | 38,529 | 0 | 0 |
+
+**The standing run, strict, all seventeen corpora** ([the table](table-strict-third-milestone.md), at `1074dad90` with this change, beside [this morning's](../standing-run/table-at-b45f5264e-strict.md)). Every row is unchanged but two, and every hand-read line and procedure row is unchanged:
+
+- **Dnn.Platform**: 20 files with lines not read, not 29; 144 lines, not 1,946. Files with symbols go from 3,898 to 3,899 (`OptionConverter.cs`), dependency lines from 23,843 to 23,848, and those linked to a file from 22,019 to 22,024. Among the files the morning's table names, seven leave the list: `RollingFileAppender.cs`, whose `#if !NETCF` sections the build with no symbol compiles whole, and `AppenderCollection.cs`, `AppenderSkeleton.cs`, `LevelCollection.cs`, `ExceptionPatternConverter.cs`, `PluginCollection.cs` and `Logger.cs`. It names only 20 of its 29, so the other two that left cannot be named from it. `LoggingEvent.cs` goes from 1,249 lines to 8. `SmtpAppender.cs` now says lines 396 to 461 unread, its `#else` branch of a split `#if NET_2_0`, where it said 403 and 540 before.
+- **mojoPortal**: 0 files with lines not read, not 1. `ModuleWrapper.ascx.cs` is read whole in the branch that build compiles.
+- websitepanel-svn ran out of heap at 2,048 MiB, as it did before, and as the morning's table records.
+
+The held test (`scripts/oracle/unreadLines.test.ts`) now counts members as well as types, in reproductions read by hand and by Roslyn. They are the statement split across sections, a split section inside another, the header in each branch, and the review's shapes below. It also holds the runs of unread lines in order and apart.
+
+### The independent review of it (`parse-review-2`), and what came of it
+
+| Found | Kind | Now |
+| --- | --- | --- |
+| The second pass took the reader's own unread lines for the grammar's. A section around a split one was read in one branch, and `SmtpAppender.cs`, all under `#if NET_2_0 …`, was written over whole | regression | mended: the second pass reads the grammar's lines alone; a reproduction |
+| A string in an interpolation's hole (`$"{string.Join("[", items)}"`) was counted as brackets | regression | mended: holes are lexed, their strings and characters with them; a reproduction |
+| A directive-like line inside a verbatim string or a block comment was taken for a section | regression | mended: a directive must begin in code; a reproduction |
+| Lines were counted at a lone carriage return, which is no row to the grammar | position mismatch | mended: lines are counted at line feeds alone, as the grammar's rows are; a reproduction |
+| A `#if false` branch, already written over, was said unread | nit | mended: a line of nothing is no line unread |
+| `#define` was not read when choosing the branch | nit | mended: the file's own `#define`s and `#undef`s choose; a reproduction |
+
+What held, in the reviewer's words: over the 145 files of Dnn and mojoPortal with a `#if`, all 1,540 Roslyn members and 182 types were drawn. 30 files changed from before, every one a file the grammar could not read whole. RollingFileAppender went from 23 symbols to 34 with no unread line, LoggingEvent from 15 to 52, OptionConverter from 0 to 8.
+
+### A file's unread lines in its reader panel
+
+Built. A person who opens a file sees, under its path, "Unread lines:" and the lines, in the doc's own words (`detailPanel.ts`). The node carries them (`unreadLines` in `shared/graph.ts`). `knowledge-sources.spec.ts` holds the panel to the index for a file read whole and for a partly read one.
+
+### Two forms for the card, for the owner's eye, built in no file
+
+[The stills](stills/) are on AL-Go's real scan, in the default palette and on Paper, beside the panel and the reader as built:
+
+- **Form 2, a caution mark** (`*-form2-context.png`). A small triangle in the signal hue before the file's name, with its lines under the pointer: "Line 1175 could not be read", for `Actions/AL-Go-Helper.ps1`. The mark is drawn in `--signal-cue`, the coral-amber cue; the palette has no caution token of its own. One would be added if this form is chosen, as "Error, caution and change keep their hues in every palette" asks.
+- **Form 1, the whole-file case receding** (`*-form1-receding.png`, `*-form1-context.png`). `Tests/WorkflowInitialize.Test.ps1`, whose root the PowerShell grammar reads as an error (lines 1 to 128), recedes as an unsupported file does. It says "Not read" where an unsupported file says "Not supported yet", with "Live Documentation could not read this file's PowerShell." under the pointer.
+
+Both were mocked by a script in the page on the real cards, and nothing of them is in the product. The builder's reading: the mark is legible at the card's reading size and costs one sign. The receding card keeps the owner's one sign for "nothing of this is on the map", and needs to know a file is unread whole, which the doc does not yet say (its runs do not carry the file's length).
+
+### Not done in this milestone
+
+- **"Unsupported" as a kind the doc carries** (the owner's proposal, `direction.md` item 6). This is larger than one builder's evening: the renames reach into what the 2D map imports (`unreadReason` in `card-factory.ts`, `branches.ts`, `search-field.ts` and the scanning page), which other builders held that evening, and into `resolveArchetype`. It is left for a brief of its own.
+- PowerShell's unread lines grouped by cause, and unread lines carried into the history's summaries.
