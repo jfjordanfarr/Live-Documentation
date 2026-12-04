@@ -5,7 +5,7 @@ import type { DirectionMarks, MapReads, WireAnswersChoice } from "../../packages
 import { REST_DWELL } from "../../packages/explorer/src/client/views/pointerRest";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { choose } from "./search-bar";
-import { AT_READING_SIZE, EVERY_CARD, LOCAL_MAP, localMapSettled } from "./still-picture";
+import { AT_READING_SIZE, EVERY_CARD, LOCAL_MAP, localMapSettled, SHELF, SHELF_HUB } from "./still-picture";
 
 /**
  * The two wire trials of 2026-11-21, on strangers' top-ranked stumble, which way a line runs (the probe
@@ -434,6 +434,83 @@ test.describe("Wire Answers", () => {
     await page.mouse.move(both!.x, both!.y, { steps: 3 });
     await page.waitForTimeout(REST_DWELL + 150);
     expect(await page.evaluate(() => document.querySelector<SVGElement>(".wire-band.wire-shown")?.dataset.connectionKey ?? null), "the wire the pointer is on answers, not the later one whose reach also holds it").toBe(both!.key);
+    await context.close();
+  });
+
+  // The same rule for the folded picture a person meets first (Pin That Many Use, the default since 2026-12-04): a press
+  // meant for a folder's count that a wire took would open no connected files and pin a wire's words instead, the fold's
+  // worst possible fault. As drawn on the shelf sample no count stands in a wire's reach: what joins the pin to a closed
+  // folder is a conduit (directory-conduits.ts), which takes no pointer, and the few wires between cards keep to the pin's
+  // folder; with three more of its files pinned and `tests`' count pressed, the More of `tests/commands` did stand in one
+  // (measured 2026-12-04). So the case lays a wire's route over the count itself, the band's route the reach is found by
+  // (wire-reach.ts), as a picture denser than this one would: through the count and on to the map's ground beside it,
+  // where the wire then answers, so that the reach is shown to hold the count. First a closed box's count, Open
+  // Connected; then the count its press left on the folder's line, the press that folds it back.
+  test("on the folded picture, a folder's count under a wire's reach takes the pointer before the wire does, opening and folding back", async ({ browser }) => {
+    test.setTimeout(120_000);
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+    await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
+      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0 } } })
+    });
+    const page = await context.newPage();
+    await page.goto(`${SHELF}?view=local&node=${encodeURIComponent(SHELF_HUB)}`);
+    await page.locator(".local-placed").waitFor();
+    await still(page);
+    await expect(page.locator("#tuning-hub-pins"), "the product's default picture, folded").toHaveValue("folders");
+    /**
+     * A wire's route laid through the first count of the given selector in view and on across the map's ground beside
+     * it, on one line; the count's middle, a point of the ground on the route, and the route as laid. The press on the
+     * count is heard on its own element before anything it does.
+     */
+    const laid = (count: string) => page.evaluate(count => {
+      const view = document.querySelector("#view-map")!.getBoundingClientRect();
+      const button = [...document.querySelectorAll<HTMLElement>(count)].find(each => {
+        const box = each.getBoundingClientRect();
+        return box.width > 4 && each.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && box.left > view.left + 60 && box.right < view.right - 60 && box.top > view.top + 60 && box.bottom < view.bottom - 60;
+      });
+      const band = document.querySelector<SVGPathElement>(".wire-band:not(.run-band)");
+      if (!button || !band) return null;
+      const box = button.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2;
+      const ground = (at: number): boolean => {
+        const hit = document.elementsFromPoint(at, y).find(element => !element.classList.contains("wire-band") && !element.classList.contains("wire-hand"));
+        return !!hit && (hit.id === "view-map" || !!hit.closest("#map-viewport")) && !hit.closest(".node-card, .local-directory-closed, .local-directory-label, button, a, input, select, .connection-path");
+      };
+      // Ground on the count's line, at least 40 px clear of it, to either side.
+      let free: number | null = null;
+      for (let step = 40; free === null && step < 600; step += 4) for (const at of [x - step, x + step]) if (free === null && at > view.left + 20 && at < view.right - 20 && ground(at)) free = at;
+      if (free === null) return null;
+      // In the picture's own units, as the page reads a route (wire-answers.ts's bandUnder): its drawing's, not the band's.
+      const inverse = band.ownerSVGElement!.getScreenCTM()!.inverse(), from = new DOMPoint(free, y).matrixTransform(inverse), to = new DOMPoint(x + Math.sign(x - free) * 20, y).matrixTransform(inverse);
+      band.setAttribute("d", `M ${from.x} ${from.y} L ${to.x} ${to.y}`);
+      button.addEventListener("click", () => { (window as unknown as { pressedUnderAWire?: boolean }).pressedUnderAWire = true; }, { once: true, capture: true });
+      return { x, y, ground: free, route: band.getAttribute("d")!, key: band.dataset.connectionKey!, what: button.getAttribute("aria-label") ?? "" };
+    }, count);
+    const route = (key: string) => page.evaluate(key => document.querySelector<SVGElement>(`.wire-band[data-connection-key="${CSS.escape(key)}"]`)?.getAttribute("d") ?? null, key);
+    // `src/cli`'s: its two files drawn, its line has room for its name and the count that folds them back.
+    for (const [count, what] of [['.local-directory-closed[data-directory="src/cli"] .local-directory-joined button', "a closed box's count"], ['.local-directory-label[data-directory="src/cli"] .local-directory-joined button[aria-pressed="true"]', "the count its press left on the folder's line"]] as const) {
+      const under = await laid(count);
+      expect(under, `${what} in view, with ground beside it for a wire's route`).not.toBeNull();
+      // On the ground, the laid wire answers: the reach is its route's.
+      await page.mouse.move(under!.ground, under!.y - 40);
+      await page.mouse.move(under!.ground, under!.y, { steps: 3 });
+      await page.waitForTimeout(REST_DWELL + 150);
+      expect(await answer(page), `the laid wire answers on the ground beside ${what}`).not.toBeNull();
+      expect(await page.evaluate(() => document.querySelector<SVGElement>(".wire-band.wire-shown")?.dataset.connectionKey ?? null), "and the wire answering is the laid one").toBe(under!.key);
+      // On the count, under the same reach: no wire's words, and the press its own.
+      await page.mouse.move(under!.x, under!.y, { steps: 6 });
+      await page.waitForTimeout(REST_DWELL + 150);
+      expect(await route(under!.key), "the route still as laid").toBe(under!.route);
+      expect(await answer(page), `no wire's words while the pointer rests on ${what}, "${under!.what}"`).toBeNull();
+      await page.evaluate(() => { (window as unknown as { pressedUnderAWire?: boolean }).pressedUnderAWire = false; });
+      await page.mouse.down();
+      expect(await route(under!.key), "the route still as laid at the press").toBe(under!.route);
+      await page.mouse.up();
+      expect(await page.evaluate(() => (window as unknown as { pressedUnderAWire?: boolean }).pressedUnderAWire === true), `the press on ${what} is its own`).toBe(true);
+      expect((await answer(page))?.pinned ?? false, "and pins no wire's words").toBe(false);
+      await still(page);
+    }
+    // Opened, then folded back: no count stands pressed.
+    await expect(page.locator(".local-directory-joined button[aria-pressed='true']")).toHaveCount(0);
     await context.close();
   });
 

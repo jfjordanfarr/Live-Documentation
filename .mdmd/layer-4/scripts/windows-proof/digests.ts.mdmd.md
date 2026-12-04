@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/windows-proof/digests.ts`
-- Generated At: 2026-12-04T13:34:54.341Z
+- Generated At: 2026-12-04T15:02:28.259Z
 
 ## Authored
 ### Purpose

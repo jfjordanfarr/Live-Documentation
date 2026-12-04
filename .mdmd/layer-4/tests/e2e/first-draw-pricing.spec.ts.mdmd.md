@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/first-draw-pricing.spec.ts`
-- Generated At: 2026-11-30T15:37:36.950Z
+- Generated At: 2026-12-04T14:17:13.151Z
 
 ## Authored
 ### Purpose
@@ -29,6 +29,8 @@ _No public symbols detected_
 - [`local-storage.PERSISTED_UI_VERSION`](../../packages/explorer/src/client/persistence/local-storage.ts.mdmd.md#symbol-persisted_ui_version)
 - [`scopes.FIVE_ESTATE`](./scopes.ts.mdmd.md#symbol-five_estate)
 - [`still-picture.AT_READING_SIZE`](./still-picture.ts.mdmd.md#symbol-at_reading_size)
+- [`still-picture.SHELF`](./still-picture.ts.mdmd.md#symbol-shelf)
+- [`still-picture.SHELF_HUB`](./still-picture.ts.mdmd.md#symbol-shelf_hub)
 - [`still-picture.localMapStill`](./still-picture.ts.mdmd.md#symbol-localmapstill)
 - [`still-picture.localMapUrl`](./still-picture.ts.mdmd.md#symbol-localmapurl)
 - [`still-picture.localRetainUrl`](./still-picture.ts.mdmd.md#symbol-localretainurl)

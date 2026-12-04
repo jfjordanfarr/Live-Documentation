@@ -4,7 +4,7 @@ import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { LAST_STEP, STEP_RATIO } from "../../packages/explorer/src/client/views/localView/ladder-steps";
 import { GATHERED_WIDTH } from "../../packages/explorer/src/client/views/localView/wire-gathering";
-import { AT_READING_SIZE, EVERY_CARD, localMapStill } from "./still-picture";
+import { AT_READING_SIZE, EVERY_CARD, localMapStill, SHELF, SHELF_HUB } from "./still-picture";
 
 /**
  * The overview band's wires and the farthest zoom (2026-11-06, the far bands' second milestone, after the owner's
@@ -145,6 +145,72 @@ test("the overview band joins each pair of files by one wire each way, hub to hu
     a.forEach((value, index) => expect(Math.abs(b[index] - value), wire.key).toBeLessThan(0.01));
   }
   await expect(legend).toBeHidden();
+});
+
+/** Every closed folder's conduit drawn: its two ends by kind and id, where it starts and ends on screen, and its route. */
+const conduits = (page: Page) => page.evaluate(() => [...document.querySelectorAll<SVGPathElement>(".directory-conduits-layer .directory-conduit")].map(path => {
+  const [, fromKind, fromId, toKind, toId] = JSON.parse(path.dataset.conduitKey ?? "[]") as string[];
+  const matrix = path.getScreenCTM()!, at = (length: number) => { const point = path.getPointAtLength(length).matrixTransform(matrix); return { x: point.x, y: point.y }; };
+  const box = (kind: string, id: string) => {
+    const element = document.querySelector<HTMLElement>(kind === "dir" ? `#map-container .local-directory-closed[data-directory="${CSS.escape(id)}"]` : `#map-container .node-card[data-id="${CSS.escape(id)}"]`);
+    const rect = element?.getBoundingClientRect();
+    return rect ? { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom } : null;
+  };
+  return { pair: `${fromKind}:${fromId} -> ${toKind}:${toId}`, d: path.getAttribute("d") ?? "", start: at(0), end: at(path.getTotalLength()), from: box(fromKind, fromId), to: box(toKind, toId) };
+}));
+
+// On the folded picture a person meets first (Pin That Many Use, the default since 2026-12-04), and with the overview
+// look's files only as it ships: the pin's cards keep their pairs, one gathered wire each way, and what joins a card to
+// a closed folder, its conduit, stays one each way for each card and folder, from the edge of the one to the edge of
+// the other, at the overview look as at the connections look; coming back in, the same paths. On the shelf sample,
+// which does not grow.
+test("on the folded picture the overview keeps each card's pairs and each card's conduit to a closed folder, one each way, end to end, and coming back in restores them", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
+  });
+  await page.goto(`${SHELF}?view=local&node=${encodeURIComponent(SHELF_HUB)}`);
+  await page.locator(`.node-card[data-id="${SHELF_HUB}"]`).waitFor();
+  await localMapStill(page);
+  await expect(page.locator("#tuning-hub-pins"), "the product's default picture, folded").toHaveValue("folders");
+  const map = page.locator("#map-container");
+  for (let presses = 0; presses < 10 && await map.getAttribute("data-look") !== "connections"; presses += 1) await press(page, "Zoom Out", 1);
+  // The last press of the connections look: the one before the overview.
+  for (let presses = 0; presses < 10; presses += 1) {
+    await press(page, "Zoom Out", 1);
+    if (await map.getAttribute("data-look") === "overview") break;
+  }
+  await press(page, "Zoom In", 1);
+  await expect(map).toHaveAttribute("data-look", "connections");
+  const before = await wires(page), beforeConduits = await conduits(page);
+  // The six folders beside the pin's path, each joined to the pin by one conduit, offering end first: the registry
+  // offers five of them its commands, and `src/util` offers it its logging.
+  expect(beforeConduits.map(conduit => conduit.pair).sort(), "the conduits at the connections look").toEqual([
+    ...["src/backgroundJobScheduling", "src/cli", "src/internationalization", "src/plugins", "tests"].map(folder => `file:${SHELF_HUB} -> dir:${folder}`),
+    `dir:src/util -> file:${SHELF_HUB}`
+  ].sort());
+  await press(page, "Zoom Out", 1);
+  await expect(map).toHaveAttribute("data-look", "overview");
+  const overview = await wires(page), atOverview = await conduits(page);
+  // The cards' pairs, one gathered wire each way.
+  const gathered = overview.filter(wire => wire.classes.includes("gathered") && !wire.classes.includes("self-loop"));
+  expect(gathered.map(wire => `${wire.targetId} -> ${wire.sourceId}`).sort(), "a gathered wire for each pair of cards").toEqual(pairsOf(before));
+  expect(gathered.length, "pairs of cards").toBeGreaterThan(0);
+  // The conduits: the same pairs, each once, from the edge of its one end to the edge of its other.
+  expect(atOverview.map(conduit => conduit.pair).sort(), "the conduits at the overview look").toEqual(beforeConduits.map(conduit => conduit.pair).sort());
+  const onEdge = (point: { x: number; y: number }, box: { left: number; top: number; right: number; bottom: number } | null): boolean => !!box
+    && point.x >= box.left - 2 && point.x <= box.right + 2 && point.y >= box.top - 2 && point.y <= box.bottom + 2
+    && Math.min(Math.abs(point.x - box.left), Math.abs(point.x - box.right), Math.abs(point.y - box.top), Math.abs(point.y - box.bottom)) <= 2;
+  for (const conduit of atOverview) {
+    expect(onEdge(conduit.start, conduit.from), `${conduit.pair}: starts on the edge of its offering end`).toBe(true);
+    expect(onEdge(conduit.end, conduit.to), `${conduit.pair}: ends on the edge of its using end`).toBe(true);
+  }
+  // Back in: the same wires and conduits, path for path.
+  await press(page, "Zoom In", 1);
+  await expect(map).toHaveAttribute("data-look", "connections");
+  const after = await wires(page), afterConduits = await conduits(page);
+  expect(after.map(wire => `${wire.key} ${wire.d}`).sort(), "the wires, path for path").toEqual(before.map(wire => `${wire.key} ${wire.d}`).sort());
+  expect(afterConduits.map(conduit => `${conduit.pair} ${conduit.d}`).sort(), "the conduits, path for path").toEqual(beforeConduits.map(conduit => `${conduit.pair} ${conduit.d}`).sort());
 });
 
 test("a pinned symbol keeps its own wires at the overview band, from its row's dots, above the gathered ones", async ({ page }) => {

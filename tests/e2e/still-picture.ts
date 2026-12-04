@@ -166,6 +166,18 @@ export async function arriveAtReadingSize(page: Page, shippedSearch = false, tun
 
 export const localMapUrl = (base: string, file: string): string => `${base}?view=local&node=${encodeURIComponent(file)}`;
 
+/**
+ * The shelf sample (`tests/integration/programs/typescript/shelf`, 2026-12-04), the folded picture's ground: its
+ * registry is joined to thirty-two files, more than Pin That Many Use draws as cards unasked, so that its picture
+ * holds the fold's every part (the pin's folder's own files as cards, the folder above it with its seventeen commands
+ * among its cells and counted on its handle, closed boxes beside the pin's path with their counts, one two folders
+ * deep, one whose name breaks at its seams, one whose name is a single long word, and one at the scan root) on a
+ * sample that does not grow as this repository does.
+ */
+export const SHELF = "/samples/shelf/";
+/** The shelf sample's hub, the file that many use. */
+export const SHELF_HUB = "src/commands/core/registry.ts";
+
 /** The address of the Local Map with every file of the set retained whole, the first as the subject, at the view's own fit. */
 export function localRetainUrl(base: string, files: readonly string[], layout?: LayoutSettings): string {
   return `${base}?s=${compressToEncodedURIComponent(JSON.stringify({ v: 1, w: "map", n: files[0], p: files.map(n => ({ n, s: "*" })), ...(layout ? { l: layout } : {}) }))}`;

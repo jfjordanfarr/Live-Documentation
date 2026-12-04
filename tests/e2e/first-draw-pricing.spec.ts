@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { FIVE_ESTATE } from "./scopes";
-import { AT_READING_SIZE, localMapStill, localMapUrl, localRetainUrl } from "./still-picture";
+import { AT_READING_SIZE, localMapStill, localMapUrl, localRetainUrl, SHELF, SHELF_HUB } from "./still-picture";
 
 /**
  * The first draw's starts priced from one measurement of the page (2026-11-30): the oracle under that change of cost.
@@ -16,8 +16,9 @@ import { AT_READING_SIZE, localMapStill, localMapUrl, localRetainUrl } from "./s
  * `window.__localMapStartOracle`) and says where the two part. Each case reads the record the page adds up over its
  * renders and asks that starts, cards and wires were compared and that no difference was found. Pictures: this
  * repository's map (two retained files with a directory opened, pinned and closed; one file landed on; a directory
- * opened in the folder grid and in Flow), the estate sample, and two of the suite's other sample bundles; at each of
- * the three zoom looks, the overview with files only as it ships.
+ * opened in the folder grid and in Flow), the estate sample, two of the suite's other sample bundles, and the shelf
+ * sample's folded picture (2026-12-04) with a closed folder's count pressed and folded back; at each of the three zoom
+ * looks, the overview with files only as it ships.
  */
 
 const LIVE_DOCS = "packages/engine/src/live-docs";
@@ -72,7 +73,19 @@ const openPinClose: Presses = async page => {
   await press(page, `${label} .local-directory-close`);
 };
 
+/**
+ * On the folded picture (Pin That Many Use, the default since 2026-12-04): a closed folder's count pressed, Open
+ * Connected, and the count its press left on the folder's line pressed to fold it back.
+ */
+const openConnectedTwice: Presses = async page => {
+  await press(page, '#map-container .local-directory-closed[data-directory="src/cli"] .local-directory-joined button');
+  await press(page, '#map-container .local-directory-label[data-directory="src/cli"] .local-directory-joined button[aria-pressed="true"]');
+};
+
 const PICTURES: Array<{ name: string; address: string; presses: Presses; repository: boolean }> = [
+  // The folded picture's every part on a sample that does not grow: cards, closed boxes and their counts, and a folder
+  // drawn around the pin's folder alone for the count on its line.
+  { name: "the shelf sample, folded", address: localMapUrl(SHELF, SHELF_HUB), presses: openConnectedTwice, repository: false },
   { name: "this repository's map, two retained files", address: localRetainUrl("/", [GRAPH, "packages/explorer/src/shared/staticBuilder.ts"]), presses: openPinClose, repository: true },
   { name: "this repository's map, one file landed on", address: localMapUrl("/", GRAPH), presses: pinTwice, repository: true },
   { name: "this repository's map, a directory opened in the folder grid", address: opened(LIVE_DOCS, "structure"), presses: pinTwice, repository: true },

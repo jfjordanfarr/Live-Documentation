@@ -204,6 +204,7 @@ Fixture workspaces live under `tests/integration/fixtures/` (hand-authored scena
 | `npm run lint`                            | Type-aware ESLint over the configured source and tests. |
 | `npm run live-docs:visualize:estate`      | Build the estate sample's Explorer, from a copy of it, into `dist/explorer/samples/estate/`; `e2e:bundles` runs it before the suite                  |
 | `npm run live-docs:visualize:tidepool`    | Build the tidepool sample's Explorer, a small TypeScript game whose directories mix implementation, tests, binary assets and documents, into `dist/explorer/samples/tidepool/`; `e2e:bundles` builds it with the suite |
+| `npm run live-docs:visualize:shelf`       | Build the shelf sample's Explorer, a small TypeScript command-line tool whose registry is joined to 32 files, so that its picture is folded by Pin That Many Use, into `dist/explorer/samples/shelf/`; `e2e:bundles` builds it with the suite, and the folded picture's browser cases stand on it |
 | `npm run live-docs:visualize:powershell`  | Build the PowerShell rollout sample's Explorer, from a copy of it (excluding `expected/`), into `dist/explorer/samples/powershell/`; `e2e:bundles` builds it with the suite |
 | `npm run live-docs:visualize:history-sample` | Build the scripted repository's Explorer with its complete history, a last-four-commit window and a symbol-identity collision sample under `dist/explorer/samples/history/`, `history-window/` and `history-collision/`. |
 

@@ -4,7 +4,7 @@ import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../pa
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { farLookNames, truncations } from "./design-audit";
 import { CHAIN_REPOSITORY } from "./scopes";
-import { AT_READING_SIZE, EVERY_CARD, LOCAL_MAP, localMapStill, scoreText } from "./still-picture";
+import { AT_READING_SIZE, EVERY_CARD, LOCAL_MAP, localMapStill, scoreText, SHELF, SHELF_HUB } from "./still-picture";
 
 /**
  * The zoom looks (Tuning → 2D Layout → Zoom Looks; the owner's hypothesis of 2026-11-08, "very very FEW breakpoints (2-3)
@@ -649,6 +649,63 @@ test("in the far looks a closed directory's name is held after its chevron, fitt
       await context.close();
     }
   }
+});
+
+// The far looks' standard on the folded picture a person meets first (Pin That Many Use, the default since 2026-12-04),
+// where file cards and closed boxes stand side by side: the shelf sample, which does not grow, its registry pinned, its
+// folders beside the pin's path closed and counted, `backgroundJobScheduling` among them, wider than its box at the far
+// looks' sizes, and `internationalization`, one word, which its box must hold whole (word-seams.ts and the box's floor,
+// card-factory.ts). As it ships, files only at the overview look: this case writes its own tuning over the spec's.
+test("on the folded picture, at every look out to the overview, no name of a card or a closed box is a fault, and none breaks inside a word", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
+    key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
+  });
+  await page.goto(`${SHELF}?view=local&node=${encodeURIComponent(SHELF_HUB)}`);
+  await page.locator(".local-placed").waitFor();
+  await still(page);
+  await expect(page.locator("#tuning-hub-pins"), "the product's default picture, folded").toHaveValue("folders");
+  await expect(page.locator("#map-container .local-directory-closed"), "closed boxes beside the pin's path").toHaveCount(6);
+  const map = page.locator("#map-container");
+  const looks = new Set<string>();
+  for (let press = 0; press <= 10; press += 1) {
+    if (press) {
+      await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
+      await still(page);
+    }
+    const look = await map.getAttribute("data-look") ?? "";
+    looks.add(look);
+    const where = `press ${press}, the ${look} look`;
+    // The cards' rows, by the far looks' standard; at reading size, any cut is a fault.
+    expect.soft((await farLookNames(page)).filter(name => name.verdict === "fault").map(name => `${name.name} ${name.fault}`), `${where}: the rows' names`).toEqual([]);
+    // The cards' held names, and their heads inside their cards.
+    const reading = await read(page);
+    expect.soft(reading.brokenWords, `${where}: a card's name broken inside a word that fits a line`).toEqual([]);
+    expect.soft(reading.broken, `${where}: a row's head outside its card or over another`).toEqual([]);
+    // Each closed box's name as drawn: whole, inside its box, and broken only between the pieces the audit's own word
+    // finds, from the connections look out, where it is held after its chevron.
+    if (look === "reading") continue;
+    const boxes = await page.locator("#map-container .local-directory-closed").evaluateAll(elements => elements.map(element => {
+      const held = element.querySelector<HTMLElement>(".local-directory-closed__held")!, content = getComputedStyle(held, "::after").content;
+      const box = element.getBoundingClientRect(), own = held.getBoundingClientRect();
+      return { name: held.dataset.name ?? "", lines: content.startsWith("\"") ? content.slice(1, -1).replace(/\\a ?/gu, "\n").replace(/\\(.)/gu, "$1").split("\n") : [],
+        inside: own.left >= box.left - 0.5 && own.right <= box.right + 0.5 && own.top >= box.top - 0.5 && own.bottom <= box.bottom + 0.5 };
+    }));
+    for (const { name, lines, inside } of boxes) {
+      expect.soft(lines.join(""), `${where}: ${name}'s name drawn whole`).toBe(name);
+      expect.soft(inside, `${where}: ${name}'s name inside its box`).toBe(true);
+      const seams = new Set<number>();
+      let at = 0;
+      for (const segment of seamSegments(name)) seams.add(at += segment.length);
+      let end = 0;
+      const inWords = lines.slice(0, -1).map(line => end += line.length).filter(cut => !seams.has(cut));
+      expect.soft(inWords, `${where}: ${name} drawn ${JSON.stringify(lines)}, broken inside a word`).toEqual([]);
+    }
+    if (look === "overview") break;
+  }
+  expect([...looks], "the looks walked").toEqual(["reading", "connections", "overview"]);
+  // The picture holds a box whose name needs more than one line from afar, so the seams were asked something.
+  expect(await page.locator("#map-container .local-directory-closed__held").evaluateAll(elements => elements.some(element => getComputedStyle(element, "::after").content.includes("\\a"))), "a closed box's name on two lines").toBe(true);
 });
 
 test("in the connections look a card's counts stand at the look's held size or not at all, and +N connections still reveals", async ({ page }) => {
