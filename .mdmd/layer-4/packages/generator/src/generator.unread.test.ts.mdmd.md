@@ -11,7 +11,7 @@
 Holds the generator to carry a reader's unread lines to every surface it writes: the file's Live Doc (`Unread Lines`), the stored form, and the run's result the command line prints, by name and by line, and none for a file read whole.
 
 ### Notes
-- Written on 2026-12-04 with the `Unread Lines` line ([the probe's record](../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/unread-files/README.md)). It runs the real C# reader on a class whose base list stands inside `#if` … `#endif`, which C# allows and the grammar reads as an error: the cause the engine's grammar does not mend, so the case holds whichever build of the grammar is loaded.
+- Written on 2026-12-04 with the `Unread Lines` line ([the probe's record](../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/unread-files/README.md)). It runs the real C# reader on a class whose header is written in each branch of `#if NETCF` … `#else`, which C# allows and the grammar reads as an error, so that the reader reads the first branch and says the second's lines unread (since the evening of 2026-12-04; until then the case was a base list in `#if !NETCF` … `#endif`, which the reader now reads whole).
 - Beside it a file the grammar reads whole, whose doc carries no such line and whose stored record no mark, so that a line written for every file would fail here.
 
 ## Generated

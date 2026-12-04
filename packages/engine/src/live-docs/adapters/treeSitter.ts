@@ -150,6 +150,21 @@ function beyondDepth(tree: Tree): boolean {
 }
 
 /**
+ * Two lists of runs of lines, each in order, as one in order and apart: a run that meets or follows on from another
+ * is joined to it. For a reader that says lines unread for a cause of its own beside the grammar's (the C# reader's
+ * conditional sections it reads in one branch).
+ */
+export function joinedSpans(left: readonly LineSpan[], right: readonly LineSpan[]): LineSpan[] {
+  const joined: LineSpan[] = [];
+  for (const span of [...left, ...right].sort((a, b) => a.from - b.from || a.to - b.to)) {
+    const last = joined[joined.length - 1];
+    if (last !== undefined && span.from <= last.to + 1) last.to = Math.max(last.to, span.to);
+    else joined.push({ from: span.from, to: span.to });
+  }
+  return joined;
+}
+
+/**
  * The lines of a tree's text that its grammar could not read, as spans of line numbers counted from 1, in order and
  * apart: the lines of each outermost `ERROR` node, where the parser met text it has no rule for and set it aside, and
  * the line of each token it had to suppose was there (a `MISSING` node), which the text does not hold. Empty when the

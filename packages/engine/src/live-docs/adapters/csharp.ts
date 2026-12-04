@@ -115,7 +115,7 @@ import { buildDocumentationFromLines, crefName } from "./csharp.xmldoc";
 import { projectReach, type ProjectReach } from "./dotnetProjects";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { inSpaces } from "./spaces";
-import { rangesOf, readTree, unreadLines, writtenOver, type SyntaxNode } from "./treeSitter";
+import { joinedSpans, rangesOf, readTree, unreadLines, writtenOver, type SyntaxNode } from "./treeSitter";
 
 // ---------------------------------------------------------------------------
 // What one file declares and names
@@ -259,6 +259,8 @@ interface FileFacts {
   comments:       number[];
   /** The lines the grammar could not read (`unreadLines`), which the file's doc names. */
   unreadLines:    LineSpan[];
+  /** The lines, counted from 0, the reader wrote over to read a conditional section in one branch (`withoutSplitSections`). */
+  writtenLines:   number[];
   /** The plain strings that may be a stored procedure's name, by the by-name rule (`procedureNamePlaces`). */
   procedureNames: string[];
   /** Of them, those standing where the code says outright that it runs a procedure (all but the constants' values). */
@@ -955,6 +957,7 @@ class FileExtractor {
     tableUses:      [],
     comments:       [],
     unreadLines:    [],
+    writtenLines:   [],
     procedureNames: [],
     procedureCommands: [],
     constantStrings: [],
@@ -1600,6 +1603,18 @@ function beginRun(fileIndex: WorkspaceFileIndex | undefined): void {
 const CONDITIONAL_DIRECTIVE = /^[ \t]*#[ \t]*(if|elif|else|endif)\b(.*)$/u;
 
 /**
+ * The value of a directive's condition in the build the reader reads a split section as: one that defines the symbols
+ * the file itself defines (`#define`, less those it undefines), and no other, as Roslyn reads a file given no symbol.
+ * Every other name but `true` and `false` is taken as not defined. Undefined when the condition is not read whole.
+ */
+function conditionInBuild(written: string, defined: ReadonlySet<string>): boolean | undefined {
+  return constantCondition(written.replace(/\/\/.*$/u, "").replace(/[\p{L}_][\p{L}\p{N}_]*/gu, (name) => (name === "true" || name === "false" ? name : defined.has(name) ? "true" : "false")));
+}
+
+/** Whether a text holds a conditional directive at all, so that a file with none is parsed once. */
+const CONDITIONAL_DIRECTIVE_ANYWHERE = /^[ \t]*#[ \t]*if\b/mu;
+
+/**
  * The value of a directive's condition when it names no symbol: one made only of `true`, `false`, `!`, `&&`, `||`,
  * `==`, `!=` and brackets, which every configuration decides alike. Undefined when it names a symbol (`DEBUG`), which
  * a build may define or not, or when it is not read whole. A trailing `//` comment is no part of it.
@@ -1701,16 +1716,233 @@ function withoutFalseSections(text: string): string {
   return changed ? pieces.join("") : text;
 }
 
+/**
+ * The text a file's syntax tree is read from, given the lines {@link withoutSplitSections} wrote over when the file's
+ * facts were read (`FileFacts.writtenLines`): the one text both of the reader's reads of a file take, so that a place
+ * in the tree is the same place in the text.
+ */
+function readableText(text: string, writtenLines: readonly number[]): string {
+  const base = withoutFalseSections(text);
+  if (writtenLines.length === 0) return base;
+  const lines = base.split("\n");
+  for (const line of writtenLines) lines[line] = inSpaces(lines[line]);
+  return lines.join("\n");
+}
+
+/**
+ * The text with each conditional section that splits a construct read in one branch alone: a section any branch
+ * of which leaves a brace, a parenthesis or a bracket open, or closes one it did not open (log4net's `#if !NETCF`
+ * around a `try {` whose `} finally { … }` stands in a second `#if`), or that the grammar could not read a line of
+ * (`readsInError`: a class's header in `#if NETCF` … `#else`, with no bracket in it). The grammar reads a section as one
+ * construct of its own, so it cannot read one that splits a statement or a declaration: it pairs the braces otherwise
+ * than any build does, and the methods after it were read as local functions, neither drawn nor said unread
+ * (`RollingFileAppender.cs`, 2026-12-04). C# compiles one branch of each section; the reader reads the branch the
+ * build that defines only the file's own `#define`s compiles ({@link conditionInBuild}: `#if !NETCF` and not
+ * `#if NETCF`, an `#else` where no condition before it holds, none where none does), as Roslyn reads a file given no
+ * symbol, with the section's directives and its other branches written over in spaces ({@link inSpaces}), their lines
+ * kept and the other branches' lines that hold anything said unread. Not the first branch: log4net writes
+ * `#if NETSTANDARD` before branches only an older build compiles, and its first branch, read alone, left a `using {`
+ * open. A section whose every branch closes what it opens, and that the grammar reads, is read in every branch, as
+ * before. Brackets are counted, and directives found, outside comments, strings, characters and interpolations
+ * ({@link codeLines}); a section inside a chosen branch is judged on its own. Lines are counted at line feeds alone, as
+ * the grammar counts its rows.
+ */
+function withoutSplitSections(text: string, readsInError: (from: number, to: number) => boolean = () => false): { text: string; unread: LineSpan[]; written: number[] } {
+  const lines = text.split("\n");
+  const code  = codeLines(lines);
+  // The file's own symbols, as `#define` and `#undef` set them at its head.
+  const defined = new Set<string>();
+  for (const line of lines) {
+    const definition = /^[ \t]*#[ \t]*(define|undef)[ \t]+([\p{L}_][\p{L}\p{N}_]*)/u.exec(line);
+    if (definition) {
+      if (definition[1] === "define") defined.add(definition[2]);
+      else defined.delete(definition[2]);
+    }
+  }
+  // The sections, outermost first, each with its branches' first lines and its #endif's line.
+  interface Section { branches: number[]; end: number; split: boolean }
+  const sections: Section[] = [];
+  const open: Section[] = [];
+  const directiveOf = (line: number): RegExpExecArray | null => (code.startsInCode[line] ? CONDITIONAL_DIRECTIVE.exec(lines[line].replace(/\r$/u, "")) : null);
+  lines.forEach((_, index) => {
+    const directive = directiveOf(index);
+    if (!directive) return;
+    const name = directive[1];
+    if (name === "if") {
+      const section: Section = { branches: [index], end: -1, split: false };
+      sections.push(section);
+      open.push(section);
+    } else if (open.length > 0) {
+      const top = open[open.length - 1];
+      if (name === "endif") {
+        top.end = index;
+        open.pop();
+      } else {
+        top.branches.push(index);
+      }
+    }
+  });
+  for (const section of sections) {
+    if (section.end < 0) continue;
+    // Lines counted from 1, as the grammar's unread lines are.
+    if (readsInError(section.branches[0] + 1, section.end + 1)) section.split = true;
+    const bounds = [...section.branches, section.end];
+    for (let branch = 0; branch + 1 < bounds.length && !section.split; branch += 1) {
+      // A branch's brackets: the depth at its directive's end and before the next directive, and the lowest between.
+      const from = bounds[branch];
+      const to   = bounds[branch + 1];
+      let lowest = code.after[from];
+      for (let line = from + 1; line < to; line += 1) lowest = Math.min(lowest, code.lowest[line]);
+      if (code.after[to - 1] !== code.after[from] || lowest < code.after[from]) section.split = true;
+    }
+  }
+  const unreadSet = new Set<number>();
+  const written   = new Set<number>();
+  const blank = (line: number): void => {
+    lines[line] = inSpaces(lines[line]);
+    written.add(line);
+  };
+  for (const section of sections) {
+    if (!section.split || section.branches.some((line) => written.has(line))) continue;
+    const chosen = section.branches.findIndex((line) => {
+      const [, name, rest] = directiveOf(line)!;
+      return name === "else" || conditionInBuild(rest, defined) === true;
+    });
+    for (const line of [...section.branches, section.end]) blank(line);
+    section.branches.forEach((start, branch) => {
+      if (branch === chosen) return;
+      const end = section.branches[branch + 1] ?? section.end;
+      for (let line = start + 1; line < end; line += 1) {
+        if (written.has(line)) continue;
+        // A line of nothing, a section no build compiles among them (`withoutFalseSections`), is no line unread.
+        if (lines[line].trim() !== "" && !directiveOf(line)) unreadSet.add(line + 1);
+        blank(line);
+      }
+    });
+  }
+  // In order and apart: a section inside a chosen branch comes after the section around it, and lies before its end.
+  const unread: LineSpan[] = [];
+  for (const line of [...unreadSet].sort((a, b) => a - b)) {
+    const last = unread[unread.length - 1];
+    if (last !== undefined && last.to + 1 === line) last.to = line;
+    else unread.push({ from: line, to: line });
+  }
+  return written.size === 0 ? { text, unread, written: [] } : { text: lines.join("\n"), unread, written: [...written].sort((a, b) => a - b) };
+}
+
+/**
+ * For each line: whether it begins in code, rather than inside a block comment or a string that spans lines, so that a
+ * directive written there is one; the depth of braces, parentheses and brackets open after it; and the lowest the
+ * depth fell to on it. Counted from 0 across the whole text, outside comments, strings, characters and the holes of
+ * interpolated strings (`$"{string.Join("[", items)}"`), whose strings and brackets are the string's own; a directive
+ * line counts nothing.
+ */
+function codeLines(lines: readonly string[]): { startsInCode: boolean[]; after: number[]; lowest: number[] } {
+  type Context =
+    | { kind: "comment" }
+    | { kind: "string"; interpolated: boolean; verbatim: boolean }
+    | { kind: "raw"; quotes: number }
+    | { kind: "hole"; braces: number };
+  const stack: Context[] = [];
+  const startsInCode: boolean[] = [];
+  const after: number[] = [];
+  const lowest: number[] = [];
+  let depth = 0;
+  for (const line of lines) {
+    startsInCode.push(stack.length === 0);
+    let low = depth;
+    if (stack.length === 0 && /^[ \t]*#/u.test(line)) {
+      after.push(depth);
+      lowest.push(low);
+      continue;
+    }
+    for (let at = 0; at < line.length; at += 1) {
+      const character = line[at];
+      const top = stack[stack.length - 1];
+      if (top?.kind === "comment") {
+        if (character === "*" && line[at + 1] === "/") { stack.pop(); at += 1; }
+        continue;
+      }
+      if (top?.kind === "raw") {
+        if (line.startsWith("\"".repeat(top.quotes), at)) { stack.pop(); at += top.quotes - 1; }
+        continue;
+      }
+      if (top?.kind === "string") {
+        if (!top.verbatim && character === "\\") { at += 1; continue; }
+        if (character === "\"") {
+          if (top.verbatim && line[at + 1] === "\"") { at += 1; continue; }
+          stack.pop();
+          continue;
+        }
+        if (top.interpolated && character === "{") {
+          if (line[at + 1] === "{") { at += 1; continue; }
+          stack.push({ kind: "hole", braces: 0 });
+        }
+        continue;
+      }
+      // Code, at the top or in an interpolation's hole.
+      if (character === "/" && line[at + 1] === "/") break;
+      if (character === "/" && line[at + 1] === "*") { stack.push({ kind: "comment" }); at += 1; continue; }
+      const raw = /^\$*("{3,})/u.exec(line.slice(at));
+      if (raw) { stack.push({ kind: "raw", quotes: raw[1].length }); at += raw[0].length - 1; continue; }
+      const opening = /^(?:\$@|@\$|\$|@)?"/u.exec(line.slice(at, at + 3));
+      if (opening) {
+        stack.push({ kind: "string", interpolated: opening[0].includes("$"), verbatim: opening[0].includes("@") });
+        at += opening[0].length - 1;
+        continue;
+      }
+      if (character === "'") {
+        const literal = /^'(?:\\.[^']*|[^'\\])'/u.exec(line.slice(at));
+        if (literal) at += literal[0].length - 1;
+        continue;
+      }
+      if (top?.kind === "hole") {
+        if (character === "{") top.braces += 1;
+        else if (character === "}") {
+          if (top.braces === 0) stack.pop();
+          else top.braces -= 1;
+        }
+        continue;
+      }
+      if (character === "{" || character === "(" || character === "[") depth += 1;
+      else if (character === "}" || character === ")" || character === "]") { depth -= 1; low = Math.min(low, depth); }
+    }
+    // A regular string ends with its line, and the holes inside it with it: C# lets only a verbatim or raw one go on.
+    while (stack.length > 0) {
+      const top = stack[stack.length - 1];
+      if (top.kind === "hole" || (top.kind === "string" && !top.verbatim)) stack.pop();
+      else break;
+    }
+    after.push(depth);
+    lowest.push(low);
+  }
+  return { startsInCode, after, lowest };
+}
+
 async function fileFacts(absolutePath: string, reads: SourceReads | undefined): Promise<FileFacts> {
   const cached = factsCache.get(absolutePath);
   if (cached) {
     return cached;
   }
-  const content = withoutFalseSections(await readSourceText(absolutePath, reads));
-  const facts   = await readTree("c-sharp", content, (root) => {
+  const text = withoutFalseSections(await readSourceText(absolutePath, reads));
+  let readable = withoutSplitSections(text);
+  // The lines the grammar itself could not read, apart from those the reader wrote over.
+  let grammarUnread: LineSpan[] = [];
+  const read = (): Promise<FileFacts> => readTree("c-sharp", readable.text, (root) => {
     const places = procedureNamePlaces(root);
-    return { ...new FileExtractor().extract(root), comments: rangesOf(root), unreadLines: unreadLines(root), procedureNames: places.names, procedureCommands: places.commands, constantStrings: places.constants, declarations: declarationCounts(root) };
+    grammarUnread = unreadLines(root);
+    return { ...new FileExtractor().extract(root), comments: rangesOf(root), unreadLines: joinedSpans(grammarUnread, readable.unread), writtenLines: readable.written, procedureNames: places.names, procedureCommands: places.commands, constantStrings: places.constants, declarations: declarationCounts(root) };
   });
+  let facts = await read();
+  // A conditional section the grammar could not read a line of is read again in one branch.
+  if (grammarUnread.length > 0 && CONDITIONAL_DIRECTIVE_ANYWHERE.test(text)) {
+    const errors = grammarUnread;
+    const again  = withoutSplitSections(text, (from, to) => errors.some((span) => span.from <= to && span.to >= from));
+    if (again.written.length > readable.written.length) {
+      readable = again;
+      facts = await read();
+    }
+  }
   factsCache.set(absolutePath, facts);
   return facts;
 }
@@ -2637,7 +2869,7 @@ export const csharpAdapter: LanguageAdapter = {
     const table    = await typeTable(workspaceRoot, fileIndex);
     const thisFile = normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath));
     // The text the syntax tree was read from, its comments' places counted in it.
-    const content  = withoutFalseSections(await readSourceText(absolutePath, fileIndex));
+    const content  = readableText(await readSourceText(absolutePath, fileIndex), facts.writtenLines);
     const reach    = await projectReach(workspaceRoot, fileIndex);
     // `resolved.notices` says why each type name left unlinked has no link, for the run to count at its end.
     const resolved = toDependencies(facts, thisFile, content, table, reach, fileIndex, symbolIndex);

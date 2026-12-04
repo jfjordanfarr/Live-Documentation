@@ -136,12 +136,15 @@ export const KNOWN_CAUSES: readonly KnownCause[] = [
     ]
   },
   {
-    cause: "C#, a conditional section inside a declaration or an expression: the grammar reads `#if` … `#endif` only between whole declarations, members and statements, so a section between a class's name and its base list, around attributes, inside an argument list or splitting a `try` from its `catch` is an error, and so are the lines its recovery passes over.",
+    cause: "C#, a conditional section inside a declaration or an expression with more than one branch: the grammar reads `#if` … `#endif` only between whole declarations, members and statements, so the reader reads such a section in the branch a build that defines no symbol compiles (`withoutSplitSections` in `csharp.ts`) and says the other branches' lines unread: a class's header in `#if NETCF` … `#else`, read as the build without `NETCF` reads it.",
     truth: "C#'s preprocessing directives may stand between any two tokens (\"Preprocessing directives\", the C# specification); Roslyn parses every such file with no error.",
     corpora: "The census of 2026-12-04: 30 files, 1,948 lines: 29 of the log4net Dnn.Platform holds (`LoggingEvent.cs` 1,249 of its 1,520 lines, `OptionConverter.cs` 609 of 639) and mojoPortal's `ModuleWrapper.ascx.cs`. Not mended: every line is said unread.",
     cases: [
       "unreadLines.test.ts > C# the compiler reads whole, read whole > in a type's header in each branch of a conditional section",
-      "unreadLines.test.ts > C# the compiler reads whole, read whole > in a conditional section inside a declaration"
+      "unreadLines.test.ts > C# the compiler reads whole, read whole > in a split section inside another",
+      "unreadLines.test.ts > C# the compiler reads whole, read whole > in a split section inside a section that is not",
+      "unreadLines.test.ts > C# the compiler reads whole, read whole > in a lone carriage return before a split section",
+      "unreadLines.test.ts > C# the compiler reads whole, read whole > in a symbol the file defines"
     ]
   }
 ];
