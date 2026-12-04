@@ -766,6 +766,10 @@ export function exploreBranches(
     (internal.get(edge.sourceId) ?? internal.set(edge.sourceId, []).get(edge.sourceId)!).push([row(edge.targetSymbol), row(edge.sourceSymbol)]);
   }
   const root = commonDirectory(nodes.map(node => parentDirectory(node.codeRelativePath)));
+  // A directory whose handle counts its connected files, or folds back those asked for, is drawn though it holds one
+  // band alone, and under any membrane depth: collapsed into its child, or cut away above it, it said them nowhere
+  // (2026-12-04, the shelf sample's `src/commands`, seventeen commands among its cells and no line to stand on).
+  const kept = fold ? new Set([...directories].filter(([, disclosure]) => disclosure.hidden.joined || disclosure.asked).map(([directory]) => directory)) : undefined;
   return {
     subgraph: { center: path ? pathGraph?.center ?? null : center, nodes, links, inboundIds: new Set(), outboundIds: new Set() },
     ranking,
@@ -785,7 +789,7 @@ export function exploreBranches(
     directories,
     order: {
       columns,
-      directoryOf: nodeId => membraneDirectory(directoryOfNode(nodeId), root, options.membraneDepth ?? null),
+      directoryOf: nodeId => membraneDirectory(directoryOfNode(nodeId), root, options.membraneDepth ?? null, kept),
       rows,
       // Only the layout order moves rows, and Internals keeps the foot of the card.
       movable: symbolOrder === "layout" ? name => name !== "__internals__" : undefined,
@@ -793,10 +797,7 @@ export function exploreBranches(
       internal,
       // Under the directory flow trial a directory's closed boxes keep the head of their columns, a band above its files.
       ...(flow ? { leading: new Set(closed.keys()) } : null),
-      // A directory whose handle counts its connected files, or folds back those asked for, is drawn though it holds
-      // one band alone: collapsed into it, as a directory that draws nothing of its own is, it said them nowhere
-      // (2026-12-04, the shelf sample's `src/commands`, seventeen commands among its cells and no line to stand on).
-      ...(fold ? { kept: new Set([...directories].filter(([, disclosure]) => disclosure.hidden.joined || disclosure.asked).map(([directory]) => directory)) } : null)
+      ...(kept ? { kept } : null)
     }
   };
 }
@@ -926,10 +927,15 @@ export function commonDirectory(directories: readonly string[]): string {
  * The membrane a file's directory belongs to when only `depth` levels below the common directory are membranes: the
  * directory cut to that many levels below the root, the root itself at zero, the directory as it is when depth is null.
  */
-export function membraneDirectory(directory: string, root: string, depth: number | null): string {
+export function membraneDirectory(directory: string, root: string, depth: number | null, kept: ReadonlySet<string> = new Set()): string {
   if (depth === null) return directory;
   const below = directory === root ? [] : (root === "" ? directory : directory.startsWith(`${root}/`) ? directory.slice(root.length + 1) : "").split("/").filter(Boolean);
-  return [...(root ? [root] : []), ...below.slice(0, Math.max(0, Math.floor(depth)))].join("/");
+  const cut = [...(root ? [root] : []), ...below.slice(0, Math.max(0, Math.floor(depth)))].join("/");
+  // A kept directory (Pin That Many Use's folder that counts its connected files on its line, or folds back those asked
+  // for) between the cut and the file stands as the file's membrane, the deepest such: cut away, it said them nowhere
+  // (2026-12-04). What lies deeper than it is still cut.
+  for (let at = directory; at.length > cut.length; at = parentDirectory(at)) if (kept.has(at)) return at;
+  return cut;
 }
 
 /**

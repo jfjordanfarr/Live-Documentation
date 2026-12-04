@@ -347,6 +347,11 @@ describe("the membrane depth", () => {
     expect(commonDirectory(["a/x/y", "a/x/y"])).toBe("a/x/y");
     expect(commonDirectory([])).toBe("");
     expect(membraneDirectory("a/y/z", "a", null)).toBe("a/y/z");
+    // A kept directory between the cut and the file is the file's membrane, the deepest such; deeper ones still cut.
+    expect(membraneDirectory("a/y/z/w", "a", 0, new Set(["a/y"]))).toBe("a/y");
+    expect(membraneDirectory("a/y/z/w", "a", 0, new Set(["a/y", "a/y/z"]))).toBe("a/y/z");
+    expect(membraneDirectory("a/q/r", "a", 0, new Set(["a/y"]))).toBe("a");
+    expect(membraneDirectory("a/y/z", "a", 2, new Set(["a/y"]))).toBe("a/y/z");
     expect(membraneDirectory("a/y/z", "a", 0)).toBe("a");
     expect(membraneDirectory("a/y/z", "a", 1)).toBe("a/y");
     expect(membraneDirectory("a/y/z", "a", 5)).toBe("a/y/z");
@@ -1005,6 +1010,22 @@ describe("a pin on a file that many use (the hub trial, 2026-12-03)", () => {
     expect(landed.foldedAround).toEqual(new Set(["src/commands/core/registry.ts"]));
     expect(exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "src/commands/core/registry.ts", "*"), () => true).foldedAround, "the trial off, nothing").toBeUndefined();
     expect(exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "src/commands/core/registry.ts", "*"), () => true, { hub: { limit: 100 } }).foldedAround, "nothing folded, nothing").toBeUndefined();
+  });
+
+  // Tuning's membrane depth draws membranes no deeper than so many folders below the picture's common folder: shallower
+  // than a folder that counts joined files, it cut that folder away again, and its count with it (2026-12-04).
+  it("keeps a folder that counts joined files under a membrane depth shallower than it, and still cuts what is deeper", () => {
+    const graph = hubGraph("src/commands/core/registry.ts", ["src/commands/core/help.ts", ...range("src/commands/c", N + 1), "src/cli/main.ts"]);
+    for (const membraneDepth of [0, 1, 2, null]) {
+      const result = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "src/commands/core/registry.ts", "*"), () => true, { hub: { limit: N }, membraneDepth });
+      holdsTheOracle(graph, result, ["src/commands/core/registry.ts"]);
+      const bands: string[] = [];
+      const walk = (list: ReturnType<typeof orderExploration>["order"]["bands"][number]["children"]): void => { for (const band of list) { bands.push(band.directory); walk(band.children); } };
+      walk(orderExploration(result).order.bands);
+      // The pin's own folder, two below the common folder `src`, is a membrane only where the depth reaches it: the depth
+      // still cuts what is not kept.
+      expect(bands.includes("src/commands/core"), `depth ${membraneDepth}: core drawn`).toBe(membraneDepth === null || membraneDepth >= 2);
+    }
   });
 
   it("draws the connected files of a folder opened whole as cards, wired to the pin, beside its other files as members", () => {
