@@ -19,13 +19,13 @@ const SOURCE = /\.(?:[cm]?ts|tsx)$/u;
 
 /**
  * The calls that read or probe a file or a folder, in their callback, sync and promise forms alike; and the run's reads
- * of its files through the host (`readingOf`, `headOf`: `workspaceFiles.ts`, since 2026-11-22), which a reader may ask
+ * of its files through the host (`readingOf`, `isBinary`: `workspaceFiles.ts`, since 2026-11-22), which a reader may ask
  * of the file index it is handed.
  */
 const READS = new Set([
   "readSourceText",
   "readingOf",
-  "headOf",
+  "isBinary",
   "readFile",
   "readFileSync",
   "stat",

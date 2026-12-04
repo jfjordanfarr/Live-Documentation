@@ -112,4 +112,10 @@ describe("deriveBoardGraph", () => {
       "B to A.GET api/none: A serves no such door"
     ]);
   });
+
+  it("says each name the join of several scans left to none, which two or more files of other scans serve", () => {
+    const estate = { ...graph, unjoined: [{ file: "a/Proxy.cs", label: "{urn:a}SvcSoap", opening: "service-contract", candidates: ["b/Svc.asmx.cs", "c/Svc.asmx.cs"] }] };
+    expect(deriveBoardGraph(board, estate, "board.md").issues.map((issue) => issue.message).at(-1))
+      .toBe("a/Proxy.cs names {urn:a}SvcSoap (service-contract), which 2 files of other scans serve (b/Svc.asmx.cs, c/Svc.asmx.cs): joined to none");
+  });
 });

@@ -87,8 +87,13 @@ for (const [name, picture] of [["the owner's picture, tests opened", ownersPictu
       const walked = await bubbles(page);
       expect(walked.length, "the picture draws bubbles to walk").toBeGreaterThan(0);
       const report: string[] = [];
+      // The picture is loaded again only after a press that changed it (2026-12-04): a bubble that shows no hand, or whose
+      // press changed nothing, leaves the picture as the walk found it. Loaded before every bubble, the owner's picture
+      // in Flow, which takes about a minute to come to rest on this repository, did not finish inside five minutes.
+      let changed = false;
       for (const bubble of walked) {
-        await open(page, address);
+        if (changed) await open(page, address);
+        changed = false;
         const before = { url: page.url(), drawn: (await renderedNodes(page)).map(node => node.id).sort().join("\n") };
         const hand = await handAt(page, bubble);
         if (!hand) {
@@ -103,6 +108,7 @@ for (const [name, picture] of [["the owner's picture, tests opened", ownersPictu
         await page.waitForTimeout(400);
         await atRest(page);
         const after = { url: page.url(), drawn: (await renderedNodes(page)).map(node => node.id).sort().join("\n") };
+        changed = after.url !== before.url || after.drawn !== before.drawn;
         report.push(`${bubble.id}: hand; pressed, ${after.url !== before.url ? "the address changed" : "the address kept"}, ${after.drawn !== before.drawn ? "what is drawn changed" : "what is drawn kept"}`);
         expect.soft(after.url !== before.url || after.drawn !== before.drawn, `${bubble.id} shows the hand, so a press on it changes the picture`).toBe(true);
       }

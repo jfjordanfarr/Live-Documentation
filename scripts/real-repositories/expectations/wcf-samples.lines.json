@@ -1,0 +1,54 @@
+{
+ "repository": "wcf-samples",
+ "sampled": "read by hand on 2026-12-04 (Probes/service-proxies, fourth milestone) before the solution bound was built: generated clients whose contract several samples declare, each expected joined to its own sample's service, which its own solution lists beside it; the same clients to another sample's copy of the contract, read as no use (false), which must stay undrawn; and two clients whose contract one file declares, drawn before the bound. Chosen among the clients the scan draws no line from by a type's name, so that each line is the contract's alone",
+ "lines": [
+  {
+   "from": "Basic/Discovery/Basic/CS/client/GeneratedClient.cs",
+   "to": "Basic/Discovery/Basic/CS/service/CalculatorService.cs",
+   "truth": "true",
+   "at": "GeneratedClient.cs:17 names {http://Microsoft.Samples.Discovery}ICalculatorService; CalculatorService.cs:11 declares it; Basic.sln lists client\\client.csproj and service\\service.csproj; drawn since 2026-12-04 by the solution bound of a contract (Probes/service-proxies, fourth milestone)"
+  },
+  {
+   "from": "Basic/Binding/WS/TransactionFlow/CS/client/generatedClient.cs",
+   "to": "Basic/Binding/WS/TransactionFlow/CS/service/service.cs",
+   "truth": "true",
+   "at": "generatedClient.cs:14 names {http://Microsoft.ServiceModel.Samples}ICalculator; service.cs:13 declares it; TransactionFlow.sln lists both projects; drawn since 2026-12-04 by the solution bound of a contract (Probes/service-proxies, fourth milestone)"
+  },
+  {
+   "from": "Basic/Services/Behaviors/Transactions/CS/client/generatedClient.cs",
+   "to": "Basic/Services/Behaviors/Transactions/CS/service/service.cs",
+   "truth": "true",
+   "at": "generatedClient.cs:14 names {http://Microsoft.ServiceModel.Samples}ICalculator; service.cs:15 declares it; Transactions.sln lists both projects; drawn since 2026-12-04 by the solution bound of a contract (Probes/service-proxies, fourth milestone)"
+  },
+  {
+   "from": "Basic/Discovery/Basic/CS/client/GeneratedClient.cs",
+   "to": "Basic/Discovery/Configuration/CS/service/CalculatorService.cs",
+   "truth": "false",
+   "at": "another sample's copy of the contract the client names; no solution lists both, and the client speaks to its own sample's service"
+  },
+  {
+   "from": "Basic/Binding/WS/TransactionFlow/CS/client/generatedClient.cs",
+   "to": "Basic/Services/Behaviors/Transactions/CS/service/service.cs",
+   "truth": "false",
+   "at": "another sample's copy of the contract; no solution lists both"
+  },
+  {
+   "from": "Basic/Services/Behaviors/Transactions/CS/client/generatedClient.cs",
+   "to": "Basic/Binding/WS/TransactionFlow/CS/service/service.cs",
+   "truth": "false",
+   "at": "another sample's copy of the contract; no solution lists both"
+  },
+  {
+   "from": "Basic/Binding/Basic/MessageSecurity/CS/client/generatedClient.cs",
+   "to": "Basic/Binding/Basic/MessageSecurity/CS/service/service.cs",
+   "truth": "true",
+   "at": "generatedClient.cs:17 names {http://Microsoft.Samples.MessageSecurity}ICalculator, which service.cs:10 alone declares"
+  },
+  {
+   "from": "Basic/Binding/Net/MSMQ/DeadLetter/CS/Client/generatedClient.cs",
+   "to": "Basic/Binding/Net/MSMQ/DeadLetter/CS/Service/service.cs",
+   "truth": "true",
+   "at": "generatedClient.cs:148 names {http://Microsoft.Samples.MSMQDeadLetter}IOrderProcessor, which service.cs:121 alone declares"
+  }
+ ]
+}

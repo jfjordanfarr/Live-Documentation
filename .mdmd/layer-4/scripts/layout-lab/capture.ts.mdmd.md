@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/capture.ts`
-- Generated At: 2026-12-04T13:34:51.684Z
+- Generated At: 2026-12-04T16:44:40.021Z
 
 ## Authored
 ### Purpose
@@ -102,7 +102,7 @@ A scope's capture: the fonts, the constants, every card, every label, the page's
 
 #### `captureScope` {#symbol-capturescope}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/capture.ts#L185)
+- Source: [source](../../../../scripts/layout-lab/capture.ts#L192)
 - Parameters: `run`: [`ScopeRun`](./scopes.ts.mdmd.md#symbol-scoperun); `preset`: [`LayoutPreset`](../../packages/explorer/src/client/layout-presets.ts.mdmd.md#symbol-layoutpreset)
 
 ##### `captureScope` — Summary
@@ -110,7 +110,7 @@ Opens the scope in a browser of the lab's own over the built bundle and reads th
 
 #### `captureFromPage` {#symbol-capturefrompage}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/capture.ts#L207)
+- Source: [source](../../../../scripts/layout-lab/capture.ts#L215)
 - Parameters: `page`: `Page`; `run`: [`ScopeRun`](./scopes.ts.mdmd.md#symbol-scoperun)
 
 ##### `captureFromPage` — Summary
@@ -122,7 +122,7 @@ page's Content-Security-Policy runs no script written into it.
 
 #### `writeCapture` {#symbol-writecapture}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/capture.ts#L675)
+- Source: [source](../../../../scripts/layout-lab/capture.ts#L695)
 - Parameters: `capture`: [`Capture`](#symbol-capture)
 
 ##### `writeCapture` — Summary
@@ -130,7 +130,7 @@ Writes a capture as compact JSON.
 
 #### `readCaptureFile` {#symbol-readcapturefile}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/capture.ts#L681)
+- Source: [source](../../../../scripts/layout-lab/capture.ts#L701)
 
 ##### `readCaptureFile` — Summary
 Reads a capture written by `writeCapture`.

@@ -245,18 +245,7 @@ export async function runLiveDocs(
     indexing.seen.add(absolutePath);
     options.onProgress?.({ phase: "indexing", done: indexing.seen.size, total: indexing.total, currentFile: normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath)) });
   };
-  const reads = workspaceReads(host, BINARY_SNIFF_BYTES, options.onProgress ? { onFirstRead: takenIn } : {});
-  const collector = options.storedForm
-    ? createStoredFormCollector({
-        location: {
-          root: normalizeStoredFolder(normalizedConfig.root),
-          baseLayer: normalizeStoredFolder(normalizedConfig.baseLayer),
-          extension: normalizedConfig.extension
-        },
-        scanner: options.storedForm.scanner,
-        leftOut: options.storedForm.leftOut ?? []
-      })
-    : undefined;
+  const reads = workspaceReads(host, { bytes: BINARY_SNIFF_BYTES, isBinary: isBinaryContent }, options.onProgress ? { onFirstRead: takenIn } : {});
 
   // A scan never lies inside another scan: say so when this one would, either way round, and write the docs all the
   // same, for the generator warns and the estate reader refuses (the World Map's first ticket, 2026-10-09). A host
@@ -373,6 +362,26 @@ export async function runLiveDocs(
   );
   const docExtension = normalizedConfig.extension;
 
+  // The stored form is told every path this run will hand it, so that it writes each file's facts as soon as the files
+  // before it in its order have come, rather than holding every file's facts to the end (2026-12-04, `storedFormSink.ts`).
+  const collector = options.storedForm
+    ? createStoredFormCollector({
+        location: {
+          root: normalizeStoredFolder(normalizedConfig.root),
+          baseLayer: normalizeStoredFolder(normalizedConfig.baseLayer),
+          extension: normalizedConfig.extension
+        },
+        scanner: options.storedForm.scanner,
+        leftOut: options.storedForm.leftOut ?? []
+      }, {
+        paths: targetFiles.flatMap((absolute) => {
+          const relative = toWorkspaceRelativePath(absolute, workspaceRoot);
+          return relative ? [normalizeWorkspacePath(relative)] : [];
+        }),
+        ...(options.storedForm.onBytes ? { onBytes: options.storedForm.onBytes } : {})
+      })
+    : undefined;
+
   const totalTargets = targetFiles.length;
   let processedTargets = 0;
   if (totalTargets === 0) {
@@ -402,11 +411,11 @@ export async function runLiveDocs(
       // A file whose reading threw in the index pass is one this run could not map, though it reads here.
       if (unindexed.has(absoluteSourcePath)) throw unindexed.get(absoluteSourcePath);
       // Which rule of the one reading step reads the file's text, counted for the run's last lines, where a reader reads it;
-      // read before its first bytes, so that the binary test takes its bytes from that read and asks the host nothing more.
+      // read before the binary test, so that the test is answered from that read and asks the host nothing more.
       if (hasReader(normalizedSourcePath)) {
         noteReading(readings, normalizedSourcePath, await readSourceReading(absoluteSourcePath, fileIndex));
       }
-      const binary = isBinaryContent(await reads.headOf(absoluteSourcePath, BINARY_SNIFF_BYTES));
+      const binary = await reads.isBinary(absoluteSourcePath);
 
       // The one place every reader's answer passes before anything is written: a path the scan's rules leave out is not
       // named, only counted (the owner, 2026-12-03; `leftOutPaths.ts`).
@@ -466,7 +475,7 @@ export async function runLiveDocs(
         // stored forms. Where no earlier doc gives a time, the file carries none (the stored form allows that).
         const doc = buildDoc(existing.generatedAt);
         await options.onDocument?.(doc, docPaths.relative);
-        collector?.add(doc, docPaths.relative);
+        await collector?.add(doc, docPaths.relative);
         results.push({
           sourcePath: normalizedSourcePath,
           docPath: docPaths.relative,
@@ -495,7 +504,7 @@ export async function runLiveDocs(
         }
 
         await options.onDocument?.(doc, docPaths.relative);
-        collector?.add(doc, docPaths.relative);
+        await collector?.add(doc, docPaths.relative);
 
         results.push({
           sourcePath: normalizedSourcePath,
@@ -519,6 +528,7 @@ export async function runLiveDocs(
       // where a fresh one would not, or the other way round (`processMark.ts`).
       markProcess("unmapped");
       failed.push({ sourcePath: normalizedSourcePath, reason: error instanceof Error ? error.message : String(error), error });
+      await collector?.pass(normalizedSourcePath);
       if (!skipMarkdownOutput && output) {
         const docAbsolutePath = resolveLiveDocPaths(workspaceRoot, normalizedConfig, normalizedSourcePath, docExtension).absolute;
         // Where no stale doc is kept for its words (the history's scratch tree), no doc written on another day stands in
@@ -555,10 +565,7 @@ export async function runLiveDocs(
 
   let storedFormBytes: Uint8Array | undefined;
   if (collector) {
-    const finished = await collector.finish({
-      onProgress: options.onProgress ? (done, total) => options.onProgress?.({ phase: "writing", done, total }) : undefined,
-      onBytes: options.storedForm?.onBytes
-    });
+    const finished = await collector.finish(options.onProgress ? (done, total) => options.onProgress?.({ phase: "writing", done, total }) : undefined);
     storedFormBytes = finished.bytes;
   } else if (!skipMarkdownOutput && !options.dryRun) {
     options.onProgress?.({ phase: "writing", done: 1, total: 1 });

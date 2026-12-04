@@ -225,18 +225,21 @@ export function liveDocToStoredFile(
   return file;
 }
 
-/** Options accepted by {@link StoredFormCollector.finish}. */
-export interface StoredFormFinishOptions {
-  /** Progress callback notified as files are streamed into the writer (`done` of `total`). */
-  onProgress?: (done: number, total: number) => void;
-  /** Optional streaming chunk callback forwarded to `createWriter(head, { onBytes })`. */
+/** Options accepted by {@link createStoredFormCollector}. */
+export interface StoredFormCollectorOptions {
+  /**
+   * Every path the collector will be given, as a file or as one passed over ({@link StoredFormCollector.pass}). With
+   * them it writes each file as soon as every path before it in the stored order has come, and holds only those that
+   * came early; without them it holds every file until {@link StoredFormCollector.finish}.
+   */
+  paths?: Iterable<string>;
+  /** Called with each framed chunk of stored-form bytes as the writer sets it down. */
   onBytes?: (bytes: Uint8Array) => void | Promise<void>;
 }
 
 /** Output returned by {@link StoredFormCollector.finish}. */
 export interface StoredFormCollectorResult {
   bytes: Uint8Array;
-  files: StoredFile[];
   head: ScanHead;
 }
 
@@ -246,62 +249,101 @@ export interface StoredFormCollectorResult {
  */
 export interface StoredFormCollector {
   /** Adds a generated {@link LiveDoc} (converted via {@link liveDocToStoredFile}). */
-  add(doc: LiveDoc, docPath?: string): void;
+  add(doc: LiveDoc, docPath?: string): Promise<void>;
   /** Adds an already-converted {@link StoredFile}. */
-  addStoredFile(file: StoredFile): void;
-  /** Number of files currently collected. */
+  addStoredFile(file: StoredFile): Promise<void>;
+  /** Says that a path among the expected ones will not come as a file: one the run could not map. Nothing if it came. */
+  pass(codePath: string): Promise<void>;
+  /** Number of files collected, written or held. */
   size(): number;
   /**
-   * Sorts all collected files by UTF-8 {@link comparePaths} order, streams them into `createWriter(head)`,
-   * and returns the finished bytes, sorted files, and head.
+   * Writes every file still held, in UTF-8 {@link comparePaths} order, and returns the finished bytes and head. A file
+   * the writer refused, or one the collector could not place (a path given twice, or one it was not told to expect),
+   * whenever it was met, fails the finish, as it did when every file waited for it.
    */
-  finish(
-    onProgressOrOptions?: ((done: number, total: number) => void) | StoredFormFinishOptions
-  ): Promise<StoredFormCollectorResult>;
+  finish(onProgress?: (done: number, total: number) => void): Promise<StoredFormCollectorResult>;
 }
 
 /**
  * Creates a {@link StoredFormCollector} for the given {@link ScanHead}.
  *
- * Sorting by `comparePaths` before calling `writer.add` guarantees canonical UTF-8 path order even when the caller
- * processed files in UTF-16 `inWorkspaceOrder` (which differs for code points above `U+FFFF` vs `U+E000..U+FFFF`).
+ * The writer takes files in canonical UTF-8 path order, and a run meets them in UTF-16 `inWorkspaceOrder`, which differs
+ * only for code points above `U+FFFF` against `U+E000..U+FFFF`. Told every path it will be given, the collector writes a
+ * file once every path before it has come, so that it holds only the few that came early: until 2026-12-04 it held every
+ * file's facts as objects to the end of the run, about 9 KB a file, 36 MB on WebsitePanel's trunk (3,965 files) beside a
+ * stored form of 1 MB, and on the product's whole export (45,252 files) about 400 MB of a heap that ran out
+ * (`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/large-folders/README.md`). The bytes are the same:
+ * the writer is handed the same files in the same order either way.
  */
-export function createStoredFormCollector(head: ScanHead): StoredFormCollector {
-  const collected: StoredFile[] = [];
+export function createStoredFormCollector(head: ScanHead, options: StoredFormCollectorOptions = {}): StoredFormCollector {
+  const writer = createWriter(head, options.onBytes ? { onBytes: options.onBytes } : undefined);
+  const expected = options.paths ? [...new Set(options.paths)].sort(comparePaths) : [];
+  const isExpected = new Set(expected);
+  const held = new Map<string, StoredFile>();
+  const came = new Set<string>();
+  let next = 0;
+  let written = 0;
+  let collected = 0;
+  let refusal: { error: unknown } | undefined;
+  // One write at a time, in the order the files are handed over; a refusal is kept for `finish` to throw.
+  let queue: Promise<void> = Promise.resolve();
+  const write = (file: StoredFile): Promise<void> => {
+    queue = queue.then(async () => {
+      if (refusal) return;
+      try {
+        await writer.add(file);
+        written += 1;
+      } catch (error) {
+        refusal = { error };
+      }
+    });
+    return queue;
+  };
+  const writeReady = (): Promise<void> => {
+    while (next < expected.length && came.has(expected[next])) {
+      const file = held.get(expected[next]);
+      held.delete(expected[next]);
+      next += 1;
+      if (file) void write(file);
+    }
+    return queue;
+  };
+  // A file it cannot place is refused as the writer refuses one, for `finish` to throw: two files of one path (two
+  // names that one normalized path collapses, `a\b.ts` and `a/b.ts` on Linux) failed the run there when every file
+  // waited for it, and fail it there still.
+  const refuse = (message: string): Promise<void> => {
+    refusal ??= { error: new Error(message) };
+    return queue;
+  };
+  const arrive = (codePath: string, file: StoredFile | undefined): Promise<void> => {
+    if (options.paths && !isExpected.has(codePath)) return refuse(`The stored form was not told to expect ${JSON.stringify(codePath)}.`);
+    if (came.has(codePath)) return file ? refuse(`The stored form was given ${JSON.stringify(codePath)} twice.`) : queue;
+    came.add(codePath);
+    if (file) {
+      held.set(codePath, file);
+      collected += 1;
+    }
+    return writeReady();
+  };
 
   return {
-    add(doc: LiveDoc, docPath?: string): void {
-      collected.push(liveDocToStoredFile(doc, docPath, head.location));
-    },
-
-    addStoredFile(file: StoredFile): void {
-      collected.push(file);
-    },
-
-    size(): number {
-      return collected.length;
-    },
-
-    async finish(
-      onProgressOrOptions?: ((done: number, total: number) => void) | StoredFormFinishOptions
-    ): Promise<StoredFormCollectorResult> {
-      const options: StoredFormFinishOptions =
-        typeof onProgressOrOptions === "function"
-          ? { onProgress: onProgressOrOptions }
-          : (onProgressOrOptions ?? {});
-      const sorted = [...collected].sort((a, b) => comparePaths(a.codePath, b.codePath));
-      const writer = createWriter(head, options.onBytes ? { onBytes: options.onBytes } : undefined);
-      const total = sorted.length;
-      if (total === 0) {
-        options.onProgress?.(0, 0);
-      } else {
-        for (let i = 0; i < total; i += 1) {
-          await writer.add(sorted[i]);
-          options.onProgress?.(i + 1, total);
-        }
+    add: async (doc, docPath) => arrive(doc.codePath, liveDocToStoredFile(doc, docPath, head.location)),
+    addStoredFile: async (file) => arrive(file.codePath, file),
+    pass: async (codePath) => arrive(codePath, undefined),
+    size: () => collected,
+    async finish(onProgress) {
+      const rest = [...held.values()].sort((a, b) => comparePaths(a.codePath, b.codePath));
+      held.clear();
+      await queue;
+      const total = written + rest.length;
+      if (total === 0) onProgress?.(0, 0);
+      else if (written > 0) onProgress?.(written, total);
+      for (const file of rest) {
+        await write(file);
+        if (!refusal) onProgress?.(written, total);
       }
-      const bytes = await writer.finish();
-      return { bytes, files: sorted, head };
+      if (refusal) throw refusal.error;
+      return { bytes: await writer.finish(), head };
     }
   };
 }

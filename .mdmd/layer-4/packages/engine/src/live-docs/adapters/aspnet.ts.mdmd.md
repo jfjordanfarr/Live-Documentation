@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/aspnet.ts`
-- Generated At: 2026-12-04T14:00:54.661Z
+- Generated At: 2026-12-04T17:00:07.529Z
 
 ## Authored
 ### Purpose
@@ -20,13 +20,14 @@ Surfaces script and code-behind dependencies for ASP.NET markup assets so the LD
 - Since the same day no script tag a comment holds is read (`withoutMarkupComments`): the comments are written over in spaces first, positions kept, as `withoutXmlComments` does for project files. An HTML comment, which no browser runs a script inside, conditional comments among them since Internet Explorer 10, and the comment the server removes, Web Forms' `<%-- --%>` or Razor's `@* *@`. An HTML comment ends as HTML parses it, at the first `-->` or at once for `<!-->`, so what a downlevel-revealed conditional comment (`<!--[if !IE]><!--> … <!--<![endif]-->`) leaves outside every comment is read. An independent review showed the three kinds drawn; read file by file both ways, DNN's and mojoPortal's markup hold none, and nothing moves.
 - Since the same day an ASP.NET Core application's `~/` is its web root, as Microsoft's "Static files in ASP.NET Core" gives it: a web project whose project file names the SDK `Microsoft.NET.Sdk.Web` and that has a `wwwroot` beside it serves `wwwroot`, so a view of it reads `~/` and `/` from that folder alone, and a module's or plugin's view reads `~/` from the web roots of the applications it may be deployed into; a Web Forms or MVC 5 project serves its own folder, as before. The evidence is the files' own (`projectSdk` in `project.ts`, and a `wwwroot` in the index), never a name. Razor code anywhere in a value (`summernote-@(language).min.js`) is a computed path, not read. Measured on three ASP.NET Core repositories (eShopOnWeb, nopCommerce, Orchard Core): eShopOnWeb gains its 2 scripts under `wwwroot` and nopCommerce 81, and what stays unlinked is said: `wwwroot/lib`, restored by LibMan and ignored by git, and files the framework serves from packages (`_content/…`, `_framework/…`); and, by conventions of those products that ASP.NET does not make, Orchard Core's 252 module scripts named `~/{module}/…` and served from that module's `wwwroot`, and nopCommerce's 4 plugin scripts named `~/Plugins/{plugin}/…` and copied there by the plugin project's `OutputPath`. DNN's and mojoPortal's markup reads as before ([the account](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/readers-gathering/README.md)).
 - Since the evening of 2026-11-21 ([the comment guard](./commentGuard.test.ts.mdmd.md)) an element id inside a comment is not read either, and the HTML comment is read as HTML reads it (`withoutHtmlComments` in `html.ts`): not inside a quoted attribute value or a script's text, where `<!--` had hidden every script after it. The server's comment is taken out first, as the server does. A directive is still read inside an HTML comment, which is literal text to the page parser. On mojoPortal 67 ids are gone, every one inside a comment (17 of `Web/Controls/mojoRating.ascx` in one `<%-- --%>`); no script or directive moved ([the record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/readers-batch/README.md)).
+- Since 2026-12-04 ([the census](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md), asked for in [the day's record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/2026-12-04.1.record.md#turn-1)) *a page, user control or master page is joined to the service its server ScriptManager names by `Path`, and to the script it names by `Path` alone, resolved as a directive's path is* (`resolveScriptManagerReferences`): an `<asp:ServiceReference>` is the page's word that its script calls that service through the proxy ASP.NET AJAX makes of it, an `<asp:ScriptReference>` a script it loads. As ASP.NET's reference source gives it (read by an independent review the same day): a script reference with a `Name` or a debug `ScriptMode` may be fetched as `….debug.js`, and one in a `CompositeScript` with a `Path` of its own is not fetched, so neither is read; a reference counts only inside a ScriptManager or proxy marked `runat="server"`, outside server comments, code blocks and server scripts; an HTML comment hides no server control, so a reference inside one is read; a path the server writes is not. The census of eight legacy repositories found thirteen calls from script to an ASMX method, page method or generic handler, one of them fixed by the text and already joined, so those doors were not built; and 21 such references, 8 of WebsitePanel's skins to `TaskManager.asmx`, 8 of Appleseed's masters to `PortalService.asmx`, 5 of BugNET's pages to its scripts, each held as an expected line of the standing run before the reader read them.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `aspNetMarkupAdapter` {#symbol-aspnetmarkupadapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L65)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L67)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `aspNetMarkupAdapter` — Summary
@@ -35,12 +36,13 @@ Language adapter for ASP.NET markup: Web Forms pages (`.aspx`), user controls
 (`.asmx`), the application file (`.asax`), WCF service files (`.svc`) and
 Razor (`.cshtml`, `.razor`). Its dependencies are the files its directives
 name (code-behind, master page, registered user controls, referenced pages),
-a Razor file's code-behind, and its `<script src>` references; its public
+a Razor file's code-behind, its `<script src>` references, and the scripts and
+services a Web Forms page's ScriptManager names by `Path`; its public
 symbols are element ids, server controls and plain HTML alike.
 
 #### `withoutMarkupComments` {#symbol-withoutmarkupcomments}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L106)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L122)
 
 ##### `withoutMarkupComments` — Summary
 The markup with every comment written over in spaces, its line breaks kept, so that positions keep: first the
@@ -52,7 +54,7 @@ literal text to it ({@link readDirectives}).
 
 #### `markupWithoutComments` {#symbol-markupwithoutcomments}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L128)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L144)
 
 ##### `markupWithoutComments` — Summary
 A markup file's text with its comments written over, by its kind: Web Forms' and Razor's markup by
@@ -61,14 +63,14 @@ not read itself, as the DOM heuristic looks for an element's id.
 
 #### `Directive` {#symbol-directive}
 - Type: interface
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L185)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L201)
 
 ##### `Directive` — Summary
 One `<%@ … %>` directive: its name, lowercased, and its attributes by lowercased name.
 
 #### `readDirectives` {#symbol-readdirectives}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L191)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L207)
 - Returns: [`Directive`](#symbol-directive)[]
 
 ##### `readDirectives` — Summary
@@ -76,21 +78,21 @@ The directives of a markup file, by Microsoft's documented syntax; a directive w
 
 #### `DIRECTIVE_REASONS` {#symbol-directive_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L234)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L326)
 
 ##### `DIRECTIVE_REASONS` — Summary
 Why a directive's path has no link.
 
 #### `DirectivePath` {#symbol-directivepath}
 - Type: type
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L242)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L334)
 
 ##### `DirectivePath` — Summary
 A directive's path, resolved to a workspace file or left unlinked for a reason.
 
 #### `resolveDirectivePath` {#symbol-resolvedirectivepath}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L267)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/aspnet.ts#L359)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex)
 
 ##### `resolveDirectivePath` — Summary
@@ -119,6 +121,7 @@ from the web roots of the applications it may be deployed into, as above.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`csharp.asmxServicesOf`](./csharp.ts.mdmd.md#symbol-asmxservicesof)
 - [`dotnetPaths.folderOf`](./dotnetPaths.ts.mdmd.md#symbol-folderof)
 - [`dotnetPaths.isProjectFile`](./dotnetPaths.ts.mdmd.md#symbol-isprojectfile)
 - [`dotnetPaths.joinWorkspacePath`](./dotnetPaths.ts.mdmd.md#symbol-joinworkspacepath)

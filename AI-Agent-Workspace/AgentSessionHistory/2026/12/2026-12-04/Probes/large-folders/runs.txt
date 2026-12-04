@@ -1,0 +1,15 @@
+s04: with 3965 workspace paths :: [live] exit t=74.5 live_MB=208 max_sampled_live_MB=254 maxrss_MB=609 :: last sample [live] t=73.1 live_MB=254 rss_MB=596 external_MB=65 arrayBuffers_MB=52
+s08: with 8230 workspace paths :: [live] exit t=164.7 live_MB=403 max_sampled_live_MB=484 maxrss_MB=865 :: last sample [live] t=156.2 live_MB=484 rss_MB=827 external_MB=81 arrayBuffers_MB=65
+s12: with 11699 workspace paths :: [live] exit t=281.6 live_MB=532 max_sampled_live_MB=646 maxrss_MB=1075 :: last sample [live] t=274.7 live_MB=646 rss_MB=1045 external_MB=99 arrayBuffers_MB=81
+s20: with 20018 workspace paths :: [live] exit t=841.5 live_MB=908 max_sampled_live_MB=1122 maxrss_MB=1603 :: last sample [live] t=836.0 live_MB=1122 rss_MB=1592 external_MB=158 arrayBuffers_MB=133
+s45: with 45247 workspace paths :: [live] exit t=2047.1 live_MB=1986 max_sampled_live_MB=2471 maxrss_MB=3198 :: last sample [live] t=2038.2 live_MB=2442 rss_MB=3181 external_MB=300 arrayBuffers_MB=261
+s04b: with 3965 workspace paths :: [live] exit t=168.7 live_MB=134 max_sampled_live_MB=159 maxrss_MB=495 :: last sample [live] t=167.2 live_MB=159 rss_MB=492 external_MB=68 arrayBuffers_MB=52
+s04c: with 3965 workspace paths :: [live] exit t=190.6 live_MB=134 max_sampled_live_MB=154 maxrss_MB=484 cpu_s=194.2 :: last sample [live] t=182.4 live_MB=154 rss_MB=470 external_MB=64 arrayBuffers_MB=49
+s04alt: with 3965 workspace paths :: [live] exit t=164.7 live_MB=152 max_sampled_live_MB=174 maxrss_MB=513 cpu_s=175.2 :: last sample [live] t=160.6 live_MB=174 rss_MB=504 external_MB=68 arrayBuffers_MB=50
+s08d: with 8230 workspace paths :: [live] exit t=517.2 live_MB=242 max_sampled_live_MB=284 maxrss_MB=643 cpu_s=418.0 :: last sample [live] t=514.2 live_MB=284 rss_MB=627 external_MB=52 arrayBuffers_MB=35
+s20b: with 20018 workspace paths :: [live] exit t=760.7 live_MB=529 max_sampled_live_MB=614 maxrss_MB=1069 cpu_s=924.8 :: last sample [live] t=758.2 live_MB=614 rss_MB=1058 external_MB=155 arrayBuffers_MB=132
+s45b: with 45247 workspace paths :: [live] exit t=2092.7 live_MB=1135 max_sampled_live_MB=1312 maxrss_MB=1971 cpu_s=2399.2 :: last sample [live] t=2080.5 live_MB=1312 rss_MB=1950 external_MB=285 arrayBuffers_MB=250
+s04f: with 3965 workspace paths :: [live] exit t=98.1 live_MB=133 max_sampled_live_MB=153 maxrss_MB=524 cpu_s=117.8 :: last sample [live] t=93.6 live_MB=153 rss_MB=520 external_MB=49 arrayBuffers_MB=34
+s12f: with 11699 workspace paths :: [live] exit t=219.4 live_MB=316 max_sampled_live_MB=364 maxrss_MB=745 cpu_s=267.5 :: last sample [live] t=212.1 live_MB=364 rss_MB=737 external_MB=54 arrayBuffers_MB=35
+s20f: with 20018 workspace paths :: [live] exit t=332.7 live_MB=526 max_sampled_live_MB=606 maxrss_MB=1064 cpu_s=416.9 :: last sample [live] t=327.0 live_MB=606 rss_MB=1062 external_MB=60 arrayBuffers_MB=36
+dnnb: with 10750 workspace paths :: [live] exit t=286.7 live_MB=184 max_sampled_live_MB=290 maxrss_MB=812 cpu_s=343.9 :: last sample [live] t=276.9 live_MB=219 rss_MB=576 external_MB=108 arrayBuffers_MB=87

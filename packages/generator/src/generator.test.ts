@@ -544,11 +544,14 @@ describe("generateLiveDocs included files", () => {
 
     try {
       await fs.mkdir(path.dirname(app));
-      await fs.writeFile(app, "export function use(value: Item): Item { return value; }\n");
+      // The type is imported: a bare `Item` in a module names nothing of another module's, and since 2026-12-04 the
+      // reader links it nowhere, as the compiler binds it nowhere (this case had stood on the namesake it used to take).
+      const source = "import type { Item } from './model';\nexport function use(value: Item): Item { return value; }\n";
+      await fs.writeFile(app, source);
       await fs.writeFile(path.join(workspaceRoot, "src", "model.ts"), "export interface Item { id: string }\n");
       await generateLiveDocs({ workspaceRoot, config, now });
 
-      await fs.writeFile(app, "export function use(value: Item): Item { return value; }\nexport const extra = true;\n");
+      await fs.writeFile(app, `${source}export const extra = true;\n`);
       const included = await generateLiveDocs({ workspaceRoot, config, include: ["src/app.ts"], now });
       const includedDoc = await fs.readFile(doc, "utf8");
       expect(included.processed).toBe(1);

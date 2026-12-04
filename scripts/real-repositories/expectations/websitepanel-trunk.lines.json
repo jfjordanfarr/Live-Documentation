@@ -1,6 +1,6 @@
 {
  "repository": "websitepanel-trunk",
- "sampled": "twenty file pairs the scan of 2026-12-04 drew, chosen at random by facts.mts --sample 20 (seed 20261204), each read by hand; then lines a colleague expects, read by hand, that it did not draw",
+ "sampled": "twenty file pairs the scan of 2026-12-04 drew, chosen at random by facts.mts --sample 20 (seed 20261204), each read by hand; then lines a colleague expects, read by hand, that it did not draw; then 24 of the 3,587 names the scan left unlinked as declared only outside the project's reach, chosen by Probes/shared-bin/sample-outside.mjs --sample 24 (seed 20261204) and read by hand, each a line expected where the name is a type a project referenced by a HintPath declares, and a false line where it is a variable that happens to share a type's name",
  "lines": [
   {
    "from": "Sources/Tools/WebsitePanel.LocalizationToolkit/Controls/TopLogoControl.Designer.cs",
@@ -125,9 +125,8 @@
   {
    "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/Code/Framework/ES.cs",
    "to": "Sources/WebsitePanel.EnterpriseServer.Client/PackagesProxy.cs",
-   "truth": "expected",
-   "at": "ES.cs:144 names the proxy type esPackages",
-   "why": "the portal's project references the proxies' assembly as a DLL in a shared Bin folder (HintPath), not as a project"
+   "truth": "true",
+   "at": "ES.cs:144 names the proxy type esPackages; drawn since 2026-12-04 by the shared Bin rule: the portal's project references the proxies' assembly as a DLL in a shared Bin folder (HintPath), not as a project"
   },
   {
    "from": "Sources/WebsitePanel.EnterpriseServer.Client/PackagesProxy.cs",
@@ -138,9 +137,8 @@
   {
    "from": "Sources/WebsitePanel.EnterpriseServer/Code/OperatingSystems/OperatingSystemController.cs",
    "to": "Sources/WebsitePanel.Server.Client/OperatingSystemProxy.cs",
-   "truth": "expected",
-   "at": "OperatingSystemController.cs:54 names the proxy type OperatingSystem",
-   "why": "the enterprise server's project references the server's proxies as a DLL in a shared Bin folder"
+   "truth": "true",
+   "at": "OperatingSystemController.cs:54 names the proxy type OperatingSystem; drawn since 2026-12-04 by the shared Bin rule: the enterprise server's project references the server's proxies as a DLL in a shared Bin folder"
   },
   {
    "from": "Sources/WebsitePanel.Server.Client/OperatingSystemProxy.cs",
@@ -173,6 +171,153 @@
    "at": "DnsServerProxy.cs:55 names the binding DNSServerSoap in http://smbsaas/websitepanel/server/; DNSServer.asmx.cs:43 declares that namespace on the class DNSServer; drawn since 2026-12-04 by the service contract rule (Probes/service-proxies)"
   },
   {
+   "from": "Sources/Tools/WebsitePanel.Import.CsvBulk/ExchangeImport.cs",
+   "to": "Sources/WebsitePanel.EnterpriseServer.Base/Common/BusinessErrorCodes.cs",
+   "truth": "true",
+   "at": "ExchangeImport.cs:587 names BusinessErrorCodes; read by hand on 2026-12-04 from a sample of the names left unlinked as declared outside the project's reach (Probes/shared-bin); drawn since 2026-12-04 by the shared Bin rule: WebsitePanel.Import.CsvBulk.csproj references the assembly by a HintPath to ..\\..\\..\\Bin\\WebsitePanel.EnterpriseServer.Base.dll, the file WebsitePanel.EnterpriseServer.Base.csproj builds (OutputPath ..\\..\\Bin\\)"
+  },
+  {
+   "from": "Sources/WebsitePanel.EnterpriseServer/Code/HostedSolution/CRMController.cs",
+   "to": "Sources/WebsitePanel.Providers.Base/HostedSolution/CrmErrorCodes.cs",
+   "truth": "true",
+   "at": "CRMController.cs:692 names CrmErrorCodes (Probes/shared-bin); drawn since 2026-12-04 by the shared Bin rule: WebsitePanel.EnterpriseServer.csproj references the assembly by a HintPath to ..\\..\\Bin\\WebsitePanel.Providers.Base.dll, the file WebsitePanel.Providers.Base.csproj builds"
+  },
+  {
+   "from": "Sources/WebsitePanel.EnterpriseServer/Code/WebAppGallery/WebAppGalleryController.cs",
+   "to": "Sources/WebsitePanel.Providers.Base/WebAppGallery/GalleryErrors.cs",
+   "truth": "true",
+   "at": "WebAppGalleryController.cs:529 names GalleryErrors (Probes/shared-bin); drawn since 2026-12-04 by the shared Bin rule: a HintPath to ..\\..\\Bin\\WebsitePanel.Providers.Base.dll, the file WebsitePanel.Providers.Base.csproj builds"
+  },
+  {
+   "from": "Sources/WebsitePanel.EnterpriseServer/Code/WebAppGallery/WebAppGalleryController.cs",
+   "to": "Sources/WebsitePanel.Providers.Base/WebAppGallery/DeploymentParameter.cs",
+   "truth": "true",
+   "at": "WebAppGalleryController.cs:584 names DeploymentParameterWellKnownTag (Probes/shared-bin); drawn since 2026-12-04 by the shared Bin rule: a HintPath to ..\\..\\Bin\\WebsitePanel.Providers.Base.dll, the file WebsitePanel.Providers.Base.csproj builds"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/DesktopModules/Ecommerce/Code/Helpers/StorehouseHelper.cs",
+   "to": "Sources/WebsitePanel.EnterpriseServer.Base/Ecommerce/Service.cs",
+   "truth": "true",
+   "at": "StorehouseHelper.cs:569 names HostingPackageSvc (Probes/shared-bin); drawn since 2026-12-04 by the shared Bin rule: WebsitePanel.Portal.Ecommerce.Modules.csproj references the assembly by a HintPath to ..\\..\\..\\..\\Bin\\WebsitePanel.EnterpriseServer.Base.dll, the file WebsitePanel.EnterpriseServer.Base.csproj builds"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/DesktopModules/Ecommerce/CustomersServices.ascx.cs",
+   "to": "Sources/WebsitePanel.EnterpriseServer.Base/Users/UserRole.cs",
+   "truth": "true",
+   "at": "CustomersServices.ascx.cs:83 names UserRole (Probes/shared-bin); drawn since 2026-12-04 by the shared Bin rule: a HintPath to the shared Bin's WebsitePanel.EnterpriseServer.Base.dll, which WebsitePanel.EnterpriseServer.Base.csproj builds"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/DesktopModules/Ecommerce/PP_Routine.aspx.cs",
+   "to": "Sources/WebsitePanel.EnterpriseServer.Base/Ecommerce/CheckoutDetails.cs",
+   "truth": "true",
+   "at": "PP_Routine.aspx.cs:51 names CheckoutDetails (Probes/shared-bin); drawn since 2026-12-04 by the shared Bin rule: a HintPath to the shared Bin's WebsitePanel.EnterpriseServer.Base.dll, which WebsitePanel.EnterpriseServer.Base.csproj builds"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/DesktopModules/Ecommerce/PaymentMethods/Offline_Payment.ascx.cs",
+   "to": "Sources/WebsitePanel.EnterpriseServer.Base/Ecommerce/ContractSystem/Contract.cs",
+   "truth": "true",
+   "at": "Offline_Payment.ascx.cs:64 names ContractAccount (Probes/shared-bin); drawn since 2026-12-04 by the shared Bin rule: a HintPath to the shared Bin's WebsitePanel.EnterpriseServer.Base.dll, which WebsitePanel.EnterpriseServer.Base.csproj builds"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/DesktopModules/Ecommerce/SupportedPlugins/AuthorizeNet_Settings.ascx.cs",
+   "to": "Sources/WebsitePanel.EnterpriseServer.Base/Ecommerce/KeyValueBunch.cs",
+   "truth": "true",
+   "at": "AuthorizeNet_Settings.ascx.cs:73 names AuthNetSettings (Probes/shared-bin); drawn since 2026-12-04 by the shared Bin rule: a HintPath to the shared Bin's WebsitePanel.EnterpriseServer.Base.dll, which WebsitePanel.EnterpriseServer.Base.csproj builds"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/DomainsAddDomain.ascx.cs",
+   "to": "Sources/WebsitePanel.EnterpriseServer.Base/Servers/DomainType.cs",
+   "truth": "true",
+   "at": "DomainsAddDomain.ascx.cs:57 names DomainType (Probes/shared-bin); drawn since 2026-12-04 by the shared Bin rule: WebsitePanel.Portal.Modules.csproj references the assembly by a HintPath to ..\\..\\..\\..\\Bin\\WebsitePanel.EnterpriseServer.Base.dll, which WebsitePanel.EnterpriseServer.Base.csproj builds"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/ExchangeServer/OrganizationUserSetupInstructions.ascx.cs",
+   "to": "Sources/WebsitePanel.EnterpriseServer.Base/Packages/PackageInfo.cs",
+   "truth": "true",
+   "at": "OrganizationUserSetupInstructions.ascx.cs:53 names PackageInfo (Probes/shared-bin); drawn since 2026-12-04 by the shared Bin rule: a HintPath to the shared Bin's WebsitePanel.EnterpriseServer.Base.dll, which WebsitePanel.EnterpriseServer.Base.csproj builds"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/SpaceSettingsEditor.ascx.cs",
+   "to": "Sources/WebsitePanel.EnterpriseServer.Base/Packages/PackageSettings.cs",
+   "truth": "true",
+   "at": "SpaceSettingsEditor.ascx.cs:76 names PackageSettings (Probes/shared-bin); drawn since 2026-12-04 by the shared Bin rule: a HintPath to the shared Bin's WebsitePanel.EnterpriseServer.Base.dll, which WebsitePanel.EnterpriseServer.Base.csproj builds"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/VPS/VpsDetailsEditConfiguration.ascx.cs",
+   "to": "Sources/WebsitePanel.EnterpriseServer.Base/Packages/Quotas.cs",
+   "truth": "true",
+   "at": "VpsDetailsEditConfiguration.ascx.cs:109 names Quotas (Probes/shared-bin); drawn since 2026-12-04 by the shared Bin rule: a HintPath to the shared Bin's WebsitePanel.EnterpriseServer.Base.dll, which WebsitePanel.EnterpriseServer.Base.csproj builds"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/WebApplicationGalleryParamControl.ascx.cs",
+   "to": "Sources/WebsitePanel.Providers.Base/WebAppGallery/DeploymentParameter.cs",
+   "truth": "true",
+   "at": "WebApplicationGalleryParamControl.ascx.cs:193 names DeploymentParameterWellKnownTag (Probes/shared-bin); drawn since 2026-12-04 by the shared Bin rule: WebsitePanel.Portal.Modules.csproj references the assembly by a HintPath to ..\\..\\..\\..\\Bin\\WebsitePanel.Providers.Base.dll, which WebsitePanel.Providers.Base.csproj builds"
+  },
+  {
+   "from": "Sources/WebsitePanel.EnterpriseServer/Code/Ecommerce/TaskEventHandlers/SendEmailNotification.cs",
+   "to": "Sources/WebsitePanel.Providers.HostedSolution/CRMProxy.cs",
+   "truth": "false",
+   "at": "SendEmailNotification.cs:85 writes service.Status, where service is a local variable of type Service (line 83); CRMProxy.cs:12936 declares a class named service. Read by hand on 2026-12-04 from the sample of unlinked names (Probes/shared-bin); never drawn, held so that a wider reach never draws it",
+   "why": "a local variable is no use of a type of its name, and the enterprise server's project does not reference WebsitePanel.Providers.HostedSolution"
+  },
+  {
+   "from": "Sources/WebsitePanel.EnterpriseServer/Code/ExchangeHostedEdition/ExchangeHostedEditionController.cs",
+   "to": "Sources/WebsitePanel.Providers.HostedSolution/CRMProxy.cs",
+   "truth": "false",
+   "at": "ExchangeHostedEditionController.cs:372 writes template.Priority, where template is a local MailTemplate (line 323); CRMProxy.cs declares a class named template (Probes/shared-bin)",
+   "why": "a local variable is no use of a type of its name"
+  },
+  {
+   "from": "Sources/WebsitePanel.EnterpriseServer/Code/Wizards/UserCreationWizard.cs",
+   "to": "Sources/WebsitePanel.Providers.HostedSolution/CRMProxy.cs",
+   "truth": "false",
+   "at": "UserCreationWizard.cs:49 declares the parameter string email; CRMProxy.cs:42870 declares a class named email (Probes/shared-bin)",
+   "why": "a parameter is no use of a type of its name"
+  },
+  {
+   "from": "Sources/WebsitePanel.Providers.FTP.Gene6/Gene6FTP.cs",
+   "to": "Sources/WebsitePanel.Providers.HostedSolution/CRMProxy.cs",
+   "truth": "false",
+   "at": "Gene6FTP.cs:177 writes account.CanWrite, where account is a local FtpAccount (line 167); CRMProxy.cs declares a class named account (Probes/shared-bin)",
+   "why": "a local variable is no use of a type of its name"
+  },
+  {
+   "from": "Sources/WebsitePanel.Providers.Mail.SmarterMail6/SmarterMail6.cs",
+   "to": "Sources/WebsitePanel.Providers.HostedSolution/CRMProxy.cs",
+   "truth": "false",
+   "at": "SmarterMail6.cs:1847 writes list.DisableSubscribecommand, where list is a local MailList (line 1693); CRMProxy.cs declares a class named list (Probes/shared-bin)",
+   "why": "a local variable is no use of a type of its name"
+  },
+  {
+   "from": "Sources/WebsitePanel.Providers.Web.IIs60/IIs60.cs",
+   "to": "Sources/WebsitePanel.Providers.HostedSolution/CRMProxy.cs",
+   "truth": "false",
+   "at": "IIs60.cs:403 writes site.ColdFusionVersion, where site is a local WebSite (line 380); CRMProxy.cs declares a class named site (Probes/shared-bin)",
+   "why": "a local variable is no use of a type of its name"
+  },
+  {
+   "from": "Sources/WebsitePanel.Registrars.Directi/DirectiRegistrar.cs",
+   "to": "Sources/WebsitePanel.Providers.HostedSolution/CRMProxy.cs",
+   "truth": "false",
+   "at": "DirectiRegistrar.cs:375 writes contact.listNames, where contact is a local OrderBoxDomainsLib.DomContact (line 373), a type of a vendor's DLL; CRMProxy.cs:47746 declares a class named contact (Probes/shared-bin)",
+   "why": "a local variable is no use of a type of its name; the vendor's DLL (HintPath ..\\..\\Lib\\References\\Directi\\OrderBoxDomainsLib.dll) is built by no project of the scan"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/ExchangeServer/ExchangeContactGeneralSettings.ascx.cs",
+   "to": "Sources/WebsitePanel.Providers.HostedSolution/CRMProxy.cs",
+   "truth": "false",
+   "at": "ExchangeContactGeneralSettings.ascx.cs:82 writes contact.Fax, where contact is a local ExchangeContact (line 61); CRMProxy.cs declares a class named contact (Probes/shared-bin)",
+   "why": "a local variable is no use of a type of its name, and the portal's projects reach WebsitePanel.Providers.HostedSolution by no reference"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/SearchUsers.ascx.cs",
+   "to": "Sources/WebsitePanel.Providers.HostedSolution/CRMProxy.cs",
+   "truth": "false",
+   "at": "SearchUsers.ascx.cs:62 writes Response.Redirect, the page's own Response property; CRMProxy.cs:77081 declares a class named Response (Probes/shared-bin)",
+   "why": "a property of the page's base class, and no project the portal reaches declares the class"
+  },
+  {
    "from": "Sources/WebsitePanel.Providers.Mail.MailEnable/MailEnable.vb",
    "to": "Sources/WebsitePanel.Providers.Base/Mail/IMailServer.cs",
    "truth": "expected",
@@ -185,6 +330,62 @@
    "truth": "expected",
    "at": "PasswordControl.ascx.cs:68 names the web resource RandomPassword.js",
    "why": "a script embedded as a web resource is named by its dotted resource name"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/App_Skins/Default/Exchange.ascx",
+   "to": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/TaskManager.asmx",
+   "truth": "true",
+   "at": "Exchange.ascx:11 <asp:ServiceReference Path=\"~/DesktopModules/WebsitePanel/TaskManager.asmx\">, the page's script calling the service through the proxy ASP.NET AJAX makes of it",
+   "why": "a ScriptManager's reference by its Path, `~/` the web application's root (the folder of the page's project file), read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); no reader read a ScriptManager's references before; drawn since the ASP.NET reader reads a ScriptManager's references (2026-12-04)"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/App_Skins/Default/Storefront2.ascx",
+   "to": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/TaskManager.asmx",
+   "truth": "true",
+   "at": "Storefront2.ascx:10 <asp:ServiceReference Path=\"~/DesktopModules/WebsitePanel/TaskManager.asmx\">, the page's script calling the service through the proxy ASP.NET AJAX makes of it",
+   "why": "a ScriptManager's reference by its Path, `~/` the web application's root (the folder of the page's project file), read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); no reader read a ScriptManager's references before; drawn since the ASP.NET reader reads a ScriptManager's references (2026-12-04)"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/App_Skins/Default/Browse2.ascx",
+   "to": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/TaskManager.asmx",
+   "truth": "true",
+   "at": "Browse2.ascx:11 <asp:ServiceReference Path=\"~/DesktopModules/WebsitePanel/TaskManager.asmx\">, the page's script calling the service through the proxy ASP.NET AJAX makes of it",
+   "why": "a ScriptManager's reference by its Path, `~/` the web application's root (the folder of the page's project file), read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); no reader read a ScriptManager's references before; drawn since the ASP.NET reader reads a ScriptManager's references (2026-12-04)"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/App_Skins/Default/Browse3.ascx",
+   "to": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/TaskManager.asmx",
+   "truth": "true",
+   "at": "Browse3.ascx:11 <asp:ServiceReference Path=\"~/DesktopModules/WebsitePanel/TaskManager.asmx\">, the page's script calling the service through the proxy ASP.NET AJAX makes of it",
+   "why": "a ScriptManager's reference by its Path, `~/` the web application's root (the folder of the page's project file), read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); no reader read a ScriptManager's references before; drawn since the ASP.NET reader reads a ScriptManager's references (2026-12-04)"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/App_Skins/Default/Storefront.ascx",
+   "to": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/TaskManager.asmx",
+   "truth": "true",
+   "at": "Storefront.ascx:9 <asp:ServiceReference Path=\"~/DesktopModules/WebsitePanel/TaskManager.asmx\">, the page's script calling the service through the proxy ASP.NET AJAX makes of it",
+   "why": "a ScriptManager's reference by its Path, `~/` the web application's root (the folder of the page's project file), read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); no reader read a ScriptManager's references before; drawn since the ASP.NET reader reads a ScriptManager's references (2026-12-04)"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/App_Skins/Default/Browse1.ascx",
+   "to": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/TaskManager.asmx",
+   "truth": "true",
+   "at": "Browse1.ascx:11 <asp:ServiceReference Path=\"~/DesktopModules/WebsitePanel/TaskManager.asmx\">, the page's script calling the service through the proxy ASP.NET AJAX makes of it",
+   "why": "a ScriptManager's reference by its Path, `~/` the web application's root (the folder of the page's project file), read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); no reader read a ScriptManager's references before; drawn since the ASP.NET reader reads a ScriptManager's references (2026-12-04)"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/App_Skins/Default/VPS.ascx",
+   "to": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/TaskManager.asmx",
+   "truth": "true",
+   "at": "VPS.ascx:11 <asp:ServiceReference Path=\"~/DesktopModules/WebsitePanel/TaskManager.asmx\">, the page's script calling the service through the proxy ASP.NET AJAX makes of it",
+   "why": "a ScriptManager's reference by its Path, `~/` the web application's root (the folder of the page's project file), read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); no reader read a ScriptManager's references before; drawn since the ASP.NET reader reads a ScriptManager's references (2026-12-04)"
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/App_Skins/Default/Edit.ascx",
+   "to": "Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/TaskManager.asmx",
+   "truth": "true",
+   "at": "Edit.ascx:11 <asp:ServiceReference Path=\"~/DesktopModules/WebsitePanel/TaskManager.asmx\">, the page's script calling the service through the proxy ASP.NET AJAX makes of it",
+   "why": "a ScriptManager's reference by its Path, `~/` the web application's root (the folder of the page's project file), read by hand on 2026-12-04 (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-forms-doors/README.md); no reader read a ScriptManager's references before; drawn since the ASP.NET reader reads a ScriptManager's references (2026-12-04)"
   }
  ]
 }

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/designers.ts`
-- Generated At: 2026-12-04T15:54:21.097Z
+- Generated At: 2026-12-04T17:27:11.006Z
 
 ## Authored
 ### Purpose
@@ -20,7 +20,7 @@ Reads the designer files of .NET data access, a typed DataSet (`.xsd`), a LINQ t
 ### Public Symbols
 #### `DesignerReading` {#symbol-designerreading}
 - Type: interface
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L180)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L188)
 
 ##### `DesignerReading` — Summary
 What a designer file offers and uses, as its reader reads it; `unsupported` where the file is none of the designer's:
@@ -30,7 +30,7 @@ XML schema, read for a DataSet and holding none, was called read and drawn as wo
 
 #### `readTypedDataSet` {#symbol-readtypeddataset}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L200)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L208)
 - Returns: [`DesignerReading`](#symbol-designerreading)
 
 ##### `readTypedDataSet` — Summary
@@ -42,7 +42,7 @@ the `DbSource` above it says `DbObjectType="Function"`; any other command's text
 
 #### `readLinqToSql` {#symbol-readlinqtosql}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L242)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L250)
 - Returns: [`DesignerReading`](#symbol-designerreading)
 
 ##### `readLinqToSql` — Summary
@@ -52,7 +52,7 @@ procedure, or a function where `IsComposable="true"`. Only elements under the mo
 
 #### `readEntityModel` {#symbol-readentitymodel}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L273)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L281)
 - Returns: [`DesignerReading`](#symbol-designerreading)
 
 ##### `readEntityModel` — Summary
@@ -62,7 +62,7 @@ function imports. Used: what its storage model (`StorageModels`) names, in every
 
 #### `typedDataSetAdapter` {#symbol-typeddatasetadapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L330)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L338)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `typedDataSetAdapter` — Summary
@@ -70,7 +70,7 @@ Language adapter for typed DataSets (`.xsd`): its tables and queries as symbols,
 
 #### `linqToSqlAdapter` {#symbol-linqtosqladapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L332)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L340)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `linqToSqlAdapter` — Summary
@@ -78,7 +78,7 @@ Language adapter for LINQ to SQL models (`.dbml`): its entity classes and method
 
 #### `entityModelAdapter` {#symbol-entitymodeladapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L334)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L342)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `entityModelAdapter` — Summary

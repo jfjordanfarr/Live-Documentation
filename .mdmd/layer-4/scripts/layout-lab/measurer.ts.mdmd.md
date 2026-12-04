@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/measurer.ts`
-- Generated At: 2026-12-04T13:34:51.927Z
+- Generated At: 2026-12-04T16:44:40.153Z
 
 ## Authored
 ### Purpose
@@ -67,6 +67,7 @@ A measurer over the capture for one exploration.
 - [`branches.BranchGraph`](../../packages/explorer/src/client/views/localView/branches.ts.mdmd.md#symbol-branchgraph) (type-only)
 - [`branches.compareSymbolNames`](../../packages/explorer/src/client/views/localView/branches.ts.mdmd.md#symbol-comparesymbolnames)
 - [`branches.edgeKey`](../../packages/explorer/src/client/views/localView/branches.ts.mdmd.md#symbol-edgekey)
+- [`branches.isClosedDirectory`](../../packages/explorer/src/client/views/localView/branches.ts.mdmd.md#symbol-iscloseddirectory)
 - [`directory-handle.HANDLE_STRIP`](../../packages/explorer/src/client/views/localView/directory-handle.ts.mdmd.md#symbol-handle_strip)
 - [`returning-connections.connectionCount`](../../packages/explorer/src/client/views/localView/returning-connections.ts.mdmd.md#symbol-connectioncount)
 - [`returning-connections.returningConnections`](../../packages/explorer/src/client/views/localView/returning-connections.ts.mdmd.md#symbol-returningconnections-function)

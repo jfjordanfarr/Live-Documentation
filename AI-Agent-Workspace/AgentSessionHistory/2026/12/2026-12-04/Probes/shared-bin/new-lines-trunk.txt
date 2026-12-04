@@ -1,0 +1,27 @@
+file pairs before 9133, after 10704, added 1571, lost 0
+  into Sources/WebsitePanel.Providers.Base: 842
+  into Sources/WebsitePanel.EnterpriseServer.Base: 596
+  into Sources/WebsitePanel.EnterpriseServer.Client: 69
+  into Sources/WebsitePanel.Server.Client: 47
+  into Sources/WebsitePanel.EnterpriseServer: 17
+sample of 20 added, seed 20261204:
+Sources/Tools/WebsitePanel.Import.CsvBulk/ES.cs -> Sources/WebsitePanel.EnterpriseServer.Client/ImportProxy.cs  [ImportProxy.esImport]
+Sources/WebsitePanel.EnterpriseServer.Client/VirtualizationServerProxy.cs -> Sources/WebsitePanel.Providers.Base/Virtualization/VirtualMachineSnapshot.cs  [VirtualMachineSnapshot]
+Sources/WebsitePanel.EnterpriseServer.Client/WebServersProxy.cs -> Sources/WebsitePanel.Providers.Base/Web/WebFolder.cs  [WebFolder]
+Sources/WebsitePanel.EnterpriseServer/Code/HostedSolution/BlackBerryController.cs -> Sources/WebsitePanel.Server.Client/BlackBerryProxy.cs  [BlackBerryProxy.BlackBerry]
+Sources/WebsitePanel.EnterpriseServer/Code/Virtualization/VirtualizationServerController.cs -> Sources/WebsitePanel.Providers.Base/Virtualization/KvpExchangeDataItem.cs  [KvpExchangeDataItem]
+Sources/WebsitePanel.EnterpriseServer/Code/Virtualization/VirtualizationServerController.cs -> Sources/WebsitePanel.Providers.Base/Virtualization/ReturnCode.cs  [ReturnCode]
+Sources/WebsitePanel.EnterpriseServer/Code/WebServers/WebServerController.cs -> Sources/WebsitePanel.Providers.Base/Web/WebGroup.cs  [WebGroup]
+Sources/WebsitePanel.EnterpriseServer/esImport.asmx.cs -> Sources/WebsitePanel.Providers.Base/Common/ServiceProviderItemType.cs  [ServiceProviderItemType]
+Sources/WebsitePanel.WebPortal/DesktopModules/Ecommerce/Code/Helpers/StorehouseHelper.cs -> Sources/WebsitePanel.EnterpriseServer.Base/Ecommerce/BillingCycle.cs  [BillingCycle]
+Sources/WebsitePanel.WebPortal/DesktopModules/Ecommerce/EcommerceSystemSettings.ascx.cs -> Sources/WebsitePanel.EnterpriseServer.Base/Ecommerce/SupportedPlugin.cs  [SupportedPlugin]
+Sources/WebsitePanel.WebPortal/DesktopModules/Ecommerce/NotificationPaymentReceived.ascx.cs -> Sources/WebsitePanel.EnterpriseServer.Base/Ecommerce/StoreSettings.cs  [StoreSettings]
+Sources/WebsitePanel.WebPortal/DesktopModules/Ecommerce/UserControls/ChoosePaymentMethod.ascx.cs -> Sources/WebsitePanel.EnterpriseServer.Base/Users/UserRole.cs  [UserRole]
+Sources/WebsitePanel.WebPortal/DesktopModules/Ecommerce/UserControls/QuickHostingAddon.ascx.cs -> Sources/WebsitePanel.EnterpriseServer.Base/Ecommerce/OrderResult.cs  [OrderResult.OrderItem]
+Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/Code/Framework/ES.cs -> Sources/WebsitePanel.EnterpriseServer.Client/AuditLogProxy.cs  [AuditLogProxy.esAuditLog]
+Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/Code/Framework/PanelFormatter.cs -> Sources/WebsitePanel.EnterpriseServer.Base/Users/UserStatus.cs  [UserStatus]
+Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/ExchangeServer/ExchangePublicFolders.ascx.cs -> Sources/WebsitePanel.Providers.Base/HostedSolution/ExchangeAccount.cs  [ExchangeAccount]
+Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/HostingPlansQuotas.ascx.cs -> Sources/WebsitePanel.EnterpriseServer.Base/Packages/HostingPlanQuotaInfo.cs  [HostingPlanQuotaInfo]
+Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/ServerHeaderControl.ascx.cs -> Sources/WebsitePanel.EnterpriseServer.Base/Servers/ServerInfo.cs  [ServerInfo]
+Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/SpaceEditAddon.ascx.cs -> Sources/WebsitePanel.EnterpriseServer.Base/Packages/PackageResult.cs  [PackageResult]
+Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/VPS/VpsToolsDeleteServer.ascx.cs -> Sources/WebsitePanel.Providers.Base/ResultObjects/ResultObject.cs  [ResultObject]

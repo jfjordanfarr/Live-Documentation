@@ -98,15 +98,21 @@ const TABLE_OR_VIEW: ReadonlySet<string> = new Set(["table", "view"]);
 const MSDATA = "urn:schemas-microsoft-com:xml-msdata";
 
 /** The declared objects a use binds to, and the names as written of those nothing in the scan creates. */
-function bindUses(uses: DatabaseUse[], index: WorkspaceSymbolIndex | undefined): { declared: DeclaredSqlObject[]; unresolved: string[]; several: string[] } {
+/** The kind a kept name says it names (`KEPT_NAME_KINDS`): a procedure or a function where the file says so, else any of a database's objects (a table or a view). */
+function keptKindOf(kinds: "procedure" | "sql-function" | "table-or-view"): string {
+  return kinds === "table-or-view" ? DATABASE_OBJECT_KIND : kinds;
+}
+
+function bindUses(uses: DatabaseUse[], index: WorkspaceSymbolIndex | undefined): { declared: DeclaredSqlObject[]; unresolved: Array<{ name: string; kind: string }>; several: string[] } {
   const declared: DeclaredSqlObject[] = [];
-  const unresolved: string[] = [];
+  /** Each name kept as written, with the kind the file says it names: a procedure or a function where it says so, else any of a database's objects. */
+  const unresolved: Array<{ name: string; kind: string }> = [];
   const several: string[] = [];
   for (const use of uses) {
     if ("sql" in use) {
       const named = sqlStringObjects([use.sql], index);
       declared.push(...(named?.declared ?? []));
-      unresolved.push(...(named?.unresolved ?? []));
+      unresolved.push(...(named?.unresolved ?? []).map((name) => ({ name, kind: named?.kinds.get(name) ?? DATABASE_OBJECT_KIND })));
       several.push(...(named?.several ?? []));
       continue;
     }
@@ -114,7 +120,7 @@ function bindUses(uses: DatabaseUse[], index: WorkspaceSymbolIndex | undefined):
     const parts = localParts(use.object);
     if (!parts) {
       // An empty name is none; a linked server's object is another server's, kept by its name, never bound here.
-      if (use.object[use.object.length - 1] !== "") unresolved.push(written);
+      if (use.object[use.object.length - 1] !== "") unresolved.push({ name: written, kind: keptKindOf(use.kinds) });
       continue;
     }
     // Each name joined to the one script that creates it, as every reader joins a SQL name (`soleCreator` in
@@ -134,7 +140,7 @@ function bindUses(uses: DatabaseUse[], index: WorkspaceSymbolIndex | undefined):
       bound = soleCreator(all).linked;
       created = all.length > 0;
     }
-    if (!created) unresolved.push(written);
+    if (!created) unresolved.push({ name: written, kind: keptKindOf(use.kinds) });
     else if (bound.length === 0) several.push(written);
     else declared.push(...bound);
   }
@@ -154,7 +160,9 @@ function databaseDependencies(uses: DatabaseUse[], thisFile: string, index: Work
   const lines: DependencyEntry[] = Array.from(byFile.entries())
     .sort(([left], [right]) => compareText(left, right))
     .map(([file, names]) => ({ specifier: file, resolvedPath: file, symbols: Array.from(names).sort(), kind: "import" as const, basis: "contract" as const }));
-  for (const name of Array.from(new Set(unresolved)).sort(compareText)) lines.push({ specifier: name, symbols: [], kind: "import", basis: "contract", opening: DATABASE_OBJECT_KIND });
+  const kept = new Map<string, string>();
+  for (const { name, kind } of unresolved) kept.set(name, kept.has(name) && kept.get(name) !== kind ? DATABASE_OBJECT_KIND : kind);
+  for (const name of Array.from(kept.keys()).sort(compareText)) lines.push({ specifier: name, symbols: [], kind: "import", basis: "contract", opening: kept.get(name)! });
   // A name two or more scripts create is joined to none, and said, as the SQL reader says it.
   return { dependencies: lines, notices: Array.from(new Set(several)).sort(compareText).map(sqlSeveralNotice) };
 }

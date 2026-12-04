@@ -157,7 +157,9 @@ function layOutStarts(capture: Capture, graph: ExplorerGraphPayload, run: ScopeR
   const explore = (orders?: ReadonlyMap<string, readonly string[]>): Exploration => exploreBranches(center, graph, pins, includeNode(pins, retainedSubject(run), capture.filters), {
     symbolOrder: config.symbolOrder,
     ranking: { pull: config.rankingPull, tie: config.rankingTie, orders },
-    membraneDepth: config.membraneDepth
+    membraneDepth: config.membraneDepth,
+    // The folded picture where the page drew one (Pin That Many Use, the default since 2026-12-04), nothing asked open.
+    ...(capture.folded ? { hub: {} } : null)
   });
   const exploration = explore(orders);
   // The page's own starts and choice, with the capture's card model as the measurer; the lab has no previous picture.
@@ -254,6 +256,14 @@ export function driftOf(capture: Capture, evaluation: Pick<Layout, "config" | "s
       const rounded = mine === undefined ? undefined : Math.round(mine + 1e-3);
       if (rounded !== offset) drift.push(`${card.id} ${key}: ${rounded ?? "no pin"}, page ${offset}`);
     }
+  }
+  // A folded picture's closed folders: each where the lab's exploration stands it, at the page's width and height.
+  for (const [directory, box] of Object.entries(capture.closed ?? {})) {
+    const item = scene.items.get(directory);
+    if (!item) { drift.push(`${directory}: a closed folder not in the lab's exploration`); continue; }
+    const width = Math.min(scene.widths[item.column] - 2 * item.inset, evaluation.config.cardMaxWidth ?? Infinity);
+    if (width !== box.width) drift.push(`${directory}: width ${width}, page ${box.width}`);
+    if (scene.heights.get(directory) !== box.height) drift.push(`${directory}: height ${scene.heights.get(directory)}, page ${box.height}`);
   }
   if (scene.placement.cost !== capture.truth.placementCost) drift.push(`placement measure ${scene.placement.cost}, page ${capture.truth.placementCost}`);
   if (scene.pictureWidth !== capture.truth.pictureWidth) drift.push(`picture width ${scene.pictureWidth}, page ${capture.truth.pictureWidth}`);

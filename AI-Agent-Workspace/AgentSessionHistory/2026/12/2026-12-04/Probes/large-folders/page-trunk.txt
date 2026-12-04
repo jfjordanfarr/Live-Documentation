@@ -1,0 +1,11 @@
+[trunk] folder given at 13.1 s
+[trunk] leave-out screen walked at 16.0 s: 2,819 files will be read · 719 unsupported · 427 with nothing to read · 0 files left out
+[trunk]     0.1 s                                  13.0 s  longest task   6081 ms, 4 long tasks, 10.9 s in all; last words "(welcome)"
+[trunk]    13.1 s  Listing Files                    0.6 s  longest task    297 ms, 2 long tasks, 0.3 s in all; last words "Listing Files... (3,965)"
+[trunk]    13.7 s                                   2.5 s  longest task    768 ms, 3 long tasks, 1.4 s in all; last words "(leave-out)"
+[trunk]    16.2 s  Listing Files                    5.9 s  longest task    410 ms, 1 long tasks, 0.4 s in all; last words "Listing Files... (3,779)"
+[trunk]    22.1 s  Reading File Text              141.4 s  longest task     58 ms, 1 long tasks, 0.1 s in all; last words "Reading File Text... (3,956/3,965)"
+[trunk]   163.5 s  Connecting Files                21.0 s  longest task      0 ms, 0 long tasks, 0.0 s in all; last words "Connecting Files... (3,958/3,965)"
+[trunk]   184.6 s  Saving                           0.1 s  longest task      0 ms, 0 long tasks, 0.0 s in all; last words "Saving... (100%)"
+[trunk]   184.6 s  Opening Map                      8.8 s  longest task   1117 ms, 4 long tasks, 3.2 s in all; last words "Opening Map..."
+[trunk] ended explorer after 187.8 s; peak renderer 703 MiB, all browser processes 1040 MiB; page heap 20 MiB, worker heap 0 MiB (sampled)

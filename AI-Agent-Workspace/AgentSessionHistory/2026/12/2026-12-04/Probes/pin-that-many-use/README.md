@@ -149,3 +149,24 @@ The wire case lays a wire's route over the count: as drawn, on the shelf and out
 - **A narrow folder with a long name loses its fold-back.** `internationalization`'s count pressed draws its one file, and the folder's line, one card wide, holds the name cut ("internati…") and More, and no "−1": the only press that folds it back is not drawn.
 - **The lab's twin of closed folders is not built.** The lab still models every card only.
 - **`force-graph-pressable` on the owner's picture in Flow** is the product's settle and the case's reloads together. The 3D picture is built in about 13 s, then stays `aria-busy` while the motion settles: 53 s and about 800 substeps in one probe, over 65 s in another, and over the case's 120 s in the suite. The case loads the picture afresh before every bubble it walks.
+
+## Fifth milestone, the same day: the census, the first moves, two mends and a question
+
+- **The census** of the 2D cases that stand on this repository's growing map is [census-2d-cases.md](census-2d-cases.md): 194 cases, 175 of them incidental.
+- **Moved:** `wire-answers`' "everything of a card takes the pointer before a wire's reach does" now stands on the shelf sample with every card asked for. It was seen to fail there with a card's own controls taken out of what stands before a wire.
+- **Tried and left:** `wire-answers`' "the hand's spot is gone when the picture moves". On the shelf, both of its zoom presses from the arrival change the look, and a press that changes the look moves a card's held parts. So the camera alone no longer says where a control goes, and the case cannot be read there.
+- **The fold's kept folder under a membrane depth** (Tuning's lever) was cut away again: the depth truncated every file's membrane above it. A kept folder between the cut and a file is now that file's membrane (`membraneDirectory`). The unit case walks the depths 0, 1, 2 and none, and failed before the mend ("src/commands, which counts joined files, is drawn: expected [ 'src' ]").
+- **`force-graph-pressable`** now loads the picture again only after a press that changed it. The owner's picture in Flow still does not finish inside a hold: a reload after a changing press waited out its 120 s for the picture to come to rest. Flow's settle is the 3D renderer's, given to `layouts`.
+
+### The narrow folder's fold-back, four stills on the shelf
+
+`internationalization`'s count pressed draws its one file. Its folder's line, one card wide, cannot hold the name, the "−1" and More together.
+
+| Still | What it shows | What it gives up |
+| --- | --- | --- |
+| [as built](../../Screenshots/pin-that-many-use/m5-fold-back-a-as-built.png) | "internati…" and More | the only press that folds the part back, and any sign that the folder shows only its connected part |
+| [the count kept, the name given up first](../../Screenshots/pin-that-many-use/m5-fold-back-b-count-kept-name-cut.png) | "inter…", "−1" and More | four more letters of the name, which More's Copy name, the title and the ancestry still say |
+| [the line grown](../../Screenshots/pin-that-many-use/m5-fold-back-c-line-grown.png) | "internationalization", "−1" and More, past the membrane's right edge | the membrane as the line's bound: here the gutter is empty, but a folder beside it would have its line run over its own |
+| [the fold-back in More](../../Screenshots/pin-that-many-use/m5-fold-back-d-fold-back-in-more.png) | "internati…" and More; More's menu opens with "Fold connected (1)" | the count as a press you can see: the picture no longer says the folder shows only part of itself, and the press takes two acts |
+
+The recommendation is the count kept and the name given up first, on a folder whose count folds back. That count is the only way back and the only sign of the state the folder is in, while the name is said in three other places. Elsewhere the name still leads. None of these is built.

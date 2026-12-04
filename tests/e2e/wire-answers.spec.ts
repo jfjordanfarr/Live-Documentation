@@ -278,8 +278,10 @@ test.describe("Wire Answers", () => {
       key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, searchStarts: 0 } } })
     });
     const page = await context.newPage();
-    // Every connected file a card (EVERY_CARD): the dense picture this case reads, which Pin That Many Use folds by default since 2026-12-04.
-    await page.goto(`/?view=local&node=${encodeURIComponent("tests/e2e/still-picture.ts")}`);
+    // Every connected file a card (EVERY_CARD): the dense picture this case reads, which Pin That Many Use folds by
+    // default since 2026-12-04. On the shelf sample's registry since that day, thirty-two cards wired to one, which does
+    // not grow: on this repository's `still-picture.ts` the case's points moved whenever the repository did.
+    await page.goto(`${SHELF}?view=local&node=${encodeURIComponent(SHELF_HUB)}`);
     await page.locator(".local-placed").waitFor();
     await expect(page.locator("#map-container")).toHaveAttribute("data-look", "connections", { timeout: 20_000 });
     await still(page);

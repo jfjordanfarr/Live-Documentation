@@ -719,11 +719,14 @@ describe("a procedure named by a plain string (procedureByName)", () => {
     expect(files("[sales].[GetOrder]")).toEqual(["Database/sales.GetOrder.sql"]);
   });
 
-  it("keeps, as written, a procedure's name nothing of the scan is called, and no variable, temporary object or name the scan holds", () => {
+  it("keeps, as written, a procedure's name that binds to nothing the scan creates, and no variable, temporary object or name that binds", () => {
     expect(procedureNameKept(" [audit].[WriteOutside] ", index)).toBe("[audit].[WriteOutside]");
     expect(procedureNameKept("GetOrder", index)).toBeUndefined();
     expect(procedureNameKept("Orders", index)).toBeUndefined();
-    expect(procedureNameKept("Ship", index)).toBeUndefined();
+    // Since root's ruling of 2026-12-04 a one-part name that only other schemas' procedures bear (`sales.Ship`,
+    // `billing.Ship`) binds to none, by `dbo`, and is kept by its name rather than dropped in silence (Subtext's
+    // `subtext_AddLogEntry`). Until then this case held it dropped.
+    expect(procedureNameKept("Ship", index)).toBe("Ship");
     expect(procedureNameKept("@id", index)).toBeUndefined();
     expect(procedureNameKept("#work", index)).toBeUndefined();
     expect(procedureNameKept("usp missing", index)).toBeUndefined();

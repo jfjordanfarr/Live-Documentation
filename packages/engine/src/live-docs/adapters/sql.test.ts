@@ -71,6 +71,15 @@ describe("sqlAdapter", () => {
     ]);
   });
 
+  it("says the kind each name kept as written names, by its verb, and any of a database's objects where two verbs disagree", async () => {
+    const scriptPath = path.join(workspaceRoot, "Kept.sql");
+    await fs.writeFile(scriptPath, "EXEC dbo.Run;\nSELECT dbo.Total(1);\nSELECT NEXT VALUE FOR dbo.Numbers;\nSELECT * FROM dbo.Orders;\nEXEC dbo.Both;\nSELECT * FROM dbo.Both;", "utf8");
+    const result = await sqlAdapter.analyze({ absolutePath: scriptPath, workspaceRoot, symbolIndex: new Map() });
+    expect(result?.dependencies.map((entry) => `${entry.specifier} ${entry.opening}`)).toEqual([
+      "dbo.Both database-object", "dbo.Numbers sequence", "dbo.Orders database-object", "dbo.Run procedure", "dbo.Total sql-function"
+    ]);
+  });
+
   it("publishes what the script creates, not a table a procedure's body creates when it runs, and keeps the name of neither", async () => {
     const scriptPath = path.join(workspaceRoot, "Tests", "TotalsTests.class.sql");
     await fs.mkdir(path.dirname(scriptPath), { recursive: true });
@@ -86,7 +95,7 @@ describe("sqlAdapter", () => {
     const result = await sqlAdapter.analyze({ absolutePath: scriptPath, workspaceRoot, symbolIndex: new Map() });
 
     expect(result?.symbols).toEqual([{ name: "TotalsTests.test it totals", kind: "procedure", location: { line: 1, character: 1 } }]);
-    expect(result?.dependencies).toEqual([{ specifier: "tSQLt.AssertEqualsTable", symbols: [], kind: "import", basis: "contract", opening: "database-object" }]);
+    expect(result?.dependencies).toEqual([{ specifier: "tSQLt.AssertEqualsTable", symbols: [], kind: "import", basis: "contract", opening: "procedure" }]);
   });
 
   /** Reads every script as the generator does: a pass for the symbols, then one with the index they make. */

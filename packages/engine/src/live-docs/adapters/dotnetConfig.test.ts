@@ -191,6 +191,18 @@ describe("dotnetConfigAdapter", () => {
       expect(result?.notices).toBeUndefined();
     });
 
+    // A tier's DLL in a shared Bin folder stands in the output beside the configuration's own (Probes/shared-bin).
+    it("searches the project the configuration's project references as a built file, by a HintPath to the file it builds", async () => {
+      const fileIndex = await files({
+        "Web/Web.csproj": "<Project><ItemGroup><Reference Include=\"Models\"><HintPath>..\\Bin\\Models.dll</HintPath></Reference></ItemGroup></Project>",
+        "Web/Web.config": connection("res://*/Model.csdl|res://*/Model.ssdl|res://*/Model.msl"),
+        "Models/Models.csproj": "<Project><PropertyGroup><OutputPath>..\\Bin\\</OutputPath></PropertyGroup></Project>",
+        "Models/Model.edmx": "<edmx:Edmx />"
+      });
+      const result = await dotnetConfigAdapter.analyze({ absolutePath: path.join(workspaceRoot, "Web/Web.config"), workspaceRoot, fileIndex });
+      expect(result?.dependencies).toEqual([{ specifier: "Models/Model.edmx", resolvedPath: "Models/Model.edmx", symbols: [], kind: "import", basis: "configuration" }]);
+    });
+
     it("reads an embedded resource's name as the model's path in its project, folders joined by dots", async () => {
       const fileIndex = await files({
         "Web/Web.csproj": project(),

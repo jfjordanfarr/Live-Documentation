@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/sqlDatabases.ts`
-- Generated At: 2026-12-04T13:52:40.908Z
+- Generated At: 2026-12-04T16:17:14.075Z
 
 ## Authored
 ### Purpose
@@ -28,9 +28,18 @@ Reads the SQL Server database projects (`.sqlproj`) of a scan as text, once a ru
 ##### `sqlScriptBounds` — Summary
 The database projects of the run's workspace and the scripts each lists; a run with no file index lists none.
 
+#### `sqlcmdIncludes` {#symbol-sqlcmdincludes}
+- Type: function
+- Source: [source](../../../../../../packages/engine/src/live-docs/sqlDatabases.ts#L80)
+
+##### `sqlcmdIncludes` — Summary
+The workspace paths a script runs with SQLCMD's `:r path` (`:r .\Data.Roles.sql`, `:r "..\Seed Data\Users.sql"`), each
+read relative to the script's own folder, as SQL Server's database projects resolve it; a path a variable builds
+(`$(Folder)`) or one written from a drive's or the disk's root is none.
+
 #### `projectScripts` {#symbol-projectscripts}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/sqlDatabases.ts#L54)
+- Source: [source](../../../../../../packages/engine/src/live-docs/sqlDatabases.ts#L114)
 
 ##### `projectScripts` — Summary
 The scripts of `scripts` a database project at `project`, of the given text, lists: an item's path is the project's
@@ -43,6 +52,7 @@ attribute is read in double quotes or single, as MSBuild reads both.
 - [`dotnetXml.withoutXmlComments`](./adapters/dotnetXml.ts.mdmd.md#symbol-withoutxmlcomments)
 - [`index.WorkspaceFileIndex`](./adapters/index.ts.mdmd.md#symbol-workspacefileindex) (type-only)
 - [`openings.SqlScriptBounds`](./openings.ts.mdmd.md#symbol-sqlscriptbounds) (type-only)
+- [`openings.sqlTokens`](./openings.ts.mdmd.md#symbol-sqltokens)
 - [`enginePath.path`](../tooling/enginePath.ts.mdmd.md)
 - [`sourceText.readSourceText`](../tooling/sourceText.ts.mdmd.md#symbol-readsourcetext)
 - [`sourceText.throwIfMachineFailure`](../tooling/sourceText.ts.mdmd.md#symbol-throwifmachinefailure)

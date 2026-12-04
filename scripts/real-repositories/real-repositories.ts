@@ -26,6 +26,7 @@ import appleseedLines from "./expectations/appleseed.lines.json";
 import appleseedProcedures from "./expectations/appleseed.procedures.json";
 import bitwardenSqlLines from "./expectations/bitwarden-sql.lines.json";
 import blogengineLines from "./expectations/blogengine.lines.json";
+import bugnetLines from "./expectations/bugnet.lines.json";
 import bugnetProcedures from "./expectations/bugnet.procedures.json";
 import dbatoolsLines from "./expectations/dbatools.lines.json";
 import dnnPlatformLines from "./expectations/dnn-platform.lines.json";
@@ -35,6 +36,8 @@ import mojoportalLines from "./expectations/mojoportal.lines.json";
 import newsArticlesLines from "./expectations/news-articles.lines.json";
 import subtextProcedures from "./expectations/subtext.procedures.json";
 import tsqltLines from "./expectations/tsqlt.lines.json";
+import wcfSamplesLines from "./expectations/wcf-samples.lines.json";
+import websitepanelBranchesLines from "./expectations/websitepanel-branches.lines.json";
 import websitepanelSvnLines from "./expectations/websitepanel-svn.lines.json";
 import websitepanelTrunkLines from "./expectations/websitepanel-trunk.lines.json";
 import { fetchCorpus, gitVersion, headOf, pathsChanged } from "./fetch";
@@ -266,6 +269,7 @@ const LINE_ORACLES: Readonly<Record<string, LineOracle>> = {
   appleseed:                 appleseedLines as LineOracle,
   "bitwarden-sql":           bitwardenSqlLines as LineOracle,
   blogengine:                blogengineLines as LineOracle,
+  bugnet:                    bugnetLines as LineOracle,
   dbatools:                  dbatoolsLines as LineOracle,
   "dnn-platform":            dnnPlatformLines as LineOracle,
   "eshop-modernizing":       eshopModernizingLines as LineOracle,
@@ -273,6 +277,8 @@ const LINE_ORACLES: Readonly<Record<string, LineOracle>> = {
   mojoportal:                mojoportalLines as LineOracle,
   "news-articles":           newsArticlesLines as LineOracle,
   tsqlt:                     tsqltLines as LineOracle,
+  "wcf-samples":             wcfSamplesLines as LineOracle,
+  "websitepanel-branches":   websitepanelBranchesLines as LineOracle,
   "websitepanel-svn":        websitepanelSvnLines as LineOracle,
   "websitepanel-trunk":      websitepanelTrunkLines as LineOracle
 };

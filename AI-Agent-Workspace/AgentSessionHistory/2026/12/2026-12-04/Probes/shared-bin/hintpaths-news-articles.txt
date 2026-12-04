@@ -1,0 +1,47 @@
+{
+ "corpus": "news-articles",
+ "projects": 2,
+ "solutions": 2,
+ "projectsWithHintPath": 2,
+ "hintPaths": 8,
+ "hintUsesProperty": 5,
+ "byPath": {
+  "one": 0,
+  "several": 0,
+  "none": 8
+ },
+ "byPathOneAmongSeveralByName": 0,
+ "pathNone": {
+  "nameOne": 0,
+  "nameSeveral": 0,
+  "nameNone": 8
+ },
+ "pathNoneNameOne": {
+  "inScan": 0,
+  "notInScan": 0
+ },
+ "pathNoneNameSeveral": {
+  "nearestOne": 0,
+  "solutionOne": 0,
+  "solutionNone": 0,
+  "solutionSeveral": 0
+ },
+ "nameNone": {
+  "inScan": 1,
+  "underPackages": 0,
+  "other": 7
+ },
+ "disagreements": {
+  "pathOneNearestElsewhere": 0,
+  "pathOneSolutionElsewhere": 0,
+  "pathOneOutsideItsSolutions": 0
+ }
+}
+NONE	Providers/DataProvider/SqlDataProvider/Ventrian.NewsArticles.SqlDataProvider.vbproj	DotNetNuke	..\..\..\Libraries\DotNetNuke.dll	Libraries/DotNetNuke.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Providers/DataProvider/SqlDataProvider/Ventrian.NewsArticles.SqlDataProvider.vbproj	Microsoft.ApplicationBlocks.Data	..\..\..\Libraries\Microsoft.ApplicationBlocks.Data.dll	Libraries/Microsoft.ApplicationBlocks.Data.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	Ventrian.NewsArticles.vbproj	DotNetNuke	..\..\bin\DotNetNuke.dll	(unresolved)	absent	path=-	name=0	nearest=-	solution=-
+NONE	Ventrian.NewsArticles.vbproj	DotNetNuke.Abstractions	..\..\bin\DotNetNuke.Abstractions.dll	(unresolved)	absent	path=-	name=0	nearest=-	solution=-
+NONE	Ventrian.NewsArticles.vbproj	DotNetNuke.Instrumentation	..\..\bin\DotNetNuke.Instrumentation.dll	(unresolved)	absent	path=-	name=0	nearest=-	solution=-
+NONE	Ventrian.NewsArticles.vbproj	DotNetNuke.Log4Net	..\..\bin\DotNetNuke.Log4Net.dll	(unresolved)	absent	path=-	name=0	nearest=-	solution=-
+NONE	Ventrian.NewsArticles.vbproj	DotNetNuke.Web.Client	..\..\bin\DotNetNuke.Web.Client.dll	(unresolved)	absent	path=-	name=0	nearest=-	solution=-
+NONE	Ventrian.NewsArticles.vbproj	Ventrian.ImageResizer	Libraries\Ventrian.ImageResizer.dll	Libraries/Ventrian.ImageResizer.dll	in-scan	path=-	name=0	nearest=-	solution=-

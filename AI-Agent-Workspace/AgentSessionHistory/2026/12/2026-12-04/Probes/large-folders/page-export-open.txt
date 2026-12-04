@@ -1,0 +1,5 @@
+[export-open]     0.1 s  (?)                              3.6 s  longest task   3159 ms, 2 long tasks, 3.3 s in all; last words "(?)"
+[export-open]     3.8 s  (welcome)                        0.2 s  longest task      0 ms, 0 long tasks, 0.0 s in all; last words "(welcome)"
+[export-open]     4.0 s  Opening saved scan on your machine    29.3 s  longest task  16683 ms, 3 long tasks, 29.2 s in all; last words "Opening saved scan on your machine..."
+[export-open]    33.3 s  (the Explorer, drawing and after)     5.6 s  longest task     53 ms, 1 long tasks, 0.1 s in all; last words "(the Explorer, drawing and after)"
+[export-open] ended explorer after 33.3 s; peak renderer 917 MiB, all browser processes 1233 MiB; page heap 290 MiB, worker heap 0 MiB (sampled)

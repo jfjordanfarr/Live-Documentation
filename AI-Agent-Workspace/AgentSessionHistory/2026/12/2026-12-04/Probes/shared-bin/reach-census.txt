@@ -1,0 +1,11 @@
+{"folder":"Trunk","references":76,"joined":20,"said":0,"vendor":56}
+{"folder":"Sources","references":76,"joined":20,"said":0,"vendor":56}
+{"folder":"websitepanel-svn","references":899,"joined":216,"said":15,"vendor":668}
+{"folder":"dnn-platform","references":4,"joined":3,"said":1,"vendor":0}
+{"folder":"appleseed","references":217,"joined":2,"said":0,"vendor":215}
+{"folder":"mojoportal","references":124,"joined":0,"said":0,"vendor":124}
+{"folder":"bugnet","references":73,"joined":0,"said":0,"vendor":73}
+{"folder":"subtext","references":55,"joined":0,"said":0,"vendor":55}
+{"folder":"blogengine","references":27,"joined":0,"said":0,"vendor":27}
+{"folder":"eshop-modernizing","references":308,"joined":0,"said":0,"vendor":308}
+{"folder":"news-articles","references":8,"joined":0,"said":0,"vendor":8}

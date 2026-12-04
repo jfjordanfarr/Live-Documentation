@@ -469,6 +469,127 @@ describe("csharpAdapter", () => {
         expect(await links("Admin/Page.cs")).toEqual([]);
       });
 
+      describe("a DLL in a shared Bin folder (Probes/shared-bin)", () => {
+        /** A classic project that builds `name` into `output` and references each `[name, hint]` by a HintPath. */
+        const built = (output: string | undefined, hints: Array<[string, string]> = [], more: string[] = []) => [
+          "<Project ToolsVersion=\"4.0\" xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\">",
+          ...more,
+          ...(output === undefined ? [] : [
+            "  <PropertyGroup Condition=\" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' \"><OutputPath>" + output + "</OutputPath></PropertyGroup>",
+            "  <PropertyGroup Condition=\" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' \"><OutputPath>" + output + "</OutputPath></PropertyGroup>"
+          ]),
+          "  <ItemGroup>",
+          ...hints.map(([name, hint]) => `    <Reference Include="${name}, Version=1.0.1.0, Culture=neutral"><SpecificVersion>False</SpecificVersion><HintPath>${hint}</HintPath></Reference>`),
+          "  </ItemGroup>",
+          "</Project>"
+        ];
+
+        // WebsitePanel's portal: ES.cs names esPackages, which the proxies' project builds into ..\..\Bin\.
+        it("sees the project that builds the very file a HintPath names, and in a checkout of copies only the copy the path names", async () => {
+          for (const copy of ["Trunk", "Releases/1.1.0"]) {
+            await write(`${copy}/Sources/Client/Client.csproj`, built("..\\..\\Bin\\", [], ["  <PropertyGroup><AssemblyName>WebsitePanel.EnterpriseServer.Client</AssemblyName></PropertyGroup>"]));
+            await write(`${copy}/Sources/Client/PackagesProxy.cs`, ["namespace WebsitePanel.EnterpriseServer { public class esPackages { } }"]);
+            await write(`${copy}/Sources/Portal/Portal.csproj`, built("bin\\", [["WebsitePanel.EnterpriseServer.Client", "..\\..\\Bin\\WebsitePanel.EnterpriseServer.Client.dll"]]));
+            await write(`${copy}/Sources/Portal/Code/ES.cs`, ["using WebsitePanel.EnterpriseServer;", "namespace WebsitePanel.Portal { public class ES { public esPackages Packages; } }"]);
+          }
+          expect(await links("Trunk/Sources/Portal/Code/ES.cs")).toEqual(["Trunk/Sources/Client/PackagesProxy.cs"]);
+          expect(await links("Releases/1.1.0/Sources/Portal/Code/ES.cs")).toEqual(["Releases/1.1.0/Sources/Client/PackagesProxy.cs"]);
+        });
+
+        it("reads the path as Windows does: either slash, any case; the assembly named after the project file when it names none, an .exe for a program", async () => {
+          await write("Src/Core/Core.csproj", built("../../BIN/"));
+          await write("Src/Core/Thing.cs", ["namespace Shop { public class Thing { } }"]);
+          await write("Src/Tool/Tool.csproj", built("..\\..\\Bin\\", [], ["  <PropertyGroup><OutputType>WinExe</OutputType><AssemblyName>Shop.Tool</AssemblyName></PropertyGroup>"]));
+          await write("Src/Tool/Runner.cs", ["namespace Shop { public class Runner { } }"]);
+          await write("Src/App/App.csproj", built("bin\\", [["core", "..\\..\\bin\\core.DLL"], ["Shop.Tool", "..\\..\\Bin\\Shop.Tool.exe"]]));
+          await write("Src/App/Uses.cs", ["namespace Shop { class Uses { Thing thing; Runner runner; } }"]);
+          expect(await links("Src/App/Uses.cs")).toEqual(["Src/Core/Thing.cs", "Src/Tool/Runner.cs"]);
+        });
+
+        it("joins nothing where the path names no one project's build: a copy another build left in its own bin, a vendor's or a checked-in DLL, two projects building one file", async () => {
+          await write("Bin/Shared.dll", ["MZ"]);
+          await write("Base/Base.csproj", built("..\\Bin\\", [], ["  <PropertyGroup><AssemblyName>Shared</AssemblyName></PropertyGroup>"]));
+          await write("Base/ProviderBase.cs", ["namespace Shop { public class ProviderBase { } }"]);
+          await write("Twin/Twin.csproj", built("..\\Bin\\", [], ["  <PropertyGroup><AssemblyName>Shared</AssemblyName></PropertyGroup>"]));
+          await write("Twin/Other.cs", ["namespace Shop { public class Other { } }"]);
+          await write("Lib/Vendor.dll", ["MZ"]);
+          await write("Server/Server.csproj", built("bin\\"));
+          await write("CopyUser/CopyUser.csproj", built("bin\\", [["Shared", "..\\Server\\bin\\Shared.dll"], ["Vendor", "..\\Lib\\Vendor.dll"]]));
+          await write("CopyUser/Provider.cs", ["namespace Shop { class Provider : ProviderBase { } }"]);
+          await write("BothUser/BothUser.csproj", built("bin\\", [["Shared", "..\\Bin\\Shared.dll"]]));
+          await write("BothUser/Provider.cs", ["namespace Shop { class Provider : ProviderBase { Other other; } }"]);
+          expect(await links("CopyUser/Provider.cs")).toEqual([]);
+          expect((await analyze("CopyUser/Provider.cs")).notices).toEqual([{ reason: "type names declared only outside the project's reach, left unlinked", subject: "ProviderBase" }]);
+          expect(await links("BothUser/Provider.cs")).toEqual([]);
+        });
+
+        it("builds an SDK-style project's framework into a folder of its own under its OutputPath, unless it says not to", async () => {
+          await write("Inst/Inst.csproj", ["<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><OutputPath>bin</OutputPath><TargetFrameworks>netstandard2.0;net48</TargetFrameworks></PropertyGroup></Project>"]);
+          await write("Inst/Log.cs", ["namespace Shop { public class Log { } }"]);
+          await write("Ctl/Ctl.csproj", ["<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><OutputPath>bin</OutputPath><AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath><TargetFramework>net48</TargetFramework></PropertyGroup></Project>"]);
+          await write("Ctl/Menu.cs", ["namespace Shop { public class Menu { } }"]);
+          await write("Mod/Mod.csproj", built("bin\\", [["Inst", "..\\Inst\\bin\\Inst.dll"], ["Ctl", "..\\Ctl\\bin\\Ctl.dll"]]));
+          await write("Mod/Uses.cs", ["namespace Shop { class Uses { Log log; Menu menu; } }"]);
+          await write("Net/Net.csproj", built("bin\\", [["Inst", "..\\Inst\\bin\\net48\\Inst.dll"]]));
+          await write("Net/Uses.cs", ["namespace Shop { class Uses { Log log; } }"]);
+          expect(await links("Mod/Uses.cs")).toEqual(["Ctl/Menu.cs"]);
+          expect(await links("Net/Uses.cs")).toEqual(["Inst/Log.cs"]);
+        });
+
+        it("gives the compiler the one built assembly: what its project references is not passed on, from either form", async () => {
+          await write("Data/Data.csproj", sdk());
+          await write("Data/Row.cs", ["namespace Shop.Data { public class Row { } }"]);
+          await write("Core/Core.csproj", ["<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><OutputPath>..\\Bin\\</OutputPath><AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath></PropertyGroup><ItemGroup><ProjectReference Include=\"../Data/Data.csproj\" /></ItemGroup></Project>"]);
+          await write("Core/Order.cs", ["namespace Shop.Core { public class Order { } }"]);
+          await write("Web/Web.csproj", ["<Project Sdk=\"Microsoft.NET.Sdk\"><ItemGroup><Reference Include=\"Core\"><HintPath>..\\Bin\\Core.dll</HintPath></Reference></ItemGroup></Project>"]);
+          await write("Web/Startup.cs", ["using Shop.Core;", "using Shop.Data;", "namespace Shop { class Startup { Order order; Row row; } }"]);
+          await write("Mid/Mid.csproj", ["<Project Sdk=\"Microsoft.NET.Sdk\"><ItemGroup><Reference Include=\"Core\"><HintPath>..\\Bin\\Core.dll</HintPath></Reference></ItemGroup></Project>"]);
+          await write("Top/Top.csproj", sdk(["../Mid/Mid.csproj"]));
+          await write("Top/Page.cs", ["using Shop.Core;", "namespace Shop { class Page { Order order; } }"]);
+          expect(await links("Web/Startup.cs")).toEqual(["Core/Order.cs"]);
+          expect(await links("Top/Page.cs")).toEqual([]);
+        });
+
+        // The review of 2026-12-04: MSBuild builds into OutDir where one is written, and into a RuntimeIdentifier's
+        // folder; it takes the last AssemblyName written, and decodes %XX in a path.
+        it("reads the folder and file as MSBuild builds them: OutDir over OutputPath, a runtime's folder, the last AssemblyName, %XX decoded", async () => {
+          await write("Lib/Lib.csproj", built("bin\\Debug\\", [], ["  <PropertyGroup><OutDir>..\\Bin\\</OutDir><AssemblyName>Old</AssemblyName></PropertyGroup>", "  <PropertyGroup><AssemblyName>Lib</AssemblyName></PropertyGroup>"]));
+          await write("Lib/Widget.cs", ["namespace Shop { public class Widget { } }"]);
+          await write("Rid/Rid.csproj", ["<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net48</TargetFramework><RuntimeIdentifier>win-x86</RuntimeIdentifier><OutputPath>..\\Bin\\</OutputPath></PropertyGroup></Project>"]);
+          await write("Rid/Gadget.cs", ["namespace Shop { public class Gadget { } }"]);
+          await write("Space/Space.csproj", built("..\\Bin\\", [], ["  <PropertyGroup><AssemblyName>My Lib</AssemblyName></PropertyGroup>"]));
+          await write("Space/Gizmo.cs", ["namespace Shop { public class Gizmo { } }"]);
+          await write("Old/Old.csproj", built("bin\\", [["Lib", "..\\Lib\\bin\\Debug\\Lib.dll"], ["Rid", "..\\Bin\\net48\\Rid.dll"]]));
+          await write("Old/Uses.cs", ["namespace Shop { class Uses { Widget widget; Gadget gadget; } }"]);
+          await write("App/App.csproj", built("bin\\", [["Lib", "..\\Bin\\Lib.dll"], ["Rid", "..\\Bin\\net48\\win-x86\\Rid.dll"], ["My Lib", "..\\Bin\\My%20Lib.dll"]]));
+          await write("App/Uses.cs", ["namespace Shop { class Uses { Widget widget; Gadget gadget; Gizmo gizmo; } }"]);
+          expect(await links("Old/Uses.cs")).toEqual([]);
+          expect(await links("App/Uses.cs")).toEqual(["Lib/Widget.cs", "Rid/Gadget.cs", "Space/Gizmo.cs"]);
+        });
+
+        // The review's generator: a Bin above the scanned folder (WebsitePanel's Sources scanned alone) is compared as
+        // text and joined; an output the text does not place still makes its project a namesake, said and not joined.
+        it("joins through a Bin folder above the scanned one, and says a reference to a project whose output it cannot place", async () => {
+          await write("Lib/Lib.csproj", built("..\\..\\Bin\\"));
+          await write("Lib/Widget.cs", ["namespace Lib { public class Widget { } }"]);
+          await write("Dir/Dir.csproj", built("$(SolutionDir)Bin\\"));
+          await write("Dir/Part.cs", ["namespace Lib { public class Part { } }"]);
+          await write("Sdk/Sdk.csproj", ["<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net48</TargetFramework></PropertyGroup></Project>"]);
+          await write("Sdk/Piece.cs", ["namespace Lib { public class Piece { } }"]);
+          await write("App/App.csproj", built("bin\\", [["Lib", "..\\..\\Bin\\Lib.dll"], ["Dir", "..\\Bin\\Dir.dll"], ["Sdk", "..\\Sdk\\bin\\Debug\\net48\\Sdk.dll"]]));
+          await write("App/User.cs", ["using Lib;", "namespace App { class User { Widget w; Part p; Piece q; } }"]);
+          expect(await links("App/User.cs")).toEqual(["Lib/Widget.cs"]);
+        });
+
+        it("reads no reference a comment holds, and follows no path written with a property", async () => {
+          await write("Core/Core.csproj", built("..\\Bin\\"));
+          await write("Core/Thing.cs", ["namespace Shop { public class Thing { } }"]);
+          await write("App/App.csproj", built("bin\\", [["Core", "$(SolutionDir)Bin\\Core.dll"]], ["  <!-- <ItemGroup><Reference Include=\"Core\"><HintPath>..\\Bin\\Core.dll</HintPath></Reference></ItemGroup> -->"]));
+          await write("App/Uses.cs", ["namespace Shop { class Uses { Thing thing; } }"]);
+          expect(await links("App/Uses.cs")).toEqual([]);
+        });
+      });
+
       it("keeps today's reading for a file no project holds, except that several namesakes draw nothing", async () => {
         await write("Lib/Thing.cs", ["namespace Shop { public class Thing { } public class Only { } }"]);
         await write("Other/Thing.cs", ["namespace Shop { public class Thing { } }"]);
@@ -1385,7 +1506,32 @@ describe("csharpAdapter", () => {
       expect(result?.dependencies).toEqual([
         { specifier: "Database/archive.sql", resolvedPath: "Database/archive.sql", symbols: ["archive.OrdersKept"], kind: "import", basis: "contract" },
         { specifier: "Database/procs.sql",   resolvedPath: "Database/procs.sql",   symbols: ["CountOrders"],        kind: "import", basis: "contract" },
-        { specifier: "PurgeOrders",          symbols: [], kind: "import", basis: "contract", opening: "database-object" }
+        { specifier: "PurgeOrders",          symbols: [], kind: "import", basis: "contract", opening: "procedure" }
+      ]);
+    });
+
+    // The independent review of the kept kinds, 2026-12-04: the first place a name was kept from chose its kind.
+    it("keeps a name two strings name by different verbs as any of a database's objects, whichever string comes first", async () => {
+      const callerPath = await write("Reports/Mixed.cs", [
+        "namespace Shop.Reports",
+        "{",
+        "    public class Mixed",
+        "    {",
+        "        public void RunFoo() { Database.SqlQuery<int>(\"EXEC Foo\"); }",
+        "        public void ReadFoo() { Database.SqlQuery<int>(\"SELECT * FROM Foo\"); }",
+        "        public void ReadBar() { Database.SqlQuery<int>(\"SELECT * FROM Bar\"); }",
+        "        public void RunBar() { Database.SqlQuery<int>(\"EXEC Bar\"); }",
+        "        public void RunBaz() { Database.SqlQuery<int>(\"EXEC Baz\"); }",
+        "    }",
+        "}"
+      ]);
+
+      const result = await csharpAdapter.analyze({ absolutePath: callerPath, workspaceRoot, fileIndex: written, symbolIndex: new Map() });
+
+      expect(result?.dependencies).toEqual([
+        { specifier: "Bar", symbols: [], kind: "import", basis: "contract", opening: "database-object" },
+        { specifier: "Baz", symbols: [], kind: "import", basis: "contract", opening: "procedure" },
+        { specifier: "Foo", symbols: [], kind: "import", basis: "contract", opening: "database-object" }
       ]);
     });
 

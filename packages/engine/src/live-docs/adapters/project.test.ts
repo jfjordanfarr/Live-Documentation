@@ -83,6 +83,70 @@ describe("projectAdapter", () => {
     ]);
   });
 
+  // WebsitePanel's portal and its copies (Probes/shared-bin): the path names the file one project builds, or it does not.
+  it("links an assembly reference whose HintPath names the file one project of the scan builds to that project, and says one whose path settles on none", async () => {
+    const files: Record<string, string> = {
+      "Trunk/Sources/Client/Client.csproj": "<Project><PropertyGroup><AssemblyName>WebsitePanel.EnterpriseServer.Client</AssemblyName><OutputPath>..\\..\\Bin\\</OutputPath></PropertyGroup></Project>",
+      "Trunk/Sources/Base/Base.csproj": "<Project><PropertyGroup><AssemblyName>WebsitePanel.Providers.Base</AssemblyName><OutputPath>..\\..\\Bin\\</OutputPath></PropertyGroup></Project>",
+      "Release/Sources/Client/Client.csproj": "<Project><PropertyGroup><AssemblyName>WebsitePanel.EnterpriseServer.Client</AssemblyName><OutputPath>..\\..\\Bin\\</OutputPath></PropertyGroup></Project>",
+      "Trunk/Sources/Portal/Portal.csproj": [
+        "<Project>",
+        "  <ItemGroup>",
+        "    <Reference Include=\"AjaxControlToolkit, Version=3.5.40412.0\"><HintPath>..\\..\\Lib\\AjaxControlToolkit.dll</HintPath></Reference>",
+        "    <Reference Include=\"System.Web\" />",
+        "    <Reference Include=\"WebsitePanel.EnterpriseServer.Client, Version=1.0.1.0\"><SpecificVersion>False</SpecificVersion><HintPath>..\\..\\Bin\\WebsitePanel.EnterpriseServer.Client.dll</HintPath></Reference>",
+        "    <Reference Include=\"WebsitePanel.Providers.Base\"><HintPath>..\\Server\\bin\\WebsitePanel.Providers.Base.dll</HintPath></Reference>",
+        "  </ItemGroup>",
+        "</Project>"
+      ].join("\n")
+    };
+    for (const [relative, content] of Object.entries(files)) {
+      await fs.mkdir(path.dirname(path.join(workspaceRoot, relative)), { recursive: true });
+      await fs.writeFile(path.join(workspaceRoot, relative), content, "utf8");
+    }
+    const symbolIndex: WorkspaceSymbolIndex = new Map([
+      ["WebsitePanel.EnterpriseServer.Client", [
+        { liveDocPath: "d", sourcePath: "Trunk/Sources/Client/Client.csproj", anchor: "a", kind: "library" },
+        { liveDocPath: "e", sourcePath: "Release/Sources/Client/Client.csproj", anchor: "a", kind: "library" }
+      ]]
+    ]);
+
+    const result = await projectAdapter.analyze({ absolutePath: path.join(workspaceRoot, "Trunk/Sources/Portal/Portal.csproj"), workspaceRoot, fileIndex: new Set(Object.keys(files)), symbolIndex });
+
+    expect(result?.dependencies).toEqual([
+      { specifier: "Trunk/Sources/Client/Client.csproj", resolvedPath: "Trunk/Sources/Client/Client.csproj", symbols: ["WebsitePanel.EnterpriseServer.Client"], kind: "import" },
+      { specifier: "AjaxControlToolkit",          symbols: [], kind: "import" },
+      { specifier: "System.Web",                  symbols: [], kind: "import" },
+      { specifier: "WebsitePanel.Providers.Base", symbols: [], kind: "import" }
+    ]);
+    expect(result?.notices).toEqual([{
+      reason: "assembly references whose HintPath names no one project's build, of an assembly a project of the scan builds, left unlinked",
+      subject: "WebsitePanel.Providers.Base (..\\Server\\bin\\WebsitePanel.Providers.Base.dll)"
+    }]);
+  });
+
+  // The review of 2026-12-04: a project whose output the text does not place still builds a file of its name.
+  it("says a reference to an assembly a project of the scan builds where it cannot place that project's output, and does not take it for a vendor's", async () => {
+    const files: Record<string, string> = {
+      "Dir/Dir.csproj": "<Project><PropertyGroup><OutputPath>$(SolutionDir)Bin\\</OutputPath></PropertyGroup></Project>",
+      "Sdk/Sdk.csproj": "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net48</TargetFramework></PropertyGroup></Project>",
+      "App/App.csproj": "<Project><ItemGroup><Reference Include=\"Dir\"><HintPath>..\\Bin\\Dir.dll</HintPath></Reference><Reference Include=\"Sdk\"><HintPath>..\\Sdk\\bin\\Debug\\net48\\Sdk.dll</HintPath></Reference></ItemGroup></Project>"
+    };
+    for (const [relative, content] of Object.entries(files)) {
+      await fs.mkdir(path.dirname(path.join(workspaceRoot, relative)), { recursive: true });
+      await fs.writeFile(path.join(workspaceRoot, relative), content, "utf8");
+    }
+    const result = await projectAdapter.analyze({ absolutePath: path.join(workspaceRoot, "App/App.csproj"), workspaceRoot, fileIndex: new Set(Object.keys(files)) });
+    expect(result?.notices?.map((notice) => notice.subject)).toEqual(["Dir (..\\Bin\\Dir.dll)", "Sdk (..\\Sdk\\bin\\Debug\\net48\\Sdk.dll)"]);
+  });
+
+  it("names a project by the last AssemblyName it writes, as MSBuild takes it, attributes and all", async () => {
+    const projectPath = path.join(workspaceRoot, "Lib.csproj");
+    await fs.writeFile(projectPath, "<Project><PropertyGroup><AssemblyName>Old</AssemblyName></PropertyGroup><PropertyGroup><AssemblyName Condition=\" '$(X)' == '' \">Lib.Core</AssemblyName><OutputType>Exe</OutputType></PropertyGroup></Project>\n", "utf8");
+    const result = await projectAdapter.analyze({ absolutePath: projectPath, workspaceRoot });
+    expect(result?.symbols).toEqual([{ name: "Lib.Core", kind: "program", location: { line: 1, character: 1 } }]);
+  });
+
   // An XML comment is no element: MSBuild (`dotnet msbuild -getItem`) reads none of these, and until 2026-11-21 the
   // reader read every one of them as real (the review of the readers' joining).
   it("reads nothing a comment holds: no project, package or assembly reference, and no kind, name or output type", async () => {

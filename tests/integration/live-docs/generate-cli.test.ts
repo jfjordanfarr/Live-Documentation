@@ -69,7 +69,7 @@ const MDMD = { root: ".mdmd", baseLayer: "layer-4", extension: ".mdmd.md" };
  * `mine` and a configuration beside it; `other` is another repository with a configuration of its own and a folder
  * `src/deep` inside it; `bare` has no configuration, nor has any folder above it, and holds a folder `sub`.
  */
-const at = { own: "", given: "", mapped: "", boarded: "", unboarded: "", stand: "", other: "", bare: "", unread: "", broken: "", repository: "", noGit: "", orphans: "", encodings: "", failing: "" };
+const at = { own: "", given: "", mapped: "", boarded: "", unboarded: "", stand: "", other: "", bare: "", unsupported: "", broken: "", repository: "", noGit: "", orphans: "", encodings: "", failing: "" };
 
 /** A file the run cannot open, refused by the machine's permissions, which a person running as root is not refused. */
 const LOCKED = "src/locked.py";
@@ -115,10 +115,10 @@ beforeAll(async () => {
   fs.writeFileSync(path.join(at.bare, "sub", "c.ts"), "export const c = 3;\n", "utf8");
   // Kinds of file no reader reads, as a .NET Framework repository holds them, in any case, beside a picture, which has
   // nothing to read, and a solution, which the solution reader reads since the .NET reader joined (2026-11-21).
-  at.unread = makeWorkspace({});
+  at.unsupported = makeWorkspace({});
   for (const name of ["Shop.sln", "src/Legacy.vb", "src/Old.VB", "Database/Install.SqlDataProvider", "logo.png"]) {
-    fs.mkdirSync(path.dirname(path.join(at.unread, name)), { recursive: true });
-    fs.writeFileSync(path.join(at.unread, name), "x\n", "utf8");
+    fs.mkdirSync(path.dirname(path.join(at.unsupported, name)), { recursive: true });
+    fs.writeFileSync(path.join(at.unsupported, name), "x\n", "utf8");
   }
   // Python saved as Windows tools save it: UTF-16 with a mark, Windows-1252, and bytes that are no text the reading step knows.
   at.encodings = makeWorkspace({});
@@ -189,7 +189,7 @@ beforeAll(async () => {
     record("visualize --output", "visualize-static.ts", ["--output"]),
     // The configuration is named first, so that a run that took the paths from this checkout would stop before writing.
     recordNpm("npm from elsewhere", at.stand, "live-docs:generate", ["--config", "standing.json", "--workspace", "mine"]),
-    record("generate, unread kinds", "generate.ts", ["--workspace", at.unread, "--dry-run"]),
+    record("generate, unsupported kinds", "generate.ts", ["--workspace", at.unsupported, "--dry-run"]),
     record("orphans", "find-orphans.ts", ["--workspace", at.orphans]),
     record("generate, encodings", "generate.ts", ["--workspace", at.encodings, "--dry-run"]),
     record("generate, failing files", "generate.ts", ["--workspace", at.failing, "--dry-run"]),
@@ -301,8 +301,8 @@ describe("what git ignores", () => {
   });
 
   it("is said to be read from the workspace's .gitignore alone outside a repository", () => {
-    const result = ran("generate, unread kinds");
-    expect(result.stdout).toContain(`[live-docs] Not in a git repository, so of what to leave out only ${path.join(at.unread, ".gitignore")} and the configuration's exclude are read.`);
+    const result = ran("generate, unsupported kinds");
+    expect(result.stdout).toContain(`[live-docs] Not in a git repository, so of what to leave out only ${path.join(at.unsupported, ".gitignore")} and the configuration's exclude are read.`);
   });
 });
 
@@ -348,7 +348,7 @@ describe("live-docs:orphans", () => {
 
 describe("the kinds of file no reader reads", () => {
   it("are named at the end of generation with their counts, a picture and a solution not among them", () => {
-    const result = ran("generate, unread kinds");
+    const result = ran("generate, unsupported kinds");
     expect(result.status, result.stderr).toBe(0);
     expect(result.stdout).toContain("[live-docs] Unsupported, so their docs hold no symbols or links: 2 .vb, 1 .SqlDataProvider.\n");
   });

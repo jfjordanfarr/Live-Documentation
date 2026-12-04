@@ -195,8 +195,14 @@ export interface FileHost {
 export interface WorkspaceReads {
   /** A file's text as the one reading step reads it, or why it was not read as text. */
   readingOf(absolutePath: string): Promise<SourceTextReading>;
-  /** A file's first `bytes` bytes, from its whole read when it was read whole. */
-  headOf(absolutePath: string, bytes: number): Promise<Uint8Array>;
+  /** Whether a file is binary, by the run's test of its first bytes: from its whole read when it was read whole. */
+  isBinary(absolutePath: string): Promise<boolean>;
+}
+
+/** The run's one test of whether a file is binary, over its first `bytes` bytes (`isBinaryContent` in `archetype.ts`). */
+export interface BinaryTest {
+  bytes: number;
+  isBinary(head: Uint8Array): boolean;
 }
 
 /** What a run's reads tell of themselves as they go. */
@@ -205,30 +211,31 @@ export interface ReadsWatch {
   onFirstRead?: (absolutePath: string) => void;
 }
 
-/** What one whole read of a file kept: its reading, and its first bytes. */
+/** What one whole read of a file kept: its reading, and whether its first bytes are binary. */
 interface Kept {
   reading: SourceTextReading;
-  head: Uint8Array;
+  binary: boolean;
 }
 
 /**
- * The reads of one run over a host. Of each whole read the first `keptHead` bytes are kept with its reading, so that a
- * head no longer than that is answered without asking the host again; a head asked of a file not read whole is asked
- * of the host, once. Every file read whole is kept for the run. A budget on what is kept was built and measured on
+ * The reads of one run over a host. Each whole read keeps its reading and the answer of the binary test over its first
+ * bytes, so that the test asks the host nothing more; the test of a file not read whole asks the host for its first
+ * bytes, once. Every file read whole is kept for the run. A budget on what is kept was built and measured on
  * 2026-11-22, under Node on the whole of DNN and in a slowed page on its Library, and deleted the same day: no budget
  * moved the time beyond the machine's noise or the peak beyond its spread.
+ *
+ * Until 2026-12-04 the first 8,000 bytes themselves were kept, of every file read whole and of every file the test read
+ * the head of, for the one question the generator asks of them: 56 MB of 243 live at the end of a scan of 8,230 files of
+ * WebsitePanel (`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/large-folders/README.md`).
  */
-export function workspaceReads(host: Pick<FileHost, "read" | "head">, keptHead: number, watch: ReadsWatch = {}): WorkspaceReads {
+export function workspaceReads(host: Pick<FileHost, "read" | "head">, test: BinaryTest, watch: ReadsWatch = {}): WorkspaceReads {
   const whole = new Map<string, Promise<Kept>>();
-  const heads = new Map<string, Promise<Uint8Array>>();
+  const tested = new Map<string, Promise<boolean>>();
   const readWhole = (absolutePath: string): Promise<Kept> => {
     let kept = whole.get(absolutePath);
     if (kept === undefined) {
       watch.onFirstRead?.(absolutePath);
-      // A copy, so that the head kept holds none of the rest of the file's bytes. Not `slice`: on Node's `Buffer`, which
-      // the Node host hands, `slice` is a view of the same memory, and the head kept every file's bytes whole for the run
-      // (about 250 MB more at the peak on the whole of DNN until this was found, 2026-11-22).
-      kept = host.read(absolutePath).then((bytes) => ({ reading: decodeSourceText(bytes), head: new Uint8Array(bytes.subarray(0, keptHead)) }));
+      kept = host.read(absolutePath).then((bytes) => ({ reading: decodeSourceText(bytes), binary: test.isBinary(bytes.subarray(0, test.bytes)) }));
       const reading = kept;
       whole.set(absolutePath, reading);
       // A failure is the asker's alone; the next to ask reads again.
@@ -240,18 +247,18 @@ export function workspaceReads(host: Pick<FileHost, "read" | "head">, keptHead: 
   };
   return {
     readingOf: async (absolutePath) => (await readWhole(absolutePath)).reading,
-    headOf: async (absolutePath, bytes) => {
-      if (whole.has(absolutePath) && bytes <= keptHead) return (await readWhole(absolutePath)).head.subarray(0, bytes);
-      const key = `${bytes}\0${absolutePath}`;
-      let head = heads.get(key);
-      if (head === undefined) {
-        head = host.head(absolutePath, bytes);
-        heads.set(key, head);
-        head.then(undefined, () => {
-          heads.delete(key);
+    isBinary: async (absolutePath) => {
+      if (whole.has(absolutePath)) return (await readWhole(absolutePath)).binary;
+      let answer = tested.get(absolutePath);
+      if (answer === undefined) {
+        answer = host.head(absolutePath, test.bytes).then((head) => test.isBinary(head));
+        const asked = answer;
+        tested.set(absolutePath, asked);
+        asked.then(undefined, () => {
+          if (tested.get(absolutePath) === asked) tested.delete(absolutePath);
         });
       }
-      return head;
+      return answer;
     }
   };
 }

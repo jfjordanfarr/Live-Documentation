@@ -8,7 +8,10 @@
  * referenced project's name when the file lies outside the scan, does not
  * exist, or is one of two whose names differ only by case, so that a map of
  * several scans can match the name to the project that publishes it; its package references, external as
- * `name@version`; and its assembly references, external by name. Compiled
+ * `name@version`; and its assembly references, external by name, except one whose `HintPath` names the very file
+ * one project of the scan builds, which is linked to that project's file as a project reference is
+ * (`dotnetProjects`; one that settles on no one project, where the scan builds an assembly of that name, is said
+ * as a notice). Compiled
  * files are not listed: a system is a folder, and the folder already says
  * which files belong to it. The folder, and whether the project is a test
  * project, go to the first pass's test index (`tests`), by which a file of a
@@ -19,16 +22,16 @@ import path from "../../tooling/enginePath";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText } from "../../tooling/sourceText";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, WorkspaceSymbolIndex } from "../core";
+import type { SourceNotice } from "../coreTypes";
 import { PROJECT_KINDS } from "../openings";
 import { folderOf, joinWorkspacePath, workspaceFile } from "./dotnetPaths";
+import { ASSEMBLY_REFERENCE_REASON, projectProperty, projectReach } from "./dotnetProjects";
 import { withoutXmlComments } from "./dotnetXml";
 import type { LanguageAdapter } from "./index";
 
 const PROJECT_REFERENCE  = /<ProjectReference\b[^>]*?\bInclude\s*=\s*"([^"]+)"/giu;
 const PACKAGE_REFERENCE  = /<PackageReference\b([^>]*?)(?:\/>|>([\s\S]*?)<\/PackageReference>)/giu;
 const ASSEMBLY_REFERENCE = /<Reference\b[^>]*?\bInclude\s*=\s*"([^",]+)/giu;
-const OUTPUT_TYPE        = /<OutputType>\s*([^<]+?)\s*<\/OutputType>/iu;
-const ASSEMBLY_NAME      = /<AssemblyName>\s*([^<]+?)\s*<\/AssemblyName>/iu;
 const SDK                = /<Project\b[^>]*?\bSdk\s*=\s*"([^"]+)"/iu;
 const PROJECT_TYPE_GUIDS = /<ProjectTypeGuids>([^<]*)<\/ProjectTypeGuids>/iu;
 const VERSION_ELEMENT    = /<Version>\s*([^<]+?)\s*<\/Version>/iu;
@@ -52,13 +55,13 @@ export function projectKind(text: string): string {
   if (/\.Web$/iu.test(sdk) || (PROJECT_TYPE_GUIDS.exec(content)?.[1] ?? "").toLowerCase().includes(WEB_APPLICATION_GUID)) {
     return "web";
   }
-  const outputType = OUTPUT_TYPE.exec(content)?.[1].toLowerCase();
+  const outputType = projectProperty(content, "OutputType")?.toLowerCase();
   return outputType === "exe" || outputType === "winexe" ? "program" : "library";
 }
 
-/** The name of the project a project file declares: its assembly name, or the file's stem. */
+/** The name of the project a project file declares: its assembly name, the last it writes as MSBuild takes it, or the file's stem. */
 function projectName(projectFile: string, content: string): string {
-  return ASSEMBLY_NAME.exec(content)?.[1] ?? path.basename(projectFile).replace(/\.[^.]+$/u, "");
+  return projectProperty(content, "AssemblyName") || path.basename(projectFile).replace(/\.[^.]+$/u, "");
 }
 
 /** Language adapter for .NET project files: the project as a symbol, and what it references as dependencies. */
@@ -82,6 +85,20 @@ export const projectAdapter: LanguageAdapter = {
       }
     }
 
+    // A reference to the very file one project of the scan builds, by its `HintPath`, is a reference to that project
+    // (`dotnetProjects`); one whose path settles on no one project, where a project builds an assembly of that name, is
+    // said and stays a name.
+    const notices: SourceNotice[] = [];
+    const builtBy = new Set<string>();
+    for (const reference of (await projectReach(workspaceRoot, fileIndex)).assemblyReferencesOf(thisFile)) {
+      if (reference.project !== undefined) {
+        builtBy.add(reference.name.toLowerCase());
+        projects.set(reference.project, { specifier: reference.project, resolvedPath: reference.project, symbols: [referencedProjectName(reference.project, symbolIndex)], kind: "import" });
+      } else if (reference.namesakes !== undefined) {
+        notices.push({ reason: ASSEMBLY_REFERENCE_REASON, subject: `${reference.name} (${reference.hint})` });
+      }
+    }
+
     const external = new Set<string>();
     let testSdk = false;
     for (const match of content.matchAll(PACKAGE_REFERENCE)) {
@@ -91,14 +108,19 @@ export const projectAdapter: LanguageAdapter = {
       if (id?.toLowerCase() === "microsoft.net.test.sdk") testSdk = true;
     }
     for (const match of content.matchAll(ASSEMBLY_REFERENCE)) {
-      external.add(match[1].trim());
+      if (!builtBy.has(match[1].trim().toLowerCase())) external.add(match[1].trim());
     }
 
     const dependencies = [
       ...Array.from(projects.values()).sort((left, right) => compareText(left.specifier, right.specifier)),
       ...Array.from(external).sort().map((specifier) => ({ specifier, symbols: [], kind: "import" as const }))
     ];
-    return { symbols, dependencies, tests: { project: { folder: folderOf(thisFile), test: isTestProject(content, testSdk) } } };
+    return {
+      symbols,
+      dependencies,
+      tests: { project: { folder: folderOf(thisFile), test: isTestProject(content, testSdk) } },
+      ...(notices.length > 0 ? { notices } : {})
+    };
   }
 };
 
