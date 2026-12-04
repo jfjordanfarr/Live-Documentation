@@ -1,0 +1,188 @@
+{
+ "folder": "appleseed",
+ "scripts": 823,
+ "classic": 798,
+ "nearMisses": {
+  "severalDeclare": 3550,
+  "throughGlobalObject": 248,
+  "browserNameDeclared": 57
+ },
+ "lines": [
+  {
+   "from": "Master/Appleseed/Projects/PortableAreas/HostWebSite/Scripts/fckeditor/editor/dialog/fck_flash/fck_flash.js",
+   "to": "Master/Appleseed/Projects/PortableAreas/HostWebSite/Scripts/fckeditor/editor/dialog/common/fck_dialog_common.js",
+   "names": [
+    "GetAttribute",
+    "GetE",
+    "OpenFileBrowser",
+    "SelectField",
+    "SetAttribute",
+    "ShowE"
+   ]
+  },
+  {
+   "from": "Master/Appleseed/Projects/PortableAreas/HostWebSite/Scripts/fckeditor/editor/dialog/fck_image/fck_image.js",
+   "to": "Master/Appleseed/Projects/PortableAreas/HostWebSite/Scripts/fckeditor/editor/dialog/common/fck_dialog_common.js",
+   "names": [
+    "GetAttribute",
+    "GetE",
+    "OpenFileBrowser",
+    "SelectField",
+    "SetAttribute",
+    "ShowE"
+   ]
+  },
+  {
+   "from": "Master/Appleseed/Projects/PortableAreas/HostWebSite/Scripts/fckeditor/editor/dialog/fck_link/fck_link.js",
+   "to": "Master/Appleseed/Projects/PortableAreas/HostWebSite/Scripts/fckeditor/editor/dialog/common/fck_dialog_common.js",
+   "names": [
+    "GetE",
+    "OpenFileBrowser",
+    "SelectField",
+    "SetAttribute",
+    "ShowE"
+   ]
+  },
+  {
+   "from": "Master/Appleseed/Projects/PortableAreas/HostWebSite/Scripts/jquery.FCKEditor.js",
+   "to": "Master/Appleseed/Projects/PortableAreas/HostWebSite/Scripts/fckeditor/fckeditor.js",
+   "names": [
+    "FCKeditor"
+   ]
+  },
+  {
+   "from": "Master/Appleseed/WebSites/Appleseed/aspnet_client/Appleseed_scripts/MainMenu_Horizontal.js",
+   "to": "Master/Appleseed/WebSites/Appleseed/aspnet_client/Appleseed_scripts/xmenu4.js",
+   "names": [
+    "xMenu4",
+    "xMnuMgr"
+   ]
+  },
+  {
+   "from": "Master/Appleseed/WebSites/Appleseed/aspnet_client/CKEditorV4.6.2/plugins/versionbtn/plugin.js",
+   "to": "Master/Appleseed/WebSites/Appleseed/aspnet_client/js/AppleseedScripts.js",
+   "names": [
+    "openInModal"
+   ]
+  },
+  {
+   "from": "Master/Appleseed/WebSites/Appleseed/aspnet_client/CSSControlAdapters/AdapterUtils.js",
+   "to": "Master/Appleseed/WebSites/Appleseed/aspnet_client/CSSControlAdapters/MenuAdapter.js",
+   "names": [
+    "topmostClass"
+   ]
+  },
+  {
+   "from": "Master/Appleseed/WebSites/Appleseed/aspnet_client/CSSControlAdapters/MenuAdapter.js",
+   "to": "Master/Appleseed/WebSites/Appleseed/aspnet_client/CSSControlAdapters/AdapterUtils.js",
+   "names": [
+    "AddClass__CssFriendlyAdapters",
+    "RemoveClass__CssFriendlyAdapters"
+   ]
+  },
+  {
+   "from": "Master/Appleseed/WebSites/Appleseed/aspnet_client/CSSControlAdapters/TreeViewAdapter.js",
+   "to": "Master/Appleseed/WebSites/Appleseed/aspnet_client/CSSControlAdapters/AdapterUtils.js",
+   "names": [
+    "HasAnyClass__CssFriendlyAdapters",
+    "HasClass__CssFriendlyAdapters",
+    "SwapClass__CssFriendlyAdapters",
+    "SwapOrAddClass__CssFriendlyAdapters"
+   ]
+  },
+  {
+   "from": "Master/Appleseed/WebSites/Appleseed/aspnet_client/Evolutility/PixEvo/JS/EvolUtility.js",
+   "to": "Master/Appleseed/WebSites/Appleseed/aspnet_client/Evolutility/PixEvo/JS/EvolDate.js",
+   "names": [
+    "isDate",
+    "updateDateField"
+   ]
+  },
+  {
+   "from": "Master/Appleseed/WebSites/Appleseed/aspnet_client/Evolutility/PixEvo/JS/EvolUtility.js",
+   "to": "Master/Appleseed/WebSites/Appleseed/aspnet_client/Evolutility/PixEvo/nicEdit/nicEdit.js",
+   "names": [
+    "nicEditor",
+    "nicEditors"
+   ]
+  },
+  {
+   "from": "Master/Appleseed/WebSites/Appleseed/aspnet_client/system_web/2_0_50727/CrystalReportWebFormViewer3/js/calendar_param.js",
+   "to": "Master/Appleseed/WebSites/Appleseed/aspnet_client/Evolutility/PixEvo/JS/EvolDate.js",
+   "names": [
+    "day"
+   ]
+  },
+  {
+   "from": "Master/Appleseed/WebSites/Appleseed/aspnet_client/system_web/2_0_50727/CrystalReportWebFormViewer3/js/calendar_param.js",
+   "to": "Master/Appleseed/WebSites/Appleseed/aspnet_client/system_web/2_0_50727/CrystalReportWebFormViewer3/js/dt_param.js",
+   "names": [
+    "GLDT"
+   ]
+  },
+  {
+   "from": "Master/Appleseed/WebSites/Appleseed/aspnet_client/system_web/2_0_50727/CrystalReportWebFormViewer3/js/prompts_param.js",
+   "to": "Master/Appleseed/WebSites/Appleseed/aspnet_client/system_web/2_0_50727/CrystalReportWebFormViewer3/js/dt_param.js",
+   "names": [
+    "GLDT",
+    "NeutralDT2D"
+   ]
+  },
+  {
+   "from": "Master/Appleseed/WebSites/Appleseed/aspnet_client/x/x_debug.js",
+   "to": "Master/Appleseed/WebSites/Appleseed/aspnet_client/x/x_dom.js",
+   "names": [
+    "xGetComputedStyle"
+   ]
+  },
+  {
+   "from": "Master/Appleseed/WebSites/Appleseed/aspnet_client/x/x_popup.js",
+   "to": "Master/Appleseed/WebSites/Appleseed/aspnet_client/x/x_misc.js",
+   "names": [
+    "xCardinalPosition"
+   ]
+  },
+  {
+   "from": "Master/Appleseed/WebSites/Appleseed/aspnet_client/x/x_popup.js",
+   "to": "Master/Appleseed/WebSites/Appleseed/aspnet_client/x/x_slide.js",
+   "names": [
+    "xSlideTo"
+   ]
+  },
+  {
+   "from": "Master/Appleseed/WebSites/Appleseed/aspnet_client/x/x_popup.js",
+   "to": "Master/Appleseed/WebSites/Appleseed/aspnet_client/x/x_timer.js",
+   "names": [
+    "xTimer"
+   ]
+  },
+  {
+   "from": "Master/Appleseed/WebSites/Appleseed/aspnet_client/x/x_tip.js",
+   "to": "Master/Appleseed/WebSites/Appleseed/aspnet_client/x/x_dom.js",
+   "names": [
+    "xGetElementsByClassName"
+   ]
+  },
+  {
+   "from": "Master/Appleseed/WebSites/Appleseed/aspnet_client/x/x_tpg.js",
+   "to": "Master/Appleseed/WebSites/Appleseed/aspnet_client/x/x_core.js",
+   "names": [
+    "xDisplay"
+   ]
+  },
+  {
+   "from": "Master/Appleseed/WebSites/Appleseed/aspnet_client/x/x_tpg.js",
+   "to": "Master/Appleseed/WebSites/Appleseed/aspnet_client/x/x_dom.js",
+   "names": [
+    "xGetElementsByClassName"
+   ]
+  },
+  {
+   "from": "Master/Appleseed/WebSites/Appleseed/aspnet_client/x/x_win.js",
+   "to": "Master/Appleseed/WebSites/Appleseed/aspnet_client/x/x_dom.js",
+   "names": [
+    "xGetElementsByClassName"
+   ]
+  }
+ ]
+}

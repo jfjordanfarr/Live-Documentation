@@ -1,0 +1,47 @@
+{
+ "folder": "dnn-platform",
+ "scripts": 1330,
+ "classic": 632,
+ "nearMisses": {
+  "severalDeclare": 3702,
+  "throughGlobalObject": 204,
+  "browserNameDeclared": 0
+ },
+ "lines": [
+  {
+   "from": "DNN Platform/Modules/Journal/Scripts/journalcomments.js",
+   "to": "DNN Platform/Modules/Journal/Scripts/journal.js",
+   "names": [
+    "bindConfirm"
+   ]
+  },
+  {
+   "from": "DNN Platform/Modules/Samples/Dnn.ContactList.Spa/ClientScripts/contacts.js",
+   "to": "DNN Platform/Modules/Samples/Dnn.ContactList.Spa/ClientScripts/pager.js",
+   "names": [
+    "pager"
+   ]
+  },
+  {
+   "from": "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/js/Options.js",
+   "to": "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/js/jquery.notification.js",
+   "names": [
+    "showNotification"
+   ]
+  },
+  {
+   "from": "DNN Platform/Website/Resources/Shared/components/SimpleMDE/simplemde.js",
+   "to": "DNN Platform/Providers/HtmlEditorProviders/DNNConnect.CKE/Browser/js/jquery.ImageSlider.js",
+   "names": [
+    "ratio"
+   ]
+  },
+  {
+   "from": "DNN Platform/Website/Resources/Shared/components/SimpleMDE/spell-checker.js",
+   "to": "DNN Platform/Website/Resources/Shared/components/SimpleMDE/typo.js",
+   "names": [
+    "Typo"
+   ]
+  }
+ ]
+}

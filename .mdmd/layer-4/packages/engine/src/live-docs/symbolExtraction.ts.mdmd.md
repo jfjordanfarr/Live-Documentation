@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/symbolExtraction.ts`
-- Generated At: 2026-11-19T21:10:12.692Z
+- Generated At: 2026-12-04T06:07:40.259Z
 
 ## Authored
 ### Purpose
@@ -26,7 +26,7 @@ TypeScript AST symbol extraction for Live Documentation. Walks the AST of TypeSc
 ### Public Symbols
 #### `inferScriptKind` {#symbol-inferscriptkind}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/symbolExtraction.ts#L32)
+- Source: [source](../../../../../../packages/engine/src/live-docs/symbolExtraction.ts#L34)
 - Returns: `ts.ScriptKind`
 
 ##### `inferScriptKind` — Summary
@@ -40,7 +40,7 @@ The appropriate ScriptKind for parsing
 
 #### `collectExportedSymbols` {#symbol-collectexportedsymbols}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/symbolExtraction.ts#L62)
+- Source: [source](../../../../../../packages/engine/src/live-docs/symbolExtraction.ts#L64)
 - Returns: [`PublicSymbolEntry`](./coreTypes.ts.mdmd.md#symbol-publicsymbolentry)[]
 - Parameters: `sourceFile`: `ts.SourceFile`
 
@@ -56,6 +56,8 @@ A location-sorted list of exported symbols suitable for Live Doc rendering.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`classicScripts.isClassicScript`](./classicScripts.ts.mdmd.md#symbol-isclassicscript)
+- [`classicScripts.scriptGlobals`](./classicScripts.ts.mdmd.md#symbol-scriptglobals)
 - [`coreTypes.PublicSymbolEntry`](./coreTypes.ts.mdmd.md#symbol-publicsymbolentry) (type-only)
 - [`coreTypes.TypeReference`](./coreTypes.ts.mdmd.md#symbol-typereference) (type-only)
 - [`coreUtils.getNodeLocation`](./coreUtils.ts.mdmd.md#symbol-getnodelocation)
@@ -63,5 +65,6 @@ A location-sorted list of exported symbols suitable for Live Doc rendering.
 - [`coreUtils.hasExportModifier`](./coreUtils.ts.mdmd.md#symbol-hasexportmodifier)
 - [`coreUtils.resolveExportAssignmentName`](./coreUtils.ts.mdmd.md#symbol-resolveexportassignmentname)
 - [`jsDoc.extractJsDocDocumentation`](./jsDoc.ts.mdmd.md#symbol-extractjsdocdocumentation)
+- [`enginePath.path`](../tooling/enginePath.ts.mdmd.md)
 - `typescript` - `ts`
 <!-- LIVE-DOC:END Dependencies -->

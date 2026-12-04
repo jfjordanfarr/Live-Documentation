@@ -1,0 +1,187 @@
+{
+ "folder": "mojoportal",
+ "scripts": 1141,
+ "classic": 1036,
+ "nearMisses": {
+  "severalDeclare": 269,
+  "throughGlobalObject": 135,
+  "browserNameDeclared": 76
+ },
+ "lines": [
+  {
+   "from": "Web/ClientScript/daterangehelper.js",
+   "to": "Web/ClientScript/dateutils.js",
+   "names": [
+    "formatDate",
+    "getDateFromFormat"
+   ]
+  },
+  {
+   "from": "Web/ClientScript/ddcolorpicker.js",
+   "to": "Web/ClientScript/ddwindow/dhtmlwindow.js",
+   "names": [
+    "dhtmlwindow"
+   ]
+  },
+  {
+   "from": "Web/ClientScript/edit_area082/autocompletion.js",
+   "to": "Web/ClientScript/edit_area082/edit_area.js",
+   "names": [
+    "_$"
+   ]
+  },
+  {
+   "from": "Web/ClientScript/edit_area082/autocompletion.js",
+   "to": "Web/ClientScript/edit_area082/keyboard.js",
+   "names": [
+    "CtrlPressed",
+    "EA_keys"
+   ]
+  },
+  {
+   "from": "Web/ClientScript/edit_area082/edit_area_full.js",
+   "to": "Web/ClientScript/edit_area082/edit_area_loader.js",
+   "names": [
+    "EditAreaLoader"
+   ]
+  },
+  {
+   "from": "Web/ClientScript/edit_area082/edit_area_functions.js",
+   "to": "Web/ClientScript/edit_area082/edit_area.js",
+   "names": [
+    "EditArea",
+    "_$"
+   ]
+  },
+  {
+   "from": "Web/ClientScript/edit_area082/edit_area.js",
+   "to": "Web/ClientScript/edit_area082/keyboard.js",
+   "names": [
+    "keyDown"
+   ]
+  },
+  {
+   "from": "Web/ClientScript/edit_area082/highlight.js",
+   "to": "Web/ClientScript/edit_area082/edit_area.js",
+   "names": [
+    "EditArea",
+    "_$"
+   ]
+  },
+  {
+   "from": "Web/ClientScript/edit_area082/manage_area.js",
+   "to": "Web/ClientScript/edit_area082/edit_area.js",
+   "names": [
+    "EditArea",
+    "_$"
+   ]
+  },
+  {
+   "from": "Web/ClientScript/edit_area082/reg_syntax.js",
+   "to": "Web/ClientScript/edit_area082/edit_area_loader.js",
+   "names": [
+    "EditAreaLoader"
+   ]
+  },
+  {
+   "from": "Web/ClientScript/edit_area082/regexp.js",
+   "to": "Web/ClientScript/edit_area082/edit_area.js",
+   "names": [
+    "EditArea"
+   ]
+  },
+  {
+   "from": "Web/ClientScript/edit_area082/resize_area.js",
+   "to": "Web/ClientScript/edit_area082/edit_area_loader.js",
+   "names": [
+    "EditAreaLoader"
+   ]
+  },
+  {
+   "from": "Web/ClientScript/edit_area082/search_replace.js",
+   "to": "Web/ClientScript/edit_area082/edit_area.js",
+   "names": [
+    "EditArea",
+    "_$"
+   ]
+  },
+  {
+   "from": "Web/ClientScript/google/gears/saved_mail.js",
+   "to": "Web/ClientScript/google/gears/saved_queries.js",
+   "names": [
+    "ensureSavedQueryTable"
+   ]
+  },
+  {
+   "from": "Web/ClientScript/google/gears/worker.js",
+   "to": "Web/ClientScript/google/gears/xhr.js",
+   "names": [
+    "doRequest"
+   ]
+  },
+  {
+   "from": "Web/Scripts/WebForms/Focus.js",
+   "to": "Web/Scripts/WebForms/WebForms.js",
+   "names": [
+    "__nonMSDOMBrowser"
+   ]
+  },
+  {
+   "from": "Web/Scripts/WebForms/Menu.js",
+   "to": "Web/Scripts/WebForms/WebForms.js",
+   "names": [
+    "WebForm_AppendToClassName",
+    "WebForm_GetElementById",
+    "WebForm_GetElementByTagName",
+    "WebForm_GetElementDir",
+    "WebForm_GetElementPosition",
+    "WebForm_GetElementsByTagName",
+    "WebForm_RemoveClassName",
+    "WebForm_SetElementHeight",
+    "WebForm_SetElementWidth",
+    "WebForm_SetElementX",
+    "WebForm_SetElementY"
+   ]
+  },
+  {
+   "from": "Web/Scripts/WebForms/MSAjax/MicrosoftAjaxWebForms.js",
+   "to": "Web/Scripts/WebForms/Focus.js",
+   "names": [
+    "WebForm_AutoFocus",
+    "WebForm_CanFocus",
+    "WebForm_FindFirstFocusableChild"
+   ]
+  },
+  {
+   "from": "Web/Scripts/WebForms/MSAjax/MicrosoftAjaxWebForms.js",
+   "to": "Web/Scripts/WebForms/WebUIValidation.js",
+   "names": [
+    "Page_ClientValidate"
+   ]
+  },
+  {
+   "from": "Web/Scripts/WebForms/TreeView.js",
+   "to": "Web/Scripts/WebForms/WebForms.js",
+   "names": [
+    "WebForm_AppendToClassName",
+    "WebForm_GetParentByTagName",
+    "WebForm_RemoveClassName",
+    "__nonMSDOMBrowser"
+   ]
+  },
+  {
+   "from": "Web/Scripts/WebForms/WebForms.js",
+   "to": "Web/Scripts/WebForms/WebUIValidation.js",
+   "names": [
+    "Page_ClientValidate"
+   ]
+  },
+  {
+   "from": "Web/Scripts/WebForms/WebUIValidation.js",
+   "to": "Web/Scripts/WebForms/WebForms.js",
+   "names": [
+    "__nonMSDOMBrowser"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,305 @@
+{
+ "folder": "blogengine",
+ "scripts": 954,
+ "classic": 886,
+ "nearMisses": {
+  "severalDeclare": 251,
+  "throughGlobalObject": 15,
+  "browserNameDeclared": 20
+ },
+ "lines": [
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/content/blogs/blogController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/common.js",
+   "names": [
+    "bindCommon",
+    "processChecked"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/content/blogs/blogController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/grid-helpers.js",
+   "names": [
+    "gridInit"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/content/categories/categoryController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/common.js",
+   "names": [
+    "bindCommon",
+    "processChecked"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/content/categories/categoryController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/grid-helpers.js",
+   "names": [
+    "gridInit"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/content/comments/commentController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/common.js",
+   "names": [
+    "bindCommon",
+    "findInArray",
+    "processChecked"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/content/comments/commentController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/grid-helpers.js",
+   "names": [
+    "gridInit"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/content/comments/commentFilters.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/common.js",
+   "names": [
+    "bindCommon",
+    "processChecked"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/content/comments/commentFilters.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/grid-helpers.js",
+   "names": [
+    "gridInit"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/content/pages/pageController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/common.js",
+   "names": [
+    "bindCommon",
+    "processChecked"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/content/pages/pageController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/grid-helpers.js",
+   "names": [
+    "gridInit"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/content/posts/postController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/common.js",
+   "names": [
+    "bindCommon",
+    "processChecked"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/content/posts/postController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/grid-helpers.js",
+   "names": [
+    "gridInit"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/content/tags/tagController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/common.js",
+   "names": [
+    "bindCommon",
+    "processChecked"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/content/tags/tagController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/grid-helpers.js",
+   "names": [
+    "gridInit"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/custom/plugins/pluginController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/common.js",
+   "names": [
+    "bindCommon",
+    "getFromQueryString",
+    "processChecked"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/custom/plugins/pluginController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/grid-helpers.js",
+   "names": [
+    "gridInit"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/custom/themes/themeController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/common.js",
+   "names": [
+    "bindCommon",
+    "getFromQueryString",
+    "processChecked"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/custom/themes/themeController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/grid-helpers.js",
+   "names": [
+    "gridInit"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/custom/widgets/widgetController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/common.js",
+   "names": [
+    "bindCommon"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/custom/widgets/widgetGalleryController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/common.js",
+   "names": [
+    "bindCommon",
+    "getFromQueryString"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/custom/widgets/widgetGalleryController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/grid-helpers.js",
+   "names": [
+    "gridInit"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/dashboard/dashboardController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/common.js",
+   "names": [
+    "bindCommon",
+    "findInArray"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/editor/filemanagerController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/grid-helpers.js",
+   "names": [
+    "gridInit"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/editor/pageeditorController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/common.js",
+   "names": [
+    "getFromQueryString"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/editor/pageeditorController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/editor/editor-helpers.js",
+   "names": [
+    "IsImage",
+    "toSlug"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/editor/posteditorController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/common.js",
+   "names": [
+    "getFromQueryString"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/editor/posteditorController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/editor/editor-helpers.js",
+   "names": [
+    "IsImage",
+    "get_tags",
+    "load_tags",
+    "toSlug"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/security/profile/profileController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/common.js",
+   "names": [
+    "bindCommon"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/security/roles/roleController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/common.js",
+   "names": [
+    "bindCommon",
+    "processChecked"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/security/roles/roleController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/grid-helpers.js",
+   "names": [
+    "gridInit"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/security/users/userController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/common.js",
+   "names": [
+    "bindCommon",
+    "processChecked"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/security/users/userController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/grid-helpers.js",
+   "names": [
+    "gridInit"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/settings/controls/blogrollController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/common.js",
+   "names": [
+    "processChecked"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/settings/controls/blogrollController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/grid-helpers.js",
+   "names": [
+    "gridInit"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/settings/controls/pingController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/common.js",
+   "names": [
+    "processChecked"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/settings/controls/pingController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/grid-helpers.js",
+   "names": [
+    "gridInit"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/settings/settingController.js",
+   "to": "BlogEngine/BlogEngine.NET/admin/app/common.js",
+   "names": [
+    "bindCommon"
+   ]
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/Scripts/syntaxhighlighter/scripts/shLegacy.js",
+   "to": "BlogEngine/BlogEngine.NET/Scripts/syntaxhighlighter/scripts/XRegExp.js",
+   "names": [
+    "XRegExp"
+   ]
+  },
+  {
+   "from": "lib/syntaxhighlighter_3.0.83/src/shLegacy.js",
+   "to": "BlogEngine/BlogEngine.NET/Scripts/syntaxhighlighter/scripts/XRegExp.js",
+   "names": [
+    "XRegExp"
+   ]
+  }
+ ]
+}

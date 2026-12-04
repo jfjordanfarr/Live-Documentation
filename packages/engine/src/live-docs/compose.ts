@@ -250,8 +250,9 @@ interface ResolvedTypeLocation {
  * @remarks
  * A type the file itself declares links within the doc, whatever other files
  * declare under the same name. Otherwise the candidates are the files written
- * in the same language: one that declares the type wins over a barrel that only
- * re-exports it, then the file closest to the one being rendered.
+ * in the same language, a classic script's globals aside: one that declares the
+ * type wins over a barrel that only re-exports it, then the file closest to the
+ * one being rendered.
  */
 function resolveTypeToLiveDoc(
   typeName: string,
@@ -271,7 +272,8 @@ function resolveTypeToLiveDoc(
 
   const language = languageOf(currentSourcePath);
   const elsewhere = locations
-    .filter((loc) => loc.sourcePath !== currentSourcePath && languageOf(loc.sourcePath) === language)
+    // A classic script's global is a value of the page, named only by scripts (`classicScripts.ts`), never a type.
+    .filter((loc) => loc.sourcePath !== currentSourcePath && languageOf(loc.sourcePath) === language && !loc.isGlobal)
     .sort(compareDeclarationsFirst(currentSourcePath));
   if (elsewhere.length > 0) {
     return { location: elsewhere[0], isSelfReference: false };

@@ -1,0 +1,76 @@
+{
+ "folder": "bugnet",
+ "scripts": 226,
+ "classic": 222,
+ "nearMisses": {
+  "severalDeclare": 8,
+  "throughGlobalObject": 21,
+  "browserNameDeclared": 0
+ },
+ "lines": [
+  {
+   "from": "src/BugNET_WAP/Scripts/WebForms/Focus.js",
+   "to": "src/BugNET_WAP/Scripts/WebForms/WebForms.js",
+   "names": [
+    "__nonMSDOMBrowser"
+   ]
+  },
+  {
+   "from": "src/BugNET_WAP/Scripts/WebForms/Menu.js",
+   "to": "src/BugNET_WAP/Scripts/WebForms/WebForms.js",
+   "names": [
+    "WebForm_AppendToClassName",
+    "WebForm_GetElementById",
+    "WebForm_GetElementByTagName",
+    "WebForm_GetElementDir",
+    "WebForm_GetElementPosition",
+    "WebForm_GetElementsByTagName",
+    "WebForm_RemoveClassName",
+    "WebForm_SetElementHeight",
+    "WebForm_SetElementWidth",
+    "WebForm_SetElementX",
+    "WebForm_SetElementY"
+   ]
+  },
+  {
+   "from": "src/BugNET_WAP/Scripts/WebForms/MSAjax/MicrosoftAjaxWebForms.js",
+   "to": "src/BugNET_WAP/Scripts/WebForms/Focus.js",
+   "names": [
+    "WebForm_AutoFocus",
+    "WebForm_CanFocus",
+    "WebForm_FindFirstFocusableChild"
+   ]
+  },
+  {
+   "from": "src/BugNET_WAP/Scripts/WebForms/MSAjax/MicrosoftAjaxWebForms.js",
+   "to": "src/BugNET_WAP/Scripts/WebForms/WebUIValidation.js",
+   "names": [
+    "Page_ClientValidate"
+   ]
+  },
+  {
+   "from": "src/BugNET_WAP/Scripts/WebForms/TreeView.js",
+   "to": "src/BugNET_WAP/Scripts/WebForms/WebForms.js",
+   "names": [
+    "WebForm_AppendToClassName",
+    "WebForm_GetParentByTagName",
+    "WebForm_RemoveClassName",
+    "__nonMSDOMBrowser"
+   ]
+  },
+  {
+   "from": "src/BugNET_WAP/Scripts/WebForms/WebForms.js",
+   "to": "src/BugNET_WAP/Scripts/WebForms/WebUIValidation.js",
+   "names": [
+    "Page_ClientValidate"
+   ]
+  },
+  {
+   "from": "src/BugNET_WAP/Scripts/WebForms/WebUIValidation.js",
+   "to": "src/BugNET_WAP/Scripts/WebForms/WebForms.js",
+   "names": [
+    "__nonMSDOMBrowser"
+   ]
+  }
+ ]
+}

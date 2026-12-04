@@ -1,0 +1,37 @@
+{
+ "folder": "Trunk",
+ "scripts": 6,
+ "classic": 6,
+ "nearMisses": {
+  "severalDeclare": 0,
+  "throughGlobalObject": 0,
+  "browserNameDeclared": 0
+ },
+ "lines": [
+  {
+   "from": "Sources/WebsitePanel.WebPortal/JavaScript/AdapterUtils.js",
+   "to": "Sources/WebsitePanel.WebPortal/JavaScript/MenuAdapter.js",
+   "names": [
+    "topmostClass"
+   ]
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/JavaScript/MenuAdapter.js",
+   "to": "Sources/WebsitePanel.WebPortal/JavaScript/AdapterUtils.js",
+   "names": [
+    "AddClass__CssFriendlyAdapters",
+    "RemoveClass__CssFriendlyAdapters"
+   ]
+  },
+  {
+   "from": "Sources/WebsitePanel.WebPortal/JavaScript/TreeViewAdapter.js",
+   "to": "Sources/WebsitePanel.WebPortal/JavaScript/AdapterUtils.js",
+   "names": [
+    "HasAnyClass__CssFriendlyAdapters",
+    "HasClass__CssFriendlyAdapters",
+    "SwapClass__CssFriendlyAdapters",
+    "SwapOrAddClass__CssFriendlyAdapters"
+   ]
+  }
+ ]
+}

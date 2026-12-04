@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/fixtures/blazor-telemetry/workspace/wwwroot/js/blazor-telemetry.js`
-- Generated At: 2026-11-19T21:10:24.809Z
+- Generated At: 2026-12-04T06:07:51.835Z
 
 ## Authored
 ### Purpose
@@ -16,7 +16,9 @@ Captures an interop script that reads telemetry attributes from `_Host.cshtml` a
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
-_No public symbols detected_
+#### `telemetryElement` {#symbol-telemetryelement}
+- Type: const
+- Source: [source](../../../../../../../../../tests/integration/fixtures/blazor-telemetry/workspace/wwwroot/js/blazor-telemetry.js#L1)
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
