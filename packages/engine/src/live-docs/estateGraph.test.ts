@@ -149,21 +149,19 @@ describe("deriveEstateGraph", () => {
     expect(estate.files["Contracts/Contracts.csproj"].inbound).toEqual(["Gateway/Gateway.csproj", "Portal/Portal.csproj"]);
   });
 
-  it("links a service contract a scan kept by its name to the one file of another scan that declares it, and to none when two do", () => {
-    const contract = (name: string) => symbol(name, `symbol-${name.replace(/[^a-z]/giu, "").toLowerCase()}`, "service-contract");
-    const client = scan(doc("Connected Services/HubReference/Reference.cs", {
-      dependencies: [{ label: "{http://estate.example/hub}IPaymentHub", qualifiers: ["contract"] }, { label: "{http://tempuri.org/}ICatalogService", qualifiers: ["contract"] }]
-    }));
-    const hubScan = scan(doc("IPaymentHub.cs", { symbols: [contract("{http://estate.example/hub}IPaymentHub")] }));
-    const legacy = scan(doc("ICatalogService.cs", { symbols: [contract("{http://tempuri.org/}ICatalogService")] }));
-    const modern = scan(doc("ICatalogService.cs", { symbols: [contract("{http://tempuri.org/}ICatalogService")] }));
-    const joined = deriveEstateGraph([{ folder: "Client", graph: client }, { folder: "Hub", graph: hubScan }, { folder: "Legacy", graph: legacy }, { folder: "Modern", graph: modern }], location);
-    const edges = joined.files["Client/Connected Services/HubReference/Reference.cs"].edges;
-    expect(edges.find((edge) => edge.label === "{http://estate.example/hub}IPaymentHub")).toEqual({ kind: "import", label: "{http://estate.example/hub}IPaymentHub", basis: "contract", to: "Hub/IPaymentHub.cs", toSymbol: "symbol-httpestateexamplehubipaymenthub" });
-    expect(edges.find((edge) => edge.label === "{http://tempuri.org/}ICatalogService")?.to).toBeUndefined();
+  it("matches a service contract a scan joined to no door of another scan, a route's or a table's least of all", () => {
+    // The second review of 2026-12-04: `{http://tempuri.org/}ISvc` reads as a route of three segments, which a catch-all
+    // or `{a}/{b}/{c}` takes; a contract's door is no door of the estate's join.
+    const client = scan(
+      doc("Reference.cs", { dependencies: [{ label: "ISvc.{http://tempuri.org/}ISvc", link: "./ISvc.cs.md#symbol-svc", qualifiers: ["contract"] }] }),
+      doc("ISvc.cs", { symbols: [symbol("{http://tempuri.org/}ISvc", "symbol-svc", "service-contract")] })
+    );
+    const routes = scan(doc("FallbackController.cs", { symbols: [symbol("GET {*url}", "symbol-get-url", "route"), symbol("GET {a}/{b}/{c}", "symbol-get-abc", "route")] }));
+    const joined = deriveEstateGraph([{ folder: "A", graph: client }, { folder: "B", graph: routes }], location);
+    expect(joined.files["A/Reference.cs"].edges.map((edge) => edge.to)).toEqual(["A/ISvc.cs"]);
   });
 
-  it("still links a database object whose name begins as a contract's does, when no contract door carries it", () => {
+  it("links a database object whose kept name begins with a braced placeholder, as a contract's name does", () => {
     // The first review of 2026-12-04: `string.Format("SELECT COUNT(*) FROM [{0}]..Orders", db)` keeps `{0}..Orders`.
     const reader = scan(doc("OrdersReader.cs", { dependencies: [{ label: "{0}..Orders", qualifiers: ["contract"] }] }));
     const database = scan(doc("Orders.sql", { symbols: [symbol("dbo.Orders", "symbol-doboorders", "table")] }));

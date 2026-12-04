@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/openings.ts`
-- Generated At: 2026-12-04T07:27:21.692Z
+- Generated At: 2026-12-04T08:40:21.702Z
 
 ## Authored
 ### Purpose
@@ -252,16 +252,9 @@ service's port type. A WCF contract's is its `[ServiceContract]` `Name`, else th
 is its `[WebService]` `Name`, else the class's, followed by `Soap`, as ASMX names its binding and port type. Both
 sides are compared whole, as XML compares names: case and a trailing slash of the namespace count.
 
-#### `isServiceContractName` {#symbol-isservicecontractname}
-- Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L288)
-
-##### `isServiceContractName` — Summary
-True for a name {@link serviceContractName} writes: a namespace in braces, then a name with no slash, colon, brace or space.
-
 #### `serviceContractDeclarers` {#symbol-servicecontractdeclarers}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L301)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L296)
 - Parameters: `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 
 ##### `serviceContractDeclarers` — Summary
@@ -275,21 +268,21 @@ and joining every copy would draw a line to each that the proxy was not made fro
 
 #### `SqlObjectName (interface)` {#symbol-sqlobjectname-interface}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L311)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L306)
 
 ##### `SqlObjectName (interface)` — Summary
 An object a database script declares or names: its last two name parts, lowercased, and whether a linked server carries it.
 
 #### `sqlNameParts` {#symbol-sqlnameparts}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L317)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L312)
 
 ##### `sqlNameParts` — Summary
 The parts of a written name, split at the dots outside its quoted names, each quoted name unquoted.
 
 #### `sqlWrittenName` {#symbol-sqlwrittenname}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L347)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L342)
 
 ##### `sqlWrittenName` — Summary
 A name's parts written as one name: joined by dots, a part bare unless it
@@ -301,7 +294,7 @@ back into the same parts.
 
 #### `sqlObjectName (function)` {#symbol-sqlobjectname-function}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L357)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L352)
 - Returns: [`SqlObjectName`](#symbol-sqlobjectname-interface)
 
 ##### `sqlObjectName (function)` — Summary
@@ -312,21 +305,21 @@ schema to its default, a user's in that database, which no text gives and is tak
 
 #### `SqlDeclaration` {#symbol-sqldeclaration}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L915)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L910)
 
 ##### `SqlDeclaration` — Summary
 One object a script declares.
 
 #### `SqlReference` {#symbol-sqlreference}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L924)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L919)
 
 ##### `SqlReference` — Summary
 One object a script or a query names.
 
 #### `readSql` {#symbol-readsql}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L953)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L948)
 
 ##### `readSql` — Summary
 What a script creates and what it names, read from its tokens batch by
@@ -349,7 +342,7 @@ built-in table function, or a method of the `xml` type.
 
 #### `tsqltTestClasses` {#symbol-tsqlttestclasses}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L968)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L963)
 
 ##### `tsqltTestClasses` — Summary
 The schemas a script makes tSQLt test classes, case folded: `EXEC tSQLt.NewTestClass 'Name'`, the name given as a
@@ -358,7 +351,7 @@ procedures of such a schema whose names begin with `test` (tsqlt.org, NewTestCla
 
 #### `sqlDeclarations` {#symbol-sqldeclarations}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1198)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1193)
 - Returns: [`SqlDeclaration`](#symbol-sqldeclaration)[]
 
 ##### `sqlDeclarations` — Summary
@@ -366,7 +359,7 @@ Every object a script creates.
 
 #### `sqlReferences` {#symbol-sqlreferences}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1203)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1198)
 - Returns: [`SqlReference`](#symbol-sqlreference)[]
 
 ##### `sqlReferences` — Summary
@@ -374,14 +367,14 @@ Every object the text names after a verb that reads, writes, calls or alters it.
 
 #### `DeclaredSqlObject` {#symbol-declaredsqlobject}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1208)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1203)
 
 ##### `DeclaredSqlObject` — Summary
 A database object some script declares, as the symbol index records it.
 
 #### `declaredSqlObjects` {#symbol-declaredsqlobjects}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1217)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1212)
 - Returns: [`DeclaredSqlObject`](#symbol-declaredsqlobject)[]
 - Parameters: `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 
@@ -390,7 +383,7 @@ Every procedure, table, view and function symbol of the workspace, read once per
 
 #### `sqlNameMatches` {#symbol-sqlnamematches}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1238)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1233)
 - Parameters: `name`: [`SqlObjectName`](#symbol-sqlobjectname-interface); `declared`: [`SqlObjectName`](#symbol-sqlobjectname-interface)
 
 ##### `sqlNameMatches` — Summary
@@ -400,7 +393,7 @@ a declared `X`.
 
 #### `matchSqlObject` {#symbol-matchsqlobject}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1251)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1246)
 - Returns: [`DeclaredSqlObject`](#symbol-declaredsqlobject)[]
 - Parameters: `name`: [`SqlObjectName`](#symbol-sqlobjectname-interface); `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 
@@ -411,7 +404,7 @@ not. SQL Server keeps types (`sys.types`) apart from tables, views, procedures, 
 
 #### `bindSqlName` {#symbol-bindsqlname}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1276)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1271)
 - Returns: `Declared`[]
 - Parameters: `matches`: `Declared`[]
 
@@ -428,14 +421,14 @@ and an object declared without a schema, in its creator's default schema, as `db
 
 #### `SQL_SEVERAL_CREATORS` {#symbol-sql_several_creators}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1288)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1283)
 
 ##### `SQL_SEVERAL_CREATORS` — Summary
 Why a script's name is left undrawn when two or more other scripts create what it names, for the run to count at its end.
 
 #### `sqlCreators` {#symbol-sqlcreators}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1300)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1295)
 - Parameters: `bound`: `Declared`[]
 
 ##### `sqlCreators` — Summary
@@ -450,21 +443,21 @@ README.md), where it is also said which true lines this leaves undrawn.
 
 #### `SQL_STRING_VERB` {#symbol-sql_string_verb}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1307)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1302)
 
 ##### `SQL_STRING_VERB` — Summary
 The verbs by which a string of a source language reads as SQL: a string none of whose own text holds one is no SQL.
 
 #### `SqlStringObjects (interface)` {#symbol-sqlstringobjects-interface}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1347)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1342)
 
 ##### `SqlStringObjects (interface)` — Summary
 The objects a string of SQL names: those the scan declares, and the names as written of those it does not.
 
 #### `sqlStringObjects (function)` {#symbol-sqlstringobjects-function}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1362)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1357)
 - Returns: [`SqlStringObjects`](#symbol-sqlstringobjects-interface)
 - Parameters: `pieces`: `ReadonlyArray`; `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 
@@ -480,7 +473,7 @@ module's, so a one-part name binds as a loose script's does, to `dbo`'s object (
 
 #### `procedureByName` {#symbol-procedurebyname}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1391)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1386)
 - Returns: [`DeclaredSqlObject`](#symbol-declaredsqlobject)[]
 - Parameters: `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 
@@ -493,7 +486,7 @@ none: most such strings are no procedure's, and nothing is kept of them.
 
 #### `procedureNameKept` {#symbol-procedurenamekept}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1407)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1402)
 - Parameters: `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 
 ##### `procedureNameKept` — Summary

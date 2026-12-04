@@ -96,8 +96,58 @@ On real code the reviewer drew 53 doors and 50 lines on WebsitePanel and 216 doo
 - A constructed generated reference in the estate sample (the gateway calling the hub through "Add Service Reference" instead of a shared contract): its compiler oracle would need regenerating with the .NET SDK, which this builder did not run.
 - A WCF routing service or hand-rolled hub of the owner's shape was not found in public; the samples' `HelloRoutingService` is configuration only.
 
+## Second milestone: the memory rise, and a second review
+
+The rest of this record was written after the merge `3f071bf8a`, at root's request ([the day's record](../../2026-12-04.1.record.md)).
+
+### The peak memory on WebsitePanel: not a rise of what the scan holds
+
+The first milestone reported the trunk's peak at 672 MiB before the change and 874 to 925 MiB after. Measured since then on three trees exported whole and installed apart from any worktree, each scanned in turn so that the machine's load fell on all three alike: `196213b4a` (this morning), `05684bbf1` (the day branch just before the contract reading merged, with the census's and the leave-out screen's merges) and `3f071bf8a` (with it). Each run is the generator over the trunk with the standing run's leave-out list and its 2,048 MiB heap cap, at load average 9 to 41. The raw lines are in [memory/](memory/) (`standing-runs.txt`, the standing run's own figure; `traced-runs.txt`, the generator under V8's GC trace with [maxrss.mjs](memory/maxrss.mjs) loaded).
+
+| | `196213b4a` | `05684bbf1` | `3f071bf8a` |
+| --- | --- | --- | --- |
+| Peak resident memory, each run (MiB) | 699, 678, 885 (standing run); 668, 893, 778, 899, 694, 659, 657 | 901, 899, 864, 758, 862, 914 | 929, 725, 934 (standing run); 891, 892, 913, 924, 835, 920, 915, 732 |
+| What the scan still holds when it ends, after a full collection (MiB) | 211, 211 | 211, 211, 211 | 212, 212, 209 |
+| When the peak falls | the last second of the run, every run measured | the same | the same |
+| V8's heap in use at the peak (MiB) | 350, 355 | 477, 553, 564, 601 | 453, 540, 619, 620 |
+
+What this says:
+- **The scan holds the same memory at every commit**: 211 MiB live at the end, to the MiB (209 to 212). No commit between `196213b4a` and `3f071bf8a` makes the scan keep more.
+- **The peak is garbage not yet collected**, at the run's last second (the stored form being written), and V8's choice of when to run its last full collection decides it: V8's heap in use at the peak runs from 350 to 620 MiB over a live set of 211. The peaks fall in two modes, near 660 to 780 MiB and near 860 to 930, and each commit's runs fall in both: this morning's tree reached 899, the merged tree fell to 725 and 732.
+- **The contract reading is not its cause**: the tree just before it (`05684bbf1`) and the tree with it (`3f071bf8a`) span the same range (758 to 914, 725 to 934).
+- **A shift remains unproven, earlier**: this morning's tree ended in the lower mode in 7 of 10 runs, the later two trees in 3 of 17. If that is more than chance it lies between `196213b4a` and `05684bbf1` (the leave-out screen's merge `dbbbd080b`, which touches `workspaceFiles.ts`, `discoveryCore.ts` and `generatorCore.ts`, and the census's `1de5a55cb`), and it moves only the garbage, not what is held. Halving it would mean many runs a commit for a figure the collector's timing sets; not done.
+- **For the weak machine**, the figure that matters is what the scan needs, not what V8 lets pile up under a 2 GiB cap. The merged tree under a **400 MiB** heap cap finished, its stored form byte for byte the same as an uncapped run's, at a peak of **591 MiB** resident (20 mark-compacts instead of 4 to 6; 167 s at load 35 against 91 s at load 13). The trunk needs about 250 MiB of heap at its fullest and 211 at the end; the rest of a 900 MiB peak is the collector's leeway. Whether the page's worker or the command line on the owner's machine sets a cap of its own is root's to weigh; the measurement says a cap of 400 MiB costs time, not the scan.
+
+### The second review
+
+A second reviewer of this builder's tier, given the code, the rule's sentences after the first review's mends and the corpora, and none of this record, wrote a generator of 64 made cases in one scan and 7 across separately scanned folders, read 89 contract lines of the WCF samples, 50 of WebsitePanel and eShop's, and joined four real scans as an estate. Its scripts are in its report to root; the cases that matter are now tests in `csharp.serviceContracts.test.ts` and `estateGraph.test.ts`.
+
+**Two guarantees broken a second time, by new means: not mended a third time** (the stop rule):
+- *The estate's join.* The first review found a true SQL line lost to the contract branch (`{0}..Orders`); its mend let names no contract door carries go on to the routes and objects; the second found a kept contract name drawn to a catch-all route in another scan (`{http://tempuri.org/}GoneSoap` reads as a route of three segments; `{urn:e04}IE04Gone` as one segment), and an empty namespace's `{}E05Svc` falling through as well. Now: **a contract no file of the scan declares is said, not kept as a line** ("service contracts no file of the scan declares, left unlinked"), and **a contract's door is matched by no other scan**. What is given up: a ghost for a service outside the scan, and the later join of a gateway scanned apart from its hub. Bringing it back needs a basis or a form of the docs' own for a contract, so that the join never reads it as a route or a table: a decision of the format, for root.
+- *Telling a client's copy from a declaration.* The first review found `svcutil` output with its mark taken off read as a declaration; its mend read the type argument of a `ClientBase<>` of the same file as a copy; the second found that sign reading a service's own contract as a copy when a client over another interface of the same last name stands beside it (`c16`), which in a scan holding a second declarer draws a false line from the service's file. Now: **only `[GeneratedCode]` marks a copy**; an unmarked copy reads as a second declaration, which suppresses (the scan says so) and draws nothing.
+
+**Known, held as known misses (`it.fails`), not mended**: three false doors of the ASMX sign "a class with a non-static `[WebMethod]` of its own": a non-static `[WebMethod]` on a page, which ASP.NET ignores (`a13`); a base class whose `[WebMethod]`s a service inherits, the base claiming the door and the service none (`a14`); a `[WebService]` attribute inside `#if … #else … #endif`, which the reader does not see, so the default namespace is claimed (`p13`). The ASMX sign is the one the first review also broke; a surer one is in the text and not yet read: **the class an `.asmx` file's directive names** (`<%@ WebService Class="…" %>`), which every one of WebsitePanel's 53 services has, and which none of the false doors above would carry.
+
+**False lines on real code that follow the rule, for the owner's eye**:
+- *A facade* (`Scenario/TrustedFacade` of the WCF samples): the client's generated copy is joined to the back-end service's contract, while the client speaks to a facade that serves the same contract through its own generated copy and forwards to the back end. By the rule the line says "made from the contract declared there", which is true; a colleague following it to who answers the call is misled past the facade. The owner's hub is this shape if it re-exposes its services' contracts.
+- *A hand-written copy of a contract* used through `ChannelFactory<>` in a client claims a door and an "Entry: opening" (about 15 in the samples' client folders), and silences a true line by making a second declarer.
+- *Template defaults collide*: a local `Service1` and a vendor's `Service1` proxy, both at `http://tempuri.org/`, are joined.
+
+**Other findings**: `[WebServiceBinding(ns: …, name: …)]` (named constructor arguments) is read by position, swapped; a type wholly inside `#if DEBUG … #endif` has no symbol at all (the reader's, wider than this rule); SOAP 1.2 proxies (`…Soap12`), contract-first services marked `[GeneratedCode]`, and proxies over a hand-written `SoapHttpClientProtocol` base are not joined. The reviewer's sentence: a colleague could rely on the rule within one scan of conventionally generated code, not yet in an estate, nor for the facade, hand-copied contracts, or a `ClientBase<>` beside a contract of the same last name; the last and the estate are what this round took out.
+
+### What could bound a contract's scope better than the whole scan
+
+Three bounds the text gives, and what each would need measuring before it is built:
+
+1. **The solution file.** A proxy's project and its service's project are often in one `.sln`: on WebsitePanel's trunk `WebsitePanel.EnterpriseServer.sln` holds both `WebsitePanel.EnterpriseServer` and `WebsitePanel.EnterpriseServer.Client`, and `WebsitePanel.Server.sln` both server projects (read for this record); each WCF sample ships its own solution; eShop's legacy and modernized N-tier solutions each hold their own client and service. Rule to measure: *among the declarers, those in a project a solution shares with the proxy's project*. Measure, on eShop, the WCF samples and WebsitePanel's whole export: how many of the "several" cases it narrows to one, whether that one is right by hand, and how many single joins it would lose (a gateway and a hub in different solutions, as the owner's are likely to be, must fall back to the whole scan, not to nothing).
+2. **The client's endpoint address against the service's.** The proxy's `ConfigurationName` names an endpoint `contract` in its project's configuration, whose `address` a service's `<service><endpoint>` or a site's `<IISUrl>` plus the `.svc` path serves (eShop's legacy pair agrees on `http://localhost:62314/CatalogService.svc`; the modernized pair agrees on nothing). Measure how often the addresses agree at all in real configurations (developers' `localhost` ports, transforms per environment), and whether agreement ever picks a wrong copy.
+3. **The generator's own record.** `Reference.svcmap`'s `MetadataSource Address` and a web reference's `Reference.map`/`.disco` name the address the proxy was made from. The same measurement as 2, and how many references keep the file (eShop's modernized reference has only `ConnectedService.json`).
+
+The first is the only one that is a fact of the source tree rather than of a deployment; it is the one to measure first.
+
 ## Instruments
 
 - [census.mjs](census.mjs) `<folder> [--all] [--pairs]`: the census and the pairs by the rule above, by text patterns.
 - [places.mjs](places.mjs) `<folder> <proxy> [<service>]`: each side's naming lines, to read by eye.
+- [memory/gctrace.sh](memory/gctrace.sh) `<tree> <label>`: one generator run of a tree over WebsitePanel's trunk under V8's GC trace with [memory/maxrss.mjs](memory/maxrss.mjs) loaded, which samples memory every 50 ms and at exit prints the breakdown at the peak and the live heap after a full collection; [memory/alternate.sh](memory/alternate.sh) runs the standing run from several trees in turn. Their paths are this builder's scratch folder's, as run.
 - [contract-lines.mts](contract-lines.mts) `<scan.fpk>`, from the repository root: a scan's contract doors and its lines named by a contract, linked and kept, from the stored form the standing run writes.
