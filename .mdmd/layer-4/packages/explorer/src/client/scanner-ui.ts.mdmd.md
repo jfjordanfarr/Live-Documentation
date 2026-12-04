@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/scanner-ui.ts`
-- Generated At: 2026-12-04T05:23:38.300Z
+- Generated At: 2026-12-04T05:39:12.744Z
 
 ## Authored
 ### Purpose
@@ -111,7 +111,7 @@ The reason a scan's record gives for folders it left out whole without ever list
 
 #### `createScannerController` {#symbol-createscannercontroller}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1139)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1141)
 - Returns: [`ScannerController`](#symbol-scannercontroller)
 - Parameters: `options`: [`ScannerControllerOptions`](#symbol-scannercontrolleroptions)
 

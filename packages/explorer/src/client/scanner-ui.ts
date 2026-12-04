@@ -1107,16 +1107,18 @@ export const NOT_LOOKED_INSIDE = "folders not looked inside";
  * entry ("leave-out list, folders not looked inside"), since their files were never counted. Until 2026-12-03 a fixed
  * rule's detail was the left-out folders' paths.
  *
- * The counts are those the whole walk with the list as it stands would give (`asWalkedWhole`), never the walk's own: a
- * folder the list leaves out whole is not looked inside, over a folder listed on demand, even where the leave-out
- * screen had listed it before the list left it out. So the same folder and the same list give the same saved scan
- * whatever the person did on the way (root, 2026-12-03); the screen goes on counting what it happens to know.
+ * The counts are as a scan says them (`asWalkedWhole`), never the walk's own: a folder the list leaves out whole is not
+ * looked inside, even where the browser had listed it (a folder chosen through the input) or the leave-out screen had
+ * listed it before the list left it out. So the same folder and the same list give the same saved scan whatever the
+ * person did on the way (root, 2026-12-03) and whichever way the folder came in (2026-12-04: chosen, the sample
+ * `tidepool` recorded its own-output folder's five files; dropped, one folder not looked inside). The screen goes on
+ * counting what it happens to know.
  */
-function summarizeLeftOut(evaluation: LeaveOutEvaluation | undefined, lazy: boolean): LeftOut[] {
+function summarizeLeftOut(evaluation: LeaveOutEvaluation | undefined): LeftOut[] {
   if (!evaluation) return [];
   const entries: LeftOut[] = [];
-  const record = (reason: string, groups: ReadonlyArray<Pick<LeaveOutGroup, "files" | "folders" | "leftOut">>, detail: string): void => {
-    const whole = groups.map((group) => asWalkedWhole(group, lazy));
+  const record = (reason: string, groups: ReadonlyArray<Pick<LeaveOutGroup, "files" | "folders">>, detail: string): void => {
+    const whole = groups.map((group) => asWalkedWhole(group));
     const files = whole.reduce((sum, group) => sum + group.files, 0);
     const unlisted = whole.reduce((sum, group) => sum + group.notLookedInside, 0);
     if (files > 0) entries.push({ reason, count: files, detail });
@@ -2779,7 +2781,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         ignoreCase,
         ownOutput: [OWN_OUTPUT],
         scanner: SCANNER_IDENTITY,
-        leftOut: summarizeLeftOut(evaluation, adapter.source.lazy)
+        leftOut: summarizeLeftOut(evaluation)
       }, (event) => {
         const now = performance.now();
         if (event.phase === lastPhase && now - lastPaint < 48) return;
