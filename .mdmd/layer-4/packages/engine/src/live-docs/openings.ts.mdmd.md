@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/openings.ts`
-- Generated At: 2026-12-04T18:24:12.299Z
+- Generated At: 2026-12-04T18:35:53.356Z
 
 ## Authored
 ### Purpose
@@ -532,7 +532,7 @@ projects ({@link SqlScriptBounds}), and whether two files share a solution (`sha
 
 #### `soleCreator` {#symbol-solecreator}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1468)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1470)
 - Parameters: `declared`: [`DeclaredSqlObject`](#symbol-declaredsqlobject)[]; `place`: [`SqlCallerPlace`](#symbol-sqlcallerplace)
 
 ##### `soleCreator` — Summary
@@ -540,12 +540,12 @@ Of the objects a name in a source language's code binds to, those of the one scr
 SQL reader draws its own names by ({@link sqlCreators}), so that every reader joins a SQL name one way: none, and
 `several` set, when two or more scripts create it (another engine's setup, an archived version, a migration's copy).
 Code that is no SQL script creates no SQL object, so the script's own bounds do not apply to it; given where the code
-stands (`place`), a procedure or function several scripts create is joined to the one a database project lists
-({@link projectCreator}).
+stands (`place`), a procedure or function several scripts create is joined to the one a database project lists of
+those its solution holds ({@link projectCreator}).
 
 #### `SqlStringObjects (interface)` {#symbol-sqlstringobjects-interface}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1499)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1506)
 
 ##### `SqlStringObjects (interface)` — Summary
 What a string of SQL names: the objects the scan declares, each of the one script that creates it; the names as
@@ -553,7 +553,7 @@ written of those nothing declares; and the names as written of those two or more
 
 #### `sqlStringObjects (function)` {#symbol-sqlstringobjects-function}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1517)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1524)
 - Returns: [`SqlStringObjects`](#symbol-sqlstringobjects-interface)
 - Parameters: `pieces`: `ReadonlyArray`; `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex); `place`: [`SqlCallerPlace`](#symbol-sqlcallerplace)
 
@@ -569,7 +569,7 @@ module's, so a one-part name binds as a loose script's does, to `dbo`'s object (
 
 #### `procedureByName` {#symbol-procedurebyname}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1554)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1561)
 - Returns: [`DeclaredSqlObject`](#symbol-declaredsqlobject)[]
 - Parameters: `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex); `place`: [`SqlCallerPlace`](#symbol-sqlcallerplace)
 
@@ -582,7 +582,7 @@ procedure's, and nothing is kept of them.
 
 #### `procedureCreatedBySeveral` {#symbol-procedurecreatedbyseveral}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1559)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1566)
 - Parameters: `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex); `place`: [`SqlCallerPlace`](#symbol-sqlcallerplace)
 
 ##### `procedureCreatedBySeveral` — Summary
@@ -590,7 +590,7 @@ The name, as written, of the one procedure a plain string names when two or more
 
 #### `sqlSeveralNotice` {#symbol-sqlseveralnotice}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1579)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1586)
 
 ##### `sqlSeveralNotice` — Summary
 What a reader says of a name it leaves unlinked because two or more scripts create it, as the SQL reader says it, so
@@ -599,7 +599,7 @@ subject, which is the name as written.
 
 #### `procedureNameKept` {#symbol-procedurenamekept}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1593)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1600)
 - Parameters: `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 
 ##### `procedureNameKept` — Summary

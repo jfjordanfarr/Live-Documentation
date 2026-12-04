@@ -1774,6 +1774,41 @@ describe("csharpAdapter", () => {
         expect(result?.notices).toEqual([{ reason: "names several scripts create, left unlinked", subject: "Ship" }]);
       });
 
+      // The independent review of the rule, 2026-12-04: a fallback to every creator, where none shared the caller's
+      // solution, joined each of these to another product's project.
+      it.each([
+        ["the caller's product has no solution", ["ProductB/App/App.csproj"], "ProductB/Database/Ship.sql"],
+        ["no solution stands anywhere", [], "ProductB/install.sql"]
+      ])("joins none to another product's database project when %s", async (_title, extra, ownScript) => {
+        if (extra.length > 0) await write("ProductA/A.sln", solution(["Db\\Db.sqlproj"]));
+        for (const file of extra) await write(file, ["<Project Sdk=\"Microsoft.NET.Sdk\"></Project>"]);
+        await write("ProductA/Db/Db.sqlproj", sqlProject);
+        await write("ProductA/Db/Ship.sql", ["CREATE PROCEDURE dbo.Ship AS SELECT 1;"]);
+        await write(ownScript, ["CREATE PROCEDURE dbo.Ship AS SELECT 2;"]);
+        const callerPath = await write(extra.length > 0 ? "ProductB/App/Orders.cs" : "ProductB/Orders.cs", caller("Ship"));
+        const symbolIndex = new Map([["Ship", [...procedure("Ship", "ProductA/Db/Ship.sql")[1], ...procedure("Ship", ownScript)[1]]]]);
+
+        const result = await csharpAdapter.analyze({ absolutePath: callerPath, workspaceRoot, fileIndex: written, symbolIndex });
+
+        expect(result?.dependencies.filter((entry) => entry.basis === "contract")).toEqual([]);
+        expect(result?.notices).toEqual([{ reason: "names several scripts create, left unlinked", subject: "Ship" }]);
+      });
+
+      it("joins none when one solution holds another product's project and the caller's own project creates the name", async () => {
+        await write("All.sln", solution(["ProductA\\Db\\Db.sqlproj", "ProductB\\App\\App.csproj"]));
+        await write("ProductA/Db/Db.sqlproj", sqlProject);
+        await write("ProductA/Db/Ship.sql", ["CREATE PROCEDURE dbo.Ship AS SELECT 1;"]);
+        await write("ProductB/App/App.csproj", ["<Project Sdk=\"Microsoft.NET.Sdk\"></Project>"]);
+        await write("ProductB/App/Sql/Ship.sql", ["CREATE PROCEDURE dbo.Ship AS SELECT 2;"]);
+        const callerPath = await write("ProductB/App/Orders.cs", caller("Ship"));
+        const symbolIndex = new Map([["Ship", [...procedure("Ship", "ProductA/Db/Ship.sql")[1], ...procedure("Ship", "ProductB/App/Sql/Ship.sql")[1]]]]);
+
+        const result = await csharpAdapter.analyze({ absolutePath: callerPath, workspaceRoot, fileIndex: written, symbolIndex });
+
+        expect(result?.dependencies.filter((entry) => entry.basis === "contract")).toEqual([]);
+        expect(result?.notices).toEqual([{ reason: "names several scripts create, left unlinked", subject: "Ship" }]);
+      });
+
       it("joins no table a database project lists beside a migration, a table's name standing in every engine's database", async () => {
         // Bitwarden's Entity Framework migrations for MySQL, PostgreSQL and SQLite name the same tables as its SQL Server
         // project: 28 false lines on the whole repository when tables were joined too (the eighth milestone's measurement).

@@ -1452,6 +1452,8 @@ export interface SqlCallerPlace {
   file: string;
   bounds: SqlScriptBounds;
   shareSolution(left: string, right: string): boolean;
+  /** The project a file belongs to, as its folder (`projectOf` in `adapters/dotnetSolutions.ts`). */
+  projectOf(file: string): string | undefined;
 }
 
 /** What code runs by its name, a procedure or a function: it stands only in a database whose script creates it. */
@@ -1462,8 +1464,8 @@ const RUN_BY_NAME: ReadonlySet<string> = new Set(["procedure", "sql-function"]);
  * SQL reader draws its own names by ({@link sqlCreators}), so that every reader joins a SQL name one way: none, and
  * `several` set, when two or more scripts create it (another engine's setup, an archived version, a migration's copy).
  * Code that is no SQL script creates no SQL object, so the script's own bounds do not apply to it; given where the code
- * stands (`place`), a procedure or function several scripts create is joined to the one a database project lists
- * ({@link projectCreator}).
+ * stands (`place`), a procedure or function several scripts create is joined to the one a database project lists of
+ * those its solution holds ({@link projectCreator}).
  */
 export function soleCreator(declared: DeclaredSqlObject[], place?: SqlCallerPlace): { linked: DeclaredSqlObject[]; several: boolean } {
   const chosen = sqlCreators(declared.map((object) => ({ object, sourcePath: object.location.sourcePath })), "");
@@ -1476,19 +1478,24 @@ export function soleCreator(declared: DeclaredSqlObject[], place?: SqlCallerPlac
 
 /**
  * Of the scripts that create a procedure or function code runs, the one a SQL Server database project lists, which is the
- * database as it now stands; the others (the migrations, upgrades and install scripts that made it, a copy) are its
- * history, and are not joined. The creators that share a solution with the caller are taken first, so that a copy of
- * the product beside it is not; where none does, every creator. Of those, exactly one must be listed by a database
- * project, or none is chosen: two projects no solution tells apart, or the caller's own product creating the name
- * outside any project, say nothing of which. A table's or a view's name is not chosen so: it stands in every database a
- * product keeps, whichever engine, and an ORM's migrations make other engines' tables without any script (28 false lines
- * on Bitwarden when it was). Measured on 2026-12-04, the eighth milestone of AI-Agent-Workspace/AgentSessionHistory/2026/
- * 12/2026-12-04/Probes/sql-database-bounds/README.md.
+ * database as it now stands; the others (the migrations, upgrades and install scripts that made it) are its history, and
+ * are not joined. Only the creators that share a solution with the caller count, the solution being the text that says
+ * one system holds both, so that a copy of the product beside it, or another product, is not; a caller in no solution
+ * with any creator joins none. Of those, exactly one must be listed by a database project, and none stand in the caller's
+ * own project unlisted (the caller's own product creating the name outside any project), or none is chosen. That the
+ * project is the database as it now stands, and its history kept in step, is how a repository is kept, not a fact its
+ * text states: true on Bitwarden for 184 of 184 names compared, and BugNET's project differs from its upgrades' last
+ * definition for 35 of 160. A table's or a view's name is not chosen so: it stands in every database a product keeps,
+ * whichever engine, and an ORM's migrations make other engines' tables without any script (28 false lines on Bitwarden
+ * when it was). Measured on 2026-12-04, the eighth milestone of AI-Agent-Workspace/AgentSessionHistory/2026/12/
+ * 2026-12-04/Probes/sql-database-bounds/README.md, where an independent review joined a caller to another product's
+ * project through a fallback to every creator, since removed.
  */
 function projectCreator(files: string[], place: SqlCallerPlace): string | undefined {
-  const creators = [...new Set(files)];
-  const near = creators.filter((file) => place.shareSolution(place.file, file));
-  const listed = (near.length > 0 ? near : creators).filter((file) => place.bounds.projectsOf(file).length > 0);
+  const near = [...new Set(files)].filter((file) => place.shareSolution(place.file, file));
+  const own = place.projectOf(place.file);
+  const listed = near.filter((file) => place.bounds.projectsOf(file).length > 0);
+  if (own !== undefined && near.some((file) => !listed.includes(file) && place.projectOf(file) === own)) return undefined;
   return listed.length === 1 ? listed[0] : undefined;
 }
 

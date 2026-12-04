@@ -207,12 +207,14 @@ describe("the designer adapters", () => {
 
   it("joins a procedure several scripts create to the one a database project lists, and a table to none", async () => {
     // The rule every reader takes from `soleCreator` (the eighth milestone of the sql-database-bounds record, 2026-12-04).
+    // One solution holds the database project, and the designer file and the upgrade by standing in its folder.
+    await write("Product.sln", "Microsoft Visual Studio Solution File, Format Version 12.00\nProject(\"{00000000-0000-0000-0000-000000000000}\") = \"Database\", \"Database\\Database.sqlproj\", \"{00000000-0000-0000-0000-000000000001}\"\nEndProject");
     await write("Database/Database.sqlproj", "<Project Sdk=\"Microsoft.Build.Sql/0.1.12-preview\"></Project>");
     await write("Database/usp_Get.sql", "CREATE PROCEDURE dbo.usp_Get AS SELECT 1;");
     await write("Database/Orders.sql", "CREATE TABLE dbo.Orders (Id INT);");
     await write("Upgrades/1.1.sql", "CREATE PROCEDURE dbo.usp_Get AS SELECT 0;\nGO\nCREATE TABLE dbo.Orders (Id INT);");
     const absolutePath = await write("Shop/Shop.dbml", "<Database Name=\"Shop\">\n  <Table Name=\"dbo.Orders\"><Type Name=\"Order\" /></Table>\n  <Function Name=\"dbo.usp_Get\" Method=\"Get\" />\n</Database>");
-    const fileIndex = new Set(["Database/Database.sqlproj", "Database/usp_Get.sql", "Database/Orders.sql", "Upgrades/1.1.sql", "Shop/Shop.dbml"]);
+    const fileIndex = new Set(["Product.sln", "Database/Database.sqlproj", "Database/usp_Get.sql", "Database/Orders.sql", "Upgrades/1.1.sql", "Shop/Shop.dbml"]);
     const at = (sourcePath: string, kind: string) => ({ liveDocPath: "d", sourcePath, anchor: "a", kind });
     const symbolIndex: WorkspaceSymbolIndex = new Map([
       ["dbo.Orders", [at("Database/Orders.sql", "table"), at("Upgrades/1.1.sql", "table")]],

@@ -1002,6 +1002,8 @@ describe("a PowerShell script's SQL names that several scripts create", () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), "powershell-sql-project-"));
     try {
       const files: Record<string, string> = {
+        // One solution holds the database project, and the script and the upgrade by standing in its folder.
+        "Product.sln": "Microsoft Visual Studio Solution File, Format Version 12.00\nProject(\"{00000000-0000-0000-0000-000000000000}\") = \"Db\", \"Db\\Db.sqlproj\", \"{00000000-0000-0000-0000-000000000001}\"\nEndProject",
         "Db/Db.sqlproj": "<Project Sdk=\"Microsoft.Build.Sql/0.1.12-preview\"></Project>",
         "Db/usp_Purge.sql": "CREATE PROCEDURE dbo.usp_Purge AS SELECT 1;",
         "Db/Orders.sql": "CREATE TABLE dbo.Orders (Id INT);",

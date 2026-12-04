@@ -38,7 +38,7 @@ export function sqlScriptBounds(workspaceRoot: string, fileIndex: WorkspaceFileI
 export async function sqlCallerPlace(workspaceRoot: string, fileIndex: WorkspaceFileIndex | undefined, file: string): Promise<SqlCallerPlace | undefined> {
   if (!fileIndex) return undefined;
   const [bounds, solutions] = await Promise.all([sqlScriptBounds(workspaceRoot, fileIndex), solutionIndex(workspaceRoot, fileIndex)]);
-  return { file, bounds, shareSolution: (left, right) => solutions.shareSolution(left, right) };
+  return { file, bounds, shareSolution: (left, right) => solutions.shareSolution(left, right), projectOf: (path) => solutions.projectOf(path) };
 }
 
 async function readProjects(workspaceRoot: string, fileIndex: WorkspaceFileIndex): Promise<SqlScriptBounds> {

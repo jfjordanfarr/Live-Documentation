@@ -76,7 +76,16 @@ const callerFirst = (caller: string, creators: string[]): string[] => {
   return pool.filter((file) => bounds.projectsOf(file).length > 0);
 };
 
-const result = { corpus: root, names: 0, candidates: 0, listedFirst: { joined: 0, several: 0 }, callerFirst: { joined: 0, several: 0 }, differ: 0 };
+// The reading built after the review (2026-12-04): only the creators that share a solution with the caller, none where
+// none does; and none where a creator no database project lists stands in the caller's own project.
+const solutionOnly = (caller: string, creators: string[]): string[] => {
+  const near = creators.filter((file) => solutions.shareSolution(caller, file));
+  const own = solutions.projectOf(caller);
+  if (near.some((file) => bounds.projectsOf(file).length === 0 && own !== undefined && solutions.projectOf(file) === own)) return [];
+  return near.filter((file) => bounds.projectsOf(file).length > 0);
+};
+
+const result = { corpus: root, names: 0, candidates: 0, listedFirst: { joined: 0, several: 0 }, callerFirst: { joined: 0, several: 0 }, solutionOnly: { joined: 0, several: 0 }, differ: 0 };
 const lines: string[] = [];
 for (const [key, group] of [...groups].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
   if (group.targets.size < 2) continue;
@@ -87,6 +96,8 @@ for (const [key, group] of [...groups].sort(([a], [b]) => (a < b ? -1 : a > b ? 
   const b = callerFirst(group.caller, creators);
   result.listedFirst[a.length === 1 ? "joined" : "several"] += 1;
   result.callerFirst[b.length === 1 ? "joined" : "several"] += 1;
+  const c = solutionOnly(group.caller, creators);
+  result.solutionOnly[c.length === 1 ? "joined" : "several"] += 1;
   if ((a.length === 1 ? a[0] : "") !== (b.length === 1 ? b[0] : "")) result.differ += 1;
   lines.push(`${key}\n    listed-first: ${a.length === 1 ? a[0] : `several (${a.length})`}\n    caller-first: ${b.length === 1 ? b[0] : `several (${b.length})`}\n    of: ${creators.join(", ")}`);
 }
