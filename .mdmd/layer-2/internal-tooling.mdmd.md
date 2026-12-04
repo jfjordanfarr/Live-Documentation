@@ -154,6 +154,25 @@ Run it before a landing of reader code and on a schedule, never on every push: a
 
 ---
 
+## Proven on Windows
+
+`.github/workflows/windows.yml` ([its Live Doc](../layer-4/.github/workflows/windows.yml.mdmd.md)), since 2026-12-04: the tool on GitHub's hosted Windows machine, which is the Windows this project can reach, beside the same steps on Linux. The owner shows the scanning page on a Windows machine at work, opened from disk in Edge, and until this job nobody had opened it on Windows. It runs on a push to `main`, on demand, and daily; it is never required for a merge, and `ci.yml` keeps its default without a browser.
+
+| Job | What it proves |
+| --- | --- |
+| Scanning page in chromium,msedge on windows-latest | The page (`dist/scanner/live-documentation-scanner.html`), opened from disk in the machine's Edge and in Chromium, takes five sample folders (C# with Web Forms, PowerShell, SQL Server, TypeScript with pictures) chosen through Choose Folder and dropped by the browser's own drag, each as checked out, with CRLF line endings, and under a path past 260 characters with spaces (`scripts/windows-proof/scanning-page.spec.ts`); one stored form per road, the same facts by both roads, no error in the page; one picture of the first map kept per browser. Then the suite's walk of the page (`scanner-page.spec.ts`: leave-out, scan, 2D and 3D, the saved copies reopened) in both, and the engine in a page against Node over every sample (`page-scan.spec.ts`) in Chromium |
+| Command line on windows-latest and ubuntu-latest | Under Windows PowerShell 5.1, `npm run live-docs:generate -- --version` reaches the tool as typed; `live-docs:generate -- --check` finds every Live Doc of this repository already what Windows writes; every sample folder scanned three ways (as checked out, CRLF, a long path) gives one stored form (`scripts/windows-proof/facts.ts`); and, on a schedule or on demand only, the standing run over real repositories, each corpus to finish with every file mapped (`real-verdict.ts`) |
+| Engine's own tests on Windows | `npm run test:unit` and `npm run test:integration` on a checkout with the whole history, as `ci.yml` takes it |
+| Same bytes on Windows as on Linux | Every folder's stored form, from the command line and from the page in each browser, held byte for byte across both machines (`scripts/windows-proof/compare.ts`); a leg that never ran is an error, not a silence |
+
+The checkout is the clone without the record's pictures ([the workspace guide](../../AI-Agent-Workspace/README.md#which-pictures-are-kept)); nothing of the job needs them. This repository's `.gitattributes` holds every text file to LF on any machine, so the CRLF a Windows checkout of other code has is made on purpose, by `copies.ts`, as git with `core.autocrlf=true` writes it; the real repositories are fetched with LF by the standing run's own rule.
+
+**How to read a run without an account.** GitHub serves a public run's jobs, steps and annotations to anyone, and its log and artifacts only to an account (a log answered 403 when this was written). So every verdict is an annotation: a `notice` when a proof holds (titles such as "Command line on win32", "Live Docs on Windows", "Windows PowerShell 5.1", "Real repositories on win32", "The machine of the page", "Same bytes on every machine"), an `error` naming the folder, road or case when it does not, and Playwright's and Vitest's own annotations for a failing case with its file and line. From the commit: `GET https://api.github.com/repos/jfjordanfarr/Live-Documentation/commits/<sha>/check-runs?per_page=100` lists the four jobs (each matrix leg its own check run, named as the table's first column) with their conclusions; each check run's `output.annotations_url` gives its lines. GitHub keeps ten annotations of each level from one step, so each step says its verdict in a line or two and its log holds the rest. With an account, the artifacts `windows-proof-*` hold the digests, the pictures, the real repositories' table and each scan's own output, and a failing case's screenshot and error text; never a browser trace.
+
+**Found on its first run here, on Linux, before any Windows run:** the page records what it left out differently by the two roads when a folder holds the page's own output folder (`.live-documentation`): chosen, the browser has listed its files and the record counts them; dropped, the folder is not looked inside and the record says so. Every fact of the files is the same. The page's rule is the same saved scan "whatever the person did on the way", so this is the page's to mend; until then `ROAD_LEDGER` in the spec lists it, and fails when it no longer occurs.
+
+---
+
 ## SlopCop audits
 
 Markdown and asset hygiene for every `.md` in the repository. The chat archive, notes and scripts under `AI-Agent-Workspace/` are excluded; its README and `Memory/` are audited. See `slopcop.config.json`.

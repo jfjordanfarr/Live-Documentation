@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/integration/live-docs/expected/repository-entries.json`
-- Generated At: 2026-11-30T16:59:37.226Z
+- Generated At: 2026-12-04T05:26:58.264Z
 
 ## Authored
 ### Purpose
@@ -86,6 +86,9 @@ The hand's reading of this repository's own entry points, with the reasons as th
 - Type: key
 
 #### `entries:packages/stored-form/tsconfig.json` {#symbol-entriespackagesstored-formtsconfigjson}
+- Type: key
+
+#### `entries:scripts/ci-status.mjs` {#symbol-entriesscriptsci-statusmjs}
 - Type: key
 
 #### `entries:scripts/contact-sheet/contact-sheet.ts` {#symbol-entriesscriptscontact-sheetcontact-sheetts}
@@ -185,6 +188,18 @@ The hand's reading of this repository's own entry points, with the reasons as th
 - Type: key
 
 #### `entries:scripts/real-repositories/real-repositories.ts` {#symbol-entriesscriptsreal-repositoriesreal-repositoriests}
+- Type: key
+
+#### `entries:scripts/windows-proof/compare.ts` {#symbol-entriesscriptswindows-proofcomparets}
+- Type: key
+
+#### `entries:scripts/windows-proof/facts.ts` {#symbol-entriesscriptswindows-prooffactsts}
+- Type: key
+
+#### `entries:scripts/windows-proof/playwright.config.ts` {#symbol-entriesscriptswindows-proofplaywrightconfigts}
+- Type: key
+
+#### `entries:scripts/windows-proof/real-verdict.ts` {#symbol-entriesscriptswindows-proofreal-verdictts}
 - Type: key
 
 #### `entries:scripts/safe-to-commit.mjs` {#symbol-entriesscriptssafe-to-commitmjs}
