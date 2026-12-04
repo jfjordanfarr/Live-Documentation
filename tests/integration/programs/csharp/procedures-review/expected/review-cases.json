@@ -180,13 +180,13 @@
   },
   {
    "kind": "missed",
-   "today": "fails",
+   "today": "holds",
    "file": "App/Calls/NamedArguments.cs",
    "joins": [
     "Database/dbo.RvHelperNamed.sql"
    ],
    "name": "Microsoft's SqlHelper with named arguments, the text before the type",
-   "why": "SqlHelper.ExecuteNonQuery(connectionString: …, commandText: \"RvHelperNamed\", commandType: CommandType.StoredProcedure)"
+   "why": "SqlHelper.ExecuteNonQuery(connectionString: …, commandText: \"RvHelperNamed\", commandType: CommandType.StoredProcedure); held since 2026-12-04, when a plain string given to a call that also passes CommandType.StoredProcedure is read wherever it stands in that call"
   },
   {
    "kind": "missed",

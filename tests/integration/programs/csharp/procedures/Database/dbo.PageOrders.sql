@@ -1,0 +1,4 @@
+CREATE PROCEDURE dbo.PageOrders
+    @Page INT
+AS
+    SELECT OrderId FROM dbo.Parcels ORDER BY OrderId OFFSET @Page * 20 ROWS FETCH NEXT 20 ROWS ONLY;

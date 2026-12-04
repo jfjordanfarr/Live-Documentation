@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/openings.ts`
-- Generated At: 2026-12-03T23:39:28.599Z
+- Generated At: 2026-12-04T05:22:00.373Z
 
 ## Authored
 ### Purpose
@@ -30,6 +30,7 @@ The vocabulary of what a file serves across a process boundary, and how a call f
 - `OPENING_KINDS` and `isToolingFile` (2026-10-15): the symbol kinds that make a file an entry by what it serves, and the file names a tool reads and no file imports (`tsconfig*.json`, `*.config.*`, `Web.config`, `App.config`, `packages.config`, and since 2026-10-16 every package manifest by its name, from the list `homeOf` reads, whether or not it publishes a package), shared by the composition of the `Entry` lines and by the manifest reader, which passes such a file over when it looks for what a command runs.
 - Since 2026-11-17 a development container's second configuration, one folder down (`.devcontainer/<name>/devcontainer.json`), is a tooling entry like the first: it is the third place the Dev Containers specification gives such a file, and this repository gained one that day for the host's graphics card, which the walk from the entry points then reported as a file nothing reaches ([the record](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-17/2026-11-17.1.record.md#work-notes-turns-8-to-10)). Two folders down is no documented place and is not one here.
 - Since the evening of 2026-11-21 a trigger written with its timing before its table opens no body at all, where the batch's first version found where its body ended: in none of SQLite, MySQL, PostgreSQL and Oracle does a trigger's body create a table, so no fact needed the rules that found its end. What needs the reader to know a script's dialect (PostgreSQL's `public` and `$$`, MySQL's comments and escapes, SQLite's own comments and `temp`) is in the ledger of known differences ([the record](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/readers-batch/README.md#the-second-round-after-an-independent-review)).
+- Since 2026-12-04 `procedureByName` is the by-name rule's one binding, which the C# and PowerShell readers share: a plain string that is, whole, one procedure's name (schema and name, `dbo` when none is written), joined to every script that creates it, and to nothing when it names no procedure or several ([the census of that day](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-naming-census/README.md)).
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
@@ -376,6 +377,19 @@ the language fills in when it runs: a C# interpolation's expression or a name a 
 variable or sub-expression. A hole is never resolved to what it may hold, and a name it touches (`usp_{suffix}`,
 `{schema}.Orders`) is no name. A string none of whose own text holds a SQL verb is undefined. A name in a string is no
 module's, so a one-part name binds as a loose script's does, to `dbo`'s object ({@link bindSqlName}).
+
+#### `procedureByName` {#symbol-procedurebyname}
+- Type: function
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1152)
+- Returns: [`DeclaredSqlObject`](#symbol-declaredsqlobject)[]
+- Parameters: `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
+
+##### `procedureByName` — Summary
+The scripts that create the one stored procedure a plain string names, by the by-name rule C#'s and PowerShell's
+readers share: the string is, whole, a procedure's name, bound as a name in a string is ({@link bindSqlName}: one part
+to `dbo`, two to that schema), to procedures only. One procedure is its schema (`dbo` when none is written) and its
+name, however many scripts create it, and each of them is returned. A string that names no procedure, or several, is
+none: most such strings are no procedure's, and nothing is kept of them.
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->

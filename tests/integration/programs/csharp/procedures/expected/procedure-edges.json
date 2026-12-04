@@ -1,5 +1,5 @@
 {
-  "about": "What each C# file of this fixture joins to a .sql file, written by hand from the files. Since the evening of 2026-12-03 the by-name rule draws a line when a procedure's name stands as a plain string where a command's text is set, or is the whole value of a string constant (the csharp-to-procedures record, section 12); no name is kept with no wire. What the rule does not draw is kept per file as `missedByTheByNameRule`, each an expected failure in tests/integration/live-docs/procedures.test.ts. Two trap scripts are joined, each said in its why: one true of the text, one a known fault.",
+  "about": "What each C# file of this fixture joins to a .sql file, written by hand from the files. Since the evening of 2026-12-03 the by-name rule draws a line when a procedure's name stands as a plain string where a command's text is set, or is the whole value of a string constant (the csharp-to-procedures record, section 12); since 2026-12-04 the places a command's text is set are a command's constructor, CommandText, a call that also passes CommandType.StoredProcedure, and Enterprise Library's GetStoredProcCommand (the sql-naming-census record of that day); no name is kept with no wire. What the rule does not draw is kept per file as `missedByTheByNameRule`, each an expected failure in tests/integration/live-docs/procedures.test.ts. Two trap scripts are joined, each said in its why: one true of the text, one a known fault.",
   "files": {
     "App/Orders/OrderReader.cs": {
       "joins": [
@@ -32,13 +32,29 @@
         { "to": "Database/dbo.Traps.sql", "why": "Logger.Write(CommandType.StoredProcedure, \"Saving\") gives \"Saving\" right after CommandType.StoredProcedure, the place the by-name rule takes for a command's text, though the logger sets none" }
       ]
     },
-    "App/Orders/TaxProvider.cs": {
-      "alsoJoins": "since the refusals of 2026-12-03 a helper is read by the pair of parameters its body sets a command's type and text from, in any order, so Prepare(command, \"NameFirst\", CommandType.StoredProcedure), the name before the type, joins dbo.NameFirst.sql",
-      "joins": [
-        { "to": "Database/dbo.TaxOrder.sql", "why": "SetCommandType(command, CommandType.StoredProcedure, TaxProcedure), the helper's body in a partial peer setting the command's type from its second parameter and its text from its third; TaxProcedure = \"TaxOrder\"" }
+    "App/Orders/DapperReader.cs": {
+      "traps": [
+        "connection.Execute(\"TextOnly\", commandType: CommandType.Text): a bare name run as text",
+        "new { Note = \"OrderSaved\" }: a string inside the parameters' object, no argument of the call that passes CommandType.StoredProcedure"
       ],
-      "missedByTheByNameRule": [
-        { "to": "Database/dbo.NameFirst.sql", "why": "Prepare(command, \"NameFirst\", CommandType.StoredProcedure): Prepare's body sets the command's text from its second parameter and its type from its third, so the call runs NameFirst" }
+      "joins": [
+        { "to": "Database/dbo.CountOrders.sql", "why": "connection.Query<int>(\"CountOrders\", null, null, false, 0, CommandType.StoredProcedure): the name and the type in one call, the type in its place" },
+        { "to": "Database/dbo.PageOrders.sql", "why": "connection.Query<int>(\"PageOrders\", …, commandType: CommandType.StoredProcedure): the type given by name" }
+      ]
+    },
+    "App/Orders/EnterpriseReader.cs": {
+      "traps": [
+        "database.GetSqlStringCommand(\"TextOnly\"): a bare name given for SQL text"
+      ],
+      "joins": [
+        { "to": "Database/dbo.ListOrderLines.sql", "why": "database.GetStoredProcCommand(\"ListOrderLines\"): Enterprise Library's command for a stored procedure, named by its argument" }
+      ]
+    },
+    "App/Orders/TaxProvider.cs": {
+      "alsoJoins": "Prepare(command, \"NameFirst\", CommandType.StoredProcedure), the name before the type: since 2026-12-04 a plain string given to a call that also passes CommandType.StoredProcedure is read wherever it stands in that call",
+      "joins": [
+        { "to": "Database/dbo.NameFirst.sql", "why": "Prepare(command, \"NameFirst\", CommandType.StoredProcedure): Prepare's body sets the command's text from its second parameter and its type from its third, so the call runs NameFirst" },
+        { "to": "Database/dbo.TaxOrder.sql", "why": "SetCommandType(command, CommandType.StoredProcedure, TaxProcedure), the helper's body in a partial peer setting the command's type from its second parameter and its text from its third; TaxProcedure = \"TaxOrder\"" }
       ]
     },
     "App/Orders/TaxProvider.Helpers.cs": {

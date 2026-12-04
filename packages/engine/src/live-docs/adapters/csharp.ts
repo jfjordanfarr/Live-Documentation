@@ -42,13 +42,19 @@
  * The by-name rule, in one sentence a colleague can write their code toward:
  * a C# file is joined to a stored procedure when the procedure's name stands
  * as a plain string where a command's text is set, or is the whole value of a
- * string constant (`procedureNamePlaces`). Its claim is of the text, not of
- * the run: "this file holds that procedure's name there". No constant is
- * folded into it, no use followed, no name resolved; a string that names no
- * procedure, or several, draws nothing and keeps no name. Rules that proved a
- * call from the syntax were taken out on 2026-12-03 after two independent
- * reviews (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/
- * csharp-to-procedures/README.md, sections 11 and 12). A signature's type, a
+ * string constant (`procedureNamePlaces`). A command's text is set by a
+ * command's constructor, by `CommandText`, by a call that also passes
+ * `CommandType.StoredProcedure` (Dapper's and `SqlHelper`'s among them), and
+ * by Enterprise Library's `GetStoredProcCommand` (the census of 2026-12-04,
+ * AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/
+ * sql-naming-census/README.md). Its claim is of the text, not of the run:
+ * "this file holds that procedure's name there". No constant is folded into
+ * it, no use followed, no name resolved; a string that names no procedure, or
+ * several, draws nothing and keeps no name (`procedureByName`, shared with the
+ * PowerShell reader). Rules that proved a call from the syntax were taken out
+ * on 2026-12-03 after two independent reviews (AI-Agent-Workspace/
+ * AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/
+ * README.md, sections 11 and 12). A signature's type, a
  * base's among them, links only to the one type its name as written finds
  * from where it is written, else stays text.
  *
@@ -80,6 +86,7 @@ import {
   chooseServers,
   matchRoute,
   matchSqlObject,
+  procedureByName,
   routeSegments,
   routeSymbolName,
   sqlObjectName,
@@ -493,8 +500,6 @@ function stringParts(node: SyntaxNode | null | undefined): StringPart[] | null {
 // The by-name rule: a stored procedure's name standing as a plain string
 // ---------------------------------------------------------------------------
 
-/** A stored procedure's name as written: one or two parts, each a plain or bracketed identifier, and nothing else. */
-const PROCEDURE_NAME = /^(?:\[[^\]]+\]|[A-Za-z_@#][\w@#$]*)(?:\s*\.\s*(?:\[[^\]]+\]|[A-Za-z_@#][\w@#$]*))?$/u;
 /** `CommandType.StoredProcedure`, written short or qualified. */
 const STORED_PROCEDURE_TYPE = /^(?:global::)?(?:System\.Data\.)?CommandType\.StoredProcedure$/u;
 /** A type member, whose body is where a command's text and type are read together. */
@@ -521,8 +526,9 @@ function argumentValue(argument: SyntaxNode): SyntaxNode | null {
 /**
  * The strings a file holds that may be a stored procedure's name, by what the text literally holds and nothing else:
  * no constant folded, no use followed, no name resolved. A string literal, whole, standing where a command's text is set
- * (the first argument of `new …Command(…)` or `new …DataAdapter(…)`, the value given to `CommandText`, or the argument
- * written right after `CommandType.StoredProcedure`) in a member whose body writes `CommandType.StoredProcedure`; or the
+ * (the first argument of `new …Command(…)` or `new …DataAdapter(…)`, the value given to `CommandText`, or any argument of
+ * a call that also passes `CommandType.StoredProcedure`) in a member whose body writes `CommandType.StoredProcedure`; the
+ * first argument of Enterprise Library's `GetStoredProcCommand`, in any member; or the
  * whole literal value of a string constant (`const string`, a field or a local, or a `static readonly string` field),
  * wherever it is declared. Whether a string is a procedure's name is the scan's to say (`contractDependencies`).
  */
@@ -545,15 +551,27 @@ function procedureNamePlaces(root: SyntaxNode): { names: string[]; constants: st
       const name = left?.type === "identifier" ? left.text : left?.type === "member_access_expression" ? left.childForFieldName("name")?.text : undefined;
       if (name === "CommandText") take(node.childForFieldName("right"));
     } else if (node.type === "argument_list") {
+      // A call that passes `CommandType.StoredProcedure`, by place or by name (Dapper's `commandType:`), is given its
+      // procedure's name as a plain string of its own arguments, wherever it stands among them.
       const values = node.namedChildren.filter((child) => child.type === "argument").map(argumentValue);
-      values.forEach((value, index) => {
-        if (value && STORED_PROCEDURE_TYPE.test(value.text.replace(/\s+/gu, ""))) take(values[index + 1]);
-      });
+      if (values.some((value) => value && STORED_PROCEDURE_TYPE.test(value.text.replace(/\s+/gu, "")))) values.forEach(take);
     }
     for (const child of node.namedChildren) commandTexts(child);
   };
+  // Enterprise Library's `GetStoredProcCommand` (and its 2.0 name, `GetStoredProcCommandWrapper`) makes a command for the
+  // stored procedure its first argument names; no command type is written beside it.
+  const storedProcCommands = (node: SyntaxNode): void => {
+    const callee = node.type === "invocation_expression" ? node.childForFieldName("function") : null;
+    const called = callee?.type === "member_access_expression" ? callee.childForFieldName("name") : callee;
+    if (called && /^GetStoredProcCommand(?:Wrapper)?$/u.test(identifierChain(called)?.at(-1) ?? "")) {
+      const first = node.childForFieldName("arguments")?.namedChildren.find((child) => child.type === "argument");
+      if (first) take(argumentValue(first));
+    }
+    for (const child of node.namedChildren) storedProcCommands(child);
+  };
   const visit = (node: SyntaxNode): void => {
     if (TYPE_MEMBERS.has(node.type) && writesStoredProcedure(node)) commandTexts(node);
+    if (TYPE_MEMBERS.has(node.type)) storedProcCommands(node);
     if (node.type === "field_declaration" || node.type === "local_declaration_statement") {
       const modifiers = node.children.filter((child) => child.type === "modifier" || child.type === "const").map((child) => child.text);
       const constant  = modifiers.includes("const") || (node.type === "field_declaration" && modifiers.includes("static") && modifiers.includes("readonly"));
@@ -2182,12 +2200,7 @@ function contractDependencies(
   // a C# string is. Each script that creates that procedure is joined. A string that names none, or several, draws
   // nothing and keeps no name: most such strings are no procedure's.
   for (const text of new Set(facts.procedureNames)) {
-    if (!PROCEDURE_NAME.test(text)) continue;
-    const name     = sqlObjectName(text);
-    const declared = bindSqlName({ name }, symbolIndex ? matchSqlObject(name, symbolIndex).filter((object) => object.location.kind === "procedure") : []);
-    // One procedure, however many scripts create it: its schema (`dbo` when none is written) and its name.
-    if (new Set(declared.map((object) => (object.parts.length >= 2 ? object.parts.slice(-2) : ["dbo", ...object.parts]).join(".").toLowerCase())).size !== 1) continue;
-    for (const target of declared) link(target.location.sourcePath, target.name);
+    for (const target of procedureByName(text, symbolIndex)) link(target.location.sourcePath, target.name);
   }
   for (const object of objects) {
     // A name in a C# string is no module's, so a one-part name binds as a loose script's does: to `dbo`'s object.

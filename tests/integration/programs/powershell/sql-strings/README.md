@@ -9,6 +9,7 @@ Current: a made fixture of 2026-12-03, written for the PowerShell reader's rule 
   - `Variable.ps1`: an object's name only as a variable inside the string;
   - `Comment.ps1`: SQL in a comment;
   - `English.ps1`: a sentence of English that begins with a verb SQL also has.
+- `scripts/ProcedureText.ps1` (added 2026-12-04) holds the by-name position the C# reader shares: a procedure's name, whole, as a command's text (`$cmd.CommandText = 'GetActions'`) where the same function, or the script's own level, sets the command to run a stored procedure; each must draw. Its forms are modelled on the real places of [the census of 2026-12-04](../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-naming-census/README.md). `scripts/ProcedureTextTraps.ps1` holds its traps, each of which must draw nothing: the type set to `Text`, the type set only in another function, a table's name, a text with a variable, a text in a comment.
 - `EnglishNamed.ps1` is that sentence naming an object the scan holds. It is the rule's known fault: the text holds a verb and a name, and no reading of the text alone tells English from SQL.
 
 What each must draw is in `expected/sql-lines.json`, read by `tests/integration/live-docs/powershell-sql.test.ts`.

@@ -1139,5 +1139,23 @@ export function sqlStringObjects(pieces: ReadonlyArray<string | null>, index: Wo
   return objects;
 }
 
+/** A stored procedure's name as written: one or two parts, each a plain or bracketed identifier, and nothing else. */
+const PROCEDURE_NAME = /^(?:\[[^\]]+\]|[A-Za-z_@#][\w@#$]*)(?:\s*\.\s*(?:\[[^\]]+\]|[A-Za-z_@#][\w@#$]*))?$/u;
+
+/**
+ * The scripts that create the one stored procedure a plain string names, by the by-name rule C#'s and PowerShell's
+ * readers share: the string is, whole, a procedure's name, bound as a name in a string is ({@link bindSqlName}: one part
+ * to `dbo`, two to that schema), to procedures only. One procedure is its schema (`dbo` when none is written) and its
+ * name, however many scripts create it, and each of them is returned. A string that names no procedure, or several, is
+ * none: most such strings are no procedure's, and nothing is kept of them.
+ */
+export function procedureByName(text: string, index: WorkspaceSymbolIndex | undefined): DeclaredSqlObject[] {
+  if (!index || !PROCEDURE_NAME.test(text)) return [];
+  const name     = sqlObjectName(text);
+  const declared = bindSqlName({ name }, matchSqlObject(name, index).filter((object) => object.location.kind === "procedure"));
+  const procedures = new Set(declared.map((object) => (object.parts.length >= 2 ? object.parts.slice(-2) : ["dbo", ...object.parts]).join(".").toLowerCase()));
+  return procedures.size === 1 ? declared : [];
+}
+
 /** The declared objects by the last part of their name, so that a name is matched only against those it could match; read once per index. */
 const sqlObjectsByNameCache = new WeakMap<WorkspaceSymbolIndex, Map<string, DeclaredSqlObject[]>>();

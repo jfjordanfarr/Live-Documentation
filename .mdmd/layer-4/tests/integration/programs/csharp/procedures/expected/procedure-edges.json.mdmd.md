@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/expected/procedure-edges.json`
-- Generated At: 2026-12-03T20:09:45.423Z
+- Generated At: 2026-12-04T05:22:11.755Z
 
 ## Authored
 ### Purpose
@@ -49,6 +49,24 @@ What each C# file of the procedures fixture must join to a `.sql` file and which
 #### `files:App/Orders/PriceClient.cs:knownFaults` {#symbol-filesapporderspriceclientcsknownfaults}
 - Type: key
 
+#### `files:App/Orders/DapperReader.cs` {#symbol-filesappordersdapperreadercs}
+- Type: key
+
+#### `files:App/Orders/DapperReader.cs:traps` {#symbol-filesappordersdapperreadercstraps}
+- Type: key
+
+#### `files:App/Orders/DapperReader.cs:joins` {#symbol-filesappordersdapperreadercsjoins}
+- Type: key
+
+#### `files:App/Orders/EnterpriseReader.cs` {#symbol-filesappordersenterprisereadercs}
+- Type: key
+
+#### `files:App/Orders/EnterpriseReader.cs:traps` {#symbol-filesappordersenterprisereadercstraps}
+- Type: key
+
+#### `files:App/Orders/EnterpriseReader.cs:joins` {#symbol-filesappordersenterprisereadercsjoins}
+- Type: key
+
 #### `files:App/Orders/TaxProvider.cs` {#symbol-filesapporderstaxprovidercs}
 - Type: key
 
@@ -56,9 +74,6 @@ What each C# file of the procedures fixture must join to a `.sql` file and which
 - Type: key
 
 #### `files:App/Orders/TaxProvider.cs:joins` {#symbol-filesapporderstaxprovidercsjoins}
-- Type: key
-
-#### `files:App/Orders/TaxProvider.cs:missedByTheByNameRule` {#symbol-filesapporderstaxprovidercsmissedbythebynamerule}
 - Type: key
 
 #### `files:App/Orders/TaxProvider.Helpers.cs` {#symbol-filesapporderstaxproviderhelperscs}
