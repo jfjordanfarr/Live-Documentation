@@ -218,6 +218,36 @@ describe("deriveEstateGraph", () => {
     expect(joined.files["A/Reference.cs"].edges.map((edge) => edge.to)).toEqual(["A/ISvc.cs"]);
   });
 
+  describe("the readers' rule of one creator, across scans (root's ruling of 2026-12-04, the census builder's review)", () => {
+    // Three copies of a product's database, as WebsitePanel's export keeps them: two in other scans create the procedure.
+    const app = scan(
+      doc("DataProvider.cs", { dependencies: [{ label: "dbo.GetMyPackages", qualifiers: ["contract", "procedure"] }, { label: "dbo.Single", qualifiers: ["contract", "database-object"] }, { label: "{urn:a}SvcSoap", qualifiers: ["contract", "service-contract"] }] }),
+      doc("Home.cs", { dependencies: [{ label: "install_db.dbo.Home", link: "./install_db.sql.md#symbol-dbohome", qualifiers: ["contract"] }] }),
+      doc("install_db.sql", { symbols: [symbol("dbo.Home", "symbol-dbohome", "table")] })
+    );
+    const release = (with_single: boolean) => scan(doc("install_db.sql", { symbols: [
+      symbol("dbo.GetMyPackages", "symbol-dbogetmypackages", "procedure"),
+      symbol("dbo.Home", "symbol-dbohome", "table"),
+      ...(with_single ? [symbol("dbo.Single", "symbol-dbosingle", "table")] : [])
+    ] }), doc("Svc.asmx.cs", { symbols: [symbol("{urn:a}SvcSoap", "symbol-svc", "service-contract")] }));
+    const joined = deriveEstateGraph([{ folder: "App", graph: app }, { folder: "Release1", graph: release(true) }, { folder: "Release2", graph: release(false) }], location);
+    const landed = (file: string, label: string) => joined.files[file].edges.filter((edge) => edge.label === label).map((edge) => edge.to);
+
+    it("joins a kept name two other scans create, or declare, to none, and keeps the files it was not joined to", () => {
+      expect(landed("App/DataProvider.cs", "dbo.GetMyPackages")).toEqual([undefined]);
+      expect(landed("App/DataProvider.cs", "{urn:a}SvcSoap")).toEqual([undefined]);
+      expect(joined.unjoined).toEqual([
+        { file: "App/DataProvider.cs", label: "dbo.GetMyPackages", opening: "procedure", candidates: ["Release1/install_db.sql", "Release2/install_db.sql"] },
+        { file: "App/DataProvider.cs", label: "{urn:a}SvcSoap", opening: "service-contract", candidates: ["Release1/Svc.asmx.cs", "Release2/Svc.asmx.cs"] }
+      ]);
+    });
+
+    it("joins a kept name one other scan creates, and adds no other scan's creator to a name joined at home", () => {
+      expect(landed("App/DataProvider.cs", "dbo.Single")).toEqual(["Release1/install_db.sql"]);
+      expect(landed("App/Home.cs", "install_db.dbo.Home")).toEqual(["App/install_db.sql"]);
+    });
+  });
+
   it("links a database object whose kept name begins with a braced placeholder, as a contract's name does", () => {
     // The first review of 2026-12-04: `string.Format("SELECT COUNT(*) FROM [{0}]..Orders", db)` keeps `{0}..Orders`.
     const reader = scan(doc("OrdersReader.cs", { dependencies: [{ label: "{0}..Orders", qualifiers: ["contract"] }] }));

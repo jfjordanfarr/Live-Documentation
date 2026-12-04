@@ -295,6 +295,14 @@ function decodeReference(tuple: ReferenceTuple, tables: RowTables): RowReference
   };
 }
 
+/**
+ * One dependency line as a tuple. A kept name's kind (`(contract, procedure)`, since 2026-12-04) is not carried, by
+ * decision: what the history shows is which lines a file had at each commit and when they came and went, and a kept name
+ * is the same line whether or not it says its kind. Carrying it would mark every kept line of every past commit as
+ * changed at the commit the format grew, a change of the tool and not of the code; and the one reader of the kind, the
+ * join of several scans, reads the docs of the present, not the history (the fourth milestone of
+ * `AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/service-proxies/README.md`).
+ */
 function encodeDependency(line: DependencyRow, interners: Interners): DependencyTuple {
   const name = (value: string): number => interners.names.id(value);
   return trimmed<DependencyTuple>(
