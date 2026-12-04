@@ -18,6 +18,7 @@ Historical: a measurement of 2026-12-04, made by a builder (Claude Opus 5.5, lab
   - So migrations stay unlinked and counted until such a fact is read, and that is the larger design's next piece (see [Next](#next)).
 - **Later the same day, for callers outside SQL:**
   - The caller's product as a bound was measured and failed its bar (the fifth milestone).
+  - [Whether products write down their scripts' run order](#whether-products-write-down-the-order-their-scripts-run-in-seventh-milestone) was counted (the seventh): each product writes its own, and only one of nineteen in a file the text can follow.
   - A project's own list of its files was measured and is kept as a trial on a branch (the sixth). [Its section](#a-projects-own-list-of-its-files-as-the-tie-measured-sixth-milestone) also answers what the trail from code to a database's history needs to arrive at: the last script the installer runs.
 
 ## The instruments
@@ -237,6 +238,111 @@ Measured with [history-order.py](history-order.py), over `members.mts --list` on
 So **lines to every script of the history are true about the past and do not answer the question a person following the trail is asking**: which text runs when this line of code runs. The stills show the cost on one file: `DiscussionDB.cs` draws 17 lines to three scripts, and nothing says that `1.2.8.1727.sql` holds the current definition of all seven procedures. The trail needs to arrive at **the last script that creates the name, in the order the installer runs them**, with the earlier ones as its history behind it.
 
 That order is written in the corpus: in Appleseed's `History.xml`, and in the version numbers its file names carry. But the reader of that order is a product's own installer, and so far one product's. Reading it in general is the next design question, not a rule I can build from what was measured.
+
+## Whether products write down the order their scripts run in (seventh milestone)
+
+A measurement and nothing built, on `33da6034d`. The question: is there a fourth form beside "none", "one of these" and lines, namely **a line to the last script that creates the name, in an order the product itself writes, with the earlier creators as its history**? Read as text only: no installer was run and no script executed.
+
+**The instruments:**
+- [run-order.py](run-order.py) sorts every `.sql` script of a corpus by what could give it a place in a run order. Given `members.mts --list` output from a scan made with every creator joined, it also asks of each name code outside SQL is joined to two or more scripts for:
+  - does a kind of order place every creator;
+  - is there exactly one last;
+  - how does that last script create the name;
+  - does a later script in the same order alter or drop it.
+- [order-sample.py](order-sample.py) lays out a seeded sample for reading by hand. The reading is [appleseed-order.readings.json](appleseed-order.readings.json).
+- [project-agrees.py](project-agrees.py) compares a database project's definition of a name with a history's last.
+
+**The corpora:**
+- All nineteen of the standing run's corpora were read. Five hold no `.sql` script: AzureStack-Tools, AL-Go, LazyWinAdmin, `wcf-samples` and News-Articles; News-Articles has 229 `.SqlDataProvider` files only.
+- `wcf-samples` was fetched for this measurement. Its first fetch failed (`unable to write new index file`, most likely a fetch of the same checkout running at the same moment) and the second succeeded.
+- Bitwarden was also read whole, beside the standing run's `src/Sql`, since its Migrator is an installer.
+- I fetched no further products, for two reasons:
+  - Nine products already write their order in seven different ways. Two or three more could only add ways, and the answer is the number of ways.
+  - The three products where callers meet names several scripts create (Appleseed, BugNET, Bitwarden) are all in hand.
+
+### Where a run order is written, by kind
+
+Corpora and scripts are counted from `run-order.py` and the naming files, each read by hand to see whether it is a run order.
+
+| Kind | Corpora (scripts covered) | A fact of the text, or a convention? |
+| --- | --- | --- |
+| A list in a file the installer or build reads | Appleseed: `Setup/Scripts/History.xml`, 157 scripts, read by `Update/Services.cs`, which runs each release whose ID is above the database's version, in the list's order. tSQLt: `Source/BuildOrder.txt` and five other build-order lists, 146 scripts, concatenated by `Build/tSQLt_Build.ps1` and `tSQLt_BuildTests.ps1`. | A fact. Appleseed's release IDs are not always rising (1516, then 1115), so which entries a given database runs also depends on its version. tSQLt's list also *selects*: it names `tSQLt.LogCapturedOutput.ssp.sql`, not the stray `testoutput.sql` that creates the same procedure. |
+| A master script that runs others | utPLSQL: 24 SQL*Plus scripts with `@`/`@@`, covering 35. BugNET: its post-deployment `:r`, 6. tSQLt: `:r`, 2. | A fact, and the only kind the product already reads (`:r`). |
+| A build or shell file naming scripts in turn | WebsitePanel: `build.xml` runs `install_db.sql` then `update_db.sql` in each of its 11 copies. Subtext: a developer's `tools/Testing/InstallDatabaseLocally.bat`, 10. utPLSQL: install shell scripts. dbatools: two PowerShell files, 10. | A fact, in each tool's own syntax (MSBuild `Exec`, `sqlcmd -i`, `sqlplus @`). |
+| Code naming scripts in turn | eShop: `CatalogDBInitializer.cs`, 3 scripts in each of 4 copies. BugNET: `Install.aspx.cs` runs `BugNET.Schema…` then `BugNET.Data…`. WebsitePanel's installer: `install_db`, then `update_db`. | A fact, written as file names in a string, the order being the order of the calls. |
+| Code that sorts a folder's files by the version in their names | BugNET: 37 `SqlDataProvider/*.sql` (`Install.aspx.cs`, lines 308 to 335). Subtext: 12 embedded `Installation.*.sql` (`SqlInstaller.ListInstallationScripts`), then `StoredProcedures.sql` always last. DNN: 247 `*.SqlDataProvider` (`Upgrade.GetUpgradeScripts`, `Array.Sort`). mojoPortal: 1,780 `*.config` under `SchemaUpgradeScripts` and `SchemaInstallScripts` (`Setup/Default.aspx.cs`, `Array.Sort` with its own comparer). | A convention the product's code relies on. The order lives in one call of each product's code, each sorting its own way: BugNET sorts the path strings, DNN requires `##.##.##`, mojoPortal brings a comparer of its own. **DNN's and mojoPortal's histories are not `.sql` files, so the product reads none of them as SQL.** |
+| A library's order by name | Bitwarden: the Migrator runs `util/Migrator/DbScripts`, 572 scripts named by date and sequence, through DbUp's default order of script names. | A convention of a library, not written in the corpus. |
+| A database project's pre- or post-deployment | BugNET: 1. | A fact. A project otherwise lists a state, not an order. |
+| A version in the name, with nothing that runs them in turn | BlogEngine: each engine's `Archive` holds `…Setup2.6…` to `…Setup3.1…`, each a whole install, and `UpgradeFrom2.5To2.6`-style scripts run by hand; the current one is `Setup.sql`, with no version. | A guess, and a wrong one here: by the names, the last is an archived 3.1 setup, not the `Setup.sql` in force. |
+| Folders named for releases | WebsitePanel: `Releases/1.0` to `1.1.3` and `Branches/…`, 42 scripts. | Copies of the product, not a history. Ordering them would join every caller to the newest release's copy. |
+| Nothing | mojoPortal's 46 legacy `.sql`; Bitwarden's `src/Sql` (784, a state); tSQLt's tests (133); dbatools (15). | |
+
+**Where a written order and the names' versions both exist, they agree.** This was measurable only in Appleseed: 153 of History.xml's 154 consecutive pairs follow the versions in the names (the one that does not is `1.2.8.1516` then `1.1.7.1115_00`), and both pick the same last creator for all 92 names. To use the names alone, a reader must assume:
+- that the product sorts them at all;
+- how it sorts: as strings (BugNET), as versions (DNN), or by dates with a sequence (Bitwarden);
+- that every way of making the database runs the same list.
+
+The last assumption fails in BugNET and Bitwarden, below.
+
+### Under each kind, the names several scripts create
+
+The names counted are those code outside SQL is joined to two or more scripts for, in scans made with every creator joined (a temporary switch, removed).
+
+| Corpus | Names | What orders their creators | One last | How the last creates it, and what comes after |
+| --- | ---: | --- | ---: | --- |
+| Appleseed | 140 | History.xml places every creator of **92**. Of the other 48, 47 have a creator History.xml does not list (mostly a module's `install.sql`, reached through an `install.xml`) and are not ordered; 1 is ordered by its file names alone. | 92 of 92 | The last drops and creates the name, or uses CREATE OR ALTER: 58. It creates it outright after an earlier script made it, which fails on a database that ran the earlier one: 29. It creates it only IF NOT EXISTS, so the first that ran stays: 5. **A later script alters it in place: 10**, which the scan does not count as creating it. Last certainly in force by the text: **51 of 92**. |
+| BugNET | 204 | **Three ways to one database**, each its own creator: the database project `BugNET.Database` (exactly one creator for 203 names), the install script `BugNET.Schema.SqlDataProvider.sql` (203), and the upgrade scripts that code sorts by name (1 to 4 per name). | Within the upgrades: 54 of 54 with two or more | On the upgrade path, **75 of 199 names are last defined by a later ALTER**, not by a creator. The project's definition equals the upgrade path's last in 125 of 160 comparable names and the install script's in 149 of 160. I read two differences by eye, and both are real (columns and a join one path has and the other lacks). |
+| Bitwarden, whole | 228 | Every name has **exactly one creator in the database project** `src/Sql`, and 1 to 49 dated migrations, in DbUp's order. 28 names also have a MySQL or SQLite helper script. | Within the migrations: 45 of 45 with two or more | Every last migration drops the name first or uses CREATE OR ALTER. **The project's definition equals the migrations' last in 184 of 184 comparable names.** In one of those, the last is a later ALTER. 43 were not compared (another schema or kind). |
+| mojoPortal | 327 | Nothing: the engines' legacy scripts. The real history is in `.config` files the product does not read. | none | |
+| BlogEngine | 3 | Nothing written. By the names, the last would be another archive, and on other engines. | none | |
+| WebsitePanel, branches / whole export | 603 / 2,222 | Release folders place only the numbered copies. Ordering copies is false. | none | |
+| tSQLt | 1 | `BuildOrder.txt` lists one of the two creators. | 1 | The listed one is in force. |
+| The rest | 0 | | | |
+
+**The hand reading.** Fifteen of Appleseed's 92, seed 20261204, each read in the scripts at their lines and against History.xml's IDs ([appleseed-order.readings.json](appleseed-order.readings.json)):
+- 9: in force;
+- 1: in force and amended after (a table a later script alters);
+- 2: not in force (a later ALTER PROCEDURE; a table created IF NOT EXISTS);
+- 3: not settled by the text (CREATE without a drop after an earlier creation).
+
+That agrees with the instrument's 51 of 92.
+
+### What a general reader would be
+
+**There is no general reader of "run order": each product writes its own.** Nine products write it in seven ways:
+- an XML list;
+- build-order text files;
+- SQL*Plus and SQLCMD masters;
+- MSBuild and shell files;
+- code that names files;
+- code that sorts a folder by a version in the names, three of them each sorting its own way;
+- a library's default.
+
+The one shared thread is a version or a date in the file name. Where checked it agrees with the written order, but it is a convention, and it fails where nothing runs the scripts in turn (BlogEngine). Only one product of nineteen, Appleseed, writes an order in a file the text alone can follow from code to list. Even there, the last creator is certainly the definition in force for only 51 of its 92 names.
+
+Two things the count found that matter whatever is chosen:
+- **An ALTER redefines.** A later `ALTER PROCEDURE` holds the definition in force, and the product does not count it as creating the name. Without it, the last creator is wrong for:
+  - Appleseed: 10 of 92;
+  - BugNET's upgrade path: 75 of 199;
+  - Bitwarden: 1 of 184.
+- **A product can keep its procedures as they now stand, apart from their history.** Bitwarden's database project equals the last migration for every name compared. BugNET's database project does not keep pace with its own upgrade scripts in 35 of 160 names.
+
+**The sentence of a rule, with its numbers.** "A caller whose name several scripts create is joined to the one creator a SQL Server database project lists, when exactly one does; the others are its history." The rule reads the project as the database as it now stands, not an order. It would join:
+- Bitwarden's 228 names, true by the comparison in 184 of 184 comparable;
+- BugNET's 203, true for a database deployed from its project and differing from the upgrade path in 35 of 160;
+- nothing on Appleseed, mojoPortal, BlogEngine or WebsitePanel, which have no such project.
+
+A rule "the last in a written order" has one product to stand on, and is right there by the text 51 times in 92.
+
+### What the earlier creators could become
+
+The docs can carry, without any order, that a script's procedure is also created in other scripts: that is a fact of the text. Where an order is written, they can also carry which one is earlier.
+
+What my eye says, from the stills:
+- A person following code to the database needs **one line**, to the definition in force.
+- The history belongs to the procedure, not to the caller: "created before in 3 scripts", on the joined script's symbol in the reader panel, opened on request.
+- Lines from the caller to every earlier script are what made the seventeen-line card unreadable.
+- Where nothing written settles which is in force (Appleseed's 29 re-creations without a drop, BugNET's three paths), "one of these" is the honest form, and a line would be a guess.
 
 ## Next
 
