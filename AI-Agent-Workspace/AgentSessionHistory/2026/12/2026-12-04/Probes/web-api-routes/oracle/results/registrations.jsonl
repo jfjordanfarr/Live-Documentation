@@ -1,0 +1,11 @@
+{"request":"GET api/Things/read","status":200,"controller":"Case.ThingsController","answeredBy":"Case.ThingsController.Get","detail":""}
+{"request":"GET api/named/1","status":200,"controller":"Case.ThingsController","answeredBy":"Case.ThingsController.Get","detail":""}
+{"request":"GET api/Things/c/1","status":200,"controller":"Case.ThingsController","answeredBy":"Case.ThingsController.Get","detail":""}
+{"request":"GET api/Things/c/x","status":404,"controller":null,"answeredBy":null,"detail":"{\"Message\":\"No HTTP resource was found that matches the request URI 'http://site/api/Things/c/x'.\",\"MessageDetail\":\"No route data was found for this request.\"}"}
+{"request":"GET api/Things/h","status":202,"controller":null,"answeredBy":null,"detail":""}
+{"request":"GET built/Things","status":200,"controller":"Case.ThingsController","answeredBy":"Case.ThingsController.Get","detail":""}
+{"request":"GET api/Things/v/1","status":200,"controller":"Case.ThingsController","answeredBy":"Case.ThingsController.Get","detail":""}
+{"request":"GET api/Things/v","status":200,"controller":"Case.ThingsController","answeredBy":"Case.ThingsController.Get","detail":""}
+{"request":"GET api/plain/1","status":404,"controller":null,"answeredBy":null,"detail":"{\"Message\":\"No HTTP resource was found that matches the request URI 'http://site/api/plain/1'.\",\"MessageDetail\":\"No route providing a controller name was found to match request URI 'http://site"}
+{"request":"GET api/Things/commented","status":404,"controller":null,"answeredBy":null,"detail":"{\"Message\":\"No HTTP resource was found that matches the request URI 'http://site/api/Things/commented'.\",\"MessageDetail\":\"No route data was found for this request.\"}"}
+{"request":"GET api/Things/blocked","status":404,"controller":null,"answeredBy":null,"detail":"{\"Message\":\"No HTTP resource was found that matches the request URI 'http://site/api/Things/blocked'.\",\"MessageDetail\":\"No route data was found for this request.\"}"}

@@ -5,6 +5,7 @@ import type { WorkspaceSymbolIndex } from "./coreTypes";
 import {
   bindSqlName,
   chooseServers,
+  expandRouteTemplate,
   homeOf,
   isToolingFile,
   matchRoute,
@@ -21,6 +22,19 @@ import {
 } from "./openings";
 
 describe("routes", () => {
+  it("expands a convention template for one controller and action, leaving off each optional parameter from the end", () => {
+    expect(expandRouteTemplate("api/{controller}/{id}", new Set(["id"]), { controller: "Lookups" })).toEqual(["api/Lookups/{id}", "api/Lookups"]);
+    expect(expandRouteTemplate("api/{Controller}/{action}/{id}/{page}", new Set(["page", "id"]), { controller: "Roles", action: "GetRights" }))
+      .toEqual(["api/Roles/GetRights/{id}/{page}", "api/Roles/GetRights/{id}", "api/Roles/GetRights"]);
+    // A parameter optional only before a required one cannot be left off.
+    expect(expandRouteTemplate("{controller}/{id}/x", new Set(["id"]), { controller: "C" })).toEqual(["C/{id}/x"]);
+    expect(expandRouteTemplate("/api/{controller}/{ID}", new Set(["id"]), { controller: "C" })).toEqual(["api/C/{ID}", "api/C"]);
+    // `{action}` with no action given, or either token inside a segment: not read.
+    expect(expandRouteTemplate("api/{controller}/{action}", new Set(), { controller: "C" })).toBeUndefined();
+    expect(expandRouteTemplate("api/{controller}.json", new Set(), { controller: "C" })).toBeUndefined();
+    expect(expandRouteTemplate("api/x{action}", new Set(), { controller: "C", action: "A" })).toBeUndefined();
+  });
+
   it("normalises a template to its segments", () => {
     expect(routeSegments("/api/payments/{paymentId:guid?}/")).toEqual(["api", "payments", "{paymentId}"]);
     expect(routeSegments("~/files/{*path}")).toEqual(["files", "{*}"]);

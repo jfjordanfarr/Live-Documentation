@@ -126,6 +126,33 @@ export function routeSymbolName(method: string | undefined, template: string): s
   return isHttpMethod(method) ? `${method.toUpperCase()} ${path}` : path;
 }
 
+/**
+ * The paths a convention route template serves for one controller and, when the template names one, one action: each
+ * `{controller}` and `{action}` segment written as the given name, and, from the end, each parameter the template's
+ * defaults make optional left off in turn, as Web API 2's router matches a URL without it (`api/{controller}/{id}` with
+ * `id` optional serves `api/Lookups/{id}` and `api/Lookups`; `optional` holds names in lower case, as route values
+ * are compared without case). Undefined when the template names `{controller}` or
+ * `{action}` other than as a whole segment, or names an action and none is given: the reader does not guess at it.
+ */
+export function expandRouteTemplate(template: string, optional: ReadonlySet<string>, names: { controller: string; action?: string }): string[] | undefined {
+  const segments = template.trim().replace(/^~?\/+/u, "").split("/").filter((segment) => segment.length > 0);
+  const written: string[] = [];
+  for (const segment of segments) {
+    const token = /^\{(controller|action)\}$/iu.exec(segment)?.[1]?.toLowerCase();
+    if (token === "controller") written.push(names.controller);
+    else if (token === "action" && names.action !== undefined) written.push(names.action);
+    else if (token === "action" || /\{(?:controller|action)\}/iu.test(segment)) return undefined;
+    else written.push(segment);
+  }
+  const forms = [written.join("/")];
+  for (let end = written.length; end > 0; end -= 1) {
+    const parameter = /^\{([^{}*:=?]+)\}$/u.exec(segments[end - 1])?.[1];
+    if (parameter === undefined || !optional.has(parameter.toLowerCase())) break;
+    forms.push(written.slice(0, end - 1).join("/"));
+  }
+  return forms;
+}
+
 /** Reads a route symbol's name back into a pattern. */
 export function parseRouteSymbol(name: string): RoutePattern {
   const space = name.indexOf(" ");

@@ -1,0 +1,12 @@
+# Each route the reader gives
+GET api/lowercase
+GET api/Nested
+GET api/Only
+# What the reader gives no route
+GET api/Hidden
+GET api/Abstract
+GET api/Generic
+GET api/OwnBase
+GET api/BaseApi
+GET api/NotAControllerName
+GET api/Values
