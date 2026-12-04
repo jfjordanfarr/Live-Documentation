@@ -16,5 +16,7 @@ describe("the scripts a SQL Server database project lists", () => {
     const scripts = ["Shared/Orders.sql", "Db/Procs/List.sql", "Db/Procs/Other.sql"];
     const text = "<Project ToolsVersion=\"4.0\"><ItemGroup><Build Include=\"..\\Shared\\Orders.sql\"><Link>Tables\\Orders.sql</Link></Build><Build Include='Procs\\List.sql' /></ItemGroup></Project>";
     expect([...projectScripts("Db/Db.sqlproj", text, scripts)].sort()).toEqual(["Db/Procs/List.sql", "Shared/Orders.sql"]);
+    // An item that climbs above the workspace's root names a script outside the scan, never one inside it.
+    expect([...projectScripts("Db/Db.sqlproj", "<Project><ItemGroup><Build Include=\"..\\..\\Shared\\Orders.sql\" /></ItemGroup></Project>", scripts)]).toEqual([]);
   });
 });

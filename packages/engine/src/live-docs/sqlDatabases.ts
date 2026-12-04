@@ -5,7 +5,7 @@
  * A database project lists its scripts as SQL Server's tools build them: an SDK-style project (`Microsoft.Build.Sql`)
  * every `.sql` file under its folder but those its `<Build Remove>` and `<None Include>` take out, with its
  * `<Build Include>` items put back; an older project its `<Build Include>` items; either its `<PreDeploy>` and
- * `<PostDeploy>` scripts, which run on the same database. A script two projects list is taken as the first's, by path.
+ * `<PostDeploy>` scripts, which run on the same database. A script two projects list is each one's.
  *
  * @module
  */
@@ -69,8 +69,11 @@ export function projectScripts(project: string, text: string, scripts: readonly 
 function joined(folder: string, item: string): string {
   const parts: string[] = [];
   for (const part of `${folder}${item.replace(/\\/gu, "/")}`.split("/")) {
-    if (part === "..") parts.pop();
-    else if (part !== "." && part !== "") parts.push(part);
+    if (part === "..") {
+      // Above the workspace's root: a path outside the scan, which no script's path matches.
+      if (parts.length === 0) return "../";
+      parts.pop();
+    } else if (part !== "." && part !== "") parts.push(part);
   }
   return parts.join("/");
 }

@@ -556,6 +556,12 @@ function sqlPlusRemark(text: string, index: number, previous: SqlToken | undefin
   return previous === undefined || (previous.kind === "symbol" && (previous.value === ";" || previous.value === "/")) || (previous.kind === "word" && previous.value.toUpperCase() === "GO");
 }
 
+/** Whether nothing but spaces and tabs stands before `index` on its line. */
+function firstOnLine(text: string, index: number): boolean {
+  for (let at = index - 1; at >= 0 && text[at] !== "\n" && text[at] !== "\r"; at -= 1) if (text[at] !== " " && text[at] !== "\t") return false;
+  return true;
+}
+
 /** The index just past a block comment opening at `open`. T-SQL's block comments nest, so a comment that holds another ends where the outer one closes; Oracle's do not nest. */
 function blockCommentEnd(text: string, open: number): number {
   let depth = 0;
@@ -621,8 +627,8 @@ function sqlTokens(text: string): SqlToken[] {
     const char = text[index];
     const next = text[index + 1];
     // MySQL's `#` comment runs to the line's end. A `#` that a space, a tab or the line's end follows begins no T-SQL
-    // name (`#work`), so only such a one is read as a comment.
-    if ((char === "-" && next === "-") || (char === "#" && (next === undefined || next === " " || next === "\t" || next === "\r" || next === "\n"))) {
+    // name (`#work`), and one first on its line is no PostgreSQL operator (`a # b`): only such a one is read as a comment.
+    if ((char === "-" && next === "-") || (char === "#" && (next === undefined || next === " " || next === "\t" || next === "\r" || next === "\n") && firstOnLine(text, index))) {
       let end = index;
       while (end < text.length && text[end] !== "\n" && text[end] !== "\r") end += 1;
       advance(end);
@@ -903,11 +909,18 @@ function statementSources(tokens: SqlToken[], start: number): Set<string> {
   let setSeen = false;
   /** The `CASE` expressions open at the statement's own depth, whose `END` ends no statement. */
   let cases = 0;
+  /** The depths at which a subquery opens, `(SELECT` or `(WITH`: its own FROM stands for nothing the statement writes. */
+  const subqueries: number[] = [];
   for (let index = start; index < tokens.length; index += 1) {
     const token = tokens[index];
-    if (isSymbol(token, "(")) depth += 1;
-    else if (isSymbol(token, ")")) depth -= 1;
-    else if (isSymbol(token, ";") && depth === 0) break;
+    if (isSymbol(token, "(")) {
+      depth += 1;
+      if (isWord(tokens[index + 1], "SELECT", "WITH")) subqueries.push(depth);
+    } else if (isSymbol(token, ")")) {
+      if (subqueries[subqueries.length - 1] === depth) subqueries.pop();
+      // The statement itself stood in parentheses, `(DELETE … OUTPUT …)`, and has ended.
+      if ((depth -= 1) < 0) break;
+    } else if (isSymbol(token, ";") && depth === 0) break;
     else if (token.kind === "word" && depth === 0) {
       const word = token.value.toUpperCase();
       if (word === "SET" && !setSeen) { setSeen = true; continue; }
@@ -916,8 +929,9 @@ function statementSources(tokens: SqlToken[], start: number): Set<string> {
       // Inside a `CASE`, its `ELSE` begins no statement.
       if (cases === 0 && SQL_STATEMENT_STARTS.has(word)) break;
     }
-    // A subquery's own table sources stand for nothing the statement updates or deletes: only the statement's own FROM.
-    if (depth !== 0 || !isWord(token, "FROM", "JOIN")) continue;
+    // A subquery's own table sources stand for nothing the statement updates or deletes: only the statement's own FROM,
+    // a join it writes in parentheses among them.
+    if (subqueries.length > 0 || !isWord(token, "FROM", "JOIN")) continue;
     for (const source of tableSources(tokens, index + 1, isWord(token, "FROM"))) {
       if (source.parts) names.add(source.parts[source.parts.length - 1].toLowerCase());
       if (source.alias) names.add(source.alias.toLowerCase());
@@ -1131,8 +1145,15 @@ function readSqlText(text: string, place: SqlPlace, into: SqlReading): void {
       if (word === "REVOKE") {
         // `REVOKE … FROM principal`: the FROM names whom the permission is taken from, no table; the statement's own
         // object, after its `ON`, is no use either, as a GRANT's is not.
+        // T-SQL also writes `REVOKE … TO principal`, and a statement need not end with `;`: the skip stops there too.
+        // The permissions before `ON` are words a statement may begin with (`SELECT`, `UPDATE`): only after the `ON`, or
+        // where there is none (`REVOKE role FROM principal`), does such a word end the REVOKE.
         let at = index + 1;
-        while (at < tokens.length && !isWord(tokens[at], "FROM") && !isSymbol(tokens[at], ";")) at += 1;
+        let objectNamed = !tokens.slice(index + 1, index + 40).some((token) => isWord(token, "ON"));
+        while (at < tokens.length && !isWord(tokens[at], "FROM", "TO") && !isSymbol(tokens[at], ";") && !(objectNamed && isWord(tokens[at], ...SQL_STATEMENT_STARTS))) {
+          if (isWord(tokens[at], "ON")) objectNamed = true;
+          at += 1;
+        }
         index = isWord(tokens[at], "FROM") ? at : index;
         continue;
       }
@@ -1469,7 +1490,8 @@ function procedureCreators(raw: string, index: WorkspaceSymbolIndex | undefined)
   // A name is read as written, the spaces about it aside, as `procedureNameKept` reads it.
   const text = raw.trim();
   if (!index || !PROCEDURE_NAME.test(text)) return { linked: [], several: false };
-  const name     = sqlObjectName(text);
+  // Spaces about a dot outside brackets, which the pattern allows, are no part of a name.
+  const name     = sqlObjectName(text.replace(/\s*\.\s*(?![^[]*\])/gu, "."));
   const declared = bindSqlName({ name }, matchSqlObject(name, index).filter((object) => object.location.kind === "procedure"));
   const procedures = new Set(declared.map((object) => (object.parts.length >= 2 ? object.parts.slice(-2) : ["dbo", ...object.parts]).join(".").toLowerCase()));
   return procedures.size === 1 ? soleCreator(declared) : { linked: [], several: false };
