@@ -7,9 +7,9 @@ import { BAND_BORDER, DEFAULT_SCENE_TUNING, hostOf, layoutScene, planBranches, r
 import { shapeSignalsOf } from "./branch-shape";
 import { buildBranches } from "./branches";
 
-function node(id: string, symbols: string[] = ["value"]): ExplorerNodePayload {
+function node(id: string, symbols: string[] = ["value"], archetype = "implementation"): ExplorerNodePayload {
   return { id, name: id.slice(id.lastIndexOf("/") + 1), codePath: id, codeRelativePath: id, docPath: `${id}.md`, docRelativePath: `${id}.md`,
-    archetype: "implementation", dependencies: [], dependents: [], missingDependencies: [], publicSymbols: symbols };
+    archetype, dependencies: [], dependents: [], missingDependencies: [], publicSymbols: symbols };
 }
 
 // Three files in two directories: y uses x beside it, z uses y, and z uses x two columns away, so a lane threads column 1.
@@ -69,14 +69,14 @@ describe("the Local Map's scene", () => {
     expect(hostOf(plan.items.get("a/x.ts")!.box).directory).toBe("a");
   });
 
-  it("stands the scan root's line for its unread files above everything, at the left edge, a band's room below it", () => {
-    // The top level holds two read files and two unread ones, and a folder; Show Unread Files unticked.
-    const top = [node("index.ts"), node("main.ts"), node(".gitattributes", []), node("LICENSE", []), node("src/app.ts")];
+  it("stands the scan root's line for its unsupported files above everything, at the left edge, a band's room below it", () => {
+    // The top level holds two read files and two unsupported ones, and a folder; Show Unsupported Files unticked.
+    const top = [node("index.ts"), node("main.ts"), node(".gitattributes", [], "unsupported"), node("LICENSE", [], "unsupported"), node("src/app.ts")];
     const topGraph: ExplorerGraphPayload = { nodes: top, links: [{ source: "main.ts", target: "index.ts", sourceSymbol: "value", targetSymbol: "value", kind: "import" }],
       stats: { nodes: 5, links: 1, references: 1, dependenciesOutsideScan: 0 } };
-    const unticked = buildBranches(null, topGraph, EMPTY_PIN_SET, () => true, { openDirectories: new Set([""]), drawUnread: false });
+    const unticked = buildBranches(null, topGraph, EMPTY_PIN_SET, () => true, { openDirectories: new Set([""]), drawUnsupported: false });
     const plan = planBranches(unticked);
-    expect(plan.head).toBe("⁣unread");
+    expect(plan.head).toBe("⁣unsupported");
     const head = plan.items.get(plan.head!)!;
     expect(head.column).toBe(0);
     expect(head.box).toBe(plan.root);

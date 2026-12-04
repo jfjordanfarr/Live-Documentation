@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/config/liveDocumentationConfig.ts`
-- Generated At: 2026-12-04T13:34:35.109Z
+- Generated At: 2026-12-04T15:54:19.267Z
 
 ## Authored
 ### Purpose
@@ -12,7 +12,7 @@ Centralizes Live Documentation defaults—root, base layer, slug dialect—so th
 
 ### Notes
 - `entryPoints` (2026-10-15, [the decision](../../../../../../.mdmd/layer-3/architectural-decisions.mdmd.md#entry-points-are-written-on-the-entry-and-what-they-reach-is-one-walk-recorded-2026-10-15)): workspace-relative paths or globs of files declared as entry points, for what no rule infers, such as a bundler's entry named by a path string in code or a stylesheet a template links; each matching file's doc carries `- Entry: declared`. This repository declares the Explorer client's `index.ts` and `styles.css`.
-- The shipped default glob is every file, `**/*` (since 2026-10-22, [Turn 8 of the October 21 session](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-21/2026-10-21.1.record.md#turn-8)): a file carries authorial intent or wiring whether or not a reader understands it, and discovery's own rules alone say what is never documented. From 2026-10-16 it had been every file an adapter or the TypeScript parser can read and every static asset (`**/*<ext>` from the lists, `**/<name>` for the manifests read by name), which replaced eighty path-shaped patterns that were this repository's own layout, the reason a cold run over another shape had matched 49 of 1,842 files ([the decision](../../../../../layer-3/architectural-decisions.mdmd.md#c-and-c-read-by-the-grammar-the-include-rule-chosen-by-measurement-and-discovery-that-reads-every-suffix-anywhere-recorded-2026-10-16)). The lists now say which files a reader handles: `hasReader` by extension, or by exact name for `Cargo.toml`, `go.mod`, `pom.xml` and `pyproject.toml`, so that no other TOML or XML file counts as read; `isMediaAsset` for images, fonts and recordings, which hold nothing to read; and `noReaderHandles` for the rest, whose new doc starts with a note in its authored block and which a walk along dependencies lists as not read rather than unreachable. `adapters/index.test.ts` holds every adapter's extensions and names to the lists, so a new adapter's files are not taken for unread ones. Assets are a project's content, documented wherever they are found (the owner, 2026-10-15).
+- The shipped default glob is every file, `**/*` (since 2026-10-22, [Turn 8 of the October 21 session](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-21/2026-10-21.1.record.md#turn-8)): a file carries authorial intent or wiring whether or not a reader understands it, and discovery's own rules alone say what is never documented. From 2026-10-16 it had been every file an adapter or the TypeScript parser can read and every static asset (`**/*<ext>` from the lists, `**/<name>` for the manifests read by name), which replaced eighty path-shaped patterns that were this repository's own layout, the reason a cold run over another shape had matched 49 of 1,842 files ([the decision](../../../../../layer-3/architectural-decisions.mdmd.md#c-and-c-read-by-the-grammar-the-include-rule-chosen-by-measurement-and-discovery-that-reads-every-suffix-anywhere-recorded-2026-10-16)). The lists now say which files a reader handles: `hasReader` by extension, or by exact name for `Cargo.toml`, `go.mod`, `pom.xml` and `pyproject.toml`, so that no other TOML or XML file counts as read; `isMediaAsset` for images, fonts and recordings, which hold nothing to read; and `noReaderHandles` for the rest, whose new doc starts with a note in its authored block and which a walk along dependencies lists as not read rather than unreachable. Since 2026-12-04 `noReaderHandles` is the archetype's rule alone (`resolveArchetype`): such a file's doc says `unsupported` (`UNSUPPORTED_ARCHETYPE`, `isUnsupported`), as does a file its kind's reader found none of its own, and every surface reads the doc, the scanning page's leave-out screen apart, which speaks before any doc is written. `adapters/index.test.ts` holds every adapter's extensions and names to the lists, so a new adapter's files are not taken for unread ones. Assets are a project's content, documented wherever they are found (the owner, 2026-10-15).
 - `exclude` (2026-10-16): workspace-relative paths or globs discovery skips, a folder that documents itself or a vendored tree the `.gitignore` does not cover, normalized as `entryPoints` is; this repository excludes `AI-Agent-Workspace/**`, its development record.
 - `citedBy` (2026-10-22, [the decision](../../../../../../.mdmd/layer-3/architectural-decisions.mdmd.md#related-documents-run-both-ways-a-docs-cited-by-section-is-generated-from-the-documents-own-links-recorded-2026-10-22)): whether each doc carries a `Cited By` section naming the documents whose links name its file, true by default as the owner's rule of 2026-01-06 ran both ways; false keeps the related documents to what the docs' own words cite, the switch the owner asked for "so that they do not accidentally get markdown docs coming along for the ride which they did not intend" ([Turn 2](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-22/2026-10-22.1.record.md#turn-2)). It is read where the docs are generated, so that the Explorer and the CLI read one answer from the docs rather than deciding it apart.
 - `board` (2026-11-12): the board a workspace's Explorer draws its World Map from, a path from the workspace root, absent unless named; a command's `--board` or the board command's argument takes its place. Where a board lives had been left on 2026-09-28 to the host that opens it, until `live-docs:visualize -- --workspace <folder>` had to find one it was not handed and this repository's npm script was passing its own on every build. It is normalized as `entryPoints` is, and left out of the normalized configuration when blank, so a configuration without one is unchanged, and keys the history's lens only where it is named.
@@ -44,9 +44,28 @@ The archetype is recorded in each Live Doc's metadata. The generator infers
 it from path patterns, and consumers can force a value via
 {@link LiveDocumentationConfig.archetypeOverrides}.
 
+#### `UNSUPPORTED_ARCHETYPE` {#symbol-unsupported_archetype}
+- Type: const
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L41)
+
+##### `UNSUPPORTED_ARCHETYPE` — Summary
+The archetype of a file no reader reads: a kind no reader handles ({@link noReaderHandles}), or a file the reader of
+its kind found is none of the files it reads (a plain XML schema where the `.xsd` reader reads typed DataSets). Its
+doc's generated sections are empty because nothing read it, not because it offers and uses nothing. The owner's word
+(2026-12-03: "Yes! That helps so much! "Unsupported" or "Unscannable" or "Unkown" (A-ha! Perhaps a 'Unkown' class
+could be a class of node? ...)"), held as "the best mono-word for that category for now", so it lives here alone.
+Every reader of the docs takes the fact from the doc's archetype ({@link isUnsupported}), never from a path.
+
+#### `isUnsupported` {#symbol-isunsupported}
+- Type: function
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L44)
+
+##### `isUnsupported` — Summary
+True for a file whose doc says no reader read it: its archetype is {@link UNSUPPORTED_ARCHETYPE}.
+
 #### `LiveDocumentationConfig` {#symbol-livedocumentationconfig}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L43)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L59)
 
 ##### `LiveDocumentationConfig` — Summary
 Complete, resolved configuration for the Live Documentation pipeline.
@@ -61,7 +80,7 @@ dialect to use.
 
 #### `LiveDocumentationConfigInput` {#symbol-livedocumentationconfiginput}
 - Type: type
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L110)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L126)
 
 ##### `LiveDocumentationConfigInput` — Summary
 Partial input shape accepted by {@link normalizeLiveDocumentationConfig}.
@@ -72,28 +91,28 @@ want to override; everything else falls back to
 
 #### `LIVE_DOCUMENTATION_DEFAULT_ROOT` {#symbol-live_documentation_default_root}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L117)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L133)
 
 ##### `LIVE_DOCUMENTATION_DEFAULT_ROOT` — Summary
 Default root directory for the Live Docs mirror (`".live-documentation"`).
 
 #### `LIVE_DOCUMENTATION_DEFAULT_BASE_LAYER` {#symbol-live_documentation_default_base_layer}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L119)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L135)
 
 ##### `LIVE_DOCUMENTATION_DEFAULT_BASE_LAYER` — Summary
 Default base-layer subdirectory within the root (`"source"`).
 
 #### `LIVE_DOCUMENTATION_FILE_EXTENSION` {#symbol-live_documentation_file_extension}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L121)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L137)
 
 ##### `LIVE_DOCUMENTATION_FILE_EXTENSION` — Summary
 Default file extension for generated Live Doc files (`".md"`).
 
 #### `LIVE_DOCUMENTATION_SOURCE_EXTENSIONS` {#symbol-live_documentation_source_extensions}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L129)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L145)
 
 ##### `LIVE_DOCUMENTATION_SOURCE_EXTENSIONS` — Summary
 The extensions of every file the generator can read: the scripts the
@@ -104,7 +123,7 @@ empty because nothing reads it ({@link hasReader}).
 
 #### `LIVE_DOCUMENTATION_SOURCE_FILE_NAMES` {#symbol-live_documentation_source_file_names}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L158)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L174)
 
 ##### `LIVE_DOCUMENTATION_SOURCE_FILE_NAMES` — Summary
 The names of the files an adapter reads by name rather than by extension:
@@ -114,7 +133,7 @@ registry's file names to this list.
 
 #### `LIVE_DOCUMENTATION_ASSET_EXTENSIONS` {#symbol-live_documentation_asset_extensions}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L170)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L186)
 
 ##### `LIVE_DOCUMENTATION_ASSET_EXTENSIONS` — Summary
 The extensions of the static assets, images, fonts and media: files with
@@ -123,7 +142,7 @@ of their docs are the whole truth and need no note saying otherwise.
 
 #### `hasReader` {#symbol-hasreader}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L185)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L201)
 
 ##### `hasReader` — Summary
 True when the TypeScript parser or a language adapter reads the file, by
@@ -137,28 +156,30 @@ sections are empty, unless it is an image, a font or a recording
 
 #### `isMediaAsset` {#symbol-ismediaasset}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L193)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L209)
 
 ##### `isMediaAsset` — Summary
 True for an image, a font or a recording, by its extension: a file with nothing for a reader to find.
 
 #### `noReaderHandles` {#symbol-noreaderhandles}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L208)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L226)
 
 ##### `noReaderHandles` — Summary
 True for a file no reader handles that could hold what a reader finds: not
 read by its name or its extension ({@link hasReader}), and not an image, a
-font or a recording ({@link isMediaAsset}). Its doc starts with a note
-saying so, and a walk along dependencies lists it as not read rather than
-unreachable, since the wires out of it and into it are unknown.
+font or a recording ({@link isMediaAsset}). The archetype's rule reads it
+(`resolveArchetype`): such a file's doc says {@link UNSUPPORTED_ARCHETYPE},
+and every reader of the docs takes the fact from there. Read by path alone
+only where there is no doc yet: the scanning page's leave-out screen, which
+says what a scan would read before it reads anything.
 
 ##### `noReaderHandles` — Parameters
 - `relativePath`: Workspace-relative path with forward slashes.
 
 #### `LIVE_DOCUMENTATION_DEFAULT_GLOBS` {#symbol-live_documentation_default_globs}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L224)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L242)
 
 ##### `LIVE_DOCUMENTATION_DEFAULT_GLOBS` — Summary
 The default glob: every file, anywhere in the workspace, hidden ones
@@ -174,7 +195,7 @@ that wants a narrower set names its own globs.
 
 #### `DEFAULT_LIVE_DOCUMENTATION_CONFIG` {#symbol-default_live_documentation_config}
 - Type: const
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L234)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L252)
 - Returns: [`LiveDocumentationConfig`](#symbol-livedocumentationconfig)
 
 ##### `DEFAULT_LIVE_DOCUMENTATION_CONFIG` — Summary
@@ -187,7 +208,7 @@ config file.
 
 #### `normalizeLiveDocumentationConfig` {#symbol-normalizelivedocumentationconfig}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L261)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L279)
 - Returns: [`LiveDocumentationConfig`](#symbol-livedocumentationconfig)
 - Parameters: `input`: [`LiveDocumentationConfigInput`](#symbol-livedocumentationconfiginput)
 
@@ -208,7 +229,7 @@ A complete, immutable configuration ready for pipeline consumption.
 
 #### `parseLiveDocumentationConfigBytes` {#symbol-parselivedocumentationconfigbytes}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L318)
+- Source: [source](../../../../../../packages/engine/src/config/liveDocumentationConfig.ts#L336)
 - Returns: [`LiveDocumentationConfigInput`](#symbol-livedocumentationconfiginput)
 
 ##### `parseLiveDocumentationConfigBytes` — Summary

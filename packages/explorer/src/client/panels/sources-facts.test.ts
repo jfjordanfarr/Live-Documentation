@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { explorerGraphOf } from "../../shared/graph";
-import { leftOutWords, scanLeftOutWords, sourcesFacts as factsWithTotal, symbolCount, unreadReason, type SourcesFactsOptions } from "./sources-facts";
+import { leftOutWords, scanLeftOutWords, sourcesFacts as factsWithTotal, symbolCount, unsupportedReason, type SourcesFactsOptions } from "./sources-facts";
 
 type LiveDocGraph = Parameters<typeof factsWithTotal>[0];
 type GraphFile = LiveDocGraph["files"][string];
@@ -48,7 +48,7 @@ const SAMPLE = graph([
   file("src/core.test.ts", "test", [{ to: "src/core.ts", toSymbol: "symbol-gamma" }, { to: "src/helper.ts", toSymbol: "symbol-fixture" }], ["spec"]),
   file("src/helper.ts", "implementation", [], ["fixture"]),
   file("assets/data.json", "asset", [], []),
-  file("deploy.sh", "implementation", [], []),
+  file("deploy.sh", "unsupported", [], []),
   file("samples/demo/main.py", "implementation", [{ to: "src/core.ts", toSymbol: "symbol-alpha" }], [])
 ]);
 // app is what a script runs; the sample's main is a program; nothing starts the deploy script, the data file or util, and no reader handles the script.
@@ -60,7 +60,7 @@ describe("the bundle's shape", () => {
     const { shape } = sourcesFacts(SAMPLE);
     expect(shape.root).toBe(".docs");
     expect(shape.files).toBe(8);
-    expect(shape.byArchetype).toEqual([{ name: "implementation", count: 6 }, { name: "asset", count: 1 }, { name: "test", count: 1 }]);
+    expect(shape.byArchetype).toEqual([{ name: "implementation", count: 5 }, { name: "asset", count: 1 }, { name: "test", count: 1 }, { name: "unsupported", count: 1 }]);
     expect(shape.byDirectory).toEqual([{ name: "src", count: 5 }, { name: "", count: 1 }, { name: "assets", count: 1 }, { name: "samples", count: 1 }]);
     expect(shape.byExtension).toEqual([{ name: ".ts", count: 5 }, { name: ".json", count: 1 }, { name: ".py", count: 1 }, { name: ".sh", count: 1 }]);
     expect(shape.references).toBe(7);
@@ -122,7 +122,7 @@ describe("the entry points and what they reach", () => {
     ]);
     expect(reach.reached).toEqual([{ path: "src/core.ts", hops: 1 }, { path: "src/helper.ts", hops: 1 }, { path: "src/util.ts", hops: 1 }]);
     expect(reach.unreachable).toEqual([{ path: "assets/data.json", archetype: "asset" }]);
-    expect(reach.unread).toEqual([{ path: "deploy.sh", archetype: "implementation" }]);
+    expect(reach.unsupported).toEqual([{ path: "deploy.sh", archetype: "unsupported" }]);
     expect(reach.testsOnly).toEqual([{ path: "src/helper.ts", archetype: "implementation" }]);
   });
 
@@ -132,7 +132,7 @@ describe("the entry points and what they reach", () => {
     expect(reach.starts.map(start => [start.path, start.reasons, start.sample])).toEqual([["src/util.ts", [], undefined]]);
     expect(reach.reached).toEqual([{ path: "src/core.ts", hops: 1 }]);
     expect(reach.unreachable.map(file => file.path)).toEqual(["assets/data.json", "samples/demo/main.py", "src/app.ts", "src/core.test.ts", "src/helper.ts"]);
-    expect(reach.unread.map(file => file.path)).toEqual(["deploy.sh"]);
+    expect(reach.unsupported.map(file => file.path)).toEqual(["deploy.sh"]);
     expect(reach.testsOnly).toEqual([]);
   });
 });
@@ -191,20 +191,31 @@ describe("what nothing references", () => {
 });
 
 describe("whether a file was read", () => {
-  it("is the engine's rule: no answer for a file a reader reads or an image, the kind no reader handles for the rest", () => {
-    expect(unreadReason("src/core.ts")).toBeNull();
-    expect(unreadReason("Cargo.toml")).toBeNull();
-    expect(unreadReason("assets/logo.png")).toBeNull();
-    expect(unreadReason(".github/workflows/ci.yml")).toBe("Live Documentation cannot read .yml files yet.");
-    expect(unreadReason("Install/Scripts/01.00.00.SqlDataProvider")).toBe("Live Documentation cannot read .sqldataprovider files yet.");
-    expect(unreadReason(".gitattributes")).toBe("Live Documentation cannot read files named .gitattributes yet.");
-    expect(unreadReason("LICENSE")).toBe("Live Documentation cannot read files named LICENSE yet.");
+  const said = (codePath: string, archetype: string): { codePath: string; archetype: string } => ({ codePath, archetype });
+
+  it("is the doc's archetype: no answer for a file a reader read or an image, the kind no reader reads for the rest", () => {
+    expect(unsupportedReason(said("src/core.ts", "implementation"))).toBeNull();
+    expect(unsupportedReason(said("Cargo.toml", "implementation"))).toBeNull();
+    expect(unsupportedReason(said("assets/logo.png", "asset"))).toBeNull();
+    expect(unsupportedReason(said(".github/workflows/ci.yml", "unsupported"))).toBe("Live Documentation cannot read .yml files yet.");
+    expect(unsupportedReason(said("Install/Scripts/01.00.00.SqlDataProvider", "unsupported"))).toBe("Live Documentation cannot read .sqldataprovider files yet.");
+    expect(unsupportedReason(said(".gitattributes", "unsupported"))).toBe("Live Documentation cannot read files named .gitattributes yet.");
+    expect(unsupportedReason(said("LICENSE", "unsupported"))).toBe("Live Documentation cannot read files named LICENSE yet.");
+    expect(unsupportedReason(undefined)).toBeNull();
   });
 
-  it("answers as the walk of the panel lists a file not read", () => {
-    const paths = ["src/core.ts", "ci.yml", "LICENSE", "logo.png"];
-    const graph = { ...SAMPLE, files: Object.fromEntries(paths.map(path => [path, file(path, "implementation", [], [])])) };
+  it("never asks the path: a kind a reader reads is unsupported where the doc says so, and a kind none reads is read where the doc says that", () => {
+    // A plain XML schema, which the reader of typed DataSets read and found none in; a YAML file a person's override calls a test.
+    expect(unsupportedReason(said("Service/Contracts.xsd", "unsupported"))).toBe("Live Documentation cannot read this kind of .xsd file yet.");
+    expect(unsupportedReason(said("Web/Data/help.config", "unsupported"))).toBe("Live Documentation cannot read this kind of .config file yet.");
+    expect(unsupportedReason(said("tests/fixture.yml", "test"))).toBeNull();
+  });
+
+  it("answers as the walk of the panel lists a file no reader read", () => {
+    const files = [file("src/core.ts", "implementation", [], []), file("ci.yml", "unsupported", [], []), file("LICENSE", "unsupported", [], []), file("logo.png", "asset", [], []), file("Schema.xsd", "unsupported", [], [])];
+    const graph = { ...SAMPLE, files: Object.fromEntries(files.map(each => [each.codePath, each])) };
     const { reach } = factsWithTotal(graph, { references: 0 });
-    expect(reach.unread.map(entry => entry.path).sort()).toEqual(paths.filter(path => unreadReason(path) !== null).sort());
+    expect(reach.unsupported.map(entry => entry.path).sort()).toEqual(files.filter(each => unsupportedReason(each) !== null).map(each => each.codePath).sort());
+    expect(reach.unsupported.map(entry => entry.path).sort()).toEqual(["LICENSE", "Schema.xsd", "ci.yml"]);
   });
 });

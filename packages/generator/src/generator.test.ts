@@ -12,7 +12,7 @@ import {
   normalizeLiveDocumentationConfig
 } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { analyzeSourceFile } from "@live-documentation/engine/live-docs/core";
-import { UNREAD_NOTE } from "@live-documentation/engine/live-docs/document";
+import { parseLiveDoc, UNSUPPORTED_NOTE } from "@live-documentation/engine/live-docs/document";
 import { readLiveDocGraph } from "@live-documentation/engine/live-docs/graphFiles";
 import { summarizeGraph } from "@live-documentation/engine/live-docs/history/summary";
 import { machineFailure } from "@live-documentation/engine/live-docs/processMark";
@@ -221,7 +221,12 @@ describe("generateLiveDocs and files no reader handles", () => {
       "Makefile": "all:\n\tnpm test\n",
       "src/index.ts": "export const one = 1;\n",
       "logo.png": "\u0089PNG\r\n\u001a\n\u0000\u0000",
-      "README.md": "# The project\n"
+      "README.md": "# The project\n",
+      // A plain XML schema, which the reader of typed DataSets reads for one and finds none in; a typed DataSet; a
+      // malformed JSON document, which its reader reads none of.
+      "Service/Contracts.xsd": "<?xml version=\"1.0\"?>\n<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">\n  <xs:element name=\"Order\" />\n</xs:schema>\n",
+      "Data/Orders.xsd": "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:msdata=\"urn:schemas-microsoft-com:xml-msdata\">\n  <xs:element name=\"Orders\" msdata:IsDataSet=\"true\">\n    <xs:complexType><xs:choice><xs:element name=\"Order\" /></xs:choice></xs:complexType>\n  </xs:element>\n</xs:schema>\n",
+      "settings/broken.json": "{\n  \"a\": [1,,]\n}\n"
     };
     for (const [file, content] of Object.entries(files)) {
       await fs.mkdir(path.dirname(path.join(workspaceRoot, file)), { recursive: true });
@@ -237,30 +242,50 @@ describe("generateLiveDocs and files no reader handles", () => {
     await generateLiveDocs({ workspaceRoot, config: normalizeLiveDocumentationConfig(), logger: silent });
 
     for (const unread of [".github/workflows/ci.yml", "Makefile"]) {
-      expect(await notesOf(unread), unread).toContain(UNREAD_NOTE);
+      expect(await notesOf(unread), unread).toContain(UNSUPPORTED_NOTE);
       const generated = (await fs.readFile(docOf(unread), "utf8")).split("## Generated")[1];
       expect(generated, unread).not.toContain("reader");
       expect(generated, unread).toContain("_No public symbols detected_");
     }
     for (const read of ["src/index.ts", "logo.png"]) {
       expect(await notesOf(read), read).toContain("_Pending notes_");
-      expect(await notesOf(read), read).not.toContain(UNREAD_NOTE);
+      expect(await notesOf(read), read).not.toContain(UNSUPPORTED_NOTE);
     }
     await expect(fs.stat(docOf("README.md"))).rejects.toThrowError();
+  });
+
+  it("says in the archetype which files no reader read: a kind none handles, and a file its kind's reader found none of its own", async () => {
+    await generateLiveDocs({ workspaceRoot, config: normalizeLiveDocumentationConfig(), logger: silent });
+    const archetypeOf = async (file: string): Promise<string | undefined> => parseLiveDoc(await fs.readFile(docOf(file), "utf8")).archetype;
+    expect(await archetypeOf(".github/workflows/ci.yml")).toBe("unsupported");
+    expect(await archetypeOf("Makefile")).toBe("unsupported");
+    expect(await archetypeOf("Service/Contracts.xsd")).toBe("unsupported");
+    expect(await notesOf("Service/Contracts.xsd")).toContain(UNSUPPORTED_NOTE);
+    expect(await archetypeOf("Data/Orders.xsd")).toBe("implementation");
+    expect(await archetypeOf("src/index.ts")).toBe("implementation");
+    expect(await archetypeOf("logo.png")).toBe("asset");
+  });
+
+  it("says a file its reader read none of, after its unread lines, as a fact apart from a kind no reader reads", async () => {
+    await generateLiveDocs({ workspaceRoot, config: normalizeLiveDocumentationConfig(), logger: silent });
+    const doc = await fs.readFile(docOf("settings/broken.json"), "utf8");
+    expect(doc).toContain("- Archetype: implementation\n");
+    expect(doc).toContain("- Unread Lines: 1-3 (the whole file)\n");
+    expect(parseLiveDoc(doc)).toMatchObject({ unreadLines: [{ from: 1, to: 3 }], unreadWhole: true });
   });
 
   it("writes the note once, so that what an author makes of it stays", async () => {
     const config = normalizeLiveDocumentationConfig();
     await generateLiveDocs({ workspaceRoot, config, logger: silent });
     const doc = docOf("Makefile");
-    const authored = (await fs.readFile(doc, "utf8")).replace(UNREAD_NOTE, "- Builds and tests the project; a reader for make would draw its wires.");
+    const authored = (await fs.readFile(doc, "utf8")).replace(UNSUPPORTED_NOTE, "- Builds and tests the project; a reader for make would draw its wires.");
     await fs.writeFile(doc, authored, "utf8");
 
     await generateLiveDocs({ workspaceRoot, config, logger: silent });
 
     const notes = await notesOf("Makefile");
     expect(notes).toContain("a reader for make would draw its wires");
-    expect(notes).not.toContain(UNREAD_NOTE);
+    expect(notes).not.toContain(UNSUPPORTED_NOTE);
   });
 
   it("prunes a doc that holds nothing but the note once its file is gone, as it prunes the pending placeholders", async () => {

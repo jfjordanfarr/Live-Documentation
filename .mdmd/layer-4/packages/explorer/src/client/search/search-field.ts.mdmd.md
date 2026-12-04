@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/search/search-field.ts`
-- Generated At: 2026-12-04T13:34:43.810Z
+- Generated At: 2026-12-04T15:54:30.691Z
 
 ## Authored
 ### Purpose
@@ -73,7 +73,7 @@ Make a search field over an input and a results element: typing searches the sco
 - [`icon-button.DIRECTORY_ICON`](../panels/icon-button.ts.mdmd.md#symbol-directory_icon)
 - [`icon-button.FILE_ICON`](../panels/icon-button.ts.mdmd.md#symbol-file_icon)
 - [`sources-facts.UNSUPPORTED`](../panels/sources-facts.ts.mdmd.md#symbol-unsupported)
-- [`sources-facts.unreadReason`](../panels/sources-facts.ts.mdmd.md#symbol-unreadreason)
+- [`sources-facts.unsupportedReason`](../panels/sources-facts.ts.mdmd.md#symbol-unsupportedreason)
 - [`graph-search.DIRECTORY_LIMIT`](./graph-search.ts.mdmd.md#symbol-directory_limit)
 - [`graph-search.FILE_LIMIT`](./graph-search.ts.mdmd.md#symbol-file_limit)
 - [`graph-search.SearchHit`](./graph-search.ts.mdmd.md#symbol-searchhit) (type-only)

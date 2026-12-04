@@ -2,9 +2,9 @@
 
 ## Metadata
 - Layer: 4
-- Archetype: implementation
+- Archetype: unsupported
 - Code Path: `tests/integration/fixtures/powershell-judged/licences/dbatools.txt`
-- Generated At: 2026-11-22T02:02:16.301Z
+- Generated At: 2026-12-04T15:54:51.480Z
 
 ## Authored
 ### Purpose

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/dotnetXml.ts`
-- Generated At: 2026-12-04T08:30:44.172Z
+- Generated At: 2026-12-04T15:54:21.299Z
 
 ## Authored
 ### Purpose
@@ -54,9 +54,18 @@ element of its name; one that matches none is passed over.
 ##### `xmlText` — Summary
 What an element holds as text, its CDATA sections' text as written and its entities decoded; its child elements' tags, if any, left in.
 
+#### `xmlRoot` {#symbol-xmlroot}
+- Type: function
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetXml.ts#L193)
+- Returns: [`XmlElement`](#symbol-xmlelement)
+
+##### `xmlRoot` — Summary
+The document's root element: the first with no element above it; none for a text that holds no element. A reader of a
+kind of XML document tells its own files by it, `<configuration>` from `<log4net>`.
+
 #### `xmlAncestor` {#symbol-xmlancestor}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetXml.ts#L190)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetXml.ts#L198)
 - Returns: [`XmlElement`](#symbol-xmlelement)
 - Parameters: `element`: [`XmlElement`](#symbol-xmlelement)
 
@@ -65,7 +74,7 @@ The nearest element above of that name, at any depth.
 
 #### `xmlChild` {#symbol-xmlchild}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetXml.ts#L196)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetXml.ts#L204)
 - Returns: [`XmlElement`](#symbol-xmlelement)
 - Parameters: `element`: [`XmlElement`](#symbol-xmlelement)
 

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/live-docs/inspect/emit.ts`
-- Generated At: 2026-12-04T13:34:52.517Z
+- Generated At: 2026-12-04T15:54:42.135Z
 
 ## Authored
 ### Purpose
@@ -282,8 +282,8 @@ Emits results for a dual-direction symbol path search.
 ### Dependencies
 - `node:path` - `path`
 - [`document.entryWords`](../../../packages/engine/src/live-docs/document.ts.mdmd.md#symbol-entrywords)
-- [`document.lineSpansWords`](../../../packages/engine/src/live-docs/document.ts.mdmd.md#symbol-linespanswords)
 - [`document.symbolName`](../../../packages/engine/src/live-docs/document.ts.mdmd.md#symbol-symbolname)
+- [`document.unreadLinesWords`](../../../packages/engine/src/live-docs/document.ts.mdmd.md#symbol-unreadlineswords)
 - [`graph.GraphFile`](../../../packages/engine/src/live-docs/graph.ts.mdmd.md#symbol-graphfile) (type-only)
 - [`graph.LiveDocGraph`](../../../packages/engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph) (type-only)
 - [`pathfind.Direction`](../../../packages/engine/src/live-docs/pathfind.ts.mdmd.md#symbol-direction) (type-only)

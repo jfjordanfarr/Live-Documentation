@@ -12,7 +12,7 @@
  * @module
  */
 
-import { noReaderHandles } from "../config/liveDocumentationConfig";
+import { isUnsupported } from "../config/liveDocumentationConfig";
 import type { Entry } from "./document";
 import { fileAt, type GraphFile, type LiveDocGraph } from "./graph";
 
@@ -196,16 +196,16 @@ export interface Reachability {
   /** The files of the graph that no path from a start reaches, in path order, but for those not read whole. */
   unreachable: string[];
   /**
-   * The files no path from a start reaches whose kind no reader handles
-   * ({@link noReaderHandles}), in path order: whatever wires them is unknown,
-   * so they are neither reached nor unreachable but not read.
+   * The files no path from a start reaches that no reader read, their docs'
+   * archetype `unsupported` ({@link isUnsupported}), in path order: whatever
+   * wires them is unknown, so they are neither reached nor unreachable.
    */
-  unread: string[];
+  unsupported: string[];
   /**
    * The files no path from a start reaches whose reader could not read some of
    * their lines (`unreadLines`), in path order: an unread line may declare what
    * another file uses, so they too are neither reached nor unreachable (since
-   * 2026-12-04). Apart from `unread`, whose kind no reader handles.
+   * 2026-12-04). Apart from `unsupported`, which no reader read.
    */
   partlyRead: string[];
   /** The files that only a path from a test reaches, in path order; empty when the starts were given. */
@@ -217,7 +217,7 @@ export interface Reachability {
  * each depends on: one walk from every start, and, from the entries, a second
  * from the entries that are not tests, so that what only a test reaches is told
  * apart. A file asked for that the graph does not hold is left out. A file no
- * path reaches whose kind no reader handles is listed as not read, and one some
+ * path reaches that no reader read is listed as unsupported, and one some
  * of whose lines its reader could not read as partly read, each apart from the
  * unreachable: a workflow or a shell script is not dead code because nothing yet
  * reads its wires, nor a C# file whose declarations the grammar could not read.
@@ -241,15 +241,16 @@ export function reachability(
   const reached = [...fromAll].map(([codePath, hops]) => ({ codePath, hops })).sort((a, b) => a.hops - b.hops || compare(a.codePath, b.codePath));
   const startSet = new Set(startPaths);
   const unreached = files.filter((id) => !startSet.has(id) && !fromAll.has(id));
-  const unread = unreached.filter((id) => noReaderHandles(id));
-  const partlyRead = unreached.filter((id) => !noReaderHandles(id) && (graph.files[id].unreadLines?.length ?? 0) > 0);
-  const unreachable = unreached.filter((id) => !noReaderHandles(id) && !partlyRead.includes(id));
+  const unsupported = unreached.filter((id) => isUnsupported(graph.files[id]));
+  const partlyRead = unreached.filter((id) => !isUnsupported(graph.files[id]) && (graph.files[id].unreadLines?.length ?? 0) > 0);
+  const apart = new Set([...unsupported, ...partlyRead]);
+  const unreachable = unreached.filter((id) => !apart.has(id));
   let testsOnly: string[] = [];
   if (!asked) {
     const fromCode = reachFrom(starts.filter((start) => !start.test).map((start) => start.codePath), neighbours, maxDepth);
     testsOnly = files.filter((id) => fromAll.has(id) && !fromCode.has(id));
   }
-  return { from: asked ? "asked" : "entries", starts, reached, unreachable, unread, partlyRead, testsOnly };
+  return { from: asked ? "asked" : "entries", starts, reached, unreachable, unsupported, partlyRead, testsOnly };
 }
 
 function compare(a: string, b: string): number {

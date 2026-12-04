@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/graph.ts`
-- Generated At: 2026-12-04T13:32:29.913Z
+- Generated At: 2026-12-04T15:54:38.850Z
 
 ## Authored
 ### Purpose
@@ -46,7 +46,7 @@ places in the Explorer give the number differently (2026-10-30).
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`document.lineSpansWords`](../../../engine/src/live-docs/document.ts.mdmd.md#symbol-linespanswords)
+- [`document.unreadLinesWords`](../../../engine/src/live-docs/document.ts.mdmd.md#symbol-unreadlineswords)
 - [`graph.GraphEdge`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-graphedge) (type-only)
 - [`graph.GraphFile`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-graphfile) (type-only)
 - [`graph.LiveDocGraph`](../../../engine/src/live-docs/graph.ts.mdmd.md#symbol-livedocgraph) (type-only)

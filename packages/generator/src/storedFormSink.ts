@@ -219,6 +219,7 @@ export function liveDocToStoredFile(
 
   if (doc.unreadLines !== undefined && doc.unreadLines.length > 0) {
     file.unreadLines = doc.unreadLines.map((span) => ({ from: span.from, to: span.to }));
+    if (doc.unreadWhole) file.unreadWhole = true;
   }
 
   return file;

@@ -350,7 +350,7 @@ describe("the kinds of file no reader reads", () => {
   it("are named at the end of generation with their counts, a picture and a solution not among them", () => {
     const result = ran("generate, unread kinds");
     expect(result.status, result.stderr).toBe(0);
-    expect(result.stdout).toContain("[live-docs] Not read, so their docs hold no symbols or links: 2 .vb, 1 .SqlDataProvider.\n");
+    expect(result.stdout).toContain("[live-docs] Unsupported, so their docs hold no symbols or links: 2 .vb, 1 .SqlDataProvider.\n");
   });
 
   it("are not mentioned when every file has a reader", () => {

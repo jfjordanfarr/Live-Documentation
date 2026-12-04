@@ -227,7 +227,7 @@ async function runCorpus(corpus: Corpus, list: CorpusList, cache: string, haveGi
     standsFor: corpus.standsFor,
     ...(corpus.path !== undefined ? { path: corpus.path } : {})
   };
-  const empty = { couldNotMap: [], couldNotRead: [], notReadKinds: [], notices: [], warnings: [], kinds: [] };
+  const empty = { couldNotMap: [], couldNotRead: [], unsupportedKinds: [], notices: [], warnings: [], kinds: [] };
   const fetched = haveGit
     ? await fetchCorpus(corpus, cache)
     : { ok: false as const, reason: "git could not be run, so nothing could be fetched" };

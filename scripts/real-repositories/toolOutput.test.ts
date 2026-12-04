@@ -11,7 +11,7 @@ const STDOUT = [
   "[live-docs] Read the documents' links: 0 citations of 0 files",
   "[live-docs] Wrote stored form to /cache/runs/tsqlt/scan.fpk (94.8 KB).",
   "[live-docs] Base layer processed 465 file(s): 465 created, 0 updated, 0 unchanged, 0 skipped, 0 deleted.",
-  "[live-docs] Not read, so their docs hold no symbols or links: 37 .sqlpromptsnippet, 11 .txt, 1 CNAME.",
+  "[live-docs] Unsupported, so their docs hold no symbols or links: 37 .sqlpromptsnippet, 11 .txt, 1 CNAME.",
   "[live-docs] 2 files read as UTF-16: a.sql, b.ps1.",
   "[live-docs] 1 file read as Windows-1252, since it is not UTF-8: ansi.sql.",
   "[live-docs] dot-sources and imports whose path the text does not fix, left unlinked: 3.",
@@ -37,7 +37,7 @@ describe("reading what the generator printed", () => {
   it("reads the counts it prints for a person", () => {
     expect(report.processed).toBe(465);
     expect(report.storedFormWritten).toBe(true);
-    expect(report.notReadKinds).toEqual([{ kind: ".sqlpromptsnippet", files: 37 }, { kind: ".txt", files: 11 }, { kind: "CNAME", files: 1 }]);
+    expect(report.unsupportedKinds).toEqual([{ kind: ".sqlpromptsnippet", files: 37 }, { kind: ".txt", files: 11 }, { kind: "CNAME", files: 1 }]);
     expect(report.utf16).toBe(2);
     expect(report.windows1252).toBe(1);
   });

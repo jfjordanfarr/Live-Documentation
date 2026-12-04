@@ -83,7 +83,7 @@ describe("the standing run's scan of a folder", () => {
   });
 
   it("reads the tool's own count of the kinds no reader reads", () => {
-    expect(facts.notReadKinds).toEqual(expect.arrayContaining([{ kind: ".sqlproj", files: 1 }, { kind: ".gitignore", files: 1 }]));
+    expect(facts.unsupportedKinds).toEqual(expect.arrayContaining([{ kind: ".sqlproj", files: 1 }, { kind: ".gitignore", files: 1 }]));
   });
 
   it("counts the stored form by kind, the UTF-16 script's function among its symbols", () => {

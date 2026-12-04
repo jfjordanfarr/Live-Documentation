@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/panels/spatial-legend.test.ts`
-- Generated At: 2026-11-22T07:12:54.117Z
+- Generated At: 2026-12-04T15:54:29.433Z
 
 ## Authored
 ### Purpose
@@ -29,8 +29,11 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- [`palette.activePalette`](../palette.ts.mdmd.md#symbol-activepalette)
 - [`spatial-legend.SpatialLegendRow`](./spatial-legend.ts.mdmd.md#symbol-spatiallegendrow) (type-only)
 - [`spatial-legend.spatialLegendRows`](./spatial-legend.ts.mdmd.md#symbol-spatiallegendrows)
+- [`forceGraphAppearance.marbleOf`](../views/forceGraphAppearance.ts.mdmd.md#symbol-marbleof)
+- [`forceGraphAppearance.spatialNodeStyle`](../views/forceGraphAppearance.ts.mdmd.md#symbol-spatialnodestyle-function)
 - [`forceGraphAppearance.spatialNodeStyles`](../views/forceGraphAppearance.ts.mdmd.md#symbol-spatialnodestyles)
 - [`forceGraphData.SpatialGraphData`](../views/forceGraphData.ts.mdmd.md#symbol-spatialgraphdata) (type-only)
 - `vitest` - `expect`, `it`

@@ -186,6 +186,14 @@ export function xmlText(text: string, element: XmlElement): string {
   }
 }
 
+/**
+ * The document's root element: the first with no element above it; none for a text that holds no element. A reader of a
+ * kind of XML document tells its own files by it, `<configuration>` from `<log4net>`.
+ */
+export function xmlRoot(elements: readonly XmlElement[]): XmlElement | undefined {
+  return elements.find((element) => element.parent === undefined);
+}
+
 /** The nearest element above of that name, at any depth. */
 export function xmlAncestor(element: XmlElement, name: string): XmlElement | undefined {
   for (let parent = element.parent; parent; parent = parent.parent) if (parent.name === name) return parent;

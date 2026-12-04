@@ -2,9 +2,9 @@
 
 ## Metadata
 - Layer: 4
-- Archetype: implementation
+- Archetype: unsupported
 - Code Path: `tests/integration/fixtures/powershell-wires/Build/build`
-- Generated At: 2026-11-21T19:30:06.808Z
+- Generated At: 2026-12-04T15:54:51.512Z
 
 ## Authored
 ### Purpose

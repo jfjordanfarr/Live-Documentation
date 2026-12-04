@@ -601,4 +601,25 @@ describe("the lines a file's reader could not read", () => {
       expect(written.ok, JSON.stringify(runs)).toBe(false);
     }
   });
+
+  it("carry a file unread whole both ways, by one bit and the text's fourth value, and change no byte of a file without it", async () => {
+    const runs = [{ from: 1, to: 128 }];
+    const partly = withUnread(runs);
+    const whole: Scan = { ...partly, files: partly.files.map((file, index) => (index === 0 ? { ...file, unreadWhole: true as const } : file)) };
+    const [partlyBytes, wholeBytes] = await Promise.all([writeScan(partly), writeScan(whole)]);
+    if (!partlyBytes.ok || !wholeBytes.ok) throw new Error("not written");
+    const read = await readScan(wholeBytes.value);
+    if (!read.ok) throw new Error(read.reason);
+    expect(read.value.files[0].unreadWhole).toBe(true);
+    expect(read.value.files[1].unreadWhole).toBeUndefined();
+    expect((graphOf(read.value).files[whole.files[0].codePath] as { unreadWhole?: unknown }).unreadWhole).toBe(true);
+    const text = textOfScan(whole);
+    expect(text).toContain(`[${JSON.stringify(whole.files[0].codePath)},"unread-lines",[[1,128]],"whole"]`);
+    const back = scanOfText(text);
+    if (!back.ok) throw new Error(back.reason);
+    expect(back.value.files[0].unreadWhole).toBe(true);
+    // The bit alone, with no runs, is refused; a file without it is the bytes of before, one mark's bit apart.
+    expect((await writeScan({ ...whole, files: whole.files.map((file, index) => (index === 0 ? { ...file, unreadLines: undefined } : file)) })).ok).toBe(false);
+    expect(textOfScan(partly)).toBe(text.replace(`[[1,128]],"whole"]`, `[[1,128]]]`));
+  });
 });

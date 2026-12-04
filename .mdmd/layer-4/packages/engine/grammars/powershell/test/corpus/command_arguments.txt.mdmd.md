@@ -2,9 +2,9 @@
 
 ## Metadata
 - Layer: 4
-- Archetype: test
+- Archetype: unsupported
 - Code Path: `packages/engine/grammars/powershell/test/corpus/command_arguments.txt`
-- Generated At: 2026-11-19T21:10:08.640Z
+- Generated At: 2026-12-04T15:54:19.050Z
 
 ## Authored
 ### Purpose

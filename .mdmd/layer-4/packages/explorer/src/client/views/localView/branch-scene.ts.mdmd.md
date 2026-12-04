@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/branch-scene.ts`
-- Generated At: 2026-12-04T04:47:05.528Z
+- Generated At: 2026-12-04T15:54:34.214Z
 
 ## Authored
 ### Purpose
@@ -179,7 +179,7 @@ measures and lays out (`branch-renderer.ts`).
 - [`branch-routing.LANE_PITCH`](./branch-routing.ts.mdmd.md#symbol-lane_pitch)
 - [`branches.BranchGraph`](./branches.ts.mdmd.md#symbol-branchgraph) (type-only)
 - [`branches.edgeKey`](./branches.ts.mdmd.md#symbol-edgekey)
-- [`branches.isRootUnread`](./branches.ts.mdmd.md#symbol-isrootunread)
+- [`branches.isRootUnsupported`](./branches.ts.mdmd.md#symbol-isrootunsupported)
 - [`directory-bands.DirectoryBand`](./directory-bands.ts.mdmd.md#symbol-directoryband) (type-only)
 - [`directory-handle.stripColumns`](./directory-handle.ts.mdmd.md#symbol-stripcolumns)
 <!-- LIVE-DOC:END Dependencies -->

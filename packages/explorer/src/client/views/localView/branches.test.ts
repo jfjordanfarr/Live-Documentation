@@ -7,7 +7,7 @@ import { deriveLiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { explorerGraphOf } from "../../../shared/graph";
 import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../../shared/types";
 import { addPin, EMPTY_PIN_SET, removePin, getVisibleConnections, retainFile } from "../pin-state";
-import { arrangeExploration, buildBranches, commonDirectory, directoryIndex, edgeKey, exploreBranches, isClosedDirectory, isRootUnread, membraneDirectory, orderExploration, placeMembers, rankBranches, UNREAD_KIND } from "./branches";
+import { arrangeExploration, buildBranches, commonDirectory, directoryIndex, edgeKey, exploreBranches, isClosedDirectory, isRootUnsupported, membraneDirectory, orderExploration, placeMembers, rankBranches, UNSUPPORTED_KIND } from "./branches";
 import type { LocalEdge } from "./types";
 
 function node(id: string, archetype = "implementation"): ExplorerNodePayload {
@@ -813,50 +813,52 @@ describe("filter honesty on closed directories (2026-12-01)", () => {
   });
 });
 
-describe("Show Unread Files unticked (2026-12-03)", () => {
-  // At the root two files no reader reads and one read; in src one unread file beside read ones, one of which a pinned
-  // file's link joins to an unread file; conf holds only an unread file.
+describe("Show Unsupported Files unticked (2026-12-03)", () => {
+  // At the root two files no reader read and one read; in src one unsupported file beside read ones, one of which a
+  // pinned file's link joins to an unsupported file; conf holds only an unsupported file. Each doc says it, as its
+  // archetype, never its path (2026-12-04): `src/Contracts.xsd` is a plain XML schema, which a reader's extension claims.
+  const unsupported = new Set([".gitattributes", "LICENSE", "src/ci.yml", "src/used.yml", "conf/only.yml", "src/Contracts.xsd"]);
   const graph: ExplorerGraphPayload = {
-    nodes: [".gitattributes", "LICENSE", "index.ts", "src/app.ts", "src/main.ts", "src/ci.yml", "src/used.yml", "src/deep/x.ts", "conf/only.yml"].map(id => node(id)),
+    nodes: [".gitattributes", "LICENSE", "index.ts", "src/app.ts", "src/main.ts", "src/ci.yml", "src/used.yml", "src/Contracts.xsd", "src/deep/x.ts", "conf/only.yml"].map(id => node(id, unsupported.has(id) ? "unsupported" : "implementation")),
     links: [{ source: "src/app.ts", target: "src/used.yml", sourceSymbol: "value", targetSymbol: "*", kind: "dependency" as const }],
-    stats: { nodes: 9, links: 1, references: 1, dependenciesOutsideScan: 0 }
+    stats: { nodes: 10, links: 1, references: 1, dependenciesOutsideScan: 0 }
   };
   const openDirectories = new Set(["", "src", "conf"]);
   const drawn = (result: ReturnType<typeof exploreBranches>) => result.subgraph.nodes.filter(item => !isClosedDirectory(item)).map(item => item.id).sort();
 
-  it("draws every unread file when ticked, and the root has no place of its own", () => {
+  it("draws every unsupported file when ticked, and the root has no place of its own", () => {
     const ticked = exploreBranches(null, graph, EMPTY_PIN_SET, () => true, { openDirectories });
-    expect(drawn(ticked)).toEqual([".gitattributes", "LICENSE", "conf/only.yml", "index.ts", "src/app.ts", "src/ci.yml", "src/main.ts", "src/used.yml"]);
-    expect(ticked.rootUnread).toBeNull();
+    expect(drawn(ticked)).toEqual([".gitattributes", "LICENSE", "conf/only.yml", "index.ts", "src/Contracts.xsd", "src/app.ts", "src/ci.yml", "src/main.ts", "src/used.yml"]);
+    expect(ticked.rootUnsupported).toBeNull();
   });
 
-  it("counts an opened directory's unread files among its cells, keeps a file a link joins, and gathers no folder", () => {
-    const unticked = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "src/app.ts", "*"), () => true, { openDirectories, drawUnread: false });
-    const cards = drawn(unticked).filter(id => !isRootUnread(unticked.subgraph.nodes.find(item => item.id === id)!));
+  it("counts an opened directory's unsupported files among its cells, keeps a file a link joins, and gathers no folder", () => {
+    const unticked = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "src/app.ts", "*"), () => true, { openDirectories, drawUnsupported: false });
+    const cards = drawn(unticked).filter(id => !isRootUnsupported(unticked.subgraph.nodes.find(item => item.id === id)!));
     // used.yml stays: the pinned app.ts uses it. conf keeps its one file, since conf would otherwise draw nothing.
     expect(cards).toEqual(["conf/only.yml", "index.ts", "src/app.ts", "src/main.ts", "src/used.yml"]);
-    expect(unticked.directories.get("src")!.hidden.files).toEqual(["src/ci.yml"]);
-    expect(unticked.directories.get("src")!.hidden.contents.files).toEqual([{ name: "ci.yml", kind: UNREAD_KIND }]);
+    expect(unticked.directories.get("src")!.hidden.files).toEqual(["src/Contracts.xsd", "src/ci.yml"]);
+    expect(unticked.directories.get("src")!.hidden.contents.files).toEqual([{ name: "Contracts.xsd", kind: UNSUPPORTED_KIND }, { name: "ci.yml", kind: UNSUPPORTED_KIND }]);
     // The root's, at one place of its own, as cells sunk in no kind's colour; no box, no subdirectory, no name of ours.
-    expect(unticked.rootUnread).toEqual({ files: [".gitattributes", "LICENSE"], directories: [],
-      contents: { files: [{ name: ".gitattributes", kind: UNREAD_KIND }, { name: "LICENSE", kind: UNREAD_KIND }], subdirectories: [] } });
-    const place = unticked.subgraph.nodes.filter(isRootUnread);
+    expect(unticked.rootUnsupported).toEqual({ files: [".gitattributes", "LICENSE"], directories: [],
+      contents: { files: [{ name: ".gitattributes", kind: UNSUPPORTED_KIND }, { name: "LICENSE", kind: UNSUPPORTED_KIND }], subdirectories: [] } });
+    const place = unticked.subgraph.nodes.filter(isRootUnsupported);
     expect(place).toHaveLength(1);
     expect(isClosedDirectory(place[0]!)).toBe(false);
     expect([...unticked.closed.keys()]).toEqual(["src/deep"]);
   });
 
-  it("keeps a top level that holds only unread files drawn, as any folder that would draw nothing else", () => {
-    const only: ExplorerGraphPayload = { nodes: [node(".gitattributes"), node("LICENSE")], links: [], stats: { nodes: 2, links: 0, references: 0, dependenciesOutsideScan: 0 } };
-    const result = exploreBranches(null, only, EMPTY_PIN_SET, () => true, { openDirectories: new Set([""]), drawUnread: false });
+  it("keeps a top level that holds only unsupported files drawn, as any folder that would draw nothing else", () => {
+    const only: ExplorerGraphPayload = { nodes: [node(".gitattributes", "unsupported"), node("LICENSE", "unsupported")], links: [], stats: { nodes: 2, links: 0, references: 0, dependenciesOutsideScan: 0 } };
+    const result = exploreBranches(null, only, EMPTY_PIN_SET, () => true, { openDirectories: new Set([""]), drawUnsupported: false });
     expect(drawn(result)).toEqual([".gitattributes", "LICENSE"]);
-    expect(result.rootUnread).toBeNull();
+    expect(result.rootUnsupported).toBeNull();
   });
 
-  it("draws a pinned unread file as a card, whatever the switch says", () => {
-    const pinned = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "LICENSE", "*"), () => true, { openDirectories, drawUnread: false });
+  it("draws a pinned unsupported file as a card, whatever the switch says", () => {
+    const pinned = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "LICENSE", "*"), () => true, { openDirectories, drawUnsupported: false });
     expect(drawn(pinned)).toContain("LICENSE");
-    expect(pinned.rootUnread?.files).toEqual([".gitattributes"]);
+    expect(pinned.rootUnsupported?.files).toEqual([".gitattributes"]);
   });
 });
 
@@ -872,7 +874,7 @@ describe("a pin on a file that many use (the hub trial, 2026-12-03)", () => {
     return { nodes: ids.map(file => node(file, archetypes[file])), links, stats: { nodes: ids.length, links: links.length, references: links.length, dependenciesOutsideScan: 0 } };
   }
   const range = (prefix: string, count: number): string[] => Array.from({ length: count }, (_, at) => `${prefix}${String(at).padStart(2, "0")}.ts`);
-  const cardsOf = (result: ReturnType<typeof exploreBranches>): string[] => result.subgraph.nodes.filter(item => !isClosedDirectory(item) && !isRootUnread(item)).map(item => item.id).sort();
+  const cardsOf = (result: ReturnType<typeof exploreBranches>): string[] => result.subgraph.nodes.filter(item => !isClosedDirectory(item) && !isRootUnsupported(item)).map(item => item.id).sort();
   /**
    * The oracle: every file joined to a pinned file is a card, a compact member, or counted in exactly one drawn
    * directory's count (a closed box over it, or a drawn directory's hidden files or hidden subdirectory over it);
@@ -890,7 +892,7 @@ describe("a pin on a file that many use (the hub trial, 2026-12-03)", () => {
     const files = new Set(graph.nodes.map(item => item.id));
     // Everything drawn has a place in the columns: a closed box the layout does not place would stand over the cards.
     const placed = result.ranking.columns.flat().map(item => item.id);
-    for (const item of result.subgraph.nodes) if (!isRootUnread(item)) expect(placed.filter(id => id === item.id), `${item.id} has one place`).toHaveLength(1);
+    for (const item of result.subgraph.nodes) if (!isRootUnsupported(item)) expect(placed.filter(id => id === item.id), `${item.id} has one place`).toHaveLength(1);
     for (const box of result.closed.keys()) expect([...files].some(file => file.startsWith(`${box}/`)), `${box} holds a file`).toBe(true);
     for (const [box, closed] of result.closed) if (closed.joined) expect([...joined].some(file => file.startsWith(`${box}/`)), `${box} holds a joined file`).toBe(true);
     for (const file of joined) {
@@ -901,7 +903,7 @@ describe("a pin on a file that many use (the hub trial, 2026-12-03)", () => {
         ...[...result.directories].filter(([, disclosure]) => disclosure.hidden.files.includes(file) || disclosure.hidden.directories.some(sub => file.startsWith(`${sub}/`)))
           .map(([directory]) => `cells of ${directory || "the root"}`),
         // The scan root has no handle: its own undrawn files stand at the picture's foot.
-        ...(result.rootUnread?.files.includes(file) ? ["the root's place"] : [])
+        ...(result.rootUnsupported?.files.includes(file) ? ["the root's place"] : [])
       ];
       expect(places, `${file} is drawn or counted once`).toHaveLength(1);
     }
@@ -917,7 +919,7 @@ describe("a pin on a file that many use (the hub trial, 2026-12-03)", () => {
     const add = (joined?: { users: number; used: number }): void => { if (joined) { counted.users += joined.users; counted.used += joined.used; } };
     for (const closed of result.closed.values()) add(closed.joined);
     for (const disclosure of result.directories.values()) add(disclosure.hidden.joined);
-    add(result.rootUnread?.joined);
+    add(result.rootUnsupported?.joined);
     expect(counted, "the folded joined files counted on the folders").toEqual(expected);
     // A drawn directory's count stands on its band's handle: every directory counting joined files, or folding back
     // those asked for, is a band of the ordered picture (2026-12-04: one collapsed into its only child said them nowhere).
@@ -986,7 +988,7 @@ describe("a pin on a file that many use (the hub trial, 2026-12-03)", () => {
     expect(cardsOf(result)).toEqual(["lib/a.ts", "lib/b.ts", "lib/c.ts", "lib/hub.ts"]);
     expect([...result.closed.keys()]).toEqual(["far"]);
     // The root has no handle for its cells: its two stand at the picture's foot.
-    expect(result.rootUnread?.files).toEqual(["top1.ts", "top2.ts"]);
+    expect(result.rootUnsupported?.files).toEqual(["top1.ts", "top2.ts"]);
     holdsTheOracle(graph, result, ["lib/hub.ts"]);
   });
 
@@ -1051,7 +1053,7 @@ describe("a pin on a file that many use (the hub trial, 2026-12-03)", () => {
     const users = [...range("src/app/u", 3), ...range("tests/t", 3), "src/app/notes.yml", "conf/c.yml"];
     const graph = hubGraph("src/core/hub.ts", users, [], [], Object.fromEntries(range("tests/t", 3).map(file => [file, "test"])));
     const noTests = (item: ExplorerNodePayload): boolean => item.archetype !== "test";
-    const result = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "src/core/hub.ts", "*"), noTests, { hub: { limit: N }, drawUnread: false });
+    const result = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "src/core/hub.ts", "*"), noTests, { hub: { limit: N }, drawUnsupported: false });
     expect([...result.closed.keys()].sort()).toEqual(["conf", "src/app"]);
     // What the Display filter hides, and only that, the pinned card says is hidden by filters: the three tests.
     expect(result.hiddenConnections.get("src/core/hub.ts")).toBe(3);

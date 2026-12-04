@@ -78,4 +78,13 @@ describe("designer files to the database objects they name", () => {
     const toTraps = designers.filter((file) => graph.files[file].edges.some((edge) => edge.to === "Database/dbo.Traps.sql"));
     expect(toTraps).toEqual([]);
   });
+
+  it("says a designer's extension on a file that is none of its designer's unsupported, and every designer file read (2026-12-04)", () => {
+    // Billing/Invoice.xsd is an XML schema of a document, no DataSet: until 2026-12-04 it was called read and drawn as
+    // working code that offers nothing; its archetype says now that no reader read it.
+    expect(graph.files["Billing/Invoice.xsd"].archetype).toBe("unsupported");
+    const designerKinds = Object.keys(graph.files).filter((file) => /\.(?:xsd|dbml|edmx)$/u.test(file) && file !== "Billing/Invoice.xsd");
+    expect(designerKinds.length).toBeGreaterThan(0);
+    expect(designerKinds.filter((file) => graph.files[file].archetype === "unsupported")).toEqual([]);
+  });
 });

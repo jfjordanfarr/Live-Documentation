@@ -51,7 +51,8 @@ describe("the readings of designer files", () => {
       { object: ["dbo", "fn_Total"], kinds: "sql-function" },
       { object: ["dbo", "usp Save"], kinds: "procedure" }
     ]);
-    expect(readTypedDataSet(dataSet.replace("msdata:IsDataSet=\"true\"", ""))).toEqual({ symbols: [], uses: [] });
+    // An .xsd that holds no DataSet is none of this reader's files: its archetype is then `unsupported` (2026-12-04).
+    expect(readTypedDataSet(dataSet.replace("msdata:IsDataSet=\"true\"", ""))).toEqual({ symbols: [], uses: [], unsupported: true });
   });
 
   it("a LINQ to SQL model: each <Table Name> a table or view, each <Function Name> a procedure, or a function where composable", () => {
@@ -211,5 +212,22 @@ describe("the designer adapters", () => {
     const edmx = await write("Data/Shop.edmx", "<edmx:Edmx xmlns:edmx=\"e\"><edmx:Runtime><edmx:StorageModels><Schema><EntityContainer Name=\"C\"><EntitySet Name=\"Orders\" Schema=\"dbo\" /></EntityContainer></Schema></edmx:StorageModels></edmx:Runtime></edmx:Edmx>");
     expect((await typedDataSetAdapter.analyze({ absolutePath: xsd, workspaceRoot, symbolIndex }))?.dependencies.map((dependency) => dependency.specifier)).toEqual(["Database/Procedures.sql"]);
     expect((await entityModelAdapter.analyze({ absolutePath: edmx, workspaceRoot, symbolIndex }))?.dependencies.map((dependency) => dependency.specifier)).toEqual(["Database/Orders.sql"]);
+  });
+});
+
+describe("a designer's extension on a file that is none of its designer's (2026-12-04)", () => {
+  it("is said by the reader, so that its archetype is unsupported rather than working code that offers nothing", async () => {
+    expect(readLinqToSql("<?xml version=\"1.0\"?>\n<Schema><Table Name=\"dbo.Orders\" /></Schema>\n")).toEqual({ symbols: [], uses: [], unsupported: true });
+    expect(readEntityModel("<Schema Namespace=\"Shop\"><EntityType Name=\"Order\" /></Schema>\n")).toEqual({ symbols: [], uses: [], unsupported: true });
+    expect(readLinqToSql("<Database Name=\"Shop\"><Table Name=\"dbo.Orders\" /></Database>\n").unsupported).toBeUndefined();
+    expect(readEntityModel("<edmx:Edmx Version=\"3.0\" xmlns:edmx=\"http://schemas.microsoft.com/ado/2009/11/edmx\"><edmx:Runtime /></edmx:Edmx>\n").unsupported).toBeUndefined();
+    const folder = await fs.mkdtemp(path.join(os.tmpdir(), "designers-unsupported-"));
+    try {
+      const schema = path.join(folder, "Contracts.xsd");
+      await fs.writeFile(schema, "<?xml version=\"1.0\"?>\n<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\"><xs:element name=\"Order\" /></xs:schema>\n", "utf8");
+      expect(await typedDataSetAdapter.analyze({ absolutePath: schema, workspaceRoot: folder })).toEqual({ symbols: [], dependencies: [], unsupported: true });
+    } finally {
+      await fs.rm(folder, { recursive: true, force: true });
+    }
   });
 });

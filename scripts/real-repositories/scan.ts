@@ -14,7 +14,7 @@ import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 
-import { lineSpansWords } from "@live-documentation/engine/live-docs/document";
+import { unreadLinesWords } from "@live-documentation/engine/live-docs/document";
 import { readScan, type StoredFile } from "@live-documentation/stored-form";
 
 import { npmInvocation } from "../steps.mjs";
@@ -27,7 +27,7 @@ import { endingOf, readGeneratorOutput, readLeaveOutOutput, type LeaveOutReport 
 /** The facts of one scan: a corpus's result from the leave-out preview on. */
 export type ScanFacts = Pick<CorpusResult,
   "ending" | "error" | "exitCode" | "signal" | "wallSeconds" | "peakResidentBytes" | "loadAverage" | "leaveOut" | "processed" | "mapped" |
-  "couldNotMap" | "couldNotRead" | "notReadKinds" | "readings" | "notices" | "warnings" | "warningsNotKept" | "kinds" | "procedures" | "lines">;
+  "couldNotMap" | "couldNotRead" | "unsupportedKinds" | "readings" | "notices" | "warnings" | "warningsNotKept" | "kinds" | "procedures" | "lines">;
 
 /** The two command lines of a scan, as a stranger types them, with the folders named in angle brackets. */
 export const STRANGER_COMMANDS = [
@@ -58,7 +58,7 @@ export async function scanFolder(workspace: string, options: { checkout: string;
     await fs.writeFile(path.join(runFolder, `${name}.stderr.txt`), outcome.stderr);
     return outcome;
   };
-  const empty = { couldNotMap: [], couldNotRead: [], notReadKinds: [], notices: [], warnings: [], kinds: [] };
+  const empty = { couldNotMap: [], couldNotRead: [], unsupportedKinds: [], notices: [], warnings: [], kinds: [] };
 
   const preview = await run("live-docs:leave-out", ["--workspace", workspace, "--use-gitignore", "--write", leaveOutFile, "--json"], "leave-out");
   let leaveOut: LeaveOutReport;
@@ -116,7 +116,7 @@ export async function scanFolder(workspace: string, options: { checkout: string;
     ...(mapped !== undefined ? { mapped } : {}),
     couldNotMap: said.couldNotMap.map((file) => ({ path: file.path, reason: cutMessage(file.reason) })),
     couldNotRead: said.couldNotRead.map((file) => ({ path: file.path, reason: cutMessage(file.reason) })),
-    notReadKinds: said.notReadKinds,
+    unsupportedKinds: said.unsupportedKinds,
     readings: { utf16: said.utf16, windows1252: said.windows1252, notText: said.notText.map((file) => ({ path: file.path, reason: cutMessage(file.reason) })) },
     notices: said.notices,
     warnings,
@@ -151,7 +151,7 @@ export function kindsOf(files: readonly StoredFile[]): KindCount[] {
 
 /** The files whose docs say their reader could not read some of their lines, in path order, each with those lines in words. */
 export function unreadLinesOf(files: readonly StoredFile[]): NonNullable<CorpusResult["unreadLines"]> {
-  return files.filter((file) => file.unreadLines !== undefined).map((file) => ({ path: file.codePath, lines: lineSpansWords(file.unreadLines!) }));
+  return files.filter((file) => file.unreadLines !== undefined).map((file) => ({ path: file.codePath, lines: unreadLinesWords(file.unreadLines!, file.unreadWhole) }));
 }
 
 /** What a failed child said first, for a refusal's reason. */

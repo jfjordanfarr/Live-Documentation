@@ -12,9 +12,11 @@
  */
 
 
-import type {
-  LiveDocumentationConfig,
-  LiveDocumentationArchetype
+import {
+  noReaderHandles,
+  UNSUPPORTED_ARCHETYPE,
+  type LiveDocumentationConfig,
+  type LiveDocumentationArchetype
 } from "../config/liveDocumentationConfig";
 import { cSyntax } from "../languages/c";
 import { csharpSyntax } from "../languages/csharp";
@@ -28,7 +30,7 @@ import path from "../tooling/enginePath";
 import { unmarkedUtf16 } from "../tooling/sourceText";
 import { SUPPORTED_SCRIPT_EXTENSIONS } from "./coreConstants";
 import type { WorkspaceTestIndex } from "./coreTypes";
-import { UNREAD_NOTE } from "./document";
+import { UNSUPPORTED_NOTE } from "./document";
 
 /** How much of a file's head {@link isBinaryContent} reads: git's own window for the same question. */
 export const BINARY_SNIFF_BYTES = 8000;
@@ -180,7 +182,15 @@ function inTestProject(sourcePath: string, sampleRoot: string | undefined, tests
  * Explicit `archetypeOverrides` from the configuration take precedence. Then a
  * binary file is an asset, wherever it lies (`binary` is the caller's reading of
  * the content, {@link isBinaryContent}); the asset extensions of discovery say
- * which files are found, and the content says what they are. Then the rule of
+ * which files are found, and the content says what they are. Then a file no
+ * reader read is unsupported ({@link UNSUPPORTED_ARCHETYPE}): one of a kind no
+ * reader handles ({@link noReaderHandles}), or one its kind's reader found is
+ * none of its files (`unsupported`, the reader's own answer), before the rules
+ * of tests, so that a test folder's YAML is a file no reader read before it is
+ * a test (the cards' builder's proposal of 2026-12-03, taken as written: "the
+ * engine's `resolveArchetype` says it after the overrides and the binary rule
+ * and before the test rules; the doc carries it"). An override still decides,
+ * since it is a person's own word for the file. Then the rule of
  * tests of the file's own language decides ({@link TEST_RULES}), with the facts
  * the readers report (`tests`), and within a sample root it reads the path
  * inside the sample, so that a sample's own `tests/` folder is a test folder and
@@ -195,6 +205,7 @@ function inTestProject(sourcePath: string, sampleRoot: string | undefined, tests
  * @param config - Live Documentation configuration containing archetype overrides.
  * @param binary - Whether the file's content is binary; false when not known.
  * @param tests - The readers' facts of which files exist for the tests, from the first pass; absent, none is known.
+ * @param unsupported - Whether the reader of the file's kind said the file is none of the files it reads; false when not known.
  *
  * @returns The archetype that should be reflected in the generated markdown metadata.
  *
@@ -208,7 +219,8 @@ export function resolveArchetype(
   sourcePath: string,
   config: LiveDocumentationConfig,
   binary = false,
-  tests?: WorkspaceTestIndex
+  tests?: WorkspaceTestIndex,
+  unsupported = false
 ): LiveDocumentationArchetype {
   const overrides = config.archetypeOverrides ?? {};
   for (const [pattern, archetype] of Object.entries(overrides)) {
@@ -221,6 +233,21 @@ export function resolveArchetype(
     return "asset";
   }
 
+  if (unsupported || noReaderHandles(sourcePath)) {
+    return UNSUPPORTED_ARCHETYPE;
+  }
+
+  return testOrImplementation(sourcePath, config, tests);
+}
+
+/**
+ * The rule of tests alone, the last step of {@link resolveArchetype}: `test` for a file that exists for the tests by its
+ * own language's rule ({@link TEST_RULES}) and the readers' facts (`tests`), within a sample root read from the
+ * sample's own root; `implementation` for every other. It answers for any path, a kind no reader reads among them, so
+ * that the guard of every language's rule (`archetype.languages.test.ts`) measures the rule against the runners where
+ * the archetype says `unsupported` first.
+ */
+export function testOrImplementation(sourcePath: string, config: LiveDocumentationConfig, tests?: WorkspaceTestIndex): "test" | "implementation" {
   // What a reader saw that the path does not say: a Rust module built for the tests alone, a script of a tSQLt test class.
   if (tests?.files.has(sourcePath)) {
     return "test";
@@ -266,7 +293,7 @@ export function hasMeaningfulAuthoredContent(authoredBlock?: string): boolean {
   }
 
   const sanitized = normalized
-    .replace(UNREAD_NOTE, "")
+    .replace(UNSUPPORTED_NOTE, "")
     .replace(/###\s+Purpose/gi, "")
     .replace(/###\s+Notes/gi, "")
     .replace(/_Pending authored purpose_/gi, "")

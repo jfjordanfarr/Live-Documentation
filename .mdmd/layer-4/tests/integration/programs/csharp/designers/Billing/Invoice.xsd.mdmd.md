@@ -2,9 +2,9 @@
 
 ## Metadata
 - Layer: 4
-- Archetype: implementation
+- Archetype: unsupported
 - Code Path: `tests/integration/programs/csharp/designers/Billing/Invoice.xsd`
-- Generated At: 2026-12-04T07:05:25.450Z
+- Generated At: 2026-12-04T15:54:53.978Z
 
 ## Authored
 ### Purpose

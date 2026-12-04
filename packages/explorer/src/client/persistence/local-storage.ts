@@ -43,7 +43,7 @@ export type PersistedUi = {
 export const getDefaultFilters = (): ExplorerFilters => ({
   showTests: true,
   showAssets: false,
-  showUnread: true,
+  showUnsupported: true,
   showRelatedDocs: false,
   showCitingDocs: false
 });
@@ -209,13 +209,14 @@ export const readPersistedUi = (): PersistedUi | null => {
     if (parsedFilters) {
       const showTests = readBoolean(parsedFilters.showTests);
       const showAssets = readBoolean(parsedFilters.showAssets);
-      const showUnread = readBoolean(parsedFilters.showUnread);
+      // Show Unsupported Files was saved as `showUnread` from 2026-12-03 until the rename of 2026-12-04, and is read under either name.
+      const showUnsupported = readBoolean(parsedFilters.showUnsupported ?? parsedFilters.showUnread);
       const showRelatedDocs = readBoolean(parsedFilters.showRelatedDocs);
       const showCitingDocs = readBoolean(parsedFilters.showCitingDocs);
       result.filters = {
         ...(showTests !== undefined ? { showTests } : null),
         ...(showAssets !== undefined ? { showAssets } : null),
-        ...(showUnread !== undefined ? { showUnread } : null),
+        ...(showUnsupported !== undefined ? { showUnsupported } : null),
         ...(showRelatedDocs !== undefined ? { showRelatedDocs } : null),
         ...(showCitingDocs !== undefined ? { showCitingDocs } : null)
       };

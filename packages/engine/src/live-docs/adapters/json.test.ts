@@ -466,13 +466,20 @@ describe("JSON Adapter", () => {
       ]);
     });
 
-    it("keeps a malformed document unread: a doubled comma is not a trailing comma", async () => {
+    it("keeps a malformed document unread, and says every line of it unread: a doubled comma is not a trailing comma", async () => {
       const jsonPath = path.join(tempDir, "broken.json");
       fs.writeFileSync(jsonPath, '{ "a": [1,,], }');
 
       const result = await jsonAdapter.analyze({ absolutePath: jsonPath, workspaceRoot: tempDir });
 
-      expect(result).toEqual({ symbols: [], dependencies: [] });
+      expect(result).toEqual({ symbols: [], dependencies: [], unreadLines: [{ from: 1, to: 1 }] });
+      // Lines counted at line feeds, the last one's own not opening another; a text of nothing holds nothing to read.
+      fs.writeFileSync(jsonPath, '{\n  "a": [1,,]\n}\n');
+      expect((await jsonAdapter.analyze({ absolutePath: jsonPath, workspaceRoot: tempDir }))?.unreadLines).toEqual([{ from: 1, to: 3 }]);
+      for (const nothing of ["  \n", "// nothing yet\n", "/* x */\n"]) {
+        fs.writeFileSync(jsonPath, nothing);
+        expect(await jsonAdapter.analyze({ absolutePath: jsonPath, workspaceRoot: tempDir }), JSON.stringify(nothing)).toEqual({ symbols: [], dependencies: [] });
+      }
     });
 
     it("reads a document that opens with a byte order mark", async () => {

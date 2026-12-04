@@ -42,7 +42,7 @@ function corpus(overrides: Partial<CorpusResult>): CorpusResult {
     signal: null,
     couldNotMap: [],
     couldNotRead: [],
-    notReadKinds: [],
+    unsupportedKinds: [],
     notices: [],
     warnings: [],
     kinds: [],
@@ -71,7 +71,7 @@ describe("the table", () => {
     leaveOut: { kept: 1996, leftOut: 6, foldersNotLookedInside: 1, byRule: [{ rule: "version control", files: 0, folders: 1 }, { rule: "the list's lines", files: 6, folders: 1 }], ignoreFiles: 1, seconds: 0.8 },
     processed: 1977,
     mapped: 1977,
-    notReadKinds: [{ kind: ".yml", files: 28 }, { kind: ".sh", files: 22 }],
+    unsupportedKinds: [{ kind: ".yml", files: 28 }, { kind: ".sh", files: 22 }],
     kinds: [{ kind: ".ps1", files: 1790, withSymbols: 970, dependencyLines: 8000, linkedLines: 7400, withUnreadLines: 0 }],
     leftInCorpus: { count: 0, first: [] }
   });
@@ -107,7 +107,7 @@ describe("the table", () => {
     expect(text).toContain("| .ps1 | 1,790 | 970 | 8,000 | 7,400 |");
     expect(text).toContain("1,996 kept, 6 left out (version control: 0 files and 1 folder; the list's lines: 6 files and 1 folder), 1 folder not looked inside");
     expect(text).toContain("Left in the corpus by the run: nothing.");
-    expect(text).toContain("No reader reads, as the tool says: 28 .yml, 22 .sh.");
+    expect(text).toContain("Unsupported, as the tool says: 28 .yml, 22 .sh.");
   });
 
   it("says a corpus that was not fetched was not run, with the fetch's reason", () => {

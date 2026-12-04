@@ -1,4 +1,7 @@
+import { UNSUPPORTED_ARCHETYPE } from "@live-documentation/engine/config/liveDocumentationConfig";
+
 import { activePalette, channels, type Colour, type Palette } from "../palette";
+import { UNSUPPORTED } from "../panels/sources-facts";
 
 /** The kinds of file the maps colour, each with the word the keys give it; the colours are the palette's. */
 const KIND_LABELS = {
@@ -7,6 +10,7 @@ const KIND_LABELS = {
   asset: "Asset",
   document: "Document",
   directory: "Directory",
+  unsupported: UNSUPPORTED,
   other: "Other"
 } as const satisfies Record<string, string>;
 
@@ -18,7 +22,16 @@ export interface SpatialNodeStyle { color: Colour; label: string }
 
 /** The kind each archetype is drawn as; a document cited or citing is a `related-doc`. */
 const KIND_OF_ARCHETYPE: Readonly<Record<string, SpatialKind>> = {
-  implementation: "implementation", test: "test", asset: "asset", "related-doc": "document", directory: "directory", other: "other"
+  implementation: "implementation", test: "test", asset: "asset", [UNSUPPORTED_ARCHETYPE]: "unsupported", "related-doc": "document", directory: "directory", other: "other"
+};
+
+/**
+ * The palette's colour each kind wears. A file no reader read wears the palette's neutral, the colour of no kind, as
+ * the 2D map draws its cell in no kind's colour: its archetype said "implementation" until 2026-12-04, and the 3D
+ * picture drew it in that colour, as though it were read working code.
+ */
+const COLOUR_OF_KIND: Readonly<Record<SpatialKind, keyof Palette["kind"]>> = {
+  implementation: "implementation", test: "test", asset: "asset", document: "document", directory: "directory", unsupported: "other", other: "other"
 };
 
 const stylesByPalette = new WeakMap<Palette, Readonly<Record<SpatialKind, SpatialNodeStyle>>>();
@@ -28,7 +41,7 @@ export function spatialNodeStyles(): Readonly<Record<SpatialKind, SpatialNodeSty
   const palette = activePalette();
   let styles = stylesByPalette.get(palette);
   if (!styles) {
-    styles = Object.fromEntries((Object.keys(KIND_LABELS) as SpatialKind[]).map(kind => [kind, { color: palette.kind[kind], label: KIND_LABELS[kind] }])) as Record<SpatialKind, SpatialNodeStyle>;
+    styles = Object.fromEntries((Object.keys(KIND_LABELS) as SpatialKind[]).map(kind => [kind, { color: palette.kind[COLOUR_OF_KIND[kind]], label: KIND_LABELS[kind] }])) as Record<SpatialKind, SpatialNodeStyle>;
     stylesByPalette.set(palette, styles);
   }
   return styles;
@@ -150,7 +163,7 @@ export function fileShares(id: string, archetype: string | undefined, counts: Re
 /** A file's marble under the palette in force; null for what is no file, a directory's hub. */
 export function marbleOf(id: string, archetype: string | undefined, counts: ReadonlyMap<string, MarbleCounts>, palette: Palette = activePalette()): Marble | null {
   const kind = spatialKindOf(archetype);
-  return kind === "directory" ? null : { glass: palette.kind[kind], ...fileShares(id, archetype, counts), seed: marbleSeed(id) };
+  return kind === "directory" ? null : { glass: palette.kind[COLOUR_OF_KIND[kind]], ...fileShares(id, archetype, counts), seed: marbleSeed(id) };
 }
 
 /**

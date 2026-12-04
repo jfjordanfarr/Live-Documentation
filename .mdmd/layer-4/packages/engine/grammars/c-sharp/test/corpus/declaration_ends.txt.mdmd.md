@@ -2,9 +2,9 @@
 
 ## Metadata
 - Layer: 4
-- Archetype: test
+- Archetype: unsupported
 - Code Path: `packages/engine/grammars/c-sharp/test/corpus/declaration_ends.txt`
-- Generated At: 2026-12-04T08:14:24.189Z
+- Generated At: 2026-12-04T15:54:19.025Z
 
 ## Authored
 ### Purpose

@@ -67,7 +67,7 @@ export interface CorpusResult {
   mapped?: number;
   couldNotMap: Array<{ path: string; reason: CutText }>;
   couldNotRead: Array<{ path: string; reason: CutText }>;
-  notReadKinds: Array<{ kind: string; files: number }>;
+  unsupportedKinds: Array<{ kind: string; files: number }>;
   readings?: { utf16: number; windows1252: number; notText: Array<{ path: string; reason: CutText }> };
   notices: Array<{ reason: string; count: number }>;
   /** The first lines of the error stream that no other field holds, cut. */
@@ -148,14 +148,14 @@ export function renderTable(report: RunReport): string {
   out.push("");
   out.push("No score is given and none is implied: these are what the tool did and said. MiB is 1,048,576 bytes; memory is the largest process's peak, which is the scan's.");
   out.push("");
-  out.push("| Corpus | Ended | Seconds | Peak MiB | Kept | Left out | Mapped | Not mapped | No reader | Lines not read |");
+  out.push("| Corpus | Ended | Seconds | Peak MiB | Kept | Left out | Mapped | Not mapped | Unsupported | Lines not read |");
   out.push("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
   for (const corpus of report.corpora) {
     const notMapped = corpus.couldNotMap.length + corpus.couldNotRead.length;
-    out.push(`| ${cell(corpus.name)} | ${ENDING_WORDS[corpus.ending]} | ${seconds(corpus.wallSeconds)} | ${corpus.peakResidentBytes === undefined ? "" : mebibytes(corpus.peakResidentBytes)} | ${optional(corpus.leaveOut?.kept)} | ${optional(corpus.leaveOut?.leftOut)} | ${optional(corpus.mapped)} | ${corpus.processed === undefined ? "" : count(notMapped)} | ${corpus.processed === undefined ? "" : count(sum(corpus.notReadKinds.map((kind) => kind.files)))} | ${corpus.unreadLines === undefined ? "" : count(corpus.unreadLines.length)} |`);
+    out.push(`| ${cell(corpus.name)} | ${ENDING_WORDS[corpus.ending]} | ${seconds(corpus.wallSeconds)} | ${corpus.peakResidentBytes === undefined ? "" : mebibytes(corpus.peakResidentBytes)} | ${optional(corpus.leaveOut?.kept)} | ${optional(corpus.leaveOut?.leftOut)} | ${optional(corpus.mapped)} | ${corpus.processed === undefined ? "" : count(notMapped)} | ${corpus.processed === undefined ? "" : count(sum(corpus.unsupportedKinds.map((kind) => kind.files)))} | ${corpus.unreadLines === undefined ? "" : count(corpus.unreadLines.length)} |`);
   }
   out.push("");
-  out.push("*Kept* and *left out* are the leave-out preview's counts. Of the kept files the scan gives no doc to documents (Markdown, a readme, a licence) and lock files, which it reads as documentation, so *mapped*, what the stored form holds, is smaller by those and by the files it could not map. *Not mapped* is what the tool named as not mapped or not read; *no reader* is its own count of files no reader reads, pictures, fonts and recordings apart. *Lines not read* counts the files whose docs say their reader could not read some of their lines.");
+  out.push("*Kept* and *left out* are the leave-out preview's counts. Of the kept files the scan gives no doc to documents (Markdown, a readme, a licence) and lock files, which it reads as documentation, so *mapped*, what the stored form holds, is smaller by those and by the files it could not map. *Not mapped* is what the tool named as not mapped or not read; *unsupported* is its own count of the files whose docs say no reader read them, pictures, fonts and recordings apart. *Lines not read* counts the files whose docs say their reader could not read some of their lines.");
 
   for (const corpus of report.corpora) {
     out.push("");
@@ -193,8 +193,8 @@ function renderCorpus(corpus: CorpusResult, limits: RunLimits): string[] {
   if (corpus.leftInCorpus !== undefined) {
     facts.push(`Left in the corpus by the run: ${corpus.leftInCorpus.count === 0 ? "nothing" : `${count(corpus.leftInCorpus.count)} paths, among them ${corpus.leftInCorpus.first.map(code).join(", ")}`}.`);
   }
-  if (corpus.notReadKinds.length > 0) {
-    facts.push(`No reader reads, as the tool says: ${corpus.notReadKinds.map((kind) => `${count(kind.files)} ${cell(kind.kind)}`).join(", ")}.`);
+  if (corpus.unsupportedKinds.length > 0) {
+    facts.push(`Unsupported, as the tool says: ${corpus.unsupportedKinds.map((kind) => `${count(kind.files)} ${cell(kind.kind)}`).join(", ")}.`);
   }
   if (corpus.readings !== undefined && (corpus.readings.utf16 > 0 || corpus.readings.windows1252 > 0 || corpus.readings.notText.length > 0)) {
     facts.push(`Read by a rule other than UTF-8: ${count(corpus.readings.utf16)} as UTF-16, ${count(corpus.readings.windows1252)} as Windows-1252; not text: ${corpus.readings.notText.length === 0 ? "none" : corpus.readings.notText.map((file) => `${code(file.path)} (${message(file.reason)})`).join("; ")}.`);

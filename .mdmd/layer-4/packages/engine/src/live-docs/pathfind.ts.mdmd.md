@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/pathfind.ts`
-- Generated At: 2026-12-04T13:34:40.050Z
+- Generated At: 2026-12-04T15:54:26.286Z
 
 ## Authored
 ### Purpose
@@ -162,7 +162,7 @@ Walks from the graph's entry points, or from the files asked for, along what
 each depends on: one walk from every start, and, from the entries, a second
 from the entries that are not tests, so that what only a test reaches is told
 apart. A file asked for that the graph does not hold is left out. A file no
-path reaches whose kind no reader handles is listed as not read, and one some
+path reaches that no reader read is listed as unsupported, and one some
 of whose lines its reader could not read as partly read, each apart from the
 unreachable: a workflow or a shell script is not dead code because nothing yet
 reads its wires, nor a C# file whose declarations the grammar could not read.
@@ -175,14 +175,14 @@ reads its wires, nor a C# file whose declarations the grammar could not read.
 
 #### `Component` {#symbol-component}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L264)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L265)
 
 ##### `Component` — Summary
 One connected component: files each joined to every other by some chain of links, whichever way each link runs.
 
 #### `components` {#symbol-components}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L280)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L281)
 - Returns: [`Component`](#symbol-component)[]
 - Parameters: `ids`: `Iterable`; `neighbours`: [`Neighbours`](#symbol-neighbours)
 
@@ -197,14 +197,14 @@ The components come largest first, then by seed; the seed is chosen by
 
 #### `FileGroups (interface)` {#symbol-filegroups-interface}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L311)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L312)
 
 ##### `FileGroups (interface)` — Summary
 A graph's files as its disconnected groups: the groups of two or more, and the files joined to none.
 
 #### `fileGroups (function)` {#symbol-filegroups-function}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L323)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L324)
 - Returns: [`FileGroups`](#symbol-filegroups-interface)
 - Parameters: `graph`: [`LiveDocGraph`](./graph.ts.mdmd.md#symbol-livedocgraph)
 
@@ -215,42 +215,42 @@ so that the two give one answer.
 
 #### `FrontierEntry` {#symbol-frontierentry}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L332)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L333)
 
 ##### `FrontierEntry` — Summary
 Entry in the search frontier, representing a node that couldn't be explored further.
 
 #### `PathSearchResult` {#symbol-pathsearchresult}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L340)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L341)
 
 ##### `PathSearchResult` — Summary
 Result of a file-level path search.
 
 #### `SymbolReference` {#symbol-symbolreference}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L347)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L348)
 
 ##### `SymbolReference` — Summary
 A reference that may include a symbol (e.g., "file.ts#SymbolName").
 
 #### `SymbolHop` {#symbol-symbolhop}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L353)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L354)
 
 ##### `SymbolHop` — Summary
 A node in a symbol-aware path, tracking both file and symbol at each hop.
 
 #### `SymbolPathSearchResult` {#symbol-symbolpathsearchresult}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L359)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L360)
 
 ##### `SymbolPathSearchResult` — Summary
 Result of a symbol-aware path search.
 
 #### `searchGraph` {#symbol-searchgraph}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L380)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L381)
 - Returns: [`PathSearchResult`](#symbol-pathsearchresult)
 - Parameters: `graph`: [`LiveDocGraph`](./graph.ts.mdmd.md#symbol-livedocgraph); `direction`: [`OneWay`](#symbol-oneway)
 
@@ -271,7 +271,7 @@ Search result with path (if found), visited nodes, and frontier
 
 #### `getNeighbors` {#symbol-getneighbors}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L432)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L433)
 - Parameters: `graph`: [`LiveDocGraph`](./graph.ts.mdmd.md#symbol-livedocgraph); `direction`: [`OneWay`](#symbol-oneway)
 
 ##### `getNeighbors` — Summary
@@ -287,7 +287,7 @@ The neighbouring code paths
 
 #### `searchSymbolPath` {#symbol-searchsymbolpath}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L459)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L460)
 - Returns: [`SymbolPathSearchResult`](#symbol-symbolpathsearchresult)
 - Parameters: `graph`: [`LiveDocGraph`](./graph.ts.mdmd.md#symbol-livedocgraph); `from`: [`SymbolReference`](#symbol-symbolreference); `to`: [`SymbolReference`](#symbol-symbolreference); `direction`: [`OneWay`](#symbol-oneway)
 
@@ -311,7 +311,7 @@ Search result with path and found status
 
 #### `symbolMatchesAnchor` {#symbol-symbolmatchesanchor}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L558)
+- Source: [source](../../../../../../packages/engine/src/live-docs/pathfind.ts#L559)
 
 ##### `symbolMatchesAnchor` — Summary
 Whether a symbol name or anchor matches an anchor slug: exactly, or by name
@@ -320,7 +320,7 @@ once the `symbol-` prefix is removed and case ignored.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- [`liveDocumentationConfig.noReaderHandles`](../config/liveDocumentationConfig.ts.mdmd.md#symbol-noreaderhandles)
+- [`liveDocumentationConfig.isUnsupported`](../config/liveDocumentationConfig.ts.mdmd.md#symbol-isunsupported)
 - [`document.Entry`](./document.ts.mdmd.md#symbol-entry) (type-only)
 - [`graph.GraphFile`](./graph.ts.mdmd.md#symbol-graphfile) (type-only)
 - [`graph.LiveDocGraph`](./graph.ts.mdmd.md#symbol-livedocgraph) (type-only)

@@ -2,9 +2,9 @@
 
 ## Metadata
 - Layer: 4
-- Archetype: implementation
+- Archetype: unsupported
 - Code Path: `.github/dependabot.yml`
-- Generated At: 2026-11-19T21:10:08.330Z
+- Generated At: 2026-12-04T15:54:18.793Z
 
 ## Authored
 ### Purpose

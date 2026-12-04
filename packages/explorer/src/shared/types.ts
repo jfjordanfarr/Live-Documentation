@@ -118,8 +118,9 @@ export interface ExplorerNodePayload {
      */
     symbolCount?: number;
     /**
-     * The lines of the file its reader could not read, in words (`3-40, 52`), as its doc's `Unread Lines` says; absent
-     * when it read every line. What the file's symbols and wires say holds for its other lines only (2026-12-04).
+     * The lines of the file its reader could not read, in words (`3-40, 52`), as its doc's `Unread Lines` says, with
+     * "(the whole file)" after them when its reader read none of it; absent when it read every line. What the file's
+     * symbols and wires say holds for its other lines only (2026-12-04).
      */
     unreadLines?: string;
 }

@@ -74,10 +74,11 @@ describe("reachFrom", () => {
 describe("reachability", () => {
   // cli.ts (a command) depends on core.ts, which depends on util.ts; a test depends on core.ts and on a helper; a manifest
   // (tooling) stands alone; spare.ts depends on util.ts and nothing names it; orphan.ts and an unused image depend on
-  // nothing; and nothing names a deploy script, whose kind no reader handles.
+  // nothing; and nothing names a deploy script, whose doc says no reader read it.
   const entries = graphOf({ "cli.ts": ["core.ts"], "core.ts": ["util.ts"], "core.test.ts": ["core.ts", "helper.ts"], "package.json": [], "spare.ts": ["util.ts"], "orphan.ts": [], "logo.png": [], "deploy.sh": [] });
   entries.files["cli.ts"].entries = [{ reason: "command", command: "run", declarer: { label: "package.json", link: "../package.json.md" } }];
   entries.files["core.test.ts"].archetype = "test";
+  entries.files["deploy.sh"].archetype = "unsupported";
   entries.files["package.json"].entries = [{ reason: "tooling" }];
 
   it("knows an entry by its lines or by the test archetype", () => {
@@ -97,7 +98,7 @@ describe("reachability", () => {
     ]);
     expect(result.reached).toEqual([{ codePath: "core.ts", hops: 1 }, { codePath: "helper.ts", hops: 1 }, { codePath: "util.ts", hops: 2 }]);
     expect(result.unreachable).toEqual(["logo.png", "orphan.ts", "spare.ts"]);
-    expect(result.unread).toEqual(["deploy.sh"]);
+    expect(result.unsupported).toEqual(["deploy.sh"]);
     expect(result.testsOnly).toEqual(["helper.ts"]);
   });
 
@@ -107,18 +108,30 @@ describe("reachability", () => {
     expect(result.starts.map((start) => start.codePath)).toEqual(["cli.ts", "spare.ts"]);
     expect(result.reached).toEqual([{ codePath: "core.ts", hops: 1 }, { codePath: "util.ts", hops: 1 }]);
     expect(result.unreachable).toEqual(["core.test.ts", "helper.ts", "logo.png", "orphan.ts", "package.json"]);
-    expect(result.unread).toEqual(["deploy.sh"]);
+    expect(result.unsupported).toEqual(["deploy.sh"]);
     expect(result.testsOnly).toEqual([]);
+  });
+
+  it("takes a file no reader read from its doc's archetype, never from its path", () => {
+    // A plain XML schema whose reader found no DataSet in it, and a shell script a configuration's override calls working code.
+    const said = graphOf({ "main.ts": [], "Schema.xsd": [], "deploy.sh": [] });
+    said.files["main.ts"].entries = [{ reason: "program" }];
+    said.files["Schema.xsd"].archetype = "unsupported";
+    said.files["deploy.sh"].archetype = "implementation";
+    const result = reachability(said);
+    expect(result.unsupported).toEqual(["Schema.xsd"]);
+    expect(result.unreachable).toEqual(["deploy.sh"]);
   });
 
   it("counts a file no reader handles as reached when a path leads to it, and as a start when it is an entry", () => {
     const wired = graphOf({ "main.ts": ["Estate.sln"], "ci.yml": [] });
     wired.files["main.ts"].entries = [{ reason: "program" }];
     wired.files["ci.yml"].entries = [{ reason: "declared" }];
+    wired.files["ci.yml"].archetype = "unsupported";
     const result = reachability(wired);
     expect(result.starts.map((start) => start.codePath)).toEqual(["ci.yml", "main.ts"]);
     expect(result.reached).toEqual([{ codePath: "Estate.sln", hops: 1 }]);
-    expect([result.unreachable, result.unread]).toEqual([[], []]);
+    expect([result.unreachable, result.unsupported]).toEqual([[], []]);
   });
 
   it("counts a file whose reader could not read some of its lines as partly read where nothing reaches it, and as reached where a path does", () => {
@@ -130,7 +143,7 @@ describe("reachability", () => {
     const result = reachability(partly);
     expect(result.reached).toEqual([{ codePath: "Used.cs", hops: 1 }]);
     expect(result.unreachable).toEqual(["Dead.cs"]);
-    expect(result.unread).toEqual([]);
+    expect(result.unsupported).toEqual([]);
     expect(result.partlyRead).toEqual(["Proxy.cs"]);
   });
 

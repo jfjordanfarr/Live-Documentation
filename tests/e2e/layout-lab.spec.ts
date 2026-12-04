@@ -191,7 +191,7 @@ test.describe("phone coarse-pointer reading geometry", () => {
     expect(narrower.warnings).toEqual([]);
     expect(driftOf(narrower, predicted), "the original measurements predict the narrower phone page").toEqual([]);
     expect(driftOf(narrower, layOut(narrower, graph, run, config))).toEqual([]);
-    const longToken = page.locator('.node-card[data-id="packages/engine/src/live-docs/document.ts"] .symbol-row[data-symbol="UNREAD_AUTHORED_BLOCK"] .local-reading-prose p');
+    const longToken = page.locator('.node-card[data-id="packages/engine/src/live-docs/document.ts"] .symbol-row[data-symbol="UNSUPPORTED_AUTHORED_BLOCK"] .local-reading-prose p');
     expect(await longToken.evaluate(element => element.scrollWidth <= element.clientWidth + 1), "long prose tokens remain within the readable paragraph").toBe(true);
   });
 });

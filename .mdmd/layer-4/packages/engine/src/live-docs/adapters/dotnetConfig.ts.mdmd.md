@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/dotnetConfig.ts`
-- Generated At: 2026-12-04T08:30:44.117Z
+- Generated At: 2026-12-04T15:54:21.197Z
 
 ## Authored
 ### Purpose
@@ -21,7 +21,7 @@ The adapter for .NET configuration files. A `Web.config` or `App.config` publish
 ### Public Symbols
 #### `dotnetConfigAdapter` {#symbol-dotnetconfigadapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetConfig.ts#L43)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetConfig.ts#L54)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `dotnetConfigAdapter` — Summary
@@ -29,7 +29,7 @@ Language adapter for `.config` files: configuration names and service addresses 
 
 #### `entityModelNames` {#symbol-entitymodelnames}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetConfig.ts#L153)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetConfig.ts#L166)
 - Returns: `EntityModelName`[]
 
 ##### `entityModelNames` — Summary
@@ -40,7 +40,7 @@ model is copied to the output folder instead.
 
 #### `connectionStringValue` {#symbol-connectionstringvalue}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetConfig.ts#L176)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetConfig.ts#L189)
 
 ##### `connectionStringValue` — Summary
 A connection string's value for a keyword, read as ADO.NET's connection string builder reads one: `keyword=value`
@@ -50,7 +50,7 @@ doubled, and the last of a keyword written twice winning (an independent review'
 
 #### `ENTITY_MODEL_REASONS` {#symbol-entity_model_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetConfig.ts#L211)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/dotnetConfig.ts#L224)
 
 ##### `ENTITY_MODEL_REASONS` — Summary
 What this reader says it left unlinked of a connection string's model.
@@ -63,6 +63,7 @@ What this reader says it left unlinked of a connection string's model.
 - [`dotnetXml.XmlElement`](./dotnetXml.ts.mdmd.md#symbol-xmlelement) (type-only)
 - [`dotnetXml.xmlAncestor`](./dotnetXml.ts.mdmd.md#symbol-xmlancestor)
 - [`dotnetXml.xmlElements`](./dotnetXml.ts.mdmd.md#symbol-xmlelements)
+- [`dotnetXml.xmlRoot`](./dotnetXml.ts.mdmd.md#symbol-xmlroot)
 - [`index.LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter) (type-only)
 - [`index.WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex) (type-only)
 - [`core.DependencyEntry`](../core.ts.mdmd.md#symbol-dependencyentry) (type-only)

@@ -35,10 +35,10 @@ interface Shown {
   subject: string | null;
   pins: Array<{ file: string; symbol?: string } | { directory: string }>;
   destination: { file: string; symbol?: string } | { directory: string } | null;
-  display: { tests: boolean; assets: boolean; unread: boolean; relatedDocs: boolean; citingDocs: boolean };
+  display: { tests: boolean; assets: boolean; unsupported: boolean; relatedDocs: boolean; citingDocs: boolean };
 }
 
-const DISPLAY = { tests: true, assets: false, unread: true, relatedDocs: false, citingDocs: false };
+const DISPLAY = { tests: true, assets: false, unsupported: true, relatedDocs: false, citingDocs: false };
 
 const STATES: ReadonlyArray<{ name: string; args: string[]; expected: Shown }> = [
   { name: "a file pinned in 3D, in Structure as a fresh page opens", args: ["--pin", MAIN, "--3d"],
@@ -59,8 +59,8 @@ const STATES: ReadonlyArray<{ name: string; args: string[]; expected: Shown }> =
     expected: { perspective: "3d", layout: "structure", hops: 1, subject: MAIN, pins: [{ file: MAIN }], destination: null, display: { ...DISPLAY, relatedDocs: true } } },
   { name: "tests hidden", args: ["--pin", PROCESSOR, "--tests", "hidden"],
     expected: { perspective: "2d", layout: null, hops: null, subject: PROCESSOR, pins: [{ file: PROCESSOR }], destination: null, display: { ...DISPLAY, tests: false } } },
-  { name: "unread files hidden", args: ["--open", SRC, "--unread", "hidden"],
-    expected: { perspective: "2d", layout: null, hops: null, subject: null, pins: [{ directory: SRC }], destination: null, display: { ...DISPLAY, unread: false } } }
+  { name: "unsupported files hidden", args: ["--open", SRC, "--unsupported", "hidden"],
+    expected: { perspective: "2d", layout: null, hops: null, subject: null, pins: [{ directory: SRC }], destination: null, display: { ...DISPLAY, unsupported: false } } }
 ];
 
 /** Runs the command as a process over this repository's docs, as an agent does. */
@@ -104,7 +104,7 @@ async function readPage(page: Page): Promise<Omit<Shown, "pins" | "destination">
       tray: [...document.querySelectorAll<HTMLElement>(".pin-tray-row")].map(row => row.dataset.retainedKey ?? ""),
       count: document.querySelector("#pin-tray-count")?.textContent ?? "",
       destination: destinationField && !destinationField.hidden && destination?.value ? { name: destination.value, context: destination.title } : null,
-      display: { tests: checked("filter-toggle-tests"), assets: checked("filter-toggle-assets"), unread: checked("filter-toggle-unread"), relatedDocs: checked("filter-toggle-related-docs"), citingDocs: checked("filter-toggle-citing-docs") }
+      display: { tests: checked("filter-toggle-tests"), assets: checked("filter-toggle-assets"), unsupported: checked("filter-toggle-unsupported"), relatedDocs: checked("filter-toggle-related-docs"), citingDocs: checked("filter-toggle-citing-docs") }
     };
   });
 }

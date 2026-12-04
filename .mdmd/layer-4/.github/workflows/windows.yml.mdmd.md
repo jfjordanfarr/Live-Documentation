@@ -2,9 +2,9 @@
 
 ## Metadata
 - Layer: 4
-- Archetype: implementation
+- Archetype: unsupported
 - Code Path: `.github/workflows/windows.yml`
-- Generated At: 2026-12-04T04:34:07.578Z
+- Generated At: 2026-12-04T15:54:18.829Z
 
 ## Authored
 ### Purpose

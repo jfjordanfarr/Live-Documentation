@@ -8,7 +8,7 @@
  * bundle the static builder wrote. It keeps the shape the views expect, quirks
  * included, until the views read the graph directly.
  */
-import { lineSpansWords } from "@live-documentation/engine/live-docs/document";
+import { unreadLinesWords } from "@live-documentation/engine/live-docs/document";
 import { fileAt, type GraphEdge, type GraphFile, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 
 import type {
@@ -129,7 +129,7 @@ export function explorerGraphOf(graph: LiveDocGraph): ExplorerGraphPayload {
             missingDependencies,
             publicSymbols: file.symbols.map(symbol => symbol.name),
             publicSymbolsExtended: publicSymbolsExtendedOf(file),
-            ...(file.unreadLines !== undefined && file.unreadLines.length > 0 ? { unreadLines: lineSpansWords(file.unreadLines) } : {})
+            ...(file.unreadLines !== undefined && file.unreadLines.length > 0 ? { unreadLines: unreadLinesWords(file.unreadLines, file.unreadWhole) } : {})
         };
     });
 

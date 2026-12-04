@@ -11,10 +11,10 @@
 import type { ExplorerNodePayload, ExplorerPublicSymbol, ExplorerTypeReference } from "../../../shared/types";
 import { setSeamedText } from "../../dom";
 import { MASK_FADE, MASK_KEEP } from "../../palette";
-import { NOT_READ, NOT_READ_COUNT, unreadReason } from "../../panels/sources-facts";
+import { NOT_SUPPORTED_YET, UNSUPPORTED_COUNT, unsupportedReason } from "../../panels/sources-facts";
 import type { ClosedCellColour, ClosedDirectoryLook, ClosedDirectoryShape, DocBackingEntry, SymbolOrder } from "../../types";
 import { spatialKindOf } from "../forceGraphAppearance";
-import { compareSymbolNames, UNREAD_KIND, type ClosedDirectory, type HiddenContents, type JoinedCounts } from "./branches";
+import { compareSymbolNames, UNSUPPORTED_KIND, type ClosedDirectory, type HiddenContents, type JoinedCounts } from "./branches";
 import { cellField, clusterBounds, fieldBands, lineMarks, SHAPE_CORNER, stackEdges, tabOutline, type Cell, type CellField, type ClosedContents, type Rect, type Skin } from "./closed-looks";
 import { parentDirectory } from "./directory-bands";
 import { chevronMarkup, COUNTED_ROOM, HANDLE_FLOOR, HANDLE_INDENT, HANDLE_LINE } from "./directory-handle";
@@ -112,8 +112,8 @@ export function createNodeCard(
   }
   // A whole-file pin, which the card itself says at the overview band, where its rows are silent (2026-11-06).
   card.classList.toggle("file-pinned", presentation.filePinned);
-  // A file no reader read, which the card says (`notRead`) and draws standing back (local.css).
-  card.classList.toggle("local-file-unread", unreadReason(node.id) !== null);
+  // A file no reader read, which the card says (`notSupported`) and draws standing back (local.css).
+  card.classList.toggle("local-file-unsupported", unsupportedReason(node) !== null);
 
   const registerAnchor = (key: string, element: HTMLElement) => context.registerAnchor(node.id, columnRole, key, element);
 
@@ -655,15 +655,15 @@ export interface HiddenCellActions {
 /** Maximum width of inline hidden-file cells in a directory header line so wide headers fade cleanly into a veil instead of forming long dot strings. */
 const MAX_INLINE_CELLS_WIDTH = 88;
 
-/** A cell's kind as the stylesheet colours it: a file no reader read is sunk in no kind's colour; any other, its archetype's. */
-const cellKind = (kind: string | undefined): string => kind === UNREAD_KIND ? UNREAD_KIND : spatialKindOf(kind);
+/** A cell's kind as the stylesheet colours it, its archetype's: a file no reader read, `unsupported`, is sunk in no kind's colour (local.css). */
+const cellKind = (kind: string | undefined): string => spatialKindOf(kind);
 
 /** The scan root's name where a scan holds no folder name of its own, as the top bar and the search say it. */
 const SCAN_ROOT = "Scan root";
 
 /**
- * The scan root's line for its own files the picture does not draw (2026-12-03): its unread files that Display's Show
- * Unread Files unticked leaves undrawn, and under Pin That Many Use its files connected to a pin that the budget leaves
+ * The scan root's line for its own files the picture does not draw (2026-12-03): its unsupported files that Display's
+ * Show Unsupported Files unticked leaves undrawn, and under Pin That Many Use its files connected to a pin that the budget leaves
  * among its cells. The root has no handle of its own for the cells a drawn directory shows for what it holds and does
  * not draw, so they stand on this line, at the picture's head, named "Scan root" as the top bar names the root, so that
  * whose its files are is said as a folder's handle says whose its cells are; with their count, and the same one trigger
@@ -674,26 +674,26 @@ const SCAN_ROOT = "Scan root";
  * the manner of a card's "+4 unconnected" was drawn beside it for the owner's eye and taken out: it read as the card's
  * control above it, and the cells' line already fades past its width and keeps its count, however many files it holds.
  */
-export function createRootUnread(context: CardContext, hidden: HiddenContents): HTMLElement {
+export function createRootUnsupported(context: CardContext, hidden: HiddenContents): HTMLElement {
   // Unsupported files alone are counted in their word; with a hub's undrawn joined files among them, the count alone.
   const count = hidden.files.length;
-  const said = hidden.files.every(file => unreadReason(file) !== null) ? NOT_READ_COUNT(count) : count.toLocaleString();
+  const said = hidden.contents.files.every(file => file.kind === UNSUPPORTED_KIND) ? UNSUPPORTED_COUNT(count) : count.toLocaleString();
   const why = `${said} at the top level`;
   const place = document.createElement("div");
-  place.className = "local-unread-place";
+  place.className = "local-unsupported-place";
   place.setAttribute("role", "group");
   place.setAttribute("aria-label", `${SCAN_ROOT}: ${said}`);
   const style = context.closedStyle?.() ?? { look: "cells", shape: "tab", cells: "kind" } as const;
   const actions: HiddenCellActions = { pin: file => context.togglePinnedSymbol(file, "*"), open: () => undefined };
   const line = document.createElement("div");
-  line.className = "local-unread-place__cells";
+  line.className = "local-unsupported-place__cells";
   line.title = why;
   const cells = createHiddenCells("", hidden, style, actions);
   const words = document.createElement("span");
-  words.className = "local-unread-place__count";
+  words.className = "local-unsupported-place__count";
   words.textContent = said;
   const name = document.createElement("span");
-  name.className = "local-unread-place__name";
+  name.className = "local-unsupported-place__name";
   name.textContent = SCAN_ROOT;
   line.append(name, cells, words);
   // Under the hub trial, the scan root's own files joined to the pins among these cells, counted by side.
@@ -792,9 +792,11 @@ function openCellsPicker(
   }
   activeCellsPicker?.close(false);
 
-  // The scan root's cells (its unread files, Show Unread Files unticked) are counted in the count's words of its place
-  // and headed by the words the map's top bar uses.
-  const summary = directory === "" ? NOT_READ_COUNT(hidden.files.length) : countsOf(hidden.files.length, hidden.directories.length);
+  // The scan root's cells (its unsupported files, Show Unsupported Files unticked) are counted in the count's words of its
+  // place, as `createRootUnsupported` counts them: in their word when every one is unsupported, by the count alone when a
+  // hub's undrawn joined files are among them; and headed by the words the map's top bar uses.
+  const rootSaid = hidden.contents.files.every(file => file.kind === UNSUPPORTED_KIND) ? UNSUPPORTED_COUNT(hidden.files.length) : countsOf(hidden.files.length, 0);
+  const summary = directory === "" ? rootSaid : countsOf(hidden.files.length, hidden.directories.length);
   const leaf = directory.split("/").pop() || directory || SCAN_ROOT;
   const picker = document.createElement("div");
   picker.className = `local-cells-picker local-closed-cells--${style.cells}`;
@@ -879,9 +881,9 @@ function openCellsPicker(
     button.dataset.kind = "file";
     button.dataset.path = path;
     button.setAttribute("aria-label", `Pin ${path}`);
-    // A file no reader read says so on hover, as its card and its search row do.
-    const unread = unreadReason(path);
-    if (unread) button.title = unread;
+    // A file no reader read says so on hover, as its card and its search row do: its cell's kind is its archetype.
+    const unsupported = unsupportedReason({ codePath: path, archetype: file?.kind });
+    if (unsupported) button.title = unsupported;
     const swatch = document.createElement("span");
     swatch.className = "local-cells-picker__swatch";
     swatch.dataset.kind = kind;
@@ -1102,11 +1104,11 @@ function createSymbolSection(
   // A file at a past moment of the history: its count is known, its rows as they were are not kept (2026-11-19).
   const unkept = hasPublicSymbols ? 0 : node.symbolCount ?? 0;
 
-  const unread = unreadReason(node.id);
+  const unsupported = unsupportedReason(node);
   if (unkept > 0) {
     wrapper.appendChild(unkeptSymbols(unkept));
-  } else if (unread) {
-    wrapper.appendChild(notRead(unread));
+  } else if (unsupported) {
+    wrapper.appendChild(notSupported(unsupported));
   } else if (!hasPublicSymbols) {
     const empty = document.createElement("div");
     empty.className = "node-meta";
@@ -1273,17 +1275,17 @@ function unkeptSymbols(count: number): HTMLElement {
 
 /**
  * What a card of a file no reader read says where a card of a read file that offers nothing says "No public symbols",
- * which of an unread file would be false (2026-12-03: a stranger on the scanning page and two blind testers took such
- * files for read): Knowledge Sources' words, "Not read", a fact and not a control, with the kind no reader handles on
- * hover and to assistive technology. The rest of the card stands back and these words do not (local.css).
+ * which of an unsupported file would be false (2026-12-03: a stranger on the scanning page and two blind testers took
+ * such files for read): "Not supported yet", a fact and not a control, with the kind no reader reads on hover and to
+ * assistive technology. The rest of the card stands back and these words do not (local.css).
  */
-function notRead(reason: string): HTMLElement {
+function notSupported(reason: string): HTMLElement {
   const note = document.createElement("div");
-  note.className = "node-meta local-unread";
+  note.className = "node-meta local-unsupported";
   note.setAttribute("role", "note");
   note.title = reason;
-  note.setAttribute("aria-label", `${NOT_READ}. ${reason}`);
-  note.textContent = NOT_READ;
+  note.setAttribute("aria-label", `${NOT_SUPPORTED_YET}. ${reason}`);
+  note.textContent = NOT_SUPPORTED_YET;
   return note;
 }
 

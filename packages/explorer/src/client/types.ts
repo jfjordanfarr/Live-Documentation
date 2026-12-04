@@ -28,7 +28,7 @@ export interface ExplorerFilters {
    * ticked by default): unticked, those no pin holds and no link joins to a drawn file stand among their directory's
    * cells, and the scan root's at the foot of its files. Optional for the filters written before it, which read as ticked.
    */
-  showUnread?: boolean;
+  showUnsupported?: boolean;
   /** Whether the 3D Local Map draws the documents the files' authored words cite. */
   showRelatedDocs: boolean;
   /** Whether the 3D Local Map draws the documents whose own links cite the files, their `Cited By` sections (2026-10-22). */

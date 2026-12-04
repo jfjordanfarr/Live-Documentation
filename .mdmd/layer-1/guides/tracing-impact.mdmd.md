@@ -110,7 +110,7 @@ Reached: 455 files
 Unreachable from any entry: 27 files
   tests/integration/programs/csharp/estate/Portal/App_Code/Site.master […]  implementation
   ...
-Not read, so neither reached nor unreachable (no reader handles their kind yet): 15 files
+Unsupported, so neither reached nor unreachable (no reader read them): 15 files
   .github/workflows/ci.yml […]
   ...
 Partly read, so neither reached nor unreachable (lines their reader could not read): 1 file

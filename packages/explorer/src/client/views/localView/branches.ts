@@ -1,5 +1,6 @@
+import { isUnsupported, UNSUPPORTED_ARCHETYPE } from "@live-documentation/engine/config/liveDocumentationConfig";
+
 import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../../shared/types";
-import { unreadReason } from "../../panels/sources-facts";
 import { readingFiles, type ReadingChoice } from "../../reading-state";
 import type { FlowAncestors, SymbolOrder } from "../../types";
 import { fileShares, marbleCounts } from "../forceGraphAppearance";
@@ -127,10 +128,10 @@ export interface BranchOptions {
   /** Whether Flow propagates to ancestor folders ("whole-tree", default) or stays local to direct ranked files ("local"). */
   flowAncestors?: FlowAncestors;
   /**
-   * Display's Show Unread Files: false leaves an opened directory's unread files that no pin holds and no link joins to
-   * a drawn file among its cells rather than drawn as cards (`rootUnread` at the scan root). Omitted or true, all drawn.
+   * Display's Show Unsupported Files: false leaves an opened directory's unsupported files that no pin holds and no link joins to
+   * a drawn file among its cells rather than drawn as cards (`rootUnsupported` at the scan root). Omitted or true, all drawn.
    */
-  drawUnread?: boolean;
+  drawUnsupported?: boolean;
   /**
    * A pin on a file that many use (the hub trial, 2026-12-03): given, once the files joined to what the picture holds
    * unasked number more than `limit`, they are drawn as a file explorer collapsed around the pin would show them
@@ -233,11 +234,11 @@ export interface Exploration {
   closed: Map<string, ClosedDirectory>;
   /**
    * The scan root's own files the picture does not draw as cards though their directory is shown, as a directory's
-   * handle lists what it does not draw; null when there are none: its unread files with Show Unread Files unticked, and
+   * handle lists what it does not draw; null when there are none: its unsupported files with Show Unsupported Files unticked, and
    * under the hub trial its files joined to a pin that the budget leaves among its cells. The root has no handle, so the
-   * picture draws them on its own line at its head ({@link rootUnreadNode}), as cells with their count, never as a box.
+   * picture draws them on its own line at its head ({@link rootUnsupportedNode}), as cells with their count, never as a box.
    */
-  rootUnread: HiddenContents | null;
+  rootUnsupported: HiddenContents | null;
   /** Whether the picture's opened directories stand in flow order, with pair lines (the directory flow trial, 2026-11-12). */
   flow: boolean;
   /** Distinct inter-file pair connections among shown file cards not currently drawn (2D Structure / grid availability cue). */
@@ -278,10 +279,10 @@ export function closedDirectoryNode(closed: ClosedDirectory): ExplorerNodePayloa
 export const isClosedDirectory = (node: ExplorerNodePayload): boolean => node.archetype === DIRECTORY_ARCHETYPE;
 
 /** The kind a file no reader read takes as a cell: no kind's colour, sunk (local.css). */
-export const UNREAD_KIND = "unread";
+export const UNSUPPORTED_KIND = UNSUPPORTED_ARCHETYPE;
 
 /** The archetype of the scan root's line for its undrawn files at the picture's head, which no file has. */
-const ROOT_UNREAD_ARCHETYPE = "root-unread";
+const ROOT_UNSUPPORTED_ARCHETYPE = "root-unsupported";
 
 /**
  * The scan root's line for its own files the picture does not draw: a node of the picture so that the layout stands it
@@ -291,14 +292,14 @@ const ROOT_UNREAD_ARCHETYPE = "root-unread";
  * 2026-12-03, is the one form since the owner's "Agreed that at the head of the local map is preferable". Its id is no
  * path a scan can hold: the character it begins with is an invisible separator, which no file name begins with.
  */
-export function rootUnreadNode(): ExplorerNodePayload {
-  const id = "⁣unread";
+export function rootUnsupportedNode(): ExplorerNodePayload {
+  const id = "⁣unsupported";
   return { id, name: id, codePath: id, codeRelativePath: id, docPath: "", docRelativePath: "",
-    archetype: ROOT_UNREAD_ARCHETYPE, dependencies: [], dependents: [], missingDependencies: [], publicSymbols: [] };
+    archetype: ROOT_UNSUPPORTED_ARCHETYPE, dependencies: [], dependents: [], missingDependencies: [], publicSymbols: [] };
 }
 
 /** Whether a node of the picture is the scan root's line for its undrawn files. */
-export const isRootUnread = (node: ExplorerNodePayload): boolean => node.archetype === ROOT_UNREAD_ARCHETYPE;
+export const isRootUnsupported = (node: ExplorerNodePayload): boolean => node.archetype === ROOT_UNSUPPORTED_ARCHETYPE;
 
 /** What {@link foldHub} reads: the files retained so far, the pinned ones among them, the links, and the trial's dials. */
 export interface HubInput {
@@ -497,7 +498,7 @@ export function exploreBranches(
   graph: ExplorerGraphPayload,
   pins: PinSet,
   include: (node: ExplorerNodePayload) => boolean,
-  options: Pick<BranchOptions, "symbolOrder" | "ranking" | "membraneDepth" | "openDirectories" | "path" | "reading" | "directoryFlow" | "flowAncestors" | "drawUnread" | "hub"> = {}
+  options: Pick<BranchOptions, "symbolOrder" | "ranking" | "membraneDepth" | "openDirectories" | "path" | "reading" | "directoryFlow" | "flowAncestors" | "drawUnsupported" | "hub"> = {}
 ): Exploration {
   const symbolOrder = options.symbolOrder ?? "layout";
   const id = (endpoint: string | { id: string }): string => typeof endpoint === "string" ? endpoint : endpoint.id;
@@ -537,11 +538,12 @@ export function exploreBranches(
   const kinds = new Map(graph.nodes.map(node => [node.id, (node.archetype ?? "").toLowerCase()]));
   const counts = marbleCounts(graph);
   // A file as its cell stands for it: its own name, which the cell says on hover, its kind, and its marble's shares.
-  // A file no reader read is no kind's cell: its archetype ("implementation" for anything neither a test nor an asset)
-  // says nothing of what it is, so its cell is sunk, in no kind's colour (2026-12-03).
+  // A file no reader read is its archetype's cell, `unsupported`, sunk in no kind's colour and with no marble, since what
+  // reaches it says nothing of what it offers or uses (2026-12-03; its doc says it since 2026-12-04).
   const cellOf = (file: string): ClosedFile => {
-    if (unreadReason(file) !== null) return { name: file.slice(file.lastIndexOf("/") + 1), kind: UNREAD_KIND };
-    const kind = kinds.get(file) ?? "", marble = fileShares(file, kind, counts);
+    const kind = kinds.get(file) ?? "";
+    if (kind === UNSUPPORTED_KIND) return { name: file.slice(file.lastIndexOf("/") + 1), kind };
+    const marble = fileShares(file, kind, counts);
     return { name: file.slice(file.lastIndexOf("/") + 1), kind, ...(marble.offers || marble.uses ? { marble } : null) };
   };
   // A pin on a file that many use (the hub trial): past N joined files, what a file explorer collapsed around the pin
@@ -604,15 +606,15 @@ export function exploreBranches(
   // A cell of a file joined to the pins is told from the rest of its directory's cells, which fade (local.css).
   const joinedUndrawn = new Set(fold?.folded ?? []);
   const hiddenCellOf = (file: string): ClosedFile => joinedUndrawn.has(file) ? { ...cellOf(file), joined: true } : cellOf(file);
-  // Display's Show Unread Files unticked (2026-12-03): an opened directory's own files that no reader read, that no pin
+  // Display's Show Unsupported Files unticked (2026-12-03): an opened directory's own files that no reader read, that no pin
   // holds and that no link joins to a file drawn are not drawn as cards; they stand among that directory's cells, as a
   // file it holds and does not draw does, counted and picked from the same fan-out. No file leaves its own directory and
   // no subdirectory is gathered. A directory that would then draw nothing of its own keeps them drawn, since a directory
   // drawing nothing has no line for its cells; the scan's root, which has no line either, gets its own place at the
-  // picture's head (`rootUnread`, stood there by the scene's plan: `planBranches`), and keeps them drawn as any directory
+  // picture's head (`rootUnsupported`, stood there by the scene's plan: `planBranches`), and keeps them drawn as any directory
   // does when nothing else would be drawn.
-  const rootUnread: string[] = [];
-  if (options.drawUnread === false && !path) {
+  const rootUnsupported: string[] = [];
+  if (options.drawUnsupported === false && !path) {
     const drawnFiles = new Set([...retained, ...members]);
     const joined = new Set<string>();
     for (const link of graph.links) {
@@ -623,23 +625,23 @@ export function exploreBranches(
     }
     const undrawn = new Map<string, string[]>();
     for (const file of members) {
-      if (joined.has(file) || unreadReason(file) === null) continue;
+      if (joined.has(file) || !isUnsupported(byId.get(file))) continue;
       const directory = parentDirectory(byId.get(file)?.codeRelativePath ?? file);
       (undrawn.get(directory) ?? undrawn.set(directory, []).get(directory)!).push(file);
     }
-    for (const [directory, unread] of undrawn) {
-      const keeps = [...members, ...retained].some(file => !unread.includes(file) && under(file, directory))
+    for (const [directory, unsupported] of undrawn) {
+      const keeps = [...members, ...retained].some(file => !unsupported.includes(file) && under(file, directory))
         || [...closed.keys()].some(box => parentDirectory(box) === directory);
       if (!keeps) continue;
-      for (const file of unread) members.delete(file);
-      if (directory === "") rootUnread.push(...unread);
+      for (const file of unsupported) members.delete(file);
+      if (directory === "") rootUnsupported.push(...unsupported);
     }
   }
   // Under the hub trial, the scan root's own joined files that the budget leaves among its cells stand at the same place.
-  if (!opened.has("")) for (const file of fold?.folded ?? []) if (parentDirectory(byId.get(file)?.codeRelativePath ?? file) === "") rootUnread.push(file);
+  if (!opened.has("")) for (const file of fold?.folded ?? []) if (parentDirectory(byId.get(file)?.codeRelativePath ?? file) === "") rootUnsupported.push(file);
   const files = [...retained, ...members].flatMap(key => byId.get(key) ?? []);
   const boxes = [...closed.values()].map(closedDirectoryNode);
-  const rootPlace = rootUnread.length ? [rootUnreadNode()] : [];
+  const rootPlace = rootUnsupported.length ? [rootUnsupportedNode()] : [];
   const nodes = [...files, ...boxes, ...rootPlace];
   for (const box of [...boxes, ...rootPlace]) byId.set(box.id, box);
   const shown = new Set(nodes.map(node => node.id));
@@ -775,8 +777,8 @@ export function exploreBranches(
     closed,
     joinedUndrawn,
     ...(fold?.folded.size ? { foldedAround: pinnedFiles } : null),
-    rootUnread: rootUnread.length
-      ? { files: rootUnread, directories: [], contents: { files: rootUnread.map(hiddenCellOf), subdirectories: [] }, ...(cellCounts.has("") ? { joined: cellCounts.get(""), ...(opensNothing("", false) ? { opensNothing: true as const } : null) } : null) }
+    rootUnsupported: rootUnsupported.length
+      ? { files: rootUnsupported, directories: [], contents: { files: rootUnsupported.map(hiddenCellOf), subdirectories: [] }, ...(cellCounts.has("") ? { joined: cellCounts.get(""), ...(opensNothing("", false) ? { opensNothing: true as const } : null) } : null) }
       : null,
     flow,
     unshownConnections,

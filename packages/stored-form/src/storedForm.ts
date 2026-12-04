@@ -136,6 +136,11 @@ export interface StoredFile {
    * present only when there is one. The rest of the file's facts hold for its other lines only.
    */
   unreadLines?: { from: number; to: number }[];
+  /**
+   * Present when the unread lines are every line of the file that holds anything: its reader read none of it. Never
+   * without the unread lines (since 2026-12-04).
+   */
+  unreadWhole?: true;
 }
 
 /** A whole scan: its head and its files in path order. */
@@ -570,7 +575,7 @@ function walkFile(c: Codec, f: StoredFile | undefined): StoredFile {
 
 function walkFacts(c: Codec, f: StoredFile | undefined, codePath: string): StoredFile {
   const layer = c.num(f?.layer, `its layer`);
-  const presence = c.bits(f && (+(f.archetype !== undefined) | (+(f.generatedAt !== undefined) << 1) | (+(f.citedBy !== undefined) << 2) | (+(f.reExports !== undefined) << 3) | (+(f.unreadLines !== undefined) << 4)), 0b11111, `its marks`);
+  const presence = c.bits(f && (+(f.archetype !== undefined) | (+(f.generatedAt !== undefined) << 1) | (+(f.citedBy !== undefined) << 2) | (+(f.reExports !== undefined) << 3) | (+(f.unreadLines !== undefined) << 4) | (+(f.unreadWhole === true) << 5)), 0b111111, `its marks`);
   const file: StoredFile = { codePath, layer, entries: [], authored: "", symbols: [], dependencies: [] };
   if (presence & 1) file.archetype = c.str(f?.archetype, `its archetype`);
   file.entries = c.items(f?.entries, `its entries`, (cc, e) => walkEntry(cc, e));
@@ -595,6 +600,10 @@ function walkFacts(c: Codec, f: StoredFile | undefined, codePath: string): Store
       return { from, to: after };
     });
     if (file.unreadLines.length === 0) refuse(`its unread lines are marked and there are none`);
+  }
+  if (presence & 32) {
+    if (!(presence & 16)) refuse(`it is marked unread whole and has no unread lines`);
+    file.unreadWhole = true;
   }
   return file;
 }
@@ -1686,6 +1695,9 @@ function symbolText(s: StoredSymbol): unknown {
   };
 }
 
+/** The text form's word, after a file's unread lines, that its reader read none of it (`StoredFile.unreadWhole`). */
+const WHOLE = "whole";
+
 /**
  * A file's lines, each with the least it can take, in UTF-8 bytes, counted before it is built: its path and every
  * name it writes. A writer that keeps a bound checks the least before building a line, so that no line is built past
@@ -1709,7 +1721,8 @@ function* fileLineMakers(f: StoredFile): Generator<{ least: number; make: () => 
   const reExports = f.reExports;
   if (reExports) yield { least: names((c) => reExports.forEach((r) => walkReExport(c, r))), make: () => line([p, "re-exports", reExports.map((r) => ({ name: r.name, slug: r.slug, from: r.from && { label: r.from.label, link: r.from.link }, flags: r.flags }))]) };
   const unread = f.unreadLines;
-  if (unread) yield { least: pathBytes, make: () => line([p, "unread-lines", unread.map((r) => [r.from, r.to])]) };
+  // A file its reader read none of says so after its runs: `["a.ps1","unread-lines",[[1,128]],"whole"]`.
+  if (unread) yield { least: pathBytes, make: () => line([p, "unread-lines", unread.map((r) => [r.from, r.to]), ...(f.unreadWhole ? [WHOLE] : [])]) };
 }
 
 function fileLines(f: StoredFile): string[] {
@@ -1850,7 +1863,14 @@ function parseText(text: string): Scan {
     const reExports = take("re-exports");
     if (reExports.length > 1) refuse(`${JSON.stringify(path)} has two re-exports lines`);
     if (reExports.length === 1) file.reExports = fromJson(reExports[0]) as StoredFile["reExports"];
-    const unread = take("unread-lines");
+    // The unread lines' line alone may hold a fourth value, the word that the file's reader read none of it.
+    const unread: unknown[] = [];
+    while (row[0] === path && row[1] === "unread-lines") {
+      if (row.length === 4 && row[3] === WHOLE) file.unreadWhole = true;
+      else if (row.length !== 3) refuse(`line ${n} is not one unread-lines`);
+      unread.push(row[2]);
+      row = next();
+    }
     if (unread.length > 1) refuse(`${JSON.stringify(path)} has two unread-lines lines`);
     if (unread.length === 1) {
       const runs = unread[0];
@@ -1961,6 +1981,7 @@ export interface GraphFile {
   citedBy?: { label: string; link: string }[];
   reExports?: StoredReExport[];
   unreadLines?: { from: number; to: number }[];
+  unreadWhole?: true;
   edges: GraphEdge[];
   outbound: string[];
   inbound: string[];
@@ -2147,6 +2168,7 @@ function graphFileOf(f: StoredFile, location: Location, index: Map<string, numbe
     citedBy: f.citedBy,
     reExports: f.reExports,
     ...(f.unreadLines !== undefined ? { unreadLines: f.unreadLines } : {}),
+    ...(f.unreadWhole ? { unreadWhole: true as const } : {}),
     edges,
     outbound,
     inbound

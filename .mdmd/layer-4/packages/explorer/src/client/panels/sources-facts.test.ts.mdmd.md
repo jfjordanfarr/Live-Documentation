@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/explorer/src/client/panels/sources-facts.test.ts`
-- Generated At: 2026-12-03T19:37:04.200Z
+- Generated At: 2026-12-04T15:54:29.324Z
 
 ## Authored
 ### Purpose
@@ -27,7 +27,7 @@ _No public symbols detected_
 - [`sources-facts.scanLeftOutWords`](./sources-facts.ts.mdmd.md#symbol-scanleftoutwords)
 - [`sources-facts.sourcesFacts`](./sources-facts.ts.mdmd.md#symbol-sourcesfacts-function)
 - [`sources-facts.symbolCount`](./sources-facts.ts.mdmd.md#symbol-symbolcount)
-- [`sources-facts.unreadReason`](./sources-facts.ts.mdmd.md#symbol-unreadreason)
+- [`sources-facts.unsupportedReason`](./sources-facts.ts.mdmd.md#symbol-unsupportedreason)
 - [`graph.explorerGraphOf`](../../shared/graph.ts.mdmd.md#symbol-explorergraphof)
 - `vitest` - `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->

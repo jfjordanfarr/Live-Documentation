@@ -8,8 +8,8 @@ import type { BoundaryAlignment } from "./branch-placement";
 import { candidateStarts, layoutStarts, pictureScore, scoreOf, signalsOf, startName, startOrder, type Start, type StartCosts, type StartSignals } from "./branch-restarts";
 import { BAND_BORDER, hostOf, layoutScene, planBranches, sceneDifferences, type Scene, type SceneBox, type SceneMeasurer, type ScenePlan, type SceneTuning } from "./branch-scene";
 import { beginSearch, endpointKey, judgeAlignment, judgeStart, nextTrialKind, pinFor, rowBounds, type CardRows, type ResolvedPin, type RowMeasure, type SearchState } from "./branch-search";
-import { arrangeExploration, edgeKey, exploreBranches, isClosedDirectory, isRootUnread, orderExploration, type BranchGraph, type DirectoryDisclosure, type Exploration } from "./branches";
-import { countsOf, createClosedDirectory, createHiddenCells, createHiddenField, createJoinedCounts, createNodeCard, createRootUnread, hasCloseAction, PIN_GLYPH } from "./card-factory";
+import { arrangeExploration, edgeKey, exploreBranches, isClosedDirectory, isRootUnsupported, orderExploration, type BranchGraph, type DirectoryDisclosure, type Exploration } from "./branches";
+import { countsOf, createClosedDirectory, createHiddenCells, createHiddenField, createJoinedCounts, createNodeCard, createRootUnsupported, hasCloseAction, PIN_GLYPH } from "./card-factory";
 import { markFirstPin, textMeasure } from "./card-reading";
 import { drawsReference } from "./connections";
 import type { LocalViewController } from "./controller";
@@ -190,7 +190,7 @@ function exploreWith(controller: LocalViewController, orders?: ReadonlyMap<strin
     path: moment ? undefined : controller.getActivePath() ?? undefined,
     directoryFlow: tuning.directoryLayout === "flow",
     flowAncestors: tuning.flowAncestors,
-    drawUnread: state.filters.showUnread !== false,
+    drawUnsupported: state.filters.showUnsupported !== false,
     // Tuning's Pin That Many Use (a trial of 2026-12-03, the default since 2026-12-04): past N joined files, the pin's
     // path in the tree with its folders closed, counted.
     ...(tuning.hubPins === "folders" ? { hub: { openConnected: controller.openConnected } } : {})
@@ -443,8 +443,8 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
       stage.wrappers.set(node.id, wrapper);
       if (previous) entering.push(wrapper);
     }
-    if (isRootUnread(node)) {
-      wrapper.replaceChildren(createRootUnread(controller.cardContext, explored.rootUnread!));
+    if (isRootUnsupported(node)) {
+      wrapper.replaceChildren(createRootUnsupported(controller.cardContext, explored.rootUnsupported!));
     } else if (isClosedDirectory(node)) {
       // A render builds the box anew; the keyboard's focus on its handle or its More passes to the new one, so that a
       // render the person did not ask for (the continuing search's, a look's) does not take the handle from under them.
@@ -499,7 +499,7 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
   delete root.dataset.flowShapes;
   delete root.dataset.flowShapeMs;
   if (explored.arrangement) {
-    const key = JSON.stringify([[...controller.openDirectories].sort(), state.filters.showTests, state.filters.showAssets, state.filters.showUnread, tuning]);
+    const key = JSON.stringify([[...controller.openDirectories].sort(), state.filters.showTests, state.filters.showAssets, state.filters.showUnsupported, tuning]);
     let chosenShape = stage.flowShapes.get(key);
     if (!chosenShape) {
       const shaping = performance.now();
@@ -641,7 +641,7 @@ function shapeOfDirectories(controller: LocalViewController, sceneTuning: SceneT
   };
   const own = exploreBranches(null, graphData, EMPTY_PIN_SET, filtered, {
     symbolOrder: tuning.symbolOrder, ranking: { pull: tuning.rankingPull, tie: tuning.rankingTie }, membraneDepth: tuning.membraneDepth,
-    openDirectories: controller.openDirectories, directoryFlow: true, flowAncestors: tuning.flowAncestors, drawUnread: state.filters.showUnread !== false
+    openDirectories: controller.openDirectories, directoryFlow: true, flowAncestors: tuning.flowAncestors, drawUnsupported: state.filters.showUnsupported !== false
   });
   const input = own.arrangement;
   const boxes = new Set(own.closed.keys());

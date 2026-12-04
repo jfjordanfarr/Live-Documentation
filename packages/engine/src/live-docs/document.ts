@@ -41,6 +41,12 @@ export interface LiveDoc {
    * generated sections say holds for the rest of the file only (2026-12-04).
    */
   unreadLines?: LineSpan[];
+  /**
+   * Present when the unread lines are every line of the file that holds anything ({@link everyLineUnread}): its reader
+   * reads its kind and read none of it, a different fact from a kind no reader reads (the archetype `unsupported`).
+   * Written after the runs, `- Unread Lines: 1-128 (the whole file)`; never without them (since 2026-12-04).
+   */
+  unreadWhole?: true;
   /** When the generated sections last changed. */
   generatedAt?: string;
   /** The authored block, verbatim, with no leading or trailing blank lines. */
@@ -195,18 +201,19 @@ const EXTERNAL_RE_EXPORT = `${RE_EXPORTED_FROM}external module`;
 export const DEFAULT_AUTHORED_BLOCK = ["### Purpose", "_Pending authored purpose_", "", "### Notes", "_Pending notes_"].join("\n");
 
 /**
- * The note a new doc of a file no reader handles starts with, in place of
- * `_Pending notes_`. Its generated sections say only what was detected, and
+ * The note a new doc of an unsupported file (its archetype `unsupported`) starts with, in place of
+ * `_Pending notes_`. Its words are those of 2026-10-22, kept as they are so that a doc written then still reads as
+ * holding no authored words of its own. Its generated sections say only what was detected, and
  * nothing was looked for; the note says so where a person reads it, in the
  * authored block, since the generated regions say only what a reader found
  * (the owner, 2026-10-22: "a reasonable caveat to throw in the Authored
  * section and worthy of remembering when we visit such a file again"). Like
  * the pending placeholders it is not authored content of its own.
  */
-export const UNREAD_NOTE = "_No reader handles this kind of file yet, so the generated sections are empty for that reason, not because the file exposes or uses nothing. Revisit this note when a reader arrives._";
+export const UNSUPPORTED_NOTE = "_No reader handles this kind of file yet, so the generated sections are empty for that reason, not because the file exposes or uses nothing. Revisit this note when a reader arrives._";
 
-/** The authored block a new doc of a file no reader handles starts with: {@link DEFAULT_AUTHORED_BLOCK} with {@link UNREAD_NOTE}. */
-export const UNREAD_AUTHORED_BLOCK = ["### Purpose", "_Pending authored purpose_", "", "### Notes", UNREAD_NOTE].join("\n");
+/** The authored block a new doc of an unsupported file starts with: {@link DEFAULT_AUTHORED_BLOCK} with {@link UNSUPPORTED_NOTE}. */
+export const UNSUPPORTED_AUTHORED_BLOCK = ["### Purpose", "_Pending authored purpose_", "", "### Notes", UNSUPPORTED_NOTE].join("\n");
 
 /**
  * An entry's reason and evidence in words, as the CLI prints them and the
@@ -447,7 +454,7 @@ export function renderLiveDoc(doc: LiveDoc): string {
     lines.push(renderEntry(entry));
   }
   if (doc.unreadLines && doc.unreadLines.length > 0) {
-    lines.push(`${UNREAD_LINES}${lineSpansWords(doc.unreadLines)}`);
+    lines.push(`${UNREAD_LINES}${unreadLinesWords(doc.unreadLines, doc.unreadWhole)}`);
   }
   if (doc.generatedAt) {
     lines.push(`- Generated At: ${doc.generatedAt}`);
@@ -478,6 +485,37 @@ const UNREAD_LINES = "- Unread Lines: ";
  */
 export function lineSpansWords(spans: readonly LineSpan[]): string {
   return spans.map((span) => (span.from === span.to ? `${span.from}` : `${span.from}-${span.to}`)).join(", ");
+}
+
+/** What follows the runs of a file its reader read none of ({@link LiveDoc.unreadWhole}). */
+const WHOLE_FILE = " (the whole file)";
+
+/**
+ * A file's unread lines in words, as its doc's `Unread Lines` line, the command line and the Explorer say them: the
+ * runs ({@link lineSpansWords}), and after them "(the whole file)" when its reader read none of it: `1-128 (the whole file)`.
+ */
+export function unreadLinesWords(spans: readonly LineSpan[], whole: boolean | undefined): string {
+  return `${lineSpansWords(spans)}${whole ? WHOLE_FILE : ""}`;
+}
+
+/**
+ * True when the runs hold every line of the text that holds anything but spaces: the reader read none of the file.
+ * Lines are counted at line feeds, as a grammar counts its rows and the runs count them. A text of nothing is never
+ * unread whole, nor one with no run.
+ */
+export function everyLineUnread(text: string, spans: readonly LineSpan[]): boolean {
+  if (spans.length === 0) return false;
+  let any = false;
+  let run = 0;
+  const lines = text.split("\n");
+  for (let index = 0; index < lines.length; index += 1) {
+    if (lines[index].trim() === "") continue;
+    any = true;
+    const line = index + 1;
+    while (run < spans.length && spans[run].to < line) run += 1;
+    if (run === spans.length || spans[run].from > line) return false;
+  }
+  return any;
 }
 
 /** Reads the runs of an `Unread Lines` line: in order and apart, each from no later than its end, numbers from 1. */
@@ -825,7 +863,8 @@ export function parseLiveDoc(text: string): LiveDoc {
     entries.push(parseEntry(line, reader.lineNumber() - 1));
   }
   const unreadLine = reader.take(/^- Unread Lines: (.+)$/u)?.[1];
-  const unreadLines = unreadLine === undefined ? undefined : parseLineSpans(unreadLine, reader.lineNumber() - 1);
+  const unreadWhole = unreadLine?.endsWith(WHOLE_FILE) === true;
+  const unreadLines = unreadLine === undefined ? undefined : parseLineSpans(unreadWhole ? unreadLine.slice(0, -WHOLE_FILE.length) : unreadLine, reader.lineNumber() - 1);
   const generatedAt = reader.take(/^- Generated At: (.+)$/u)?.[1];
   reader.expectBlank();
   reader.expectLine("## Authored");
@@ -856,7 +895,7 @@ export function parseLiveDoc(text: string): LiveDoc {
   if (!reader.atEnd()) {
     reader.fail("text after the last generated section");
   }
-  return { codePath, layer, archetype, entries, ...(unreadLines !== undefined ? { unreadLines } : {}), generatedAt, authored: authored.join("\n"), symbols, dependencies, citedBy, reExports };
+  return { codePath, layer, archetype, entries, ...(unreadLines !== undefined ? { unreadLines } : {}), ...(unreadWhole ? { unreadWhole: true as const } : {}), generatedAt, authored: authored.join("\n"), symbols, dependencies, citedBy, reExports };
 }
 
 const CODE_PATH = "- Code Path: ";

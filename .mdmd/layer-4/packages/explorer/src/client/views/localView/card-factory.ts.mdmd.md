@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/card-factory.ts`
-- Generated At: 2026-12-04T13:34:47.034Z
+- Generated At: 2026-12-04T16:28:38.890Z
 
 ## Authored
 ### Purpose
@@ -172,14 +172,14 @@ data-cells-<look>, "left top width height scale", the width and height in held u
 ##### `HiddenCellActions` — Summary
 What a handle's marks do when pressed: a file's cell pins the file, a directory's skin opens the directory.
 
-#### `createRootUnread` {#symbol-createrootunread}
+#### `createRootUnsupported` {#symbol-createrootunsupported}
 - Type: function
 - Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L677)
 - Parameters: `context`: [`CardContext`](#symbol-cardcontext); `hidden`: [`HiddenContents`](./branches.ts.mdmd.md#symbol-hiddencontents)
 
-##### `createRootUnread` — Summary
-The scan root's line for its own files the picture does not draw (2026-12-03): its unread files that Display's Show
-Unread Files unticked leaves undrawn, and under Pin That Many Use its files connected to a pin that the budget leaves
+##### `createRootUnsupported` — Summary
+The scan root's line for its own files the picture does not draw (2026-12-03): its unsupported files that Display's
+Show Unsupported Files unticked leaves undrawn, and under Pin That Many Use its files connected to a pin that the budget leaves
 among its cells. The root has no handle of its own for the cells a drawn directory shows for what it holds and does
 not draw, so they stand on this line, at the picture's head, named "Scan root" as the top bar names the root, so that
 whose its files are is said as a folder's handle says whose its cells are; with their count, and the same one trigger
@@ -218,7 +218,7 @@ while keeping open air outside the cluster free for the directory handle beneath
 
 #### `countsOf` {#symbol-countsof}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L1073)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L1075)
 
 ##### `countsOf` — Summary
 "3 files, 2 directories", either part left out at zero; "empty" when both are.
@@ -229,9 +229,9 @@ while keeping open air outside the cluster free for the directory handle beneath
 - [`dom.setSeamedText`](../../dom.ts.mdmd.md#symbol-setseamedtext)
 - [`palette.MASK_FADE`](../../palette.ts.mdmd.md#symbol-mask_fade)
 - [`palette.MASK_KEEP`](../../palette.ts.mdmd.md#symbol-mask_keep)
-- [`sources-facts.NOT_READ`](../../panels/sources-facts.ts.mdmd.md#symbol-not_read)
-- [`sources-facts.NOT_READ_COUNT`](../../panels/sources-facts.ts.mdmd.md#symbol-not_read_count)
-- [`sources-facts.unreadReason`](../../panels/sources-facts.ts.mdmd.md#symbol-unreadreason)
+- [`sources-facts.NOT_SUPPORTED_YET`](../../panels/sources-facts.ts.mdmd.md#symbol-not_supported_yet)
+- [`sources-facts.UNSUPPORTED_COUNT`](../../panels/sources-facts.ts.mdmd.md#symbol-unsupported_count)
+- [`sources-facts.unsupportedReason`](../../panels/sources-facts.ts.mdmd.md#symbol-unsupportedreason)
 - [`types.ClosedCellColour`](../../types.ts.mdmd.md#symbol-closedcellcolour) (type-only)
 - [`types.ClosedDirectoryLook`](../../types.ts.mdmd.md#symbol-closeddirectorylook) (type-only)
 - [`types.ClosedDirectoryShape`](../../types.ts.mdmd.md#symbol-closeddirectoryshape) (type-only)
@@ -241,7 +241,7 @@ while keeping open air outside the cluster free for the directory handle beneath
 - [`branches.ClosedDirectory`](./branches.ts.mdmd.md#symbol-closeddirectory) (type-only)
 - [`branches.HiddenContents`](./branches.ts.mdmd.md#symbol-hiddencontents) (type-only)
 - [`branches.JoinedCounts`](./branches.ts.mdmd.md#symbol-joinedcounts) (type-only)
-- [`branches.UNREAD_KIND`](./branches.ts.mdmd.md#symbol-unread_kind)
+- [`branches.UNSUPPORTED_KIND`](./branches.ts.mdmd.md#symbol-unsupported_kind)
 - [`branches.compareSymbolNames`](./branches.ts.mdmd.md#symbol-comparesymbolnames)
 - [`closed-looks.Cell`](./closed-looks.ts.mdmd.md#symbol-cell) (type-only)
 - [`closed-looks.CellField`](./closed-looks.ts.mdmd.md#symbol-cellfield-interface) (type-only)

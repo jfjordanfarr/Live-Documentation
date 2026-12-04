@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/live-docs/generate.ts`
 - Entry: command `live-docs:generate` of [`package.json`](../../package.json.mdmd.md)
-- Generated At: 2026-12-04T08:26:08.676Z
+- Generated At: 2026-12-04T15:54:41.966Z
 
 ## Authored
 ### Purpose
@@ -34,11 +34,12 @@ _No public symbols detected_
 - [`liveDocumentationConfig.DEFAULT_LIVE_DOCUMENTATION_CONFIG`](../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-default_live_documentation_config)
 - [`LiveDocumentationConfig`](../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationconfig) (type-only)
 - [`liveDocumentationConfig.LiveDocumentationConfigInput`](../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-livedocumentationconfiginput) (type-only)
-- [`liveDocumentationConfig.noReaderHandles`](../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-noreaderhandles)
+- [`liveDocumentationConfig.isUnsupported`](../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-isunsupported)
 - [`liveDocumentationConfig.normalizeLiveDocumentationConfig`](../../packages/engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-normalizelivedocumentationconfig)
-- [`document.lineSpansWords`](../../packages/engine/src/live-docs/document.ts.mdmd.md#symbol-linespanswords)
+- [`document.unreadLinesWords`](../../packages/engine/src/live-docs/document.ts.mdmd.md#symbol-unreadlineswords)
 - [`processMark.machineFailure`](../../packages/engine/src/live-docs/processMark.ts.mdmd.md#symbol-machinefailure)
 - [`compareText`](../../packages/engine/src/tooling/compareText.ts.mdmd.md#symbol-comparetext)
+- [`generator.LiveDocGeneratorResult`](../../packages/generator/src/generator.ts.mdmd.md#symbol-livedocgeneratorresult) (type-only)
 - [`generator.generateLiveDocs`](../../packages/generator/src/generator.ts.mdmd.md#symbol-generatelivedocs)
 - [`cli.UsageError`](./cli.ts.mdmd.md#symbol-usageerror)
 - [`cli.gitIgnoresUnasked`](./cli.ts.mdmd.md#symbol-gitignoresunasked)

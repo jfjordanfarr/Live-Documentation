@@ -19,8 +19,8 @@ export interface NamedFile {
 export interface GeneratorReport {
   /** "Base layer processed N file(s)": every file the run took up, mapped or not. */
   processed?: number;
-  /** "Not read, so their docs hold no symbols or links": the kinds no reader reads, with their counts. */
-  notReadKinds: Array<{ kind: string; files: number }>;
+  /** "Unsupported, so their docs hold no symbols or links": the kinds of the files no reader read, with their counts. */
+  unsupportedKinds: Array<{ kind: string; files: number }>;
   /** How many files were read as UTF-16 and as Windows-1252. */
   utf16: number;
   windows1252: number;
@@ -59,7 +59,7 @@ const PREFIX = "[live-docs] ";
 /** Reads the two streams of one `live-docs:generate` run. */
 export function readGeneratorOutput(stdout: string, stderr: string): GeneratorReport {
   const report: GeneratorReport = {
-    notReadKinds: [],
+    unsupportedKinds: [],
     utf16: 0,
     windows1252: 0,
     notText: [],
@@ -124,10 +124,10 @@ function readCommonLine(body: string, report: GeneratorReport, fromErrorStream: 
   let match: RegExpExecArray | null;
   if ((match = /^Base layer processed (\d+) file\(s\)/u.exec(body)) !== null) {
     report.processed = Number(match[1]);
-  } else if ((match = /^Not read, so their docs hold no symbols or links: (.*)\.$/u.exec(body)) !== null) {
+  } else if ((match = /^Unsupported, so their docs hold no symbols or links: (.*)\.$/u.exec(body)) !== null) {
     for (const part of match[1].split(", ")) {
       const kind = /^(\d+) (.+)$/u.exec(part);
-      if (kind !== null) report.notReadKinds.push({ kind: kind[2], files: Number(kind[1]) });
+      if (kind !== null) report.unsupportedKinds.push({ kind: kind[2], files: Number(kind[1]) });
     }
   } else if ((match = /^(\d+) files? read as UTF-16: /u.exec(body)) !== null) {
     report.utf16 = Number(match[1]);
