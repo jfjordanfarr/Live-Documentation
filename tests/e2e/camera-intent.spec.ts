@@ -929,6 +929,9 @@ test("default arrival on graph.ts holds the focused card inside the frame even w
   // Continuing search stays enabled (fresh visitor default) so any race between search moves and arrival easing shows up.
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   const page = await context.newPage();
+  // Every connected file a card, the picture that overflows the frame on the right: folded since 2026-12-04, graph.ts's
+  // picture fits across and stands centred, with no overflow for the clamp to answer.
+  await askEveryCard(page);
   await page.goto(`/?view=local&node=${encodeURIComponent(graphFile)}`);
   await page.waitForSelector("#map-container .node-card.local-focus", { timeout: 25_000 });
   await expect.poll(() => arrivalOf(page), { timeout: 10_000, intervals: [20] }).not.toBeNull();
