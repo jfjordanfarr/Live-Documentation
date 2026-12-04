@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/expected/procedure-edges.json`
-- Generated At: 2026-12-04T05:22:11.755Z
+- Generated At: 2026-12-04T05:33:33.065Z
 
 ## Authored
 ### Purpose
@@ -56,6 +56,12 @@ What each C# file of the procedures fixture must join to a `.sql` file and which
 - Type: key
 
 #### `files:App/Orders/DapperReader.cs:joins` {#symbol-filesappordersdapperreadercsjoins}
+- Type: key
+
+#### `files:Tools/Nightly/Program.cs` {#symbol-filestoolsnightlyprogramcs}
+- Type: key
+
+#### `files:Tools/Nightly/Program.cs:joins` {#symbol-filestoolsnightlyprogramcsjoins}
 - Type: key
 
 #### `files:App/Orders/EnterpriseReader.cs` {#symbol-filesappordersenterprisereadercs}

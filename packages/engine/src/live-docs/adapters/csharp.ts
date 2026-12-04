@@ -527,7 +527,8 @@ function argumentValue(argument: SyntaxNode): SyntaxNode | null {
  * The strings a file holds that may be a stored procedure's name, by what the text literally holds and nothing else:
  * no constant folded, no use followed, no name resolved. A string literal, whole, standing where a command's text is set
  * (the first argument of `new …Command(…)` or `new …DataAdapter(…)`, the value given to `CommandText`, or any argument of
- * a call that also passes `CommandType.StoredProcedure`) in a member whose body writes `CommandType.StoredProcedure`; the
+ * a call that also passes `CommandType.StoredProcedure`) in a member whose body writes `CommandType.StoredProcedure` (a
+ * file's top-level statements are one such member, the program's entry); the
  * first argument of Enterprise Library's `GetStoredProcCommand`, in any member; or the
  * whole literal value of a string constant (`const string`, a field or a local, or a `static readonly string` field),
  * wherever it is declared. Whether a string is a procedure's name is the scan's to say (`contractDependencies`).
@@ -592,6 +593,10 @@ function procedureNamePlaces(root: SyntaxNode): { names: string[]; constants: st
     if (node.type === "local_declaration_statement") visit(node);
     else for (const child of node.namedChildren) localConstants(child);
   };
+  // A file's top-level statements are one method, the program's entry, and are read as a member's body is.
+  const topLevel = root.namedChildren.filter((child) => child.type === "global_statement");
+  if (topLevel.some(writesStoredProcedure)) topLevel.forEach(commandTexts);
+  topLevel.forEach(storedProcCommands);
   visit(root);
   return { names, constants };
 }

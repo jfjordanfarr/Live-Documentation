@@ -42,6 +42,11 @@
         { "to": "Database/dbo.PageOrders.sql", "why": "connection.Query<int>(\"PageOrders\", …, commandType: CommandType.StoredProcedure): the type given by name" }
       ]
     },
+    "Tools/Nightly/Program.cs": {
+      "joins": [
+        { "to": "Database/dbo.RunNightly.sql", "why": "new SqlCommand(\"RunNightly\", connection) in top-level statements, the program's one method, which sets the command's type to StoredProcedure" }
+      ]
+    },
     "App/Orders/EnterpriseReader.cs": {
       "traps": [
         "database.GetSqlStringCommand(\"TextOnly\"): a bare name given for SQL text"
