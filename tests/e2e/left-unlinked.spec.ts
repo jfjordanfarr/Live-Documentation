@@ -46,7 +46,9 @@ test("Knowledge Sources counts the names left unlinked by reason, and opens a re
   const reasons = [...byReason.keys()].sort((left, right) => count(right) - count(left) || (left < right ? -1 : left > right ? 1 : 0));
   await page.goto("/?view=sources");
   await page.waitForSelector("#sources-container h1", { timeout: 15_000 });
-  const heading = page.locator("[data-section='unreachable'] h3", { hasText: "Left unlinked" });
+  // A section of its own, after the walk's: the choice of where to walk from does not change it.
+  const heading = page.locator("[data-section='left-unlinked'] h2");
+  await expect(heading.locator(".sources-title")).toHaveText("Left unlinked");
   await expect(heading.locator(".sources-count")).toHaveText(reasons.reduce((sum, reason) => sum + count(reason), 0).toLocaleString());
   const groups = page.locator("[data-list='left-unlinked'] > details");
   await expect(groups.locator("> summary .sources-group-name")).toHaveText(reasons);

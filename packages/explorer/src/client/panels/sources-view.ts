@@ -275,7 +275,6 @@ function renderUnreachable(config: SourcesViewConfig): string {
         ? `<ul class="sources-list">${reach.partlyRead.map(file => `<li>${fileButton(file.path)}<span class="sources-count" data-unread-lines>lines ${escapeHtml(file.lines)}</span></li>`).join("")}</ul>`
         : '<p class="sources-empty">None.</p>'}</div>
       <p class="sources-note">Their reader could not read the lines shown, so what those lines declare or use is unknown.</p>
-      ${renderLeftUnlinked(config.facts)}
       ${testsOnly}
     </section>`;
 }
@@ -283,7 +282,10 @@ function renderUnreachable(config: SourcesViewConfig): string {
 /**
  * What the docs say their files' readers left unlinked (2026-12-04): the names counted, then each reason in the run's
  * own words with its count, folded, opening to its files, each a button that opens to the names its doc lists. Of the
- * whole scan, as `inspect --reachable` counts it; none is a line, so none is in the walk above.
+ * whole scan, as `inspect --reachable` counts it, so a section of its own after the walk's, which the "Reachable from"
+ * choice does not change (the brief placed it beside Unsupported and Partly read; inside the walk's section it read as
+ * part of the walk, the review of 2026-12-04 said, and changed that section's headings under a chosen start). None is
+ * a line, so none is in the walk.
  */
 function renderLeftUnlinked(facts: SourcesFacts): string {
   const names = facts.leftUnlinked.reduce((sum, entry) => sum + entry.names, 0);
@@ -297,9 +299,11 @@ function renderLeftUnlinked(facts: SourcesFacts): string {
         </details>`).join("")}
       </details>`).join("");
   return `
-      <h3><span class="sources-title">${LEFT_UNLINKED_TITLE}</span><span class="sources-count">${names.toLocaleString()}</span></h3>
+    <section class="sources-panel" data-section="left-unlinked">
+      <h2><span class="sources-title">${LEFT_UNLINKED_TITLE}</span><span class="sources-count">${names.toLocaleString()}</span></h2>
       <div class="sources-files" data-list="left-unlinked">${reasons || '<p class="sources-empty">None.</p>'}</div>
-      <p class="sources-note">Their readers read these names and drew no line for them, for the reason given.</p>`;
+      <p class="sources-note">Their readers read these names and drew no line for them, for the reason given.</p>
+    </section>`;
 }
 
 /**
@@ -448,6 +452,7 @@ export function renderSourcesView(config: SourcesViewConfig): void {
     ${renderUse(facts)}
     ${renderEntries(config)}
     ${renderUnreachable(config)}
+    ${renderLeftUnlinked(facts)}
     ${renderGroups(facts)}
     ${renderSymbols(facts)}
     ${renderRelated(bundledDocs)}
