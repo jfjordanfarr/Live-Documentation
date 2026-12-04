@@ -25,6 +25,7 @@ import { strictFindings, type LineOracle, type ProcedureOracle } from "./expecta
 import appleseedLines from "./expectations/appleseed.lines.json";
 import appleseedProcedures from "./expectations/appleseed.procedures.json";
 import bitwardenSqlLines from "./expectations/bitwarden-sql.lines.json";
+import bitwardenWholeLines from "./expectations/bitwarden-whole.lines.json";
 import blogengineLines from "./expectations/blogengine.lines.json";
 import bugnetLines from "./expectations/bugnet.lines.json";
 import bugnetProcedures from "./expectations/bugnet.procedures.json";
@@ -268,6 +269,7 @@ const PROCEDURE_ORACLES: Readonly<Record<string, ProcedureOracle>> = {
 const LINE_ORACLES: Readonly<Record<string, LineOracle>> = {
   appleseed:                 appleseedLines as LineOracle,
   "bitwarden-sql":           bitwardenSqlLines as LineOracle,
+  "bitwarden-whole":         bitwardenWholeLines as LineOracle,
   blogengine:                blogengineLines as LineOracle,
   bugnet:                    bugnetLines as LineOracle,
   dbatools:                  dbatoolsLines as LineOracle,

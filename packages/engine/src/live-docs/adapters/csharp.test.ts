@@ -1689,6 +1689,137 @@ describe("csharpAdapter", () => {
       expect(result?.notices).toEqual([{ reason: "names several scripts create, left unlinked", subject: "Twice" }]);
     });
 
+    // A name several scripts create, where a SQL Server database project lists one of them (the eighth milestone of the
+    // sql-database-bounds record, 2026-12-04): the ways it must not be joined, each written before the rule.
+    describe("a name several scripts create, where a database project lists some of them", () => {
+      const procedure = (name: string, file: string): [string, ResolvedSymbolLocation[]] => [name, [{ liveDocPath: "d", sourcePath: file, anchor: `symbol-${name.toLowerCase()}`, kind: "procedure" }]];
+      const caller = (name: string): string[] => [
+        "using System.Data;",
+        "using System.Data.SqlClient;",
+        "namespace Shop {",
+        "  class Orders {",
+        `    void Run(SqlConnection c) { var command = new SqlCommand("${name}", c) { CommandType = CommandType.StoredProcedure }; }`,
+        "  }",
+        "}"
+      ];
+      const sqlProject = ["<Project Sdk=\"Microsoft.Build.Sql/0.1.12-preview\">", "  <PropertyGroup><Name>Db</Name></PropertyGroup>", "</Project>"];
+      const solution = (projects: string[]): string[] => [
+        "Microsoft Visual Studio Solution File, Format Version 12.00",
+        ...projects.flatMap((project, index) => [`Project("{00000000-0000-0000-0000-000000000000}") = "P${index}", "${project}", "{00000000-0000-0000-0000-00000000000${index}}"`, "EndProject"])
+      ];
+
+      it("joins none when two database projects list a creator and no solution tells them apart", async () => {
+        await write("Db1/Db1.sqlproj", sqlProject);
+        await write("Db1/Ship.sql", ["CREATE PROCEDURE dbo.Ship AS SELECT 1;"]);
+        await write("Db2/Db2.sqlproj", sqlProject);
+        await write("Db2/Ship.sql", ["CREATE PROCEDURE dbo.Ship AS SELECT 2;"]);
+        const callerPath = await write("App/Orders.cs", caller("Ship"));
+        const symbolIndex = new Map([procedure("Ship", "Db1/Ship.sql")]);
+        symbolIndex.set("Ship", [...symbolIndex.get("Ship")!, ...procedure("Ship", "Db2/Ship.sql")[1]]);
+
+        const result = await csharpAdapter.analyze({ absolutePath: callerPath, workspaceRoot, fileIndex: written, symbolIndex });
+
+        expect(result?.dependencies.filter((entry) => entry.basis === "contract")).toEqual([]);
+        expect(result?.notices).toEqual([{ reason: "names several scripts create, left unlinked", subject: "Ship" }]);
+      });
+
+      it("joins none to another product's database project when the caller's own product creates the name outside a project", async () => {
+        await write("ProductA/A.sln", solution(["Db\\Db.sqlproj"]));
+        await write("ProductA/Db/Db.sqlproj", sqlProject);
+        await write("ProductA/Db/Ship.sql", ["CREATE PROCEDURE dbo.Ship AS SELECT 1;"]);
+        await write("ProductB/B.sln", solution(["App\\App.csproj"]));
+        await write("ProductB/App/App.csproj", ["<Project Sdk=\"Microsoft.NET.Sdk\"></Project>"]);
+        await write("ProductB/Database/Ship.sql", ["CREATE PROCEDURE dbo.Ship AS SELECT 2;"]);
+        const callerPath = await write("ProductB/App/Orders.cs", caller("Ship"));
+        const symbolIndex = new Map([procedure("Ship", "ProductA/Db/Ship.sql")]);
+        symbolIndex.set("Ship", [...symbolIndex.get("Ship")!, ...procedure("Ship", "ProductB/Database/Ship.sql")[1]]);
+
+        const result = await csharpAdapter.analyze({ absolutePath: callerPath, workspaceRoot, fileIndex: written, symbolIndex });
+
+        expect(result?.dependencies.filter((entry) => entry.basis === "contract")).toEqual([]);
+        expect(result?.notices).toEqual([{ reason: "names several scripts create, left unlinked", subject: "Ship" }]);
+      });
+
+      // The independent review of the rule tried on 2026-12-04 (kept on the branch sql-trial-project-creator): a fallback
+      // to every creator, where none shared the caller's solution, joined each of these to another product's project.
+      it.each([
+        ["the caller's product has no solution", ["ProductB/App/App.csproj"], "ProductB/Database/Ship.sql"],
+        ["no solution stands anywhere", [], "ProductB/install.sql"]
+      ])("joins none to another product's database project when %s", async (_title, extra, ownScript) => {
+        if (extra.length > 0) await write("ProductA/A.sln", solution(["Db\\Db.sqlproj"]));
+        for (const file of extra) await write(file, ["<Project Sdk=\"Microsoft.NET.Sdk\"></Project>"]);
+        await write("ProductA/Db/Db.sqlproj", sqlProject);
+        await write("ProductA/Db/Ship.sql", ["CREATE PROCEDURE dbo.Ship AS SELECT 1;"]);
+        await write(ownScript, ["CREATE PROCEDURE dbo.Ship AS SELECT 2;"]);
+        const callerPath = await write(extra.length > 0 ? "ProductB/App/Orders.cs" : "ProductB/Orders.cs", caller("Ship"));
+        const symbolIndex = new Map([["Ship", [...procedure("Ship", "ProductA/Db/Ship.sql")[1], ...procedure("Ship", ownScript)[1]]]]);
+
+        const result = await csharpAdapter.analyze({ absolutePath: callerPath, workspaceRoot, fileIndex: written, symbolIndex });
+
+        expect(result?.dependencies.filter((entry) => entry.basis === "contract")).toEqual([]);
+        expect(result?.notices).toEqual([{ reason: "names several scripts create, left unlinked", subject: "Ship" }]);
+      });
+
+      // The same review's second round, against the trial mended: a solution over both products, or an unrelated one above
+      // the caller's product, made another product's project "share a solution" with the caller.
+      it.each([
+        ["one solution lists both products and the caller's own script stands outside its project", ["All.sln", ["ProductA\\Db\\Db.sqlproj", "ProductB\\App\\App.csproj"]], "ProductB/db/Ship.sql", "ProductB/App/Orders.cs"],
+        ["an unrelated solution stands above both products", ["Tools.sln", ["Tools\\Tools.csproj"]], "ProductB/install.sql", "ProductB/Orders.cs"]
+      ] as Array<[string, [string, string[]], string, string]>)("joins none to another product's database project when %s", async (_title, [solutionFile, listed], ownScript, callerFile) => {
+        await write(solutionFile, solution(listed));
+        for (const project of listed.filter((item) => item.endsWith(".csproj"))) await write(project.replace(/\\/gu, "/"), ["<Project Sdk=\"Microsoft.NET.Sdk\"></Project>"]);
+        await write("ProductA/Db/Db.sqlproj", sqlProject);
+        await write("ProductA/Db/Ship.sql", ["CREATE PROCEDURE dbo.Ship AS SELECT 1;"]);
+        await write(ownScript, ["CREATE PROCEDURE dbo.Ship AS SELECT 2;"]);
+        const callerPath = await write(callerFile, caller("Ship"));
+        const symbolIndex = new Map([["Ship", [...procedure("Ship", "ProductA/Db/Ship.sql")[1], ...procedure("Ship", ownScript)[1]]]]);
+
+        const result = await csharpAdapter.analyze({ absolutePath: callerPath, workspaceRoot, fileIndex: written, symbolIndex });
+
+        expect(result?.dependencies.filter((entry) => entry.basis === "contract")).toEqual([]);
+        expect(result?.notices).toEqual([{ reason: "names several scripts create, left unlinked", subject: "Ship" }]);
+      });
+
+      it("joins none when one solution holds another product's project and the caller's own project creates the name", async () => {
+        await write("All.sln", solution(["ProductA\\Db\\Db.sqlproj", "ProductB\\App\\App.csproj"]));
+        await write("ProductA/Db/Db.sqlproj", sqlProject);
+        await write("ProductA/Db/Ship.sql", ["CREATE PROCEDURE dbo.Ship AS SELECT 1;"]);
+        await write("ProductB/App/App.csproj", ["<Project Sdk=\"Microsoft.NET.Sdk\"></Project>"]);
+        await write("ProductB/App/Sql/Ship.sql", ["CREATE PROCEDURE dbo.Ship AS SELECT 2;"]);
+        const callerPath = await write("ProductB/App/Orders.cs", caller("Ship"));
+        const symbolIndex = new Map([["Ship", [...procedure("Ship", "ProductA/Db/Ship.sql")[1], ...procedure("Ship", "ProductB/App/Sql/Ship.sql")[1]]]]);
+
+        const result = await csharpAdapter.analyze({ absolutePath: callerPath, workspaceRoot, fileIndex: written, symbolIndex });
+
+        expect(result?.dependencies.filter((entry) => entry.basis === "contract")).toEqual([]);
+        expect(result?.notices).toEqual([{ reason: "names several scripts create, left unlinked", subject: "Ship" }]);
+      });
+
+      it("joins no table a database project lists beside a migration, a table's name standing in every engine's database", async () => {
+        // Bitwarden's Entity Framework migrations for MySQL, PostgreSQL and SQLite name the same tables as its SQL Server
+        // project: 28 false lines on the whole repository when tables were joined too (the eighth milestone's measurement).
+        await write("Product.sln", solution(["Db\\Db.sqlproj", "Migrations\\Migrations.csproj"]));
+        await write("Db/Db.sqlproj", sqlProject);
+        await write("Db/Tables/Send.sql", ["CREATE TABLE dbo.Send (Id INT);"]);
+        await write("Migrator/DbScripts/2020-10-06_00_Send.sql", ["CREATE TABLE dbo.Send (Id INT);"]);
+        await write("Migrations/Migrations.csproj", ["<Project Sdk=\"Microsoft.NET.Sdk\"></Project>"]);
+        const callerPath = await write("Migrations/SendKeyNotNull.cs", [
+          "namespace Migrations {",
+          "  class SendKeyNotNull {",
+          "    void Up(MigrationBuilder migrationBuilder) { migrationBuilder.Sql(\"UPDATE \\\"Send\\\" SET \\\"Key\\\" = '' WHERE \\\"Key\\\" IS NULL;\"); }",
+          "  }",
+          "}"
+        ]);
+        const table = (file: string): ResolvedSymbolLocation => ({ liveDocPath: "d", sourcePath: file, anchor: "symbol-send", kind: "table" });
+        const symbolIndex = new Map([["Send", [table("Db/Tables/Send.sql"), table("Migrator/DbScripts/2020-10-06_00_Send.sql")]]]);
+
+        const result = await csharpAdapter.analyze({ absolutePath: callerPath, workspaceRoot, fileIndex: written, symbolIndex });
+
+        expect(result?.dependencies.filter((entry) => entry.basis === "contract")).toEqual([]);
+        expect(result?.notices).toEqual([{ reason: "names several scripts create, left unlinked", subject: "Send" }]);
+      });
+    });
+
     // The second review's means of folding, tried on the rule of a string of SQL with a verb: since the night of 2026-12-03 no
     // constant is folded into a string of SQL, so none draws a line (the csharp-to-procedures record, section 14).
     // The one place the reader reads a name, ruled on 2026-12-03 (the csharp-to-procedures record, section 14): inside a

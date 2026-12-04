@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.ts`
-- Generated At: 2026-12-04T17:09:52.527Z
+- Generated At: 2026-12-04T18:42:12.844Z
 
 ## Authored
 ### Purpose
