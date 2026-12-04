@@ -19,13 +19,31 @@
         { "to": "Database/dbo.PurgeTargets.sql", "why": "a two-part name at the script's own level, which sets the type there" }
       ]
     },
+    "scripts/QueryProcedure.ps1": {
+      "joins": [
+        { "to": "Database/dbo.RegisterExecution.sql", "why": "Invoke-DbaQuery -Query 'RegisterExecution' -CommandType StoredProcedure: the query is the procedure's name, the command type says it is one" }
+      ],
+      "names": [
+        { "name": "dbo.ProcedureElsewhere", "why": "the same, the parameters in another order, a procedure no script of the scan creates: kept as written, for a map of several scans to match" },
+        { "name": "[audit].[WriteOutside]", "why": "a command's text where the function sets the type to StoredProcedure, a procedure no script of the scan creates" }
+      ]
+    },
+    "scripts/QueryProcedureTraps.ps1": { "joins": [], "why": "Invoke-DbaQuery given a procedure's name with no command type, with the type Text, a query by a variable, and a name nothing creates with no command type: nothing drawn and nothing kept" },
     "scripts/ProcedureTextTraps.ps1": { "joins": [], "why": "a command's text naming a procedure where nothing at that level sets the type to StoredProcedure (the type set to Text, or set only in another function), a table's name, a text with a variable, a text in a comment" },
     "scripts/BareNames.ps1": { "joins": [], "why": "a name alone in its string: an allowed value, -in, -contains, -eq, Should -Be, a hashtable's value, a .Replace argument" },
     "scripts/Variable.ps1": { "joins": [], "why": "the object's name only as a variable PowerShell fills in, $Secrets and $($Secrets)" },
     "scripts/Comment.ps1": { "joins": [], "why": "SQL only in a line comment and a block comment" },
-    "scripts/English.ps1": { "joins": [], "why": "English beginning with a verb SQL has; SQL would read \"the\" as the object, which the scan does not hold" }
+    "scripts/English.ps1": { "joins": [], "why": "English beginning with a verb SQL has; SQL would read \"the\" as the object, which the scan does not hold" },
+    "scripts/EnglishNamed.ps1": { "joins": [], "why": "\"Update Shipments from the old list\": an UPDATE with no SET is no statement, and a FROM outside a statement names nothing (a known fault until 2026-12-04)" },
+    "scripts/Concatenated.ps1": { "joins": [], "why": "'EXEC Ops.Reset' + $Suffix runs Ops.Reset<suffix>: a name the variable touches is no name, across + as inside one string" },
+    "scripts/EnglishMessages.ps1": { "joins": [], "why": "test names and messages holding \"from a\", where Database/ creates a table a: none is a statement" },
+    "scripts/Pieces.ps1": {
+      "joins": [
+        { "to": "Database/Audit.server_role_members.sql", "why": "a SELECT beginning its string" },
+        { "to": "Database/Audit.server_permissions.sql", "why": "a string continuing a query, a SELECT after UNION on a line of its own" },
+        { "to": "Database/Ops.RunNew.sql", "why": "a command line whose query, an EXEC, begins after a quote" }
+      ]
+    }
   },
-  "knownFaults": {
-    "scripts/EnglishNamed.ps1": { "mustNotJoin": "Database/dbo.Shipments.sql", "why": "\"Update Shipments from the old list\" is English whose words read as SQL updating a table the scan holds; the text alone does not tell the two apart" }
-  }
+  "knownFaults": {}
 }

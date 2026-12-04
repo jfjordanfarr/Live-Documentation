@@ -383,7 +383,7 @@
   },
   {
    "kind": "trap",
-   "today": "fails",
+   "today": "holds",
    "file": "App/Binding/Binding.cs",
    "never": [
     "Database/dbo.Unmade.sql"
@@ -394,7 +394,7 @@
     "RvPrinted"
    ],
    "name": "procedures a script creates only in a comment or a printed string are kept as names",
-   "why": "dbo.Unmade.sql creates none of them"
+   "why": "dbo.Unmade.sql creates none of them; held since 2026-12-04, when a procedure named where the code says it runs one, and created by nothing of the scan, is kept as written"
   },
   {
    "kind": "trap",

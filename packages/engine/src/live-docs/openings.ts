@@ -1306,6 +1306,40 @@ export function sqlCreators<Declared extends { sourcePath: string }>(bound: Decl
 /** The verbs by which a string of a source language reads as SQL: a string none of whose own text holds one is no SQL. */
 export const SQL_STRING_VERB = /\b(?:EXEC(?:UTE)?|INSERT\s+INTO|DELETE\s+FROM|UPDATE|FROM|JOIN|MERGE\s+INTO|TRUNCATE\s+TABLE)\s/iu;
 
+/** A statement's verbs, which count in a string of a source language only where a statement begins. */
+const STATEMENT_VERB = /\b(SELECT|INSERT|UPDATE|DELETE|MERGE|EXEC|EXECUTE|TRUNCATE|WITH)\b/giu;
+/**
+ * Where a statement may begin: the string's start, a line's start, or after `;`, a bracket, a quote, or a word that
+ * ends what came before (BEGIN, THEN, ELSE, AS, UNION, ALL, INTERSECT, EXCEPT, GO), blanks between.
+ */
+const STATEMENT_STARTS_AFTER = /(?:^|[;()"']|\n[ \t]*|\b(?:BEGIN|THEN|ELSE|AS|UNION|ALL|INTERSECT|EXCEPT|GO))\s*$/iu;
+/** A query's fragment, kept apart from its statement in another string: it begins, in capitals, with FROM, a JOIN, WHERE or UNION. */
+const SQL_FRAGMENT = /^(?:\s|\()*(?:FROM|WHERE|UNION|(?:(?:INNER|LEFT|RIGHT|FULL|CROSS)\s+(?:OUTER\s+)?)?JOIN)\b/u;
+
+/**
+ * A source language's string read as SQL only where it holds SQL, so that English that holds "from" or "update" names
+ * nothing (measured on 37 repositories on 2026-12-04: the sql-naming-census record, section 9). A statement's verb
+ * counts only where a statement begins ({@link STATEMENT_STARTS_AFTER}), and an UPDATE only with a SET after it; a
+ * verb anywhere else is a word of a sentence, and is put out of the SQL reader's sight. The string's clauses (FROM, JOIN
+ * and the rest) are read only when a verb counts, or when the string is a query's fragment ({@link SQL_FRAGMENT}).
+ * Undefined when the string is neither.
+ */
+function sqlStatementsOf(text: string): string | undefined {
+  let counted = false;
+  const statements = text.replace(STATEMENT_VERB, (verb: string, _word: string, at: number) => {
+    const before = text.slice(0, at).replace(/--[^\n]*$/u, "").replace(/\/\*[\s\S]*?\*\/\s*$/u, "");
+    if (STATEMENT_STARTS_AFTER.test(before) && !(/^UPDATE$/iu.test(verb) && !/\bSET\b/iu.test(text.slice(at)))) {
+      counted = true;
+      return verb;
+    }
+    // A verb that names an object is put out of the SQL reader's sight as a `;`, which is never a name, so that it is
+    // not read as the name of the verb before it ("Update Delete set"); SELECT and WITH name nothing, and stay where
+    // they are inside a statement (`INSERT INTO t SELECT`, `FROM t WITH (NOLOCK)`).
+    return /^(?:SELECT|WITH)$/iu.test(verb) ? verb : ";".padEnd(verb.length);
+  });
+  return counted || SQL_FRAGMENT.test(text) ? statements : undefined;
+}
+
 /** What stands for a hole while the SQL is read: an identifier no database names, so that a name it touches is no name. */
 const SQL_STRING_HOLE = "__live_documentation_hole__";
 
@@ -1320,17 +1354,23 @@ export interface SqlStringObjects {
  * C#'s and PowerShell's readers alike. Each reader gives the string's own text in pieces, with `null` for each hole
  * the language fills in when it runs: a C# interpolation's expression or a name a concatenation joins, a PowerShell
  * variable or sub-expression. A hole is never resolved to what it may hold, and a name it touches (`usp_{suffix}`,
- * `{schema}.Orders`) is no name. A string none of whose own text holds a SQL verb is undefined. A name in a string is no
+ * `{schema}.Orders`) is no name, nor is an empty name or a format's placeholder (`[{0}]`). A string none of whose own
+ * text holds a SQL verb is undefined, and so is one that holds no statement where a statement begins and is no query's
+ * fragment ({@link sqlStatementsOf}): English that holds "from" or "update" names nothing. A name in a string is no
  * module's, so a one-part name binds as a loose script's does, to `dbo`'s object ({@link bindSqlName}).
  */
 export function sqlStringObjects(pieces: ReadonlyArray<string | null>, index: WorkspaceSymbolIndex | undefined): SqlStringObjects | undefined {
   if (!SQL_STRING_VERB.test(pieces.map((piece) => piece ?? " ").join(""))) return undefined;
+  const statements = sqlStatementsOf(pieces.map((piece) => piece ?? SQL_STRING_HOLE).join(""));
+  if (statements === undefined) return undefined;
   const objects: SqlStringObjects = { declared: [], unresolved: [] };
-  for (const reference of sqlReferences(pieces.map((piece) => piece ?? SQL_STRING_HOLE).join(""))) {
+  for (const reference of sqlReferences(statements)) {
     // A sequence's next value, read in scripts since 2026-12-04, is not yet read in a source language's strings: whether
     // it is is for the readers of those languages to settle.
     if (reference.verb === SQL_SEQUENCE_VERB) continue;
     if (reference.raw.toLowerCase().includes(SQL_STRING_HOLE)) continue;
+    // An empty name (`FROM [` before a hole) or a format's placeholder (`INSERT INTO [{0}]`) names nothing.
+    if (reference.name.parts.length === 0 || /[{}]/u.test(reference.raw)) continue;
     const declared = bindSqlName({ name: reference.name }, index ? matchSqlObject(reference.name, index) : []);
     if (declared.length === 0) objects.unresolved.push(reference.raw);
     else objects.declared.push(...declared);
@@ -1354,6 +1394,22 @@ export function procedureByName(text: string, index: WorkspaceSymbolIndex | unde
   const declared = bindSqlName({ name }, matchSqlObject(name, index).filter((object) => object.location.kind === "procedure"));
   const procedures = new Set(declared.map((object) => (object.parts.length >= 2 ? object.parts.slice(-2) : ["dbo", ...object.parts]).join(".").toLowerCase()));
   return procedures.size === 1 ? declared : [];
+}
+
+/**
+ * The name to keep, as written, of a procedure a plain string names where the code says outright that it runs one (a
+ * command's text, `GetStoredProcCommand`, a call that passes `CommandType.StoredProcedure`), when no script of the scan
+ * creates anything of that name: kept as a contract by name, as a string of SQL keeps one, so that a scan of code
+ * without its database still says which procedures it calls and a map of several scans can match it. Undefined when the
+ * string is no procedure's name as written, or the scan creates an object of that name (bound or not), or there is no
+ * index to look in.
+ */
+export function procedureNameKept(text: string, index: WorkspaceSymbolIndex | undefined): string | undefined {
+  const written = text.trim();
+  // A variable (`@id`), a temporary object (`#work`) or a word T-SQL reserves (`RECONFIGURE`, a batch of its own) is no
+  // procedure another scan could create.
+  if (!index || !PROCEDURE_NAME.test(written) || /^[@#]/u.test(written) || SQL_RESERVED.has(written.toUpperCase())) return undefined;
+  return matchSqlObject(sqlObjectName(written), index).length === 0 ? written : undefined;
 }
 
 /** The declared objects by the last part of their name, so that a name is matched only against those it could match; read once per index. */

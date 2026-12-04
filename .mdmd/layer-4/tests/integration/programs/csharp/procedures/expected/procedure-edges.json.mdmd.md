@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/expected/procedure-edges.json`
-- Generated At: 2026-12-04T05:33:33.065Z
+- Generated At: 2026-12-04T07:26:37.580Z
 
 ## Authored
 ### Purpose
@@ -26,6 +26,9 @@ What each C# file of the procedures fixture must join to a `.sql` file and which
 - Type: key
 
 #### `files:App/Orders/OrderReader.cs:joins` {#symbol-filesappordersorderreadercsjoins}
+- Type: key
+
+#### `files:App/Orders/OrderReader.cs:names` {#symbol-filesappordersorderreadercsnames}
 - Type: key
 
 #### `files:App/Orders/OrderReader.cs:missedByTheByNameRule` {#symbol-filesappordersorderreadercsmissedbythebynamerule}
@@ -71,6 +74,9 @@ What each C# file of the procedures fixture must join to a `.sql` file and which
 - Type: key
 
 #### `files:App/Orders/EnterpriseReader.cs:joins` {#symbol-filesappordersenterprisereadercsjoins}
+- Type: key
+
+#### `files:App/Orders/EnterpriseReader.cs:names` {#symbol-filesappordersenterprisereadercsnames}
 - Type: key
 
 #### `files:App/Orders/TaxProvider.cs` {#symbol-filesapporderstaxprovidercs}

@@ -21,6 +21,15 @@ namespace Procedures.App.Orders
             return database.ExecuteReader(command);
         }
 
+        /// <summary>A string constant says nothing of what it is: one naming no object the scan creates is not kept.</summary>
+        private const string Unused = "NoSuchProcedure";
+
+        /// <summary>A procedure no script of the scan creates, named where the code says it is one: kept as a name.</summary>
+        public IDataReader Archived()
+        {
+            return database.ExecuteReader(database.GetStoredProcCommand("ListArchivedLines"));
+        }
+
         /// <summary>A bare name given for SQL text names no procedure.</summary>
         public IDataReader Text()
         {
