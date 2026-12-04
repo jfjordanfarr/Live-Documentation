@@ -13,5 +13,8 @@
   "include": [
     "./**/*.ts",
     "../shared/d3-force-3d.d.ts"
+  ],
+  "references": [
+    { "path": "../../../stored-form" }
   ]
 }

@@ -26,5 +26,8 @@
   "exclude": [
     "integration/fixtures/**/*",
     "integration/programs/**/*"
+  ],
+  "references": [
+    { "path": "../packages/stored-form" }
   ]
 }
