@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/card-factory.ts`
-- Generated At: 2026-12-04T04:47:07.010Z
+- Generated At: 2026-12-04T05:33:37.477Z
 
 ## Authored
 ### Purpose
@@ -131,7 +131,7 @@ pin's own folder among them (root, 2026-12-03: what is folded is counted on its 
 
 #### `drawClosedSkin` {#symbol-drawclosedskin}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L425)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L428)
 
 ##### `drawClosedSkin` — Summary
 Draw a closed directory's tab outline, More shift, and reading-size cells once laid out, skipping work when the box's
@@ -140,14 +140,14 @@ initial ResizeObserver delivery, 2026-11-24) and on subsequent resizes.
 
 #### `TAB_LIFT` {#symbol-tab_lift}
 - Type: const
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L437)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L440)
 
 ##### `TAB_LIFT` — Summary
 How far the folder's tab lifts its handle above the box's own padding, so that the name stands in the tab's middle and the body's top edge clear of the cells.
 
 #### `drawTabs` {#symbol-drawtabs}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L508)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L511)
 
 ##### `drawTabs` — Summary
 The folder's outlines (2026-11-15). The tab is the reading look's: it rises around the handle as laid out. From the
@@ -157,7 +157,7 @@ rounded outline without a step (the root's decision). The same outlines clip the
 
 #### `drawHeldLooks` {#symbol-drawheldlooks}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L543)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L546)
 
 ##### `drawHeldLooks` — Summary
 The far looks' drawing of a skin with cells (2026-11-13): the cells are the look's other content beside the name, so
@@ -167,14 +167,14 @@ data-cells-<look>, "left top width height scale", the width and height in held u
 
 #### `HiddenCellActions` {#symbol-hiddencellactions}
 - Type: interface
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L620)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L623)
 
 ##### `HiddenCellActions` — Summary
 What a handle's marks do when pressed: a file's cell pins the file, a directory's skin opens the directory.
 
 #### `createRootUnread` {#symbol-createrootunread}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L647)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L650)
 - Parameters: `context`: [`CardContext`](#symbol-cardcontext); `hidden`: [`HiddenContents`](./branches.ts.mdmd.md#symbol-hiddencontents)
 
 ##### `createRootUnread` — Summary
@@ -192,7 +192,7 @@ control above it, and the cells' line already fades past its width and keeps its
 
 #### `createHiddenCells` {#symbol-createhiddencells}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L684)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L687)
 - Parameters: `hidden`: [`HiddenContents`](./branches.ts.mdmd.md#symbol-hiddencontents); `style`: [`ClosedStyle`](#symbol-closedstyle); `actions`: [`HiddenCellActions`](#symbol-hiddencellactions)
 
 ##### `createHiddenCells` — Summary
@@ -206,7 +206,7 @@ whole line is held at the file names' size. What the marks are and do is {@link 
 
 #### `createHiddenField` {#symbol-createhiddenfield}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L721)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L724)
 - Parameters: `hidden`: [`HiddenContents`](./branches.ts.mdmd.md#symbol-hiddencontents); `style`: [`ClosedStyle`](#symbol-closedstyle); `actions`: [`HiddenCellActions`](#symbol-hiddencellactions)
 
 ##### `createHiddenField` — Summary
@@ -218,7 +218,7 @@ while keeping open air outside the cluster free for the directory handle beneath
 
 #### `countsOf` {#symbol-countsof}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L1043)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L1046)
 
 ##### `countsOf` — Summary
 "3 files, 2 directories", either part left out at zero; "empty" when both are.

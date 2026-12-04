@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/local-map-simplicity.spec.ts`
-- Generated At: 2026-11-30T20:25:03.758Z
+- Generated At: 2026-12-04T05:33:54.294Z
 
 ## Authored
 ### Purpose
@@ -44,6 +44,7 @@ _No public symbols detected_
 - [`scopes.loadBundleGraph`](../../scripts/layout-lab/scopes.ts.mdmd.md#symbol-loadbundlegraph)
 - [`scopes.DECK_SCOPES`](./scopes.ts.mdmd.md#symbol-deck_scopes)
 - [`still-picture.AT_READING_SIZE`](./still-picture.ts.mdmd.md#symbol-at_reading_size)
+- [`still-picture.EVERY_CARD`](./still-picture.ts.mdmd.md#symbol-every_card)
 - [`still-picture.localMapSettled`](./still-picture.ts.mdmd.md#symbol-localmapsettled)
 - [`still-picture.localRetainUrl`](./still-picture.ts.mdmd.md#symbol-localretainurl)
 <!-- LIVE-DOC:END Dependencies -->

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/layout-lab.spec.ts`
-- Generated At: 2026-11-30T03:04:46.594Z
+- Generated At: 2026-12-04T05:33:52.758Z
 
 ## Authored
 ### Purpose
@@ -27,6 +27,8 @@ Since [Turn 12](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-
 Since 2026-11-16 ([Turn 5 of the November 15 record](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/2026-11-15.1.record.md#turn-5)) two cases hold the continuing search's cycle trials to the lab's walk of them (`cycleTrials`: the walk of a capture of the first draw, and the page's own record of its search with one seed). On `core.ts` every term of the page's prediction is the walk's: before the prediction stood each card's foot on returning connections as the trial dresses it, both trials were predicted a foot taller than they stand and 1,020 and 1,200 px from the walk's price (the case failed so on a build without it). On `branches.ts`, the picture on which the page once seemed to refuse a trial the walk adopted, the verdicts and every term but the vertical placement are the walk's; the two had been read from different graphs, and on one graph they agree, the vertical placement 22 px apart in 213,847 since the page predicts it from endpoints cached on the shown cards.
 
 Since 2026-11-22 the page case holds its arrival at reading size, and the repository's two scopes have a stated budget of a minute. That day the five files ran out the framework's half minute beside another worker, and alone the chain ran out three times in three: their work was 28 and 36 s, of which the capture was 15 and 20 s, a write and a read for every control and chip of every card. With [the capture](../../scripts/layout-lab/capture.ts.mdmd.md) mended their work is 19 to 22 s (the page drawing a picture of 114 or 132 cards, the capture, and the lab's layout, which still costs two to three times the page's own and is owed a look), so the budget is the work three times over, and neither scope runs alone any longer: at two workers beside the deck's cases on the same picture each passed twice, the chain having run alone since 2026-11-18 ([what was measured](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Probes/gate-six-cases/README.md)).
+
+Since 2026-12-04 ([the day's record](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/2026-12-04.1.record.md#turn-1)) every case asks for every connected file a card (`EVERY_CARD`, `askEveryCard` in [still-picture.ts](still-picture.ts.mdmd.md)). Pin That Many Use became the 2D map's default that day and folds the repository's scopes, whose pins join over a hundred files, into folders closed and counted; the lab models cards and no such folder, so the picture these cases twin is the one with every card, asked for by name. The folded picture has no twin in the lab.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
@@ -52,7 +54,9 @@ _No public symbols detected_
 - [`scopes.loadBundleGraph`](../../scripts/layout-lab/scopes.ts.mdmd.md#symbol-loadbundlegraph)
 - [`scopes.DECK_SCOPES`](./scopes.ts.mdmd.md#symbol-deck_scopes)
 - [`still-picture.AT_READING_SIZE`](./still-picture.ts.mdmd.md#symbol-at_reading_size)
+- [`still-picture.EVERY_CARD`](./still-picture.ts.mdmd.md#symbol-every_card)
 - [`still-picture.arriveAtReadingSize`](./still-picture.ts.mdmd.md#symbol-arriveatreadingsize)
+- [`still-picture.askEveryCard`](./still-picture.ts.mdmd.md#symbol-askeverycard)
 - [`still-picture.localMapSettled`](./still-picture.ts.mdmd.md#symbol-localmapsettled)
 - [`still-picture.localRetainUrl`](./still-picture.ts.mdmd.md#symbol-localretainurl)
 <!-- LIVE-DOC:END Dependencies -->

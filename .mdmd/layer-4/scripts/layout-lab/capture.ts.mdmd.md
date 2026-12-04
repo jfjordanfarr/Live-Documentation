@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/layout-lab/capture.ts`
-- Generated At: 2026-11-25T05:01:03.451Z
+- Generated At: 2026-12-04T05:33:44.553Z
 
 ## Authored
 ### Purpose
@@ -110,7 +110,7 @@ Opens the scope in a browser of the lab's own over the built bundle and reads th
 
 #### `captureFromPage` {#symbol-capturefrompage}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/capture.ts#L206)
+- Source: [source](../../../../scripts/layout-lab/capture.ts#L207)
 - Parameters: `page`: `Page`; `run`: [`ScopeRun`](./scopes.ts.mdmd.md#symbol-scoperun)
 
 ##### `captureFromPage` — Summary
@@ -122,7 +122,7 @@ page's Content-Security-Policy runs no script written into it.
 
 #### `writeCapture` {#symbol-writecapture}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/capture.ts#L674)
+- Source: [source](../../../../scripts/layout-lab/capture.ts#L675)
 - Parameters: `capture`: [`Capture`](#symbol-capture)
 
 ##### `writeCapture` — Summary
@@ -130,7 +130,7 @@ Writes a capture as compact JSON.
 
 #### `readCaptureFile` {#symbol-readcapturefile}
 - Type: function
-- Source: [source](../../../../scripts/layout-lab/capture.ts#L680)
+- Source: [source](../../../../scripts/layout-lab/capture.ts#L681)
 
 ##### `readCaptureFile` — Summary
 Reads a capture written by `writeCapture`.
@@ -157,5 +157,6 @@ Reads a capture written by `writeCapture`.
 - [`scopes.ScopeRun`](./scopes.ts.mdmd.md#symbol-scoperun) (type-only)
 - [`scopes.admitCompiledFunctions`](./scopes.ts.mdmd.md#symbol-admitcompiledfunctions)
 - [`scopes.serveBundle`](./scopes.ts.mdmd.md#symbol-servebundle)
+- [`still-picture.EVERY_CARD`](../../tests/e2e/still-picture.ts.mdmd.md#symbol-every_card)
 - [`still-picture.localRetainUrl`](../../tests/e2e/still-picture.ts.mdmd.md#symbol-localretainurl)
 <!-- LIVE-DOC:END Dependencies -->

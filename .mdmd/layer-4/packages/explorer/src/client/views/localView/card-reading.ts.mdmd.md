@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/card-reading.ts`
-- Generated At: 2026-12-04T04:47:07.397Z
+- Generated At: 2026-12-04T05:33:37.723Z
 
 ## Authored
 ### Purpose
@@ -117,7 +117,7 @@ while names open full descriptions in the reader.
 
 #### `textMeasure` {#symbol-textmeasure}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L1149)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L1151)
 - Parameters: `style`: `CSSStyleDeclaration`
 
 ##### `textMeasure` — Summary
@@ -127,7 +127,7 @@ and step, mostly in the same pieces.
 
 #### `markFirstPin` {#symbol-markfirstpin}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L1211)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-reading.ts#L1213)
 
 ##### `markFirstPin` — Summary
 Write the pin depths for a card whose rows were just ordered, and its held name's lines at the overview band, whose
@@ -160,6 +160,7 @@ room they bound, from the card's last reading: no layout is read.
 - [`directory-handle.HANDLE_FLOOR`](./directory-handle.ts.mdmd.md#symbol-handle_floor)
 - [`directory-handle.HANDLE_INDENT`](./directory-handle.ts.mdmd.md#symbol-handle_indent)
 - [`directory-handle.closedFamily`](./directory-handle.ts.mdmd.md#symbol-closedfamily-function)
+- [`directory-handle.countPressHeight`](./directory-handle.ts.mdmd.md#symbol-countpressheight)
 - [`directory-handle.handleParts`](./directory-handle.ts.mdmd.md#symbol-handleparts)
 - [`held-lines.CONTROLS_GAP`](./held-lines.ts.mdmd.md#symbol-controls_gap)
 - [`held-lines.HELD_BANDS`](./held-lines.ts.mdmd.md#symbol-held_bands)
@@ -196,8 +197,10 @@ room they bound, from the card's last reading: no layout is read.
 - [`ladder-steps.LOOK_BANDS`](./ladder-steps.ts.mdmd.md#symbol-look_bands)
 - [`ladder-steps.LOOK_SCALES`](./ladder-steps.ts.mdmd.md#symbol-look_scales)
 - [`ladder-steps.LadderResistances`](./ladder-steps.ts.mdmd.md#symbol-ladderresistances) (type-only)
+- [`ladder-steps.STEP_RATIO`](./ladder-steps.ts.mdmd.md#symbol-step_ratio)
 - [`ladder-steps.ZoomLook`](./ladder-steps.ts.mdmd.md#symbol-zoomlook-type) (type-only)
 - [`ladder-steps.ladderScales`](./ladder-steps.ts.mdmd.md#symbol-ladderscales-function)
+- [`ladder-steps.overviewEdge`](./ladder-steps.ts.mdmd.md#symbol-overviewedge)
 - [`layout-grid.onLayoutGrid`](./layout-grid.ts.mdmd.md#symbol-onlayoutgrid)
 - [`name-cut.oneLineName`](./name-cut.ts.mdmd.md#symbol-onelinename)
 - [`overview-files.COMPACT_AIR`](./overview-files.ts.mdmd.md#symbol-compact_air)
