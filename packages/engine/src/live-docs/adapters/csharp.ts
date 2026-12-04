@@ -27,9 +27,17 @@
  * SQL string or a `Table` attribute, and a data context's connection name are
  * matched, through the workspace symbol index, to the file that serves them;
  * those edges are observed from a contract, and the ones nothing serves stay
- * as the opening's name. A name in a SQL string is folded through a
- * `const string` of literal value that the enclosing types, or a type the name
- * qualifies with, declare; nothing more is folded.
+ * as the opening's name. A string of SQL with a verb names what its own text
+ * holds, read by the function the PowerShell reader shares
+ * (`sqlStringObjects`), and a name its holes touch is no name. One name is
+ * read, and only there: inside a string of SQL, a constant the same class
+ * declares is read with its value (`ownConstantValue`; a single identifier, a
+ * `const string` the innermost enclosing type's own body declares, and
+ * nothing else in the file declaring that identifier). A configuration key, a
+ * route and a `Table` attribute are read from their own text. Otherwise a
+ * line is drawn for what a plain string of the file's own names. A string constant whose whole value is a setting or connection
+ * string the scan declares is that key where the constant is declared, as a
+ * procedure's name in a constant is.
  *
  * The by-name rule, in one sentence a colleague can write their code toward:
  * a C# file is joined to a stored procedure when the procedure's name stands
@@ -67,6 +75,7 @@ import type {
 import type { ProgramEntry, SourceNotice, WorkspaceSymbolIndex } from "../coreTypes";
 import {
   ROUTE_KIND,
+  SQL_STRING_VERB,
   bindSqlName,
   chooseServers,
   matchRoute,
@@ -74,7 +83,7 @@ import {
   routeSegments,
   routeSymbolName,
   sqlObjectName,
-  sqlReferences,
+  sqlStringObjects,
   type SqlObjectName
 } from "../openings";
 import { extractDynamicDependencies, type ConfigReference, type ResolvedTypeTarget } from "./csharp.dependencies";
@@ -136,8 +145,6 @@ interface DeclaredType {
   members:         DeclaredMember[];
   /** The type names of its base list, each with the scope the declaration stands in, which is where C# resolves them. */
   bases:           NameUse[];
-  /** `const string` members, by name, for configuration keys held in constants. */
-  constants:       Map<string, string>;
   /** True for a controller: named so, or derived from one, or given a route prefix. */
   isController:    boolean;
   /** The template a `RoutePrefix` or class-level `Route` attribute puts before every action's route. */
@@ -200,6 +207,12 @@ interface FileFacts {
   comments:       number[];
   /** The plain strings that may be a stored procedure's name, by the by-name rule (`procedureNamePlaces`). */
   procedureNames: string[];
+  /** The whole literal value of each string constant the file declares, for the configuration keys among them. */
+  constantStrings: string[];
+  /** Each type's own `const string`s of whole literal value, by its qualified name; null where two types of that name share the file. */
+  ownConstants:   Map<string, { partial: boolean; constants: Map<string, string> } | null>;
+  /** How many times the file declares each identifier, of any kind, anywhere: a name declared once is read with its value. */
+  declarations:   Map<string, number>;
 }
 
 const HTTP_VERB_ATTRIBUTES: Record<string, string> = {
@@ -215,8 +228,6 @@ const HTTP_CLIENT_METHODS: Record<string, string | undefined> = {
 };
 
 const CONTROLLER_BASES = new Set(["ApiController", "Controller", "ControllerBase"]);
-
-const SQL_VERB = /\b(?:EXEC(?:UTE)?|INSERT\s+INTO|DELETE\s+FROM|UPDATE|FROM|JOIN|MERGE\s+INTO|TRUNCATE\s+TABLE)\s/iu;
 
 const TYPE_KINDS: Record<string, string> = {
   class_declaration:     "class",
@@ -515,8 +526,9 @@ function argumentValue(argument: SyntaxNode): SyntaxNode | null {
  * whole literal value of a string constant (`const string`, a field or a local, or a `static readonly string` field),
  * wherever it is declared. Whether a string is a procedure's name is the scan's to say (`contractDependencies`).
  */
-function procedureNamePlaces(root: SyntaxNode): string[] {
+function procedureNamePlaces(root: SyntaxNode): { names: string[]; constants: string[] } {
   const names: string[] = [];
+  const constants: string[] = [];
   const take = (node: SyntaxNode | null | undefined): void => {
     const value = wholeLiteral(node);
     if (value !== undefined) names.push(value);
@@ -550,7 +562,8 @@ function procedureNamePlaces(root: SyntaxNode): string[] {
       if (constant && (type === "string" || type === "String" || type === "System.String")) {
         for (const declarator of declaration?.namedChildren.filter((child) => child.type === "variable_declarator") ?? []) {
           const value = declarator.namedChildren.find((child) => child.type !== "identifier");
-          take(value?.type === "equals_value_clause" ? value.namedChildren[0] : value);
+          const constant = wholeLiteral(value?.type === "equals_value_clause" ? value.namedChildren[0] : value);
+          if (constant !== undefined) { names.push(constant); constants.push(constant); }
         }
       }
     }
@@ -562,7 +575,7 @@ function procedureNamePlaces(root: SyntaxNode): string[] {
     else for (const child of node.namedChildren) localConstants(child);
   };
   visit(root);
-  return names;
+  return { names, constants };
 }
 
 /** The single string literal an attribute argument holds, if that is what it is. */
@@ -741,7 +754,10 @@ class FileExtractor {
     sqlUses:        [],
     tableUses:      [],
     comments:       [],
-    procedureNames: []
+    procedureNames: [],
+    constantStrings: [],
+    ownConstants:    new Map(),
+    declarations:    new Map()
   };
 
   extract(root: SyntaxNode): FileFacts {
@@ -798,6 +814,33 @@ class FileExtractor {
     if (node.children.some((child) => child.type === "global")) this.facts.globalUsings.push(opened);
   }
 
+  /**
+   * The `const string`s of whole literal value a type's own body declares, for the one place the reader reads a name
+   * (`ownConstantValue`). Two types of one qualified name in the file (`Ledger` and `Ledger<T>`) are not told apart
+   * there, so neither's constants are read; the halves of one partial type are one body.
+   */
+  private recordOwnConstants(node: SyntaxNode, qualifiedName: string, partial: boolean): void {
+    const known = this.facts.ownConstants.get(qualifiedName);
+    if (known !== undefined && !(partial && known?.partial)) {
+      this.facts.ownConstants.set(qualifiedName, null);
+      return;
+    }
+    const constants = known?.constants ?? new Map<string, string>();
+    for (const field of node.childForFieldName("body")?.namedChildren.filter((child) => child.type === "field_declaration") ?? []) {
+      if (!modifiersOf(field).has("const")) continue;
+      const declaration = field.namedChildren.find((child) => child.type === "variable_declaration");
+      const type = declaration?.childForFieldName("type")?.text.replace(/\s+/gu, "");
+      if (type !== "string" && type !== "String" && type !== "System.String") continue;
+      for (const declarator of declaration?.namedChildren.filter((child) => child.type === "variable_declarator") ?? []) {
+        const name  = declarator.childForFieldName("name")?.text;
+        const value = declarator.namedChildren.find((child) => child.type !== "identifier");
+        const text  = stringLiteralValue(value?.type === "equals_value_clause" ? value.namedChildren[0] : value);
+        if (name && text !== undefined) constants.set(name, text);
+      }
+    }
+    this.facts.ownConstants.set(qualifiedName, { partial, constants });
+  }
+
   private visitType(node: SyntaxNode, scope: Scope): void {
     const nameNode = node.childForFieldName("name");
     if (!nameNode) {
@@ -820,13 +863,13 @@ class FileExtractor {
       typeReferences: [],
       members:        [],
       bases:          [],
-      constants:      new Map(),
       isController:   /Controller$/u.test(nameNode.text),
       routes:         [],
       docScope:       scope
     };
     const inner: Scope = { namespace: scope.namespace, enclosingTypes: [qualifiedName, ...scope.enclosingTypes], partial: declared.partial };
     declared.docScope = inner;
+    this.recordOwnConstants(node, qualifiedName, declared.partial);
 
     for (const attribute of attributesOf(node)) {
       if (attribute.name === "RoutePrefix" || attribute.name === "Route") {
@@ -912,11 +955,6 @@ class FileExtractor {
           const nameNode = declarator.childForFieldName("name");
           if (!nameNode) continue;
           names.push(nameNode);
-          if (node.type === "field_declaration" && modifiers.has("const")) {
-            const initializer = declarator.namedChildren.find((child) => !child.equals(nameNode));
-            const value       = stringLiteralValue(initializer);
-            if (value !== undefined) owner.constants.set(nameNode.text, value);
-          }
         }
         break;
       }
@@ -1012,7 +1050,7 @@ class FileExtractor {
   /** A string expression that reads like SQL is kept, to be folded and searched for the objects it names. */
   private recordStringUse(parts: StringPart[], scope: Scope): void {
     const written = parts.map((part) => ("literal" in part ? part.literal : " ")).join("");
-    if (SQL_VERB.test(written)) this.facts.sqlUses.push({ parts, scope });
+    if (SQL_STRING_VERB.test(written)) this.facts.sqlUses.push({ parts, scope });
   }
 
   /** The URL of an HTTP client call: the argument itself, or the relative part of `new Uri(base, relative)`. */
@@ -1337,7 +1375,10 @@ async function fileFacts(absolutePath: string, reads: SourceReads | undefined): 
     return cached;
   }
   const content = withoutFalseSections(await readSourceText(absolutePath, reads));
-  const facts   = await readTree("c-sharp", content, (root) => ({ ...new FileExtractor().extract(root), comments: rangesOf(root), procedureNames: procedureNamePlaces(root) }));
+  const facts   = await readTree("c-sharp", content, (root) => {
+    const places = procedureNamePlaces(root);
+    return { ...new FileExtractor().extract(root), comments: rangesOf(root), procedureNames: places.names, constantStrings: places.constants, declarations: declarationCounts(root) };
+  });
   factsCache.set(absolutePath, facts);
   return facts;
 }
@@ -1913,46 +1954,57 @@ function boundReferences(references: TypeReference[] | undefined, scope: Scope, 
   });
 }
 
+/** The node kinds whose `name` field declares an identifier: a member, a type, a local function, a catch's or pattern's variable. */
+const NAMED_DECLARATIONS: ReadonlySet<string> = new Set([
+  "variable_declarator", "parameter", "local_function_statement", "method_declaration", "property_declaration", "event_declaration",
+  "enum_member_declaration", "catch_declaration", "declaration_expression", "delegate_declaration", "class_declaration", "struct_declaration",
+  "interface_declaration", "enum_declaration", "record_declaration", "record_struct_declaration"
+]);
+
 /**
- * A `const string`'s literal value, as the November rule, routes and configuration keys read it: a one-part name in the
- * enclosing types from the innermost out, a qualified name in the type it names. A type that declares a member of that
- * name which is no such constant stops the search and folds nothing, since that member stands nearer. Nothing more is
- * folded: no constant made of others, none a base type declares (the record of 2026-12-03, section 12).
+ * How many times a file declares each identifier, of any kind and anywhere: a member, a type, a parameter, a local, a
+ * local function, a loop's, a catch's, a pattern's, a lambda's or a query's variable. Both branches of a conditional
+ * section are read, so a name declared under `#if` and again under `#else` counts twice.
  */
-function constantValue(chain: string[], scope: Scope, facts: FileFacts, table: TypeTable, narrow: Narrow): string | undefined {
-  const fromType = (record: TypeRecord, name: string): string | null | undefined =>
-    record.type.constants.get(name) ?? (record.type.members.some((member) => member.name === name) ? null : undefined);
-  const records = chain.length === 1
-    ? scope.enclosingTypes.flatMap((qualified) => narrow(table.byQualifiedName.get(qualified) ?? []) ?? [])
-    : resolveChain(chain.slice(0, -1), scope, facts, table, narrow);
-  for (const record of records) {
-    const value = fromType(record, chain[chain.length - 1]);
-    if (value === null) return undefined;
-    if (value !== undefined) return value;
-  }
-  return undefined;
+function declarationCounts(root: SyntaxNode): Map<string, number> {
+  const counts = new Map<string, number>();
+  const declare = (name: string | undefined) => { if (name) counts.set(name, (counts.get(name) ?? 0) + 1); };
+  const visit = (node: SyntaxNode): void => {
+    if (NAMED_DECLARATIONS.has(node.type)) declare(node.childForFieldName("name")?.text ?? node.namedChildren.find((child) => child.type === "identifier")?.text);
+    else if (node.type === "single_variable_designation" && node.parent?.type !== "declaration_expression") declare(node.text);
+    else if (node.type === "foreach_statement" && node.childForFieldName("left")?.type === "identifier") declare(node.childForFieldName("left")!.text);
+    else if (node.type === "implicit_parameter" || (node.type === "lambda_expression" && node.childForFieldName("parameters")?.type === "identifier")) declare(node.type === "implicit_parameter" ? node.text : node.childForFieldName("parameters")!.text);
+    else if (["from_clause", "let_clause", "join_clause", "join_into_clause", "query_continuation"].includes(node.type)) declare(node.namedChildren.find((child) => child.type === "identifier")?.text);
+    for (const child of node.namedChildren) visit(child);
+  };
+  visit(root);
+  return counts;
 }
 
 /**
- * The text of a string expression, its names folded through the constants they
- * name. A name that folds to nothing makes the text `unknown`, or undefined
- * when there is no stand-in for it.
+ * The one place the reader reads a name: inside a string of SQL with a verb, a single identifier is read with the value
+ * of the `const string` the innermost type enclosing the use declares in its own body, when nothing else in the file
+ * declares that identifier. A qualified name, an outer type's or a base's constant, and a name declared twice are not
+ * read. In a sentence: inside a string of SQL, a constant the same class declares is read with its value (the record of
+ * 2026-12-03, section 14).
  */
-function foldString(use: StringUse, facts: FileFacts, table: TypeTable, narrow: Narrow, unknown: string | undefined): string | undefined {
+function ownConstantValue(chain: string[], scope: Scope, facts: FileFacts): string | undefined {
+  if (chain.length !== 1 || facts.declarations.get(chain[0]) !== 1) return undefined;
+  const own = scope.enclosingTypes[0];
+  return own === undefined ? undefined : facts.ownConstants.get(own)?.constants.get(chain[0]);
+}
+
+/**
+ * A string expression's own text: its literal pieces, and for each name or expression in it `hole`, or undefined where
+ * there is no stand-in for one. No name is looked up: since the night of 2026-12-03 nothing is folded (the record of
+ * that day, section 14).
+ */
+function ownText(use: StringUse, hole: string | undefined): string | undefined {
   let text = "";
   for (const part of use.parts) {
-    if ("literal" in part) {
-      text += part.literal;
-      continue;
-    }
-    const value = part.chain.length > 0 ? constantValue(part.chain, use.scope, facts, table, narrow) : undefined;
-    if (value !== undefined) {
-      text += value;
-    } else if (unknown !== undefined) {
-      text += unknown;
-    } else {
-      return undefined;
-    }
+    if ("literal" in part) text += part.literal;
+    else if (hole !== undefined) text += hole;
+    else return undefined;
   }
   return text;
 }
@@ -2025,9 +2077,17 @@ function toDependencies(
 
   const configReferences: ConfigReference[] = [];
   for (const use of facts.configUses) {
-    const folded = foldString(use, seen, table, narrow, undefined);
-    const name   = folded === undefined ? undefined : use.kind === "connectionString" ? connectionName(folded) : folded;
+    const text = ownText(use, undefined);
+    const name = text === undefined ? undefined : use.kind === "connectionString" ? connectionName(text) : text;
     if (name) configReferences.push({ kind: use.kind, name });
+  }
+  // A string constant whose whole value is a setting, connection string or WCF endpoint a configuration file of the scan declares is
+  // that key where it is declared, as a procedure's name in a constant is: no use of the constant is followed.
+  for (const value of new Set(facts.constantStrings)) {
+    const kinds = new Set((symbolIndex?.get(value) ?? []).map((location) => location.kind));
+    if (kinds.has("setting")) configReferences.push({ kind: "appSetting", name: value });
+    else if (kinds.has("connection-string")) configReferences.push({ kind: "connectionString", name: value });
+    else if (kinds.has("endpoint")) configReferences.push({ kind: "endpoint", name: value });
   }
 
   const fileScope: Scope = { namespace: "", enclosingTypes: [], partial: false };
@@ -2090,10 +2150,11 @@ function contractDependencies(
   };
 
   for (const use of facts.routeUses) {
-    const url = foldString(use, facts, table, narrow, "{}");
+    const url = ownText(use, "{}");
     if (url === undefined) continue;
     const segments = routeSegments(url);
-    if (segments.length === 0) continue;
+    // A route all of whose segments are holes says nothing of its own: it is no route this file names.
+    if (segments.length === 0 || segments.every((segment) => segment === "{}")) continue;
     const servers = symbolIndex ? chooseServers(matchRoute({ method: use.method, segments }, symbolIndex), thisFile, fileIndex, false) : [];
     if (servers.length === 0) {
       if (!/\.[a-z0-9]{1,5}$/iu.test(segments[segments.length - 1])) unresolved.add(routeSymbolName(use.method, url));
@@ -2102,16 +2163,19 @@ function contractDependencies(
     for (const server of servers) link(server.location.sourcePath, server.name);
   }
 
-  const objects: Array<{ name: SqlObjectName; raw: string }> = [];
+  // A string of SQL with a verb names what its own text holds, read by the function the PowerShell reader shares, a
+  // name in it read only as `ownConstantValue` allows; any other name is a hole, and a name a hole touches no name.
   for (const use of facts.sqlUses) {
-    const text = foldString(use, facts, table, narrow, undefined);
-    if (text === undefined) continue;
-    for (const reference of sqlReferences(text)) {
-      objects.push({ name: reference.name, raw: reference.raw });
-    }
+    const pieces = use.parts.map((part) => ("literal" in part ? part.literal : ownConstantValue(part.chain, use.scope, facts) ?? null));
+    const named  = sqlStringObjects(pieces, symbolIndex);
+    for (const target of named?.declared ?? []) link(target.location.sourcePath, target.name);
+    // A name nothing declares is kept only from a string with no hole: an interpolated sentence of English
+    // (`$"Please wait while {x} is sent from page {n}"`) reads like SQL around its holes, and its words are no names.
+    if (pieces.every((piece) => piece !== null)) for (const raw of named?.unresolved ?? []) unresolved.add(raw);
   }
+  const objects: Array<{ name: SqlObjectName; raw: string }> = [];
   for (const use of facts.tableUses) {
-    const text = foldString(use, facts, table, narrow, undefined);
+    const text = ownText(use, undefined);
     if (text) objects.push({ name: sqlObjectName(text), raw: text });
   }
   // The by-name rule: a plain string that is, whole, the name of exactly one procedure the scan holds, bound as a name in

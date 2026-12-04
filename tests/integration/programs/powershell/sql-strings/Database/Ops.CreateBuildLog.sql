@@ -1,0 +1,6 @@
+CREATE PROCEDURE Ops.CreateBuildLog
+AS
+BEGIN
+    SELECT 1;
+END;
+GO

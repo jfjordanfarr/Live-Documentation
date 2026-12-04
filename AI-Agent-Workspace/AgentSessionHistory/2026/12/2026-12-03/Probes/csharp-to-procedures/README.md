@@ -734,3 +734,106 @@ I did not fetch a public repository nearer the owner's kind of code. Root's gate
 **Commands refused.**
 - A `for` loop with `find` and `grep -v '/.git/'`, refused as naming git. The census script replaced it.
 - A `sed -i` that inserted the switch, chained with a print. It was made with the file tool.
+
+## 14. Folding out of SQL strings, and PowerShell reads its strings of SQL
+
+*Added in the night of 2026-12-03 by the same builder, at root's word. The cases were written in the gate's quiet window, and everything was run after it.*
+
+**One function for a string of SQL, shared by both readers.** `sqlStringObjects` in `openings.ts`, with `SQL_STRING_VERB`, takes a string as its own literal pieces, with a hole for each part the language fills in when it runs.
+- A hole is never resolved. A name a hole touches (`Orders_{x}`, `{x}.Orders`) is no name.
+- A string with no SQL verb in its own text is not read.
+- Names are bound as before (`bindSqlName`).
+
+The shared part ends at the pieces. Each reader makes its own:
+- C# from its string parts: a literal, an interpolation's expression, a concatenated name.
+- PowerShell from its literal: quotes off, `""` and backtick escapes read, here-strings' lines kept, `$var` and `$(…)` as holes.
+
+What to do with a name nothing declares is each reader's own choice:
+- C# keeps one, but only from a string with no hole. An interpolated English sentence reads like SQL around its holes, and its words are no names.
+- PowerShell keeps none, since a script's messages are English.
+
+**C#: no folding, but for one place.** At first no constant was folded into anything, by root's ruling on section 13. The gate then found a true line lost, and root ruled the one place a name is read (below).
+- SQL strings, configuration keys, routes and `Table` attributes are all read from their own text.
+- `constantValue`, `foldString` and the types' table of constants are deleted.
+- The three folding cases of section 12 are plain cases now.
+
+**The configuration key's constant position.** It was measured first, by root's count. [`config-constants.mts`](config-constants.mts) finds every C# string constant whose whole value, without regard to case, equals a setting, connection string or WCF endpoint a configuration file of the scan declares. Across the ten repositories there are **six, each read by hand, every one a configuration key by intent, none unintended**:
+- DNN: `connectionStringName`/`ConnectionStringName = "PetaPoco"` in `PetaPocoDataContextTests.cs`, `PetaPocoIntegrationTests.cs` and `PetaPocoRepositoryTests.cs`, each given to `PetaPocoDataContext` or `Database`.
+- mojoPortal: `connectionString = "MSSQLConnectionString"`, `"MySqlConnectionString"` and `"PostgreSQLConnectionString"` in the three data projects' `ConnectionString.cs`, each read through `AppSettings[...]` or `ConnectionStrings[...]`.
+
+So it is built: such a constant is that key where it is declared.
+
+**A correction to section 13.** Of the three configuration lines no folding would lose, only DNN's is true: `Tests/App.config` declares `PetaPoco`. mojoPortal's two went to `mojoPortal.Data.MySql/app.config`, which declares neither key, because the configuration rule draws to the nearest configuration file. One key, `MySqlConnectionString`, is declared in `Web/Web.config`, and the other, `MySqlWriteConnectionString`, in no file the scan holds. With the constant position:
+- DNN's line stands, and two more PetaPoco test files gain the line their constants hold;
+- `MySqlConnectionString` keeps its line, to the nearest file as the rule always drew it;
+- the `MySqlWriteConnectionString` line is gone, since no configuration file declares it.
+
+**A route held in a constant** (`$"{Receipts}/{id}"`, `Receipts = "api/receipts"`) is a known miss, an expected failure in `csharp.test.ts`. A URL made only of holes now names no route; it did when it was a kept name `GET {}/{}`. On the ten repositories no route line changed.
+
+**PowerShell, built** (`adapters/powershell.ts`, `sqlDependencies`): *a PowerShell script is joined to a procedure, table or view when a string of its own holds SQL with a verb naming it.*
+- The fixture `tests/integration/programs/powershell/sql-strings/` was written first and seen failing against the reader as committed. The lines that must be drawn were missing, and the known fault passed.
+- It holds forms modelled on the census, and every bare-name form that must draw nothing (`ValidateSet`, `-in`, `-contains`, `-eq`, `Should -Be`, a hashtable value, `.Replace`), a variable inside the string, comments, and English with no object of that name.
+- Its known fault is English that names a table the scan holds ("Update Shipments from the old list"; its table was first named Orders, and renamed so that no other fixture's SQL in this repository joins to it).
+- The `CommandText` position is not built until it is measured on code that writes it.
+
+**The standing run** (`edge-diff.mts`, the merged reader against the reader after these changes, all ten repositories): every line gained was read.
+- **PowerShell, 18 lines:**
+  - tSQLt: 14, its build scripts' `EXEC tSQLt.Reset`, `tSQLt.SetVerbose`, `tSQLt.RunNew`, `[tSQLt].[XmlResultFormatter]`, `tSQLt.SetSummaryError` and five `tSQLt_testutil` procedures;
+  - dbatools: 4, `Get-DbaUserPermission.ps1`'s queries of the four `STIG` views in `bin/stig.sql`.
+  - These are the census's 21 places, as distinct lines. No other PowerShell line was gained.
+- **C#, 18 lines:**
+  - DNN: 2, the PetaPoco constants above.
+  - mojoPortal: 16, from interpolated SQL in three files. It now names its tables (`mp_Pages`, `mp_ModuleDefinitions`, `mp_ModuleSettings`, `mp_Sites`) in the legacy create scripts of each dialect, as a string with no hole always did. Each is true of the text, which holds the name whole beside the holes.
+    - My handback called the holes "only a separator or a parameter". Read again, they are a separator, a sort direction, an `OFFSET` clause and, in one place, a whole sub-query. Two of them, quoted:
+
+    `Plugins/SuperFlexi/SuperFlexiData.MySql/DBItems.cs`, `GetForDefinition`: the holes are a sort direction and an `OFFSET` clause; the table is written whole.
+    ```csharp
+    string sqlCommand = $@"
+        SELECT i.*, ms.SettingValue AS GlobalViewSortOrder, Count(i.*) AS `TotalRows`
+        FROM `i7_sflexi_items` i
+        LEFT JOIN mp_ModuleSettings ms ON ms.ModuleGuid = i.ModuleGuid
+        WHERE DefinitionGuid = ?DefGuid AND i.SiteGuid = ?SiteGuid AND ms.SettingName = 'GlobalViewSortOrder'
+        ORDER BY GlobalViewSortOrder {sortDirection}, i.ModuleID {sortDirection}, SortOrder {sortDirection}, CreatedUtc {sortDirection})
+        LIMIT ?PageSize {(pageNumber > 1 ? "OFFSET ?OffsetRows" : string.Empty)};";
+    ```
+
+    `mojoPortal.Data.MSSQL/dbSiteSettings.cs`, `GetSiteIdByFolder`: the hole is a whole sub-query, held in a variable whose own text names `mp_SiteFolders`. The line drawn is to `mp_Sites`, which the string itself names twice. The sub-query's table is read only where its own string stands.
+    ```csharp
+    var sqlCommand = $"""
+        SELECT COALESCE(
+            ({siteFoldersSelect}),
+            (SELECT TOP(1) SiteID FROM mp_Sites WHERE IsServerAdminSite = 1 ORDER BY SiteID),
+            (SELECT TOP(1) SiteID FROM mp_Sites ORDER BY SiteID)
+        ) AS SiteID
+        """;
+    ```
+    The third file, `mojoPortal.Features.Data.MySql/Blog/DBBlog.cs`, has a separator as its hole: `GROUP_CONCAT(c.Category SEPARATOR '{UnitSeparatorExtensions.UNIT_SEPARATOR}')`.
+- **Lost, 1:** mojoPortal's `MySqlWriteConnectionString`, said above.
+- The first after-run also kept 28 names with no wire. They were words of interpolated sentences ("please", "a", "sending", "page"), plus a few real names inside holed strings (`ItemsToGet`, `i7_sflexi_field`). The rule that keeps a name only from a string with no hole took them out. The second run of DNN, mojoPortal and BugNET finds the same 18 C# lines gained and the same one lost, and **no name gained**.
+
+**What the gate found: a true line lost in the estate scanned in parts.** `safe:commit` failed on `estate.test.ts`: scanned as seven things, the estate lost `payments -> sqlserver . dbo.usp_PostPayment (procedure) [contract]`.
+- `PaymentService/Data/PaymentsContext.cs` declares `const string PostPaymentProcedure = "dbo.usp_PostPayment"` and runs `"EXEC " + PostPaymentProcedure + " @AccountNumber, @Amount"`.
+- With the constant folded, the string kept `dbo.usp_PostPayment` as a name with no wire, and the join of separate scans matched it to the SQL Server's scan.
+- With no folding, the string names nothing.
+- The by-name rule's constant position sees the constant, but it joins only a procedure its own scan holds and keeps no name, so scanned alone the payments service draws nothing.
+- The ten repositories could not have shown this, since none is scanned in parts. Root's rule, "no true line lost but by moving", held folding back.
+
+**Root's ruling: the one place a name is read.** *Inside a string of SQL, a constant the same class declares is read with its value* (`ownConstantValue`). A hole that is a single identifier is read with a constant's value when both hold, each checked on the syntax of the one file:
+- The identifier names a `const string` of whole literal value declared in the body of the innermost type that encloses the use. An outer type's, a base's, and a constant reached through a qualified name do not count. Two types of one qualified name in the file, such as `Ledger` and `Ledger<T>`, have their constants read by neither.
+- Nothing else in the file declares that identifier (`declarationCounts`): no parameter, local, local function, field, property, method, pattern, lambda or query variable, and no type or member of a nested type. A declaration under `#if` and another under `#else` are two.
+
+Every false line the reviews drew through folding came through a qualified name, an outer type or an inherited member, and this excludes each by construction. The one thing that could still make it false, a nearer declaration of the same name, is excluded by the second condition, without resolving anything. Configuration keys, routes and `Table` attributes stay as built: read from their own text, and from a constant where it is declared.
+
+The cases are plain cases in `adapters/csharp.test.ts`. I wrote the reading first and the cases after it in this round; the case that failed first was `estate.test.ts`.
+- The estate's shape is kept as a name when no scan of its own holds the procedure, and joined when one does.
+- Each of these draws nothing: a parameter, a local, or a lambda's implicit parameter of the constant's name; a nested type using an outer type's constant; a type whose base has a member of that name; a qualified name; and the constant declared twice under `#if` and `#else`.
+- The reviews' three folding cases stay plain.
+- `estate.test.ts` passes.
+
+**Larger than this milestone, written down and not built: the by-name rule across scans.** The by-name rule joins only a procedure its own scan holds and keeps no name, so a workspace scanned in parts joins nothing across scans by it, in either position.
+- *Where a command's text is set:* the place is strong evidence that the string is a procedure's name. Of the 274 real literals standing right after `CommandType.StoredProcedure`, 269 are procedure names by intent (section 13), and the command and adapter places are of the same kind. Keeping the name as an opening when no procedure of the scan matches would take one change: draw the name with no wire, as a string of SQL does, so that the join of separate scans can match it. The cost is a kept name for every literal there that is no procedure's, and the census of section 11 found none on the oracles.
+- *A constant's whole value:* its place says nothing of what it is. Most constants are no procedure's names, and keeping each as a name would fill the map with words. Joining it across scans would need the constant's value carried as a fact of the stored form, such as a file's string constants, with the join of scans matching them against the other scans' procedures, the same way it matches names today. That is a new fact in the stored form, and a decision for root.
+
+**Commands.**
+- The standing run into a scratch cache: once with the reader as committed, once after the changes, and once more for DNN, mojoPortal and BugNET after the names rule. After the ruling, the same scratch was removed, and the standing run was run again from a fresh cache, before and after.
+- `edge-diff.mts` (seed `20261209`) and `config-constants.mts`.

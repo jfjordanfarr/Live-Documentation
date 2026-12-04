@@ -1,0 +1,6 @@
+CREATE PROCEDURE dbo.DatabaseBackup
+AS
+BEGIN
+    SELECT 1;
+END;
+GO

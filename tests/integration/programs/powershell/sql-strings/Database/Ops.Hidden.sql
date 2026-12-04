@@ -1,0 +1,6 @@
+CREATE PROCEDURE Ops.Hidden
+AS
+BEGIN
+    SELECT 1;
+END;
+GO

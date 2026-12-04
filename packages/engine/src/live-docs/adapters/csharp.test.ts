@@ -28,8 +28,8 @@ describe("csharpAdapter", () => {
     return absolutePath;
   }
 
-  async function analyze(relativePath: string) {
-    const result = await csharpAdapter.analyze({ absolutePath: path.join(workspaceRoot, relativePath), workspaceRoot, fileIndex: written });
+  async function analyze(relativePath: string, symbolIndex?: Map<string, ResolvedSymbolLocation[]>) {
+    const result = await csharpAdapter.analyze({ absolutePath: path.join(workspaceRoot, relativePath), workspaceRoot, fileIndex: written, symbolIndex });
     if (!result) throw new Error("adapter returned null");
     return result;
   }
@@ -588,7 +588,9 @@ describe("csharpAdapter", () => {
       ]);
     });
 
-    it("reads configuration keys held in constants, including constants of another file", async () => {
+    // Since the night of 2026-12-03 no constant is folded: a key held in a constant is read where the constant is
+    // declared, when its whole value is a key the scan's configuration declares; another file's constant is not followed.
+    it("reads a configuration key held in a constant where the constant is declared, and follows no constant of another file", async () => {
       await write("Web.config", ["<configuration><appSettings><add key=\"Portal.Url\" value=\"x\" /><add key=\"Portal.Flag\" value=\"y\" /></appSettings></configuration>"]);
       await write("Globals.cs", [
         "using System.Configuration;",
@@ -614,15 +616,20 @@ describe("csharpAdapter", () => {
         "}"
       ]);
 
-      const globals = await analyze("Globals.cs");
-      const flags   = await analyze("Flags.cs");
+      const keys = new Map<string, ResolvedSymbolLocation[]>([
+        ["Portal.Url",  [{ liveDocPath: "d", sourcePath: "Web.config", anchor: "symbol-portalurl",  kind: "setting" }]],
+        ["Portal.Flag", [{ liveDocPath: "d", sourcePath: "Web.config", anchor: "symbol-portalflag", kind: "setting" }]]
+      ]);
+      const globals = await analyze("Globals.cs", keys);
+      const flags   = await analyze("Flags.cs", keys);
 
       expect(globals.dependencies).toEqual([
         { specifier: "Web.config", resolvedPath: "Web.config", symbols: ["Portal.Url"], kind: "import" }
       ]);
+      // `Globals.UrlKey` is Globals.cs's constant: Globals.cs draws that key, and Flags.cs reaches Globals.cs.
       expect(flags.dependencies).toEqual([
         { specifier: "Globals.cs", resolvedPath: "Globals.cs", symbols: ["Globals"], kind: "import" },
-        { specifier: "Web.config", resolvedPath: "Web.config", symbols: ["Portal.Flag", "Portal.Url"], kind: "import" }
+        { specifier: "Web.config", resolvedPath: "Web.config", symbols: ["Portal.Flag"], kind: "import" }
       ]);
     });
 
@@ -653,7 +660,8 @@ describe("csharpAdapter", () => {
         "}"
       ]);
 
-      const { dependencies } = await analyze("Proxy.cs");
+      // The endpoint's name is held in a constant of the file, read where it is declared since no constant is folded.
+      const { dependencies } = await analyze("Proxy.cs", new Map([["Hub", [{ liveDocPath: "d", sourcePath: "Web.config", anchor: "symbol-hub", kind: "endpoint" }]]]));
 
       expect(dependencies).toEqual([
         { specifier: "IHub.cs",    resolvedPath: "IHub.cs",    symbols: ["IHub"], kind: "import" },
@@ -830,13 +838,35 @@ describe("csharpAdapter", () => {
 
       const result = await csharpAdapter.analyze({ absolutePath: clientPath, workspaceRoot, fileIndex, symbolIndex });
 
+      // `$"{Receipts}/{id}"` holds its route only in a constant: since the night of 2026-12-03 no constant is folded, so it
+      // names no route of its own and is held below as a known miss.
       expect(result?.dependencies).toEqual([
-        { specifier: gateway, resolvedPath: gateway, symbols: ["GET api/payments/{paymentId}", "GET api/receipts/{id}", "HEAD api/health", "POST api/payments"], kind: "import", basis: "contract" },
+        { specifier: gateway, resolvedPath: gateway, symbols: ["GET api/payments/{paymentId}", "HEAD api/health", "POST api/payments"], kind: "import", basis: "contract" },
         { specifier: "DELETE api/nothing/1", symbols: [], kind: "import", basis: "contract" }
       ]);
     });
 
-    it("links a data context to its connection string and to the procedure and table it names, folding constants, and keeps by name an object nothing declares", async () => {
+    it.fails("a known miss: a route held in a constant (`$\"{Receipts}/{id}\"`, `Receipts = \"api/receipts\"`), since no constant is folded", async () => {
+      const clientPath = await write("Portal/Services/ReceiptsClient.cs", [
+        "using System.Net.Http;",
+        "namespace Estate.Portal.Services",
+        "{",
+        "    public sealed class ReceiptsClient",
+        "    {",
+        "        private static readonly HttpClient Http = new HttpClient();",
+        "        public const string Receipts = \"api/receipts\";",
+        "        public async System.Threading.Tasks.Task Receipt(string id) { await Http.GetStringAsync($\"{Receipts}/{id}\"); }",
+        "    }",
+        "}"
+      ]);
+      const symbolIndex = new Map([["GET api/receipts/{id}", [{ liveDocPath: "d", sourcePath: "Gateway/Controllers/PaymentsController.cs", anchor: "symbol-get-apireceiptsid", kind: "route" }]]]);
+
+      const result = await csharpAdapter.analyze({ absolutePath: clientPath, workspaceRoot, fileIndex: new Set(["Portal/Services/ReceiptsClient.cs"]), symbolIndex });
+
+      expect(result?.dependencies.map((entry) => entry.specifier)).toContain("Gateway/Controllers/PaymentsController.cs");
+    });
+
+    it("links a data context to its connection string and to the procedure and table it names, each held in a constant of the file, and keeps by name an object nothing declares", async () => {
       await write("PaymentService/App.config", ["<configuration><connectionStrings><add name=\"PaymentsDb\" connectionString=\"x\" /></connectionStrings></configuration>"]);
       const contextPath = await write("PaymentService/Data/PaymentsContext.cs", [
         "using System.Data.Entity;",
@@ -856,7 +886,8 @@ describe("csharpAdapter", () => {
       ]);
       const symbolIndex = new Map([
         ["dbo.usp_PostPayment", [{ liveDocPath: "d", sourcePath: "Database/dbo.usp_PostPayment.sql", anchor: "symbol-dbousp_postpayment", kind: "procedure" }]],
-        ["dbo.Payment",         [{ liveDocPath: "d", sourcePath: "Database/dbo.Payment.sql",         anchor: "symbol-dbopayment",         kind: "table" }]]
+        ["dbo.Payment",         [{ liveDocPath: "d", sourcePath: "Database/dbo.Payment.sql",         anchor: "symbol-dbopayment",         kind: "table" }]],
+        ["PaymentsDb",          [{ liveDocPath: "d", sourcePath: "PaymentService/App.config",         anchor: "symbol-paymentsdb",         kind: "connection-string" }]]
       ]);
 
       const result = await csharpAdapter.analyze({ absolutePath: contextPath, workspaceRoot, fileIndex: written, symbolIndex });
@@ -933,16 +964,76 @@ describe("csharpAdapter", () => {
       ].sort());
     });
 
-    // The second review's means of folding, tried on the November rule (a string of SQL with a verb), with the constant
-    // folding as it stood before the procedure rules: whether each draws a false line. Each that does is a known fault,
-    // an expected failure, for root to weigh (the csharp-to-procedures record, section 12).
+    // The second review's means of folding, tried on the rule of a string of SQL with a verb: since the night of 2026-12-03 no
+    // constant is folded into a string of SQL, so none draws a line (the csharp-to-procedures record, section 14).
+    // The one place the reader reads a name, ruled on 2026-12-03 (the csharp-to-procedures record, section 14): inside a
+    // string of SQL, a constant the same class declares is read with its value. Each case names a table, so that no
+    // by-name line can stand in for the reading; the estate's shape names a procedure no scan of its own holds.
+    describe("inside a string of SQL, a constant the same class declares is read with its value", () => {
+      const tables = new Map<string, ResolvedSymbolLocation[]>([["Ledger", [{ liveDocPath: "d", sourcePath: "Database/dbo.Ledger.sql", anchor: "symbol-ledger", kind: "table" }]]]);
+      const lines = async (file: string, index: Map<string, ResolvedSymbolLocation[]> = tables) => (await analyze(file, index)).dependencies.map((entry) => entry.specifier);
+      const own = (body: string[]) => ["namespace Shop {", "  class Books {", "    const string Table = \"Ledger\";", ...body, "  }", "}"];
+
+      it("reads the class's own constant, as the estate's data context names its procedure, kept as a name when no scan of its own holds it", async () => {
+        await write("Payments.cs", [
+          "namespace Shop {",
+          "  class Payments {",
+          "    public const string PostPaymentProcedure = \"dbo.usp_PostPayment\";",
+          "    void Post() { Database.SqlQuery<int>(\"EXEC \" + PostPaymentProcedure + \" @AccountNumber, @Amount\"); }",
+          "  }",
+          "}"
+        ]);
+        expect(await lines("Payments.cs", new Map())).toContain("dbo.usp_PostPayment");
+        await write("Books.cs", own(["    void Read() { Database.SqlQuery<int>(\"SELECT * FROM \" + Table); }"]));
+        expect(await lines("Books.cs")).toContain("Database/dbo.Ledger.sql");
+      });
+
+      it("reads nothing where a parameter, a local or a lambda's parameter bears the constant's name", async () => {
+        await write("Parameter.cs", own(["    void Read(string Table) { Database.SqlQuery<int>(\"SELECT * FROM \" + Table); }"]));
+        await write("Local.cs", own(["    void Read() { var Table = \"Other\"; Database.SqlQuery<int>(\"SELECT * FROM \" + Table); }"]));
+        await write("Lambda.cs", own(["    void Read() { System.Func<string, int> run = Table => Database.SqlQuery<int>(\"SELECT * FROM \" + Table); }"]));
+        for (const file of ["Parameter.cs", "Local.cs", "Lambda.cs"]) expect(await lines(file), file).not.toContain("Database/dbo.Ledger.sql");
+      });
+
+      it("reads nothing from an outer type's constant, from a nested type that inherits a member of that name, or through a qualified name", async () => {
+        await write("Nested.cs", own(["    class Reader { void Read() { Database.SqlQuery<int>(\"SELECT * FROM \" + Table); } }"]));
+        await write("Inherits.cs", [
+          "namespace Shop {",
+          "  class Base { protected string Table => \"Other\"; }",
+          "  class Books : Base {",
+          "    const string Table = \"Ledger\";",
+          "    void Read() { Database.SqlQuery<int>(\"SELECT * FROM \" + Table); }",
+          "  }",
+          "}"
+        ]);
+        await write("Qualified.cs", own(["    void Read() { Database.SqlQuery<int>(\"SELECT * FROM \" + Books.Table); }"]));
+        for (const file of ["Nested.cs", "Inherits.cs", "Qualified.cs"]) expect(await lines(file), file).not.toContain("Database/dbo.Ledger.sql");
+      });
+
+      it("reads nothing from a constant declared twice, under #if and under #else", async () => {
+        await write("Twice.cs", [
+          "namespace Shop {",
+          "  class Books {",
+          "#if LEGACY",
+          "    const string Table = \"Ledger\";",
+          "#else",
+          "    const string Table = \"Ledger\";",
+          "#endif",
+          "    void Read() { Database.SqlQuery<int>(\"SELECT * FROM \" + Table); }",
+          "  }",
+          "}"
+        ]);
+        expect(await lines("Twice.cs")).not.toContain("Database/dbo.Ledger.sql");
+      });
+    });
+
     describe("a constant folded into a string of SQL, where the compiler reads another name", () => {
       const decoy = new Map([
         ["DecoyTable", [{ liveDocPath: "d", sourcePath: "Database/dbo.DecoyTable.sql", anchor: "symbol-decoytable", kind: "table" }]]
       ]);
       const joined = async (file: string) => (await csharpAdapter.analyze({ absolutePath: path.join(workspaceRoot, file), workspaceRoot, fileIndex: written, symbolIndex: decoy }))?.dependencies.map((entry) => entry.specifier);
 
-      it.fails("a known fault: a field of the enclosing type, named as a type of its name, is taken for the type", async () => {
+      it("draws no line through a field of the enclosing type named as a type of its name, since no constant is folded", async () => {
         await write("Procs.cs", ["namespace Shop { static class Procs { public const string Load = \"DecoyTable\"; } }"]);
         await write("Reader.cs", [
           "namespace Shop {",
@@ -953,7 +1044,7 @@ describe("csharpAdapter", () => {
         expect(await joined("Reader.cs")).not.toContain("Database/dbo.DecoyTable.sql");
       });
 
-      it.fails("a known fault: a member inherited from a base the workspace does not declare hides an outer constant", async () => {
+      it("draws no line through an outer constant an inherited member hides, since no constant is folded", async () => {
         await write("Outer.cs", [
           "namespace Shop {",
           "  class Outer {",
@@ -965,7 +1056,7 @@ describe("csharpAdapter", () => {
         expect(await joined("Outer.cs")).not.toContain("Database/dbo.DecoyTable.sql");
       });
 
-      it.fails("a known fault: a generic type's constant is taken for its non-generic namesake's", async () => {
+      it("draws no line through a non-generic namesake's constant, since no constant is folded", async () => {
         await write("LedgerA.cs", ["namespace Shop { class Ledger { const string Name = \"DecoyTable\"; } }"]);
         await write("LedgerB.cs", ["namespace Shop { class Ledger<T> { const string Name = \"Kept\"; void Run() { Database.SqlQuery<int>(\"SELECT * FROM \" + Name); } } }"]);
         expect(await joined("LedgerB.cs")).not.toContain("Database/dbo.DecoyTable.sql");

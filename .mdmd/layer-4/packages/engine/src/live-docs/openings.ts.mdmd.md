@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/openings.ts`
-- Generated At: 2026-11-21T21:13:44.724Z
+- Generated At: 2026-12-03T23:39:28.599Z
 
 ## Authored
 ### Purpose
@@ -348,6 +348,34 @@ when neither does, however many other schemas hold one: Microsoft documents that
 searched in "the schema that contains this other procedure", and elsewhere in "the user's default schema", before
 `dbo`. The caller's default schema is no fact of the text; it is taken as `dbo`, the default a user is created with,
 and an object declared without a schema, in its creator's default schema, as `dbo`'s.
+
+#### `SQL_STRING_VERB` {#symbol-sql_string_verb}
+- Type: const
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1111)
+
+##### `SQL_STRING_VERB` — Summary
+The verbs by which a string of a source language reads as SQL: a string none of whose own text holds one is no SQL.
+
+#### `SqlStringObjects (interface)` {#symbol-sqlstringobjects-interface}
+- Type: interface
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1117)
+
+##### `SqlStringObjects (interface)` — Summary
+The objects a string of SQL names: those the scan declares, and the names as written of those it does not.
+
+#### `sqlStringObjects (function)` {#symbol-sqlstringobjects-function}
+- Type: function
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1130)
+- Returns: [`SqlStringObjects`](#symbol-sqlstringobjects-interface)
+- Parameters: `pieces`: `ReadonlyArray`; `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
+
+##### `sqlStringObjects (function)` — Summary
+The objects a source language's string of SQL names, read from what the string itself holds and nothing else, by
+C#'s and PowerShell's readers alike. Each reader gives the string's own text in pieces, with `null` for each hole
+the language fills in when it runs: a C# interpolation's expression or a name a concatenation joins, a PowerShell
+variable or sub-expression. A hole is never resolved to what it may hold, and a name it touches (`usp_{suffix}`,
+`{schema}.Orders`) is no name. A string none of whose own text holds a SQL verb is undefined. A name in a string is no
+module's, so a one-part name binds as a loose script's does, to `dbo`'s object ({@link bindSqlName}).
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->

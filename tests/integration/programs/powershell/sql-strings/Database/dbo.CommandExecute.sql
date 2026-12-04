@@ -1,0 +1,6 @@
+CREATE PROCEDURE dbo.CommandExecute
+AS
+BEGIN
+    SELECT 1;
+END;
+GO

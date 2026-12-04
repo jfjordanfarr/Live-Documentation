@@ -1,0 +1,6 @@
+CREATE PROCEDURE dbo.IndexOptimize
+AS
+BEGIN
+    SELECT 1;
+END;
+GO
