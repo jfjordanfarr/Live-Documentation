@@ -86,6 +86,10 @@ One reviewer of this builder's tier, given the code and the three sentences and 
 
 On real code the reviewer drew 53 doors and 50 lines on WebsitePanel and 216 doors and 94 lines on the WCF samples, and read every line that crosses a folder: no false line. Its judgement of the rule: "Mostly yes", a colleague could be told it and rely on it, given the exclusions now built. One round was run; a second, against the mends, was not.
 
+## Verified
+
+`npm run safe:commit` at load average 12 to 30, beside other builders: Live Docs, lint, build and the tests' type-check passed; the unit stage failed 1 of 4,388, a timed case of `forceGraphLayout.test.ts` that then passed alone (51 of 51). The rest was run by hand: the markdown, asset and symbol audits passed; integration failed 3 of 693. Two were this change's, the estate's entries now counting its two WCF contracts (`estate.test.ts`, and the parity ledger's "Entry points: 14 files", now 16), brought level in `eebc9c570`; the third, `cli-twin.test.ts`, timed, passed alone. `npm run oracle:compare` on the estate: 37 of 37 compiler edges, 17 of 20 hand-verified, unchanged. The engine's tests of `live-docs`: 79 files passed.
+
 ## Not done
 
 - **Telling eShop's two copies apart.** What the text holds: the legacy client's `App.config` endpoint and its `Reference.svcmap` both name `http://localhost:62314/CatalogService.svc`, and the legacy service's project names `<IISUrl>http://localhost:62314/</IISUrl>` beside `CatalogService.svc`; the modernized client names `http://localhost:5113/…` and its service `http://localhost:5200/`, which agree with nothing. A rule "where several services carry the contract, the one whose project's site serves the address the client's configuration gives" would join the legacy pair and leave the modernized one, honestly. It chains three readings (the proxy's `ConfigurationName` to its configuration's endpoint, the endpoint's address, a project's `<IISUrl>` and a `.svc`'s path), each an equality of text, and rests on a developer's own server address. It changes what the map shows for every IIS-hosted WCF service, so it is a comparison for root and the owner, not built.
