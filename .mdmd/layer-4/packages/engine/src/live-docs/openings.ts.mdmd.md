@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/openings.ts`
-- Generated At: 2026-12-04T08:55:20.195Z
+- Generated At: 2026-12-04T10:09:12.041Z
 
 ## Authored
 ### Purpose
@@ -505,9 +505,26 @@ to `dbo`, two to that schema), to procedures only, and to the one script that cr
 string that names no procedure, several, or one two or more scripts create, is none: most such strings are no
 procedure's, and nothing is kept of them.
 
+#### `procedureCreatedBySeveral` {#symbol-procedurecreatedbyseveral}
+- Type: function
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1433)
+- Parameters: `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
+
+##### `procedureCreatedBySeveral` — Summary
+The name, as written, of the one procedure a plain string names when two or more scripts create it, which {@link procedureByName} joins to none: for the reader to say ({@link sqlSeveralNotice}).
+
+#### `sqlSeveralNotice` {#symbol-sqlseveralnotice}
+- Type: function
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1450)
+
+##### `sqlSeveralNotice` — Summary
+What a reader says of a name it leaves unlinked because two or more scripts create it, as the SQL reader says it, so
+that the run counts every reader's such names under one reason at its end: the generator names the file before the
+subject, which is the name as written.
+
 #### `procedureNameKept` {#symbol-procedurenamekept}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1444)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1462)
 - Parameters: `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 
 ##### `procedureNameKept` — Summary

@@ -190,6 +190,21 @@ describe("the designer adapters", () => {
     ]);
   });
 
+  it("joins a name two scripts create to neither, and says so as the SQL reader does", async () => {
+    const absolutePath = await write("Shop/Shop.dbml", "<Database Name=\"Shop\">\n  <Table Name=\"dbo.Orders\"><Type Name=\"Order\" /></Table>\n  <Function Name=\"dbo.usp_Get\" Method=\"Get\" />\n</Database>");
+    const at = (sourcePath: string, kind: string) => ({ liveDocPath: "d", sourcePath, anchor: "a", kind });
+    const symbolIndex: WorkspaceSymbolIndex = new Map([
+      ["dbo.Orders", [at("Database/SqlServer/Orders.sql", "table"), at("Database/MySql/Orders.sql", "table")]],
+      ["dbo.usp_Get", [at("Database/install.sql", "procedure"), at("Database/upgrade.sql", "procedure")]]
+    ]);
+    const result = await linqToSqlAdapter.analyze({ absolutePath, workspaceRoot, symbolIndex });
+    expect(result?.dependencies).toEqual([]);
+    expect(result?.notices).toEqual([
+      { reason: "names several scripts create, left unlinked", subject: "dbo.Orders" },
+      { reason: "names several scripts create, left unlinked", subject: "dbo.usp_Get" }
+    ]);
+  });
+
   it("reads a typed DataSet and an Entity Framework model through the same binding", async () => {
     const symbolIndex = declared([["dbo.usp_Get", "procedure", "Database/Procedures.sql"], ["dbo.Orders", "table", "Database/Orders.sql"]]);
     const xsd = await write("Data/Shop.xsd", "<xs:schema xmlns:xs=\"x\" xmlns:msdata=\"urn:schemas-microsoft-com:xml-msdata\"><xs:annotation><xs:appinfo><DataSource><Sources><DbSource Name=\"Get\"><SelectCommand><DbCommand CommandType=\"StoredProcedure\"><CommandText>Shop.dbo.usp_Get</CommandText></DbCommand></SelectCommand></DbSource></Sources></DataSource></xs:appinfo></xs:annotation><xs:element name=\"Shop\" msdata:IsDataSet=\"true\" /></xs:schema>");

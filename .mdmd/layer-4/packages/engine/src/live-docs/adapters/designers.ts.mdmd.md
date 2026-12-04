@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/designers.ts`
-- Generated At: 2026-12-04T08:55:18.515Z
+- Generated At: 2026-12-04T10:09:10.658Z
 
 ## Authored
 ### Purpose
@@ -20,7 +20,7 @@ Reads the designer files of .NET data access, a typed DataSet (`.xsd`), a LINQ t
 ### Public Symbols
 #### `readTypedDataSet` {#symbol-readtypeddataset}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L180)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L185)
 
 ##### `readTypedDataSet` — Summary
 What a typed DataSet offers and uses. An `.xsd` that holds no DataSet (an XML schema of a service reference or of a
@@ -31,7 +31,7 @@ the `DbSource` above it says `DbObjectType="Function"`; any other command's text
 
 #### `readLinqToSql` {#symbol-readlinqtosql}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L222)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L227)
 
 ##### `readLinqToSql` — Summary
 What a LINQ to SQL model offers and uses: each `<Table>`'s entity class (`<Type Name>`) and each `<Function>`'s
@@ -40,7 +40,7 @@ procedure, or a function where `IsComposable="true"`. Only elements under the mo
 
 #### `readEntityModel` {#symbol-readentitymodel}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L252)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L257)
 
 ##### `readEntityModel` — Summary
 What an Entity Framework model offers and uses. Offered: the conceptual model's entity types and its container's
@@ -49,7 +49,7 @@ function imports. Used: what its storage model (`StorageModels`) names, in every
 
 #### `typedDataSetAdapter` {#symbol-typeddatasetadapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L306)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L312)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `typedDataSetAdapter` — Summary
@@ -57,7 +57,7 @@ Language adapter for typed DataSets (`.xsd`): its tables and queries as symbols,
 
 #### `linqToSqlAdapter` {#symbol-linqtosqladapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L308)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L314)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `linqToSqlAdapter` — Summary
@@ -65,7 +65,7 @@ Language adapter for LINQ to SQL models (`.dbml`): its entity classes and method
 
 #### `entityModelAdapter` {#symbol-entitymodeladapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L310)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L316)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `entityModelAdapter` — Summary
@@ -84,6 +84,7 @@ Language adapter for Entity Framework models (`.edmx`): its entity types and fun
 - [`core.PublicSymbolEntry`](../core.ts.mdmd.md#symbol-publicsymbolentry) (type-only)
 - [`core.SourceAnalysisResult`](../core.ts.mdmd.md#symbol-sourceanalysisresult) (type-only)
 - [`core.WorkspaceSymbolIndex`](../core.ts.mdmd.md#symbol-workspacesymbolindex) (type-only)
+- [`coreTypes.SourceNotice`](../coreTypes.ts.mdmd.md#symbol-sourcenotice) (type-only)
 - [`openings.DeclaredSqlObject`](../openings.ts.mdmd.md#symbol-declaredsqlobject) (type-only)
 - [`openings.bindSqlName`](../openings.ts.mdmd.md#symbol-bindsqlname)
 - [`openings.matchSqlObject`](../openings.ts.mdmd.md#symbol-matchsqlobject)
@@ -91,6 +92,7 @@ Language adapter for Entity Framework models (`.edmx`): its entity types and fun
 - [`openings.soleCreator`](../openings.ts.mdmd.md#symbol-solecreator)
 - [`openings.sqlNameParts`](../openings.ts.mdmd.md#symbol-sqlnameparts)
 - [`openings.sqlObjectName`](../openings.ts.mdmd.md#symbol-sqlobjectname-function)
+- [`openings.sqlSeveralNotice`](../openings.ts.mdmd.md#symbol-sqlseveralnotice)
 - [`openings.sqlStringObjects`](../openings.ts.mdmd.md#symbol-sqlstringobjects-function)
 - [`openings.sqlWrittenName`](../openings.ts.mdmd.md#symbol-sqlwrittenname)
 - [`compareText`](../../tooling/compareText.ts.mdmd.md#symbol-comparetext)

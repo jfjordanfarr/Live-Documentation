@@ -1426,11 +1426,29 @@ const PROCEDURE_NAME = /^(?:\[[^\]]+\]|[A-Za-z_@#][\w@#$]*)(?:\s*\.\s*(?:\[[^\]]
  * procedure's, and nothing is kept of them.
  */
 export function procedureByName(text: string, index: WorkspaceSymbolIndex | undefined): DeclaredSqlObject[] {
-  if (!index || !PROCEDURE_NAME.test(text)) return [];
+  return procedureCreators(text, index).linked;
+}
+
+/** The name, as written, of the one procedure a plain string names when two or more scripts create it, which {@link procedureByName} joins to none: for the reader to say ({@link sqlSeveralNotice}). */
+export function procedureCreatedBySeveral(text: string, index: WorkspaceSymbolIndex | undefined): string | undefined {
+  return procedureCreators(text, index).several ? text.trim() : undefined;
+}
+
+function procedureCreators(text: string, index: WorkspaceSymbolIndex | undefined): { linked: DeclaredSqlObject[]; several: boolean } {
+  if (!index || !PROCEDURE_NAME.test(text)) return { linked: [], several: false };
   const name     = sqlObjectName(text);
   const declared = bindSqlName({ name }, matchSqlObject(name, index).filter((object) => object.location.kind === "procedure"));
   const procedures = new Set(declared.map((object) => (object.parts.length >= 2 ? object.parts.slice(-2) : ["dbo", ...object.parts]).join(".").toLowerCase()));
-  return procedures.size === 1 ? soleCreator(declared).linked : [];
+  return procedures.size === 1 ? soleCreator(declared) : { linked: [], several: false };
+}
+
+/**
+ * What a reader says of a name it leaves unlinked because two or more scripts create it, as the SQL reader says it, so
+ * that the run counts every reader's such names under one reason at its end: the generator names the file before the
+ * subject, which is the name as written.
+ */
+export function sqlSeveralNotice(subject: string): { reason: string; subject: string } {
+  return { reason: SQL_SEVERAL_CREATORS, subject };
 }
 
 /**

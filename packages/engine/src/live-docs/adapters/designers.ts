@@ -41,7 +41,8 @@ import path from "../../tooling/enginePath";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText } from "../../tooling/sourceText";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, WorkspaceSymbolIndex } from "../core";
-import { bindSqlName, matchSqlObject, procedureByName, soleCreator, sqlNameParts, sqlObjectName, sqlStringObjects, sqlWrittenName, type DeclaredSqlObject } from "../openings";
+import type { SourceNotice } from "../coreTypes";
+import { bindSqlName, matchSqlObject, procedureByName, soleCreator, sqlNameParts, sqlObjectName, sqlSeveralNotice, sqlStringObjects, sqlWrittenName, type DeclaredSqlObject } from "../openings";
 import { xmlAncestor, xmlChild, xmlElements, xmlText, type XmlElement } from "./dotnetXml";
 import type { LanguageAdapter } from "./index";
 
@@ -97,14 +98,16 @@ const TABLE_OR_VIEW: ReadonlySet<string> = new Set(["table", "view"]);
 const MSDATA = "urn:schemas-microsoft-com:xml-msdata";
 
 /** The declared objects a use binds to, and the names as written of those nothing in the scan creates. */
-function bindUses(uses: DatabaseUse[], index: WorkspaceSymbolIndex | undefined): { declared: DeclaredSqlObject[]; unresolved: string[] } {
+function bindUses(uses: DatabaseUse[], index: WorkspaceSymbolIndex | undefined): { declared: DeclaredSqlObject[]; unresolved: string[]; several: string[] } {
   const declared: DeclaredSqlObject[] = [];
   const unresolved: string[] = [];
+  const several: string[] = [];
   for (const use of uses) {
     if ("sql" in use) {
       const named = sqlStringObjects([use.sql], index);
       declared.push(...(named?.declared ?? []));
       unresolved.push(...(named?.unresolved ?? []));
+      several.push(...(named?.several ?? []));
       continue;
     }
     const written = sqlWrittenName(use.object);
@@ -132,14 +135,15 @@ function bindUses(uses: DatabaseUse[], index: WorkspaceSymbolIndex | undefined):
       created = all.length > 0;
     }
     if (!created) unresolved.push(written);
+    else if (bound.length === 0) several.push(written);
     else declared.push(...bound);
   }
-  return { declared, unresolved };
+  return { declared, unresolved, several };
 }
 
 /** A designer file's dependencies: a line to each file that creates an object it names, and each name nothing creates, all observed from a contract. */
-function databaseDependencies(uses: DatabaseUse[], thisFile: string, index: WorkspaceSymbolIndex | undefined): DependencyEntry[] {
-  const { declared, unresolved } = bindUses(uses, index);
+function databaseDependencies(uses: DatabaseUse[], thisFile: string, index: WorkspaceSymbolIndex | undefined): { dependencies: DependencyEntry[]; notices: SourceNotice[] } {
+  const { declared, unresolved, several } = bindUses(uses, index);
   const byFile = new Map<string, Set<string>>();
   for (const object of declared) {
     if (object.location.sourcePath === thisFile) continue;
@@ -151,7 +155,8 @@ function databaseDependencies(uses: DatabaseUse[], thisFile: string, index: Work
     .sort(([left], [right]) => compareText(left, right))
     .map(([file, names]) => ({ specifier: file, resolvedPath: file, symbols: Array.from(names).sort(), kind: "import" as const, basis: "contract" as const }));
   for (const name of Array.from(new Set(unresolved)).sort(compareText)) lines.push({ specifier: name, symbols: [], kind: "import", basis: "contract" });
-  return lines;
+  // A name two or more scripts create is joined to none, and said, as the SQL reader says it.
+  return { dependencies: lines, notices: Array.from(new Set(several)).sort(compareText).map(sqlSeveralNotice) };
 }
 
 /** The symbols a designer file offers, one per kind and name, in the order of their lines. */
@@ -297,7 +302,8 @@ function designerAdapter(id: string, extension: string, read: (source: string) =
     async analyze({ absolutePath, workspaceRoot, fileIndex, symbolIndex }): Promise<SourceAnalysisResult | null> {
       const reading = read(await readSourceText(absolutePath, fileIndex));
       const thisFile = normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath));
-      return { symbols: offered(reading.symbols), dependencies: databaseDependencies(reading.uses, thisFile, symbolIndex) };
+      const { dependencies, notices } = databaseDependencies(reading.uses, thisFile, symbolIndex);
+      return { symbols: offered(reading.symbols), dependencies, ...(notices.length > 0 ? { notices } : {}) };
     }
   };
 }

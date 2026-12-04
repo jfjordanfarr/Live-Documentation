@@ -1350,6 +1350,8 @@ describe("csharpAdapter", () => {
       expect(result?.dependencies.filter((entry) => entry.basis === "contract").map((entry) => entry.specifier).sort()).toEqual([
         "Database/GetOrder.sql", "Database/RawOrder.sql", "Database/ShipOrder.sql"
       ].sort());
+      // And says so, as the SQL reader says it, for the run to count at its end.
+      expect(result?.notices).toEqual([{ reason: "names several scripts create, left unlinked", subject: "Twice" }]);
     });
 
     // The second review's means of folding, tried on the rule of a string of SQL with a verb: since the night of 2026-12-03 no
