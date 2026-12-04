@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/procedures/App/Orders/EnterpriseReader.cs`
-- Generated At: 2026-12-04T05:22:11.708Z
+- Generated At: 2026-12-04T07:26:37.486Z
 
 ## Authored
 ### Purpose
@@ -33,9 +33,17 @@ Enterprise Library's Data Access Block, whose GetStoredProcCommand takes a proce
 - Source: [source](../../../../../../../../../tests/integration/programs/csharp/procedures/App/Orders/EnterpriseReader.cs#L17)
 - Returns: `IDataReader`
 
+#### `Archived` {#symbol-archived}
+- Type: method
+- Source: [source](../../../../../../../../../tests/integration/programs/csharp/procedures/App/Orders/EnterpriseReader.cs#L28)
+- Returns: `IDataReader`
+
+##### `Archived` — Summary
+A procedure no script of the scan creates, named where the code says it is one: kept as a name.
+
 #### `Text` {#symbol-text}
 - Type: method
-- Source: [source](../../../../../../../../../tests/integration/programs/csharp/procedures/App/Orders/EnterpriseReader.cs#L25)
+- Source: [source](../../../../../../../../../tests/integration/programs/csharp/procedures/App/Orders/EnterpriseReader.cs#L34)
 - Returns: `IDataReader`
 
 ##### `Text` — Summary
@@ -44,6 +52,7 @@ A bare name given for SQL text names no procedure.
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
+- `ListArchivedLines` (contract)
 - `Microsoft.Practices.EnterpriseLibrary.Data`
 - [`dbo.ListOrderLines`](../../Database/dbo.ListOrderLines.sql.mdmd.md#symbol-dbolistorderlines) (contract)
 <!-- LIVE-DOC:END Dependencies -->

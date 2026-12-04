@@ -11,6 +11,7 @@ import {
   matchSqlObject,
   parseRouteSymbol,
   procedureByName,
+  procedureNameKept,
   routeSegments,
   routesMatch,
   routeSymbolName,
@@ -593,6 +594,24 @@ describe("a string of SQL in a source language (sqlStringObjects)", () => {
     expect(sqlStringObjects(["SELECT * FROM ", null, " WHERE Id = 1"], index)?.unresolved).toEqual([]);
     expect(files(["SELECT * FROM Orders WHERE Id = ", null])).toEqual(["Database/dbo.Orders.sql"]);
   });
+
+  it("reads a statement only where a statement begins, and a fragment only when it begins as a query's", () => {
+    expect(sqlStringObjects(["Merging configuration from a package object"], index)).toBeUndefined();
+    expect(sqlStringObjects(["Update Orders from the old list"], index)).toBeUndefined();
+    expect(sqlStringObjects(["Please execute Ops.Reset now"], index)).toBeUndefined();
+    expect(files(["UPDATE Orders SET Total = 0"])).toEqual(["Database/dbo.Orders.sql"]);
+    expect(files(["IF EXISTS (SELECT 1 FROM Orders) EXEC Ops.Reset"])).toEqual(["Database/dbo.Orders.sql", "Database/Ops.Reset.sql"]);
+    expect(files(["INSERT INTO Orders SELECT * FROM Orders_2026 WITH (NOLOCK)"])).toEqual(["Database/dbo.Orders.sql", "Database/dbo.Orders_2026.sql"]);
+    expect(files(["\" -Query \"EXEC Ops.Reset "])).toEqual(["Database/Ops.Reset.sql"]);
+    expect(files(["\n  UNION SELECT Id FROM Orders"])).toEqual(["Database/dbo.Orders.sql"]);
+    expect(files(["FROM Orders o "])).toEqual(["Database/dbo.Orders.sql"]);
+    expect(sqlStringObjects(["from Orders o "], index)).toBeUndefined();
+  });
+
+  it("names nothing by an empty name or a format's placeholder", () => {
+    expect(sqlStringObjects(["SELECT * FROM [", null, "]"], index)?.unresolved).toEqual([]);
+    expect(sqlStringObjects(["INSERT INTO [{0}] VALUES (1)"], index)?.unresolved).toEqual([]);
+  });
 });
 
 // The by-name rule's one binding, shared by the C# and PowerShell readers: a plain string that is, whole, one
@@ -611,6 +630,17 @@ describe("a procedure named by a plain string (procedureByName)", () => {
   it("joins every script that creates the one procedure, a one-part name in dbo", () => {
     expect(files("GetOrder")).toEqual(["Database/install.sql", "Database/upgrade.sql"]);
     expect(files("[sales].[GetOrder]")).toEqual(["Database/sales.GetOrder.sql"]);
+  });
+
+  it("keeps, as written, a procedure's name nothing of the scan is called, and no variable, temporary object or name the scan holds", () => {
+    expect(procedureNameKept(" [audit].[WriteOutside] ", index)).toBe("[audit].[WriteOutside]");
+    expect(procedureNameKept("GetOrder", index)).toBeUndefined();
+    expect(procedureNameKept("Orders", index)).toBeUndefined();
+    expect(procedureNameKept("Ship", index)).toBeUndefined();
+    expect(procedureNameKept("@id", index)).toBeUndefined();
+    expect(procedureNameKept("#work", index)).toBeUndefined();
+    expect(procedureNameKept("usp missing", index)).toBeUndefined();
+    expect(procedureNameKept("usp_Missing", undefined)).toBeUndefined();
   });
 
   it("joins nothing for a table, a name in no bound schema, a name with more than the name, or no index", () => {

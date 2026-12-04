@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/powershell.ts`
-- Generated At: 2026-12-04T06:15:00.431Z
+- Generated At: 2026-12-04T07:36:52.595Z
 
 ## Authored
 ### Purpose
@@ -30,13 +30,14 @@ The PowerShell adapter: parses `.ps1`, `.psm1` and `.psd1` with the engine's own
 - Since 2026-11-21 a relative path without its extension, `./build` beside both `build` and `build.ps1`, is `build.ps1`, as Windows runs it: the owner's run on their own Windows machine that day, kept as `tests/integration/fixtures/powershell-wires/expected/windows-runs.json`, and PowerShell's source both say so, where pwsh on Unix runs `build`; a rooted path, `$PSScriptRoot/build`, is `build` on both, as before (`resolveScript`). The parser's record, pwsh's on Linux, keeps Unix's answer, held in the oracle test's register by its cause. The four PowerShell corpora hold no such pair and moved by no line ([the record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/readers-batch/README.md)).
 - Since the evening of 2026-11-21 the `.ps1` is tried first only for a name with no extension of its own, as PowerShell's `ConstructSearchPatternsFromName` does: `./build.v2` beside `build.v2` and `build.v2.ps1` is `build.v2` on both platforms, as the reader read it before the change of that day ([the record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/readers-batch/README.md#the-second-round-after-an-independent-review)).
 - Since 2026-12-04 a bare name is read in one place, the C# reader's by-name position: a procedure's name, whole, as a command's text where the same function, or the script's own level, sets a command to run a stored procedure (`procedureTexts`, bound by `procedureByName`). The census of that day ([its record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-naming-census/README.md), asked for in [the day's record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/2026-12-04.1.record.md#turn-1)) found the form in the scripts of ScriptRunner's ActionPacks and Sitecore's docker images, 8 places, each a procedure's name by intent; none of their procedures is created by a `.sql` file of the same repository, so on public code the position joins nothing yet: its worth is to a workspace that holds the procedures' scripts beside the scripts that call them, the owner's kind of code.
+- Since the evening of 2026-12-04 `Invoke-DbaQuery -Query 'name' -CommandType StoredProcedure` names a procedure as a command's text does, a name of either position created by nothing of the scan is kept as written ([the census, section 10](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-naming-census/README.md#10-a-procedures-name-kept-where-the-code-says-it-runs-one)), and a string joined with `+` is read once, whole, a variable in it a hole (section 11). The shared reading of SQL in a string no longer reads English: the 72 false lines a deployment module's test names drew are gone (section 9).
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `analyzePowerShellSource` {#symbol-analyzepowershellsource}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/powershell.ts#L2177)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/powershell.ts#L2239)
 
 ##### `analyzePowerShellSource` — Summary
 Analyzes one PowerShell file from its text, without the generator: a
@@ -47,7 +48,7 @@ what it names and the root module it declares. Paths are resolved against
 
 #### `powershellAdapter` {#symbol-powershelladapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/powershell.ts#L2242)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/powershell.ts#L2310)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `powershellAdapter` — Summary
@@ -77,6 +78,7 @@ Language adapter for PowerShell (`.ps1`, `.psm1`, `.psd1`): published functions 
 - [`coreTypes.SourceNotice`](../coreTypes.ts.mdmd.md#symbol-sourcenotice) (type-only)
 - [`coreTypes.WorkspaceSymbolIndex`](../coreTypes.ts.mdmd.md#symbol-workspacesymbolindex) (type-only)
 - [`openings.procedureByName`](../openings.ts.mdmd.md#symbol-procedurebyname)
+- [`openings.procedureNameKept`](../openings.ts.mdmd.md#symbol-procedurenamekept)
 - [`openings.sqlStringObjects`](../openings.ts.mdmd.md#symbol-sqlstringobjects-function)
 - [`compareText`](../../tooling/compareText.ts.mdmd.md#symbol-comparetext)
 - [`enginePath.path`](../../tooling/enginePath.ts.mdmd.md)

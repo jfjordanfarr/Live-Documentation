@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/openings.ts`
-- Generated At: 2026-12-04T05:22:00.373Z
+- Generated At: 2026-12-04T07:26:18.457Z
 
 ## Authored
 ### Purpose
@@ -31,6 +31,7 @@ The vocabulary of what a file serves across a process boundary, and how a call f
 - Since 2026-11-17 a development container's second configuration, one folder down (`.devcontainer/<name>/devcontainer.json`), is a tooling entry like the first: it is the third place the Dev Containers specification gives such a file, and this repository gained one that day for the host's graphics card, which the walk from the entry points then reported as a file nothing reaches ([the record](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-17/2026-11-17.1.record.md#work-notes-turns-8-to-10)). Two folders down is no documented place and is not one here.
 - Since the evening of 2026-11-21 a trigger written with its timing before its table opens no body at all, where the batch's first version found where its body ended: in none of SQLite, MySQL, PostgreSQL and Oracle does a trigger's body create a table, so no fact needed the rules that found its end. What needs the reader to know a script's dialect (PostgreSQL's `public` and `$$`, MySQL's comments and escapes, SQLite's own comments and `temp`) is in the ledger of known differences ([the record](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/readers-batch/README.md#the-second-round-after-an-independent-review)).
 - Since 2026-12-04 `procedureByName` is the by-name rule's one binding, which the C# and PowerShell readers share: a plain string that is, whole, one procedure's name (schema and name, `dbo` when none is written), joined to every script that creates it, and to nothing when it names no procedure or several ([the census of that day](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-naming-census/README.md)).
+- Since the evening of 2026-12-04 a string of a source language is read as SQL only where it holds SQL (`sqlStatementsOf`): a statement's verb counts only where a statement begins, an UPDATE only with a SET, and the string's clauses are read only when one counts or the string is a query's fragment beginning in capitals with FROM, a JOIN, WHERE or UNION; an empty name or a format's placeholder names nothing. Measured first on the readers' own strings in 39 repositories, against five other candidates: it drops the 73 false lines English drew (72 in a deployment module's tests, one from a C# log message) and no true line, and 223 of the 726 names C# kept, all but 7 words of English ([the census, section 9](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-naming-census/README.md#9-english-read-as-sql-measured-and-mended)). `procedureNameKept` keeps, as written, a procedure named where the code says it runs one and created by nothing of the scan (section 10).
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
@@ -359,14 +360,14 @@ The verbs by which a string of a source language reads as SQL: a string none of 
 
 #### `SqlStringObjects (interface)` {#symbol-sqlstringobjects-interface}
 - Type: interface
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1117)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1151)
 
 ##### `SqlStringObjects (interface)` — Summary
 The objects a string of SQL names: those the scan declares, and the names as written of those it does not.
 
 #### `sqlStringObjects (function)` {#symbol-sqlstringobjects-function}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1130)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1166)
 - Returns: [`SqlStringObjects`](#symbol-sqlstringobjects-interface)
 - Parameters: `pieces`: `ReadonlyArray`; `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 
@@ -375,12 +376,14 @@ The objects a source language's string of SQL names, read from what the string i
 C#'s and PowerShell's readers alike. Each reader gives the string's own text in pieces, with `null` for each hole
 the language fills in when it runs: a C# interpolation's expression or a name a concatenation joins, a PowerShell
 variable or sub-expression. A hole is never resolved to what it may hold, and a name it touches (`usp_{suffix}`,
-`{schema}.Orders`) is no name. A string none of whose own text holds a SQL verb is undefined. A name in a string is no
+`{schema}.Orders`) is no name, nor is an empty name or a format's placeholder (`[{0}]`). A string none of whose own
+text holds a SQL verb is undefined, and so is one that holds no statement where a statement begins and is no query's
+fragment ({@link sqlStatementsOf}): English that holds "from" or "update" names nothing. A name in a string is no
 module's, so a one-part name binds as a loose script's does, to `dbo`'s object ({@link bindSqlName}).
 
 #### `procedureByName` {#symbol-procedurebyname}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1152)
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1192)
 - Returns: [`DeclaredSqlObject`](#symbol-declaredsqlobject)[]
 - Parameters: `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
 
@@ -390,6 +393,19 @@ readers share: the string is, whole, a procedure's name, bound as a name in a st
 to `dbo`, two to that schema), to procedures only. One procedure is its schema (`dbo` when none is written) and its
 name, however many scripts create it, and each of them is returned. A string that names no procedure, or several, is
 none: most such strings are no procedure's, and nothing is kept of them.
+
+#### `procedureNameKept` {#symbol-procedurenamekept}
+- Type: function
+- Source: [source](../../../../../../packages/engine/src/live-docs/openings.ts#L1208)
+- Parameters: `index`: [`WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex)
+
+##### `procedureNameKept` — Summary
+The name to keep, as written, of a procedure a plain string names where the code says outright that it runs one (a
+command's text, `GetStoredProcCommand`, a call that passes `CommandType.StoredProcedure`), when no script of the scan
+creates anything of that name: kept as a contract by name, as a string of SQL keeps one, so that a scan of code
+without its database still says which procedures it calls and a map of several scans can match it. Undefined when the
+string is no procedure's name as written, or the scan creates an object of that name (bound or not), or there is no
+index to look in.
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->

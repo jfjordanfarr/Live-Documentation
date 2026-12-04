@@ -64,20 +64,44 @@ const last = (name: string) => name.toLowerCase().replace(/[[\]"]/gu, "").split(
  */
 const STATEMENT_VERB = /\b(SELECT|INSERT|UPDATE|DELETE|MERGE|EXEC|EXECUTE|TRUNCATE|WITH)\b/giu;
 const STARTS_AFTER = /(?:^|[;()"']|\n[ \t]*|\b(?:BEGIN|THEN|ELSE|AS|UNION|ALL|INTERSECT|EXCEPT|GO))\s*$/iu;
-function neutralized(own: string): { text: string; counted: boolean } {
+/**
+ * F4, after the adversarial review: each verb also wants the shape of its statement after it. WITH a name and AS (,
+ * UPDATE a name (and a table hint) then SET, INSERT a VALUES, SELECT or EXEC later, MERGE a USING later; and a verb put
+ * out of sight becomes `;`, so that it is never read as the name of the verb before it.
+ */
+const NAME = String.raw`(?:\[[^\]]+\]|[A-Za-z_#@][\w#@$]*|${HOLE})(?:\s*\.\s*(?:\[[^\]]+\]|[A-Za-z_#@][\w#@$]*|${HOLE}))*`;
+const SHAPE: Record<string, RegExp> = {
+  WITH: new RegExp(String.raw`^WITH\s+${NAME}\s*(?:\([^)]*\)\s*)?AS\s*\(`, "iu"),
+  UPDATE: new RegExp(String.raw`^UPDATE\s+(?:TOP\s*\([^)]*\)\s*)?${NAME}(?:\s+WITH\s*\([^)]*\))?\s+SET\b`, "iu"),
+  INSERT: /^INSERT\b[\s\S]*\b(?:VALUES|SELECT|EXEC|EXECUTE)\b/iu,
+  MERGE: /^MERGE\b[\s\S]*\bUSING\b/iu
+};
+function neutralized(own: string, shaped: boolean | "semicolon" = false): { text: string; counted: boolean } {
+  if (shaped === "semicolon") {
+    // F3 as built, with a verb put out of sight becoming `;` (never a name) and SELECT and WITH left in place.
+    let counted = false;
+    const text = own.replace(STATEMENT_VERB, (verb: string, _: string, at: number) => {
+      const before = own.slice(0, at).replace(/--[^\n]*$/u, "").replace(/\/\*[\s\S]*?\*\/\s*$/u, "");
+      if (STARTS_AFTER.test(before) && !(/^UPDATE$/iu.test(verb) && !/\bSET\b/iu.test(own.slice(at)))) { counted = true; return verb; }
+      return /^(?:SELECT|WITH)$/iu.test(verb) ? verb : ";".padEnd(verb.length);
+    });
+    return { text, counted };
+  }
   let counted = false;
   const text = own.replace(STATEMENT_VERB, (verb: string, _: string, at: number) => {
     const before = own.slice(0, at).replace(/--[^\n]*$/u, "").replace(/\/\*[\s\S]*?\*\/\s*$/u, "");
-    const starts = STARTS_AFTER.test(before) && !(/^UPDATE$/iu.test(verb) && !/\bSET\b/iu.test(own.slice(at)));
+    const shape = SHAPE[verb.toUpperCase()];
+    const starts = STARTS_AFTER.test(before) && (shaped ? !shape || shape.test(own.slice(at)) : !(/^UPDATE$/iu.test(verb) && !/\bSET\b/iu.test(own.slice(at))));
     if (starts) { counted = true; return verb; }
+    if (shaped) return /^(?:SELECT|WITH)$/iu.test(verb) ? verb : ";".padEnd(verb.length);
     return verb.replace(/^./u, "_");
   });
   return { text, counted };
 }
 const FRAGMENT = /^(?:\s|[(])*(?:FROM|WHERE|UNION|(?:(?:INNER|LEFT|RIGHT|FULL|CROSS)\s+(?:OUTER\s+)?)?JOIN)\b/u;
-function statementNames(record: Record, fragments: "none" | "any" | "capitals"): Set<string> {
+function statementNames(record: Record, fragments: "none" | "any" | "capitals", shaped: boolean | "semicolon" = false): Set<string> {
   const own = text(record);
-  const { text: neutral, counted } = neutralized(own);
+  const { text: neutral, counted } = neutralized(own, shaped);
   const fragment = fragments === "any" ? new RegExp(FRAGMENT.source, "iu").test(own) : fragments === "capitals" ? FRAGMENT.test(own) : false;
   if (!counted && !fragment) return new Set();
   const names = new Set<string>();
@@ -101,6 +125,8 @@ const variants: Record<string, (record: Record) => { lines: Array<[string, strin
 variants.F1 = (record) => byNames(record, statementNames(record, "none"));
 variants.F2 = (record) => byNames(record, statementNames(record, "any"));
 variants.F3 = (record) => byNames(record, statementNames(record, "capitals"));
+variants.F4 = (record) => byNames(record, statementNames(record, "capitals", true));
+variants.F3s = (record) => byNames(record, statementNames(record, "capitals", "semicolon"));
 variants["A+B"] = (record) => (isMessage(record) ? { lines: [], kept: [] } : variants.A(record));
 variants["C+B"] = (record) => (isMessage(record) ? { lines: [], kept: [] } : variants.C(record));
 

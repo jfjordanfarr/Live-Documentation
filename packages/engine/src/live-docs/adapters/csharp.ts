@@ -50,8 +50,13 @@
  * sql-naming-census/README.md). Its claim is of the text, not of the run:
  * "this file holds that procedure's name there". No constant is folded into
  * it, no use followed, no name resolved; a string that names no procedure, or
- * several, draws nothing and keeps no name (`procedureByName`, shared with the
- * PowerShell reader). Rules that proved a call from the syntax were taken out
+ * several, draws nothing (`procedureByName`, shared with the PowerShell
+ * reader). Where the code says outright that it runs a procedure (all but the
+ * constant), a name nothing of the scan is called is kept as written
+ * (`procedureNameKept`), for a map of several scans to match; from a call that
+ * passes the type, only its one plain string. A concatenation is read once,
+ * whole; the shared reading of a string of SQL takes it as SQL only where it
+ * holds a statement where a statement begins, or a query's fragment. Rules that proved a call from the syntax were taken out
  * on 2026-12-03 after two independent reviews (AI-Agent-Workspace/
  * AgentSessionHistory/2026/12/2026-12-03/Probes/csharp-to-procedures/
  * README.md, sections 11 and 12). A signature's type, a
@@ -87,6 +92,7 @@ import {
   matchRoute,
   matchSqlObject,
   procedureByName,
+  procedureNameKept,
   routeSegments,
   routeSymbolName,
   sqlObjectName,
@@ -214,6 +220,8 @@ interface FileFacts {
   comments:       number[];
   /** The plain strings that may be a stored procedure's name, by the by-name rule (`procedureNamePlaces`). */
   procedureNames: string[];
+  /** Of them, those standing where the code says outright that it runs a procedure (all but the constants' values). */
+  procedureCommands: string[];
   /** The whole literal value of each string constant the file declares, for the configuration keys among them. */
   constantStrings: string[];
   /** Each type's own `const string`s of whole literal value, by its qualified name; null where two types of that name share the file. */
@@ -533,12 +541,13 @@ function argumentValue(argument: SyntaxNode): SyntaxNode | null {
  * whole literal value of a string constant (`const string`, a field or a local, or a `static readonly string` field),
  * wherever it is declared. Whether a string is a procedure's name is the scan's to say (`contractDependencies`).
  */
-function procedureNamePlaces(root: SyntaxNode): { names: string[]; constants: string[] } {
+function procedureNamePlaces(root: SyntaxNode): { names: string[]; constants: string[]; commands: string[] } {
   const names: string[] = [];
   const constants: string[] = [];
+  const commands: string[] = [];
   const take = (node: SyntaxNode | null | undefined): void => {
     const value = wholeLiteral(node);
-    if (value !== undefined) names.push(value);
+    if (value !== undefined) { names.push(value); commands.push(value); }
   };
   const writesStoredProcedure = (node: SyntaxNode): boolean =>
     (node.type === "member_access_expression" && STORED_PROCEDURE_TYPE.test(node.text.replace(/\s+/gu, ""))) || node.namedChildren.some(writesStoredProcedure);
@@ -555,7 +564,16 @@ function procedureNamePlaces(root: SyntaxNode): { names: string[]; constants: st
       // A call that passes `CommandType.StoredProcedure`, by place or by name (Dapper's `commandType:`), is given its
       // procedure's name as a plain string of its own arguments, wherever it stands among them.
       const values = node.namedChildren.filter((child) => child.type === "argument").map(argumentValue);
-      if (values.some((value) => value && STORED_PROCEDURE_TYPE.test(value.text.replace(/\s+/gu, "")))) values.forEach(take);
+      if (values.some((value) => value && STORED_PROCEDURE_TYPE.test(value.text.replace(/\s+/gu, "")))) {
+        // Every plain string of the call may bind to a procedure the scan creates; one is kept as a name only when it
+        // is the call's only plain string (not beside a connection's name, or Dapper's `splitOn:`).
+        const plain = values.filter((value) => wholeLiteral(value) !== undefined);
+        for (const value of plain) {
+          const literal = wholeLiteral(value)!;
+          names.push(literal);
+          if (plain.length === 1) commands.push(literal);
+        }
+      }
     }
     for (const child of node.namedChildren) commandTexts(child);
   };
@@ -598,7 +616,7 @@ function procedureNamePlaces(root: SyntaxNode): { names: string[]; constants: st
   if (topLevel.some(writesStoredProcedure)) topLevel.forEach(commandTexts);
   topLevel.forEach(storedProcCommands);
   visit(root);
-  return { names, constants };
+  return { names, constants, commands };
 }
 
 /** The single string literal an attribute argument holds, if that is what it is. */
@@ -778,6 +796,7 @@ class FileExtractor {
     tableUses:      [],
     comments:       [],
     procedureNames: [],
+    procedureCommands: [],
     constantStrings: [],
     ownConstants:    new Map(),
     declarations:    new Map()
@@ -1122,6 +1141,16 @@ class FileExtractor {
     }
   }
 
+  /** The operands of a concatenation read whole: each is walked for the names it may hold, but no string of it is read again. */
+  private visitConcatenated(node: SyntaxNode, scope: Scope): void {
+    for (const child of node.namedChildren) {
+      if (child.type === "string_literal" || child.type === "verbatim_string_literal" || child.type === "raw_string_literal") continue;
+      if ((child.type === "binary_expression" || child.type === "parenthesized_expression") && stringParts(child)) this.visitConcatenated(child, scope);
+      else if (child.type === "interpolated_string_expression") for (const part of child.namedChildren.filter((candidate) => candidate.type === "interpolation")) this.visitExpression(part, scope);
+      else this.visitExpression(child, scope);
+    }
+  }
+
   /** Walks everything below a declaration, recording each name that may refer to a type. */
   private visitExpression(node: SyntaxNode, scope: Scope): void {
     if (node.type === "string_literal" || node.type === "verbatim_string_literal") {
@@ -1136,6 +1165,12 @@ class FileExtractor {
       case "interpolated_string_expression": {
         const parts = stringParts(node);
         if (parts) this.recordStringUse(parts, scope);
+        // A concatenation is read once, whole, with its holes: its strings are not read again one by one, which would
+        // read a name a hole touches (`"EXEC usp_Report" + period`) as whole.
+        if (parts && node.type === "binary_expression") {
+          this.visitConcatenated(node, scope);
+          return;
+        }
         break;
       }
       case "invocation_expression": {
@@ -1400,7 +1435,7 @@ async function fileFacts(absolutePath: string, reads: SourceReads | undefined): 
   const content = withoutFalseSections(await readSourceText(absolutePath, reads));
   const facts   = await readTree("c-sharp", content, (root) => {
     const places = procedureNamePlaces(root);
-    return { ...new FileExtractor().extract(root), comments: rangesOf(root), procedureNames: places.names, constantStrings: places.constants, declarations: declarationCounts(root) };
+    return { ...new FileExtractor().extract(root), comments: rangesOf(root), procedureNames: places.names, procedureCommands: places.commands, constantStrings: places.constants, declarations: declarationCounts(root) };
   });
   factsCache.set(absolutePath, facts);
   return facts;
@@ -2199,9 +2234,14 @@ function contractDependencies(
   }
   // The by-name rule: a plain string that is, whole, the name of exactly one procedure the scan holds, bound as a name in
   // a C# string is. Each script that creates that procedure is joined. A string that names none, or several, draws
-  // nothing and keeps no name: most such strings are no procedure's.
+  // nothing; where the code says outright that it runs a procedure (not a constant, whose place says nothing of what it
+  // is), a name nothing of the scan is called is kept as written, so that a map of several scans can match it.
   for (const text of new Set(facts.procedureNames)) {
     for (const target of procedureByName(text, symbolIndex)) link(target.location.sourcePath, target.name);
+  }
+  for (const text of new Set(facts.procedureCommands)) {
+    const kept = procedureNameKept(text, symbolIndex);
+    if (kept !== undefined) unresolved.add(kept);
   }
   for (const object of objects) {
     // A name in a C# string is no module's, so a one-part name binds as a loose script's does: to `dbo`'s object.
