@@ -1,0 +1,6 @@
+at-196213b4a round 1 load 24.41 :: [real-repositories] websitepanel-trunk: finished, 102.4 s, peak 699 MiB, 3965 mapped
+at-3f071bf8a round 1 load 16.87 :: [real-repositories] websitepanel-trunk: finished, 104.0 s, peak 929 MiB, 3965 mapped
+at-196213b4a round 2 load 16.26 :: [real-repositories] websitepanel-trunk: finished, 219.2 s, peak 678 MiB, 3965 mapped
+at-3f071bf8a round 2 load 52.75 :: [real-repositories] websitepanel-trunk: finished, 157.0 s, peak 725 MiB, 3965 mapped
+at-196213b4a round 3 load 31.27 :: [real-repositories] websitepanel-trunk: finished, 107.1 s, peak 885 MiB, 3965 mapped
+at-3f071bf8a round 3 load 16.76 :: [real-repositories] websitepanel-trunk: finished, 83.8 s, peak 934 MiB, 3965 mapped
