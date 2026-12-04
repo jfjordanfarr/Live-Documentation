@@ -54,3 +54,43 @@ test("nor where WebGL is drawn in software", async ({ baseURL }) => {
     await browser.close();
   }
 });
+
+/**
+ * A settle draws a change of place only when a person can see it, and once more at rest (2026-12-04). The page counts the
+ * motion's changes of place too small to draw (`data-motion-undrawn`: none of its spheres a quarter of a pixel from where
+ * it was last drawn); the estate's 3D start, whose last approach to rest moves its spheres by hundredths of a pixel a
+ * tick, holds some back. At rest every sphere is drawn where the motion left it: the places uploaded to the graphics
+ * card, put through the camera, stand within a hundredth of a pixel of the motion's own, so that nothing held back is
+ * left undrawn.
+ */
+test("a settle draws a change of place only when a person can see it, and draws the picture at rest where it stands", async ({ page }) => {
+  await observeGraph(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/samples/estate/?view=local&mode=3d");
+  await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
+  const undrawn = Number(await page.locator("#graph-svg").getAttribute("data-motion-undrawn"));
+  expect(undrawn, "the motion's changes of place held back as too small to see, by the page's count").toBeGreaterThan(0);
+  const apart = await page.evaluate(() => {
+    type Entry = { slot: number; enabled: boolean; data: { id: string; x: number; y: number; z: number } };
+    type Mesh = { userData: { spatialBatch?: { kind: string; entries: Entry[] } } };
+    type Point = { clone(): Point; set(x: number, y: number, z: number): Point; project(camera: unknown): { x: number; y: number } };
+    const inspected = window as unknown as {
+      renderedGraph: { scene: { traverse(visit: (object: unknown) => void): void }; camera: unknown };
+      drawnInstance(mesh: Mesh, entry: Entry): { center: Point };
+    };
+    const { scene, camera } = inspected.renderedGraph, rect = document.querySelector("#graph-svg canvas")!.getBoundingClientRect();
+    const rows: Array<{ id: string; px: number }> = [];
+    scene.traverse(object => {
+      const mesh = object as Mesh, batch = mesh.userData.spatialBatch;
+      if (batch?.kind !== "nodes") return;
+      for (const entry of batch.entries) {
+        const drawn = inspected.drawnInstance(mesh, entry).center;
+        const a = drawn.clone().project(camera), b = drawn.clone().set(entry.data.x, entry.data.y, entry.data.z).project(camera);
+        rows.push({ id: entry.data.id, px: Math.hypot((a.x - b.x) * rect.width / 2, (a.y - b.y) * rect.height / 2) });
+      }
+    });
+    return rows.sort((a, b) => b.px - a.px);
+  });
+  expect(apart.length, "spheres drawn").toBeGreaterThan(0);
+  expect(apart[0].px, `the sphere drawn farthest from where the motion left it, ${apart[0].id}, in pixels`).toBeLessThan(0.01);
+});
