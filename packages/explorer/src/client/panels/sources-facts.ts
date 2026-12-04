@@ -18,7 +18,7 @@
  * @module sources-facts
  */
 
-import { noReaderHandles } from "@live-documentation/engine/config/liveDocumentationConfig";
+import { hasReader, isUnsupported } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { entryWords, lineSpansWords, type Entry } from "@live-documentation/engine/live-docs/document";
 import { fileAt, type GraphFile, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { connectionsToLeftOut } from "@live-documentation/engine/live-docs/leftOutPaths";
@@ -95,16 +95,21 @@ export interface Reach {
   starts: StartFile[];
   /** Every file a path from a start reaches, nearest first; the starts are not among them. */
   reached: { path: string; hops: number }[];
-  /** The files no path from a start reaches, in path order, but for those no reader handles. */
+  /** The files no path from a start reaches, in path order, but for those no reader read and those partly read. */
   unreachable: FileByArchetype[];
-  /** The files no path from a start reaches whose kind no reader handles yet, in path order: not read, so neither reached nor unreachable. */
-  unread: FileByArchetype[];
+  /** The files no path from a start reaches that no reader read, their archetype `unsupported`, in path order: neither reached nor unreachable. */
+  unsupported: FileByArchetype[];
   /**
    * The files no path from a start reaches whose reader could not read some of their lines, in path order, each with
    * those lines in words (`3-40, 52`), as `inspect --reachable` lists them: what those lines declare or use is unknown,
    * so they are neither reached nor unreachable (since 2026-12-04).
    */
   partlyRead: Array<FileByArchetype & { lines: string }>;
+  /**
+   * The files no path from a start reaches whose reader read none of their lines, in path order, each with those lines
+   * in words, as `inspect --reachable` lists them: apart from the partly read and from the unsupported (2026-12-04).
+   */
+  notRead: Array<FileByArchetype & { lines: string }>;
   /** The files only a path from a test reaches, in path order; empty when the starts were asked for. */
   testsOnly: FileByArchetype[];
 }
@@ -262,17 +267,19 @@ function reachOf(graph: LiveDocGraph, from: readonly string[] | undefined, sampl
     }),
     reached: result.reached.map(file => ({ path: file.codePath, hops: file.hops })),
     unreachable: result.unreachable.map(classed),
-    unread: result.unread.map(classed),
+    unsupported: result.unsupported.map(classed),
     partlyRead: result.partlyRead.map(path => ({ ...classed(path), lines: lineSpansWords(fileAt(graph.files, path)?.unreadLines ?? []) })),
+    notRead: result.notRead.map(path => ({ ...classed(path), lines: lineSpansWords(fileAt(graph.files, path)?.unreadLines ?? []) })),
     testsOnly: result.testsOnly.map(classed)
   };
 }
 
 /*
- * The words for a file no reader reads, each in one place. The owner's word is "unsupported" (2026-12-03, Turn 14:
+ * The words for a file no reader read, each in one place. The owner's word is "unsupported" (2026-12-03, Turn 14:
  * "Yes! That helps so much!"), chosen because "not read" was taken for "left out" three times that day: a file left out
- * is another kind altogether, never named and never on the map, where an unsupported file is on the map by name. The
- * code's own names (`unreadReason`, `showUnread`, `data-kind="unread"`) are renamed once, with the file's own class.
+ * is another kind altogether, never named and never on the map, where an unsupported file is on the map by name. Since
+ * 2026-12-04 the doc carries the fact as the file's archetype, `unsupported`, and every surface reads it there
+ * ({@link unsupportedReason}); the code's names say "unsupported" for it, and "unread" only for a file's unread lines.
  * The scanning page's leave-out screen (`KEPT_WORDS` in `scanner-ui.ts`) counts and explains with the same two.
  */
 
@@ -280,48 +287,50 @@ function reachOf(graph: LiveDocGraph, from: readonly string[] | undefined, sampl
 export const UNSUPPORTED = "Unsupported";
 
 /**
- * Knowledge Sources' heading for the files whose reader could not read some of their lines, beside "Unsupported", as
- * `inspect --reachable` says "Partly read" (2026-12-04): a file of a kind a reader reads, so not unsupported.
+ * Knowledge Sources' headings for the files whose reader could not read some of their lines, and for those whose reader
+ * read none, beside "Unsupported": the engine's, which `inspect --reachable` and the generator's last lines say too.
  */
-export const PARTLY_READ = "Partly read";
+export { NOT_READ, PARTLY_READ } from "@live-documentation/engine/live-docs/document";
 
 /** The reader panel's label beside a file's unread lines, the doc's own words for them (`- Unread Lines:`). */
 export const UNREAD_LINES_LABEL = "Unread lines:";
 
 /** The card's word, where a read file's card says what it offers. */
-export const NOT_READ = "Not supported yet";
+export const NOT_SUPPORTED_YET = "Not supported yet";
 
 /** The count's words: at the scan root's place for its undrawn unsupported files and in the picker it opens. */
-export const NOT_READ_COUNT = (count: number): string => `${count.toLocaleString()} unsupported`;
+export const UNSUPPORTED_COUNT = (count: number): string => `${count.toLocaleString()} unsupported`;
 
 /**
  * The sentence under the pointer and for assistive technology, for a person who never saw the scan (a colleague handed
  * a saved copy): which kind no reader reads yet, by its extension, or by its name for a file without one. It names the
  * tool, to the owner's taste (2026-12-03, by root): the fault is the tool's, not the file's.
  */
-export const UNREAD_SENTENCE = (kind: string): string => `Live Documentation cannot read ${kind} yet.`;
+export const UNSUPPORTED_SENTENCE = (kind: string): string => `Live Documentation cannot read ${kind} yet.`;
 
 /**
  * The Display switch that draws or takes away, in the 2D map, the unsupported files no pin holds and no link joins;
  * taken away, they are counted in their folder's cells.
  */
-export const SHOW_UNREAD_FILES = "Show Unsupported Files";
+export const SHOW_UNSUPPORTED_FILES = "Show Unsupported Files";
 
 /**
- * Whether a file was read, and when it was not, why, in words: null for a file a reader read (or an image, a font or a
- * recording, which hold nothing for one), otherwise the kind no reader handles yet, by its extension or, for a file
- * without one, its name: "Live Documentation cannot read .yml files yet." The one answer for every surface that asks
- * (the card, the search, and the walk above, whose unsupported files are the engine's same rule): the engine's
- * `noReaderHandles`, by which the generator writes such a file's doc a note saying so, read from the file's path, which
- * the docs carry. The archetype is no answer: a file no reader handles is "implementation" when it is neither a test
- * nor an asset, which says nothing of whether it was read (2026-12-03).
+ * Whether a reader read a file, and when none did, why, in words: null for a file a reader read (or an image, a font or
+ * a recording, which hold nothing for one), otherwise the kind no reader reads yet: "Live Documentation cannot read .yml
+ * files yet." The one answer for every surface that asks (the card, the cells, the search and the walk above), taken
+ * from the file's doc, whose archetype says `unsupported` ({@link isUnsupported}), never from its path (2026-12-04; until
+ * then each surface asked the engine's rule of extensions, which a plain XML schema, an `.xsd` the reader of typed
+ * DataSets reads nothing of, answered wrongly). The kind is named by the file's extension, or by its name for a file
+ * without one; where a reader reads other files of that extension, the sentence says "this kind of" it: "Live
+ * Documentation cannot read this kind of .xsd file yet."
  */
-export function unreadReason(codePath: string): string | null {
-  if (!noReaderHandles(codePath)) return null;
-  const name = codePath.slice(codePath.lastIndexOf("/") + 1);
+export function unsupportedReason(file: { readonly codePath: string; readonly archetype?: string } | undefined): string | null {
+  if (!file || !isUnsupported(file)) return null;
+  const name = file.codePath.slice(file.codePath.lastIndexOf("/") + 1);
   const dot = name.lastIndexOf(".");
-  const kind = dot > 0 ? `${name.slice(dot).toLowerCase()} files` : `files named ${name}`;
-  return UNREAD_SENTENCE(kind);
+  const extension = dot > 0 ? name.slice(dot).toLowerCase() : "";
+  const kind = extension === "" ? `files named ${name}` : hasReader(file.codePath) ? `this kind of ${extension} file` : `${extension} files`;
+  return UNSUPPORTED_SENTENCE(kind);
 }
 
 /**

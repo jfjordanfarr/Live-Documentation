@@ -2,9 +2,9 @@
 
 ## Metadata
 - Layer: 4
-- Archetype: test
+- Archetype: unsupported
 - Code Path: `packages/engine/grammars/c-sharp/test/corpus/contextual_names.txt`
-- Generated At: 2026-12-04T08:14:24.185Z
+- Generated At: 2026-12-04T15:54:19.021Z
 
 ## Authored
 ### Purpose

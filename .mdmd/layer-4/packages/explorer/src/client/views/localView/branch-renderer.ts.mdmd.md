@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/branch-renderer.ts`
-- Generated At: 2026-12-04T13:34:46.367Z
+- Generated At: 2026-12-04T15:54:33.995Z
 
 ## Authored
 ### Purpose
@@ -233,7 +233,7 @@ read before any path is written, so that a pass lays the page out once rather th
 - [`branches.edgeKey`](./branches.ts.mdmd.md#symbol-edgekey)
 - [`branches.exploreBranches`](./branches.ts.mdmd.md#symbol-explorebranches)
 - [`branches.isClosedDirectory`](./branches.ts.mdmd.md#symbol-iscloseddirectory)
-- [`branches.isRootUnread`](./branches.ts.mdmd.md#symbol-isrootunread)
+- [`branches.isRootUnsupported`](./branches.ts.mdmd.md#symbol-isrootunsupported)
 - [`branches.orderExploration`](./branches.ts.mdmd.md#symbol-orderexploration)
 - [`card-factory.PIN_GLYPH`](./card-factory.ts.mdmd.md#symbol-pin_glyph)
 - [`card-factory.countsOf`](./card-factory.ts.mdmd.md#symbol-countsof)
@@ -242,7 +242,7 @@ read before any path is written, so that a pass lays the page out once rather th
 - [`card-factory.createHiddenField`](./card-factory.ts.mdmd.md#symbol-createhiddenfield)
 - [`card-factory.createJoinedCounts`](./card-factory.ts.mdmd.md#symbol-createjoinedcounts)
 - [`card-factory.createNodeCard`](./card-factory.ts.mdmd.md#symbol-createnodecard)
-- [`card-factory.createRootUnread`](./card-factory.ts.mdmd.md#symbol-createrootunread)
+- [`card-factory.createRootUnsupported`](./card-factory.ts.mdmd.md#symbol-createrootunsupported)
 - [`card-factory.hasCloseAction`](./card-factory.ts.mdmd.md#symbol-hascloseaction)
 - [`card-reading.markFirstPin`](./card-reading.ts.mdmd.md#symbol-markfirstpin)
 - [`card-reading.textMeasure`](./card-reading.ts.mdmd.md#symbol-textmeasure)

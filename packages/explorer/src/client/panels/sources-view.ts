@@ -28,7 +28,7 @@ import { escapeHtml } from "../graph-helpers";
 import type { SearchHit, SearchIndex } from "../search/graph-search";
 import { createSearchField } from "../search/search-field";
 import type { LocalMapPerspective, PathDestination } from "../types";
-import { leftOutWords, PARTLY_READ, scanLeftOutWords, symbolCount, UNSUPPORTED, type FileByArchetype, type SourcesFacts, type StartFile, type SymbolsOfFile } from "./sources-facts";
+import { leftOutWords, NOT_READ, PARTLY_READ, scanLeftOutWords, symbolCount, UNSUPPORTED, type FileByArchetype, type SourcesFacts, type StartFile, type SymbolsOfFile } from "./sources-facts";
 
 /** Which documents the export takes: the Live Docs, the related markdown, or both. */
 export type DownloadBundleType = "live" | "related" | "all";
@@ -240,12 +240,23 @@ function renderEntries(config: SourcesViewConfig): string {
     </section>`;
 }
 
-function renderFileGroup(files: readonly FileByArchetype[], open: boolean): string {
+/**
+ * A file's kind, as the unsupported list groups by it: its extension, lowercase, or its name where it has none (`.yml`,
+ * `LICENSE`). Every file of that list has one archetype, `unsupported`, so grouping it by archetype said nothing.
+ */
+const kindOfFile = (file: FileByArchetype): string => {
+  const name = file.path.slice(file.path.lastIndexOf("/") + 1);
+  const dot = name.lastIndexOf(".");
+  return dot > 0 ? name.slice(dot).toLowerCase() : name;
+};
+
+/** Files grouped by their archetype, or by the key given, each group a disclosure with its count. */
+function renderFileGroup(files: readonly FileByArchetype[], open: boolean, keyOf: (file: FileByArchetype) => string = file => file.archetype): string {
   const byArchetype = new Map<string, FileByArchetype[]>();
   for (const file of files) {
-    const group = byArchetype.get(file.archetype) ?? [];
+    const group = byArchetype.get(keyOf(file)) ?? [];
     group.push(file);
-    byArchetype.set(file.archetype, group);
+    byArchetype.set(keyOf(file), group);
   }
   return [...byArchetype.entries()].map(([archetype, group]) => `
     <details class="sources-group" data-archetype="${escapeHtml(archetype)}"${open ? " open" : ""}>
@@ -262,19 +273,28 @@ function renderUnreachable(config: SourcesViewConfig): string {
       <h3><span class="sources-title">Reached only from tests</span><span class="sources-count">${reach.testsOnly.length.toLocaleString()}</span></h3>
       <div class="sources-files" data-list="tests-only">${reach.testsOnly.length ? renderFileGroup(reach.testsOnly, true) : '<p class="sources-empty">None.</p>'}</div>`
     : "";
+  // The files their reader read none of, apart from the partly read (2026-12-04): drawn only when there is one, since a
+  // scan rarely holds such a file and a heading of none would be words of ours that say nothing.
+  const notRead = reach.notRead.length
+    ? `
+      <h3><span class="sources-title">${NOT_READ}</span><span class="sources-count">${reach.notRead.length.toLocaleString()}</span></h3>
+      <div class="sources-files" data-list="not-read"><ul class="sources-list">${reach.notRead.map(file => `<li>${fileButton(file.path)}<span class="sources-count" data-unread-lines>lines ${escapeHtml(file.lines)}</span></li>`).join("")}</ul></div>
+      <p class="sources-note">Their reader read none of their lines, so what they declare or use is unknown.</p>`
+    : "";
   return `
     <section class="sources-panel" data-section="unreachable">
       <h2><span class="sources-title">${title}</span><span class="sources-count">${reach.unreachable.length.toLocaleString()}</span></h2>
       <div class="sources-files" data-list="unreachable">${reach.unreachable.length ? renderFileGroup(reach.unreachable, false) : '<p class="sources-empty">Every file is reached.</p>'}</div>
       <p class="sources-note">No path along the references the docs record leads here from a start. A file reached by a path string the docs cannot read, a template's link or a tool's own rule looks the same until the configuration declares it.</p>
-      <h3><span class="sources-title">${UNSUPPORTED}</span><span class="sources-count">${reach.unread.length.toLocaleString()}</span></h3>
-      <div class="sources-files" data-list="unread">${reach.unread.length ? renderFileGroup(reach.unread, false) : '<p class="sources-empty">None.</p>'}</div>
-      <p class="sources-note">No reader handles these kinds of file yet, so what reaches them, and what they reach, is unknown.</p>
+      <h3><span class="sources-title">${UNSUPPORTED}</span><span class="sources-count">${reach.unsupported.length.toLocaleString()}</span></h3>
+      <div class="sources-files" data-list="unsupported">${reach.unsupported.length ? renderFileGroup(reach.unsupported, false, kindOfFile) : '<p class="sources-empty">None.</p>'}</div>
+      <p class="sources-note">No reader read these files yet, so what reaches them, and what they reach, is unknown.</p>
       <h3><span class="sources-title">${PARTLY_READ}</span><span class="sources-count">${reach.partlyRead.length.toLocaleString()}</span></h3>
       <div class="sources-files" data-list="partly-read">${reach.partlyRead.length
         ? `<ul class="sources-list">${reach.partlyRead.map(file => `<li>${fileButton(file.path)}<span class="sources-count" data-unread-lines>lines ${escapeHtml(file.lines)}</span></li>`).join("")}</ul>`
         : '<p class="sources-empty">None.</p>'}</div>
       <p class="sources-note">Their reader could not read the lines shown, so what those lines declare or use is unknown.</p>
+      ${notRead}
       ${testsOnly}
     </section>`;
 }

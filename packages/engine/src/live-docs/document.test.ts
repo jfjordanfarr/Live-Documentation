@@ -6,9 +6,11 @@ import {
   authoredBlockOf,
   documentationReferenceLine,
   encodeLinkPath,
+  everyLineUnread,
   parseLiveDoc,
   readDocumentationReference,
   renderLiveDoc,
+  unreadLinesWords,
   type DocumentationReference,
   type LiveDoc
 } from "./document";
@@ -203,6 +205,29 @@ describe("the Live Doc grammar", () => {
     expect(parseLiveDoc(text)).toEqual(doc);
     expect(renderLiveDoc({ ...EMPTY, unreadLines: [] })).toBe(renderLiveDoc(EMPTY));
     expect(renderLiveDoc(EMPTY)).not.toContain("Unread Lines");
+  });
+
+  it("says after the runs a file its reader read none of, and reads that back as a fact of its own (2026-12-04)", () => {
+    const doc: LiveDoc = { ...EMPTY, unreadLines: [{ from: 1, to: 128 }], unreadWhole: true };
+    const text = renderLiveDoc(doc);
+    expect(text).toContain("- Unread Lines: 1-128 (the whole file)\n");
+    expect(parseLiveDoc(text)).toEqual(doc);
+    expect(unreadLinesWords([{ from: 2, to: 5 }, { from: 7, to: 9 }], true)).toBe("2-5, 7-9 (the whole file)");
+    expect(unreadLinesWords([{ from: 2, to: 5 }], undefined)).toBe("2-5");
+    // The words alone are no runs.
+    expect(() => parseLiveDoc(text.replace("1-128 (the whole file)", "(the whole file)"))).toThrow(/not runs of lines/u);
+  });
+
+  it("calls a file unread whole when its runs hold every line that holds anything, counted at line feeds", () => {
+    expect(everyLineUnread("a\nb\nc\n", [{ from: 1, to: 3 }])).toBe(true);
+    // A line of spaces, or the empty end after the last line feed, holds nothing.
+    expect(everyLineUnread("a\n  \nc\n", [{ from: 1, to: 1 }, { from: 3, to: 3 }])).toBe(true);
+    expect(everyLineUnread("a\nb\nc\n", [{ from: 1, to: 2 }])).toBe(false);
+    expect(everyLineUnread("a\nb\nc", [{ from: 2, to: 3 }])).toBe(false);
+    // A carriage return alone is no line to the runs, as it is none to a grammar's rows.
+    expect(everyLineUnread("a\rb\nc", [{ from: 1, to: 2 }])).toBe(true);
+    expect(everyLineUnread("", [{ from: 1, to: 1 }])).toBe(false);
+    expect(everyLineUnread("a\n", [])).toBe(false);
   });
 
   it("refuses Unread Lines that are not runs of lines in order and apart, each written in its one form", () => {

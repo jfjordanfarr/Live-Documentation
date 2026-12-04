@@ -149,11 +149,15 @@ function shortfalls(palette: Palette): string[] {
       if (contrast(colour, under) < floor) found.push(`${mark} stands at ${contrast(colour, under).toFixed(2)}:1 on ${ground}`);
     }
   };
-  // The colours that identify. `kind.other` is left out on purpose: nothing produces it today.
+  // The colours that identify. `kind.other` is left out on purpose: it is the neutral, the colour of no kind, which a
+  // file no reader read wears in 3D (`forceGraphAppearance.ts`) and the 2D map draws hollow.
   const { role, kind, hasTests, hasDocs, history, signal, state, ground, scene, text, world, secondValues } = palette;
   const identities = { offers: role.offers, uses: role.uses, implementation: kind.implementation, test: kind.test, asset: kind.asset, document: kind.document, directory: kind.directory, changed: history.changed };
   pairs(identities);
   stands(identities, { "the page": ground.page, "a card": ground.card, "the 3D ground": scene.ground }, 3);
+  // The neutral is no identity, so it is held apart from none; but an unsupported file's sphere wears it (2026-12-04), so
+  // it stands out from the ground it is drawn on.
+  stands({ "the neutral an unsupported sphere wears": kind.other }, { "the 3D ground": scene.ground }, 3);
 
   // World Map marks.
   for (const form of ["light", "dark"] as const) {
@@ -323,7 +327,9 @@ describe("the marble", () => {
 
   // The grid of counts both measured facts walk: none to more than fifteen of each.
   const COUNTS = [0, 1, 2, 3, 4, 5, 7, 10, 15, 30];
-  const OTHERS = (kind: SpatialKind): SpatialKind[] => (["implementation", "test", "asset", "document", "directory"] as SpatialKind[]).filter(other => other !== kind);
+  /** The kinds whose glass is a colour of their own; the neutral that an unsupported file wears is none. */
+  type Glass = Exclude<SpatialKind, "unsupported" | "other">;
+  const OTHERS = (kind: Glass): Glass[] => (["implementation", "test", "asset", "document", "directory"] as Glass[]).filter(other => other !== kind);
 
   it("keeps an implementation ball's far tint under Graphite vivid apart from every other kind's glass, at the palette's floors", () => {
     const short: string[] = [];
@@ -340,7 +346,7 @@ describe("the marble", () => {
   it("keeps a tinted kind's ball nearer its own glass than any other kind's from far away, its veins held to the tinted share", () => {
     const astray = (most: number): string[] => {
       const found: string[] = [];
-      for (const kind of ["test", "asset", "document"] as SpatialKind[]) for (let b = 0; b <= 10; b++) for (let g = 0; g <= 10; g++) {
+      for (const kind of ["test", "asset", "document"] as Glass[]) for (let b = 0; b <= 10; b++) for (let g = 0; g <= 10; g++) {
         const shares = { offers: most * b / 10, uses: most * g / 10 }, far = marbleTint(GRAPHITE_VIVID.kind[kind], shares, GRAPHITE_VIVID), own = apart(far, GRAPHITE_VIVID.kind[kind], "full");
         for (const other of OTHERS(kind)) if (apart(far, GRAPHITE_VIVID.kind[other], "full") <= own) found.push(`${kind} at ${shares.offers.toFixed(2)} and ${shares.uses.toFixed(2)} reads as ${other}`);
       }

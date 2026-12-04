@@ -42,6 +42,12 @@ export interface SourceAnalysisResult {
    * a file the reader could not read is never shown as one that declares and uses nothing (2026-12-04).
    */
   unreadLines?: LineSpan[];
+  /**
+   * Present when the reader of the file's kind found the file is none of the files it reads: an `.xsd` that holds no
+   * typed DataSet, a `.config` that is no .NET configuration. Its archetype is then `unsupported`, as a file of a kind
+   * no reader handles is (`resolveArchetype`), and nothing the reader returns beside it is drawn.
+   */
+  unsupported?: true;
 }
 
 /**

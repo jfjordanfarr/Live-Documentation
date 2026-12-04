@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/scanner-ui.ts`
-- Generated At: 2026-12-04T13:34:43.646Z
+- Generated At: 2026-12-04T15:54:30.516Z
 
 ## Authored
 ### Purpose
@@ -61,7 +61,7 @@ Controller returned by {@link createScannerController}.
 The leave-out screen's words for what becomes of the files it keeps, in one place. A kind of file no reader handles
 yet is "unsupported": the owner took "not read" for "left out" three times on 2026-12-03 and said of "unsupported"
 "Yes! That helps so much!" (Turn 14). The count and the sentence under the pointer are the Explorer's own
-(`NOT_READ_COUNT` and `UNREAD_SENTENCE` in `panels/sources-facts.ts`), so the page that makes a scan and the Explorer
+(`UNSUPPORTED_COUNT` and `UNSUPPORTED_SENTENCE` in `panels/sources-facts.ts`), so the page that makes a scan and the Explorer
 that shows it say the same thing: one kind's row names it as the Explorer's card does ("Live Documentation cannot
 read .yml files yet."), and the totals, which gather every such kind, say "these kinds of files".
 
@@ -147,9 +147,9 @@ editor, live Scanning Progress, the Explorer sidebar Scan Bar, and the Save Copy
 - [`workspaceFiles.FolderEntries`](../../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-folderentries) (type-only)
 - [`workspaceFiles.GrammarHost`](../../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-grammarhost) (type-only)
 - [`clipboard.writeClipboard`](./copy/clipboard.ts.mdmd.md#symbol-writeclipboard)
-- [`sources-facts.NOT_READ_COUNT`](./panels/sources-facts.ts.mdmd.md#symbol-not_read_count)
-- [`sources-facts.UNREAD_SENTENCE`](./panels/sources-facts.ts.mdmd.md#symbol-unread_sentence)
 - [`sources-facts.UNSUPPORTED`](./panels/sources-facts.ts.mdmd.md#symbol-unsupported)
+- [`sources-facts.UNSUPPORTED_COUNT`](./panels/sources-facts.ts.mdmd.md#symbol-unsupported_count)
+- [`sources-facts.UNSUPPORTED_SENTENCE`](./panels/sources-facts.ts.mdmd.md#symbol-unsupported_sentence)
 - [`scan-worker.ScanRequest`](./scan-worker.ts.mdmd.md#symbol-scanrequest) (type-only)
 - [`scan-worker.WorkerNews`](./scan-worker.ts.mdmd.md#symbol-workernews) (type-only)
 - [`scan-worker.answerFrom`](./scan-worker.ts.mdmd.md#symbol-answerfrom)

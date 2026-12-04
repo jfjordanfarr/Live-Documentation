@@ -18,7 +18,7 @@ import type { SourceNotice } from "../coreTypes";
 import { ADDRESS_KIND, PROJECT_KINDS } from "../openings";
 import { resolveWorkspaceTypes } from "./csharp";
 import { projectReach } from "./dotnetProjects";
-import { xmlAncestor, xmlElements, type XmlElement } from "./dotnetXml";
+import { xmlAncestor, xmlElements, xmlRoot, type XmlElement } from "./dotnetXml";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 
 /** An attribute's value by its name in any case, as this reader has always read a configuration file's attributes. */
@@ -40,6 +40,17 @@ function absoluteAddress(address: string, base: string | undefined): string | un
   return address ? `${trimmed}/${address.replace(/^\/+/u, "")}` : trimmed;
 }
 
+/**
+ * The root elements of the files this reader reads: a .NET configuration file's own (`<configuration>`), a
+ * `packages.config`'s, and those of the sections it reads when a configuration keeps one in a file of its own
+ * (`<appSettings file="...">`, `configSource="..."`: `<appSettings>`, `<connectionStrings>`, `<system.serviceModel>`,
+ * `<client>`, `<services>`). Any other `.config` is none of its files: on the corpora of 2026-12-04, mojoPortal's 1,850
+ * SQL scripts named `.config`, its help pages in HTML (`<p>`), its feature and provider lists, log4net's own
+ * (`<log4net>`), NuGet's `<repositories>`, a JSON file (Dnn's `Serilog.default.config`). Read for a configuration, each
+ * held nothing and was called read; each is unsupported now.
+ */
+const OWN_ROOTS: ReadonlySet<string> = new Set(["configuration", "packages", "appSettings", "connectionStrings", "system.serviceModel", "client", "services"]);
+
 /** Language adapter for `.config` files: configuration names and service addresses as symbols; contracts, services and the files behind client addresses as dependencies. */
 export const dotnetConfigAdapter: LanguageAdapter = {
   id:         "dotnet-config",
@@ -47,6 +58,8 @@ export const dotnetConfigAdapter: LanguageAdapter = {
   async analyze({ absolutePath, workspaceRoot, fileIndex, symbolIndex }): Promise<SourceAnalysisResult | null> {
     // An XML comment is no element (`dotnetXml.ts`, the .NET readers' one walker): its lines are kept, so lines count true.
     const { elements } = xmlElements(await readSourceText(absolutePath, fileIndex));
+    const root = xmlRoot(elements);
+    if (root === undefined || root.prefix !== undefined || !OWN_ROOTS.has(root.name)) return { symbols: [], dependencies: [], unsupported: true };
     const thisFile = normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath));
     const symbols: PublicSymbolEntry[] = [];
     const seen    = new Set<string>();

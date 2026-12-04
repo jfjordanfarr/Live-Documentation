@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/designers.ts`
-- Generated At: 2026-12-04T18:42:12.971Z
+- Generated At: 2026-12-04T17:27:11.006Z
 
 ## Authored
 ### Purpose
@@ -18,20 +18,32 @@ Reads the designer files of .NET data access, a typed DataSet (`.xsd`), a LINQ t
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
+#### `DesignerReading` {#symbol-designerreading}
+- Type: interface
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L188)
+
+##### `DesignerReading` — Summary
+What a designer file offers and uses, as its reader reads it; `unsupported` where the file is none of the designer's:
+an `.xsd` that holds no DataSet, a `.dbml` whose root is no `<Database>`, an `.edmx` whose root is no `<Edmx>`. Such a
+file's archetype is then `unsupported`, as a kind no reader handles is (`resolveArchetype`): until 2026-12-04 a plain
+XML schema, read for a DataSet and holding none, was called read and drawn as working code that offers nothing.
+
 #### `readTypedDataSet` {#symbol-readtypeddataset}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L193)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L208)
+- Returns: [`DesignerReading`](#symbol-designerreading)
 
 ##### `readTypedDataSet` — Summary
 What a typed DataSet offers and uses. An `.xsd` that holds no DataSet (an XML schema of a service reference or of a
-document) offers and uses nothing. Its tables are the `xs:element`s of the element marked `msdata:IsDataSet`; its
+document) is none of this reader's files ({@link DesignerReading}). Its tables are the `xs:element`s of the element marked `msdata:IsDataSet`; its
 queries, those of the queries component (`DataSource`'s own `Sources`). Each `DbCommand` under the designer's
 `DataSource` is a use: `CommandType="StoredProcedure"` names a procedure by its `CommandText`, or a function where
 the `DbSource` above it says `DbObjectType="Function"`; any other command's text is SQL.
 
 #### `readLinqToSql` {#symbol-readlinqtosql}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L235)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L250)
+- Returns: [`DesignerReading`](#symbol-designerreading)
 
 ##### `readLinqToSql` — Summary
 What a LINQ to SQL model offers and uses: each `<Table>`'s entity class (`<Type Name>`) and each `<Function>`'s
@@ -40,7 +52,8 @@ procedure, or a function where `IsComposable="true"`. Only elements under the mo
 
 #### `readEntityModel` {#symbol-readentitymodel}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L265)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L281)
+- Returns: [`DesignerReading`](#symbol-designerreading)
 
 ##### `readEntityModel` — Summary
 What an Entity Framework model offers and uses. Offered: the conceptual model's entity types and its container's
@@ -49,7 +62,7 @@ function imports. Used: what its storage model (`StorageModels`) names, in every
 
 #### `typedDataSetAdapter` {#symbol-typeddatasetadapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L320)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L338)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `typedDataSetAdapter` — Summary
@@ -57,7 +70,7 @@ Language adapter for typed DataSets (`.xsd`): its tables and queries as symbols,
 
 #### `linqToSqlAdapter` {#symbol-linqtosqladapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L322)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L340)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `linqToSqlAdapter` — Summary
@@ -65,7 +78,7 @@ Language adapter for LINQ to SQL models (`.dbml`): its entity classes and method
 
 #### `entityModelAdapter` {#symbol-entitymodeladapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L324)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/designers.ts#L342)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `entityModelAdapter` — Summary
@@ -78,6 +91,7 @@ Language adapter for Entity Framework models (`.edmx`): its entity types and fun
 - [`dotnetXml.xmlAncestor`](./dotnetXml.ts.mdmd.md#symbol-xmlancestor)
 - [`dotnetXml.xmlChild`](./dotnetXml.ts.mdmd.md#symbol-xmlchild)
 - [`dotnetXml.xmlElements`](./dotnetXml.ts.mdmd.md#symbol-xmlelements)
+- [`dotnetXml.xmlRoot`](./dotnetXml.ts.mdmd.md#symbol-xmlroot)
 - [`dotnetXml.xmlText`](./dotnetXml.ts.mdmd.md#symbol-xmltext)
 - [`index.LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter) (type-only)
 - [`core.DependencyEntry`](../core.ts.mdmd.md#symbol-dependencyentry) (type-only)

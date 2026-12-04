@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/generator/src/storedFormSink.ts`
-- Generated At: 2026-12-04T14:42:37.834Z
+- Generated At: 2026-12-04T17:27:19.932Z
 
 ## Authored
 ### Purpose
@@ -42,21 +42,21 @@ in `@live-documentation/stored-form` from `head.location` and `codePath`.
 
 #### `StoredFormCollectorOptions` {#symbol-storedformcollectoroptions}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L228)
+- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L229)
 
 ##### `StoredFormCollectorOptions` — Summary
 Options accepted by {@link createStoredFormCollector}.
 
 #### `StoredFormCollectorResult` {#symbol-storedformcollectorresult}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L240)
+- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L241)
 
 ##### `StoredFormCollectorResult` — Summary
 Output returned by {@link StoredFormCollector.finish}.
 
 #### `StoredFormCollector` {#symbol-storedformcollector}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L249)
+- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L250)
 
 ##### `StoredFormCollector` — Summary
 Collects generated {@link LiveDoc} or {@link StoredFile} records in any order and writes them in strict UTF-8
@@ -64,7 +64,7 @@ Collects generated {@link LiveDoc} or {@link StoredFile} records in any order an
 
 #### `createStoredFormCollector` {#symbol-createstoredformcollector}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L277)
+- Source: [source](../../../../../packages/generator/src/storedFormSink.ts#L278)
 - Returns: [`StoredFormCollector`](#symbol-storedformcollector)
 - Parameters: `head`: `ScanHead`; `options`: [`StoredFormCollectorOptions`](#symbol-storedformcollectoroptions)
 

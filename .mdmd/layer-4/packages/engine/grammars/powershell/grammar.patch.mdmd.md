@@ -2,9 +2,9 @@
 
 ## Metadata
 - Layer: 4
-- Archetype: implementation
+- Archetype: unsupported
 - Code Path: `packages/engine/grammars/powershell/grammar.patch`
-- Generated At: 2026-11-19T21:10:08.635Z
+- Generated At: 2026-12-04T15:54:19.037Z
 
 ## Authored
 ### Purpose

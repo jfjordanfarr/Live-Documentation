@@ -1392,7 +1392,7 @@ body.force-graph-active .sidebar-checkbox.force-graph-only {
     display: flex;
 }
 
-/* A switch that only the 2D Local Map answers (Show Unread Files, 2026-12-03), hidden while the 3D one is shown,
+/* A switch that only the 2D Local Map answers (Show Unsupported Files, 2026-12-03), hidden while the 3D one is shown,
    until the 3D answers it too. */
 body.force-graph-active .sidebar-checkbox.local-map-only {
     display: none;

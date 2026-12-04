@@ -312,4 +312,37 @@ describe("dotnetConfigAdapter", () => {
       expect(none?.notices).toEqual([{ reason: "Entity Framework models no .edmx file in reach answers, left unlinked", subject: "res://*/Missing" }]);
     });
   });
+
+  describe("a .config that is no .NET configuration (2026-12-04)", () => {
+    // Measured on the corpora that day: mojoPortal's SQL scripts and help pages named .config, log4net's own, NuGet's
+    // repositories list and a JSON file each held nothing this reader reads, and were called read.
+    const read = async (name: string, text: string) => {
+      const configPath = path.join(workspaceRoot, name);
+      await fs.writeFile(configPath, text, "utf8");
+      return dotnetConfigAdapter.analyze({ absolutePath: configPath, workspaceRoot });
+    };
+
+    it("is none of this reader's files: another root, no element at all, or a prefixed root", async () => {
+      for (const [name, text] of [
+        ["log4net.config", "<?xml version=\"1.0\"?>\n<log4net>\n  <appender name=\"File\" />\n</log4net>\n"],
+        ["0.0.2.7.config", "CREATE TABLE [dbo].[mp_Items] (\n  [ItemID] int NOT NULL\n)\nGO\n"],
+        ["help.config", "<p>Choose the <strong>feature</strong> to add.</p>\n"],
+        ["Serilog.default.config", "{ \"Serilog\": { \"MinimumLevel\": \"Error\" } }\n"],
+        ["prefixed.config", "<x:configuration xmlns:x=\"urn:x\"><x:appSettings /></x:configuration>\n"]
+      ]) {
+        expect(await read(name, text), name).toEqual({ symbols: [], dependencies: [], unsupported: true });
+      }
+    });
+
+    it("reads a configuration, a packages list and a section kept in a file of its own, even one that holds nothing it names", async () => {
+      expect((await read("Web.config", HUB_CONFIG))?.unsupported).toBeUndefined();
+      expect((await read("NuGet.config", "<configuration>\n  <packageSources />\n</configuration>\n"))?.unsupported).toBeUndefined();
+      expect((await read("packages.config", "<packages>\n  <package id=\"Dapper\" version=\"2.0.0\" />\n</packages>\n"))?.unsupported).toBeUndefined();
+      const settings = await read("Appleseed.config", "<appSettings>\n  <add key=\"Portal.Name\" value=\"x\" />\n</appSettings>\n");
+      expect(settings?.unsupported).toBeUndefined();
+      expect(settings?.symbols.map((symbol) => symbol.name)).toEqual(["Portal.Name"]);
+      const clients = await read("client.config", "<client>\n  <endpoint name=\"Payments\" address=\"net.tcp://p:1/P\" contract=\"I\" />\n</client>\n");
+      expect(clients?.symbols.map((symbol) => symbol.name)).toEqual(["Payments"]);
+    });
+  });
 });

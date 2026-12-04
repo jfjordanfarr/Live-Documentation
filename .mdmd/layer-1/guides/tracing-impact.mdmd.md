@@ -110,16 +110,17 @@ Reached: 455 files
 Unreachable from any entry: 27 files
   tests/integration/programs/csharp/estate/Portal/App_Code/Site.master […]  implementation
   ...
-Not read, so neither reached nor unreachable (no reader handles their kind yet): 15 files
+Unsupported, so neither reached nor unreachable (no reader read them): 15 files
   .github/workflows/ci.yml […]
   ...
 Partly read, so neither reached nor unreachable (lines their reader could not read): 1 file
   tests/integration/programs/csharp/procedures-review-2/App/Procedures/LineSeparatorDirective.cs […]  lines 12
   ...
+Not read, so neither reached nor unreachable (their reader read none of their lines): 0 files
 Reached only from tests: 0 files
 ```
 
-Without `--from`, `--reachable` walks from every file something outside the code starts, as the docs' `Entry` lines say: a program, a script a manifest runs, a package's module, a route or table served, a file a tool reads, one the configuration declares, or a test. It lists the entries with their reasons, what they reach, what no entry reaches (with its archetype: a dead file, or one loaded by a path the docs cannot read until it is declared), what is not read (a kind no reader handles), what is partly read (a file with lines its reader could not read, whose doc's `Unread Lines` says which: what those lines declare or use is unknown, so the file is neither reached nor dead), and what only a test reaches. The Knowledge Sources panel shows the same walk and exports the same object as JSON; `--json` prints it here.
+Without `--from`, `--reachable` walks from every file something outside the code starts, as the docs' `Entry` lines say: a program, a script a manifest runs, a package's module, a route or table served, a file a tool reads, one the configuration declares, or a test. It lists the entries with their reasons, what they reach, what no entry reaches (with its archetype: a dead file, or one loaded by a path the docs cannot read until it is declared), what is unsupported (a file no reader read: its doc's archetype says `unsupported`), what is partly read (a file with lines its reader could not read, whose doc's `Unread Lines` says which: what those lines declare or use is unknown, so the file is neither reached nor dead), what is not read (a file of a kind a reader reads, which read none of it: `Unread Lines: 1-128 (the whole file)`), and what only a test reaches. The Knowledge Sources panel shows the same walk and exports the same object as JSON; `--json` prints it here.
 
 ### Before refactoring a utility
 

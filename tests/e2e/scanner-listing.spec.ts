@@ -125,11 +125,11 @@ test.describe("the scanning page lists a dropped folder", () => {
     // The kinds come read first, then unsupported, then nothing to read; the list shows a page of them at a time.
     for (let more = willRead.getByRole("button", { name: /more not shown/u }); await more.count(); ) await more.first().click();
     await expect(willRead.locator('[data-kept-as="nothing"]', { hasText: ".png" })).toHaveClass(/scanner-faded/u);
-    await expect(willRead.locator('[data-kept-as="notRead"]', { hasText: ".sqldataprovider" })).toHaveClass(/scanner-faded/u);
+    await expect(willRead.locator('[data-kept-as="unsupported"]', { hasText: ".sqldataprovider" })).toHaveClass(/scanner-faded/u);
     await expect(willRead.locator('[data-kept-as="read"]', { hasText: ".cs" }).first()).not.toHaveClass(/scanner-faded/u);
     // Under the pointer, the Explorer's own sentence for a file no reader reads: by its kind on the kind's row, and of
     // every such kind at once on the totals.
-    await expect(willRead.locator('[data-kept-as="notRead"]', { hasText: ".sqldataprovider" }).locator(".scanner-quiet")).toHaveAttribute(
+    await expect(willRead.locator('[data-kept-as="unsupported"]', { hasText: ".sqldataprovider" }).locator(".scanner-quiet")).toHaveAttribute(
       "title",
       "Live Documentation cannot read .sqldataprovider files yet."
     );

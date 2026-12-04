@@ -189,5 +189,53 @@ Both were mocked by a script in the page on the real cards, and nothing of them 
 
 ### Not done in this milestone
 
-- **"Unsupported" as a kind the doc carries** (the owner's proposal, `direction.md` item 6). This is larger than one builder's evening: the renames reach into what the 2D map imports (`unreadReason` in `card-factory.ts`, `branches.ts`, `search-field.ts` and the scanning page), which other builders held that evening, and into `resolveArchetype`. It is left for a brief of its own.
+- **"Unsupported" as a kind the doc carries** (the owner's proposal, `direction.md` item 6): done in the fourth milestone, below.
 - PowerShell's unread lines grouped by cause, and unread lines carried into the history's summaries.
+
+## The fourth milestone: "unsupported" as a kind the doc carries
+
+Made the same night by the same builder, on a worktree reset to `c42a30d9e`, on the root's brief.
+
+### The fact, and where each surface takes it
+
+- **The doc.** The archetype `unsupported` (`UNSUPPORTED_ARCHETYPE`, `isUnsupported`). `resolveArchetype` says it after the overrides and the binary rule and before the rule of tests, as the cards' builder proposed and root took as written on 2026-12-03. It covers two cases: a kind no reader handles (`noReaderHandles`), and a file its kind's reader found none of its own (`SourceAnalysisResult.unsupported`). The stored form needed no change for it: the archetype is a string, so every other doc's bytes are the same.
+- **What the readers' extensions claim.**
+  - `.xsd` with no DataSet: unsupported (a plain XML schema).
+  - `.dbml` whose root is no `<Database>`: unsupported.
+  - `.edmx` whose root is no `<Edmx>`: unsupported.
+  - `.config`: unsupported unless its root is `<configuration>`, `<packages>`, or a section the reader reads kept in a file of its own (`<appSettings>`, `<connectionStrings>`, `<system.serviceModel>`, `<client>`, `<services>`). On the corpora that day these were mojoPortal's 1,850 SQL scripts named `.config`, its HTML help pages, its feature and provider lists, log4net's own file, NuGet's `<repositories>` and Dnn's JSON `Serilog.default.config`. A `NuGet.config` (root `<configuration>`) is read, and holds nothing the reader names.
+  - `.xml`: already unsupported by its extension, since no reader claims it. `pom.xml` is read by its name.
+  - `.json`: every well-formed document is the JSON reader's. A malformed one is now said unread, every line. Until then it returned an empty analysis, which was said nowhere.
+- **A file its reader read none of** is a fact apart (`unreadWhole`): `- Unread Lines: 1-128 (the whole file)`, the runs holding every line that holds anything (`everyLineUnread`). The stored form carries it as file mark bit 5 and as the fourth value `"whole"` on the text form's `unread-lines` line. The card form the owner is choosing can stand on it. That form is not built.
+- **Who reads the archetype.** The reachability walk (`unsupported`, renamed from `unread`), `live-docs:generate`'s summary ("Unsupported, so their docs hold no symbols or links: …"), `inspect --reachable`, Knowledge Sources (its list "Unsupported", grouped by kind), the 2D cards and cells and the 2D key, the search, Show Unsupported Files, and the 3D picture and its key. In 3D such a file wears the palette's neutral, where it wore the implementation colour.
+- **Who still reads the extension.** Only the scanning page's leave-out screen, which speaks before any doc exists.
+
+### The strict standing run
+
+[The table](table-strict-fourth-milestone.md), at `c42a30d9e` with this change, beside [the third milestone's](table-strict-third-milestone.md). Exit 0. No hand-read line was lost and no procedure row broke; websitepanel-svn ran out of heap, as before. The column "No reader" is now "Unsupported", counted from the docs:
+
+| Corpus | Before | Now | What moved |
+| --- | ---: | ---: | --- |
+| azurestack-tools | 208 | 73 | 133 `.dll` and 2 `.xlsx`, binary, are assets |
+| tsqlt | 119 | 109 | binary `.cab`, `.pfx`, `.doc`, `.docx`, `.xlsx` |
+| dnn-platform | 1,624 | 1,632 | +15 `.config`, +7 `.xsd`; −14 binary files |
+| mojoportal | 525 | 2,736 | +2,399 `.config`, +49 `.xsd`; −237 binary files (230 `.dll`) |
+| utplsql | 477 | 478 | +2 `.xsd`; −1 `.jar` |
+| bugnet | 951 | 950 | +2 `.config`; −3 binary |
+| appleseed | 1,414 | 1,148 | +1 `.config`; −267 binary (195 `.dll`, 32 `.nupkg`, 26 `.pdb`) |
+| subtext | 400 | 210 | +18 `.config`, +1 `.xsd`; −209 binary (168 `.dll`) |
+| websitepanel-trunk | 719 | 675 | +14 `.config`; −58 binary |
+| news-articles | 539 | 512 | +1 `.xsd`; −28 binary |
+| eshop-modernizing | 273 | 266 | +6 `.config`, +4 `.xsd`; −17 binary |
+| blogengine | 217 | 199 | −18 binary |
+| lazywinadmin-powershell | 8 | 7 | −1 `.xlsx` |
+
+Every other row is unchanged.
+
+- **Two lies, mended.** A binary file of an unread kind was counted beside the unsupported files by the summary's own rule of extensions, though its doc called it an asset. And a file of a claimed extension that its reader read nothing of was called read.
+- **"Lines not read" is unchanged in every corpus.** No malformed JSON document is in them.
+- **The dependency counts by kind moved by a line or three** in four corpora (`.cs`, `.js`, `.sql`). Thirteen commits of other builders stand between the two tables. This change touches no C#, script or SQL reader, so these lines are not measured as its own.
+
+The independent review (`parse-review-3`) and what came of it are in the handback to root. Its findings were mended: the lab's selector, a JSONC file of comments alone, the saved switch's old name, the picker's root count, Knowledge Sources' note, stale comments and words, the guard's self-grading rows, and a floor for the neutral on the 3D ground. One finding was left as a fork for root: a file unread whole was listed under "Partly read". Root's answer the same night was "a file read not at all is not 'partly read'", so such a file now has a list of its own, "Not read" (`NOT_READ` in `document.ts`, beside `PARTLY_READ`). The list appears in Knowledge Sources (drawn only when it holds a file), in `inspect --reachable` and in the run's last lines. That is a heading made true, not the card form.
+
+The stills and the caution token's proposal are in [`Screenshots/unsupported-kind/`](../../Screenshots/unsupported-kind/README.md).

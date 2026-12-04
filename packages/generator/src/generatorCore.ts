@@ -21,8 +21,8 @@
 import {
   hasReader,
   type LiveDocumentationConfig,
-  noReaderHandles,
-  normalizeLiveDocumentationConfig
+  normalizeLiveDocumentationConfig,
+  UNSUPPORTED_ARCHETYPE
 } from "@live-documentation/engine/config/liveDocumentationConfig";
 import type { WorkspaceFileIndex } from "@live-documentation/engine/live-docs/adapters";
 import { setGrammarHost } from "@live-documentation/engine/live-docs/adapters/treeSitter";
@@ -51,8 +51,9 @@ import {
 import {
   DEFAULT_AUTHORED_BLOCK,
   LiveDocSyntaxError,
-  UNREAD_AUTHORED_BLOCK,
+  UNSUPPORTED_AUTHORED_BLOCK,
   authoredBlockOf,
+  everyLineUnread,
   parseLiveDoc,
   renderLiveDoc,
   type LineSpan,
@@ -66,7 +67,7 @@ import { analyzeSourceFile as defaultAnalyzeSourceFile } from "@live-documentati
 import path from "@live-documentation/engine/tooling/enginePath";
 import { leaveOut, type LeaveOutInput } from "@live-documentation/engine/tooling/leaveOut";
 import { normalizeWorkspacePath, toWorkspaceRelativePath } from "@live-documentation/engine/tooling/pathUtils";
-import { readSourceReading, type SourceTextReading } from "@live-documentation/engine/tooling/sourceText";
+import { readSourceReading, readSourceText, type SourceTextReading } from "@live-documentation/engine/tooling/sourceText";
 import { type FileHost, type OutputSink, type WorkspaceReads, workspaceReads } from "@live-documentation/engine/tooling/workspaceFiles";
 import { workspaceListing } from "@live-documentation/engine/tooling/workspaceListing";
 import type { LeftOut } from "@live-documentation/stored-form";
@@ -171,7 +172,7 @@ export interface LiveDocGeneratorResult {
   /** What the readers said they left undrawn, a reason at a time in the order first met, each subject as `<source path>: <subject>`. */
   notices: Array<{ reason: string; subjects: string[] }>;
   /** The files whose docs say their reader could not read some of their lines (`LiveDoc.unreadLines`), in the order read, with those lines. */
-  unreadLines: Array<{ sourcePath: string; lines: LineSpan[] }>;
+  unreadLines: Array<{ sourcePath: string; lines: LineSpan[]; whole?: true }>;
   /** Compact binary stored-form bytes produced when `options.storedForm` is provided. */
   storedFormBytes?: Uint8Array;
 }
@@ -191,6 +192,8 @@ export interface LiveDocWriteRecord {
   sourcePath: string;
   docPath: string;
   change: LiveDocWriteKind;
+  /** The archetype its doc says; absent for a file the run skipped. */
+  archetype?: string;
 }
 
 /** This tool's configuration file, whose presence makes a folder a scan of its own. */
@@ -412,11 +415,15 @@ export async function runLiveDocs(
       if (hasReader(normalizedSourcePath)) {
         noteReading(readings, normalizedSourcePath, await readSourceReading(absoluteSourcePath, fileIndex));
       }
-      const archetype = resolveArchetype(normalizedSourcePath, normalizedConfig, await reads.isBinary(absoluteSourcePath), tests);
+      const binary = await reads.isBinary(absoluteSourcePath);
 
       // The one place every reader's answer passes before anything is written: a path the scan's rules leave out is not
       // named, only counted (the owner, 2026-12-03; `leftOutPaths.ts`).
-      const analysis = withholdLeftOutPaths(await analyzeSource(absoluteSourcePath, workspaceRoot, fileIndex, symbolIndex), normalizedSourcePath, isLeftOut);
+      const reading = withholdLeftOutPaths(await analyzeSource(absoluteSourcePath, workspaceRoot, fileIndex, symbolIndex), normalizedSourcePath, isLeftOut);
+      // A file its kind's reader found is none of the files it reads is unsupported, as one of a kind no reader handles
+      // is, and nothing of the reading is drawn or said.
+      const archetype = resolveArchetype(normalizedSourcePath, normalizedConfig, binary, tests, reading.unsupported === true);
+      const analysis: SourceAnalysisResult = reading.unsupported === true ? { symbols: [], dependencies: [] } : reading;
       // What the reader says it left undrawn, counted a reason across files for the run's last lines; never written into the doc.
       for (const notice of analysis.notices ?? []) {
         const subjects = notices.get(notice.reason);
@@ -430,7 +437,7 @@ export async function runLiveDocs(
         normalizedSourcePath,
         docExtension
       );
-      const defaultAuthored = noReaderHandles(normalizedSourcePath) ? UNREAD_AUTHORED_BLOCK : DEFAULT_AUTHORED_BLOCK;
+      const defaultAuthored = archetype === UNSUPPORTED_ARCHETYPE ? UNSUPPORTED_AUTHORED_BLOCK : DEFAULT_AUTHORED_BLOCK;
       const existingContent = !skipMarkdownOutput && output ? await output.readText(docPaths.absolute) : undefined;
       const existing = readExisting(existingContent, defaultAuthored);
       const timestampNow = now().toISOString();
@@ -449,13 +456,17 @@ export async function runLiveDocs(
         config: normalizedConfig
       });
 
+      // A file its reader read none of, every line that holds anything unread, is said so beside its lines.
+      const unreadWhole = generated.unreadLines !== undefined && everyLineUnread(await readSourceText(absoluteSourcePath, fileIndex), generated.unreadLines);
+
       const buildDoc = (generatedAt: string | undefined): LiveDoc => ({
         codePath: normalizedSourcePath,
         layer: 4,
         archetype,
         ...(generatedAt !== undefined ? { generatedAt } : {}),
         authored: existing.authored,
-        ...generated
+        ...generated,
+        ...(unreadWhole ? { unreadWhole: true as const } : {})
       });
 
       if (skipMarkdownOutput) {
@@ -468,7 +479,8 @@ export async function runLiveDocs(
         results.push({
           sourcePath: normalizedSourcePath,
           docPath: docPaths.relative,
-          change: "created"
+          change: "created",
+          archetype
         });
         written += 1;
       } else {
@@ -497,7 +509,8 @@ export async function runLiveDocs(
         results.push({
           sourcePath: normalizedSourcePath,
           docPath: docPaths.relative,
-          change
+          change,
+          archetype
         });
 
         if (change === "unchanged") {
@@ -509,7 +522,7 @@ export async function runLiveDocs(
           written += 1;
         }
       }
-      if (generated.unreadLines !== undefined) unreadLines.push({ sourcePath: normalizedSourcePath, lines: generated.unreadLines });
+      if (generated.unreadLines !== undefined) unreadLines.push({ sourcePath: normalizedSourcePath, lines: generated.unreadLines, ...(unreadWhole ? { whole: true as const } : {}) });
     } catch (error) {
       // Whatever was thrown, a stack run short among it, a process that lives across generations may have read the file
       // where a fresh one would not, or the other way round (`processMark.ts`).

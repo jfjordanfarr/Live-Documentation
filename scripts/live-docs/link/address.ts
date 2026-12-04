@@ -45,7 +45,7 @@ export interface LinkRequest {
   /** The end of a path from the newest pin or opened directory: a file, `file#Symbol` or a directory. */
   to?: string;
   /** The Display switches; each not given is as a fresh page has it. */
-  display: { tests?: Shown; assets?: Shown; unread?: Shown; relatedDocs?: Shown; citingDocs?: Shown };
+  display: { tests?: Shown; assets?: Shown; unsupported?: Shown; relatedDocs?: Shown; citingDocs?: Shown };
 }
 
 /** The command line, parsed: the request, where the docs are, and how to print. */
@@ -65,7 +65,7 @@ export interface LinkArgs extends LinkRequest {
 const SWITCHES = {
   "--tests": "tests",
   "--assets": "assets",
-  "--unread": "unread",
+  "--unsupported": "unsupported",
   "--related-docs": "relatedDocs",
   "--citing-docs": "citingDocs"
 } as const;
@@ -119,7 +119,7 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
       }
       case "--tests":
       case "--assets":
-      case "--unread":
+      case "--unsupported":
       case "--related-docs":
       case "--citing-docs": {
         const value = optionValue(args, ++index, current).toLowerCase();
@@ -179,9 +179,9 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
       }
     }
   }
-  // Show Unread Files is the 2D map's alone until the 3D answers it, as the page shows the switch in 2D only.
-  if (request.threeD && request.display.unread === false) {
-    throw new UsageError("--unread hidden takes unread files away in the 2D map only; leave out --3d.");
+  // Show Unsupported Files is the 2D map's alone until the 3D answers it, as the page shows the switch in 2D only.
+  if (request.threeD && request.display.unsupported === false) {
+    throw new UsageError("--unsupported hidden takes unsupported files away in the 2D map only; leave out --3d.");
   }
   // A link that names no layout opens as a fresh page does, in Structure (2026-12-04), so the 3D map's switch from 2D
   // follows the same choice; a 2D link carries it for that press.
@@ -267,7 +267,7 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
     filters: {
       showTests: request.display.tests ?? cold.showTests,
       showAssets: request.display.assets ?? cold.showAssets,
-      showUnread: request.display.unread ?? cold.showUnread ?? true,
+      showUnsupported: request.display.unsupported ?? cold.showUnsupported ?? true,
       showRelatedDocs: request.display.relatedDocs ?? cold.showRelatedDocs ?? false,
       showCitingDocs: request.display.citingDocs ?? cold.showCitingDocs ?? false
     },
@@ -413,7 +413,7 @@ export interface LinkState {
   /** The directories whose connected files are shown (Open Connected, the hub trial), in path order; omitted when none. */
   openConnected?: string[];
   /** The Display switches. */
-  display: { tests: boolean; assets: boolean; unread: boolean; relatedDocs: boolean; citingDocs: boolean };
+  display: { tests: boolean; assets: boolean; unsupported: boolean; relatedDocs: boolean; citingDocs: boolean };
 }
 
 /** The view an address opens, read back from its query by the page's own reader. */
@@ -440,7 +440,7 @@ export function stateOf(address: string): LinkState {
     display: {
       tests: snapshot.filters.showTests,
       assets: snapshot.filters.showAssets,
-      unread: snapshot.filters.showUnread !== false,
+      unsupported: snapshot.filters.showUnsupported !== false,
       relatedDocs: snapshot.filters.showRelatedDocs ?? false,
       citingDocs: snapshot.filters.showCitingDocs ?? false
     }

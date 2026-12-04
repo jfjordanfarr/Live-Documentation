@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/document.test.ts`
-- Generated At: 2026-11-22T07:12:52.832Z
+- Generated At: 2026-12-04T15:54:24.344Z
 
 ## Authored
 ### Purpose
@@ -30,8 +30,10 @@ _No public symbols detected_
 - [`document.authoredBlockOf`](./document.ts.mdmd.md#symbol-authoredblockof)
 - [`document.documentationReferenceLine`](./document.ts.mdmd.md#symbol-documentationreferenceline)
 - [`document.encodeLinkPath`](./document.ts.mdmd.md#symbol-encodelinkpath)
+- [`document.everyLineUnread`](./document.ts.mdmd.md#symbol-everylineunread)
 - [`document.parseLiveDoc`](./document.ts.mdmd.md#symbol-parselivedoc)
 - [`document.readDocumentationReference`](./document.ts.mdmd.md#symbol-readdocumentationreference)
 - [`document.renderLiveDoc`](./document.ts.mdmd.md#symbol-renderlivedoc)
+- [`document.unreadLinesWords`](./document.ts.mdmd.md#symbol-unreadlineswords)
 - `vitest` - `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->

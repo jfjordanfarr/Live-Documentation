@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/spatial-legend.ts`
-- Generated At: 2026-12-03T19:49:37.651Z
+- Generated At: 2026-12-04T15:54:29.465Z
 
 ## Authored
 ### Purpose
@@ -99,7 +99,7 @@ palette chosen later draws the row again in its colours.
 - [`forceGraphAppearance.spatialNodeStyle`](../views/forceGraphAppearance.ts.mdmd.md#symbol-spatialnodestyle-function)
 - [`forceGraphAppearance.spatialNodeStyles`](../views/forceGraphAppearance.ts.mdmd.md#symbol-spatialnodestyles)
 - [`forceGraphData.SpatialGraphData`](../views/forceGraphData.ts.mdmd.md#symbol-spatialgraphdata) (type-only)
-- [`branches.UNREAD_KIND`](../views/localView/branches.ts.mdmd.md#symbol-unread_kind)
+- [`branches.UNSUPPORTED_KIND`](../views/localView/branches.ts.mdmd.md#symbol-unsupported_kind)
 - [`mirror-motion.TURNING_ATTRIBUTE`](../views/localView/mirror-motion.ts.mdmd.md#symbol-turning_attribute)
 - [`template.local-legend`](../../shared/template.html.mdmd.md#symbol-local-legend)
 - [`template.local-legend-kinds`](../../shared/template.html.mdmd.md#symbol-local-legend-kinds)

@@ -196,6 +196,7 @@ record     = path:sid  layer:varint  fileMark
              [list(citedBy)]                      fileMark bit 2
              [list(reExport)]                     fileMark bit 3
              [list(unreadRun)]                    fileMark bit 4
+                                                  fileMark bit 5: the unread runs are the whole file (no bytes; only with bit 4)
 
 entry      = reason:varint (0 program, 1 command, 2 module, 3 opening, 4 tooling, 5 declared)  entryMark
              [symbolName:sid]  [symbolLink:sid]   entryMark bits 0, 1 (bit 1 only with bit 0)
@@ -246,6 +247,7 @@ unreadRun  = gap:varint  more:varint
   - **If the two disagree,** it is the scanner's fault, and a reader cannot see it: a reader would have to read the lines by the scanner's own grammar to compare them, and the layout keeps no copy of that grammar. A check of agreement costs little time (DNN has 7,842 such lines) but a second implementation of the scanner's documentation grammar in every reader. That is why it is not made.
   - (**Provenance:** this repository's scanner reads them from a section titled `Links`.)
 - **A file's unread runs** (`unreadLines`) are the lines of the file its reader could not read, as its doc's `Unread Lines` line gives them: runs of line numbers counted from 1, in order and apart (a run begins at least two lines after the last one ends, or it would be part of it), none empty. The file's other facts hold for its other lines only. The mark is set only when there is a run; a writer refuses an empty list, and a reader refuses a mark with none. Added on 2026-12-04, when a C# file whose grammar could not read it showed as a file that declared and used nothing ([the census](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/unread-files/README.md)).
+- **A file unread whole** (`unreadWhole`, file mark bit 5) is one whose unread runs hold every line of it that holds anything: its reader reads its kind and read none of it, as its doc's `Unread Lines` line says after the runs, `1-128 (the whole file)`. It is a different fact from a kind no reader reads, which the archetype says (`unsupported`). The bit carries no bytes and is set only with bit 4; a reader refuses it alone. Added on 2026-12-04, in the same change as the archetype `unsupported`, which needed no change of the layout, the archetype being a string. A file without the bit is written in exactly the bytes it was before.
 - **What a link names** is derived from the link, the file's document path and the location, by the link rule (section 4.3.1), and is stored nowhere. So a file cannot show a person one use and wire another: a link and what it names are one fact in one place. (Until 2026-11-22 the layout stored the scanner's reading, unchecked; measured on this repository's scan, the estate sample's and DNN's, every stored reading equalled the rule's, and storing none makes the file 1.7 to 5.1 % smaller.)
 
 #### 4.3.1 The link rule
@@ -452,6 +454,7 @@ then for each file, in path order:
 [path,"cited-by",[{"label","link"},…]]                present when the record's mark says so
 [path,"re-exports",[{"name","slug","from":{"label","link"},"flags"},…]]                        likewise
 [path,"unread-lines",[[from,to],…]]                  present when the record's mark bit 4 says so
+[path,"unread-lines",[[from,to],…],"whole"]          in its place, when bit 5 says so too
 [null,"end",numberOfFiles]
 ```
 
@@ -471,7 +474,7 @@ then for each file, in path order:
    - one `dependency` line for each dependency;
    - at most one `cited-by` line, there when the record's mark bit 2 is set, even if its list is empty;
    - at most one `re-exports` line, likewise for bit 3;
-   - at most one `unread-lines` line, there when bit 4 is set;
+   - at most one `unread-lines` line, there when bit 4 is set, with a fourth value, `"whole"`, exactly when bit 5 is set;
 6. last, the `end` line, whose number is the count of files.
 
 A line of any other kind, or a line after the end, is refused.
@@ -516,7 +519,7 @@ The enumerations are written as section 4.3's words.
 - the format name and version;
 - every enumeration's word;
 - numbers from 0 to 2^32 − 1;
-- the marks' constraints (an entry's symbol link only with its symbol);
+- the marks' constraints (an entry's symbol link only with its symbol; a file's unread-whole bit only with its unread runs);
 - an end count equal to the number of files;
 - every section the layout would set down for these facts within `MAX_SECTION`: the head, the strings first met in each group of 256 files, the group's records, the paths and the wires, each sized as section 4 lays it out. (The head was added on 2026-12-03: a head past 64 MiB, one long left-out detail, can be in no valid file; the Python reader's question 7 and the Java reader's question 11 of the third blind reading.) Their sizes depend on the facts alone, not on any compressor.
 

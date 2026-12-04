@@ -735,11 +735,15 @@ export const jsonAdapter: LanguageAdapter = {
     try {
       parsed = JSON.parse(toStrictJson(content));
     } catch {
-      // A malformed document is not read: an empty analysis, as for one that cannot be read at all.
-      return {
-        symbols: [],
-        dependencies: []
-      };
+      // A malformed document is not read, and its doc says so: every line unread, so that its reader is never shown to
+      // have read a document that offers and uses nothing (until 2026-12-04 an empty analysis, said nowhere).
+      // Lines counted at line feeds, the last one ended by its own line feed not followed by another; an empty text holds nothing to read.
+      const rows = content.split("\n");
+      const lines = rows.length - (rows.length > 1 && rows[rows.length - 1] === "" ? 1 : 0);
+      // A text of nothing but spaces and comments, as an empty settings file is, holds nothing to read either.
+      return toStrictJson(content).trim() === ""
+        ? { symbols: [], dependencies: [] }
+        : { symbols: [], dependencies: [], unreadLines: [{ from: 1, to: lines }] };
     }
     // `JSON.parse` holds no stack; the walks below recurse, so a value nested deeper than a fresh process could walk marks the process.
     nestingBeyondDepth(parsed, jsonChildren, TREE_DEPTH);

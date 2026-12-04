@@ -2,9 +2,9 @@
 
 ## Metadata
 - Layer: 4
-- Archetype: implementation
+- Archetype: unsupported
 - Code Path: `.github/workflows/ci.yml`
-- Generated At: 2026-11-19T21:10:08.335Z
+- Generated At: 2026-12-04T15:54:18.809Z
 
 ## Authored
 ### Purpose

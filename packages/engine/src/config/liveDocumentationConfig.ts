@@ -21,6 +21,7 @@ export type LiveDocumentationArchetype =
   | "implementation"
   | "test"
   | "asset"
+  | typeof UNSUPPORTED_ARCHETYPE
   | "stub"
   | "component"
   | "interaction"
@@ -28,6 +29,21 @@ export type LiveDocumentationArchetype =
   | "workflow"
   | "integration"
   | "testing";
+
+/**
+ * The archetype of a file no reader reads: a kind no reader handles ({@link noReaderHandles}), or a file the reader of
+ * its kind found is none of the files it reads (a plain XML schema where the `.xsd` reader reads typed DataSets). Its
+ * doc's generated sections are empty because nothing read it, not because it offers and uses nothing. The owner's word
+ * (2026-12-03: "Yes! That helps so much! "Unsupported" or "Unscannable" or "Unkown" (A-ha! Perhaps a 'Unkown' class
+ * could be a class of node? ...)"), held as "the best mono-word for that category for now", so it lives here alone.
+ * Every reader of the docs takes the fact from the doc's archetype ({@link isUnsupported}), never from a path.
+ */
+export const UNSUPPORTED_ARCHETYPE = "unsupported";
+
+/** True for a file whose doc says no reader read it: its archetype is {@link UNSUPPORTED_ARCHETYPE}. */
+export function isUnsupported(file: { readonly archetype?: string } | undefined): boolean {
+  return file?.archetype === UNSUPPORTED_ARCHETYPE;
+}
 
 /**
  * Complete, resolved configuration for the Live Documentation pipeline.
@@ -199,9 +215,11 @@ export function isMediaAsset(relativePath: string): boolean {
 /**
  * True for a file no reader handles that could hold what a reader finds: not
  * read by its name or its extension ({@link hasReader}), and not an image, a
- * font or a recording ({@link isMediaAsset}). Its doc starts with a note
- * saying so, and a walk along dependencies lists it as not read rather than
- * unreachable, since the wires out of it and into it are unknown.
+ * font or a recording ({@link isMediaAsset}). The archetype's rule reads it
+ * (`resolveArchetype`): such a file's doc says {@link UNSUPPORTED_ARCHETYPE},
+ * and every reader of the docs takes the fact from there. Read by path alone
+ * only where there is no doc yet: the scanning page's leave-out screen, which
+ * says what a scan would read before it reads anything.
  *
  * @param relativePath - Workspace-relative path with forward slashes.
  */

@@ -7,14 +7,14 @@ import {
   DEFAULT_LIVE_DOCUMENTATION_CONFIG,
   type LiveDocumentationConfig,
   type LiveDocumentationConfigInput,
-  noReaderHandles,
+  isUnsupported,
   normalizeLiveDocumentationConfig
 } from "@live-documentation/engine/config/liveDocumentationConfig";
-import { lineSpansWords } from "@live-documentation/engine/live-docs/document";
+import { lineSpansWords, NOT_READ, PARTLY_READ } from "@live-documentation/engine/live-docs/document";
 import { machineFailure } from "@live-documentation/engine/live-docs/processMark";
 import { compareText } from "@live-documentation/engine/tooling/compareText";
 
-import { generateLiveDocs } from "../../packages/generator/src/generator";
+import { generateLiveDocs, type LiveDocGeneratorResult } from "../../packages/generator/src/generator";
 import { gitIgnoresUnasked, invocationFolder, optionValue, packageVersion, readConfiguration, runCommand, stackOf, stackWanted, typedPath, UsageError, workspaceFolder } from "./cli";
 
 interface ParsedArgs {
@@ -211,15 +211,16 @@ function usage(): string {
 }
 
 /**
- * The kinds of file among `sourcePaths` that no reader reads ({@link noReaderHandles}), with how many of each, most
- * first: so that a person learns what the map does not cover, where each such doc says it only for itself. A kind is
- * the extension, of any case, as first spelled (`.SqlDataProvider`), or the whole name of a file without one
- * (`Dockerfile`, `.gitignore`). Pictures, fonts and recordings are not among them: they hold nothing a reader could find.
+ * The kinds of the unsupported files among `records`, those whose doc's archetype says no reader read them
+ * ({@link isUnsupported}), with how many of each, most first: so that a person learns what the map does not cover,
+ * where each such doc says it only for itself. A kind is the extension, of any case, as first spelled
+ * (`.SqlDataProvider`), or the whole name of a file without one (`Dockerfile`, `.gitignore`). Pictures, fonts and
+ * recordings are not among them: they hold nothing a reader could find.
  */
-function unreadKinds(sourcePaths: readonly string[]): Array<{ kind: string; count: number }> {
+function unsupportedKinds(records: LiveDocGeneratorResult["files"]): Array<{ kind: string; count: number }> {
   const kinds = new Map<string, { kind: string; count: number }>();
-  for (const sourcePath of sourcePaths) {
-    if (!noReaderHandles(sourcePath)) {
+  for (const { sourcePath, archetype } of records) {
+    if (!isUnsupported({ archetype })) {
       continue;
     }
     const name = sourcePath.slice(sourcePath.lastIndexOf("/") + 1);
@@ -402,9 +403,9 @@ async function main(): Promise<void> {
     console.log(`[live-docs] ${deleteVerb} ${deletedLayer4Docs.length} Live Doc(s): ${listed.join(", ")}${suffix}`);
   }
 
-  const unread = unreadKinds(layer4Result.files.filter((record) => record.change !== "skipped").map((record) => record.sourcePath));
-  if (unread.length > 0) {
-    console.log(`[live-docs] Not read, so their docs hold no symbols or links: ${unread.map(({ kind, count }) => `${count} ${kind}`).join(", ")}.`);
+  const unsupported = unsupportedKinds(layer4Result.files.filter((record) => record.change !== "skipped"));
+  if (unsupported.length > 0) {
+    console.log(`[live-docs] Unsupported, so their docs hold no symbols or links: ${unsupported.map(({ kind, count }) => `${count} ${kind}`).join(", ")}.`);
   }
 
   // Which rule read the files' text, when not UTF-8, so that a person learns their files were read by a rule and not by luck.
@@ -421,9 +422,14 @@ async function main(): Promise<void> {
 
   // The files whose reader could not read some of their lines, each by name with those lines, as their docs say
   // (`Unread Lines`): a file the reader could not read is never shown as one that declares and uses nothing (2026-12-04).
-  const { unreadLines } = layer4Result;
-  if (unreadLines.length > 0) {
-    console.log(`[live-docs] Partly read, so their docs name the lines their reader could not read: ${unreadLines.map(({ sourcePath, lines }) => `${sourcePath} (${lineSpansWords(lines)})`).join("; ")}.`);
+  // A file its reader read none of is listed apart, as not read, and not among the partly read (2026-12-04).
+  const partly = layer4Result.unreadLines.filter(({ whole }) => !whole);
+  const notRead = layer4Result.unreadLines.filter(({ whole }) => whole);
+  if (partly.length > 0) {
+    console.log(`[live-docs] ${PARTLY_READ}, so their docs name the lines their reader could not read: ${partly.map(({ sourcePath, lines }) => `${sourcePath} (${lineSpansWords(lines)})`).join("; ")}.`);
+  }
+  if (notRead.length > 0) {
+    console.log(`[live-docs] ${NOT_READ}, so their docs say their reader read none of their lines: ${notRead.map(({ sourcePath, lines }) => `${sourcePath} (${lineSpansWords(lines)})`).join("; ")}.`);
   }
 
   // What the readers said they left undrawn, a line a reason with its count; its subjects with --verbose.

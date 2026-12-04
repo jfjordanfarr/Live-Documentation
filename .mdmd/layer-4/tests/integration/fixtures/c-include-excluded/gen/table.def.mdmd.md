@@ -2,9 +2,9 @@
 
 ## Metadata
 - Layer: 4
-- Archetype: implementation
+- Archetype: unsupported
 - Code Path: `tests/integration/fixtures/c-include-excluded/gen/table.def`
-- Generated At: 2026-11-19T22:40:14.936Z
+- Generated At: 2026-12-04T15:54:51.078Z
 
 ## Authored
 ### Purpose

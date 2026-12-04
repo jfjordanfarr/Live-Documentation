@@ -2,9 +2,9 @@
 
 ## Metadata
 - Layer: 4
-- Archetype: test
+- Archetype: unsupported
 - Code Path: `packages/engine/grammars/powershell/test/corpus/using_statements.txt`
-- Generated At: 2026-11-19T21:10:08.653Z
+- Generated At: 2026-12-04T15:54:19.090Z
 
 ## Authored
 ### Purpose

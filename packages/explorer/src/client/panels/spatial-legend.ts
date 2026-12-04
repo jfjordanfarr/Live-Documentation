@@ -2,7 +2,7 @@ import { requireElement } from "../dom";
 import { activePalette, marblesDrawn, whenPaletteChanges } from "../palette";
 import { spatialNodeStyle, spatialNodeStyles } from "../views/forceGraphAppearance";
 import type { SpatialGraphData } from "../views/forceGraphData";
-import { UNREAD_KIND } from "../views/localView/branches";
+import { UNSUPPORTED_KIND } from "../views/localView/branches";
 import { TURNING_ATTRIBUTE } from "../views/localView/mirror-motion";
 import { UNSUPPORTED } from "./sources-facts";
 
@@ -110,9 +110,9 @@ function marksOf(shape: SpatialLegendRow["shape"], marks: readonly SpatialLegend
  * colour, whatever Display's Show Unsupported Files says, and the key says so in the kind's word beside the kinds; a mark
  * on the picture the key does not explain is one a person must guess.
  */
-function unreadMark(): HTMLElement {
+function unsupportedMark(): HTMLElement {
   const [mark] = marksOf("node", [{ label: UNSUPPORTED, color: "transparent" }]);
-  mark.querySelector(".spatial-legend-sample")!.classList.add("spatial-legend-sample--unread");
+  mark.querySelector(".spatial-legend-sample")!.classList.add("spatial-legend-sample--unsupported");
   return mark;
 }
 
@@ -172,19 +172,19 @@ export function watchLocalKinds(): void {
     // opacity make checkVisibility() transiently report false; hold the standing kinds until the turn finishes.
     if (!isActive() || layer?.hasAttribute(TURNING_ATTRIBUTE)) return;
     const styles: Readonly<Record<string, SpatialLegendMark>> = spatialNodeStyles(), drawn = new Set<SpatialLegendMark>();
-    let unread = false;
+    let unsupported = false;
     for (const cell of map.querySelectorAll<SVGElement>(".local-cell")) {
-      if (cell.dataset.kind === UNREAD_KIND) {
-        if (!unread && cell.checkVisibility({ visibilityProperty: true })) unread = true;
+      if (cell.dataset.kind === UNSUPPORTED_KIND) {
+        if (!unsupported && cell.checkVisibility({ visibilityProperty: true })) unsupported = true;
         continue;
       }
       const kind = styles[cell.dataset.kind ?? ""];
       if (kind && !drawn.has(kind) && !cell.closest(".local-closed-cells--grey") && cell.checkVisibility({ visibilityProperty: true })) drawn.add(kind);
     }
-    const marks = kindMarks(drawn), signature = `${marks.map(mark => `${mark.label}${mark.color}`).join()}${unread ? `,${UNSUPPORTED}` : ""}`;
+    const marks = kindMarks(drawn), signature = `${marks.map(mark => `${mark.label}${mark.color}`).join()}${unsupported ? `,${UNSUPPORTED}` : ""}`;
     if (signature === shown) return;
     shown = signature;
-    row.replaceChildren(...marksOf("node", marks), ...(unread ? [unreadMark()] : []));
+    row.replaceChildren(...marksOf("node", marks), ...(unsupported ? [unsupportedMark()] : []));
   };
   const schedule = (): void => {
     if (!pending && isActive()) pending = requestAnimationFrame(draw);

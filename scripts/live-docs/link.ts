@@ -76,7 +76,7 @@ function usage(): string {
     `                           Repeat for more.\n` +
     `  --tests <shown|hidden>   Show Tests (default: shown).\n` +
     `  --assets <shown|hidden>  Show Assets (default: hidden).\n` +
-    `  --unread <shown|hidden>  2D only: Show Unsupported Files (default: shown). Hidden, a folder's unsupported files\n` +
+    `  --unsupported <shown|hidden>  2D only: Show Unsupported Files (default: shown). Hidden, a folder's unsupported files\n` +
     `                           are counted among its cells, unless a pin holds one or a link joins one to a file drawn.\n` +
     `  --related-docs <shown|hidden>  With --3d: Show Related Docs (default: hidden).\n` +
     `  --citing-docs <shown|hidden>   With --3d: Show Citing Docs (default: hidden).\n` +

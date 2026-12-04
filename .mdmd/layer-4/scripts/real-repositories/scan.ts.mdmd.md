@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/real-repositories/scan.ts`
-- Generated At: 2026-12-04T13:34:54.015Z
+- Generated At: 2026-12-04T15:54:44.413Z
 
 ## Authored
 ### Purpose
@@ -65,7 +65,7 @@ The files whose docs say their reader could not read some of their lines, in pat
 - `node:os` - `os`
 - `node:path` - `path`
 - `node:process` - `process`
-- [`document.lineSpansWords`](../../packages/engine/src/live-docs/document.ts.mdmd.md#symbol-linespanswords)
+- [`document.unreadLinesWords`](../../packages/engine/src/live-docs/document.ts.mdmd.md#symbol-unreadlineswords)
 - [`child.ChildOutcome`](./child.ts.mdmd.md#symbol-childoutcome) (type-only)
 - [`child.runChild`](./child.ts.mdmd.md#symbol-runchild)
 - [`corpora.RunLimits`](./corpora.ts.mdmd.md#symbol-runlimits) (type-only)

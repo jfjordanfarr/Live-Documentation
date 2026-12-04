@@ -326,9 +326,9 @@
     color: var(--text-panel-subtle);
 }
 
-/* A file no reader read: "Not read" in a kind's capitals, quieter than a kind, as the facts beside a row are; the words
+/* A file no reader read: "Unsupported" in a kind's capitals, quieter than a kind, as the facts beside a row are; the words
    are not boosted, the read files' kinds keep the colour (2026-12-03) */
-.search-row-badge--unread {
+.search-row-badge--unsupported {
     background: rgba(var(--ground-sheen-rgb), 0.06);
     color: var(--text-panel-subtle);
 }

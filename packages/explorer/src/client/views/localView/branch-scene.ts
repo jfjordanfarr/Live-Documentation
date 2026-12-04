@@ -1,7 +1,7 @@
 import type { Lane } from "./branch-order";
 import { placeBranches, type BoundaryAlignment, type Placement, type PlacementBand, type PlacementWire, type StackEntry } from "./branch-placement";
 import { LANE_PADDING, LANE_PITCH } from "./branch-routing";
-import { edgeKey, isRootUnread, type BranchGraph } from "./branches";
+import { edgeKey, isRootUnsupported, type BranchGraph } from "./branches";
 import type { DirectoryBand } from "./directory-bands";
 import { stripColumns } from "./directory-handle";
 
@@ -225,7 +225,7 @@ export function planBranches(branches: BranchGraph, bandPadding: number = DEFAUL
     allNodeIds: branches.subgraph.nodes.map(node => node.id), children: order.bands };
   const root = build(scanRoot, null);
   // The picture's head stands in the first column, last, in the root; the layout then stands it above everything.
-  const head = columnCount > 0 ? branches.subgraph.nodes.find(isRootUnread)?.id ?? null : null;
+  const head = columnCount > 0 ? branches.subgraph.nodes.find(isRootUnsupported)?.id ?? null : null;
   if (head !== null) {
     items.set(head, { id: head, column: 0, box: root, inset: 0 });
     root.items.push(head);

@@ -330,22 +330,22 @@ button.local-disclosure:not(.local-reveal-connections):hover::before { border-co
 button.local-disclosure:not(.local-reveal-connections):focus-visible { outline: none; }
 button.local-disclosure:not(.local-reveal-connections):focus-visible::before { inset: -3px -1px; border: 2px solid var(--state-selected); border-radius: 5px; }
 span.local-disclosure { cursor: default; }
-/* A file no reader read (2026-12-03): its card says "Not read" where a read file's that offers nothing says "No public
-   symbols" (card-factory.ts's notRead), and the card stands back whole from the read cards beside it (the owner,
+/* A file no reader read (2026-12-03): its card says "Not supported yet" where a read file's that offers nothing says "No public
+   symbols" (card-factory.ts's notSupported), and the card stands back whole from the read cards beside it (the owner,
    2026-12-03: "dimming everything in the card, even its \"{X}-backed\" borders/rims"; "I think Receding is the best of
    the three"): its documentation's edge and its tests' ring at a third, its background and border fainter, its path,
-   description, counts and controls under half, its name at three fifths, which keeps it at 4.5 to 1, and "Not read"
+   description, counts and controls under half, its name at three fifths, which keeps it at 4.5 to 1, and its words
    whole. The parts under half are below the contrast the design system asks of words a person reads, on purpose: they
    are the irrelevant faded, and a pointer or the keyboard's focus on the card brings them back whole. By a filter, not
    opacity, which the looks' own fades and the hover's dimming write on these parts; nothing moves, no box changes.
    Until the owner's answer it was one form of Tuning's Unread Files, beside the words alone and a gathered place. */
-:root .node-card.local-file-unread:not(:hover):not(:focus-within) > :not(.symbol-anchor, .node-title, .node-symbols),
-:root .node-card.local-file-unread:not(:hover):not(:focus-within) > .node-title > .local-card-actions,
-:root .node-card.local-file-unread:not(:hover):not(:focus-within) > .node-symbols > :not(.local-unread) { filter: opacity(0.45); }
-:root .node-card.local-file-unread:not(:hover):not(:focus-within) > .node-title > .local-file-name { filter: opacity(0.6); }
-:root .node-card.local-file-unread:not(:hover):not(:focus-within)::before,
-:root .node-card.local-file-unread:not(:hover):not(:focus-within)::after { opacity: 0.33; }
-:root .node-card.local-file-unread:not(:hover):not(:focus-within):not(.selected) { border-color: color-mix(in srgb, var(--line-border) 45%, transparent); background: color-mix(in srgb, var(--ground-card) 45%, transparent); }
+:root .node-card.local-file-unsupported:not(:hover):not(:focus-within) > :not(.symbol-anchor, .node-title, .node-symbols),
+:root .node-card.local-file-unsupported:not(:hover):not(:focus-within) > .node-title > .local-card-actions,
+:root .node-card.local-file-unsupported:not(:hover):not(:focus-within) > .node-symbols > :not(.local-unsupported) { filter: opacity(0.45); }
+:root .node-card.local-file-unsupported:not(:hover):not(:focus-within) > .node-title > .local-file-name { filter: opacity(0.6); }
+:root .node-card.local-file-unsupported:not(:hover):not(:focus-within)::before,
+:root .node-card.local-file-unsupported:not(:hover):not(:focus-within)::after { opacity: 0.33; }
+:root .node-card.local-file-unsupported:not(:hover):not(:focus-within):not(.selected) { border-color: color-mix(in srgb, var(--line-border) 45%, transparent); background: color-mix(in srgb, var(--ground-card) 45%, transparent); }
 /* The connections outside the view, a control that pins the file to reveal them (2026-11-12): drawn as the directory's
    Open is, the card's own frame for "press me", in the colour of its text rather than the faint grey of the facts beside
    it, the frame's edge on the text column and as tall as Open's. It keeps the line's box, its margin and its one line of
@@ -599,15 +599,15 @@ span.local-disclosure { cursor: default; }
 .local-cells-picker__swatch[data-kind="document"] { --swatch-colour: var(--kind-document); }
 .local-cells-picker__swatch[data-kind="directory"] { --swatch-colour: var(--kind-directory); }
 .local-cells-picker__swatch[data-kind="other"] { --swatch-colour: var(--kind-other); }
-.local-cells-picker__swatch[data-kind="unread"] { background: transparent; border-color: rgba(var(--ground-sheen-rgb), 0.4); }
-/* The scan root's line for its own undrawn files (card-factory.ts's createRootUnread), at the picture's head: named as a
+.local-cells-picker__swatch[data-kind="unsupported"] { background: transparent; border-color: rgba(var(--ground-sheen-rgb), 0.4); }
+/* The scan root's line for its own undrawn files (card-factory.ts's createRootUnsupported), at the picture's head: named as a
    folder's handle names its folder, in the same type, its cells and counts after the name, no box. */
-.local-unread-place { padding: 6px 2px; }
-.local-unread-place__name { flex: none; color: var(--text-card-file-name); font-weight: 600; font-size: 13px; white-space: nowrap; }
-.local-unread-place__cells { display: flex; align-items: center; gap: 6px; }
-.local-unread-place .local-directory-cells { position: relative; display: block; flex: 0 1 auto; width: 100%; height: 15px; }
-.local-unread-place .local-directory-cells-trigger { top: -4.5px; height: 24px; }
-.local-unread-place__count { flex: none; font-size: 11px; color: var(--text-panel-muted); white-space: nowrap; }
+.local-unsupported-place { padding: 6px 2px; }
+.local-unsupported-place__name { flex: none; color: var(--text-card-file-name); font-weight: 600; font-size: 13px; white-space: nowrap; }
+.local-unsupported-place__cells { display: flex; align-items: center; gap: 6px; }
+.local-unsupported-place .local-directory-cells { position: relative; display: block; flex: 0 1 auto; width: 100%; height: 15px; }
+.local-unsupported-place .local-directory-cells-trigger { top: -4.5px; height: 24px; }
+.local-unsupported-place__count { flex: none; font-size: 11px; color: var(--text-panel-muted); white-space: nowrap; }
 /* The hub trial (2026-12-03): a closed directory's counts of its files joined to the pins, at its foot on the right, in
    the key's two colours, the using side's and the offering side's; each a reveal in a card's manner, held clear of the
    box's own click by its own. */
@@ -661,8 +661,8 @@ span.local-disclosure { cursor: default; }
    not drawn, while no coloured cell is on screen (2026-11-16). Its samples are cells as the map draws them. */
 #local-legend-kinds:empty { display: none; }
 #local-legend-kinds .spatial-legend-sample--node::before { box-sizing: border-box; background: color-mix(in srgb, var(--legend-color) 42%, transparent); border: 0.8px solid color-mix(in srgb, var(--legend-color) 75%, transparent); }
-/* A file no reader read: its cell hollow, in no kind's colour, as `.local-cell[data-kind="unread"]` draws it (2026-12-03). */
-#local-legend-kinds .spatial-legend-sample--unread::before { background: transparent; border-color: rgba(var(--ground-sheen-rgb), 0.4); }
+/* A file no reader read: its cell hollow, in no kind's colour, as `.local-cell[data-kind="unsupported"]` draws it (2026-12-03). */
+#local-legend-kinds .spatial-legend-sample--unsupported::before { background: transparent; border-color: rgba(var(--ground-sheen-rgb), 0.4); }
 /* The handle from the middle band out (2026-11-15): the whole line is held at the size the file names are held at, the
    controller's --text-scale, which the strip is tall enough for at every look (--dir-hold; past it, in the stepped
    ladder's last steps, it follows the map). The line is laid out at its own size in the label's width divided by that
@@ -752,7 +752,7 @@ span.local-disclosure { cursor: default; }
 .local-cell[data-kind="other"] { --cell-glass: var(--kind-other); fill: var(--cell-glass); stroke: var(--cell-glass); }
 /* A file no reader read is no kind (2026-12-03): its cell is sunk, a hollow ring in the ground's own rim, in every
    palette and whatever the cells' colouring, so that no legend's kind is claimed for it. */
-:root .local-cell[data-kind="unread"] { fill: transparent; fill-opacity: 1; stroke: rgba(var(--ground-sheen-rgb), 0.4); stroke-opacity: 1; }
+:root .local-cell[data-kind="unsupported"] { fill: transparent; fill-opacity: 1; stroke: rgba(var(--ground-sheen-rgb), 0.4); stroke-opacity: 1; }
 /* With the marbles on (2026-11-17), a cell whose file has veins wears its marble's far tint, as its ball does in 3D: its
    kind's glass and the two roles mixed in linear light by the shares it carries, the using colour over the mix of the other two
    (`marbleTint` in views/forceGraphAppearance.ts mixes the same three at once). */

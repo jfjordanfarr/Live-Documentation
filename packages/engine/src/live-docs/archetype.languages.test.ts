@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import { normalizeLiveDocumentationConfig, type LiveDocumentationArchetype } from "../config/liveDocumentationConfig";
-import { resolveArchetype, TEST_RULES } from "./archetype";
+import { resolveArchetype, TEST_RULES, testOrImplementation } from "./archetype";
 import type { WorkspaceTestIndex } from "./coreTypes";
 
 /**
- * One table of names across every language the engine reads, pinning what `resolveArchetype` answers, so that a change
- * made for one language cannot move another in silence (2026-11-21: the PowerShell reading of 2026-11-19 had moved
- * `src/test-utils.tsx` and three more, and only a reviewer reading the diff caught it).
+ * One table of names across every language the engine reads, pinning what the rule of tests answers
+ * (`testOrImplementation`, the last step of `resolveArchetype`), so that a change made for one language cannot move
+ * another in silence (2026-11-21: the PowerShell reading of 2026-11-19 had moved `src/test-utils.tsx` and three more,
+ * and only a reviewer reading the diff caught it). Since 2026-12-04 `resolveArchetype` says `unsupported` before the
+ * rule of tests for a kind no reader reads (the YAML, text and Markdown rows below); the rule is measured here on every
+ * row all the same, and the last case of this block holds that order.
  *
  * Each row is a path, the answer, and what the language's own test runner says of the same file: its default, or where
  * a row names a project, that project's own configuration of it. A test is a file that exists for the tests, whether or
@@ -216,13 +219,35 @@ const LANGUAGES: Record<string, readonly Row[]> = {
   ]
 };
 
+/**
+ * The rows whose kind no reader reads, which `resolveArchetype` calls `unsupported` before the rule of tests is asked
+ * (2026-12-04), written out so that the table does not take its expectation from the rule it holds.
+ */
+const UNSUPPORTED_ROWS: ReadonlySet<string> = new Set([
+  "src/__tests__/__snapshots__/get-by-errors.js.snap",
+  "sinatra-contrib/spec/content_for/layout.erb",
+  "docs/testing.md",
+  "spec/openapi.yaml",
+  "tests/data/sherlock.txt",
+  "src/__tests__/.eslintrc",
+  "Tests.SA/Tests.SA.sqlproj",
+  ".github/workflows/test.yml",
+  "ci/test-complete"
+]);
+
 describe("what counts as a test, in every language the engine reads", () => {
   const config = normalizeLiveDocumentationConfig({});
   for (const [language, rows] of Object.entries(LANGUAGES)) {
     it.each(rows.map(row => [row[0], row[1], row[3] ?? "agrees with its runner"] as const))(`${language}: %s is %s (%s)`, (file, answer) => {
-      expect(resolveArchetype(file, config, false, FACTS)).toBe(answer);
+      expect(testOrImplementation(file, config, FACTS)).toBe(answer);
+      expect(resolveArchetype(file, config, false, FACTS)).toBe(UNSUPPORTED_ROWS.has(file) ? "unsupported" : answer);
     });
   }
+
+  it("names among the unsupported rows only rows of the table", () => {
+    const rows = new Set(Object.values(LANGUAGES).flat().map(row => row[0]));
+    expect([...UNSUPPORTED_ROWS].filter(file => !rows.has(file))).toEqual([]);
+  });
 
   it("reads the facts only where a reader reported them: without the index a test project's file is read by its name", () => {
     expect(resolveArchetype("src/Estate/Parcel.cs", config)).toBe(I);
@@ -282,5 +307,21 @@ describe("a configuration override wins over every language's rule", () => {
     const config = normalizeLiveDocumentationConfig({ archetypeOverrides: { "tests/runTests.ts": "implementation", "tools/**": "test" } });
     expect(resolveArchetype("tests/runTests.ts", config)).toBe(I);
     expect(resolveArchetype("tools/Get-Thing.ps1", config)).toBe(T);
+  });
+});
+
+describe("a file no reader read is unsupported, after the overrides and the binary rule and before the rule of tests", () => {
+  const config = normalizeLiveDocumentationConfig({ archetypeOverrides: { "ci/**": "implementation" } });
+  it("says it of a kind no reader handles, a test folder's among them, and of a file its kind's reader found none of its own", () => {
+    expect(resolveArchetype(".github/workflows/test.yml", config)).toBe("unsupported");
+    expect(resolveArchetype("tests/data/sherlock.txt", config)).toBe("unsupported");
+    expect(resolveArchetype("Service/Contracts.xsd", config)).toBe(I);
+    expect(resolveArchetype("Service/Contracts.xsd", config, false, undefined, true)).toBe("unsupported");
+    expect(resolveArchetype("tests/Contracts.xsd", config, false, undefined, true)).toBe("unsupported");
+  });
+  it("leaves an override and a binary file as they were", () => {
+    expect(resolveArchetype("ci/deploy.sh", config)).toBe(I);
+    expect(resolveArchetype("tools/setup.exe", config, true)).toBe("asset");
+    expect(resolveArchetype("assets/logo.png", config)).toBe(I);
   });
 });

@@ -1016,7 +1016,7 @@ export class LocalViewController implements LocalViewApi {
       activePath: this.getActivePath(),
       graph: this.graph,
       includeNode: (node: ExplorerNodePayload) => this.shouldIncludeNode(node),
-      includeSignature: `${filters.showTests ? 1 : 0}:${filters.showAssets ? 1 : 0}:${filters.showUnread === false ? 0 : 1}:${this.subject?.id ?? ""}:${pinned}`,
+      includeSignature: `${filters.showTests ? 1 : 0}:${filters.showAssets ? 1 : 0}:${filters.showUnsupported === false ? 0 : 1}:${this.subject?.id ?? ""}:${pinned}`,
       hoveredClosedDirectory: this.closedDirectoryHover
     };
   }

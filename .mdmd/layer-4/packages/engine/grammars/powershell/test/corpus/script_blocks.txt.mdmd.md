@@ -2,9 +2,9 @@
 
 ## Metadata
 - Layer: 4
-- Archetype: test
+- Archetype: unsupported
 - Code Path: `packages/engine/grammars/powershell/test/corpus/script_blocks.txt`
-- Generated At: 2026-11-21T02:25:18.474Z
+- Generated At: 2026-12-04T15:54:19.073Z
 
 ## Authored
 ### Purpose

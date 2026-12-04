@@ -44,7 +44,7 @@ import type { LeftOut } from "@live-documentation/stored-form";
 
 import type { StaticExplorerData } from "../shared/staticExplorerData";
 import { writeClipboard } from "./copy/clipboard";
-import { NOT_READ_COUNT, UNREAD_SENTENCE, UNSUPPORTED } from "./panels/sources-facts";
+import { UNSUPPORTED_COUNT, UNSUPPORTED_SENTENCE, UNSUPPORTED } from "./panels/sources-facts";
 import { answerFrom, type ScanRequest, type WorkerNews } from "./scan-worker";
 import {
   base64ToBytes,
@@ -331,24 +331,24 @@ const countLabel = (n: number, one: string, many = `${one}s`): string =>
 
 const isCodeKind = (kind: string): boolean => kind.startsWith(".") && hasReader(`file${kind}`);
 
-/** What becomes of a kept file: a reader reads it; no reader handles its kind yet; or it has nothing in it to read. */
-type KeptAs = "read" | "notRead" | "nothing";
-const keptAs = (path: string): KeptAs => (hasReader(path) ? "read" : isMediaAsset(path) ? "nothing" : "notRead");
+/** What becomes of a kept file, as the leave-out screen foretells it before any doc says: a reader reads its kind; no reader handles its kind yet; or it has nothing in it to read. */
+type KeptAs = "read" | "unsupported" | "nothing";
+const keptAs = (path: string): KeptAs => (hasReader(path) ? "read" : isMediaAsset(path) ? "nothing" : "unsupported");
 
 /**
  * The leave-out screen's words for what becomes of the files it keeps, in one place. A kind of file no reader handles
  * yet is "unsupported": the owner took "not read" for "left out" three times on 2026-12-03 and said of "unsupported"
  * "Yes! That helps so much!" (Turn 14). The count and the sentence under the pointer are the Explorer's own
- * (`NOT_READ_COUNT` and `UNREAD_SENTENCE` in `panels/sources-facts.ts`), so the page that makes a scan and the Explorer
+ * (`UNSUPPORTED_COUNT` and `UNSUPPORTED_SENTENCE` in `panels/sources-facts.ts`), so the page that makes a scan and the Explorer
  * that shows it say the same thing: one kind's row names it as the Explorer's card does ("Live Documentation cannot
  * read .yml files yet."), and the totals, which gather every such kind, say "these kinds of files".
  */
 export const KEPT_WORDS = {
   read: (n: number): string => `${countLabel(n, "file")} will be read`,
-  notRead: NOT_READ_COUNT,
-  notReadShort: UNSUPPORTED.toLowerCase(),
-  notReadWhy: (kind?: string): string =>
-    UNREAD_SENTENCE(kind === undefined ? "these kinds of files" : kind.startsWith(".") ? `${kind} files` : `files named ${kind}`),
+  unsupported: UNSUPPORTED_COUNT,
+  unsupportedShort: UNSUPPORTED.toLowerCase(),
+  unsupportedWhy: (kind?: string): string =>
+    UNSUPPORTED_SENTENCE(kind === undefined ? "these kinds of files" : kind.startsWith(".") ? `${kind} files` : `files named ${kind}`),
   nothing: (n: number): string => `${n.toLocaleString()} with nothing to read`,
   nothingShort: "nothing to read",
   nothingWhy: "images, fonts and recordings: nothing in them for a reader"
@@ -2294,7 +2294,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
           "span",
           { class: "scanner-counts" },
           going && read === 0 && rest === 0 ? null : el("span", { class: read > 0 ? "scanner-count-read" : undefined, text: read.toLocaleString() }),
-          rest > 0 ? el("span", { class: "scanner-faded", title: `${rest.toLocaleString()} more kept: ${KEPT_WORDS.notReadShort} or ${KEPT_WORDS.nothingShort}`, text: ` +${rest.toLocaleString()}` }) : null
+          rest > 0 ? el("span", { class: "scanner-faded", title: `${rest.toLocaleString()} more kept: ${KEPT_WORDS.unsupportedShort} or ${KEPT_WORDS.nothingShort}`, text: ` +${rest.toLocaleString()}` }) : null
         );
       };
       // While the walk goes, a folder's row stands from the moment its parent is listed, by name, as a file explorer
@@ -2368,7 +2368,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       renderPaged(foldersUl, "read-root", topRows, redrawWillRead);
 
       const kindsUl = el("ul", { class: "scanner-tree-list" });
-      const kindOrder: Record<KeptAs, number> = { read: 0, notRead: 1, nothing: 2 };
+      const kindOrder: Record<KeptAs, number> = { read: 0, unsupported: 1, nothing: 2 };
       const kindsNatural = byKind(result.kept)
         .map(([kind, n]) => ({ kind, n, as: keptAs(kind.startsWith(".") ? `file${kind}` : kind) }))
         .sort((a, b) => kindOrder[a.as] - kindOrder[b.as] || b.n - a.n);
@@ -2396,7 +2396,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
           "li",
           { class: `scanner-row${as === "read" ? "" : " scanner-faded"}`, "data-kept-as": as, "data-key": `k:${kind}` },
           el("span", { class: "scanner-row-grow scanner-code-path", text: kind }),
-          as === "read" ? null : el("span", { class: "scanner-quiet", title: as === "notRead" ? KEPT_WORDS.notReadWhy(kind) : KEPT_WORDS.nothingWhy, text: as === "notRead" ? KEPT_WORDS.notReadShort : KEPT_WORDS.nothingShort }),
+          as === "read" ? null : el("span", { class: "scanner-quiet", title: as === "unsupported" ? KEPT_WORDS.unsupportedWhy(kind) : KEPT_WORDS.nothingWhy, text: as === "unsupported" ? KEPT_WORDS.unsupportedShort : KEPT_WORDS.nothingShort }),
           el("span", { class: "scanner-counts", text: n.toLocaleString() }),
           leaveKindBtn
         );
@@ -2441,18 +2441,18 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       const anchor = anchorOfHand();
 
       let readCount = 0;
-      let notReadCount = 0;
+      let unsupportedCount = 0;
       for (const path of result.kept) {
         const as = keptAs(path);
         if (as === "read") readCount += 1;
-        else if (as === "notRead") notReadCount += 1;
+        else if (as === "unsupported") unsupportedCount += 1;
       }
-      const nothingCount = t.read - readCount - notReadCount;
+      const nothingCount = t.read - readCount - unsupportedCount;
       // What the screen keeps, said apart: what a reader will read; what is kept and unsupported, no reader handling its
       // kind; and what is kept with nothing in it to read (until 2026-12-03 all three were counted as "will be read").
       const totalParts: Array<string | Node | null> = [
         el("span", { class: "scanner-totals-strong", text: KEPT_WORDS.read(readCount) }),
-        notReadCount > 0 ? el("span", { class: "scanner-faded", title: KEPT_WORDS.notReadWhy(), text: ` \u00b7 ${KEPT_WORDS.notRead(notReadCount)}` }) : null,
+        unsupportedCount > 0 ? el("span", { class: "scanner-faded", title: KEPT_WORDS.unsupportedWhy(), text: ` \u00b7 ${KEPT_WORDS.unsupported(unsupportedCount)}` }) : null,
         nothingCount > 0 ? el("span", { class: "scanner-faded", title: KEPT_WORDS.nothingWhy, text: ` \u00b7 ${KEPT_WORDS.nothing(nothingCount)}` }) : null,
         ` \u00b7 ${countLabel(t.leftOutFiles, "file")} left out`,
         adapter.source.lazy && t.notLookedInside > 0

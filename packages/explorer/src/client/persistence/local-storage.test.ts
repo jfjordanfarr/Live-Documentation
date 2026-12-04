@@ -35,6 +35,21 @@ const restoreLocalMap = (saved: string) => restoreTuning("localMap", saved).loca
 
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 
+describe("persisted Show Unsupported Files", () => {
+  const restoreFilters = (saved: string) => {
+    vi.stubGlobal("window", {
+      localStorage: { getItem: (key: string) => (key === PERSISTED_UI_KEY ? `{"version":${PERSISTED_UI_VERSION},"filters":${saved}}` : null), removeItem: vi.fn() }
+    });
+    return readPersistedUi()?.filters;
+  };
+
+  it("reads the switch under its name, and under the name it was saved by until 2026-12-04", () => {
+    expect(restoreFilters('{"showUnsupported":false}')).toEqual({ showUnsupported: false });
+    expect(restoreFilters('{"showUnread":false}')).toEqual({ showUnsupported: false });
+    expect(restoreFilters('{"showUnsupported":true,"showUnread":false}')).toEqual({ showUnsupported: true });
+  });
+});
+
 describe("persisted membrane tuning", () => {
   it("adds the simplicity default to older settings while retaining the independent shape preferences", () => {
     expect(restoreLocalMap('{"membraneEvenness":2.5,"rowLevelness":1.25}')).toMatchObject({

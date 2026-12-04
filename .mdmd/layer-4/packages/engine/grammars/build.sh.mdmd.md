@@ -2,9 +2,9 @@
 
 ## Metadata
 - Layer: 4
-- Archetype: implementation
+- Archetype: unsupported
 - Code Path: `packages/engine/grammars/build.sh`
-- Generated At: 2026-12-04T08:14:24.178Z
+- Generated At: 2026-12-04T15:54:18.992Z
 
 ## Authored
 ### Purpose

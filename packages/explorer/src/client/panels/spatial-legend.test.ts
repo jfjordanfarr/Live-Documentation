@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 
-import { spatialNodeStyles } from "../views/forceGraphAppearance";
+import { activePalette } from "../palette";
+import { marbleOf, spatialNodeStyle, spatialNodeStyles } from "../views/forceGraphAppearance";
 import type { SpatialGraphData } from "../views/forceGraphData";
 import { spatialLegendRows, type SpatialLegendRow } from "./spatial-legend";
 
@@ -66,7 +67,7 @@ it("names a directory shell, after the wrapped group, only while a shell is draw
 
 it("draws at most two words beside a sample and keeps every row's sentence for its tooltip (2026-11-16)", () => {
   // Every row the key can build: every kind the map colours and one it does not know, every kind of link, everything drawn.
-  const kinds = ["implementation", "test", "asset", "related-doc", "directory", "other", "unheard-of"];
+  const kinds = ["implementation", "test", "asset", "related-doc", "directory", "unsupported", "other", "unheard-of"];
   const nodes = kinds.map(kind => node(`${kind}.x`, kind));
   const links = (["dependency", "containment", "related-doc", "cited-by"] as const).map(kind => link(nodes[0].id, nodes[1].id, kind));
   const everything = { references: true, path: true, frontier: true, rings: true, wrapped: true, shells: true };
@@ -94,4 +95,13 @@ it("names the kinds of the files a skin draws within it, as cells, beside the sp
   expect(words(spatialLegendRows(graph, 1, drawn))[0]).toEqual(["node", "Implementation"]);
   // A picture of skins alone still keys its files' kinds.
   expect(words(spatialLegendRows({ nodes: [], links: [] }, 1, { ...drawn, inside: ["asset"] }))[0]).toEqual(["node", "Asset"]);
+});
+
+it("names a file no reader read as Unsupported, in the palette's neutral, the colour of no kind (2026-12-04)", () => {
+  // Its doc's archetype says it; until 2026-12-04 the archetype said "implementation" and the sphere wore that colour.
+  const graph: SpatialGraphData = { nodes: [node("src/a.ts", "implementation"), node(".github/workflows/ci.yml", "unsupported")], links: [] };
+  expect(words(spatialLegendRows(graph, 1, { references: false, path: false, frontier: false, rings: false }))[0]).toEqual(["node", "Implementation", "Unsupported"]);
+  expect(spatialNodeStyle("unsupported").color).toBe(activePalette().kind.other);
+  expect(spatialNodeStyle("unsupported").color).not.toBe(activePalette().kind.implementation);
+  expect(marbleOf(".github/workflows/ci.yml", "unsupported", new Map())?.glass).toBe(activePalette().kind.other);
 });

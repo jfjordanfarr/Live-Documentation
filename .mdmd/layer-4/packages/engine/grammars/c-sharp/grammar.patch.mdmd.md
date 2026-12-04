@@ -2,9 +2,9 @@
 
 ## Metadata
 - Layer: 4
-- Archetype: implementation
+- Archetype: unsupported
 - Code Path: `packages/engine/grammars/c-sharp/grammar.patch`
-- Generated At: 2026-12-04T08:14:24.182Z
+- Generated At: 2026-12-04T15:54:19.013Z
 
 ## Authored
 ### Purpose

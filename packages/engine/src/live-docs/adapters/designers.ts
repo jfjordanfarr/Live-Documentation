@@ -43,7 +43,7 @@ import { readSourceText } from "../../tooling/sourceText";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, WorkspaceSymbolIndex } from "../core";
 import type { SourceNotice } from "../coreTypes";
 import { bindSqlName, DATABASE_OBJECT_KIND, matchSqlObject, procedureByName, soleCreator, sqlNameParts, sqlObjectName, sqlSeveralNotice, sqlStringObjects, sqlWrittenName, type DeclaredSqlObject } from "../openings";
-import { xmlAncestor, xmlChild, xmlElements, xmlText, type XmlElement } from "./dotnetXml";
+import { xmlAncestor, xmlChild, xmlElements, xmlRoot, xmlText, type XmlElement } from "./dotnetXml";
 import type { LanguageAdapter } from "./index";
 
 // ---------------------------------------------------------------------------
@@ -179,23 +179,38 @@ function offered(entries: Array<{ name: string | undefined; kind: string; line: 
   return symbols.sort((left, right) => left.location!.line - right.location!.line || compareText(left.name, right.name));
 }
 
+/**
+ * What a designer file offers and uses, as its reader reads it; `unsupported` where the file is none of the designer's:
+ * an `.xsd` that holds no DataSet, a `.dbml` whose root is no `<Database>`, an `.edmx` whose root is no `<Edmx>`. Such a
+ * file's archetype is then `unsupported`, as a kind no reader handles is (`resolveArchetype`): until 2026-12-04 a plain
+ * XML schema, read for a DataSet and holding none, was called read and drawn as working code that offers nothing.
+ */
+export interface DesignerReading {
+  symbols: Array<{ name: string | undefined; kind: string; line: number }>;
+  uses: DatabaseUse[];
+  unsupported?: true;
+}
+
+/** The reading of a file that is none of the designer's files. */
+const NOT_A_DESIGNER_FILE: DesignerReading = { symbols: [], uses: [], unsupported: true };
+
 // ---------------------------------------------------------------------------
 // Typed DataSet (.xsd)
 // ---------------------------------------------------------------------------
 
 /**
  * What a typed DataSet offers and uses. An `.xsd` that holds no DataSet (an XML schema of a service reference or of a
- * document) offers and uses nothing. Its tables are the `xs:element`s of the element marked `msdata:IsDataSet`; its
+ * document) is none of this reader's files ({@link DesignerReading}). Its tables are the `xs:element`s of the element marked `msdata:IsDataSet`; its
  * queries, those of the queries component (`DataSource`'s own `Sources`). Each `DbCommand` under the designer's
  * `DataSource` is a use: `CommandType="StoredProcedure"` names a procedure by its `CommandText`, or a function where
  * the `DbSource` above it says `DbObjectType="Function"`; any other command's text is SQL.
  */
-export function readTypedDataSet(source: string): { symbols: Array<{ name: string | undefined; kind: string; line: number }>; uses: DatabaseUse[] } {
+export function readTypedDataSet(source: string): DesignerReading {
   const { elements, text } = xmlElements(source);
   // `msdata` is whatever prefix the file binds to the DataSet's namespace, as .NET reads it.
   const prefixes = new Set(elements.flatMap((element) => [...element.attributes].filter(([name, value]) => name.startsWith("xmlns:") && value === MSDATA).map(([name]) => name.slice(6))));
   const dataSet = elements.find((element) => element.name === "element" && [...prefixes].some((prefix) => flag(element, `${prefix}:IsDataSet`) === true));
-  if (!dataSet) return { symbols: [], uses: [] };
+  if (!dataSet) return NOT_A_DESIGNER_FILE;
   const symbols: Array<{ name: string | undefined; kind: string; line: number }> = [];
   const uses: DatabaseUse[] = [];
   for (const element of elements) {
@@ -232,8 +247,9 @@ export function readTypedDataSet(source: string): { symbols: Array<{ name: strin
  * method (`Method`, else its name) are offered; each `<Table Name>` names a table or view, each `<Function Name>` a
  * procedure, or a function where `IsComposable="true"`. Only elements under the model's `<Database>` count.
  */
-export function readLinqToSql(source: string): { symbols: Array<{ name: string | undefined; kind: string; line: number }>; uses: DatabaseUse[] } {
+export function readLinqToSql(source: string): DesignerReading {
   const { elements } = xmlElements(source);
+  if (xmlRoot(elements)?.name !== "Database") return NOT_A_DESIGNER_FILE;
   const symbols: Array<{ name: string | undefined; kind: string; line: number }> = [];
   const uses: DatabaseUse[] = [];
   for (const element of elements) {
@@ -262,8 +278,9 @@ export function readLinqToSql(source: string): { symbols: Array<{ name: string |
  * function imports. Used: what its storage model (`StorageModels`) names, in every version of the format (1.0 of
  * 2007/06, 2.0 of 2008/10, 3.0 of 2009/11) and with or without a prefix on its elements (`ssdl:EntitySet`).
  */
-export function readEntityModel(source: string): { symbols: Array<{ name: string | undefined; kind: string; line: number }>; uses: DatabaseUse[] } {
+export function readEntityModel(source: string): DesignerReading {
   const { elements, text } = xmlElements(source);
+  if (xmlRoot(elements)?.name !== "Edmx") return NOT_A_DESIGNER_FILE;
   const symbols: Array<{ name: string | undefined; kind: string; line: number }> = [];
   const uses: DatabaseUse[] = [];
   for (const element of elements) {
@@ -303,12 +320,13 @@ export function readEntityModel(source: string): { symbols: Array<{ name: string
 // ---------------------------------------------------------------------------
 
 /** An adapter for one kind of designer file, by its extension and the reading of its text. */
-function designerAdapter(id: string, extension: string, read: (source: string) => { symbols: Array<{ name: string | undefined; kind: string; line: number }>; uses: DatabaseUse[] }): LanguageAdapter {
+function designerAdapter(id: string, extension: string, read: (source: string) => DesignerReading): LanguageAdapter {
   return {
     id,
     extensions: [extension],
     async analyze({ absolutePath, workspaceRoot, fileIndex, symbolIndex }): Promise<SourceAnalysisResult | null> {
       const reading = read(await readSourceText(absolutePath, fileIndex));
+      if (reading.unsupported) return { symbols: [], dependencies: [], unsupported: true };
       const thisFile = normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath));
       const { dependencies, notices } = databaseDependencies(reading.uses, thisFile, symbolIndex);
       return { symbols: offered(reading.symbols), dependencies, ...(notices.length > 0 ? { notices } : {}) };

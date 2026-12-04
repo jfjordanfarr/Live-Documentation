@@ -9,7 +9,7 @@
 
 import path from "node:path";
 
-import { entryWords, lineSpansWords, symbolName } from "@live-documentation/engine/live-docs/document";
+import { entryWords, lineSpansWords, NOT_READ, PARTLY_READ, symbolName } from "@live-documentation/engine/live-docs/document";
 import type { GraphFile, LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import {
   type Direction,
@@ -445,12 +445,16 @@ export function emitReachableFromEntries(result: Reachability, graph: LiveDocGra
   for (const codePath of result.unreachable) {
     console.log(`  ${where(codePath)}  ${graph.files[codePath]?.archetype ?? "implementation"}`);
   }
-  console.log(`Not read, so neither reached nor unreachable (no reader handles their kind yet): ${count(result.unread.length, "file")}`);
-  for (const codePath of result.unread) {
+  console.log(`Unsupported, so neither reached nor unreachable (no reader read them): ${count(result.unsupported.length, "file")}`);
+  for (const codePath of result.unsupported) {
     console.log(`  ${where(codePath)}`);
   }
-  console.log(`Partly read, so neither reached nor unreachable (lines their reader could not read): ${count(result.partlyRead.length, "file")}`);
+  console.log(`${PARTLY_READ}, so neither reached nor unreachable (lines their reader could not read): ${count(result.partlyRead.length, "file")}`);
   for (const codePath of result.partlyRead) {
+    console.log(`  ${where(codePath)}  lines ${lineSpansWords(graph.files[codePath]?.unreadLines ?? [])}`);
+  }
+  console.log(`${NOT_READ}, so neither reached nor unreachable (their reader read none of their lines): ${count(result.notRead.length, "file")}`);
+  for (const codePath of result.notRead) {
     console.log(`  ${where(codePath)}  lines ${lineSpansWords(graph.files[codePath]?.unreadLines ?? [])}`);
   }
   console.log(`Reached only from tests: ${count(result.testsOnly.length, "file")}`);

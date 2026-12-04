@@ -2,9 +2,9 @@
 
 ## Metadata
 - Layer: 4
-- Archetype: implementation
+- Archetype: unsupported
 - Code Path: `tests/integration/fixtures/powershell-judged/licences/tsqlt.txt`
-- Generated At: 2026-11-22T02:02:16.304Z
+- Generated At: 2026-12-04T15:54:51.486Z
 
 ## Authored
 ### Purpose

@@ -2,9 +2,9 @@
 
 ## Metadata
 - Layer: 4
-- Archetype: test
+- Archetype: unsupported
 - Code Path: `packages/engine/grammars/powershell/test/corpus/assignments.txt`
-- Generated At: 2026-11-21T02:25:18.468Z
+- Generated At: 2026-12-04T15:54:19.046Z
 
 ## Authored
 ### Purpose
