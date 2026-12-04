@@ -939,6 +939,9 @@ function markToolbar(tag: "span" | "div", className: string, directory: string, 
   element.dataset.directory = directory;
   const svg = document.createElementNS(SVG, "svg");
   svg.classList.add("local-handle-cells");
+  // Under the hub trial, a line holding cells joined to the pins says so once, so that the stylesheet fades the rest of
+  // its cells by a plain attribute rather than a `:has()` the page re-matches on every change (local.css).
+  if (hidden.contents.files.some(file => file.joined)) svg.dataset.joined = "";
   svg.setAttribute("aria-hidden", "true");
   svg.style.left = `${svgLeft}px`;
   element.append(svg);

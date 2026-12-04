@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/views/localView/card-factory.ts`
-- Generated At: 2026-12-03T22:46:36.468Z
+- Generated At: 2026-12-04T00:18:50.041Z
 
 ## Authored
 ### Purpose
@@ -216,7 +216,7 @@ while keeping open air outside the cluster free for the directory handle beneath
 
 #### `countsOf` {#symbol-countsof}
 - Type: function
-- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L1048)
+- Source: [source](../../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L1051)
 
 ##### `countsOf` — Summary
 "3 files, 2 directories", either part left out at zero; "empty" when both are.

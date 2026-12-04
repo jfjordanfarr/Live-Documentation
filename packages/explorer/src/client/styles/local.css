@@ -607,7 +607,7 @@ span.local-disclosure { cursor: default; }
 .local-directory-joined .local-directory-joined__used { color: var(--role-offers); }
 /* Where a directory's cells hold files joined to the pins, the rest fade ("Fade the irrelevant rather than boosting the
    relevant"); a pointer on the line brings them back. */
-.local-handle-cells:has(.local-cell[data-joined]):not(:hover) .local-cell:not([data-joined]) { opacity: 0.25; }
+.local-handle-cells[data-joined]:not(:hover) .local-cell:not([data-joined]) { opacity: 0.25; }
 .local-cells-picker.local-closed-cells--grey .local-cells-picker__swatch { background: color-mix(in srgb, var(--kind-one-grey) 50%, transparent); border-color: var(--kind-one-grey-rim); }
 .local-cells-picker__name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .local-cells-picker__meta { flex: none; font-size: 11px; color: var(--text-panel-muted); }
