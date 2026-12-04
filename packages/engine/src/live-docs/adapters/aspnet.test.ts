@@ -239,8 +239,8 @@ describe("aspNetMarkupAdapter", () => {
     }, ["Features/Page.aspx.cs", "Web/App_MasterPages/layout.Master", "Features/App_MasterPages/layout.Master"]);
     const analysis = await aspNetMarkupAdapter.analyze({ absolutePath: path.join(workspaceRoot, "Features/Page.aspx"), workspaceRoot, fileIndex });
     expect(analysis?.notices).toEqual([
-      { reason: "paths several projects hold, left unlinked", subject: "~/App_MasterPages/layout.Master" },
-      { reason: "paths no file in the workspace holds, left unlinked", subject: "Gone.ascx" }
+      { reason: "paths several projects hold, left unlinked", subject: "~/App_MasterPages/layout.Master", path: "~/App_MasterPages/layout.Master" },
+      { reason: "paths no file in the workspace holds, left unlinked", subject: "Gone.ascx", path: "Gone.ascx" }
     ]);
   });
 
@@ -272,8 +272,8 @@ describe("aspNetMarkupAdapter", () => {
     ]);
     const layout = await aspNetMarkupAdapter.analyze({ absolutePath: path.join(workspaceRoot, "Web/Views/Shared/_Layout.cshtml"), workspaceRoot, fileIndex });
     expect(layout?.notices).toEqual([
-      { reason: "paths no file in the workspace holds, left unlinked", subject: "~/Scripts/jquery-1.10.2.min.js" },
-      { reason: "paths from the site's root, left unlinked", subject: "/Content/js/main.min.js" }
+      { reason: "paths no file in the workspace holds, left unlinked", subject: "~/Scripts/jquery-1.10.2.min.js", path: "~/Scripts/jquery-1.10.2.min.js" },
+      { reason: "paths from the site's root, left unlinked", subject: "/Content/js/main.min.js", path: "/Content/js/main.min.js" }
     ]);
     expect(await linksOf("Web/Install/Wizard.aspx", fileIndex)).toEqual(["Web/Scripts/dnn.js", "Web/Install/Wizard.aspx.cs"]);
   });

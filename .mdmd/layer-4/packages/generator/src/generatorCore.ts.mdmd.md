@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/generator/src/generatorCore.ts`
-- Generated At: 2026-12-04T13:34:50.333Z
+- Generated At: 2026-12-04T17:59:17.522Z
 
 ## Authored
 ### Purpose
@@ -19,42 +19,42 @@ Runs the complete Live Documentation generation pipeline (`runLiveDocs`) over an
 ### Public Symbols
 #### `ScanProgressEvent` {#symbol-scanprogressevent}
 - Type: type
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L77)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L78)
 
 ##### `ScanProgressEvent` — Summary
 Live progress event emitted during {@link runLiveDocs} across listing, indexing, reading/analyzing, and writing.
 
 #### `StoredFormOutputOptions` {#symbol-storedformoutputoptions}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L84)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L85)
 
 ##### `StoredFormOutputOptions` — Summary
 Options for emitting structured scan facts in the compact binary stored form (`@live-documentation/stored-form`).
 
 #### `GenerateLiveDocsOptions` {#symbol-generatelivedocsoptions}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L99)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L100)
 
 ##### `GenerateLiveDocsOptions` — Summary
 Options for the Node-defaulted generator entry point (`generateLiveDocs`).
 
 #### `RunLiveDocsOptions` {#symbol-runlivedocsoptions}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L135)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L136)
 
 ##### `RunLiveDocsOptions` — Summary
 Options for {@link runLiveDocs}: requires an explicit {@link FileHost} and pulls in no Node defaults.
 
 #### `LiveDocGeneratorLogger` {#symbol-livedocgeneratorlogger}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L143)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L144)
 
 ##### `LiveDocGeneratorLogger` — Summary
 Logger interface accepted by the Live Documentation generator.
 
 #### `LiveDocGeneratorResult` {#symbol-livedocgeneratorresult}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L155)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L156)
 
 ##### `LiveDocGeneratorResult` — Summary
 Summary returned by {@link runLiveDocs} and `generateLiveDocs` after processing all target files.
@@ -64,28 +64,28 @@ the `files` array gives per-file detail for dry-run previews and CI checks.
 
 #### `SourceReadings` {#symbol-sourcereadings}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L180)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L184)
 
 ##### `SourceReadings` — Summary
 The files the one reading step read as UTF-16 or as Windows-1252, and those it did not read as text, by source path.
 
 #### `LiveDocWriteKind` {#symbol-livedocwritekind}
 - Type: type
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L187)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L191)
 
 ##### `LiveDocWriteKind` — Summary
 How a target file's Live Doc changed during a run.
 
 #### `LiveDocWriteRecord` {#symbol-livedocwriterecord}
 - Type: interface
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L190)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L194)
 
 ##### `LiveDocWriteRecord` — Summary
 Per-file outcome record emitted by the generator.
 
 #### `scanMarkers` {#symbol-scanmarkers}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L203)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L207)
 
 ##### `scanMarkers` — Summary
 What makes a folder a scan of its own, by names alone: a docs root (`<root>/<baseLayer>`) or a configuration file of
@@ -93,7 +93,7 @@ this tool in it, named once for the search above the workspace and the search be
 
 #### `runLiveDocs` {#symbol-runlivedocs}
 - Type: function
-- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L217)
+- Source: [source](../../../../../packages/generator/src/generatorCore.ts#L221)
 - Parameters: `options`: [`RunLiveDocsOptions`](#symbol-runlivedocsoptions)
 
 ##### `runLiveDocs` — Summary
@@ -117,6 +117,7 @@ public symbols and dependencies, renders deterministic markdown docs, prunes sta
 - [`compose.composeCitedBy`](../../engine/src/live-docs/compose.ts.mdmd.md#symbol-composecitedby)
 - [`compose.composeDependencies`](../../engine/src/live-docs/compose.ts.mdmd.md#symbol-composedependencies)
 - [`compose.composeEntries`](../../engine/src/live-docs/compose.ts.mdmd.md#symbol-composeentries)
+- [`compose.composeLeftUnlinked`](../../engine/src/live-docs/compose.ts.mdmd.md#symbol-composeleftunlinked)
 - [`compose.composeReExports`](../../engine/src/live-docs/compose.ts.mdmd.md#symbol-composereexports)
 - [`compose.composeSymbolBlocks`](../../engine/src/live-docs/compose.ts.mdmd.md#symbol-composesymbolblocks)
 - [`compose.computePublicSymbolHeadingInfo`](../../engine/src/live-docs/compose.ts.mdmd.md#symbol-computepublicsymbolheadinginfo)
@@ -139,6 +140,8 @@ public symbols and dependencies, renders deterministic markdown docs, prunes sta
 - [`document.renderLiveDoc`](../../engine/src/live-docs/document.ts.mdmd.md#symbol-renderlivedoc)
 - [`graphFilesCore.readLiveDocGraphWithHost`](../../engine/src/live-docs/graphFilesCore.ts.mdmd.md#symbol-readlivedocgraphwithhost)
 - [`graphFilesCore.writeLiveDocGraphWithHost`](../../engine/src/live-docs/graphFilesCore.ts.mdmd.md#symbol-writelivedocgraphwithhost)
+- [`leftOutPaths.LEFT_OUT_NOTICE`](../../engine/src/live-docs/leftOutPaths.ts.mdmd.md#symbol-left_out_notice)
+- [`leftOutPaths.connectionsToLeftOut`](../../engine/src/live-docs/leftOutPaths.ts.mdmd.md#symbol-connectionstoleftout)
 - [`leftOutPaths.withholdLeftOutPaths`](../../engine/src/live-docs/leftOutPaths.ts.mdmd.md#symbol-withholdleftoutpaths)
 - [`processMark.markProcess`](../../engine/src/live-docs/processMark.ts.mdmd.md#symbol-markprocess)
 - [`relatedDocs.DocumentText`](../../engine/src/live-docs/relatedDocs.ts.mdmd.md#symbol-documenttext) (type-only)

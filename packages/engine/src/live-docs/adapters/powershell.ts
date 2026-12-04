@@ -199,8 +199,11 @@ interface FileFacts {
   calls:         string[];
   /** Whether the file's own level only defines things and sets up its scope, so that running it would do nothing. */
   library:       boolean;
-  /** The dot-sources and imports whose path the text does not fix and no loop reads, each as `line N: <command>`, said as notices. */
-  unfixed:       string[];
+  /**
+   * The dot-sources and imports whose path the text does not fix and no loop reads, each as `line N: <command>`, said as
+   * notices, with the command's whole text, which the rule for paths left out looks at (`withholdLeftOutPaths`).
+   */
+  unfixed:       Array<{ subject: string; text: string }>;
   /** Every string the file writes, in pieces ({@link stringPieces}), for the strings of SQL among them. */
   strings:       Array<Array<string | null>>;
   /** The plain strings given as a command's text where that level sets the command to run a stored procedure ({@link procedureTexts}). */
@@ -1576,7 +1579,7 @@ async function extractFacts(content: string): Promise<FileFacts> {
     facts.procedureTexts = procedureTexts(root);
     const listed = listLoads(root, scope, looped);
     const unfixed = (command: SyntaxNode): void => {
-      if (!looped.has(command.startIndex)) facts.unfixed.push(`line ${command.startPosition.row + 1}: ${briefly(command.text)}`);
+      if (!looped.has(command.startIndex)) facts.unfixed.push({ subject: `line ${command.startPosition.row + 1}: ${briefly(command.text)}`, text: command.text });
     };
     for (const node of functions) {
       const name = node.namedChildren.find((child) => child.type === "function_name")?.text;
@@ -1848,10 +1851,10 @@ const UNFOUND_LOAD = "loads whose path the text fixes but no file of the workspa
  */
 function toDependencies(facts: FileFacts, sourcePath: string, files: WorkspaceFileIndex | undefined, workspace: Workspace | undefined): { dependencies: DependencyEntry[]; notices: SourceNotice[] } {
   const dependencies = new Map<string, DependencyEntry>();
-  const notices: SourceNotice[] = facts.unfixed.map((subject) => ({ reason: UNFIXED_LOAD, subject }));
+  const notices: SourceNotice[] = facts.unfixed.map(({ subject, text }) => ({ reason: UNFIXED_LOAD, subject, path: text }));
   for (const load of scriptLoads(facts, path.posix.dirname(sourcePath), files)) {
     const specifier = load.to ?? load.written?.trim();
-    if (!specifier && files !== undefined && load.computed !== undefined) notices.push({ reason: UNFOUND_LOAD, subject: load.computed });
+    if (!specifier && files !== undefined && load.computed !== undefined) notices.push({ reason: UNFOUND_LOAD, subject: load.computed, path: load.computed });
     if (!specifier || load.to === sourcePath || dependencies.has(specifier)) continue;
     dependencies.set(specifier, { specifier, resolvedPath: load.to, symbols: [], kind: "import" });
   }

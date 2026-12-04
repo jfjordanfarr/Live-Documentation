@@ -74,6 +74,10 @@ const FULL: LiveDoc = {
     { label: "node:fs", symbols: ["Dirent"], qualifiers: ["type-only"] },
     { label: "vitest", symbols: ["describe", "expect", "it"], qualifiers: [] }
   ],
+  leftUnlinked: [
+    { reason: "names several scripts create, left unlinked", names: ["dbo.GetWidgets"] },
+    { reason: "type names several projects in reach declare, left unlinked", names: ["Shape.Area", "a `quoted` name"] }
+  ],
   citedBy: [
     { label: "README.md", link: "../../../../README.md" },
     { label: "docs/widgets.md", link: "../../../../docs/widgets.md" }
@@ -145,6 +149,41 @@ describe("the Live Doc grammar", () => {
     const { reExports, ...withoutReExports } = FULL;
     void reExports;
     expect(parseLiveDoc(renderLiveDoc(withoutReExports))).toEqual(withoutReExports);
+  });
+
+  it("writes what the file left unlinked after the Dependencies, each reason once with its names beneath it, and reads it back", () => {
+    const text = renderLiveDoc(FULL);
+    const order = ["Dependencies", "Left Unlinked", "Cited By"].map((name) => text.indexOf(`<!-- LIVE-DOC:BEGIN ${name} -->`));
+    expect(order.every((at, index) => at > (order[index - 1] ?? -1))).toBe(true);
+    expect(text).toContain([
+      "<!-- LIVE-DOC:BEGIN Left Unlinked -->",
+      "### Left Unlinked",
+      "- names several scripts create, left unlinked",
+      "  - `dbo.GetWidgets`",
+      "- type names several projects in reach declare, left unlinked",
+      "  - `Shape.Area`",
+      "  - ``a `quoted` name``",
+      "<!-- LIVE-DOC:END Left Unlinked -->"
+    ].join("\n"));
+    const alone = { ...EMPTY, leftUnlinked: FULL.leftUnlinked };
+    expect(parseLiveDoc(renderLiveDoc(alone))).toEqual(alone);
+    // Nothing to say, no section: every other doc keeps its bytes.
+    expect(renderLiveDoc({ ...EMPTY, leftUnlinked: [] })).toBe(renderLiveDoc(EMPTY));
+    // The reason's own commas and parentheses are its words, never the grammar's.
+    const asmx = { ...EMPTY, leftUnlinked: [{ reason: "ASMX services whose class gives no contract of its own (a [WebService] name, a proxy), left without a door", names: ["Esquel.Proxy"] }] };
+    expect(parseLiveDoc(renderLiveDoc(asmx))).toEqual(asmx);
+  });
+
+  it("refuses a reason it could not read back as itself, a reason with no name, and a name with no reason", () => {
+    for (const reason of ["", " leading", "trailing ", "two\nlines", "a b", "a\u0085", "\u0085", "a\u0000b", "a\u001bb", "a\ud800b"]) {
+      expect(() => renderLiveDoc({ ...EMPTY, leftUnlinked: [{ reason, names: ["x"] }] }), JSON.stringify(reason)).toThrow(/cannot write the reason/u);
+    }
+    expect(() => renderLiveDoc({ ...EMPTY, leftUnlinked: [{ reason: "why", names: [] }] })).toThrow(/with 0 name/u);
+    const written = renderLiveDoc({ ...EMPTY, leftUnlinked: [{ reason: "why", names: ["x"] }, { reason: "why not", names: ["y"] }] });
+    expect(() => parseLiveDoc(written.replace("  - `x`\n", ""))).toThrow(/unexpected line left unlinked/u);
+    expect(() => parseLiveDoc(written.replace("  - `y`\n", ""))).toThrow(/no name beneath it/u);
+    expect(() => parseLiveDoc(written.replace("- why\n", ""))).toThrow(/unexpected name left unlinked/u);
+    expect(() => parseLiveDoc(written.replace("  - `x`", "  - x"))).toThrow(/unexpected name left unlinked/u);
   });
 
   it("refuses a Cited By line it cannot read", () => {

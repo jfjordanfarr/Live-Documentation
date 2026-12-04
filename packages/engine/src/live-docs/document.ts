@@ -49,6 +49,11 @@ export interface LiveDoc {
   symbols: SymbolBlock[];
   /** The `Dependencies` section; empty when the file depends on nothing. */
   dependencies: Dependency[];
+  /**
+   * The `Left Unlinked` section: what the file's reader read and drew no line for, each reason in the run's own words
+   * with the names it holds; present only when there is one. Never a dependency, and never a line (2026-12-04).
+   */
+  leftUnlinked?: LeftUnlinked[];
   /** The `Cited By` section, present only when a document links to the file. */
   citedBy?: CitedBy[];
   /** The `Re-Exported Symbol Anchors` section, present only when the file re-exports. */
@@ -156,6 +161,22 @@ export interface CitedBy {
   link: string;
 }
 
+/**
+ * One reason a reader drew no line, in the run's own words (one constant a reason, as `paths several projects hold, left
+ * unlinked`), written once as a list item, and the names it holds beneath it, each as the code wrote it:
+ *
+ * ```
+ * - names several scripts create, left unlinked
+ *   - `rb_GetSearchableModules`
+ * ```
+ *
+ * A name a later reader learns to join is simply not written; a reason with no name left is not written either.
+ */
+export interface LeftUnlinked {
+  reason: string;
+  names: string[];
+}
+
 /** One entry of the `Re-Exported Symbol Anchors` section. */
 export interface ReExport {
   name: string;
@@ -183,6 +204,8 @@ const CLOSE = " -->";
 
 const PUBLIC_SYMBOLS = "Public Symbols";
 const DEPENDENCIES = "Dependencies";
+/** The heading of what a file's reader drew no line for, and why: reserved, so that no symbol's heading takes its anchor. */
+export const LEFT_UNLINKED = "Left Unlinked";
 const CITED_BY = "Cited By";
 const RE_EXPORTS = "Re-Exported Symbol Anchors";
 
@@ -458,6 +481,10 @@ export function renderLiveDoc(doc: LiveDoc): string {
   pushSection(lines, PUBLIC_SYMBOLS, doc.symbols.length ? renderSymbolBlocks(doc.symbols) : [NO_SYMBOLS]);
   lines.push("");
   pushSection(lines, DEPENDENCIES, doc.dependencies.length ? doc.dependencies.map(renderDependency) : [NO_DEPENDENCIES]);
+  if (doc.leftUnlinked && doc.leftUnlinked.length > 0) {
+    lines.push("");
+    pushSection(lines, LEFT_UNLINKED, doc.leftUnlinked.flatMap(renderLeftUnlinked));
+  }
   if (doc.citedBy) {
     lines.push("");
     pushSection(lines, CITED_BY, doc.citedBy.map(renderCitedBy));
@@ -592,6 +619,26 @@ function renderDependency(dependency: Dependency): string {
 function renderCitedBy(entry: CitedBy): string {
   return `- ${linked(entry.label, entry.link)}`;
 }
+
+/** The head of a name's line beneath its reason in the `Left Unlinked` section. */
+const LEFT_UNLINKED_NAME = "  - ";
+
+/**
+ * A reason of the `Left Unlinked` section, written once as it is, and its names beneath it. A reason is one line of
+ * plain words, as the run's constants are; one the reader could not take back as itself is refused here.
+ */
+function renderLeftUnlinked(group: LeftUnlinked): string[] {
+  if (!LEFT_UNLINKED_REASON.test(group.reason) || group.names.length === 0) {
+    throw new Error(`cannot write the reason ${JSON.stringify(group.reason)} left unlinked with ${group.names.length} name(s)`);
+  }
+  return [`- ${group.reason}`, ...group.names.map((entry) => `${LEFT_UNLINKED_NAME}${name(entry)}`)];
+}
+
+/**
+ * A reason as the section writes it: words on one line, beginning and ending with neither a space nor a line break, and
+ * holding no control character and no half of a surrogate pair, which a file on disk could not give back as itself.
+ */
+const LEFT_UNLINKED_REASON = /^[^\s\p{Cc}\p{Cs}](?:[^\p{Cc}\p{Zl}\p{Zp}\p{Cs}]*[^\s\p{Cc}\p{Cs}])?$/u;
 
 function renderReExports(entries: ReExport[]): string[] {
   const lines: string[] = [];
@@ -843,6 +890,11 @@ export function parseLiveDoc(text: string): LiveDoc {
   reader.expectBlank();
   const dependencies = parseSection(reader, DEPENDENCIES, (body) => body.lines.length === 1 && body.lines[0] === NO_DEPENDENCIES ? [] : body.lines.map((line, index) => parseDependency(line, body.start + index)));
   // The optional sections, each present or not, in this order.
+  let leftUnlinked: LeftUnlinked[] | undefined;
+  if (nextSectionIs(reader, LEFT_UNLINKED)) {
+    reader.expectBlank();
+    leftUnlinked = parseSection(reader, LEFT_UNLINKED, parseLeftUnlinked);
+  }
   let citedBy: CitedBy[] | undefined;
   if (nextSectionIs(reader, CITED_BY)) {
     reader.expectBlank();
@@ -856,7 +908,7 @@ export function parseLiveDoc(text: string): LiveDoc {
   if (!reader.atEnd()) {
     reader.fail("text after the last generated section");
   }
-  return { codePath, layer, archetype, entries, ...(unreadLines !== undefined ? { unreadLines } : {}), generatedAt, authored: authored.join("\n"), symbols, dependencies, citedBy, reExports };
+  return { codePath, layer, archetype, entries, ...(unreadLines !== undefined ? { unreadLines } : {}), generatedAt, authored: authored.join("\n"), symbols, dependencies, ...(leftUnlinked !== undefined ? { leftUnlinked } : {}), citedBy, reExports };
 }
 
 const CODE_PATH = "- Code Path: ";
@@ -1185,6 +1237,33 @@ function parseDependency(line: string, lineNumber: number): Dependency {
     throw new LiveDocSyntaxError(lineNumber, `unexpected dependency line ${JSON.stringify(line)}`);
   }
   return dependency;
+}
+
+/** Reads the `Left Unlinked` section: each reason's line, and the name lines beneath it, at least one. */
+function parseLeftUnlinked(body: Body): LeftUnlinked[] {
+  const groups: LeftUnlinked[] = [];
+  body.lines.forEach((line, index) => {
+    const lineNumber = body.start + index;
+    if (line.startsWith(LEFT_UNLINKED_NAME)) {
+      const cursor = new Cursor(line, LEFT_UNLINKED_NAME.length);
+      const value = cursor.value(NAME);
+      const group = groups[groups.length - 1];
+      if (value === undefined || !cursor.done() || group === undefined) {
+        throw new LiveDocSyntaxError(lineNumber, `unexpected name left unlinked ${JSON.stringify(line)}`);
+      }
+      group.names.push(value);
+      return;
+    }
+    const reason = line.startsWith("- ") ? line.slice(2) : undefined;
+    if (reason === undefined || !LEFT_UNLINKED_REASON.test(reason) || (groups.length > 0 && groups[groups.length - 1].names.length === 0)) {
+      throw new LiveDocSyntaxError(lineNumber, `unexpected line left unlinked ${JSON.stringify(line)}`);
+    }
+    groups.push({ reason, names: [] });
+  });
+  if (groups.length > 0 && groups[groups.length - 1].names.length === 0) {
+    throw new LiveDocSyntaxError(body.start + body.lines.length - 1, `a reason left unlinked with no name beneath it`);
+  }
+  return groups;
 }
 
 function parseCitedBy(line: string, lineNumber: number): CitedBy {

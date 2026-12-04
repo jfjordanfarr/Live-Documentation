@@ -11,6 +11,7 @@ import path from "node:path";
 
 import { entryWords, lineSpansWords, symbolName } from "@live-documentation/engine/live-docs/document";
 import type { GraphFile, LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
+import { leftUnlinkedByReason } from "@live-documentation/engine/live-docs/leftUnlinked";
 import {
   type Direction,
   type FileGroups,
@@ -305,8 +306,10 @@ export function emitNeighbourResult(
     names: { count: named.length, references: named.slice(0, NEIGHBOURS_LISTED), cut: Math.max(0, named.length - NEIGHBOURS_LISTED) },
     namedBy: { count: namedBy.length, files: namedBy.slice(0, NEIGHBOURS_LISTED), cut: Math.max(0, namedBy.length - NEIGHBOURS_LISTED) }
   };
+  // What its doc says it left unlinked, and why, apart from the neighbours: never a line, so never walked (2026-12-04).
+  const leftUnlinked = file?.leftUnlinked ?? [];
   if (json) {
-    console.log(JSON.stringify({ kind: "neighbours" as const, from: describeNode(graph, from, verbose), ...(documents ? { documents } : {}), neighbours: listed, documentation: word }, null, 2));
+    console.log(JSON.stringify({ kind: "neighbours" as const, from: describeNode(graph, from, verbose), ...(documents ? { documents } : {}), neighbours: listed, documentation: word, ...(leftUnlinked.length > 0 ? { leftUnlinked } : {}) }, null, 2));
     return;
   }
   for (const way of listed) {
@@ -327,6 +330,15 @@ export function emitNeighbourResult(
     }
     if (word.names.cut > 0) {
       console.log(`  … and ${word.names.cut} more, not listed`);
+    }
+  }
+  if (leftUnlinked.length > 0) {
+    const names = leftUnlinked.reduce((sum, group) => sum + group.names.length, 0);
+    console.log(`${from} left ${names} name${names === 1 ? "" : "s"} unlinked (not drawn), as its doc says why:`);
+    for (const group of leftUnlinked) {
+      console.log(`  ${group.reason}`);
+      for (const name of group.names.slice(0, NEIGHBOURS_LISTED)) console.log(`    ${name}`);
+      if (group.names.length > NEIGHBOURS_LISTED) console.log(`    … and ${group.names.length - NEIGHBOURS_LISTED} more, not listed`);
     }
   }
   if (word.namedBy.count > 0) {
@@ -420,8 +432,11 @@ export function emitReachableResult(
  * @param json - If true, emit JSON format
  */
 export function emitReachableFromEntries(result: Reachability, graph: LiveDocGraph, maxDepth: number, json: boolean): void {
+  // What the scan's files left unlinked, by reason, as their docs say: beside the walk and never part of it, since a
+  // name left unlinked is no line (2026-12-04). Knowledge Sources counts the same, by the same function.
+  const leftUnlinked = leftUnlinkedByReason(Object.values(graph.files));
   if (json) {
-    console.log(JSON.stringify({ kind: "reachable" as const, maxDepth, ...result }, null, 2));
+    console.log(JSON.stringify({ kind: "reachable" as const, maxDepth, ...result, leftUnlinked }, null, 2));
     return;
   }
 
@@ -456,6 +471,11 @@ export function emitReachableFromEntries(result: Reachability, graph: LiveDocGra
   console.log(`Reached only from tests: ${count(result.testsOnly.length, "file")}`);
   for (const codePath of result.testsOnly) {
     console.log(`  ${where(codePath)}`);
+  }
+  const names = leftUnlinked.reduce((sum, entry) => sum + entry.names, 0);
+  console.log(`Left unlinked, so no line is drawn (by reason, as the docs say): ${count(names, "name")}`);
+  for (const entry of leftUnlinked) {
+    console.log(`  ${entry.reason}: ${count(entry.names, "name")} in ${count(entry.files.length, "file")}`);
   }
 }
 

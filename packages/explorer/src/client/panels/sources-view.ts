@@ -28,7 +28,7 @@ import { escapeHtml } from "../graph-helpers";
 import type { SearchHit, SearchIndex } from "../search/graph-search";
 import { createSearchField } from "../search/search-field";
 import type { LocalMapPerspective, PathDestination } from "../types";
-import { leftOutWords, PARTLY_READ, scanLeftOutWords, symbolCount, UNSUPPORTED, type FileByArchetype, type SourcesFacts, type StartFile, type SymbolsOfFile } from "./sources-facts";
+import { LEFT_UNLINKED_TITLE, leftOutWords, PARTLY_READ, scanLeftOutWords, symbolCount, UNSUPPORTED, type FileByArchetype, type SourcesFacts, type StartFile, type SymbolsOfFile } from "./sources-facts";
 
 /** Which documents the export takes: the Live Docs, the related markdown, or both. */
 export type DownloadBundleType = "live" | "related" | "all";
@@ -275,8 +275,31 @@ function renderUnreachable(config: SourcesViewConfig): string {
         ? `<ul class="sources-list">${reach.partlyRead.map(file => `<li>${fileButton(file.path)}<span class="sources-count" data-unread-lines>lines ${escapeHtml(file.lines)}</span></li>`).join("")}</ul>`
         : '<p class="sources-empty">None.</p>'}</div>
       <p class="sources-note">Their reader could not read the lines shown, so what those lines declare or use is unknown.</p>
+      ${renderLeftUnlinked(config.facts)}
       ${testsOnly}
     </section>`;
+}
+
+/**
+ * What the docs say their files' readers left unlinked (2026-12-04): the names counted, then each reason in the run's
+ * own words with its count, folded, opening to its files, each a button that opens to the names its doc lists. Of the
+ * whole scan, as `inspect --reachable` counts it; none is a line, so none is in the walk above.
+ */
+function renderLeftUnlinked(facts: SourcesFacts): string {
+  const names = facts.leftUnlinked.reduce((sum, entry) => sum + entry.names, 0);
+  const reasons = facts.leftUnlinked.map(entry => `
+      <details class="sources-group" data-left-unlinked="${escapeHtml(entry.reason)}">
+        <summary><span class="sources-group-name">${escapeHtml(entry.reason)}</span><span class="sources-count">${plural(entry.names, "name")} in ${plural(entry.files.length, "file")}</span></summary>
+        ${entry.files.map(file => `
+        <details class="sources-group" data-file="${escapeHtml(file.path)}">
+          <summary>${fileButton(file.path)}<span class="sources-count">${file.names.length.toLocaleString()}</span></summary>
+          <ul class="sources-symbols">${file.names.map(name => `<li><code>${escapeHtml(name)}</code></li>`).join("")}</ul>
+        </details>`).join("")}
+      </details>`).join("");
+  return `
+      <h3><span class="sources-title">${LEFT_UNLINKED_TITLE}</span><span class="sources-count">${names.toLocaleString()}</span></h3>
+      <div class="sources-files" data-list="left-unlinked">${reasons || '<p class="sources-empty">None.</p>'}</div>
+      <p class="sources-note">Their readers read these names and drew no line for them, for the reason given.</p>`;
 }
 
 /**

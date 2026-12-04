@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/compose.ts`
-- Generated At: 2026-12-04T14:55:30.852Z
+- Generated At: 2026-12-04T17:59:12.890Z
 
 ## Authored
 ### Purpose
@@ -27,7 +27,7 @@ Turns a source file's analysis into the document model: headings with unique anc
 ### Public Symbols
 #### `computePublicSymbolHeadingInfo` {#symbol-computepublicsymbolheadinginfo}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L71)
+- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L72)
 - Returns: [`PublicSymbolHeadingInfo`](./coreTypes.ts.mdmd.md#symbol-publicsymbolheadinginfo)[]
 - Parameters: `symbols`: [`PublicSymbolEntry`](./coreTypes.ts.mdmd.md#symbol-publicsymbolentry)[]
 
@@ -46,7 +46,7 @@ Array of heading info with display names and slugs
 
 #### `composeSymbolBlocks` {#symbol-composesymbolblocks}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L201)
+- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L202)
 - Returns: [`SymbolBlock`](./document.ts.mdmd.md#symbol-symbolblock)[]
 
 ##### `composeSymbolBlocks` — Summary
@@ -63,7 +63,7 @@ Composes the `Public Symbols` section of a Live Doc.
 
 #### `composeDependencies` {#symbol-composedependencies}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L622)
+- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L623)
 - Returns: [`Dependency`](./document.ts.mdmd.md#symbol-dependency)[]
 
 ##### `composeDependencies` — Summary
@@ -85,9 +85,22 @@ its own even when a source-observed dependency names the same file.
 - `args.liveDocsRootAbsolute`: Absolute path to the Live Docs mirror root.
 - `args.symbolIndex`: The workspace symbol index, for anchors in other files.
 
+#### `composeLeftUnlinked` {#symbol-composeleftunlinked}
+- Type: function
+- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L826)
+- Returns: [`LeftUnlinked`](./document.ts.mdmd.md#symbol-leftunlinked)[]
+
+##### `composeLeftUnlinked` — Summary
+Composes the `Left Unlinked` section from what the file's reader said it drew no line for: each reason once, in the
+order of its words, with the names it holds beneath it, each once, in order, so that a doc is written the same way
+every run. The words are the reader's constant, unchanged (2026-12-04).
+
+##### `composeLeftUnlinked` — Parameters
+- `notices`: The reader's notices for the file.
+
 #### `composeCitedBy` {#symbol-composecitedby}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L829)
+- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L845)
 - Returns: [`CitedBy`](./document.ts.mdmd.md#symbol-citedby)[]
 
 ##### `composeCitedBy` — Summary
@@ -104,7 +117,7 @@ engine's rule, `citingDocuments`.
 
 #### `composeEntries` {#symbol-composeentries}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L864)
+- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L880)
 - Returns: [`Entry`](./document.ts.mdmd.md#symbol-entry)[]
 
 ##### `composeEntries` — Summary
@@ -134,7 +147,7 @@ no line here.
 
 #### `anchorReExports` {#symbol-anchorreexports}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L933)
+- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L949)
 
 ##### `anchorReExports` — Summary
 A file's re-exports in the order its doc writes them, by name, each with its anchor: its name's anchor, and where it
@@ -148,7 +161,7 @@ a re-export lands on the heading it names.
 
 #### `composeReExports` {#symbol-composereexports}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L944)
+- Source: [source](../../../../../../packages/engine/src/live-docs/compose.ts#L960)
 - Returns: [`ReExport`](./document.ts.mdmd.md#symbol-reexport)[]
 
 ##### `composeReExports` — Summary
@@ -170,6 +183,7 @@ uses that provider's actual indexed heading when the workspace index is present.
 - [`coreTypes.ReExportedSymbolInfo`](./coreTypes.ts.mdmd.md#symbol-reexportedsymbolinfo) (type-only)
 - [`coreTypes.ResolvedSymbolLocation`](./coreTypes.ts.mdmd.md#symbol-resolvedsymbollocation) (type-only)
 - [`coreTypes.SourceAnalysisResult`](./coreTypes.ts.mdmd.md#symbol-sourceanalysisresult) (type-only)
+- [`coreTypes.SourceNotice`](./coreTypes.ts.mdmd.md#symbol-sourcenotice) (type-only)
 - [`coreTypes.SymbolDocumentationTarget`](./coreTypes.ts.mdmd.md#symbol-symboldocumentationtarget) (type-only)
 - [`coreTypes.TypeReference`](./coreTypes.ts.mdmd.md#symbol-typereference) (type-only)
 - [`coreTypes.WorkspaceSymbolIndex`](./coreTypes.ts.mdmd.md#symbol-workspacesymbolindex) (type-only)
@@ -183,6 +197,7 @@ uses that provider's actual indexed heading when the workspace index is present.
 - [`document.DocSection`](./document.ts.mdmd.md#symbol-docsection) (type-only)
 - [`document.Entry`](./document.ts.mdmd.md#symbol-entry) (type-only)
 - [`document.LINKS_SECTION`](./document.ts.mdmd.md#symbol-links_section)
+- [`document.LeftUnlinked`](./document.ts.mdmd.md#symbol-leftunlinked) (type-only)
 - [`document.ReExport`](./document.ts.mdmd.md#symbol-reexport) (type-only)
 - [`document.ReferenceLine`](./document.ts.mdmd.md#symbol-referenceline) (type-only)
 - [`document.SymbolBlock`](./document.ts.mdmd.md#symbol-symbolblock) (type-only)

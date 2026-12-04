@@ -449,10 +449,11 @@ Counted from the stylesheets on 2026-11-18. Every word on screen is set in CSS; 
   - a summary of more (`.search-row--apart`, the destination's files no path connects; the search's counts of what its limits leave out left italic words for an arrow and a number on 2026-11-21, `.search-fold`);
   - a status (`.loading-indicator`);
   - where a file lives (`.node-directory`);
-  - the Internals row, a file's private implementation summarised in one row.
-- **Why.** Owner, 2026-11-07, of the Internals row's "dashed, italic quiet": "'As Built' is by far the most aesthetically pleasing so far" ([owner.md](../../../AI-Agent-Workspace/Memory/owner.md#formatting-and-visual-taste)). The other five uses fit the same reading. No source states the general rule.
+  - the Internals row, a file's private implementation summarised in one row;
+  - in the reader, a reason the file's reader drew no line for names it read (`.dep-unlinked`, since 2026-12-04), its words italic and its edge dashed, as the Internals row's are, beneath the true lines' solid ones; the names it opens to are the code's and stay upright.
+- **Why.** Owner, 2026-11-07, of the Internals row's "dashed, italic quiet": "'As Built' is by far the most aesthetically pleasing so far" ([owner.md](../../../AI-Agent-Workspace/Memory/owner.md#formatting-and-visual-taste)). The other uses fit the same reading. No source states the general rule.
 - **Checked by.** Nothing.
-- **Status.** *Proposed*, as the reading that makes the six uses one rule.
+- **Status.** *Proposed*, as the reading that makes its uses one rule.
 
 **Proposed rules, not yet the product's.**
 

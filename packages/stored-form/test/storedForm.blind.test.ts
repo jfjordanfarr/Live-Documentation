@@ -80,7 +80,7 @@ describe("refusals the blind readers made", () => {
     ["head-count-1", (f) => change(f, 1, () => ({ count: 1 })), /the first section is not the head/u],
     ["kind-7", (f) => [...f.slice(0, at(f, 4)), { kind: 7, count: 0, raw: new Uint8Array(0) }, ...f.slice(at(f, 4))], /a section of kind 7/u],
     ["strings-count-0", (f) => [...f.slice(0, at(f, 2)), { kind: 2, count: 0, raw: new Uint8Array(0) }, ...f.slice(at(f, 2))], /a section of no strings/u],
-    ["records-file-mark-bit-5", (f) => change(f, 3, (r) => ({ raw: Buffer.concat([r.raw.subarray(0, 2), Buffer.from([r.raw[2] | 0x20]), r.raw.subarray(3)]) })), /sets a mark the layout does not define/u],
+    ["records-file-mark-bit-6", (f) => change(f, 3, (r) => ({ raw: Buffer.concat([r.raw.subarray(0, 2), Buffer.from([r.raw[2] | 0x40]), r.raw.subarray(3)]) })), /sets a mark the layout does not define/u],
     ["paths-not-longest-shared", (f) => change(f, 4, () => ({ raw: paths([[0, "src/a.ts"], [3, "/b.ts"], [4, "c.ts"]]) })), /shared beginning is written shorter/u],
     ["paths-repeat", (f) => change(f, 4, () => ({ raw: paths([[0, "src/a.ts"], [4, "b.ts"], [8, ""]]) })), /the paths are not in order/u],
     ["paths-differ-from-records", (f) => change(f, 4, () => ({ raw: paths([[0, "src/a.ts"], [4, "b.ts"], [4, "d.ts"]]) })), /the paths name "src\/d.ts" where the records hold "src\/c.ts"/u],

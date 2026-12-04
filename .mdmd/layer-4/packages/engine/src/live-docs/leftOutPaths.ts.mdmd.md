@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/leftOutPaths.ts`
-- Generated At: 2026-12-03T18:31:54.337Z
+- Generated At: 2026-12-04T18:36:59.807Z
 
 ## Authored
 ### Purpose
@@ -64,7 +64,7 @@ folder's index; any specifier also as a folder, by a path beneath it.
 The reader's answer with every dependency that might lead to a left-out file put in place of its path: a dependency
 labelled {@link LEFT_OUT_LABEL}, marked {@link LEFT_OUT_QUALIFIER}, with no symbols, one for each path as the reader
 wrote it, so that a file's count of them is its count of connections to files left out; and the reader's notices
-that named such a path counted under {@link LEFT_OUT_NOTICE} instead.
+that named such a path taken away, the run counting those lines under {@link LEFT_OUT_NOTICE} from the doc.
 
 ##### `withholdLeftOutPaths` — Parameters
 - `analysis`: The reader's answer for the file.
@@ -73,7 +73,7 @@ that named such a path counted under {@link LEFT_OUT_NOTICE} instead.
 
 #### `connectionsToLeftOut` {#symbol-connectionstoleftout}
 - Type: function
-- Source: [source](../../../../../../packages/engine/src/live-docs/leftOutPaths.ts#L186)
+- Source: [source](../../../../../../packages/engine/src/live-docs/leftOutPaths.ts#L194)
 
 ##### `connectionsToLeftOut` — Summary
 How many of a doc's dependency lines lead to files the scan left out: its lines marked {@link LEFT_OUT_QUALIFIER}

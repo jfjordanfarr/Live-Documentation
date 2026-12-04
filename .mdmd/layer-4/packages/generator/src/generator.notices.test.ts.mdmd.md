@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/generator/src/generator.notices.test.ts`
-- Generated At: 2026-11-19T22:40:12.744Z
+- Generated At: 2026-12-04T17:59:17.448Z
 
 ## Authored
 ### Purpose
@@ -21,7 +21,7 @@ _No public symbols detected_
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
 ### Dependencies
-- `node:fs` - `mkdtempSync`, `rmSync`, `writeFileSync`
+- `node:fs` - `mkdtempSync`, `readFileSync`, `rmSync`, `writeFileSync`
 - `node:os` - `tmpdir`
 - `node:path` - `path`
 - [`liveDocumentationConfig.normalizeLiveDocumentationConfig`](../../engine/src/config/liveDocumentationConfig.ts.mdmd.md#symbol-normalizelivedocumentationconfig)

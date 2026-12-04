@@ -962,6 +962,45 @@
     display: block;
 }
 
+/* What the doc says the file's reader left unlinked (2026-12-04): a reason folded, its edge dashed, never a true line's
+   solid one; its count first, in a dashed pill, then the reason's words; opened, the names as the code wrote them. */
+.dep-unlinked {
+    border-left-style: dashed;
+}
+
+.dep-unlinked summary {
+    cursor: pointer;
+    color: var(--text-subtle);
+}
+
+/* Italic stands for what is not drawn (the design system's rule), as the Internals row's words are. */
+.dep-unlinked-reason {
+    font-style: italic;
+}
+
+.dep-unlinked .dep-count {
+    font-size: 11px;
+    white-space: nowrap;
+    display: inline-block;
+    font-variant-numeric: tabular-nums;
+    border: 1px dashed currentColor;
+    border-radius: 8px;
+    padding: 0 6px;
+    margin-left: 6px;
+    font-style: normal;
+}
+
+.dep-unlinked-names {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 4px 0 0 12px;
+}
+
+.dep-unlinked-names code {
+    overflow-wrap: anywhere;
+}
+
 /* Symbol badges - horizontal wrapped badges */
 .symbol-badges {
     display: flex;

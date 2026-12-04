@@ -95,7 +95,7 @@ export const projectAdapter: LanguageAdapter = {
         builtBy.add(reference.name.toLowerCase());
         projects.set(reference.project, { specifier: reference.project, resolvedPath: reference.project, symbols: [referencedProjectName(reference.project, symbolIndex)], kind: "import" });
       } else if (reference.namesakes !== undefined) {
-        notices.push({ reason: ASSEMBLY_REFERENCE_REASON, subject: `${reference.name} (${reference.hint})` });
+        notices.push({ reason: ASSEMBLY_REFERENCE_REASON, subject: `${reference.name} (${reference.hint})`, path: reference.hint });
       }
     }
 

@@ -150,6 +150,23 @@ describe("an author's documentation reference in the graph", () => {
   });
 });
 
+describe("what a file left unlinked, in the graph (2026-12-04)", () => {
+  const leftUnlinked = [{ reason: "names several scripts create, left unlinked", names: ["dbo.usp_Purge"] }];
+  const caller = doc("src/Orders.cs", { leftUnlinked });
+  const graph = deriveLiveDocGraph([caller, doc("db/usp_Purge.sql", { symbols: [{ name: "dbo.usp_Purge", slug: "symbol-dbousp_purge", kind: "procedure", flags: [], references: [], sections: [] }] })], location);
+
+  it("is held on the file as its doc says it, and the markdown a person downloads from the file is the doc as written", () => {
+    expect(graph.files["src/Orders.cs"].leftUnlinked).toEqual(leftUnlinked);
+    expect(renderLiveDoc(graph.files["src/Orders.cs"])).toBe(renderLiveDoc(caller.doc));
+    expect("leftUnlinked" in graph.files["db/usp_Purge.sql"]).toBe(false);
+  });
+
+  it("is never a line, even to a file that declares the name: no edge, and neither file the other's neighbour", () => {
+    expect(graph.files["src/Orders.cs"]).toMatchObject({ edges: [], outbound: [], inbound: [] });
+    expect(graph.files["db/usp_Purge.sql"]).toMatchObject({ edges: [], outbound: [], inbound: [] });
+  });
+});
+
 describe("linkTarget", () => {
   const from = ".live-documentation/source/src/graph/walk.ts.md";
 

@@ -86,11 +86,33 @@ describe("the rule every reader's answer passes", () => {
       { specifier: LEFT_OUT_LABEL, symbols: [], kind: "import", leftOut: true },
       { specifier: LEFT_OUT_LABEL, symbols: [], kind: "export", reExportAll: true, leftOut: true }
     ]);
+    // The lines say what was left out, and the run counts them from the doc; no notice says it twice (2026-12-04).
     expect(result.notices).toEqual([
-      { reason: "imports of a path where the scan finds no file, left unread and labelled as written", subject: "./missing" },
-      { reason: LEFT_OUT_NOTICE, subject: LEFT_OUT_LABEL },
-      { reason: LEFT_OUT_NOTICE, subject: LEFT_OUT_LABEL }
+      { reason: "imports of a path where the scan finds no file, left unread and labelled as written", subject: "./missing" }
     ]);
+    expect(JSON.stringify(result.notices)).not.toContain(LEFT_OUT_NOTICE);
+  });
+
+  // The independent review of 2026-12-04: once a notice is written into the doc, a load that names no file and a
+  // reference's HintPath, each a notice with no dependency, named a folder the scan left out.
+  it("takes a notice whose path might be left out, though no dependency carries it, and counts it as a line that names nothing", () => {
+    const leftOut = rules("scripts/secret/\nBin/\n");
+    const analysis: SourceAnalysisResult = {
+      symbols: [],
+      dependencies: [],
+      notices: [
+        { reason: "loads whose path the text fixes but no file of the workspace holds, left unlinked", subject: "$PSScriptRoot/secret\\helpers.ps1", path: "$PSScriptRoot/secret\\helpers.ps1" },
+        { reason: "dot-sources and imports whose path the text does not fix, left unlinked", subject: "line 3: . \"$PSScriptRoot\\secret\\$name.ps1\"", path: ". \"$PSScriptRoot\\secret\\$name.ps1\"" },
+        { reason: "assembly references whose HintPath names no one project's build, left unlinked", subject: "Foo (..\\Bin\\Foo.dll)", path: "..\\Bin\\Foo.dll" },
+        { reason: "loads whose path the text fixes but no file of the workspace holds, left unlinked", subject: "$PSScriptRoot/kept\\gone.ps1", path: "$PSScriptRoot/kept\\gone.ps1" },
+        { reason: "type names declared only outside the project's reach, left unlinked", subject: "secret" }
+      ]
+    };
+    const result = withholdLeftOutPaths(analysis, "scripts/run.ps1", leftOut);
+    // The two notices of the left-out folder are gone, and so is the HintPath's; a path the rules do not match, and a
+    // notice that names no path, stay.
+    expect(result.notices?.map((notice) => notice.subject)).toEqual(["$PSScriptRoot/kept\\gone.ps1", "secret"]);
+    expect(result.dependencies).toEqual([1, 2, 3].map(() => ({ specifier: LEFT_OUT_LABEL, symbols: [], kind: "import", leftOut: true })));
   });
 
   it("changes nothing where nothing might be left out, or where the scan has no rules to ask", () => {

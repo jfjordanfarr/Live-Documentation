@@ -136,6 +136,11 @@ export interface StoredFile {
    * present only when there is one. The rest of the file's facts hold for its other lines only.
    */
   unreadLines?: { from: number; to: number }[];
+  /**
+   * What the file's reader drew no line for, each reason in the run's own words with the names it holds, as the doc's
+   * `Left Unlinked` section says it; present only when there is one, and no reason without a name (2026-12-04).
+   */
+  leftUnlinked?: { reason: string; names: string[] }[];
 }
 
 /** A whole scan: its head and its files in path order. */
@@ -570,7 +575,7 @@ function walkFile(c: Codec, f: StoredFile | undefined): StoredFile {
 
 function walkFacts(c: Codec, f: StoredFile | undefined, codePath: string): StoredFile {
   const layer = c.num(f?.layer, `its layer`);
-  const presence = c.bits(f && (+(f.archetype !== undefined) | (+(f.generatedAt !== undefined) << 1) | (+(f.citedBy !== undefined) << 2) | (+(f.reExports !== undefined) << 3) | (+(f.unreadLines !== undefined) << 4)), 0b11111, `its marks`);
+  const presence = c.bits(f && (+(f.archetype !== undefined) | (+(f.generatedAt !== undefined) << 1) | (+(f.citedBy !== undefined) << 2) | (+(f.reExports !== undefined) << 3) | (+(f.unreadLines !== undefined) << 4) | (+(f.leftUnlinked !== undefined) << 5)), 0b111111, `its marks`);
   const file: StoredFile = { codePath, layer, entries: [], authored: "", symbols: [], dependencies: [] };
   if (presence & 1) file.archetype = c.str(f?.archetype, `its archetype`);
   file.entries = c.items(f?.entries, `its entries`, (cc, e) => walkEntry(cc, e));
@@ -595,6 +600,19 @@ function walkFacts(c: Codec, f: StoredFile | undefined, codePath: string): Store
       return { from, to: after };
     });
     if (file.unreadLines.length === 0) refuse(`its unread lines are marked and there are none`);
+  }
+  if (presence & 32) {
+    // A reason is a string of the scan's table, so that one said of many files is held once.
+    file.leftUnlinked = c.list(f?.leftUnlinked, `what it left unlinked`, (g) => {
+      const reason = c.str(g?.reason, `why it left names unlinked`);
+      // As the doc writes a reason: words on one line, beginning and ending with neither a space nor a line break, with no
+      // control character and no half of a surrogate pair.
+      if (!/^[^\s\p{Cc}\p{Cs}](?:[^\p{Cc}\p{Zl}\p{Zp}\p{Cs}]*[^\s\p{Cc}\p{Cs}])?$/u.test(reason)) refuse(`a reason it left names unlinked for is not words on one line`);
+      const names = c.list(g?.names, `the names it left unlinked`, (n) => c.str(n, `a name it left unlinked`));
+      if (names.length === 0) refuse(`a reason it left names unlinked for holds no name`);
+      return { reason, names };
+    });
+    if (file.leftUnlinked.length === 0) refuse(`what it left unlinked is marked and there is nothing`);
   }
   return file;
 }
@@ -1710,6 +1728,8 @@ function* fileLineMakers(f: StoredFile): Generator<{ least: number; make: () => 
   if (reExports) yield { least: names((c) => reExports.forEach((r) => walkReExport(c, r))), make: () => line([p, "re-exports", reExports.map((r) => ({ name: r.name, slug: r.slug, from: r.from && { label: r.from.label, link: r.from.link }, flags: r.flags }))]) };
   const unread = f.unreadLines;
   if (unread) yield { least: pathBytes, make: () => line([p, "unread-lines", unread.map((r) => [r.from, r.to])]) };
+  const unlinked = f.leftUnlinked;
+  if (unlinked) yield { least: names((c) => unlinked.forEach((g) => [c.str(g.reason, ""), g.names.forEach((n) => c.str(n, ""))])), make: () => line([p, "left-unlinked", unlinked.map((g) => ({ reason: g.reason, names: g.names }))]) };
 }
 
 function fileLines(f: StoredFile): string[] {
@@ -1857,6 +1877,9 @@ function parseText(text: string): Scan {
       if (!Array.isArray(runs) || !runs.every((run) => Array.isArray(run) && run.length === 2)) refuse(`${JSON.stringify(path)}'s unread lines are not pairs of line numbers`);
       file.unreadLines = (runs as unknown[][]).map(([from, to]) => ({ from: from as number, to: to as number }));
     }
+    const unlinked = take("left-unlinked");
+    if (unlinked.length > 1) refuse(`${JSON.stringify(path)} has two left-unlinked lines`);
+    if (unlinked.length === 1) file.leftUnlinked = fromJson(unlinked[0]) as StoredFile["leftUnlinked"];
     // The file's facts must be what the layout can hold, and its lines exactly those the text form writes for them.
     const held = walkFile(new Encoding(new Map(), []), file);
     expectSame(start, fileLines(held));
@@ -1961,6 +1984,8 @@ export interface GraphFile {
   citedBy?: { label: string; link: string }[];
   reExports?: StoredReExport[];
   unreadLines?: { from: number; to: number }[];
+  /** What the file's reader drew no line for, as its doc says; held apart from the edges, never a line. */
+  leftUnlinked?: { reason: string; names: string[] }[];
   edges: GraphEdge[];
   outbound: string[];
   inbound: string[];
@@ -2147,6 +2172,7 @@ function graphFileOf(f: StoredFile, location: Location, index: Map<string, numbe
     citedBy: f.citedBy,
     reExports: f.reExports,
     ...(f.unreadLines !== undefined ? { unreadLines: f.unreadLines } : {}),
+    ...(f.leftUnlinked !== undefined ? { leftUnlinked: f.leftUnlinked } : {}),
     edges,
     outbound,
     inbound

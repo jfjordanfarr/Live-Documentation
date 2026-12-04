@@ -24,11 +24,12 @@ import {
   composeCitedBy,
   composeDependencies,
   composeEntries,
+  composeLeftUnlinked,
   composeReExports,
   composeSymbolBlocks,
   computePublicSymbolHeadingInfo
 } from "./compose";
-import type { DeclaredBy, DependencyEntry, PublicSymbolEntry, ReExportedSymbolInfo, WorkspaceSymbolIndex } from "./coreTypes";
+import type { DeclaredBy, DependencyEntry, PublicSymbolEntry, ReExportedSymbolInfo, SourceNotice, WorkspaceSymbolIndex } from "./coreTypes";
 import { createSymbolSlug } from "./coreUtils";
 import { DEFAULT_AUTHORED_BLOCK, parseLiveDoc, renderLiveDoc, symbolName, type LiveDoc } from "./document";
 import { resolveDocLink } from "./graph";
@@ -122,6 +123,8 @@ interface Handed {
   reExports: ReExportedSymbolInfo[];
   citedBy: string[];
   symbolIndex: WorkspaceSymbolIndex;
+  /** What the reader says it left unlinked: the name as the code wrote it, under a reason of the run's. */
+  notices: SourceNotice[];
 }
 
 /** The doc the generator would write for what was handed, through the real composer. */
@@ -132,6 +135,7 @@ function compose(handed: Handed): LiveDoc {
   const headings = computePublicSymbolHeadingInfo(handed.symbols);
   const citedBy = composeCitedBy({ documents: handed.citedBy, docDir, workspaceRoot: WORKSPACE });
   const reExports = composeReExports({ reExports: handed.reExports, headings, docDir, liveDocsRootAbsolute: DOCS_ROOT, docExtension: EXTENSION });
+  const leftUnlinked = composeLeftUnlinked(handed.notices);
   return {
     codePath: handed.codePath,
     layer: 4,
@@ -141,6 +145,7 @@ function compose(handed: Handed): LiveDoc {
     authored: DEFAULT_AUTHORED_BLOCK,
     symbols: composeSymbolBlocks({ headings, docDir, sourceAbsolute: path.join(WORKSPACE, handed.codePath), sourceRelativePath: handed.codePath, symbolIndex: handed.symbolIndex, liveDocsRootAbsolute: DOCS_ROOT, dependencies: handed.dependencies }),
     dependencies: composeDependencies({ analysis, docDir, liveDocsRootAbsolute: DOCS_ROOT, docExtension: EXTENSION, headings, symbolIndex: handed.symbolIndex }),
+    ...(leftUnlinked.length > 0 ? { leftUnlinked } : {}),
     ...(citedBy.length > 0 ? { citedBy } : {}),
     ...(reExports.length > 0 ? { reExports } : {})
   };
@@ -196,7 +201,8 @@ function everywhere(name: string): Handed {
       { name: `${name}!`, kind: "const" }
     ],
     citedBy: [`${folder}/README.md`],
-    symbolIndex
+    symbolIndex,
+    notices: [{ reason: "names several scripts create, left unlinked", subject: name }, { reason: "paths from the site's root, left unlinked", subject: `/${name}` }]
   };
 }
 
@@ -210,7 +216,9 @@ function together(names: readonly string[]): Handed {
     // Each name is re-exported too, as a barrel's `export *` would, so that two re-exports one anchor would name are seen.
     reExports: names.map((name) => ({ name, kind: "const" })),
     citedBy: [],
-    symbolIndex: new Map()
+    symbolIndex: new Map(),
+    // Each name left unlinked too, under one reason, so that two names one line would read back as are seen.
+    notices: names.map((name) => ({ reason: "type names several projects in reach declare, left unlinked", subject: name }))
   };
 }
 
@@ -407,6 +415,8 @@ function checkEverywhere(name: string): void {
   if (read.citedBy?.[0]?.label !== `${folder}/README.md`) fail("the citing document reads back otherwise");
   const parameters = read.symbols[0].references.find((reference) => reference.role === "Parameters");
   if (parameters?.role !== "Parameters" || parameters.parameters[0].name !== name || parameters.parameters[0].types[0].name !== name) fail("the parameter reads back otherwise");
+  const unlinked = (reason: string): string[] | undefined => read.leftUnlinked?.find((group) => group.reason === reason)?.names;
+  if (unlinked("names several scripts create, left unlinked")?.[0] !== name || unlinked("paths from the site's root, left unlinked")?.[0] !== `/${name}`) fail("a name left unlinked reads back otherwise");
 }
 
 /** Many names in one doc: each reads back as itself, so no two as one, and no two anchors are the same. */
@@ -425,6 +435,10 @@ function checkTogether(names: readonly string[]): void {
   }
   if (JSON.stringify([...specifiers].sort()) !== JSON.stringify([...new Set(names)].sort())) {
     throw new Error(`the specifiers ${label} read back as ${specifiers.map((name) => JSON.stringify(name)).join(", ")}`);
+  }
+  const unlinked = read.leftUnlinked?.[0]?.names ?? [];
+  if (JSON.stringify([...unlinked].sort()) !== JSON.stringify([...new Set(names)].sort())) {
+    throw new Error(`the names left unlinked ${label} read back as ${unlinked.map((name) => JSON.stringify(name)).join(", ")}`);
   }
   const reExported = (read.reExports ?? []).map((entry) => entry.name);
   if (JSON.stringify([...reExported].sort()) !== JSON.stringify(sorted)) {
