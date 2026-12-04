@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/local-map-pins.spec.ts`
-- Generated At: 2026-11-22T07:12:59.017Z
+- Generated At: 2026-12-04T11:21:13.270Z
 
 ## Authored
 ### Purpose
@@ -42,6 +42,7 @@ _No public symbols detected_
 - [`design-audit.textBoxes`](./design-audit.ts.mdmd.md#symbol-textboxes)
 - [`design-audit.truncations`](./design-audit.ts.mdmd.md#symbol-truncations)
 - [`still-picture.arriveAtReadingSize`](./still-picture.ts.mdmd.md#symbol-arriveatreadingsize)
+- [`still-picture.askEveryCard`](./still-picture.ts.mdmd.md#symbol-askeverycard)
 - [`still-picture.localMapSettled`](./still-picture.ts.mdmd.md#symbol-localmapsettled)
 - [`still-picture.panIntoView`](./still-picture.ts.mdmd.md#symbol-panintoview)
 <!-- LIVE-DOC:END Dependencies -->

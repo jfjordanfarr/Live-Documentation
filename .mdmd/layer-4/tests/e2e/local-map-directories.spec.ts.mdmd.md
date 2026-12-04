@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/local-map-directories.spec.ts`
-- Generated At: 2026-11-30T03:32:19.991Z
+- Generated At: 2026-12-04T11:21:13.161Z
 
 ## Authored
 ### Purpose
@@ -46,6 +46,7 @@ _No public symbols detected_
 - [`design-audit.truncations`](./design-audit.ts.mdmd.md#symbol-truncations)
 - [`still-picture.AT_READING_SIZE`](./still-picture.ts.mdmd.md#symbol-at_reading_size)
 - [`still-picture.LOCAL_MAP`](./still-picture.ts.mdmd.md#symbol-local_map)
+- [`still-picture.askEveryCard`](./still-picture.ts.mdmd.md#symbol-askeverycard)
 - [`still-picture.localMapSettled`](./still-picture.ts.mdmd.md#symbol-localmapsettled)
 - [`still-picture.localMapStill`](./still-picture.ts.mdmd.md#symbol-localmapstill)
 - [`still-picture.localRetainUrl`](./still-picture.ts.mdmd.md#symbol-localretainurl)

@@ -28,3 +28,10 @@ What the builder sees, as a stranger who will not squint:
 | [narrow-boxes-before.jpg](narrow-boxes-before.jpg) | The hub case's program with `src/app`'s folders named as DNN Platform's, its "+100" pressed, after Fit, on the code before the mend. The handle cuts `core` to "c…" beside its "+120"; `Entities`, `Modules`, `Providers`, `Utilities`, `Framework` and `Security` stand their "+10" below their boxes. |
 | [narrow-boxes-after.jpg](narrow-boxes-after.jpg) | The same after the mend. `core` is whole and its "+120" is a figure, not a pill: its 120 users are its own, more than sixteen, and a press would draw nothing more. Every "+10" stands inside its box, on the line after a name broken onto two lines where the box is narrow; the boxes that count are taller. `src/app` says "−100", the press that folds it back. |
 | [dnn-after-fit-counts-inside.jpg](dnn-after-fit-counts-inside.jpg) | DNN Platform's `Globals.cs` after Fit, after the mend: every count inside its box, none over a name. `Services` keeps "+105 +9" under its name; `Entities` has given its "+69 +15" way, wider than its box at the floor. |
+
+## The third milestone: names whole
+
+| Still | What is seen |
+| --- | --- |
+| [names-whole-narrow.jpg](names-whole-narrow.jpg) | The hub case's program, `src/app`'s "+100" pressed, after Fit, with the names mend. Where [narrow-boxes-after.jpg](narrow-boxes-after.jpg) broke `Entitie / s`, `Modul / es`, `Provid / ers`, `Securit / y`, `Utilitie / s`, `Frame / work`, every name stands whole on its line, each box as wide as its name needs at the floor's size; every "+10" inside its box. |
+| [names-whole-dnn.jpg](names-whole-dnn.jpg) | DNN Platform's `Globals.cs` after Fit with the mend: names whole or broken at their seams (`DotNetNuke. / Web.Mvc`, `Extension / Points`), the picture as before. |
