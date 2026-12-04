@@ -943,6 +943,8 @@ describe("a pin on a file that many use (the hub trial, 2026-12-03)", () => {
     // Its count pressed, its own budget: nine is more than N, so they stay its cells, counted the same.
     const pressed = exploreBranches(null, graph, addPin(EMPTY_PIN_SET, "public/hub.ps1", "*"), () => true, { hub: { limit: N, openConnected: new Set(["public"]) } });
     expect(pressed.directories.get("public")!.hidden.joined).toEqual({ users: 9, used: 0 });
+    // So the press would draw nothing more, and the count is said, not offered (2026-12-04).
+    expect(result.directories.get("public")!.hidden.opensNothing).toBe(true);
     holdsTheOracle(graph, result, ["public/hub.ps1"]);
     holdsTheOracle(graph, pressed, ["public/hub.ps1"]);
   });
@@ -956,6 +958,13 @@ describe("a pin on a file that many use (the hub trial, 2026-12-03)", () => {
     expect(result.closed.get("src/app")!.joined).toEqual({ users: 3, used: 0 });
     expect(result.closed.get("src/other")!.joined).toEqual({ users: 1, used: 1 });
     expect(result.closed.get("tools")!.joined).toEqual({ users: 2, used: 0 });
+    // Every one of these opens something: few enough of its own to draw, or a folder deeper.
+    expect([...result.closed.values()].filter(box => box.opensNothing)).toEqual([]);
+    // A box of more than N of its own and nothing deeper is said, not offered; one with a folder deeper is offered.
+    const crowd = hubGraph("src/core/hub.ts", [...range("tools/t", N + 1), ...range("app/u", N + 1), "app/deep/v.ts"]);
+    const crowded = exploreBranches(null, crowd, addPin(EMPTY_PIN_SET, "src/core/hub.ts", "*"), () => true, { hub: { limit: N } });
+    expect(crowded.closed.get("tools")!.opensNothing).toBe(true);
+    expect(crowded.closed.get("app")!.opensNothing).toBeUndefined();
     // A folder holding no joined file is no box: it stays counted among its parent's cells.
     expect(result.closed.has("quiet")).toBe(false);
     expect(result.directories.get("src/core")!.hidden.files).toEqual(["src/core/sibling.ts"]);

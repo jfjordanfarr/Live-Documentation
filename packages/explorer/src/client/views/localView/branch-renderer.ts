@@ -883,14 +883,19 @@ function fillLabel(controller: LocalViewController, label: HTMLElement, director
   // press of Open Connected on it, as a closed directory's box counts its own (2026-12-03).
   // A directory whose connected part the person opened by its count counts them again, with a minus, as the press that
   // folds the part back (2026-12-04): what one press did, the same place undoes.
+  // The counts stand after the cells and before More, and give way before the name does (2026-12-04, the header's first
+  // principle since 2026-11-08: the name leads, whole before cut): drawn whole where the line holds the name, the counts
+  // and the controls (--dir-joined, local.css), else not at all; until then they stood among the controls, which never
+  // give way, and `views` was cut to "v." beside "−34 −1".
   const asked = disclosure?.asked, joined = disclosure?.hidden.joined;
-  if (asked) controls.append(createJoinedCounts(directory, asked, path => controller.options.onToggleOpenConnected(path), "span", true));
-  else if (joined) controls.append(createJoinedCounts(directory, joined, path => controller.options.onToggleOpenConnected(path)));
+  const counts = asked ? createJoinedCounts(directory, asked, path => controller.options.onToggleOpenConnected(path), "span", true)
+    : joined ? createJoinedCounts(directory, joined, disclosure?.hidden.opensNothing ? null : path => controller.options.onToggleOpenConnected(path)) : null;
+  counts?.classList.add("local-directory-joined--handle");
   controls.append(more, ancestryButton(controller, directory));
   const row = document.createElement("span");
   row.className = "local-directory-row";
   row.classList.toggle("local-directory-row--cells", !!cells);
-  row.append(handle, ...(cells ? [cells] : []), controls, ...(words ? [words] : []));
+  row.append(handle, ...(cells ? [cells] : []), ...(counts ? [counts] : []), controls, ...(words ? [words] : []));
   if (field) label.dataset.hiddenLook = "under"; else delete label.dataset.hiddenLook;
   // A label survives renders but its buttons are made anew: the keyboard's focus passes to the new handle, More, or the
   // mark for the same file or directory in the line or the field it was in, which then keeps that toolbar's stop.
@@ -900,6 +905,7 @@ function fillLabel(controller: LocalViewController, label: HTMLElement, director
   label.style.removeProperty("--dir-need");
   label.style.removeProperty("--dir-name");
   label.style.removeProperty("--cells-words");
+  label.style.removeProperty("--dir-joined");
   if (!focused) return;
   const trigger = focused.classList.contains("local-directory-cells-trigger")
     ? toolbar?.querySelector<HTMLButtonElement>(".local-directory-cells-trigger:not([hidden])") ?? null
@@ -953,6 +959,9 @@ function writeHandleNeeds(labels: readonly HTMLElement[]): void {
     const needName = !label.style.getPropertyValue("--dir-name"), needWords = !label.style.getPropertyValue("--cells-words"), needCount = !label.style.getPropertyValue("--dir-need");
     const count = needCount ? label.querySelector<HTMLElement>(".local-directory-more") : null;
     const words = needWords ? label.querySelector<HTMLElement>(".local-directory-cells-words") : null;
+    // The counts' natural width with the gap before them, in the line's own units, whether drawn now or not.
+    const joined = !label.style.getPropertyValue("--dir-joined") ? label.querySelector<HTMLElement>(".local-directory-joined--handle") : null;
+    if (joined?.scrollWidth) writes.push([label, "--dir-joined", String(Math.ceil(joined.scrollWidth + 4))]);
     if (!needName && !words && !count) continue;
     const leaf = label.querySelector<HTMLElement>(".local-directory-leaf");
     if (!leaf || !leaf.scrollWidth) continue;

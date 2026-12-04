@@ -962,7 +962,9 @@ function closedBoxWrites(boxes: readonly HTMLElement[]): RoomWrite[] {
     for (const look of HELD_LOOKS) {
       const drawn = closedFamily(family, LOOK_SCALES[look], HANDLE_FLOOR, CELLS.cell);
       family.forEach(({ box, held, left, top, cells, room }, index) => {
-        const { scale, lines, under, counts } = drawn.boxes[index];
+        const { scale, lines, under, counts, countsGone } = drawn.boxes[index];
+        // Counts the box holds nowhere at this look give way, whole (reading.css).
+        writes.push([box, `local-counts-gone-${look}`, !!countsGone]);
         writes.push([held, `data-lines-look-${look}`, lines.join("\n")], [box, `--closed-scale-${look}`, scale.toFixed(3)]);
         // The counts' press area: 24 px on the screen at the look's farthest zoom, within the box.
         if (counts) writes.push([box, `--closed-counts-y-${look}`, counts.top.toFixed(2)],
@@ -983,7 +985,7 @@ function closedBoxWrites(boxes: readonly HTMLElement[]): RoomWrite[] {
  * CLOSED_COUNTS_BETWEEN, so that the stylesheet (reading.css) draws what is measured here. None where the box has none.
  */
 function heldCounts(box: HTMLElement, measure: (text: string) => number, line: number): { counts?: { width: number; height: number } } {
-  const buttons = [...box.querySelectorAll<HTMLElement>(":scope > .local-directory-joined--box > button")];
+  const buttons = [...box.querySelectorAll<HTMLElement>(":scope > .local-directory-joined--box > .local-disclosure")];
   if (!buttons.length) return {};
   const width = buttons.reduce((sum, button) => sum + measure(button.textContent ?? "") + 2 * CLOSED_COUNT_PAD, 0) + (buttons.length - 1) * CLOSED_COUNTS_BETWEEN;
   return { counts: { width, height: line } };

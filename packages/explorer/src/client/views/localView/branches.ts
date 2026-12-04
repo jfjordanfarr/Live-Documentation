@@ -179,6 +179,8 @@ export interface ClosedDirectory {
   contents?: ClosedContents;
   /** Under the hub trial, how many of the files under it are joined to the pins, by side; absent where none is or the trial is off. */
   joined?: JoinedCounts;
+  /** Its counts' press would draw nothing more (more than N connected files of its own and none deeper): not offered. */
+  opensNothing?: true;
 }
 
 /** A drawn directory's state and what it does not draw: its own files, and its immediate subdirectories, not in the picture. */
@@ -207,6 +209,8 @@ export interface HiddenContents {
   contents: ClosedContents;
   /** Under the hub trial, how many of its undrawn files under it are joined to the pins, by side, as a closed directory counts them. */
   joined?: JoinedCounts;
+  /** Those counts' press would draw nothing more (more than N of its own, already among its cells): not offered. */
+  opensNothing?: true;
 }
 
 /**
@@ -555,10 +559,19 @@ export function exploreBranches(
   // The hub's closed directories: each beside the pin's path that holds joined files, unless a drawn file now stands in
   // it, when it is drawn around that file and counts its joined files on its own handle instead.
   const cellCounts = new Map(fold?.cells ?? []);
+  // Each folded file by the directory directly holding it, and by every directory above that one.
+  const direct = new Map<string, number>(), deeper = new Map<string, number>();
+  for (const file of fold?.folded ?? []) {
+    let at = parentDirectory(byId.get(file)?.codeRelativePath ?? file);
+    direct.set(at, (direct.get(at) ?? 0) + 1);
+    while (at !== "") { at = parentDirectory(at); deeper.set(at, (deeper.get(at) ?? 0) + 1); }
+  }
+  const merged = new Set<string>();
   for (const [box, joined] of fold?.boxes ?? []) {
     if ([...retained].some(file => under(file, box))) {
       const at = cellCounts.get(box) ?? { users: 0, used: 0 };
       cellCounts.set(box, { users: at.users + joined.users, used: at.used + joined.used });
+      merged.add(box);
       continue;
     }
     closed.set(box, { ...(closed.get(box) ?? closedDirectory(box, index, cellOf)), joined });
@@ -571,6 +584,14 @@ export function exploreBranches(
     closed.set(directory, { ...closedDirectory(directory, index, cellOf), joined });
     cellCounts.delete(directory);
   }
+  // A count whose press would draw nothing more is not offered as a press (2026-12-04, root: "A press must do something a
+  // person can see, or not be offered"): a directory whose own connected files are more than N stands them among its
+  // cells pressed or not, so its count opens something only where connected files stand deeper in it (a closed box's
+  // subdirectories, which its press stands closed and counted) or where it counts a drawn box's (a handle that took one).
+  const limit = options.hub?.limit ?? HUB_LIMIT;
+  const opensNothing = (directory: string, box: boolean): boolean => (direct.get(directory) ?? 0) > limit
+    && (box ? !(deeper.get(directory) ?? 0) : !merged.has(directory));
+  for (const [path, box] of closed) if (box.joined && opensNothing(path, true)) closed.set(path, { ...box, opensNothing: true });
   // A cell of a file joined to the pins is told from the rest of its directory's cells, which fade (local.css).
   const joinedUndrawn = new Set(fold?.folded ?? []);
   const hiddenCellOf = (file: string): ClosedFile => joinedUndrawn.has(file) ? { ...cellOf(file), joined: true } : cellOf(file);
@@ -720,7 +741,7 @@ export function exploreBranches(
         hiddenDirectories: subdirectories.length,
         hidden: { files, directories: subdirectories,
           contents: { files: files.map(hiddenCellOf), subdirectories: subdirectories.map(subdirectory => nestedContents(subdirectory, 1, index, cellOf)) },
-          ...(cellCounts.has(directory) ? { joined: cellCounts.get(directory) } : null) },
+          ...(cellCounts.has(directory) ? { joined: cellCounts.get(directory), ...(opensNothing(directory, false) ? { opensNothing: true as const } : null) } : null) },
         ...(fold?.asked.has(directory) ? { asked: fold.asked.get(directory) } : null)
       });
     }
@@ -745,7 +766,7 @@ export function exploreBranches(
     closed,
     joinedUndrawn,
     rootUnread: rootUnread.length
-      ? { files: rootUnread, directories: [], contents: { files: rootUnread.map(hiddenCellOf), subdirectories: [] }, ...(cellCounts.has("") ? { joined: cellCounts.get("") } : null) }
+      ? { files: rootUnread, directories: [], contents: { files: rootUnread.map(hiddenCellOf), subdirectories: [] }, ...(cellCounts.has("") ? { joined: cellCounts.get(""), ...(opensNothing("", false) ? { opensNothing: true as const } : null) } : null) }
       : null,
     flow,
     unshownConnections,
