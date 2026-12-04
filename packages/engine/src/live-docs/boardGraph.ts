@@ -17,6 +17,7 @@
 
 import { DOOR_KINDS, type Board, type BoardIssue, type Door, type Thing } from "./board";
 import { symbolName } from "./document";
+import type { EstateGraph } from "./estateGraph";
 import type { EdgeBasis, GraphFile, LiveDocGraph } from "./graph";
 import { MANIFEST_KINDS } from "./openings";
 
@@ -226,6 +227,12 @@ export function deriveBoardGraph(board: Board, graph: LiveDocGraph, boardPath: s
       wire.over = connection.over;
     }
     wires.set(wireKey(connection.from, connection.to, door, "declared"), wire);
+  }
+
+  // A name the join of several scans left to none, two or more files of other scans serving it: said, as a reader says
+  // within one scan what it leaves unlinked for the same rule (`EstateGraph.unjoined`). Its ghost stays on the board.
+  for (const unjoined of (graph as EstateGraph).unjoined ?? []) {
+    issues.push({ message: `${unjoined.file} names ${unjoined.label}${unjoined.opening ? ` (${unjoined.opening})` : ""}, which ${unjoined.candidates.length} files of other scans serve (${unjoined.candidates.join(", ")}): joined to none` });
   }
 
   return { things, wires: [...wires.values()].sort(compareWires), issues };

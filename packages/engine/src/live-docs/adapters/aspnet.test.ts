@@ -152,7 +152,8 @@ describe("aspNetMarkupAdapter", () => {
 
     expect(await linksOf("Web/Site.Master", fileIndex)).toEqual(["Web/Site.Master.cs"]);
     expect(await linksOf("Web/Upload.ashx", fileIndex)).toEqual(["Web/Upload.ashx.cs"]);
-    expect(await linksOf("Web/Lookup.asmx", fileIndex)).toEqual(["Web/App_Code/Lookup.cs"]);
+    // The class the directive names is no class of the scan here (its code-behind is empty): kept by its name, and said.
+    expect(await linksOf("Web/Lookup.asmx", fileIndex)).toEqual(["Web/App_Code/Lookup.cs", "unresolved Web.Lookup"]);
     expect(await linksOf("Web/Global.asax", fileIndex)).toEqual(["Web/Global.asax.cs"]);
     expect(await linksOf("Web/Pricing.svc", fileIndex)).toEqual(["Web/Pricing.svc.cs"]);
     expect(await linksOf("Web/Bare.aspx", fileIndex)).toEqual(["Web/Bare.aspx.cs"]);
@@ -387,7 +388,9 @@ describe("aspNetMarkupAdapter", () => {
       ].join("\n")
     }, ["Web/Services/Other.asmx", "Web/Scripts/a.js"]);
 
-    expect(await linksOf("Web/Services/Lookup.asmx", fileIndex)).toEqual([]);
+    // The service file keeps the class its directive names, by name: no code-behind declares it, so it has no door
+    // (the same day's narrower ASMX rule). What this case holds is that nothing its code writes is joined beside that.
+    expect(await linksOf("Web/Services/Lookup.asmx", fileIndex)).toEqual(["unresolved Lookup"]);
     expect(await linksOf("Web/Handler.ashx", fileIndex)).toEqual([]);
   });
 

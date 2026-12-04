@@ -41,6 +41,23 @@ export interface EstateScan {
 /** A file of the browser's languages, whose route calls are its own site's. */
 const BROWSER_SCRIPT = /\.(?:[cm]?[jt]s|[jt]sx)$/iu;
 
+/** A name a file of one scan keeps, that two or more files of the other scans serve, and so joined to none. */
+export interface EstateUnjoined {
+  /** The file that keeps the name, a path from the estate's root. */
+  file: string;
+  label: string;
+  /** The kind of opening the name's line says, when it says one. */
+  opening?: string;
+  /** The files of the other scans that declare or create it, sorted. */
+  candidates: string[];
+}
+
+/** The estate's graph: the scans' graphs as one, and what its join left unjoined for the readers' rule of one creator. */
+export interface EstateGraph extends LiveDocGraph {
+  /** Each kept name two or more files of the other scans serve, joined to none; absent when there is none. */
+  unjoined?: EstateUnjoined[];
+}
+
 /** Something a scan publishes that another scan's edge may land on. */
 interface Target {
   scan: number;
@@ -61,7 +78,7 @@ interface Target {
  * @param location - Where the docs are, within each scan; the merged graph carries the same.
  * @throws When two scans share a folder or one lies inside another, which the reader refuses before it comes here.
  */
-export function deriveEstateGraph(scans: EstateScan[], location: DocLocation): LiveDocGraph {
+export function deriveEstateGraph(scans: EstateScan[], location: DocLocation): EstateGraph {
   for (const [index, scan] of scans.entries()) {
     for (const other of scans.slice(index + 1)) {
       if (scan.folder === other.folder) {
@@ -112,13 +129,17 @@ export function deriveEstateGraph(scans: EstateScan[], location: DocLocation): L
     }
   }
 
+  const unjoined: EstateUnjoined[] = [];
   for (const file of Object.values(files)) {
     const scan = scanOf.get(file.codePath)!;
     const manifest = file.symbols.some((symbol) => MANIFEST_KINDS.has(symbol.kind));
     const landed = new Set(file.edges.map((edge) => `${edge.to ?? ""}\u0000${edge.toSymbol ?? ""}`));
     const additions: GraphEdge[] = [];
     for (const edge of file.edges) {
-      const targets = targetsOf(edge, file, scan, manifest, files, doors, projects);
+      const { targets, several } = targetsOf(edge, file, scan, manifest, files, doors, projects);
+      if (several.length > 0) {
+        unjoined.push({ file: file.codePath, label: edge.label, ...(edge.opening ? { opening: edge.opening } : {}), candidates: [...new Set(several.map((door) => door.file))].sort(compare) });
+      }
       for (const target of targets) {
         const key = `${target.file}\u0000${target.slug ?? ""}`;
         if (landed.has(key)) {
@@ -154,46 +175,54 @@ export function deriveEstateGraph(scans: EstateScan[], location: DocLocation): L
   for (const key of Object.keys(files).sort(compare)) {
     sorted[key] = files[key];
   }
-  return { root: location.root, baseLayer: location.baseLayer, extension: location.extension, files: sorted };
+  return { root: location.root, baseLayer: location.baseLayer, extension: location.extension, files: sorted, ...(unjoined.length > 0 ? { unjoined } : {}) };
 }
 
-/** The doors or projects of other scans an edge may land on, by the name the edge carries. */
-function targetsOf(edge: GraphEdge, file: GraphFile, scan: number, manifest: boolean, files: Record<string, GraphFile>, doors: Target[], projects: Target[]): Target[] {
+/**
+ * The doors or projects of other scans an edge may land on, by the name the edge carries; and, where the readers' rule
+ * of one creator leaves the edge joined to none, the doors it was not joined to (`several`).
+ */
+function targetsOf(edge: GraphEdge, file: GraphFile, scan: number, manifest: boolean, files: Record<string, GraphFile>, doors: Target[], projects: Target[]): { targets: Target[]; several: Target[] } {
+  const none = { targets: [], several: [] };
   if (edge.kind !== "import" && edge.kind !== "re-export") {
-    return [];
+    return none;
   }
   if (edge.basis === undefined) {
     if (!manifest || edge.to !== undefined || edge.link !== undefined) {
-      return [];
+      return none;
     }
-    return projects.filter((project) => project.scan !== scan && (project.name === edge.label || stem(project.file) === edge.label));
+    return { targets: projects.filter((project) => project.scan !== scan && (project.name === edge.label || stem(project.file) === edge.label)), several: [] };
   }
   const landed = edge.to === undefined ? undefined : doorOf(files[edge.to], edge.toSymbol);
   const name = edge.to === undefined ? edge.label : landed?.name;
   if (name === undefined) {
-    return [];
+    return none;
   }
   if (edge.basis === "configuration") {
-    return doors.filter((door) => door.scan !== scan && door.kind === ADDRESS_KIND && door.name === name);
+    return { targets: doors.filter((door) => door.scan !== scan && door.kind === ADDRESS_KIND && door.name === name), several: [] };
   }
   // Like to like: a name kept without a link lands only on doors of the kind its line says, a linked one only on doors
-  // of its own door's kind (a database's objects one kind among themselves), and a kept line of the old form, which says
-  // no kind, on a route or a database object as before. A service contract is matched by its whole name and only where
-  // one file of the other scans declares it; one a scan joined at home stays there (the third milestone of
-  // `Probes/service-proxies/README.md`, 2026-12-04: before, `{namespace}name` was read as a route of three segments).
+  // of its own door's kind, and a kept line of the old form, which says no kind, on a route or a database object as
+  // before (the third milestone of `Probes/service-proxies/README.md`, 2026-12-04: before, `{namespace}name` was read as
+  // a route of three segments). A route lands on every server of it, as within a scan. A service contract and a database
+  // object keep the readers' rule of one creator (root's ruling of 2026-12-04, which the census builder's review found
+  // the join did not keep): joined where exactly one file of the other scans declares or creates it, else to none, and
+  // the files it was not joined to are kept to be said (`EstateGraph.unjoined`). A name a scan joined at home stays
+  // there: another scan's creator of it would make two, and the rule joins none of two.
   const kind = edge.to === undefined ? edge.opening : landed?.kind;
-  if (kind === SERVICE_CONTRACT_KIND) {
-    const declarers = edge.to === undefined ? doors.filter((door) => door.scan !== scan && door.kind === SERVICE_CONTRACT_KIND && door.name === name) : [];
-    return new Set(declarers.map((door) => door.file)).size === 1 ? declarers : [];
-  }
   const allowed = kind === undefined ? new Set([ROUTE_KIND, ...SQL_OBJECT_KINDS]) : doorKindsOf(SQL_OBJECT_KINDS.has(kind) && edge.to !== undefined ? DATABASE_OBJECT_KIND : kind);
-  const route = parseRouteSymbol(name);
-  const object = sqlObjectName(name);
+  const elsewhere = doors.filter((door) => door.scan !== scan && allowed.has(door.kind));
   const routesToo = edge.to === undefined || !BROWSER_SCRIPT.test(file.codePath);
-  return doors.filter((door) => door.scan !== scan && allowed.has(door.kind) && (
-    (routesToo && door.kind === ROUTE_KIND && routesMatch(route, parseRouteSymbol(door.name))) ||
-    (SQL_OBJECT_KINDS.has(door.kind) && sqlNameMatches(object, sqlObjectName(door.name)))
-  ));
+  const route = parseRouteSymbol(name);
+  const routes = routesToo && allowed.has(ROUTE_KIND) ? elsewhere.filter((door) => door.kind === ROUTE_KIND && routesMatch(route, parseRouteSymbol(door.name))) : [];
+  const object = sqlObjectName(name);
+  const created = kind === SERVICE_CONTRACT_KIND
+    ? elsewhere.filter((door) => door.name === name)
+    : elsewhere.filter((door) => SQL_OBJECT_KINDS.has(door.kind) && sqlNameMatches(object, sqlObjectName(door.name)));
+  if (edge.to !== undefined || new Set(created.map((door) => door.file)).size <= 1) {
+    return { targets: [...routes, ...(edge.to === undefined ? created : [])], several: [] };
+  }
+  return { targets: routes, several: created };
 }
 
 /** The door a linked edge lands on, its name and kind, from the target's symbols. */

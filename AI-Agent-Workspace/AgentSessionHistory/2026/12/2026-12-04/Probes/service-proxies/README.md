@@ -201,6 +201,46 @@ Read so: on these three, the solution tells every copy from every other and lose
 
 `npm run proof:real-repositories -- --strict`, all seventeen corpora, at `5ebda175c` for the first nine and at `cfb6eb6e4` (the ASMX mends) from WebsitePanel's trunk on; exit 0, no strict finding: every corpus held to lines read by hand lost no true line (WebsitePanel's trunk 26 true drawn, eShop 20, BlogEngine 7 and 17 false lines no longer drawn, Bitwarden 21 of 21), and the three procedure oracles broke no place. WebsitePanel's whole export ran out of its 2 GiB heap after 1,470 s, as it did this morning. The six corpora with C# scanned before the mends (dbatools, DNN Platform, mojoPortal, BugNET, Appleseed, Subtext) were run again at `cfb6eb6e4`, `--strict`: exit 0, every one mapped whole, the procedure oracles as before (17 joined on Appleseed, none broken).
 
+## Fourth milestone: the solution file read once, the contract bound by it, the silences said
+
+Written after root's brief of the evening (on `c42a30d9e`), which took the solution bound as measured above.
+
+### One reading of a solution file (`packages/engine/src/live-docs/adapters/dotnetSolutions.ts`)
+
+*A file belongs to the solutions that list its project* (whatever a solution lists: a `.csproj`, `.vbproj`, `.sqlproj`, any project file, or a Web Site listed by its folder); *a file in no listed project belongs to the solution files of the nearest folder above it.* `.sln` and `.slnx` alike, through the solution adapter's own parser; every written path read as Windows reads it; read once per scan and cached on the file index, as the project graph is. Its interface: `solutionIndex(workspaceRoot, fileIndex)` gives `solutions` (each `{ file, projects }`, projects as folders), `projectOf(file)`, `solutionsOf(file)`, `shareSolution(left, right)` and `filesOf(solution)`. Committed first (`2ade1e894`) for the `sql` and `bin` builders.
+
+### The contract bound
+
+*Among the files that declare a contract a proxy names, those in a project a solution shares with the proxy's project; where that leaves none, every declarer; then exactly one, joined; several, said and counted.* The hand readings were committed before the rule (`81d533de5`): two corpora joined the standing run for them, `wcf-samples` (Microsoft's WCF samples, `framework/wcf`) and `websitepanel-branches` (the export's three branches, which finish where the whole export runs out of heap), and eShop's two clients gained the other solution's service as a line read false. The samples' readings were chosen among clients the scan draws no line from by a type's name: in most samples a generated client and every sample's service share one C# namespace, and the C# reader draws lines between them by the type's name (`Basic/Binding/Custom/Transport/CS/client/generatedClient.cs` draws 28 such lines to other samples), and the configuration reader links an `App.config`'s `contract="…"` to the declaring files of every sample; both would hide the contract's line, and both are findings handed to root.
+
+**Before and after, by corpus** (the stored forms of the standing run at `c42a30d9e` and at `35789d25c`, counted by [contract-lines.mts](contract-lines.mts); every contract line after read for whether it stays within its own sample or copy):
+
+| | Contract doors | Proxies joined before | Proxies joined after | Every line within its own sample or copy | Lines read by hand |
+| --- | ---: | ---: | ---: | --- | --- |
+| eShopModernizing | 3 | 0 | **2** | yes | the 2 expected lines drawn, the 2 false undrawn |
+| WCF samples | 220 | 94 | **136** | 136 of 136 | 3 expected drawn, 3 false undrawn, 2 true held; 2 clients still "several" (two services in one sample's solution) |
+| WebsitePanel's branches | 161 | 2 | **158** | 158 of 158 | 4 expected drawn, 3 false undrawn |
+| WebsitePanel's trunk | 53 | 52 | 52 | yes | 26 true held |
+
+The nine expected lines were brought to true by the protocol of `expectations.ts`. `npm run proof:real-repositories -- --strict`, all nineteen corpora at `35789d25c`: exit 0, no true line lost, no place broken; WebsitePanel's whole export ran out of its heap after 1,055 s, as before.
+
+### What was silent, now said
+
+- **An `.asmx` whose class gives no door:** its own doc keeps the class by its name (a dependency line with no link), and the run says why, one of four reasons (`ASMX_REASONS` in `csharp.ts`): no code-behind of the scan; a code-behind that declares no class of the name, or two; a partial class whose code-behind half carries no `[WebService]`; a contract not written as a plain string, a proxy, a WCF contract. A person at the page meets the kept name on the `.asmx` file's card and in its doc; the run's reasons are said by the command line only, since the scanning page does not show the run's notices.
+- **A kept contract, or a database object, that two or more files of other scans serve:** the join of several scans joins it to none (below) and keeps it on the estate's graph (`EstateGraph.unjoined`); the board's report says it, `a/Proxy.cs names {urn:a}SvcSoap (service-contract), which 2 files of other scans serve (b/Svc.asmx.cs, c/Svc.asmx.cs): joined to none`, which the World Map counts as wanting beside the board's title and lists, and the board command prints. Its ghost stays on the board.
+
+### The join of several scans keeps the rule of one creator
+
+The `census` builder's review found the join drawing a kept SQL name to every script of the other scans that creates it. Now a kept database object or service contract is joined only where exactly one file of the other scans creates or declares it, else to none and said; a name a scan joined at home gains no other scan's creator; a route still lands on every server of it, as within a scan. Cases in `estateGraph.test.ts`.
+
+### The history and the kind
+
+Not carried, and said in the codec (`history/codec.ts`, `encodeDependency`): what the history shows is which lines a file had and when they came and went, a kept name is the same line with or without its kind, and carrying it would mark every kept line of every past commit as changed at the commit the format grew; the join that reads the kind reads the present docs.
+
+### The second review of the ASMX rule, and the stop rule
+
+A second reviewer of this builder's tier, given the code, the rule's sentences and the corpora, ran 32 made cases: 15 failures, none in real code (161 `.asmx` of the branches, the samples' one, eShop's one, all plain). It broke "no false door" again by new means: a partial half whose `[WebService]` name is a constant left the other half to claim the default name; a VB or inline `.asmx` was drawn, through the search past the code-behind, to a C# class of the same name in another project, which got a door no `.asmx` serves. By the stop rule the search came out rather than a third mend (`35789d25c`): *an ASMX service is the class an `.asmx` names in the code-behind file it names, and nowhere else*; a partial class whose code-behind half carries no `[WebService]` gives no door; an empty `Name` is the class's (the reviewer's c01, a misreading of .NET); a name XML would have to escape declares nothing, in place of an imitation of `XmlConvert.EncodeLocalName` that got combining marks, `_x` sequences and astral letters wrong. Every real `.asmx` read keeps its door. What the narrower rule gives up, all synthetic so far: an assembly-qualified `Class` with no code-behind, a stale code-behind, a partial class's attribute on the other half. Left as the reviewer found them and arguable under the rule's words: a proxy deriving from its own base class of `SoapHttpClientProtocol`, a SOAP 1.2 proxy (`…Soap12`), a service's own named binding, a proxy's `[WebServiceBinding]` on another partial half, an attribute through a `using` alias.
+
 ## Instruments
 
 - [census.mjs](census.mjs) `<folder> [--all] [--pairs]`: the census and the pairs by the rule above, by text patterns.

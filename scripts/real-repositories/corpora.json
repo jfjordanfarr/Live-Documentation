@@ -126,6 +126,22 @@
       "licence": "AGPL 3.0 and the Bitwarden License, in LICENSE_AGPL.txt and LICENSE_BITWARDEN.txt",
       "standsFor": "a SQL Server database project kept as scripts and never built here: one table, view, function, procedure or table type a file, schemas as folders",
       "path": "src/Sql"
+    },
+    {
+      "name": "wcf-samples",
+      "url": "https://github.com/dotnet/samples",
+      "commit": "3810558800760fc39282cc939bac645735514209",
+      "licence": "MIT for the code, in LICENSE-CODE (CC BY 4.0 for the documentation, in LICENSE)",
+      "standsFor": "Microsoft's WCF samples, each a solution of a client and its service side by side, many declaring the same contract: generated service references, svcutil output, ASMX interop, routing",
+      "path": "framework/wcf"
+    },
+    {
+      "name": "websitepanel-branches",
+      "url": "https://github.com/ShaneMcC/websitepanel",
+      "commit": "eccd6a10beb988b6fec884e8e8ef1b078c15a516",
+      "licence": "BSD 3-Clause, in each source file's header and NOTICE.rtf",
+      "standsFor": "the Subversion export's branches side by side, each a copy of the same ASMX services and their generated proxies: copies of one system in one scan, small enough to finish where the whole export runs out of heap",
+      "path": "WebsitePanel/Branches"
     }
   ]
 }

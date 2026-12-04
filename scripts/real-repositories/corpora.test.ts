@@ -28,7 +28,8 @@ describe("the pinned list", () => {
     expect(reading.ok ? [] : reading.problems).toEqual([]);
     if (!reading.ok) return;
     expect(reading.list.corpora.map((corpus) => corpus.name)).toEqual(["dbatools", "azurestack-tools", "al-go", "tsqlt", "dnn-platform", "mojoportal", "utplsql", "bugnet", "appleseed", "subtext",
-      "websitepanel-trunk", "websitepanel-svn", "news-articles", "eshop-modernizing", "blogengine", "lazywinadmin-powershell", "bitwarden-sql"]);
+      "websitepanel-trunk", "websitepanel-svn", "news-articles", "eshop-modernizing", "blogengine", "lazywinadmin-powershell", "bitwarden-sql",
+      "wcf-samples", "websitepanel-branches"]);
     for (const corpus of reading.list.corpora) {
       expect(corpus.commit).toMatch(/^[0-9a-f]{40}$/u);
     }

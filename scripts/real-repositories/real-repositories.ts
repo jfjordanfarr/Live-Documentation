@@ -36,6 +36,8 @@ import mojoportalLines from "./expectations/mojoportal.lines.json";
 import newsArticlesLines from "./expectations/news-articles.lines.json";
 import subtextProcedures from "./expectations/subtext.procedures.json";
 import tsqltLines from "./expectations/tsqlt.lines.json";
+import wcfSamplesLines from "./expectations/wcf-samples.lines.json";
+import websitepanelBranchesLines from "./expectations/websitepanel-branches.lines.json";
 import websitepanelSvnLines from "./expectations/websitepanel-svn.lines.json";
 import websitepanelTrunkLines from "./expectations/websitepanel-trunk.lines.json";
 import { fetchCorpus, gitVersion, headOf, pathsChanged } from "./fetch";
@@ -275,6 +277,8 @@ const LINE_ORACLES: Readonly<Record<string, LineOracle>> = {
   mojoportal:                mojoportalLines as LineOracle,
   "news-articles":           newsArticlesLines as LineOracle,
   tsqlt:                     tsqltLines as LineOracle,
+  "wcf-samples":             wcfSamplesLines as LineOracle,
+  "websitepanel-branches":   websitepanelBranchesLines as LineOracle,
   "websitepanel-svn":        websitepanelSvnLines as LineOracle,
   "websitepanel-trunk":      websitepanelTrunkLines as LineOracle
 };

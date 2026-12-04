@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.ts`
-- Generated At: 2026-12-04T15:20:03.884Z
+- Generated At: 2026-12-04T17:00:07.797Z
 
 ## Authored
 ### Purpose
@@ -39,21 +39,45 @@ Harvests public symbols, XML doc comments, and dependency edges from C# sources,
 ### Public Symbols
 #### `TYPE_NAME_REASONS` {#symbol-type_name_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2276)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2277)
 
 ##### `TYPE_NAME_REASONS` — Summary
 Why a type name has no link although the workspace declares it.
 
 #### `SERVICE_CONTRACT_REASONS` {#symbol-service_contract_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3058)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3060)
 
 ##### `SERVICE_CONTRACT_REASONS` — Summary
 Why a service contract a proxy names has no link although the scan declares it.
 
+#### `AsmxService` {#symbol-asmxservice}
+- Type: interface
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3097)
+
+##### `AsmxService` — Summary
+What one `.asmx` file's `WebService` directive names, and what the scan made of it ({@link asmxServicesOf}).
+
+#### `ASMX_REASONS` {#symbol-asmx_reasons}
+- Type: const
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3109)
+
+##### `ASMX_REASONS` — Summary
+Why the class an `.asmx` names gives no door.
+
+#### `asmxServicesOf` {#symbol-asmxservicesof}
+- Type: function
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3197)
+- Parameters: `fileIndex`: [`WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex)
+
+##### `asmxServicesOf` — Summary
+What each `.asmx` file of the scan names, by the file's path, and what the scan made of each: the C# file and the
+contract of the class that gives its door, or why it gives none. For the readers of other kinds of file, as the
+ASP.NET reader of the `.asmx` itself; read once per run, as the C# reader's own ASMX doors are.
+
 #### `resolveWorkspaceTypes` {#symbol-resolveworkspacetypes}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3151)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3204)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex)
 
 ##### `resolveWorkspaceTypes` — Summary
@@ -61,7 +85,7 @@ The workspace files that declare a qualified type name, for adapters of other fi
 
 #### `csharpAdapter` {#symbol-csharpadapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3162)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3215)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `csharpAdapter` — Summary
@@ -77,9 +101,10 @@ Language adapter for C# (`.cs`): tree-sitter symbols and compiler-style name res
 - [`csharp.dependencies.extractDynamicDependencies`](./csharp.dependencies.ts.mdmd.md#symbol-extractdynamicdependencies)
 - [`csharp.xmldoc.buildDocumentationFromLines`](./csharp.xmldoc.ts.mdmd.md#symbol-builddocumentationfromlines)
 - [`csharp.xmldoc.crefName`](./csharp.xmldoc.ts.mdmd.md#symbol-crefname-function)
-- [`dotnetPaths.nearestProjectFolder`](./dotnetPaths.ts.mdmd.md#symbol-nearestprojectfolder)
 - [`dotnetProjects.ProjectReach`](./dotnetProjects.ts.mdmd.md#symbol-projectreach-interface) (type-only)
 - [`dotnetProjects.projectReach`](./dotnetProjects.ts.mdmd.md#symbol-projectreach-function)
+- [`dotnetSolutions.SolutionIndex`](./dotnetSolutions.ts.mdmd.md#symbol-solutionindex-interface) (type-only)
+- [`dotnetSolutions.solutionIndex`](./dotnetSolutions.ts.mdmd.md#symbol-solutionindex-function)
 - [`index.LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter) (type-only)
 - [`index.WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex) (type-only)
 - [`spaces.inSpaces`](./spaces.ts.mdmd.md#symbol-inspaces)
