@@ -10,14 +10,18 @@
  *
  * What each file uses in the database, the readers' rule for designer files, a sentence for each kind:
  * - a typed DataSet is joined to what each of its commands names: a command for a stored procedure by the procedure's
- *   name (a function's, where the command's source says the object is a function), a command of SQL text by the names
- *   its SQL holds;
+ *   name (a function's, where it is the select of a source that says its object is a function), a command for a table
+ *   by the table's name, a command of SQL text by the names its SQL holds;
  * - a LINQ to SQL model is joined to the table or view each `<Table Name>` names, and to the procedure each `<Function
  *   Name>` names (the function, where it is composable);
  * - an Entity Framework model is joined to each table, view, procedure and function its storage model names: an entity
  *   set by its table (`Table`, else `Name`) in its schema (`Schema`, else its container's name, as Entity Framework
  *   reads it), or by the names its defining query holds; a function by its name in the database (`StoreFunctionName`,
- *   else `Name`), or by the names its command text holds; a built-in function is the engine's own.
+ *   else `Name`) in its schema (`Schema`, else its storage model's namespace), or by the names its command text holds;
+ *   a built-in function is the engine's own.
+ *
+ * An attribute written empty is read as not written, and a boolean as `xs:boolean` reads it (`true` or `1`), as
+ * Entity Framework and the designers do; these were found by an independent review the same day.
  *
  * A name is bound as the other readers bind it (`openings.ts`): a procedure by `procedureByName`, which the C# and
  * PowerShell readers share; a table, view or function by `bindSqlName` over the objects of that kind; SQL text by
@@ -60,13 +64,39 @@ export interface XmlElement {
 const TAG = /<(\/?)([A-Za-z_][\w.:-]*)((?:\s+[^\s=/>]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>/uy;
 const ATTRIBUTE = /([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/gu;
 
-/** XML's five named entities and its character references, decoded. */
+/** XML's five named entities and its character references, decoded; a reference to no character of Unicode is left as written. */
 function decodeEntities(text: string): string {
   return text.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(lt|gt|amp|quot|apos));/giu, (whole, hex: string | undefined, decimal: string | undefined, named: string | undefined) => {
-    if (hex) return String.fromCodePoint(Number.parseInt(hex, 16));
-    if (decimal) return String.fromCodePoint(Number.parseInt(decimal, 10));
+    if (hex !== undefined || decimal !== undefined) {
+      const code = hex !== undefined ? Number.parseInt(hex, 16) : Number.parseInt(decimal!, 10);
+      return code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+    }
     return { lt: "<", gt: ">", amp: "&", quot: "\"", apos: "'" }[named!.toLowerCase() as "lt"] ?? whole;
   });
+}
+
+/**
+ * The index just past a declaration opening at `at` (`<!DOCTYPE …>`, `<!ENTITY …>`): its quoted literals passed over
+ * whole, and a document type's internal subset (`[ … ]`) with its own declarations, so that a `>` or a tag written
+ * inside either is no end and no element. The text's end when it never closes.
+ */
+function declarationEnd(text: string, at: number): number {
+  let depth = 0;
+  for (let index = at + 2; index < text.length; index += 1) {
+    const char = text[index];
+    if (char === "\"" || char === "'") {
+      const close = text.indexOf(char, index + 1);
+      if (close === -1) return text.length;
+      index = close;
+    } else if (char === "[") {
+      depth += 1;
+    } else if (char === "]") {
+      depth -= 1;
+    } else if (char === ">" && depth <= 0) {
+      return index + 1;
+    }
+  }
+  return text.length;
 }
 
 /**
@@ -98,9 +128,13 @@ export function xmlElements(source: string): { elements: XmlElement[]; text: str
       at = end === -1 ? -1 : text.indexOf("<", end + 3);
       continue;
     }
-    if (text.startsWith("<?", at) || text.startsWith("<!", at)) {
-      const end = text.indexOf(text[at + 1] === "?" ? "?>" : ">", at);
-      at = end === -1 ? -1 : text.indexOf("<", end + 1);
+    if (text.startsWith("<?", at)) {
+      const end = text.indexOf("?>", at);
+      at = end === -1 ? -1 : text.indexOf("<", end + 2);
+      continue;
+    }
+    if (text.startsWith("<!", at)) {
+      at = text.indexOf("<", declarationEnd(text, at));
       continue;
     }
     TAG.lastIndex = at;
@@ -113,7 +147,8 @@ export function xmlElements(source: string): { elements: XmlElement[]; text: str
     const name = qualified.slice(qualified.indexOf(":") + 1);
     const after = at + whole.length;
     if (closing) {
-      const depth = open.map((element) => element.name).lastIndexOf(name);
+      let depth = open.length - 1;
+      while (depth >= 0 && open[depth].name !== name) depth -= 1;
       if (depth !== -1) {
         open[depth].contentEnd = at;
         open.length = depth;
@@ -159,9 +194,16 @@ function ancestor(element: XmlElement, name: string): XmlElement | undefined {
   return undefined;
 }
 
-/** The element's attribute of that name, as written, its prefix included (`msdata:IsDataSet`). */
+/** The element's attribute of that name, as written, its prefix included (`msdata:IsDataSet`); an empty value is none, as Entity Framework and the designers read one. */
 function attribute(element: XmlElement, name: string): string | undefined {
-  return element.attributes.get(name);
+  const value = element.attributes.get(name);
+  return value === "" ? undefined : value;
+}
+
+/** An `xs:boolean` attribute: `true` or `1` is true, `false` or `0` false, anything else, or none, undefined. */
+function flag(element: XmlElement, name: string): boolean | undefined {
+  const value = element.attributes.get(name)?.trim();
+  return value === "true" || value === "1" ? true : value === "false" || value === "0" ? false : undefined;
 }
 
 /** The element's first child of that name. */
@@ -195,6 +237,9 @@ function localParts(parts: string[]): string[] | undefined {
 }
 
 const TABLE_OR_VIEW: ReadonlySet<string> = new Set(["table", "view"]);
+
+/** The namespace of a DataSet's own attributes, `msdata:IsDataSet` among them. */
+const MSDATA = "urn:schemas-microsoft-com:xml-msdata";
 
 /** The declared objects a use binds to, and the names as written of those nothing in the scan creates. */
 function bindUses(uses: DatabaseUse[], index: WorkspaceSymbolIndex | undefined): { declared: DeclaredSqlObject[]; unresolved: string[] } {
@@ -271,7 +316,9 @@ function offered(entries: Array<{ name: string | undefined; kind: string; line: 
  */
 export function readTypedDataSet(source: string): { symbols: Array<{ name: string | undefined; kind: string; line: number }>; uses: DatabaseUse[] } {
   const { elements, text } = xmlElements(source);
-  const dataSet = elements.find((element) => element.name === "element" && attribute(element, "msdata:IsDataSet") === "true");
+  // `msdata` is whatever prefix the file binds to the DataSet's namespace, as .NET reads it.
+  const prefixes = new Set(elements.flatMap((element) => [...element.attributes].filter(([name, value]) => name.startsWith("xmlns:") && value === MSDATA).map(([name]) => name.slice(6))));
+  const dataSet = elements.find((element) => element.name === "element" && [...prefixes].some((prefix) => flag(element, `${prefix}:IsDataSet`) === true));
   if (!dataSet) return { symbols: [], uses: [] };
   const symbols: Array<{ name: string | undefined; kind: string; line: number }> = [];
   const uses: DatabaseUse[] = [];
@@ -284,9 +331,14 @@ export function readTypedDataSet(source: string): { symbols: Array<{ name: strin
       const commandText = childOf(element, "CommandText");
       const value = commandText ? xmlText(text, commandText).trim() : "";
       if (value === "") continue;
-      if (attribute(element, "CommandType") === "StoredProcedure") {
-        const kinds = attribute(ancestor(element, "DbSource") ?? element, "DbObjectType") === "Function" ? "sql-function" : "procedure";
-        uses.push({ object: sqlNameParts(value).map((part) => part.trim()), kinds });
+      const commandType = attribute(element, "CommandType");
+      if (commandType === "StoredProcedure") {
+        // A source's object type is the object its select reads; its insert, update and delete commands are their own.
+        const owner = element.parent?.name === "SelectCommand" ? ancestor(element, "DbSource") : undefined;
+        const kinds = owner && attribute(owner, "DbObjectType") === "Function" ? "sql-function" : "procedure";
+        uses.push({ object: sqlNameParts(value), kinds });
+      } else if (commandType === "TableDirect") {
+        uses.push({ object: sqlNameParts(value), kinds: "table-or-view" });
       } else {
         uses.push({ sql: value });
       }
@@ -316,10 +368,10 @@ export function readLinqToSql(source: string): { symbols: Array<{ name: string |
     const name = attribute(element, "Name");
     if (!name) continue;
     if (element.name === "Table") {
-      uses.push({ object: sqlNameParts(name).map((part) => part.trim()), kinds: "table-or-view" });
+      uses.push({ object: sqlNameParts(name), kinds: "table-or-view" });
     } else if (element.name === "Function") {
       symbols.push({ name: attribute(element, "Method") ?? name, kind: "query", line: element.line });
-      uses.push({ object: sqlNameParts(name).map((part) => part.trim()), kinds: attribute(element, "IsComposable") === "true" ? "sql-function" : "procedure" });
+      uses.push({ object: sqlNameParts(name), kinds: flag(element, "IsComposable") === true ? "sql-function" : "procedure" });
     }
   }
   return { symbols, uses };
@@ -355,15 +407,16 @@ export function readEntityModel(source: string): { symbols: Array<{ name: string
       const schema = attribute(element, "Schema") ?? attribute(element.parent, "Name");
       if (table) uses.push({ object: schema ? [schema, table] : [table], kinds: "table-or-view" });
     } else if (element.name === "Function" && element.parent.name === "Schema") {
-      if (attribute(element, "BuiltIn") === "true") continue;
+      if (flag(element, "BuiltIn") === true) continue;
       const commandText = childOf(element, "CommandText");
       if (commandText) {
         uses.push({ sql: xmlText(text, commandText) });
         continue;
       }
       const name = attribute(element, "StoreFunctionName") ?? attribute(element, "Name");
-      const schema = attribute(element, "Schema");
-      if (name) uses.push({ object: schema ? [schema, name] : [name], kinds: attribute(element, "IsComposable") === "false" ? "procedure" : "sql-function" });
+      // A function that writes no schema is called in its storage model's namespace (Entity Framework's SQL generation).
+      const schema = attribute(element, "Schema") ?? attribute(element.parent, "Namespace");
+      if (name) uses.push({ object: schema ? [schema, name] : [name], kinds: flag(element, "IsComposable") === false ? "procedure" : "sql-function" });
     }
   }
   return { symbols, uses };

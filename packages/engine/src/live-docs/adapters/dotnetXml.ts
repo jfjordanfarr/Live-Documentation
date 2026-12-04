@@ -17,11 +17,14 @@ import { inSpaces } from "./spaces";
 export function withoutXmlComments(text: string): string {
   let result = "";
   let at = 0;
-  // The next CDATA section is searched for again only once it lies behind: searched afresh for every comment, a file
-  // of many comments and no CDATA was read to its end once per comment (2026-12-04, an 8 MB Entity Framework model).
+  // The next comment and the next CDATA section are each searched for again only once they lie behind: searched
+  // afresh at every step, a file of many comments and no CDATA, or of many CDATA sections and one comment at its end,
+  // was read to its end once per step (2026-12-04: an 8 MB Entity Framework model; 40,000 CDATA sections, an
+  // independent review's case).
+  let comment = -2;
   let cdata = -2;
   for (;;) {
-    const comment = text.indexOf("<!--", at);
+    if (comment !== -1 && comment < at) comment = text.indexOf("<!--", at);
     if (cdata !== -1 && cdata < at) cdata = text.indexOf("<![CDATA[", at);
     if (comment === -1) return result + text.slice(at);
     if (cdata !== -1 && cdata < comment) {

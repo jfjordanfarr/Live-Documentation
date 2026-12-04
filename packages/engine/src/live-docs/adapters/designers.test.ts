@@ -99,6 +99,54 @@ describe("the readings of designer files", () => {
   });
 });
 
+// The independent review of 2026-12-04 (Probes/designer-files/README.md, section 6): each case it broke, as it gave it.
+describe("the review's cases", () => {
+  const storage = (inner: string) => `<edmx:Edmx><edmx:Runtime><edmx:StorageModels>${inner}</edmx:StorageModels></edmx:Runtime></edmx:Edmx>`;
+
+  it("a store function that writes no schema is called in its storage model's namespace, never in dbo", () => {
+    expect(readEntityModel(storage("<Schema Namespace=\"M.Store\"><Function Name=\"usp_X\" IsComposable=\"false\" /></Schema>")).uses)
+      .toEqual([{ object: ["M.Store", "usp_X"], kinds: "procedure" }]);
+  });
+
+  it("an entity set's empty Schema is its container's name, and its empty Table its Name", () => {
+    expect(readEntityModel(storage("<Schema Namespace=\"M.Store\"><EntityContainer Name=\"C\"><EntitySet Name=\"W\" Schema=\"\" /><EntitySet Name=\"E\" Schema=\"dbo\" Table=\"\" /></EntityContainer></Schema>")).uses)
+      .toEqual([{ object: ["C", "W"], kinds: "table-or-view" }, { object: ["dbo", "E"], kinds: "table-or-view" }]);
+  });
+
+  it("reads nothing a document type's internal subset holds, a > in an entity's value included", () => {
+    expect(xmlElements("<!DOCTYPE D [ <!ENTITY e \"x > <Database><Table Name='dbo.Fake'/></Database>\"> ]><Database/>").elements.map((element) => element.name)).toEqual(["Database"]);
+  });
+
+  it("reads a boolean as xs:boolean does, 1 and 0 among its values, and a DataSet's attributes by their namespace whatever their prefix", () => {
+    expect(readEntityModel(storage("<Schema><Function Name=\"usp_Zero\" Schema=\"dbo\" IsComposable=\"0\" /><Function Name=\"LEN\" BuiltIn=\"1\" /></Schema>")).uses)
+      .toEqual([{ object: ["dbo", "usp_Zero"], kinds: "procedure" }]);
+    expect(readLinqToSql("<Database><Function Name=\"dbo.fn_One\" IsComposable=\"1\" /></Database>").uses).toEqual([{ object: ["dbo", "fn_One"], kinds: "sql-function" }]);
+    const dataSet = "<xs:schema xmlns:xs=\"x\" xmlns:md=\"urn:schemas-microsoft-com:xml-msdata\"><xs:annotation><xs:appinfo><DataSource><Sources><DbSource Name=\"Get\"><SelectCommand><DbCommand CommandType=\"StoredProcedure\"><CommandText>dbo.usp_Get</CommandText></DbCommand></SelectCommand></DbSource></Sources></DataSource></xs:appinfo></xs:annotation><xs:element name=\"S\" md:IsDataSet=\"1\" /></xs:schema>";
+    expect(readTypedDataSet(dataSet).uses).toEqual([{ object: ["dbo", "usp_Get"], kinds: "procedure" }]);
+    expect(readTypedDataSet(dataSet.replace("urn:schemas-microsoft-com:xml-msdata", "urn:another")).uses).toEqual([]);
+  });
+
+  it("takes a source's object type for its select alone: its insert command for a stored procedure names a procedure", () => {
+    const reading = readTypedDataSet([
+      "<xs:schema xmlns:xs=\"x\" xmlns:msdata=\"urn:schemas-microsoft-com:xml-msdata\"><xs:annotation><xs:appinfo><DataSource><Tables><TableAdapter Name=\"W\"><MainSource>",
+      "<DbSource DbObjectType=\"Function\"><SelectCommand><DbCommand CommandType=\"StoredProcedure\"><CommandText>dbo.fn_Widgets</CommandText></DbCommand></SelectCommand>",
+      "<InsertCommand><DbCommand CommandType=\"StoredProcedure\"><CommandText>dbo.usp_InsertWidget</CommandText></DbCommand></InsertCommand>",
+      "<UpdateCommand><DbCommand CommandType=\"TableDirect\"><CommandText>dbo.Widgets</CommandText></DbCommand></UpdateCommand>",
+      "</DbSource></MainSource></TableAdapter></Tables></DataSource></xs:appinfo></xs:annotation><xs:element name=\"S\" msdata:IsDataSet=\"true\" /></xs:schema>"
+    ].join("\n"));
+    expect(reading.uses).toEqual([
+      { object: ["dbo", "fn_Widgets"], kinds: "sql-function" },
+      { object: ["dbo", "usp_InsertWidget"], kinds: "procedure" },
+      { object: ["dbo", "Widgets"], kinds: "table-or-view" }
+    ]);
+  });
+
+  it("leaves a character reference to no character of Unicode as written, and keeps a bracketed name's spaces", () => {
+    expect(xmlElements("<a b=\"&#x110000;\"/>").elements[0].attributes.get("b")).toBe("&#x110000;");
+    expect(readLinqToSql("<Database><Table Name=\"dbo.[ Orders]\" /></Database>").uses).toEqual([{ object: ["dbo", " Orders"], kinds: "table-or-view" }]);
+  });
+});
+
 describe("the designer adapters", () => {
   let workspaceRoot: string;
 
@@ -143,7 +191,7 @@ describe("the designer adapters", () => {
 
   it("reads a typed DataSet and an Entity Framework model through the same binding", async () => {
     const symbolIndex = declared([["dbo.usp_Get", "procedure", "Database/Procedures.sql"], ["dbo.Orders", "table", "Database/Orders.sql"]]);
-    const xsd = await write("Data/Shop.xsd", "<xs:schema xmlns:xs=\"x\" xmlns:msdata=\"m\"><xs:annotation><xs:appinfo><DataSource><Sources><DbSource Name=\"Get\"><SelectCommand><DbCommand CommandType=\"StoredProcedure\"><CommandText>Shop.dbo.usp_Get</CommandText></DbCommand></SelectCommand></DbSource></Sources></DataSource></xs:appinfo></xs:annotation><xs:element name=\"Shop\" msdata:IsDataSet=\"true\" /></xs:schema>");
+    const xsd = await write("Data/Shop.xsd", "<xs:schema xmlns:xs=\"x\" xmlns:msdata=\"urn:schemas-microsoft-com:xml-msdata\"><xs:annotation><xs:appinfo><DataSource><Sources><DbSource Name=\"Get\"><SelectCommand><DbCommand CommandType=\"StoredProcedure\"><CommandText>Shop.dbo.usp_Get</CommandText></DbCommand></SelectCommand></DbSource></Sources></DataSource></xs:appinfo></xs:annotation><xs:element name=\"Shop\" msdata:IsDataSet=\"true\" /></xs:schema>");
     const edmx = await write("Data/Shop.edmx", "<edmx:Edmx xmlns:edmx=\"e\"><edmx:Runtime><edmx:StorageModels><Schema><EntityContainer Name=\"C\"><EntitySet Name=\"Orders\" Schema=\"dbo\" /></EntityContainer></Schema></edmx:StorageModels></edmx:Runtime></edmx:Edmx>");
     expect((await typedDataSetAdapter.analyze({ absolutePath: xsd, workspaceRoot, symbolIndex }))?.dependencies.map((dependency) => dependency.specifier)).toEqual(["Database/Procedures.sql"]);
     expect((await entityModelAdapter.analyze({ absolutePath: edmx, workspaceRoot, symbolIndex }))?.dependencies.map((dependency) => dependency.specifier)).toEqual(["Database/Orders.sql"]);
