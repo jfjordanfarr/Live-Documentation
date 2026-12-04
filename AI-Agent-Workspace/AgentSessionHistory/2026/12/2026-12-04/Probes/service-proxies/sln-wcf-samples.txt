@@ -1,0 +1,155 @@
+{
+ "root": "wcf",
+ "solutions": 242,
+ "projects": 516,
+ "tally": {
+  "proxies": 138,
+  "none": 7,
+  "one": 87,
+  "several": 44,
+  "severalToOne": 42,
+  "severalToNone": 0,
+  "severalStill": 2,
+  "oneKept": 85,
+  "oneLost": 2,
+  "proxyInNoSolution": 1
+ }
+}
+Basic/Services/Interop/ASMX/CS/client/generatedClient.cs [Basic/Services/Interop/ASMX/CS/WcfServiceInteropASMX.sln] 0 -> none
+Basic/Binding/Basic/Http/CS/client/Connected Services/Microsoft.Samples.Http/Reference.cs [Basic/Binding/Basic/Http/CS/Http.sln] 2 -> Basic/Binding/Basic/Http/CS/service/service.cs
+Basic/Binding/Basic/Http/CS/client/generatedClient.cs [Basic/Binding/Basic/Http/CS/Http.sln] 2 -> Basic/Binding/Basic/Http/CS/service/service.cs
+Basic/Binding/Basic/MessageSecurity/CS/client/generatedClient.cs [Basic/Binding/Basic/MessageSecurity/CS/MessageSecurity.sln] 1 -> Basic/Binding/Basic/MessageSecurity/CS/service/service.cs
+Basic/Binding/Basic/TransportSecurity/CS/client/Connected Services/Microsoft.Samples.TransportSecurity/Reference.cs [Basic/Binding/Basic/TransportSecurity/CS/TransportSecurity.sln] 2 -> Basic/Binding/Basic/TransportSecurity/CS/service/service.cs
+Basic/Binding/Basic/TransportSecurity/CS/client/generatedClient.cs [Basic/Binding/Basic/TransportSecurity/CS/TransportSecurity.sln] 2 -> Basic/Binding/Basic/TransportSecurity/CS/service/service.cs
+Basic/Binding/Custom/ReliableSession/CS/client/generatedClient.cs [Basic/Binding/Custom/ReliableSession/CS/ReliableSession.sln] 2 -> Basic/Binding/Custom/ReliableSession/CS/service/service.cs
+Basic/Binding/Custom/ReliableSessionOverHttps/CS/client/generatedClient.cs [Basic/Binding/Custom/ReliableSessionOverHttps/CS/ReliableSessionOverHttps.sln] 1 -> Basic/Binding/Custom/ReliableSessionOverHttps/CS/service/service.cs
+Basic/Binding/Custom/Transport/CS/client/generatedClient.cs [Basic/Binding/Custom/Transport/CS/Transport.sln] 24 -> Basic/Binding/Custom/Transport/CS/service/service.cs
+Basic/Binding/Net/MSMQ/DeadLetter/CS/Client/generatedClient.cs [Basic/Binding/Net/MSMQ/DeadLetter/CS/DeadLetter.sln] 1 -> Basic/Binding/Net/MSMQ/DeadLetter/CS/Service/service.cs
+Basic/Binding/Net/MSMQ/DeadLetter/CS/DeadLetterService/generatedClient.cs [Basic/Binding/Net/MSMQ/DeadLetter/CS/DeadLetter.sln] 1 -> Basic/Binding/Net/MSMQ/DeadLetter/CS/Service/service.cs
+Basic/Binding/Net/MSMQ/MessageSecurity/CS/client/generatedClient.cs [Basic/Binding/Net/MSMQ/MessageSecurity/CS/MessageSecurity.sln] 1 -> Basic/Binding/Net/MSMQ/MessageSecurity/CS/service/service.cs
+Basic/Binding/Net/MSMQ/Poison/Msmq4/CS/Client/generatedClient.cs [Basic/Binding/Net/MSMQ/Poison/Msmq4/CS/Poison.sln] 2 -> Basic/Binding/Net/MSMQ/Poison/Msmq4/CS/PoisonMessageService/service.cs, Basic/Binding/Net/MSMQ/Poison/Msmq4/CS/service/service.cs
+Basic/Binding/Net/MSMQ/Session/CS/client/generatedClient.cs [Basic/Binding/Net/MSMQ/Session/CS/Session.sln] 1 -> Basic/Binding/Net/MSMQ/Session/CS/service/Service.cs
+Basic/Binding/Net/MSMQ/Srmp/CS/client/generatedClient.cs [Basic/Binding/Net/MSMQ/Srmp/CS/Srmp.sln] 1 -> Basic/Binding/Net/MSMQ/Srmp/CS/service/service.cs
+Basic/Binding/Net/MSMQ/Transacted/CS/client/generatedClient.cs [Basic/Binding/Net/MSMQ/Transacted/CS/Transacted.sln] 1 -> Basic/Binding/Net/MSMQ/Transacted/CS/service/service.cs
+Basic/Binding/Net/MSMQ/Two-way/CS/client/generatedClient.cs [Basic/Binding/Net/MSMQ/Two-way/CS/Two-way.sln] 1 -> Basic/Binding/Net/MSMQ/Two-way/CS/service/service.cs
+Basic/Binding/Net/MSMQ/Two-way/CS/service/generatedClient.cs [Basic/Binding/Net/MSMQ/Two-way/CS/Two-way.sln] 1 -> Basic/Binding/Net/MSMQ/Two-way/CS/client/client.cs
+Basic/Binding/Net/MSMQ/Volatile/CS/client/generatedClient.cs [Basic/Binding/Net/MSMQ/Volatile/CS/Volatile.sln] 1 -> Basic/Binding/Net/MSMQ/Volatile/CS/service/Service.cs
+Basic/Binding/Net/NamedPipe/CS/client/generatedClient.cs [Basic/Binding/Net/NamedPipe/CS/NetNamedPipe.sln] 24 -> Basic/Binding/Net/NamedPipe/CS/service/service.cs
+Basic/Binding/Net/Tcp/Default/CS/client/Connected Services/Microsoft.Samples.NetTcp/Reference.cs [Basic/Binding/Net/Tcp/Default/CS/NetTcp.sln] 1 -> Basic/Binding/Net/Tcp/Default/CS/service/service.cs
+Basic/Binding/Net/Tcp/Default/CS/client/generatedClient.cs [Basic/Binding/Net/Tcp/Default/CS/NetTcp.sln] 1 -> Basic/Binding/Net/Tcp/Default/CS/service/service.cs
+Basic/Binding/WS/MTOM/CS/client/generatedClient.cs [Basic/Binding/WS/MTOM/CS/Mtom.sln] 1 -> Basic/Binding/WS/MTOM/CS/service/service.cs
+Basic/Binding/WS/MessageSecurity/Anonymous/CS/client/generatedClient.cs [Basic/Binding/WS/MessageSecurity/Anonymous/CS/Anonymous.sln] 1 -> Basic/Binding/WS/MessageSecurity/Anonymous/CS/service/service.cs
+Basic/Binding/WS/MessageSecurity/Certificate/CS/client/generatedClient.cs [Basic/Binding/WS/MessageSecurity/Certificate/CS/certificate.sln] 1 -> Basic/Binding/WS/MessageSecurity/Certificate/CS/service/service.cs
+Basic/Binding/WS/MessageSecurity/Username/CS/client/generatedClient.cs [Basic/Binding/WS/MessageSecurity/Username/CS/UserName.sln] 1 -> Basic/Binding/WS/MessageSecurity/Username/CS/service/service.cs
+Basic/Binding/WS/MessageSecurity/Windows/CS/client/generatedClient.cs [Basic/Binding/WS/MessageSecurity/Windows/CS/Windows.sln] 1 -> Basic/Binding/WS/MessageSecurity/Windows/CS/service/service.cs
+Basic/Binding/WS/TransactionFlow/CS/client/generatedClient.cs [Basic/Binding/WS/TransactionFlow/CS/TransactionFlow.sln] 24 -> Basic/Binding/WS/TransactionFlow/CS/service/service.cs
+Basic/Binding/WS/TransportWithMessageCredentialSecurity/CS/client/generatedClient.cs [Basic/Binding/WS/TransportWithMessageCredentialSecurity/CS/TransportWithMessageCredentialSecurity.sln] 1 -> Basic/Binding/WS/TransportWithMessageCredentialSecurity/CS/service/service.cs
+Basic/Binding/WS/wsHttp/CS/client/generatedClient.cs [Basic/Binding/WS/wsHttp/CS/Http.sln] 2 -> Basic/Binding/WS/wsHttp/CS/service/service.cs
+Basic/Binding/WS/wsReliableSession/CS/client/generatedClient.cs [Basic/Binding/WS/wsReliableSession/CS/ReliableSession.sln] 2 -> Basic/Binding/WS/wsReliableSession/CS/service/service.cs
+Basic/Binding/WS/wsTransportSecurity/CS/client/generatedClient.cs [Basic/Binding/WS/wsTransportSecurity/CS/TransportSecurity.sln] 2 -> Basic/Binding/WS/wsTransportSecurity/CS/service/service.cs
+Basic/Client/AddressHeaders/CS/client/generatedClient.cs [Basic/Client/AddressHeaders/CS/AddressHeaders.sln] 1 -> Basic/Client/AddressHeaders/CS/service/service.cs
+Basic/Client/ExpectedExceptions/CS/client/generatedClient.cs [Basic/Client/ExpectedExceptions/CS/ExpectedExceptions.sln] 1 -> Basic/Client/ExpectedExceptions/CS/service/service.cs
+Basic/Client/Interop/ASMX/CS/client/generatedClient.cs [Basic/Client/Interop/ASMX/CS/WCFClientInteropASMX.sln] 1 -> Basic/Client/Interop/ASMX/CS/service/service.asmx.cs
+Basic/Client/Interop/XmlSerializer/CS/client/generatedClient.cs [Basic/Client/Interop/XmlSerializer/CS/XmlSerializer.sln] 0 -> none
+Basic/Client/RetrieveMetadata/CS/client/generatedClient.cs [Basic/Client/RetrieveMetadata/CS/RetrieveMetadata.sln] 1 -> Basic/Client/RetrieveMetadata/CS/service/service.cs
+Basic/Client/TypedClient/CS/client/generatedClient.cs [Basic/Client/TypedClient/CS/TypedClient.sln] 1 -> Basic/Client/TypedClient/CS/service/service.cs
+Basic/Client/UsingUsing/CS/client/generatedClient.cs [Basic/Client/UsingUsing/CS/UsingUsing.sln] 1 -> Basic/Client/UsingUsing/CS/service/service.cs
+Basic/Contract/Data/Basic/CS/client/generatedClient.cs [Basic/Contract/Data/Basic/CS/Data.sln] 1 -> Basic/Contract/Data/Basic/CS/service/service.cs
+Basic/Contract/Data/KnownTypes/CS/client/generatedClient.cs [Basic/Contract/Data/KnownTypes/CS/KnownTypes.sln] 1 -> Basic/Contract/Data/KnownTypes/CS/service/service.cs
+Basic/Contract/Data/ObjectReferences/CS/client/Service References/ServiceReference/Reference.cs [Basic/Contract/Data/ObjectReferences/CS/ObjectReferences.sln] 1 -> Basic/Contract/Data/ObjectReferences/CS/service/service.cs
+Basic/Contract/Data/POCO/CS/client/Service References/ServiceReference/Reference.cs [Basic/Contract/Data/POCO/CS/POCO.sln] 1 -> Basic/Contract/Data/POCO/CS/service/service.cs
+Basic/Contract/Message/Default/CS/client/generatedClient.cs [Basic/Contract/Message/Default/CS/Message.sln] 1 -> Basic/Contract/Message/Default/CS/service/service.cs
+Basic/Contract/Message/Untyped/CS/client/generatedClient.cs [Basic/Contract/Message/Untyped/CS/Untyped.sln] 1 -> Basic/Contract/Message/Untyped/CS/service/service.cs
+Basic/Contract/Message/Unwrapped/CS/client/generatedClient.cs [Basic/Contract/Message/Unwrapped/CS/Unwrapped.sln] 1 -> Basic/Contract/Message/Unwrapped/CS/service/service.cs
+Basic/Contract/Message/UseAndStyle/CS/client/generatedClient.cs [Basic/Contract/Message/UseAndStyle/CS/UseAndStyle.sln] 0 -> none
+Basic/Contract/Message/XmlReader/CS/client/generatedClient.cs [Basic/Contract/Message/XmlReader/CS/XmlReader.sln] 1 -> Basic/Contract/Message/XmlReader/CS/service/service.cs
+Basic/Contract/Service/Faults/CS/client/generatedClient.cs [Basic/Contract/Service/Faults/CS/Faults.sln] 1 -> Basic/Contract/Service/Faults/CS/service/service.cs
+Basic/Contract/Service/Oneway/CS/client/generatedClient.cs [Basic/Contract/Service/Oneway/CS/OneWay.sln] 1 -> Basic/Contract/Service/Oneway/CS/service/service.cs
+Basic/Contract/Service/Session/CS/client/generatedClient.cs [Basic/Contract/Service/Session/CS/Session.sln] 1 -> Basic/Contract/Service/Session/CS/service/service.cs
+Basic/Contract/Service/Stream/CS/client/generatedClient.cs [Basic/Contract/Service/Stream/CS/Stream.sln] 1 -> Basic/Contract/Service/Stream/CS/service/service.cs
+Basic/Contract/Service/XmlSerializerFaults/CS/client/generatedClient.cs [Basic/Contract/Service/XmlSerializerFaults/CS/XmlSerializerFaults.sln] 1 -> Basic/Contract/Service/XmlSerializerFaults/CS/service/service.cs
+Basic/Discovery/Basic/CS/client/GeneratedClient.cs [Basic/Discovery/Basic/CS/Basic.sln] 7 -> Basic/Discovery/Basic/CS/service/CalculatorService.cs
+Basic/Discovery/Configuration/CS/client/GeneratedClient.cs [Basic/Discovery/Configuration/CS/Configuration.sln] 7 -> Basic/Discovery/Configuration/CS/service/CalculatorService.cs
+Basic/Discovery/CustomFindCriteria/CS/Client/GeneratedClient.cs [Basic/Discovery/CustomFindCriteria/CS/CustomFindCriteria.sln] 7 -> Basic/Discovery/CustomFindCriteria/CS/Service/CalculatorService.cs
+Basic/Discovery/DiscoveryRouter/CS/Client/GeneratedClient.cs [Basic/Discovery/DiscoveryRouter/CS/DiscoveryRouter.sln] 7 -> Basic/Discovery/DiscoveryRouter/CS/Service/CalculatorService.cs
+Basic/Discovery/DiscoveryWithScopes/CS/client/GeneratedClient.cs [Basic/Discovery/DiscoveryWithScopes/CS/DiscoveryWithScopes.sln] 7 -> Basic/Discovery/DiscoveryWithScopes/CS/service/CalculatorService.cs
+Basic/GettingStarted/GettingStarted/CS/client/Connected Services/Microsoft.Samples.GettingStarted/Reference.cs [Basic/GettingStarted/GettingStarted/CS/GettingStarted.sln] 2 -> Basic/GettingStarted/GettingStarted/CS/service/service.cs
+Basic/GettingStarted/GettingStarted/CS/client/generatedClient.cs [Basic/GettingStarted/GettingStarted/CS/GettingStarted.sln] 2 -> Basic/GettingStarted/GettingStarted/CS/service/service.cs
+Basic/Management/CircularTracing/CS/client/generatedClient.cs [Basic/Management/CircularTracing/CS/CircularTracing.sln] 8 -> Basic/Management/CircularTracing/CS/service/service.svc.cs
+Basic/Management/ETWTracing/CS/client/generatedClient.cs [Basic/Management/ETWTracing/CS/ETWTracing.sln] 8 -> Basic/Management/ETWTracing/CS/service/service.svc.cs
+Basic/Management/ExtendingTracing/CS/client/generatedProxy.cs [Basic/Management/ExtendingTracing/CS/ExtendingTracing.sln] 8 -> Basic/Management/ExtendingTracing/CS/service/service.svc.cs
+Basic/Management/PerfCounters/CS/client/generatedClient.cs [Basic/Management/PerfCounters/CS/PerfCounters.sln] 8 -> Basic/Management/PerfCounters/CS/service/service.svc.cs
+Basic/Management/SecurityLockdown/CS/client/generatedClient.cs [Basic/Management/SecurityLockdown/CS/SecurityLockdown.sln] 8 -> Basic/Management/SecurityLockdown/CS/service/service.svc.cs
+Basic/Management/ServiceValidation/CS/client/generatedClient.cs [Basic/Management/ServiceValidation/CS/ServiceValidation.sln] 8 -> Basic/Management/ServiceValidation/CS/service/service.svc.cs
+Basic/Management/TracingAndLogging/CS/client/generatedClient.cs [Basic/Management/TracingAndLogging/CS/TracingAndLogging.sln] 8 -> Basic/Management/TracingAndLogging/CS/service/service.svc.cs
+Basic/Management/WMIProvider/CS/client/generatedClient.cs [Basic/Management/WMIProvider/CS/WMIProvider.sln] 8 -> Basic/Management/WMIProvider/CS/service/service.svc.cs
+Basic/RoutingServices/HelloRoutingService/CS/CalculatorClient/generatedClient.cs [Basic/RoutingServices/HelloRoutingService/CS/HelloRoutingService.sln] 1 -> Basic/RoutingServices/HelloRoutingService/CS/CalculatorService/service.cs
+Basic/Services/Addressing/CS/client/generatedClient.cs [Basic/Services/Addressing/CS/Addressing.sln] 1 -> Basic/Services/Addressing/CS/service/service.cs
+Basic/Services/Behaviors/Concurrency/CS/client/generatedClient.cs [Basic/Services/Behaviors/Concurrency/CS/Concurrency.sln] 1 -> Basic/Services/Behaviors/Concurrency/CS/service/service.cs
+Basic/Services/Behaviors/Default/CS/client/generatedClient.cs [Basic/Services/Behaviors/Default/CS/Behaviors.sln] 1 -> Basic/Services/Behaviors/Default/CS/service/service.cs
+Basic/Services/Behaviors/Instancing/CS/client/generatedClient.cs [Basic/Services/Behaviors/Instancing/CS/Instancing.sln] 1 -> Basic/Services/Behaviors/Instancing/CS/service/service.cs
+Basic/Services/Behaviors/Instancing/CS/client/generatedClient.cs [Basic/Services/Behaviors/Instancing/CS/Instancing.sln] 1 -> Basic/Services/Behaviors/Instancing/CS/service/service.cs
+Basic/Services/Behaviors/Metadata/CS/client/generatedClient.cs [Basic/Services/Behaviors/Metadata/CS/Metadata.sln] 1 -> Basic/Services/Behaviors/Metadata/CS/service/service.cs
+Basic/Services/Behaviors/Security/Auditing/CS/client/generatedClient.cs [Basic/Services/Behaviors/Security/Auditing/CS/Auditing.sln] 1 -> Basic/Services/Behaviors/Security/Auditing/CS/service/service.cs
+Basic/Services/Behaviors/Security/Impersonation/CS/client/generatedClient.cs [Basic/Services/Behaviors/Security/Impersonation/CS/impersonation.sln] 1 -> Basic/Services/Behaviors/Security/Impersonation/CS/service/service.cs
+Basic/Services/Behaviors/Security/MembershipAndRoleProvider/CS/client/generatedClient.cs [Basic/Services/Behaviors/Security/MembershipAndRoleProvider/CS/MembershipAndRoleProvider.sln] 1 -> Basic/Services/Behaviors/Security/MembershipAndRoleProvider/CS/service/service.cs
+Basic/Services/Behaviors/Security/PrincipalPermissionAuthorization/CS/client/generatedClient.cs [Basic/Services/Behaviors/Security/PrincipalPermissionAuthorization/CS/PrincipalPermissionAuthorization.sln] 1 -> Basic/Services/Behaviors/Security/PrincipalPermissionAuthorization/CS/service/service.cs
+Basic/Services/Behaviors/ServiceDebug/CS/client/generatedClient.cs [Basic/Services/Behaviors/ServiceDebug/CS/ServiceDebug.sln] 24 -> Basic/Services/Behaviors/ServiceDebug/CS/service/service.cs
+Basic/Services/Behaviors/Throttling/CS/client/generatedClient.cs [Basic/Services/Behaviors/Throttling/CS/Throttling.sln] 24 -> Basic/Services/Behaviors/Throttling/CS/service/service.cs
+Basic/Services/Behaviors/Transactions/CS/client/generatedClient.cs [Basic/Services/Behaviors/Transactions/CS/Transactions.sln] 24 -> Basic/Services/Behaviors/Transactions/CS/service/service.cs
+Basic/Services/ConfigSimplificationIn40/Self-Hosted/CS/Client/generatedClient.cs [Basic/Services/ConfigSimplificationIn40/Self-Hosted/CS/ConfigSimp.sln] 1 -> Basic/Services/ConfigSimplificationIn40/Self-Hosted/CS/Service/Service.cs
+Basic/Services/ConfigSimplificationIn40/Web-Hosted/CS/Client/generatedClient.cs [Basic/Services/ConfigSimplificationIn40/Web-Hosted/CS/GettingStarted.sln] 2 -> Basic/Services/ConfigSimplificationIn40/Web-Hosted/CS/Service/Service.cs
+Basic/Services/ConfigurationChannelFactory/CS/Client/GeneratedClient.cs [Basic/Services/ConfigurationChannelFactory/CS/ConfigurationChannelFactory.sln] 1 -> Basic/Services/ConfigurationChannelFactory/CS/Service/Service.cs
+Basic/Services/Hosting/ASPNetCompatibility/CS/client/generatedClient.cs [Basic/Services/Hosting/ASPNetCompatibility/CS/AspNetCompatibility.sln] 1 -> Basic/Services/Hosting/ASPNetCompatibility/CS/service/service.cs
+Basic/Services/Hosting/InlineCode/CS/client/generatedClient.cs [Basic/Services/Hosting/InlineCode/CS/InLineCode.sln] 0 -> none
+Basic/Services/Hosting/SelfHost/CS/client/generatedClient.cs [Basic/Services/Hosting/SelfHost/CS/SelfHost.sln] 24 -> Basic/Services/Hosting/SelfHost/CS/service/service.cs
+Basic/Services/Hosting/WASHost/MsmqActivation/CS/client/generatedClient.cs [Basic/Services/Hosting/WASHost/MsmqActivation/CS/MsmqActivation.sln] 1 -> Basic/Services/Hosting/WASHost/MsmqActivation/CS/service/service.cs
+Basic/Services/Hosting/WASHost/MsmqActivation/CS/service/generatedClient.cs [Basic/Services/Hosting/WASHost/MsmqActivation/CS/MsmqActivation.sln] 1 -> Basic/Services/Hosting/WASHost/MsmqActivation/CS/client/client.cs
+Basic/Services/Hosting/WASHost/NamedPipeActivation/CS/client/generatedClient.cs [Basic/Services/Hosting/WASHost/NamedPipeActivation/CS/NamedPipeActivation.sln] 1 -> Basic/Services/Hosting/WASHost/NamedPipeActivation/CS/service/service.cs
+Basic/Services/Hosting/WASHost/TCPActivation/CS/client/generatedClient.cs [Basic/Services/Hosting/WASHost/TCPActivation/CS/TcpActivation.sln] 1 -> Basic/Services/Hosting/WASHost/TCPActivation/CS/service/service.cs
+Basic/Services/Hosting/WindowsService/CS/client/generatedClient.cs [Basic/Services/Hosting/WindowsService/CS/WindowsService.sln] 1 -> Basic/Services/Hosting/WindowsService/CS/service/service.cs
+Basic/Services/Interop/COM/CS/client/generatedClient.cs [Basic/Services/Interop/COM/CS/COM.sln] 24 -> Basic/Services/Interop/COM/CS/service/service.cs
+Basic/Services/MultipleContracts/CS/client/generatedClient.cs [Basic/Services/MultipleContracts/CS/MultipleContracts.sln] 24 -> Basic/Services/MultipleContracts/CS/service/service.cs
+Basic/Services/MultipleContracts/CS/client/generatedClient.cs [Basic/Services/MultipleContracts/CS/MultipleContracts.sln] 1 -> Basic/Services/MultipleContracts/CS/service/service.cs
+Basic/Services/MultipleEndpoints/CS/client/generatedClient.cs [Basic/Services/MultipleEndpoints/CS/MultipleEndpoints.sln] 24 -> Basic/Services/MultipleEndpoints/CS/service/service.cs
+Basic/Services/MultipleEndpointsSingleUri/CS/client/generatedClient.cs [Basic/Services/MultipleEndpointsSingleUri/CS/MultipleEndpointsSingleUri.sln] 24 -> Basic/Services/MultipleEndpointsSingleUri/CS/service/service.cs
+Basic/Services/MultipleEndpointsSingleUri/CS/client/generatedClient.cs [Basic/Services/MultipleEndpointsSingleUri/CS/MultipleEndpointsSingleUri.sln] 1 -> Basic/Services/MultipleEndpointsSingleUri/CS/service/service.cs
+Basic/Services/OperationContextScope/CS/Client/generatedClient.cs [Basic/Services/OperationContextScope/CS/OperationContextScope.sln] 1 -> Basic/Services/OperationContextScope/CS/Service/Service.cs
+Basic/Services/Security/ExtendedProtection/CS/client/GetKey.cs [Basic/Services/Security/ExtendedProtection/CS/ExtendedProtection.sln] 1 -> Basic/Services/Security/ExtendedProtection/CS/service/IGetKey.cs
+Basic/Services/Security/Identity/CS/client/generatedclient.cs [Basic/Services/Security/Identity/CS/Identity.sln] 1 -> Basic/Services/Security/Identity/CS/service/service.cs
+Basic/Services/ServiceDescription/CS/client/generatedClient.cs [Basic/Services/ServiceDescription/CS/ServiceDescription.sln] 1 -> Basic/Services/ServiceDescription/CS/service/service.cs
+Basic/Services/StandardEndpoints/CS/Client/Service References/ServiceReference1/Reference.cs [Basic/Services/StandardEndpoints/CS/StandardEndpoints.sln] 1 -> Basic/Services/StandardEndpoints/CS/Service/Service.cs
+Basic/Web/SoapAndHttpEndpoints/CS/Client/Service References/ServiceReference/Reference.cs [Basic/Web/SoapAndHttpEndpoints/CS/SoapAndHttpEndpoints.sln] 2 -> Basic/Web/SoapAndHttpEndpoints/CS/Service/IService.cs
+Extensibility/Binding/WSStreamedHttpBinding/CS/client/generatedClient.cs [Extensibility/Binding/WSStreamedHttpBinding/CS/WSStreamedHttpBinding.sln] 1 -> Extensibility/Binding/WSStreamedHttpBinding/CS/service/service.cs
+Extensibility/Channels/HttpCookieSession/CS/client/generatedClient.cs [Extensibility/Channels/HttpCookieSession/CS/HttpCookieSession.sln] 1 -> Extensibility/Channels/HttpCookieSession/CS/service/service.cs
+Extensibility/DataContract/Surrogate/CS/Client/GeneratedClient.cs [Extensibility/DataContract/Surrogate/CS/DCSurrogate.sln] 1 -> Extensibility/DataContract/Surrogate/CS/Service/Service.cs
+Extensibility/ErrorHandling/ErrorLogging/CS/client/generatedClient.cs [Extensibility/ErrorHandling/ErrorLogging/CS/ErrorLogging.sln] 1 -> Extensibility/ErrorHandling/ErrorLogging/CS/service/service.cs
+Extensibility/Hosting/CustomServiceHost/CS/client/generatedClient.cs [Extensibility/Hosting/CustomServiceHost/CS/CustomServiceHost.sln] 0 -> none
+Extensibility/Instancing/Durable/CS/client/generatedClient.cs [Extensibility/Instancing/Durable/CS/Durable.sln] 1 -> Extensibility/Instancing/Durable/CS/service/service.cs
+Extensibility/Interop/RouteByBody/CS/client/generatedClient.cs [Extensibility/Interop/RouteByBody/CS/RouteByBody.sln] 0 -> none
+Extensibility/MessageEncoder/Compression/CS/Client/generatedClient.cs [Extensibility/MessageEncoder/Compression/CS/GZipEncoder.sln] 1 -> Extensibility/MessageEncoder/Compression/CS/Server/Program.cs
+Extensibility/MessageEncoder/Text/CS/client/generatedClient.cs [Extensibility/MessageEncoder/Text/CS/CustomTextMessageEncoder.sln] 1 -> Extensibility/MessageEncoder/Text/CS/service/service.cs
+Extensibility/MessageInspectors/SchemaValidation/CS/client/GenericClient.cs [Extensibility/MessageInspectors/SchemaValidation/CS/SchemaValidation.sln] 1 -> none
+Extensibility/MessageInspectors/SchemaValidation/CS/client/generatedClient.cs [Extensibility/MessageInspectors/SchemaValidation/CS/SchemaValidation.sln] 1 -> Extensibility/MessageInspectors/SchemaValidation/CS/service/service.cs
+Extensibility/Metadata/CustomMexEndpoint/CS/SvcutilClient/generatedCalculatorService.cs [Extensibility/Metadata/CustomMexEndpoint/CS/CustomMexEndpoint.sln] 24 -> Extensibility/Metadata/CustomMexEndpoint/CS/MetadataResolverClient/metadataResolverClient.cs, Extensibility/Metadata/CustomMexEndpoint/CS/Service/service.cs
+Extensibility/Metadata/WsdlDocumentation/CS/client/generatedClient.cs [Extensibility/Metadata/WsdlDocumentation/CS/WsdlDocumentation.sln] 24 -> Extensibility/Metadata/WsdlDocumentation/CS/service/service.cs
+Extensibility/Security/AuthorizationPolicy/CS/client/generatedClient.cs [Extensibility/Security/AuthorizationPolicy/CS/AuthorizationPolicy.sln] 1 -> Extensibility/Security/AuthorizationPolicy/CS/service/service.cs
+Extensibility/Security/ClientValidation/CS/client/generatedClient.cs [Extensibility/Security/ClientValidation/CS/ClientValidation.sln] 1 -> Extensibility/Security/ClientValidation/CS/service/service.cs
+Extensibility/Security/SamlTokenProvider/CS/client/generatedClient.cs [Extensibility/Security/SamlTokenProvider/CS/SamlTokenProvider.sln] 1 -> Extensibility/Security/SamlTokenProvider/CS/service/service.cs
+Extensibility/Security/TokenAuthenticator/CS/client/generatedClient.cs [Extensibility/Security/TokenAuthenticator/CS/TokenAuthenticator.sln] 1 -> Extensibility/Security/TokenAuthenticator/CS/service/service.cs
+Extensibility/Security/TokenProvider/CS/client/generatedClient.cs [Extensibility/Security/TokenProvider/CS/TokenProvider.sln] 1 -> Extensibility/Security/TokenProvider/CS/service/service.cs
+Extensibility/Security/UserNamePasswordValidator/CS/client/generatedProxy.cs [Extensibility/Security/UserNamePasswordValidator/CS/UserNamePasswordValidator.sln] 1 -> Extensibility/Security/UserNamePasswordValidator/CS/service/service.cs
+Extensibility/Security/X509CertificateValidator/CS/client/generatedClient.cs [Extensibility/Security/X509CertificateValidator/CS/X509CertificateValidator.sln] 1 -> Extensibility/Security/X509CertificateValidator/CS/service/service.cs
+Extensibility/Transactions/TransactionMessagePropertyUdpTransport/CS/UdpTestClient/ConfigurableCalculatorService.cs [Extensibility/Transactions/TransactionMessagePropertyUdpTransport/CS/Udp.sln] 5 -> Extensibility/Transactions/TransactionMessagePropertyUdpTransport/CS/UdpTestService/UdpTestService.cs
+Extensibility/Transactions/TransactionMessagePropertyUdpTransport/CS/UdpTestClient/ConfigurableCalculatorService.cs [Extensibility/Transactions/TransactionMessagePropertyUdpTransport/CS/Udp.sln] 5 -> Extensibility/Transactions/TransactionMessagePropertyUdpTransport/CS/UdpTestService/UdpTestService.cs
+Extensibility/Transport/Udp/CS/UdpTestClient/ConfigurableCalculatorService.cs [Extensibility/Transport/Udp/CS/Udp.sln] 5 -> Extensibility/Transport/Udp/CS/UdpTestService/UdpTestService.cs
+Extensibility/Transport/Udp/CS/UdpTestClient/ConfigurableCalculatorService.cs [Extensibility/Transport/Udp/CS/Udp.sln] 5 -> Extensibility/Transport/Udp/CS/UdpTestService/UdpTestService.cs
+Extensibility/Transport/WseTcpInterop/CS/StockService.cs [Extensibility/Transport/WseTcpInterop/CS/WseTcp.sln] 0 -> none
+Scenario/DataBinding/WPFDataBinding/CS/client/generatedClient.cs [Scenario/DataBinding/WPFDataBinding/CS/DataBinding.sln] 1 -> Scenario/DataBinding/WPFDataBinding/CS/service/IAlbumService.cs
+Scenario/DataBinding/WebForms/CS/client/App_Code/generatedClient.cs [no solution] 1 -> none
+Scenario/DataBinding/WindowsForms/CS/client/WeatherService.cs [Scenario/DataBinding/WindowsForms/CS/WindowsForms.sln] 1 -> Scenario/DataBinding/WindowsForms/CS/service/service.cs
+Scenario/DiscoveryScenario/CS/Client/GeneratedClient.cs [Scenario/DiscoveryScenario/CS/DiscoveryCompactSignature.sln] 7 -> Scenario/DiscoveryScenario/CS/Service/CalculatorService.cs
+Scenario/Federation/CS/BookStoreClient/BookStoreService.cs [Scenario/Federation/CS/FederationSample.sln] 1 -> Scenario/Federation/CS/BookStoreService/IBrowseBooks.cs
+Scenario/Federation/CS/BookStoreClient/BookStoreService.cs [Scenario/Federation/CS/FederationSample.sln] 1 -> Scenario/Federation/CS/BookStoreService/IBuyBook.cs
+Scenario/TrustedFacade/CS/Client/generatedClient.cs [Scenario/TrustedFacade/CS/TrustedFacade.sln] 1 -> Scenario/TrustedFacade/CS/BackendService/BackendService.cs
+Scenario/TrustedFacade/CS/FacadeService/generatedClient.cs [Scenario/TrustedFacade/CS/TrustedFacade.sln] 1 -> Scenario/TrustedFacade/CS/BackendService/BackendService.cs

@@ -38,6 +38,8 @@ One identity serves both kinds: **the contract's name in its namespace**, the na
 2. **What a proxy names.** *A generated WCF client contract names its own `Name` and `Namespace` (as 1 reads them); an ASMX proxy, a class deriving from `SoapHttpClientProtocol` or `WebServicesClientProtocol`, names each `[WebServiceBinding]`'s `Name` in its `Namespace`.* Every value is read from a string literal written in the attribute; a constant or an expression is not followed.
 3. **The join.** *A proxy is joined to the file that declares the contract it names, observed from a contract; when two or more files of the scan declare it, it is joined to none, and the scan says so; when none does, the doc keeps the contract's name, an opening a later join of another scan can find.*
 
+*Brought level after the third milestone:* rule 1's ASMX half now reads the class an `.asmx` file's directive names (`<%@ WebService Class="…" CodeBehind="…" %>`), not "a class with a `[WebMethod]` of its own", and only `[GeneratedCode]` marks a client's copy. Rule 3's kept name was taken out after the second review (a contract's name, kept with no word of its kind, was read by the join of several scans as a route of three segments) and put back in the third with its kind on its line (`(contract, service-contract)`), so that the join matches it only against contract doors. The sections below say each step as it was taken.
+
 Why "none" when several declare it, and not every one, as a route served twice keeps both: in a scan the same contract is declared twice when a repository holds copies side by side, and every such case met here is that. eShopModernizing holds its legacy and its modernized solution, each with a client and a service of `{http://tempuri.org/}ICatalogService`; the WCF samples hold 24 declarations of `{http://Microsoft.ServiceModel.Samples}ICalculator`, one a sample, which 13 samples' clients name; WebsitePanel's whole export holds the trunk beside ten branches and releases. Joining to every declarer would draw 4 lines on eShop, 2 of them false (each client to the other solution's service as much as to its own), 464 lines from the 44 such clients of the samples where at most 44 are true, and on WebsitePanel's whole export each proxy eleven times. The owner, 2026-11-19: "I'm not gonna even try and guarantee these things get linked together because we're going to get a hailstorm of false positive links". What a person can do about it is plain: scan one copy, or give the contract its own namespace, which WCF's own guidance asks for in place of `tempuri.org`.
 
 ## Read by hand: the oracle
@@ -56,7 +58,7 @@ The standing run, `npm run proof:real-repositories -- --only eshop-modernizing -
 | --- | ---: | ---: |
 | Contract doors (`service-contract` symbols) | 53, every one an `.asmx.cs` service | 3 (two `ICatalogService.cs`, one ASMX `PicUploader.asmx.cs`) |
 | Proxies joined to their service | **50 of the 52** read by hand | 0 of 2 |
-| Proxies kept by the contract's name (no service in the scan) | 32 classes (PayPal, Nettica, CRM 2007, SmarterMail, SmarterStats), each a name a later join can find | 0 |
+| Proxies kept by the contract's name (no service in the scan) | 32 classes (PayPal, Nettica, CRM 2007, SmarterMail, SmarterStats), each a name a later join can find (said and not kept between the second milestone and the third, kept again since with its kind) | 0 |
 | Said as left unlinked, two or more declarers | 0 | 2 ("service contracts two or more files of the scan declare, left unlinked: 2") |
 | Lines read by hand (`expectations/*.lines.json`) | 26 true drawn (20 sampled this morning and the 6 proxy lines, brought from expected to true), 0 false, 4 expected still missing, none lost | 20 true drawn, 0 false, 4 expected still missing (the two clients among them), none lost |
 | Time, peak memory (before the change, same machine at another load) | 72.9 s, 874 MiB (203.1 s, 672 MiB at load 45) | 26.4 s, 637 MiB (23.6 s, 622 MiB) |
@@ -145,9 +147,65 @@ Three bounds the text gives, and what each would need measuring before it is bui
 
 The first is the only one that is a fact of the source tree rather than of a deployment; it is the one to measure first.
 
+## Third milestone: a kept name says its kind, an ASMX service read from its `.asmx`, and the solution measured
+
+Written after `main` stood at `1074dad90`, at root's request ([the day's record](../../2026-12-04.1.record.md)).
+
+### A kept name says what kind of opening it names
+
+**The growth of the format, the smallest that carries the fact.** A dependency line without a link, observed from a contract, now gives after its basis the kind of opening it names, one word of the opening kinds `openings.ts` already names (`KEPT_NAME_KINDS`), and `database-object` for a name SQL reads without saying which of a database's objects it is:
+
+```
+- `DELETE api/nothing/1` (contract, route)
+- `dbo.usp_PostPayment` (contract, procedure)
+- `{urn:hub}IPaymentHub` (contract, service-contract)
+- `Srv...Orders` (contract, database-object)
+```
+
+The qualifier list is the doc's own place for words of this sort (`re-export`, `type-only`, `left out`, the basis), so nothing new is parsed: the Live Doc's grammar, the stored form's encoding and the history read the words as they read the others. A line written before, which says no kind, keeps its old meaning: a route or a database object, never a contract. Who writes which: the C# reader (routes `route`; a procedure kept where a command runs it `procedure`; a name in a string of SQL `database-object`; a `Table` attribute of one kind that kind; a service contract `service-contract`), the script reader's routes `route`, the SQL reader's and the designers' names `database-object`, the PowerShell reader's procedures `procedure`. The engine's graph (`graph.ts`) and the stored form's (`storedForm.ts`, which does not depend on the engine and keeps its own list, held equal by `tests/integration/live-docs/kept-name-kinds.test.ts`) read it into `edge.opening`.
+
+**The join of several scans matches like to like** (`estateGraph.ts`): a kept service contract only against another scan's contract door by its whole name, and only where one file of the other scans declares it; a kept procedure only against procedures; a database object against any object of a database; a route only against routes; an old-form line against a route or a database object as before; a linked edge only against doors of its own door's kind (a database's objects one kind among themselves), a linked contract never. The second review's breaks become tests that pass by construction: `{http://tempuri.org/}GoneSoap` and `{urn:e04}IE04Gone`, kept with their kind, reach no catch-all or one-segment route; `{0}..Orders` written today says `database-object` and reaches a table only.
+
+**The gateway-to-hub join across two scans is back.** WebsitePanel's `WebsitePanel.EnterpriseServer.Client` and `WebsitePanel.EnterpriseServer` copied into two folders, each generated alone, then joined ([join-scans.mts](join-scans.mts), [join-websitepanel-two-scans.txt](join-websitepanel-two-scans.txt)): **32 of the 32 proxies** cross into the service scan, each to its `.asmx.cs`, every crossing line `(contract, service-contract)` and nothing else crossing; the 200 names kept and unjoined are the service's procedures, whose database is in neither folder. The third reviewer split four projects of the trunk the same way and found 52 of 52.
+
+**What a board shows for each kind's ghost.** A ghost is a dashed door with a stub into the air, named on hover; it now carries the kind of opening its line says (`Ghost.opening` in `boardGraph.ts`), so one name kept as two kinds is two ghosts, and the board's text says it: `ghost {urn:partner}PartnerSoap (contract, service-contract) from …`. The World Map draws every kind alike today: a route's, a procedure's, a contract's ghost all the same dashed door. Whether each kind should look different (an icon of the kind, as the key's doors) is a picture for root and the owner; the fact is in the graph for it.
+
+**Room for a name kept with its candidates** (the census builder's trial): its candidates would ride in the line's symbols, `` - `dbo.X` - `a.sql`, `b.sql` (contract, procedure) ``, a form the grammar already reads for an external line; the kind is unchanged by it. Not built.
+
+**Not carried:** the history (`history/codec.ts`, `summary.ts`) keeps a line's basis and not its kind, so `inspect history` shows `(contract)` where the doc says `(contract, procedure)`; the kind of a line of a past commit is not asked for by anything yet.
+
+### The ASMX service read from its `.asmx`
+
+*An ASMX service is the class an `.asmx` file's directive names* (`<%@ WebService Class="…" CodeBehind="…" %>`), declaring its `[WebService]` `Name` (else the class's) followed by `Soap` in its `[WebService]` `Namespace` (else `http://tempuri.org/`). Where the class is looked for: in the code-behind the directive names, when it declares the class; else in the `.asmx`'s project; else anywhere in the scan, as `Class="Ns.X, Assembly"` names a class of another assembly; `Outer+Inner` is read as a nested class; two classes of the name, not the halves of one partial class, give no door; a partial class's door stands on the half that carries `[WebService]`. In place of "a class with a `[WebMethod]` of its own", whose three known false doors (a page, an inherited service, the base claiming the door) are now passing tests. All 53 of WebsitePanel's trunk services carry the directive, and all 585 `.asmx` of its whole export use the plain form (the third reviewer's count). `[WebServiceBinding(ns: …, name: …)]` is read by parameter name, and an argument that names its parameter in its own place keeps the place.
+
+**The third review** (one reviewer of this builder's tier, given the code and the sentences, comparing every case with `1074dad90` unpacked beside): the kinds and the join held on every case and on two real splits. The ASMX rule broke in five ways on its first round: an argument naming its parameter in place shifted the others (a lost line); `Class="Ns.X, Assembly"` with the class in another project, `Outer+Inner`, and a code-behind that does not declare the class (lost doors); a partial class's attribute on the other half (a false door); two distinct classes of the name where no project holds them (a false door). All mended at the first round (`cfb6eb6e4`), each a test. Not mended, and said: a `[WebService]` under `#if … #else` is not seen, so the default namespace is claimed (a known failing case since the second review, the reader's handling of conditional sections); an `.asmx` whose class gets no door says nothing; a kept contract two other scans declare is joined to none in silence; a service whose `[WebService]` stands only on a base class takes the default namespace (the reviewer's memory of ASMX reading it from the base was not verified). A second round on the mends was not run.
+
+### The solution file as a contract's bound, measured
+
+Measured by [sln-bound.mjs](sln-bound.mjs) over the census's pairs: *among the declarers, those in a project a solution shares with the proxy's project.* How it reads a solution: each `Project("{…}") = "name", "path\to.csproj"` line whose path ends in `.csproj` or `.vbproj`, resolved from the solution's folder and compared without case; a file belongs to the nearest project file above it; the bound holds where one solution lists both projects.
+
+| | WCF samples ([sln-wcf-samples.txt](sln-wcf-samples.txt)) | eShopModernizing ([sln-eshop.txt](sln-eshop.txt)) | WebsitePanel's whole export ([sln-websitepanel-whole.txt](sln-websitepanel-whole.txt)) |
+| --- | ---: | ---: | ---: |
+| Solutions, projects | 242, 516 | 7, 11 | 116, 787 |
+| Proxies the census pairs | 138 | 2 | 937 |
+| Declared by several files: narrowed to one | **42 of 44**, each the proxy's own sample | **2 of 2**, each client to its own solution's service | **557 of 557**, each in the proxy's own copy (trunk, branch or release) |
+| Declared by several: still several | 2 (two services of one sample) | 0 | 0 |
+| Declared by one file: the join kept | 85 of 87 | — | 2 of 2 |
+| Declared by one file: lost | 2: one a false join the first review found (`SchemaValidation/…/GenericClient.cs` to another sample's client) and one true join whose client is a Web Site project with no project file (`Scenario/DataBinding/WebForms`) | — | 0 |
+
+Read so: on these three, the solution tells every copy from every other and loses one true join, which a fall-back to the whole scan for a proxy in no solution would keep. The owner's gateway and hub are likely in different solutions: there the bound finds nothing and the whole scan must stand, so the rule to build is *the declarers a solution shares with the proxy, else every declarer of the scan*. Not built.
+
+**For one reading with the `sql` builder.** Theirs, as root put it: the nearest solution's folder holding both caller and script. Mine is by membership: the solution lists the projects. The two differ where a solution's folder holds projects it does not list (WebsitePanel's trunk keeps its three main solutions side by side in `Sources/`, each listing some of the same folder's projects: by folder every proxy there would share all three), and where a file is in no listed project (a `.sql` script outside any `.sqlproj`). One reading that serves both: *a file's solutions are those that list its project (`.csproj`, `.vbproj`, `.sqlproj`); a file in no listed project belongs to the nearest solution above its folder*.
+
+### Numbers of the standing run
+
+`npm run proof:real-repositories -- --strict`, all seventeen corpora, at `5ebda175c` for the first nine and at `cfb6eb6e4` (the ASMX mends) from WebsitePanel's trunk on; exit 0, no strict finding: every corpus held to lines read by hand lost no true line (WebsitePanel's trunk 26 true drawn, eShop 20, BlogEngine 7 and 17 false lines no longer drawn, Bitwarden 21 of 21), and the three procedure oracles broke no place. WebsitePanel's whole export ran out of its 2 GiB heap after 1,470 s, as it did this morning. The six corpora with C# scanned before the mends were run again at `cfb6eb6e4`: see the handback.
+
 ## Instruments
 
 - [census.mjs](census.mjs) `<folder> [--all] [--pairs]`: the census and the pairs by the rule above, by text patterns.
 - [places.mjs](places.mjs) `<folder> <proxy> [<service>]`: each side's naming lines, to read by eye.
 - [memory/gctrace.sh](memory/gctrace.sh) `<tree> <label>`: one generator run of a tree over WebsitePanel's trunk under V8's GC trace with [memory/maxrss.mjs](memory/maxrss.mjs) loaded, which samples memory every 50 ms and at exit prints the breakdown at the peak and the live heap after a full collection; [memory/alternate.sh](memory/alternate.sh) runs the standing run from several trees in turn. Their paths are this builder's scratch folder's, as run.
+- [join-scans.mts](join-scans.mts) `<scanned folder>...`, from the repository root: folders generated alone, joined as a board's estate joins them, and the lines that cross between them counted by basis and kind.
+- [sln-bound.mjs](sln-bound.mjs) `<folder> [--rows]`: the solution as a contract's bound, over the census's pairs.
 - [contract-lines.mts](contract-lines.mts) `<scan.fpk>`, from the repository root: a scan's contract doors and its lines named by a contract, linked and kept, from the stored form the standing run writes.

@@ -1,0 +1,19 @@
+{
+ "root": "eshop-modernizing",
+ "solutions": 7,
+ "projects": 11,
+ "tally": {
+  "proxies": 2,
+  "none": 0,
+  "one": 0,
+  "several": 2,
+  "severalToOne": 2,
+  "severalToNone": 0,
+  "severalStill": 0,
+  "oneKept": 0,
+  "oneLost": 0,
+  "proxyInNoSolution": 0
+ }
+}
+eShopLegacyNTier/src/eShopWinForms/Connected Services/eShopServiceReference/Reference.cs [eShopLegacyNTier/eShopLegacyNTier.sln] 2 -> eShopLegacyNTier/src/eShopWCFService/ICatalogService.cs
+eShopModernizedNTier/src/eShopWinForms/Connected Services/eShopServiceReference/Reference.cs [eShopModernizedNTier/eShopModernizedNTier.sln] 2 -> eShopModernizedNTier/src/eShopWCFService/ICatalogService.cs
