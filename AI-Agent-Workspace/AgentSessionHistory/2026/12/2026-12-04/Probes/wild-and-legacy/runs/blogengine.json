@@ -1,0 +1,354 @@
+{
+ "name": "blogengine",
+ "renderer": "software",
+ "throttle": 4,
+ "startedAt": "2026-12-04T05:07:49.494Z",
+ "finishedAt": "2026-12-04T05:14:24.299Z",
+ "totalSeconds": 394.8,
+ "marks": {
+  "welcome": 40715,
+  "folderChosen": 41823,
+  "setInputFilesReturned": 42965,
+  "leaveOutReadySeenHere": 52063,
+  "leaveOutShown": 43843,
+  "leaveOutReady": 51856,
+  "leaveOutFirstPart": 45020,
+  "scanClicked": 55401,
+  "scanStateSeenHere": 389449,
+  "progressShown": 55815,
+  "listingFirst": 55814,
+  "readingFirst": 57128,
+  "savingFirst": 382341,
+  "saving100": 384523,
+  "explorerBar": 389347,
+  "mapPlaced": 389346,
+  "mapSettledSeenHere": 390150
+ },
+ "notes": [],
+ "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+ "browserVersion": "149.0.7827.55",
+ "walkTimings": "lazy 247 6865",
+ "leaveOutStretch": {
+  "longTasks": 10,
+  "longTaskMsTotal": 4675,
+  "longestTaskMs": 1533,
+  "longestTaskAt": 47360,
+  "longestFrameGapMs": 1569,
+  "longestFrameGapAt": 47328,
+  "slowestAnswerMs": 1403,
+  "answersOver1s": 2
+ },
+ "scanEndState": "explorer",
+ "headingsCount": 2466,
+ "headingLongestUnchangedMs": 4568,
+ "scanStretch": {
+  "longTasks": 259,
+  "longTaskMsTotal": 52520,
+  "longestTaskMs": 3318,
+  "longestTaskAt": 330253,
+  "longestFrameGapMs": 3416,
+  "longestFrameGapAt": 94255,
+  "slowestAnswerMs": 3400,
+  "answersOver1s": 18
+ },
+ "openingStretch": {
+  "longTasks": 1,
+  "longTaskMsTotal": 141,
+  "longestTaskMs": 141,
+  "longestTaskAt": 389348,
+  "longestFrameGapMs": 466,
+  "longestFrameGapAt": 389502,
+  "slowestAnswerMs": 280,
+  "answersOver1s": 0
+ },
+ "statsLine": "2,245 files, 19,703 references, 324 dependencies outside the scan",
+ "scanBar": "blogengine2,245 filesScanned locallySave CopyNew Scan",
+ "mapCards": 1,
+ "mapDirectories": 3,
+ "fpkBytes": 251402,
+ "memoryPeak": {
+  "pss": {
+   "value": 527,
+   "at": 392378
+  },
+  "rss": {
+   "value": 769,
+   "at": 394386
+  },
+  "rendererPss": {
+   "value": 382,
+   "at": 394386
+  },
+  "gpuPss": {
+   "value": 52,
+   "at": 392378
+  },
+  "heapUsed": {
+   "value": 94,
+   "at": 392289
+  },
+  "heapTotal": {
+   "value": 134,
+   "at": 392289
+  }
+ },
+ "slowestAnswers": [
+  {
+   "at": 196072,
+   "ms": 3400
+  },
+  {
+   "at": 144391,
+   "ms": 3310
+  },
+  {
+   "at": 330313,
+   "ms": 3235
+  },
+  {
+   "at": 94599,
+   "ms": 3100
+  },
+  {
+   "at": 382346,
+   "ms": 2142
+  },
+  {
+   "at": 387346,
+   "ms": 2102
+  },
+  {
+   "at": 367338,
+   "ms": 2069
+  },
+  {
+   "at": 200091,
+   "ms": 1883
+  },
+  {
+   "at": 353331,
+   "ms": 1840
+  },
+  {
+   "at": 333819,
+   "ms": 1701
+  }
+ ],
+ "leaveOut": {
+  "totals": "1,657 files will be read \u00b7 229 unsupported \u00b7 370 with nothing to read \u00b7 0 files left out",
+  "proposalText": "What these folders hold0 lines \u00b7 0 files left out",
+  "offers": [
+   "What these folders hold0 lines \u00b7 0 files left out",
+   "GitHub's Visual Studio list85 lines \u00b7 1 file left out"
+  ],
+  "found": "Found 1 .gitignore file in this folder"
+ },
+ "consoleErrors": 0,
+ "headingsSample": [
+  [
+   55814,
+   "Listing Files... (0)",
+   ""
+  ],
+  [
+   77489,
+   "Reading File Text... (53/2,245)",
+   "BlogEngine/BlogEngine.Core/Data/FileManagerRepository.cs"
+  ],
+  [
+   92030,
+   "Reading File Text... (114/2,245)",
+   "BlogEngine/BlogEngine.Core/Properties/AssemblyInfo.cs"
+  ],
+  [
+   114495,
+   "Reading File Text... (176/2,245)",
+   "BlogEngine/BlogEngine.Core/Services/Packaging/Constants.cs"
+  ],
+  [
+   130434,
+   "Reading File Text... (237/2,245)",
+   "BlogEngine/BlogEngine.Core/Web/HttpModules/CompressionModule.cs"
+  ],
+  [
+   141079,
+   "Reading File Text... (299/2,245)",
+   "BlogEngine/BlogEngine.NET/AppCode/Controls/SearchOnSearch.cs"
+  ],
+  [
+   155722,
+   "Reading File Text... (363/2,245)",
+   "BlogEngine/BlogEngine.NET/Custom/Extensions/SimpleCaptcha/SimpleCaptchaControl.cs"
+  ],
+  [
+   166884,
+   "Reading File Text... (424/2,245)",
+   "BlogEngine/BlogEngine.Tests/WebApi/TagControllerTests.cs"
+  ],
+  [
+   181563,
+   "Reading File Text... (847/2,245)",
+   "BlogEngine/BlogEngine.NET/Custom/Themes/Standard-2017/src/fonts/FontAwesome.otf"
+  ],
+  [
+   194496,
+   "Reading File Text... (958/2,245)",
+   "BlogEngine/BlogEngine.NET/Scripts/angular-messages.min.js.map"
+  ],
+  [
+   207422,
+   "Reading File Text... (1,031/2,245)",
+   "BlogEngine/BlogEngine.NET/Scripts/i18n/angular-locale_az-latn.js"
+  ],
+  [
+   212437,
+   "Reading File Text... (1,101/2,245)",
+   "BlogEngine/BlogEngine.NET/Scripts/i18n/angular-locale_dyo.js"
+  ],
+  [
+   217177,
+   "Reading File Text... (1,170/2,245)",
+   "BlogEngine/BlogEngine.NET/Scripts/i18n/angular-locale_en-ng.js"
+  ],
+  [
+   223010,
+   "Reading File Text... (1,234/2,245)",
+   "BlogEngine/BlogEngine.NET/Scripts/i18n/angular-locale_es-uy.js"
+  ],
+  [
+   228208,
+   "Reading File Text... (1,311/2,245)",
+   "BlogEngine/BlogEngine.NET/Scripts/i18n/angular-locale_gd.js"
+  ],
+  [
+   233221,
+   "Reading File Text... (1,378/2,245)",
+   "BlogEngine/BlogEngine.NET/Scripts/i18n/angular-locale_kk-cyrl.js"
+  ],
+  [
+   238569,
+   "Reading File Text... (1,444/2,245)",
+   "BlogEngine/BlogEngine.NET/Scripts/i18n/angular-locale_mgo.js"
+  ],
+  [
+   243284,
+   "Reading File Text... (1,511/2,245)",
+   "BlogEngine/BlogEngine.NET/Scripts/i18n/angular-locale_pa-guru-in.js"
+  ],
+  [
+   247458,
+   "Reading File Text... (1,585/2,245)",
+   "BlogEngine/BlogEngine.NET/Scripts/i18n/angular-locale_sr-cyrl-ba.js"
+  ],
+  [
+   251741,
+   "Reading File Text... (1,658/2,245)",
+   "BlogEngine/BlogEngine.NET/Scripts/i18n/angular-locale_uz-arab-af.js"
+  ],
+  [
+   259939,
+   "Reading File Text... (1,740/2,245)",
+   "BlogEngine/BlogEngine.NET/Scripts/moment-with-locales.min.js"
+  ],
+  [
+   266081,
+   "Reading File Text... (1,815/2,245)",
+   "BlogEngine/BlogEngine.NET/admin/app/content/blogs/blogController.js"
+  ],
+  [
+   271773,
+   "Reading File Text... (1,889/2,245)",
+   "BlogEngine/BlogEngine.NET/admin/editors/tinymce/plugins/bbcode/plugin.min.js"
+  ],
+  [
+   278514,
+   "Reading File Text... (2,066/2,245)",
+   "BlogEngine/BlogEngine.NET/setup/MySQL/Archive/MySQLSetup2.6.0.sql"
+  ],
+  [
+   287787,
+   "Reading File Text... (2,172/2,245)",
+   "lib/syntaxhighlighter_3.0.83/scripts/shAutoloader.js"
+  ],
+  [
+   294141,
+   "Connecting Files... (1/2,245)",
+   ".gitignore"
+  ],
+  [
+   298954,
+   "Connecting Files... (138/2,245)",
+   "BlogEngine/BlogEngine.Core/Providers/XmlProvider/Profiles.cs"
+  ],
+  [
+   302979,
+   "Connecting Files... (304/2,245)",
+   "BlogEngine/BlogEngine.NET/AppCode/App_Start/BlogEngineConfig.cs"
+  ],
+  [
+   307016,
+   "Connecting Files... (428/2,245)",
+   "BlogEngine/BlogEngine.NET/App_GlobalResources/labels.uk.resx"
+  ],
+  [
+   311281,
+   "Connecting Files... (514/2,245)",
+   "BlogEngine/BlogEngine.NET/Content/images/blog/flags/cu.png"
+  ],
+  [
+   315692,
+   "Connecting Files... (597/2,245)",
+   "BlogEngine/BlogEngine.NET/Content/images/blog/flags/ma.png"
+  ],
+  [
+   319805,
+   "Connecting Files... (688/2,245)",
+   "BlogEngine/BlogEngine.NET/Content/images/blog/flags/ug.png"
+  ],
+  [
+   324221,
+   "Connecting Files... (810/2,245)",
+   "BlogEngine/BlogEngine.NET/Custom/Themes/Standard/src/fonts/FontAwesome.otf"
+  ],
+  [
+   337517,
+   "Connecting Files... (943/2,245)",
+   "BlogEngine/BlogEngine.NET/Scripts/i18n/angular-locale_ar-bh.js"
+  ],
+  [
+   341305,
+   "Connecting Files... (1,168/2,245)",
+   "BlogEngine/BlogEngine.NET/Scripts/i18n/angular-locale_es-es.js"
+  ],
+  [
+   345133,
+   "Connecting Files... (1,400/2,245)",
+   "BlogEngine/BlogEngine.NET/Scripts/i18n/angular-locale_mr-in.js"
+  ],
+  [
+   349124,
+   "Connecting Files... (1,603/2,245)",
+   "BlogEngine/BlogEngine.NET/Scripts/i18n/angular-locale_ur-in.js"
+  ],
+  [
+   361223,
+   "Connecting Files... (1,767/2,245)",
+   "BlogEngine/BlogEngine.NET/admin/app/app.js"
+  ],
+  [
+   366872,
+   "Connecting Files... (1,918/2,245)",
+   "BlogEngine/BlogEngine.NET/admin/editors/tinymce/skins/lightgray/fonts/tinymce.eot"
+  ],
+  [
+   374150,
+   "Connecting Files... (2,060/2,245)",
+   "BlogEngine/BlogEngine.NET/setup/SQLServer/Archive/MSSQLSetup2.6.0.0.sql"
+  ],
+  [
+   380778,
+   "Connecting Files... (2,217/2,245)",
+   "lib/syntaxhighlighter_3.0.83/styles/shThemeMDUltra.css"
+  ]
+ ]
+}

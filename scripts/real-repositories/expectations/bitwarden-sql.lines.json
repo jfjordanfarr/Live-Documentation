@@ -1,0 +1,133 @@
+{
+ "repository": "bitwarden-sql",
+ "sampled": "twenty file pairs the scan of 2026-12-04 drew, chosen at random by facts.mts --sample 20 (seed 20261204), each read by hand; then lines a colleague expects, read by hand, that it did not draw",
+ "lines": [
+  {
+   "from": "dbo/AdminConsole/Stored Procedures/CollectionUser_ReadByOrganizationId.sql",
+   "to": "dbo/AdminConsole/Tables/CollectionUser.sql",
+   "truth": "true",
+   "at": "CollectionUser_ReadByOrganizationId.sql:10 names CollectionUser"
+  },
+  {
+   "from": "dbo/Billing/Stored Procedures/OrganizationInstallation_DeleteById.sql",
+   "to": "dbo/Billing/Tables/OrganizationInstallation.sql",
+   "truth": "true",
+   "at": "OrganizationInstallation_DeleteById.sql:9 names OrganizationInstallation"
+  },
+  {
+   "from": "dbo/KeyManagement/Stored Procedures/UserSignatureKeyPair_UpdateForRotation.sql",
+   "to": "dbo/KeyManagement/Tables/UserSignatureKeyPair.sql",
+   "truth": "true",
+   "at": "UserSignatureKeyPair_UpdateForRotation.sql:11 names UserSignatureKeyPair"
+  },
+  {
+   "from": "dbo/Pam/Stored Procedures/AccessRule_ReadDetailsByOrganizationId.sql",
+   "to": "dbo/AdminConsole/Tables/Collection.sql",
+   "truth": "true",
+   "at": "AccessRule_ReadDetailsByOrganizationId.sql:14 names Collection"
+  },
+  {
+   "from": "dbo/Pam/Stored Procedures/PamAccessConnectorTargetAssignment_ReadCountByAccessConnectorIdTargetSystemId.sql",
+   "to": "dbo/Pam/Views/PamAccessConnectorTargetAssignmentView.sql",
+   "truth": "true",
+   "at": "PamAccessConnectorTargetAssignment_ReadCountByAccessConnectorIdTargetSystemId.sql:12 names PamAccessConnectorTargetAssignmentView"
+  },
+  {
+   "from": "dbo/Pam/Stored Procedures/PamRotationConfig_DeleteWithJobs.sql",
+   "to": "dbo/Pam/Tables/PamRotationConfig.sql",
+   "truth": "true",
+   "at": "PamRotationConfig_DeleteWithJobs.sql:39 names PamRotationConfig"
+  },
+  {
+   "from": "dbo/Stored Procedures/CollectionCipher_ReadByUserIdCipherId.sql",
+   "to": "dbo/AdminConsole/Tables/CollectionGroup.sql",
+   "truth": "true",
+   "at": "CollectionCipher_ReadByUserIdCipherId.sql:23 names CollectionGroup"
+  },
+  {
+   "from": "dbo/Stored Procedures/OrganizationUser_UpdateManyRevoke.sql",
+   "to": "dbo/Tables/OrganizationUser.sql",
+   "truth": "true",
+   "at": "OrganizationUser_UpdateManyRevoke.sql:15 names OrganizationUser"
+  },
+  {
+   "from": "dbo/Stored Procedures/TaxRate_ReadByLocation.sql",
+   "to": "dbo/Tables/TaxRate.sql",
+   "truth": "true",
+   "at": "TaxRate_ReadByLocation.sql:8 names TaxRate"
+  },
+  {
+   "from": "dbo/Stored Procedures/Transaction_ReadByGatewayId.sql",
+   "to": "dbo/Views/TransactionView.sql",
+   "truth": "true",
+   "at": "Transaction_ReadByGatewayId.sql:11 names TransactionView"
+  },
+  {
+   "from": "dbo/Stored Procedures/User_BumpAccountRevisionDateByCollectionIds.sql",
+   "to": "dbo/Tables/GroupUser.sql",
+   "truth": "true",
+   "at": "User_BumpAccountRevisionDateByCollectionIds.sql:37 names GroupUser"
+  },
+  {
+   "from": "dbo/Vault/Stored Procedures/Cipher/Cipher_Archive.sql",
+   "to": "dbo/Stored Procedures/User_BumpAccountRevisionDate.sql",
+   "truth": "true",
+   "at": "Cipher_Archive.sql:38 names User_BumpAccountRevisionDate"
+  },
+  {
+   "from": "dbo/Vault/Stored Procedures/Cipher/Cipher_DeleteById.sql",
+   "to": "dbo/Stored Procedures/User_BumpAccountRevisionDateByCipherId.sql",
+   "truth": "true",
+   "at": "Cipher_DeleteById.sql:33 names User_BumpAccountRevisionDateByCipherId"
+  },
+  {
+   "from": "dbo/Vault/Stored Procedures/Cipher/Cipher_ReadCanEditByIdUserId.sql",
+   "to": "dbo/Tables/Group.sql",
+   "truth": "true",
+   "at": "Cipher_ReadCanEditByIdUserId.sql:29 names Group"
+  },
+  {
+   "from": "dbo/Vault/Stored Procedures/Cipher/Cipher_SoftDeleteByIdsOrganizationId.sql",
+   "to": "dbo/Stored Procedures/Organization_UpdateStorage.sql",
+   "truth": "true",
+   "at": "Cipher_SoftDeleteByIdsOrganizationId.sql:20 names Organization_UpdateStorage"
+  },
+  {
+   "from": "dbo/Vault/Stored Procedures/Cipher/Cipher_UpdateAttachment.sql",
+   "to": "dbo/Vault/Tables/Cipher.sql",
+   "truth": "true",
+   "at": "Cipher_UpdateAttachment.sql:41 names Cipher"
+  },
+  {
+   "from": "dbo/Vault/Stored Procedures/Cipher/Cipher_UpdatePartial.sql",
+   "to": "dbo/Stored Procedures/User_BumpAccountRevisionDate.sql",
+   "truth": "true",
+   "at": "Cipher_UpdatePartial.sql:39 names User_BumpAccountRevisionDate"
+  },
+  {
+   "from": "dbo/Vault/Stored Procedures/Folder/Folder_DeleteById.sql",
+   "to": "dbo/Tables/CollectionCipher.sql",
+   "truth": "true",
+   "at": "Folder_DeleteById.sql:31 names CollectionCipher"
+  },
+  {
+   "from": "dbo/Vault/Stored Procedures/Folder/Folder_DeleteByIds.sql",
+   "to": "dbo/Vault/Tables/Cipher.sql",
+   "truth": "true",
+   "at": "Folder_DeleteByIds.sql:41 names Cipher"
+  },
+  {
+   "from": "dbo/Views/NotificationStatusView.sql",
+   "to": "dbo/Tables/NotificationStatus.sql",
+   "truth": "true",
+   "at": "NotificationStatusView.sql:6 names NotificationStatus"
+  },
+  {
+   "from": "dbo/Pam/Stored Procedures/AccessLease_ReadManyActiveByCollectionIds.sql",
+   "to": "dbo/User Defined Types/GuidIdArray.sql",
+   "truth": "expected",
+   "at": "AccessLease_ReadManyActiveByCollectionIds.sql:2 names the table type dbo.GuidIdArray",
+   "why": "the SQL reader gives a CREATE TYPE no symbol"
+  }
+ ]
+}

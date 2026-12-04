@@ -1,0 +1,354 @@
+{
+ "name": "bitwarden-sql",
+ "renderer": "software",
+ "throttle": 4,
+ "startedAt": "2026-12-04T05:00:53.302Z",
+ "finishedAt": "2026-12-04T05:01:54.685Z",
+ "totalSeconds": 61.4,
+ "marks": {
+  "welcome": 16767,
+  "folderChosen": 16986,
+  "setInputFilesReturned": 17253,
+  "leaveOutReadySeenHere": 18648,
+  "leaveOutShown": 17561,
+  "leaveOutReady": 18611,
+  "leaveOutFirstPart": 18187,
+  "scanClicked": 20291,
+  "scanStateSeenHere": 56265,
+  "progressShown": 20450,
+  "listingFirst": 20450,
+  "readingFirst": 20804,
+  "savingFirst": 52566,
+  "saving100": 53298,
+  "explorerBar": 56037,
+  "mapPlaced": 56037,
+  "mapSettledSeenHere": 57492
+ },
+ "notes": [],
+ "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+ "browserVersion": "149.0.7827.55",
+ "walkTimings": "lazy 56 841",
+ "leaveOutStretch": {
+  "longTasks": 4,
+  "longTaskMsTotal": 764,
+  "longestTaskMs": 307,
+  "longestTaskAt": 17257,
+  "longestFrameGapMs": 314,
+  "longestFrameGapAt": 17253,
+  "slowestAnswerMs": 220,
+  "answersOver1s": 0
+ },
+ "scanEndState": "explorer",
+ "headingsCount": 530,
+ "headingLongestUnchangedMs": 204,
+ "scanStretch": {
+  "longTasks": 9,
+  "longTaskMsTotal": 3834,
+  "longestTaskMs": 2012,
+  "longestTaskAt": 54032,
+  "longestFrameGapMs": 2127,
+  "longestFrameGapAt": 54027,
+  "slowestAnswerMs": 2195,
+  "answersOver1s": 1
+ },
+ "openingStretch": {
+  "longTasks": 1,
+  "longTaskMsTotal": 218,
+  "longestTaskMs": 218,
+  "longestTaskAt": 56046,
+  "longestFrameGapMs": 0,
+  "longestFrameGapAt": null,
+  "slowestAnswerMs": 14,
+  "answersOver1s": 0
+ },
+ "statsLine": "786 files, 1,372 references, 4 dependencies outside the scan",
+ "scanBar": "bitwarden-sql786 filesScanned locallySave CopyNew Scan",
+ "mapCards": 1,
+ "mapDirectories": 3,
+ "fpkBytes": 49918,
+ "memoryPeak": {
+  "pss": {
+   "value": 366,
+   "at": 59062
+  },
+  "rss": {
+   "value": 607,
+   "at": 59062
+  },
+  "rendererPss": {
+   "value": 211,
+   "at": 59062
+  },
+  "gpuPss": {
+   "value": 58,
+   "at": 59062
+  },
+  "heapUsed": {
+   "value": 29,
+   "at": 56261
+  },
+  "heapTotal": {
+   "value": 42,
+   "at": 58909
+  }
+ },
+ "slowestAnswers": [
+  {
+   "at": 54066,
+   "ms": 2195
+  },
+  {
+   "at": 58067,
+   "ms": 840
+  },
+  {
+   "at": 52565,
+   "ms": 744
+  },
+  {
+   "at": 18038,
+   "ms": 220
+  },
+  {
+   "at": 18538,
+   "ms": 107
+  },
+  {
+   "at": 53566,
+   "ms": 104
+  },
+  {
+   "at": 60568,
+   "ms": 98
+  },
+  {
+   "at": 17537,
+   "ms": 67
+  },
+  {
+   "at": 57567,
+   "ms": 64
+  },
+  {
+   "at": 49564,
+   "ms": 54
+  }
+ ],
+ "leaveOut": {
+  "totals": "785 files will be read \u00b7 2 unsupported \u00b7 0 files left out",
+  "proposalText": "What these folders hold0 lines \u00b7 0 files left out",
+  "offers": [
+   "What these folders hold0 lines \u00b7 0 files left out",
+   "GitHub's Visual Studio list85 lines \u00b7 0 files left out"
+  ],
+  "found": null
+ },
+ "consoleErrors": 0,
+ "headingsSample": [
+  [
+   20450,
+   "Listing Files... (0)",
+   ""
+  ],
+  [
+   21485,
+   "Reading File Text... (14/786)",
+   "dbo/AdminConsole/Stored Procedures/Collection_DeleteById.sql"
+  ],
+  [
+   22337,
+   "Reading File Text... (38/786)",
+   "dbo/AdminConsole/Stored Procedures/OrganizationUser_CreateManyWithCollectionsAndGroups.sql"
+  ],
+  [
+   23111,
+   "Reading File Text... (60/786)",
+   "dbo/Auth/Stored Procedures/AuthRequest_UpdateMany.sql"
+  ],
+  [
+   23858,
+   "Reading File Text... (84/786)",
+   "dbo/Auth/Stored Procedures/SsoConfig_ReadById.sql"
+  ],
+  [
+   24748,
+   "Reading File Text... (105/786)",
+   "dbo/Auth/Tables/Grant.sql"
+  ],
+  [
+   25588,
+   "Reading File Text... (130/786)",
+   "dbo/Billing/Stored Procedures/OrganizationPlanMigrationCohortAssignment_ReadById.sql"
+  ],
+  [
+   26354,
+   "Reading File Text... (154/786)",
+   "dbo/Billing/Stored Procedures/ProviderPlan_ReadById.sql"
+  ],
+  [
+   27221,
+   "Reading File Text... (185/786)",
+   "dbo/Dirt/Stored Procedures/OrganizationDeleteTask_Create.sql"
+  ],
+  [
+   28037,
+   "Reading File Text... (213/786)",
+   "dbo/KeyManagement/Stored Procedures/Organization_UpdateOrganizationKeyIdIfNotPresent.sql"
+  ],
+  [
+   29022,
+   "Reading File Text... (233/786)",
+   "dbo/Pam/Stored Procedures/AccessLease_ReadManyActiveByRequesterId.sql"
+  ],
+  [
+   29858,
+   "Reading File Text... (248/786)",
+   "dbo/Pam/Stored Procedures/AccessRequest_ReadManyByRequesterId.sql"
+  ],
+  [
+   30708,
+   "Reading File Text... (268/786)",
+   "dbo/Pam/Stored Procedures/PamAccessConnector_ReadByOrganizationId.sql"
+  ],
+  [
+   31514,
+   "Reading File Text... (294/786)",
+   "dbo/Pam/Stored Procedures/PamRotationJob_UpdateClaim.sql"
+  ],
+  [
+   32344,
+   "Reading File Text... (312/786)",
+   "dbo/Pam/Tables/PamRotationJob.sql"
+  ],
+  [
+   33222,
+   "Reading File Text... (333/786)",
+   "dbo/SecretsManager/Stored Procedures/ApiKey/ApiKey_ReadById.sql"
+  ],
+  [
+   34015,
+   "Reading File Text... (353/786)",
+   "dbo/Stored Procedures/CollectionCipher_Delete.sql"
+  ],
+  [
+   34812,
+   "Reading File Text... (373/786)",
+   "dbo/Stored Procedures/Device_UpdateLastActivityDateById.sql"
+  ],
+  [
+   35609,
+   "Reading File Text... (398/786)",
+   "dbo/Stored Procedures/Notification_Update.sql"
+  ],
+  [
+   36352,
+   "Reading File Text... (418/786)",
+   "dbo/Stored Procedures/OrganizationDomain_ReadByIdOrganizationId.sql"
+  ],
+  [
+   37120,
+   "Reading File Text... (447/786)",
+   "dbo/Stored Procedures/OrganizationSponsorship_DeleteByIds.sql"
+  ],
+  [
+   37875,
+   "Reading File Text... (475/786)",
+   "dbo/Stored Procedures/OrganizationUser_ReadByOrganizationId.sql"
+  ],
+  [
+   38671,
+   "Reading File Text... (511/786)",
+   "dbo/Stored Procedures/Organization_ReadById.sql"
+  ],
+  [
+   39391,
+   "Reading File Text... (542/786)",
+   "dbo/Stored Procedures/Policy_ReadByUserId.sql"
+  ],
+  [
+   40136,
+   "Reading File Text... (577/786)",
+   "dbo/Stored Procedures/Provider_Search.sql"
+  ],
+  [
+   40846,
+   "Reading File Text... (604/786)",
+   "dbo/Stored Procedures/User_BumpAccountRevisionDateByOrganizationId.sql"
+  ],
+  [
+   41644,
+   "Reading File Text... (630/786)",
+   "dbo/Stored Procedures/User_Search.sql"
+  ],
+  [
+   42375,
+   "Reading File Text... (657/786)",
+   "dbo/Tables/OrganizationSponsorship.sql"
+  ],
+  [
+   43250,
+   "Reading File Text... (689/786)",
+   "dbo/Vault/Functions/UserCipherDetails.sql"
+  ],
+  [
+   44011,
+   "Reading File Text... (709/786)",
+   "dbo/Vault/Stored Procedures/Cipher/Cipher_DeleteByUserId.sql"
+  ],
+  [
+   44826,
+   "Reading File Text... (736/786)",
+   "dbo/Vault/Stored Procedures/SecurityTask/SecurityTask_CreateMany.sql"
+  ],
+  [
+   45640,
+   "Reading File Text... (762/786)",
+   "dbo/Views/OrganizationInviteLinkView.sql"
+  ],
+  [
+   46408,
+   "Reading File Text... (783/786)",
+   "dbo/Views/UserProviderAccessView.sql"
+  ],
+  [
+   47264,
+   "Connecting Files... (51/786)",
+   "dbo/Auth/Stored Procedures/AuthRequest_Create.sql"
+  ],
+  [
+   48010,
+   "Connecting Files... (163/786)",
+   "dbo/Billing/Views/ClientOrganizationMigrationRecordView.sql"
+  ],
+  [
+   48754,
+   "Connecting Files... (263/786)",
+   "dbo/Pam/Stored Procedures/PamAccessConnectorTargetAssignment_ReadByOrganizationId.sql"
+  ],
+  [
+   49585,
+   "Connecting Files... (362/786)",
+   "dbo/Stored Procedures/CollectionCipher_UpdateCollectionsAdmin.sql"
+  ],
+  [
+   50369,
+   "Connecting Files... (484/786)",
+   "dbo/Stored Procedures/OrganizationUser_ReadCountByFreeOrganizationAdminUser.sql"
+  ],
+  [
+   51107,
+   "Connecting Files... (601/786)",
+   "dbo/Stored Procedures/User_BumpAccountRevisionDateByCipherId.sql"
+  ],
+  [
+   51839,
+   "Connecting Files... (708/786)",
+   "dbo/Vault/Stored Procedures/Cipher/Cipher_DeleteByOrganizationId.sql"
+  ],
+  [
+   52662,
+   "Saving... (16%)",
+   ""
+  ]
+ ]
+}

@@ -1,0 +1,359 @@
+{
+ "name": "eshop-modernizing",
+ "renderer": "software",
+ "throttle": 4,
+ "startedAt": "2026-12-04T05:01:57.808Z",
+ "finishedAt": "2026-12-04T05:07:35.743Z",
+ "totalSeconds": 337.9,
+ "marks": {
+  "welcome": 14643,
+  "folderChosen": 14833,
+  "setInputFilesReturned": 15066,
+  "leaveOutReadySeenHere": 17873,
+  "leaveOutShown": 15308,
+  "leaveOutReady": 17834,
+  "leaveOutFirstPart": 16026,
+  "scanClicked": 19311,
+  "scanStateSeenHere": 297193,
+  "progressShown": 19480,
+  "listingFirst": 19480,
+  "readingFirst": 20175,
+  "savingFirst": 271705,
+  "saving100": 274537,
+  "explorerBar": 296394,
+  "mapPlaced": 296394,
+  "mapSettledSeenHere": 302959
+ },
+ "notes": [],
+ "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+ "browserVersion": "149.0.7827.55",
+ "walkTimings": "lazy 249 2208",
+ "leaveOutStretch": {
+  "longTasks": 7,
+  "longTaskMsTotal": 1325,
+  "longestTaskMs": 331,
+  "longestTaskAt": 17502,
+  "longestFrameGapMs": 346,
+  "longestFrameGapAt": 17488,
+  "slowestAnswerMs": 414,
+  "answersOver1s": 0
+ },
+ "scanEndState": "explorer",
+ "headingsCount": 1477,
+ "headingLongestUnchangedMs": 2649,
+ "scanStretch": {
+  "longTasks": 327,
+  "longTaskMsTotal": 126363,
+  "longestTaskMs": 15312,
+  "longestTaskAt": 281082,
+  "longestFrameGapMs": 16020,
+  "longestFrameGapAt": 281016,
+  "slowestAnswerMs": 15893,
+  "answersOver1s": 23
+ },
+ "openingStretch": {
+  "longTasks": 10,
+  "longTaskMsTotal": 2231,
+  "longestTaskMs": 829,
+  "longestTaskAt": 296395,
+  "longestFrameGapMs": 2336,
+  "longestFrameGapAt": 297228,
+  "slowestAnswerMs": 3968,
+  "answersOver1s": 1
+ },
+ "statsLine": "1,291 files, 956 references, 1,118 dependencies outside the scan",
+ "scanBar": "eshop-modernizing1,291 filesScanned locallySave CopyNew Scan",
+ "mapCards": 5,
+ "mapDirectories": 13,
+ "fpkBytes": 174204,
+ "memoryPeak": {
+  "pss": {
+   "value": 676,
+   "at": 47476
+  },
+  "rss": {
+   "value": 903,
+   "at": 47476
+  },
+  "rendererPss": {
+   "value": 549,
+   "at": 47476
+  },
+  "gpuPss": {
+   "value": 61,
+   "at": 322195
+  },
+  "heapUsed": {
+   "value": 75,
+   "at": 149845
+  },
+  "heapTotal": {
+   "value": 123,
+   "at": 321147
+  }
+ },
+ "slowestAnswers": [
+  {
+   "at": 281300,
+   "ms": 15893
+  },
+  {
+   "at": 309196,
+   "ms": 11939
+  },
+  {
+   "at": 325810,
+   "ms": 4879
+  },
+  {
+   "at": 276773,
+   "ms": 4369
+  },
+  {
+   "at": 297389,
+   "ms": 3968
+  },
+  {
+   "at": 271742,
+   "ms": 2923
+  },
+  {
+   "at": 323294,
+   "ms": 2453
+  },
+  {
+   "at": 303009,
+   "ms": 2415
+  },
+  {
+   "at": 193071,
+   "ms": 2401
+  },
+  {
+   "at": 207641,
+   "ms": 2343
+  }
+ ],
+ "leaveOut": {
+  "totals": "620 files will be read \u00b7 285 unsupported \u00b7 394 with nothing to read \u00b7 0 files left out",
+  "proposalText": "What these folders hold0 lines \u00b7 0 files left out",
+  "offers": [
+   "What these folders hold0 lines \u00b7 0 files left out",
+   "GitHub's Visual Studio list85 lines \u00b7 4 files left out"
+  ],
+  "found": "Found 1 .gitignore file in this folder"
+ },
+ "consoleErrors": 0,
+ "headingsSample": [
+  [
+   19480,
+   "Listing Files... (0)",
+   ""
+  ],
+  [
+   27512,
+   "Reading File Text... (65/1,291)",
+   "eShopLegacyMVCSolution/eShopLegacy.Utilities/Serializing.cs"
+  ],
+  [
+   31241,
+   "Reading File Text... (104/1,291)",
+   "eShopLegacyMVCSolution/src/eShopLegacyMVC/Models/Infrastructure/PreconfiguredData.cs"
+  ],
+  [
+   35064,
+   "Reading File Text... (156/1,291)",
+   "eShopLegacyWebFormsSolution/src/eShopLegacyWebForms/Default.aspx.designer.cs"
+  ],
+  [
+   38429,
+   "Reading File Text... (204/1,291)",
+   "eShopModernizedMVCSolution/src/eShopModernizedMVC/Services/ImageAzureStorage.cs"
+  ],
+  [
+   43110,
+   "Reading File Text... (245/1,291)",
+   "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/Catalog/Details.aspx.designer.cs"
+  ],
+  [
+   47506,
+   "Reading File Text... (283/1,291)",
+   "Setup/setup.ps1"
+  ],
+  [
+   54379,
+   "Reading File Text... (400/1,291)",
+   "eShopLegacyMVCSolution/eShopPorted/wwwroot/Scripts/bootstrap.js.map"
+  ],
+  [
+   62406,
+   "Reading File Text... (466/1,291)",
+   "eShopLegacyMVCSolution/src/eShopLegacyMVC/Content/bootstrap-reboot.css.map"
+  ],
+  [
+   69623,
+   "Reading File Text... (537/1,291)",
+   "eShopLegacyMVCSolution/src/eShopLegacyMVC/Scripts/respond.matchmedia.addListener.min.js"
+  ],
+  [
+   72610,
+   "Reading File Text... (723/1,291)",
+   "eShopLegacyWebFormsSolution/src/eShopLegacyWebForms/Content/bootstrap.css.map"
+  ],
+  [
+   77648,
+   "Reading File Text... (785/1,291)",
+   "eShopLegacyWebFormsSolution/src/eShopLegacyWebForms/Scripts/jquery-3.3.1.js"
+  ],
+  [
+   83680,
+   "Reading File Text... (897/1,291)",
+   "eShopModernizedMVCSolution/src/eShopModernizedMVC/Scripts/esm/popper-utils.js.map"
+  ],
+  [
+   88818,
+   "Reading File Text... (950/1,291)",
+   "eShopModernizedMVCSolution/src/eShopModernizedMVC/Views/Catalog/Index.cshtml"
+  ],
+  [
+   92144,
+   "Reading File Text... (1,127/1,291)",
+   "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/Models/Infrastructure/dbo.catalog_brand_hilo.Sequence.sql"
+  ],
+  [
+   99327,
+   "Reading File Text... (1,191/1,291)",
+   "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/Scripts/popper-utils.js"
+  ],
+  [
+   104639,
+   "Connecting Files... (24/1,291)",
+   "Kubernetes/eShopModernizedMVC-K8s/ServiceDeployments/.kube/schema/v1.6.6/api/v1/schema.json"
+  ],
+  [
+   110349,
+   "Connecting Files... (70/1,291)",
+   "ServiceFabric/eShopModernizedMVC-ServiceFabricApp/ApplicationParameters/Cloud.xml"
+  ],
+  [
+   115087,
+   "Connecting Files... (120/1,291)",
+   "build.cmd"
+  ],
+  [
+   117814,
+   "Connecting Files... (197/1,291)",
+   "eShopLegacyMVCSolution/eShopPorted/wwwroot/Pics/dummy.png"
+  ],
+  [
+   134769,
+   "Connecting Files... (233/1,291)",
+   "eShopLegacyMVCSolution/eShopPorted/wwwroot/Scripts/popper-utils.min.js.map"
+  ],
+  [
+   142090,
+   "Connecting Files... (276/1,291)",
+   "eShopLegacyMVCSolution/src/eShopLegacyMVC/Content/bootstrap.css"
+  ],
+  [
+   150983,
+   "Connecting Files... (323/1,291)",
+   "eShopLegacyMVCSolution/src/eShopLegacyMVC/Scripts/bootstrap.min.js"
+  ],
+  [
+   165603,
+   "Connecting Files... (359/1,291)",
+   "eShopLegacyMVCSolution/src/eShopLegacyMVC/Scripts/respond.matchmedia.addListener.min.js"
+  ],
+  [
+   170503,
+   "Connecting Files... (423/1,291)",
+   "eShopLegacyNTier/src/eShopWCFService/eShopWCFService.csproj"
+  ],
+  [
+   175413,
+   "Connecting Files... (464/1,291)",
+   "eShopLegacyNTier/src/eShopWinForms/Assets/Square150x150Logo.scale-200.png"
+  ],
+  [
+   180337,
+   "Connecting Files... (501/1,291)",
+   "eShopLegacyNTier/src/eShopWinForms/Assets/Square44x44Logo.targetsize-80_altform-unplated.png"
+  ],
+  [
+   187368,
+   "Connecting Files... (537/1,291)",
+   "eShopLegacyNTier/src/eShopWinForms/Connected Services/eShopServiceReference/eShopWinForms.eShopServiceReference.DiscountItem.datasource"
+  ],
+  [
+   190667,
+   "Connecting Files... (601/1,291)",
+   "eShopLegacyWebFormsSolution/src/eShopLegacyWebForms/Default.aspx"
+  ],
+  [
+   199909,
+   "Connecting Files... (648/1,291)",
+   "eShopLegacyWebFormsSolution/src/eShopLegacyWebForms/Scripts/WebForms/TreeView.js"
+  ],
+  [
+   222029,
+   "Connecting Files... (685/1,291)",
+   "eShopLegacyWebFormsSolution/src/eShopLegacyWebForms/Scripts/respond.js"
+  ],
+  [
+   225413,
+   "Connecting Files... (764/1,291)",
+   "eShopModernizedMVCSolution/src/eShopModernizedMVC/Content/bootstrap.css.map"
+  ],
+  [
+   233778,
+   "Connecting Files... (828/1,291)",
+   "eShopModernizedMVCSolution/src/eShopModernizedMVC/Scripts/jquery-3.4.1.min.map"
+  ],
+  [
+   240260,
+   "Connecting Files... (870/1,291)",
+   "eShopModernizedMVCSolution/src/eShopModernizedMVC/Startup.cs"
+  ],
+  [
+   243082,
+   "Connecting Files... (944/1,291)",
+   "eShopModernizedNTier/src/eShopWinForms/Assets/Images/Catalog/7.png"
+  ],
+  [
+   245418,
+   "Connecting Files... (999/1,291)",
+   "eShopModernizedNTier/src/eShopWinForms/Assets/Square44x44Logo.targetsize-64.png"
+  ],
+  [
+   247751,
+   "Connecting Files... (1,057/1,291)",
+   "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/.dockerignore"
+  ],
+  [
+   251621,
+   "Connecting Files... (1,143/1,291)",
+   "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/Scripts/WebForms/MSAjax/MicrosoftAjaxWebServices.js"
+  ],
+  [
+   261412,
+   "Connecting Files... (1,187/1,291)",
+   "eShopModernizedWebFormsSolution/src/eShopModernizedWebForms/Scripts/respond.min.js"
+  ],
+  [
+   265026,
+   "Connecting Files... (1,243/1,291)",
+   "img/aad/aad_login.PNG"
+  ],
+  [
+   270394,
+   "Connecting Files... (1,282/1,291)",
+   "img/cicdservicefabric/EnvironmentVariables.PNG"
+  ],
+  [
+   274562,
+   "Opening Map...",
+   ""
+  ]
+ ]
+}

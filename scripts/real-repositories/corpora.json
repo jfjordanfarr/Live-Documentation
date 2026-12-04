@@ -75,6 +75,57 @@
       "commit": "87a2d90dae02022471cd52aa5f3004f778cc4c0b",
       "licence": "MIT, in LICENSE",
       "standsFor": ".NET Framework 4.0 Web Forms: procedures called by name through the project's own wrappers, created in .sql scripts whose schema is a Management Studio template parameter"
+    },
+    {
+      "name": "websitepanel-trunk",
+      "url": "https://github.com/ShaneMcC/websitepanel",
+      "commit": "eccd6a10beb988b6fec884e8e8ef1b078c15a516",
+      "licence": "BSD 3-Clause, in each source file's header and NOTICE.rtf",
+      "standsFor": ".NET Framework 3.5 to 4 of 2011, exported from Subversion: a Web Forms portal calling ASMX services through generated SOAP proxies, projects joined by assembly references to a shared Bin folder, procedures named with a prefix in one 728 KB install script, VB.NET providers, batch files and committed DLLs",
+      "path": "WebsitePanel/Trunk"
+    },
+    {
+      "name": "websitepanel-svn",
+      "url": "https://github.com/ShaneMcC/websitepanel",
+      "commit": "eccd6a10beb988b6fec884e8e8ef1b078c15a516",
+      "licence": "BSD 3-Clause, in each source file's header and NOTICE.rtf",
+      "standsFor": "the same Subversion export whole, its Trunk, Branches and Releases side by side: 45,252 files, the scale of a legacy checkout taken without choosing a branch"
+    },
+    {
+      "name": "news-articles",
+      "url": "https://github.com/ventrian/News-Articles",
+      "commit": "7c2a88c3e28313eb03e08f2079df9ca8a5b9967c",
+      "licence": "MIT, in LICENSE.md",
+      "standsFor": "VB.NET Web Forms: a DotNetNuke module whose controls' code-behind is all VB, with web references, committed DLLs and solution user files, and SQL Server scripts in provider form"
+    },
+    {
+      "name": "eshop-modernizing",
+      "url": "https://github.com/dotnet-architecture/eShopModernizing",
+      "commit": "63bc9ec4414d7e281dc9f9d7bdcf70030950457d",
+      "licence": "MIT, in LICENSE",
+      "standsFor": ".NET Framework 4.7 Web Forms and MVC with Entity Framework 6, and a WinForms client calling a WCF service through a generated service reference; Bootstrap and jQuery scripts as such templates ship them"
+    },
+    {
+      "name": "blogengine",
+      "url": "https://github.com/BlogEngine/BlogEngine.NET",
+      "commit": "95c84261ed94402f45094c1fda85afbbf6f4d833",
+      "licence": "MS-RL, as the project states it in README.md",
+      "standsFor": ".NET Framework 4.5 Web Forms with Web API 2 controllers called from the page's own scripts, ADO.NET with table names behind a prefix, and setup and upgrade SQL scripts for three engines and every past version, some saved as UTF-16"
+    },
+    {
+      "name": "lazywinadmin-powershell",
+      "url": "https://github.com/lazywinadmin/PowerShell",
+      "commit": "521a4e94bec4f4fd0757f162fde104c25fc45eaf",
+      "licence": "MIT, in LICENSE.md",
+      "standsFor": "a compendium of standalone Windows PowerShell scripts, one folder each, helpers copied into each script, and a profile that dot-sources its functions by a path it builds"
+    },
+    {
+      "name": "bitwarden-sql",
+      "url": "https://github.com/bitwarden/server",
+      "commit": "72b095edc6e012c1d1ff8da1341430603ef7c57c",
+      "licence": "AGPL 3.0 and the Bitwarden License, in LICENSE_AGPL.txt and LICENSE_BITWARDEN.txt",
+      "standsFor": "a SQL Server database project kept as scripts and never built here: one table, view, function, procedure or table type a file, schemas as folders",
+      "path": "src/Sql"
     }
   ]
 }

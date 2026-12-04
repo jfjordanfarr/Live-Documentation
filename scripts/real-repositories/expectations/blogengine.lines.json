@@ -1,0 +1,153 @@
+{
+ "repository": "blogengine",
+ "sampled": "twenty file pairs the scan of 2026-12-04 drew, chosen at random by facts.mts --sample 20 (seed 20261204), each read by hand; then lines a colleague expects, read by hand, that it did not draw",
+ "lines": [
+  {
+   "from": "BlogEngine/BlogEngine.Core/API/MetaWeblog/XMLRPCResponse.cs",
+   "to": "BlogEngine/BlogEngine.Core/API/MetaWeblog/MWAPost.cs",
+   "truth": "true",
+   "at": "XMLRPCResponse.cs:39 names MWAPost"
+  },
+  {
+   "from": "BlogEngine/BlogEngine.Core/RemoteFile.cs",
+   "to": "BlogEngine/BlogEngine.Core/BlogSettings.cs",
+   "truth": "true",
+   "at": "RemoteFile.cs:22 names BlogSettings"
+  },
+  {
+   "from": "BlogEngine/BlogEngine.Core/Web/HttpHandlers/RsdHandler.cs",
+   "to": "BlogEngine/BlogEngine.Core/Helpers/Utils.cs",
+   "truth": "true",
+   "at": "RsdHandler.cs:55 names Utils"
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/AppCode/Api/PackagesController.cs",
+   "to": "BlogEngine/BlogEngine.Core/Helpers/Utils.cs",
+   "truth": "true",
+   "at": "PackagesController.cs:80 names Utils"
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/AppCode/Api/TagsController.cs",
+   "to": "BlogEngine/BlogEngine.Core/Data/Models/TagItem.cs",
+   "truth": "true",
+   "at": "TagsController.cs:18 names TagItem"
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/AppCode/App_Start/BlogEngineConfig.cs",
+   "to": "BlogEngine/BlogEngine.Core/Data/StatsRepository.cs",
+   "truth": "true",
+   "at": "BlogEngineConfig.cs:221 names StatsRepository"
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/editor/editpage.cshtml",
+   "to": "BlogEngine/BlogEngine.NET/admin/editors/tinymce/editor.js",
+   "truth": "true",
+   "at": "editpage.cshtml:77 names editor"
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/setup/MySQL/Archive/MySQLSetup3.1.0.sql",
+   "to": "BlogEngine/BlogEngine.NET/setup/SQL_CE/Archive/SQL_CE_Setup_2.0.sql",
+   "truth": "false",
+   "at": "MySQLSetup3.1.0.sql:174 names be_BlogRollItems",
+   "why": "both scripts create objects of these names (another engine's or another version's setup); a script uses what it creates itself"
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/setup/SQLServer/Archive/MSSQLSetup2.6.0.0.sql",
+   "to": "BlogEngine/BlogEngine.NET/setup/MySQL/Archive/MySQLSetup2.0.0.sql",
+   "truth": "false",
+   "at": "MSSQLSetup2.6.0.0.sql names be_BlogRollItems",
+   "why": "both scripts create objects of these names (another engine's or another version's setup); a script uses what it creates itself"
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/setup/SQLServer/Archive/MSSQLSetup2.6.0.0.sql",
+   "to": "BlogEngine/BlogEngine.NET/setup/MySQL/Archive/MySQLUpgradeFrom2.5To2.6.sql",
+   "truth": "false",
+   "at": "MSSQLSetup2.6.0.0.sql names be_FileStoreDirectory",
+   "why": "both scripts create objects of these names (another engine's or another version's setup); a script uses what it creates itself"
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/setup/SQLServer/Archive/MSSQLSetup2.7.0.0.sql",
+   "to": "BlogEngine/BlogEngine.NET/setup/SQLServer/Archive/MSSQLSetup2.0.0.0.sql",
+   "truth": "false",
+   "at": "MSSQLSetup2.7.0.0.sql names be_BlogRollItems",
+   "why": "both scripts create objects of these names (another engine's or another version's setup); a script uses what it creates itself"
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/setup/SQLServer/Setup.sql",
+   "to": "BlogEngine/BlogEngine.NET/setup/SQL_CE/Archive/SQL_CE_UpgradeFrom2.5to2.6.sql",
+   "truth": "false",
+   "at": "Setup.sql names be_FileStoreDirectory",
+   "why": "both scripts create objects of these names (another engine's or another version's setup); a script uses what it creates itself"
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/setup/SQL_CE/Archive/SQL_CE_Setup_2.0.sql",
+   "to": "BlogEngine/BlogEngine.NET/setup/SQLServer/Archive/MSSQLSetup1.4.5.0.sql",
+   "truth": "false",
+   "at": "SQL_CE_Setup_2.0.sql names be_Categories",
+   "why": "both scripts create objects of these names (another engine's or another version's setup); a script uses what it creates itself"
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/setup/SQL_CE/Archive/SQL_CE_Setup_2.5.sql",
+   "to": "BlogEngine/BlogEngine.NET/setup/SQL_CE/Archive/SQL_CE_Setup_3.0.sql",
+   "truth": "false",
+   "at": "SQL_CE_Setup_2.5.sql names be_BlogRollItems",
+   "why": "both scripts create objects of these names (another engine's or another version's setup); a script uses what it creates itself"
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/setup/SQL_CE/Archive/SQL_CE_Setup_2.6.sql",
+   "to": "BlogEngine/BlogEngine.NET/setup/SQL_CE/Archive/SQL_CE_Setup_2.8.sql",
+   "truth": "false",
+   "at": "SQL_CE_Setup_2.6.sql names be_BlogRollItems",
+   "why": "both scripts create objects of these names (another engine's or another version's setup); a script uses what it creates itself"
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/setup/SQL_CE/Archive/SQL_CE_Setup_2.7.sql",
+   "to": "BlogEngine/BlogEngine.NET/setup/SQLServer/Archive/MSSQLSetup2.8.0.0.sql",
+   "truth": "false",
+   "at": "SQL_CE_Setup_2.7.sql names be_BlogRollItems",
+   "why": "both scripts create objects of these names (another engine's or another version's setup); a script uses what it creates itself"
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/setup/SQL_CE/Archive/SQL_CE_Setup_2.8.sql",
+   "to": "BlogEngine/BlogEngine.NET/setup/MySQL/Archive/MySQLSetup3.0.0.sql",
+   "truth": "false",
+   "at": "SQL_CE_Setup_2.8.sql names be_BlogRollItems",
+   "why": "both scripts create objects of these names (another engine's or another version's setup); a script uses what it creates itself"
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/setup/SQL_CE/Archive/SQL_CE_Setup_3.0.sql",
+   "to": "BlogEngine/BlogEngine.NET/setup/SQLServer/Archive/MSSQLUpgradeFrom1.6To2.0.sql",
+   "truth": "false",
+   "at": "SQL_CE_Setup_3.0.sql names be_RightRoles",
+   "why": "both scripts create objects of these names (another engine's or another version's setup); a script uses what it creates itself"
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/setup/SQL_CE/Archive/SQL_CE_Setup_3.1.sql",
+   "to": "BlogEngine/BlogEngine.NET/setup/SQLServer/Archive/MSSQLSetup2.7.0.0.sql",
+   "truth": "false",
+   "at": "SQL_CE_Setup_3.1.sql names be_BlogRollItems",
+   "why": "both scripts create objects of these names (another engine's or another version's setup); a script uses what it creates itself"
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/setup/SQL_CE/Archive/SQL_CE_UpgradeFrom2.5to2.6.sql",
+   "to": "BlogEngine/BlogEngine.NET/setup/SQLServer/Archive/MSSQLSetup3.1.0.0.sql",
+   "truth": "false",
+   "at": "SQL_CE_UpgradeFrom2.5to2.6.sql:113 names be_Blogs",
+   "why": "both scripts create objects of these names (another engine's or another version's setup); a script uses what it creates itself"
+  },
+  {
+   "from": "BlogEngine/BlogEngine.NET/admin/app/editor/posteditorController.js",
+   "to": "BlogEngine/BlogEngine.NET/AppCode/Api/LookupsController.cs",
+   "truth": "expected",
+   "at": "posteditorController.js:21 names the route api/lookups",
+   "why": "a call through a wrapper over Angular's $http, to a Web API 2 convention route"
+  },
+  {
+   "from": "BlogEngine/BlogEngine.Core/Providers/DbProvider/DbBlogProvider.cs",
+   "to": "BlogEngine/BlogEngine.NET/setup/SQLServer/Setup.sql",
+   "truth": "expected",
+   "at": "DbBlogProvider.cs:303 names the table Posts behind the prefix",
+   "why": "a table named behind a configured prefix"
+  }
+ ]
+}

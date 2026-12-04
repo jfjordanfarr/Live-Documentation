@@ -1,0 +1,349 @@
+{
+ "name": "lazywinadmin-powershell",
+ "renderer": "software",
+ "throttle": 4,
+ "startedAt": "2026-12-04T04:56:29.328Z",
+ "finishedAt": "2026-12-04T04:58:21.529Z",
+ "totalSeconds": 112.2,
+ "marks": {
+  "welcome": 29219,
+  "folderChosen": 30148,
+  "setInputFilesReturned": 31142,
+  "leaveOutReadySeenHere": 35297,
+  "leaveOutShown": 32291,
+  "leaveOutReady": 35040,
+  "leaveOutFirstPart": 33678,
+  "scanClicked": 37597,
+  "scanStateSeenHere": 102190,
+  "progressShown": 38184,
+  "listingFirst": 38184,
+  "readingFirst": 38871,
+  "savingFirst": 83661,
+  "saving100": 83955,
+  "explorerBar": 99836,
+  "mapPlaced": 99836,
+  "mapSettledSeenHere": 104074
+ },
+ "notes": [],
+ "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+ "browserVersion": "149.0.7827.55",
+ "walkTimings": "lazy 136 2052",
+ "leaveOutStretch": {
+  "longTasks": 5,
+  "longTaskMsTotal": 2698,
+  "longestTaskMs": 1165,
+  "longestTaskAt": 31146,
+  "longestFrameGapMs": 1194,
+  "longestFrameGapAt": 31118,
+  "slowestAnswerMs": 933,
+  "answersOver1s": 0
+ },
+ "scanEndState": "explorer",
+ "headingsCount": 200,
+ "headingLongestUnchangedMs": 2376,
+ "scanStretch": {
+  "longTasks": 49,
+  "longTaskMsTotal": 19735,
+  "longestTaskMs": 15230,
+  "longestTaskAt": 84606,
+  "longestFrameGapMs": 16913,
+  "longestFrameGapAt": 84601,
+  "slowestAnswerMs": 17466,
+  "answersOver1s": 3
+ },
+ "openingStretch": {
+  "longTasks": 14,
+  "longTaskMsTotal": 3536,
+  "longestTaskMs": 2346,
+  "longestTaskAt": 99837,
+  "longestFrameGapMs": 693,
+  "longestFrameGapAt": 101514,
+  "slowestAnswerMs": 578,
+  "answersOver1s": 0
+ },
+ "statsLine": "167 files, 0 references, 26 dependencies outside the scan",
+ "scanBar": "lazywinadmin-powershell167 filesScanned locallySave CopyNew Scan",
+ "mapCards": 2,
+ "mapDirectories": 129,
+ "fpkBytes": 23108,
+ "memoryPeak": {
+  "pss": {
+   "value": 622,
+   "at": 42394
+  },
+  "rss": {
+   "value": 851,
+   "at": 42394
+  },
+  "rendererPss": {
+   "value": 494,
+   "at": 42394
+  },
+  "gpuPss": {
+   "value": 55,
+   "at": 110607
+  },
+  "heapUsed": {
+   "value": 20,
+   "at": 111918
+  },
+  "heapTotal": {
+   "value": 25,
+   "at": 83966
+  }
+ },
+ "slowestAnswers": [
+  {
+   "at": 84724,
+   "ms": 17466
+  },
+  {
+   "at": 105841,
+   "ms": 1735
+  },
+  {
+   "at": 67156,
+   "ms": 1444
+  },
+  {
+   "at": 40004,
+   "ms": 1340
+  },
+  {
+   "at": 31459,
+   "ms": 933
+  },
+  {
+   "at": 34482,
+   "ms": 814
+  },
+  {
+   "at": 102330,
+   "ms": 578
+  },
+  {
+   "at": 33471,
+   "ms": 542
+  },
+  {
+   "at": 111357,
+   "ms": 534
+  },
+  {
+   "at": 51057,
+   "ms": 393
+  }
+ ],
+ "leaveOut": {
+  "totals": "145 files will be read \u00b7 19 unsupported \u00b7 14 with nothing to read \u00b7 0 files left out",
+  "proposalText": "What these folders hold0 lines \u00b7 0 files left out",
+  "offers": [
+   "What these folders hold0 lines \u00b7 0 files left out",
+   "GitHub's Visual Studio list85 lines \u00b7 0 files left out"
+  ],
+  "found": "Found 1 .gitignore file in this folder"
+ },
+ "consoleErrors": 0,
+ "headingsSample": [
+  [
+   38184,
+   "Listing Files... (0)",
+   ""
+  ],
+  [
+   38979,
+   "Reading File Text... (4/167)",
+   "AD-COMPUTER-Get-DomainComputer/Get-DomainComputer.ps1"
+  ],
+  [
+   42527,
+   "Reading File Text... (9/167)",
+   "AD-GROUP-Get-ParentGroup/AD-GROUP-Get-ParentGroup.ps1"
+  ],
+  [
+   44104,
+   "Reading File Text... (14/167)",
+   "AD-SITE-Get-ADSIComputerSite/Get-ADSIComputerSite.ps1"
+  ],
+  [
+   45540,
+   "Reading File Text... (19/167)",
+   "AD-USER-Get-AccountLockedOut/AD-USER-Get-AccountLockedOut.ps1"
+  ],
+  [
+   47010,
+   "Reading File Text... (24/167)",
+   "AZURE-Get-AzToken/Get-AzToken.ps1"
+  ],
+  [
+   48798,
+   "Reading File Text... (29/167)",
+   "EXCHANGE-Connect-ExchangeOnPremises/Connect-ExchangeOnPremises.ps1"
+  ],
+  [
+   50011,
+   "Reading File Text... (34/167)",
+   "O365-Update-O365UserUPNSuffix/Update-O365UserUPNSuffix.ps1"
+  ],
+  [
+   51466,
+   "Reading File Text... (39/167)",
+   "SCCM-Get-SCCMUserCollectionDeployment/Get-SCCMUserCollectionDeployment.ps1"
+  ],
+  [
+   53072,
+   "Reading File Text... (44/167)",
+   "SCCM-Set-SCCMClientCacheSize/Set-SCCMClientCacheSize.ps1"
+  ],
+  [
+   54698,
+   "Reading File Text... (49/167)",
+   "SCSM-Get-SCSMIncidentRequestComment/Get-SCSMIncidentRequestComment.ps1"
+  ],
+  [
+   56160,
+   "Reading File Text... (54/167)",
+   "SCSM-Get-SCSMWorkItemAffectedCI/Get-SCSMWorkItemAffectedCI.ps1"
+  ],
+  [
+   57064,
+   "Reading File Text... (59/167)",
+   "SCSM-Get-SCSMWorkItemCreatedByUser/Get-SCSMWorkItemCreatedByUser.ps1"
+  ],
+  [
+   58359,
+   "Reading File Text... (64/167)",
+   "SCSM-Set-SCSMMAStatus/SCSM-Set-SCSMMAStatus.ps1"
+  ],
+  [
+   59285,
+   "Reading File Text... (69/167)",
+   "TOOL-Disable-RemoteDesktop/Disable-RemoteDesktop.ps1"
+  ],
+  [
+   60842,
+   "Reading File Text... (74/167)",
+   "TOOL-Get-BatteryStatus/Get-BatteryStatus.ps1"
+  ],
+  [
+   62019,
+   "Reading File Text... (79/167)",
+   "TOOL-Get-HelpMessage/Get-HelpMessage.ps1"
+  ],
+  [
+   63199,
+   "Reading File Text... (84/167)",
+   "TOOL-Get-LocalGroupMember/Get-LocalGroupMember.ps1"
+  ],
+  [
+   63925,
+   "Reading File Text... (89/167)",
+   "TOOL-Get-NetStat/Get-NetStat.ps1"
+  ],
+  [
+   65443,
+   "Reading File Text... (94/167)",
+   "TOOL-Get-ScriptAlias/Get-ScriptAlias.ps1"
+  ],
+  [
+   66749,
+   "Reading File Text... (99/167)",
+   "TOOL-Invoke-Ping/Invoke-Ping.ps1"
+  ],
+  [
+   69394,
+   "Reading File Text... (104/167)",
+   "TOOL-New-RandomPassword/New-RandomPassword.ps1"
+  ],
+  [
+   70461,
+   "Reading File Text... (109/167)",
+   "TOOL-Remove-PSObjectEmptyOrNullProperty/Remove-PSObjectEmptyOrNullProperty.ps1"
+  ],
+  [
+   71303,
+   "Reading File Text... (114/167)",
+   "TOOL-Repair-ScriptFormat/Repair-ScriptFormat.ps1"
+  ],
+  [
+   72454,
+   "Reading File Text... (119/167)",
+   "TOOL-Set-RDPDisable/Set-RDPDisable.ps1"
+  ],
+  [
+   73409,
+   "Reading File Text... (124/167)",
+   "TOOL-Test-IsLocalAdministrator/Test-IsLocalAdministrator.ps1"
+  ],
+  [
+   74526,
+   "Reading File Text... (129/167)",
+   "_Profiles/functions/Find-Apartment.ps1"
+  ],
+  [
+   75081,
+   "Reading File Text... (134/167)",
+   "_Profiles/functions/Launch-InternetExplorer.ps1"
+  ],
+  [
+   75719,
+   "Reading File Text... (139/167)",
+   "_Profiles/functions/clx.ps1"
+  ],
+  [
+   76677,
+   "Reading File Text... (144/167)",
+   "tests/Add-LocalGroupMember.ps1"
+  ],
+  [
+   79181,
+   "Reading File Text... (150/167)",
+   "AD-SITE-Add-ADSubnet(ADSI)/AD-Subnets_template.csv"
+  ],
+  [
+   79497,
+   "Reading File Text... (162/167)",
+   "TOOL-Enable-RemoteDesktop/images/Enable-RemoteDesktop.png"
+  ],
+  [
+   80715,
+   "Connecting Files... (5/167)",
+   "AD-COMPUTER-New-ADDomainJoin/New-ADDomainJoin.ps1"
+  ],
+  [
+   81095,
+   "Connecting Files... (15/167)",
+   "AD-OBJECT-Get-ADSITokenGroup/Get-ADSITokenGroup.ps1"
+  ],
+  [
+   81580,
+   "Connecting Files... (40/167)",
+   "O365-Get-O365CalendarEvent/images/Get-O365CalendarEvent.png"
+  ],
+  [
+   82042,
+   "Connecting Files... (60/167)",
+   "SCSM-Get-SCSMObjectPrefix/Get-SCSMObjectPrefix.png"
+  ],
+  [
+   82453,
+   "Connecting Files... (80/167)",
+   "TOOL-Clean-MacAddress/Clean-MacAddress01.png"
+  ],
+  [
+   83020,
+   "Connecting Files... (94/167)",
+   "TOOL-Get-ComputerInfo/Get-ComputerInfo-003.png"
+  ],
+  [
+   83338,
+   "Connecting Files... (129/167)",
+   "TOOL-Read-ExcelFile/VIDEOSERVER01-BuildSpecs.xlsx"
+  ],
+  [
+   83661,
+   "Saving... (1%)",
+   ""
+  ]
+ ]
+}

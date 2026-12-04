@@ -36,6 +36,18 @@ describe("collectRouteCalls", () => {
       { method: "GET",  url: "api/poll" }
     ]);
   });
+
+  // Bootstrap 4's bootstrap.js calls `$.hasOwnProperty('...')`. Read as a jQuery verb by the name's lookup through the
+  // object's prototype, it made the method a function and threw, so ten bootstrap.js files of eShopModernizing were not
+  // mapped (2026-12-04, AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/wild-and-legacy/README.md).
+  it("reads no route from a jQuery call whose name is one every object inherits", () => {
+    const text = ["constructor", "hasOwnProperty", "isPrototypeOf", "propertyIsEnumerable", "toLocaleString", "toString", "valueOf", "__proto__"]
+      .map((name) => `$.${name}("api/x"); jQuery.${name}("api/y");`)
+      .join("\n");
+
+    expect(collectRouteCalls(parse(text))).toEqual([]);
+    expect(inferRouteDependencies({ sourceFile: parse(text), sourcePath: "Scripts/bootstrap.js", symbolIndex: new Map() })).toEqual([]);
+  });
 });
 
 describe("inferRouteDependencies", () => {

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/heuristics/routes.ts`
-- Generated At: 2026-11-22T07:12:52.964Z
+- Generated At: 2026-12-04T04:49:53.759Z
 
 ## Authored
 ### Purpose
@@ -20,7 +20,7 @@ The routes a script calls. Over the TypeScript syntax tree of a script it finds 
 ### Public Symbols
 #### `inferRouteDependencies` {#symbol-inferroutedependencies}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/heuristics/routes.ts#L39)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/heuristics/routes.ts#L40)
 - Returns: [`DependencyEntry`](../coreTypes.ts.mdmd.md#symbol-dependencyentry)[]
 
 ##### `inferRouteDependencies` — Summary
@@ -34,7 +34,7 @@ Finds the route calls in a script and resolves each to the file that serves it.
 
 #### `collectRouteCalls` {#symbol-collectroutecalls}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/heuristics/routes.ts#L85)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/heuristics/routes.ts#L86)
 - Returns: `RouteCall`[]
 - Parameters: `sourceFile`: `ts.SourceFile`
 

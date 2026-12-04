@@ -1,0 +1,147 @@
+{
+ "repository": "news-articles",
+ "sampled": "twenty file pairs the scan of 2026-12-04 drew, chosen at random by facts.mts --sample 20 (seed 20261204), each read by hand; then lines a colleague expects, read by hand, that it did not draw",
+ "lines": [
+  {
+   "from": "API/MetaWebLog/Handler.ashx",
+   "to": "API/MetaWebLog/Handler.ashx.vb",
+   "truth": "true",
+   "at": "Handler.ashx:1 names ashx"
+  },
+  {
+   "from": "API/Rsd.ashx",
+   "to": "API/Rsd.ashx.vb",
+   "truth": "true",
+   "at": "Rsd.ashx:1 names ashx"
+  },
+  {
+   "from": "LatestComments.ascx",
+   "to": "LatestComments.ascx.vb",
+   "truth": "true",
+   "at": "LatestComments.ascx:1 names ascx"
+  },
+  {
+   "from": "Providers/DataProvider/SqlDataProvider/Ventrian.NewsArticles.SqlDataProvider.vbproj",
+   "to": "Ventrian.NewsArticles.vbproj",
+   "truth": "true",
+   "at": "Ventrian.NewsArticles.SqlDataProvider.vbproj:14 names NewsArticles"
+  },
+  {
+   "from": "Templates/JWPlayer/View.Item.html",
+   "to": "Templates/JWPlayer/Images/rssbutton.gif",
+   "truth": "true",
+   "at": "View.Item.html:34 names rssbutton"
+  },
+  {
+   "from": "Templates/Standard/Menu.Item.html",
+   "to": "Templates/Standard/Images/rssbutton.gif",
+   "truth": "true",
+   "at": "Menu.Item.html:6 names rssbutton"
+  },
+  {
+   "from": "ViewAuthor.ascx",
+   "to": "ViewAuthor.ascx.vb",
+   "truth": "true",
+   "at": "ViewAuthor.ascx:1 names ascx"
+  },
+  {
+   "from": "ucApproveArticles.ascx",
+   "to": "ucApproveArticles.ascx.vb",
+   "truth": "true",
+   "at": "ucApproveArticles.ascx:1 names ascx"
+  },
+  {
+   "from": "ucEditCustomFields.ascx",
+   "to": "ucHeader.ascx",
+   "truth": "true",
+   "at": "ucEditCustomFields.ascx:2 names ucHeader"
+  },
+  {
+   "from": "ucEditPage.ascx",
+   "to": "ucEditPage.ascx.vb",
+   "truth": "true",
+   "at": "ucEditPage.ascx:1 names ascx"
+  },
+  {
+   "from": "ucEditPage.ascx",
+   "to": "ucHeader.ascx",
+   "truth": "true",
+   "at": "ucEditPage.ascx:6 names ucHeader"
+  },
+  {
+   "from": "ucImportFeeds.ascx",
+   "to": "ucImportFeeds.ascx.vb",
+   "truth": "true",
+   "at": "ucImportFeeds.ascx:1 names ascx"
+  },
+  {
+   "from": "ucMyArticles.ascx",
+   "to": "ucHeader.ascx",
+   "truth": "true",
+   "at": "ucMyArticles.ascx:3 names ucHeader"
+  },
+  {
+   "from": "ucNotAuthenticated.ascx",
+   "to": "ucHeader.ascx",
+   "truth": "true",
+   "at": "ucNotAuthenticated.ascx:2 names ucHeader"
+  },
+  {
+   "from": "ucNotAuthenticated.ascx",
+   "to": "ucNotAuthenticated.ascx.vb",
+   "truth": "true",
+   "at": "ucNotAuthenticated.ascx:1 names ascx"
+  },
+  {
+   "from": "ucNotAuthorized.ascx",
+   "to": "ucHeader.ascx",
+   "truth": "true",
+   "at": "ucNotAuthorized.ascx:2 names ucHeader"
+  },
+  {
+   "from": "ucNotAuthorized.ascx",
+   "to": "ucNotAuthorized.ascx.vb",
+   "truth": "true",
+   "at": "ucNotAuthorized.ascx:1 names ascx"
+  },
+  {
+   "from": "ucSubmitNews.ascx",
+   "to": "Controls/UploadImages.ascx",
+   "truth": "true",
+   "at": "ucSubmitNews.ascx:9 names UploadImages"
+  },
+  {
+   "from": "ucSubmitNews.ascx",
+   "to": "ucHeader.ascx",
+   "truth": "true",
+   "at": "ucSubmitNews.ascx:7 names ucHeader"
+  },
+  {
+   "from": "ucSubmitNewsComplete.ascx",
+   "to": "ucSubmitNewsComplete.ascx.vb",
+   "truth": "true",
+   "at": "ucSubmitNewsComplete.ascx:1 names ascx"
+  },
+  {
+   "from": "ViewArticle.ascx.vb",
+   "to": "Components/ArticleController.vb",
+   "truth": "expected",
+   "at": "ViewArticle.ascx.vb:34 names ArticleController",
+   "why": "no reader reads VB.NET"
+  },
+  {
+   "from": "Components/ArticleController.vb",
+   "to": "Providers/DataProvider/DataProvider.vb",
+   "truth": "expected",
+   "at": "ArticleController.vb:202 names DataProvider",
+   "why": "no reader reads VB.NET"
+  },
+  {
+   "from": "Providers/DataProvider/SqlDataProvider/SqlDataProvider.vb",
+   "to": "SqlDataProvider/00.00.02.SqlDataProvider",
+   "truth": "expected",
+   "at": "SqlDataProvider.vb:151 names the procedure DnnForge_NewsArticles_GetArticle behind the owner and qualifier",
+   "why": "no reader reads VB.NET, nor SQL kept as .SqlDataProvider"
+  }
+ ]
+}

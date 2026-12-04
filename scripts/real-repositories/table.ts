@@ -9,7 +9,7 @@
  * @module
  */
 import type { RunLimits } from "./corpora";
-import type { ProcedureVerdict } from "./expectations";
+import type { LineVerdict, ProcedureVerdict } from "./expectations";
 import type { Ending } from "./toolOutput";
 
 /** The longest a message's line may be in the table, in characters. */
@@ -77,6 +77,8 @@ export interface CorpusResult {
   leftInCorpus?: { count: number; first: string[] };
   /** The scan held to the corpus's oracle of the places its C# names a stored procedure, where it has one. */
   procedures?: ProcedureVerdict;
+  /** The scan held to the corpus's lines read by hand, where it has them. */
+  lines?: LineVerdict;
 }
 
 /** The whole report of one run of the command. */
@@ -197,6 +199,10 @@ function renderCorpus(corpus: CorpusResult, limits: RunLimits): string[] {
     const verdict = corpus.procedures;
     facts.push(`Held to its oracle of ${count(verdict.places)} places where C# names a stored procedure, each read by hand: ${count(verdict.joined)} joined to the file that creates the procedure, ${count(verdict.leftAlone)} rightly joined to nothing, ${count(verdict.knownMisses)} known misses, ${verdict.broken.length === 0 ? "none broken" : `${count(verdict.broken.length)} broken`}.${verdict.knownMissWhy === undefined || verdict.knownMisses === 0 ? "" : ` The known misses: ${cell(verdict.knownMissWhy)}.`}${verdict.knownMissesJoined.length === 0 ? "" : ` Joined now though listed as known misses, so the list is out of date: ${verdict.knownMissesJoined.map(code).join(", ")}.`}`);
   }
+  if (corpus.lines !== undefined) {
+    const verdict = corpus.lines;
+    facts.push(`Held to ${count(verdict.lines)} lines read by hand in the source: ${count(verdict.held)} true lines drawn, ${count(verdict.falseDrawn)} false lines still drawn, ${count(verdict.expectedMissing)} expected lines still not drawn (known misses), ${verdict.broken.length === 0 ? "no true line lost" : `${count(verdict.broken.length)} true lines no longer drawn`}.${verdict.outOfDate.length === 0 ? "" : ` Drawn otherwise than read, so the reading is out of date: ${verdict.outOfDate.map((line) => `${code(line.from)} to ${code(line.to)} (read as ${line.truth})`).join(", ")}.`}`);
+  }
   for (const warning of corpus.warnings) {
     facts.push(`Said on the error stream: ${message(warning)}`);
   }
@@ -211,6 +217,15 @@ function renderCorpus(corpus: CorpusResult, limits: RunLimits): string[] {
     out.push("| --- | --- | --- | --- |");
     for (const place of corpus.procedures.broken) {
       out.push(`| ${place.id} | ${code(`${place.file}:${place.line}`)} | ${cell(place.wanted)} | ${cell(place.found)} |`);
+    }
+  }
+
+  if (corpus.lines !== undefined && corpus.lines.broken.length > 0) {
+    out.push("");
+    out.push("| True line no longer drawn | Where the source shows it |");
+    out.push("| --- | --- |");
+    for (const line of corpus.lines.broken) {
+      out.push(`| ${code(line.from)} to ${code(line.to)} | ${cell(line.at)} |`);
     }
   }
 
