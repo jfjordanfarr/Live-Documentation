@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/scanner-ui.ts`
-- Generated At: 2026-12-03T22:53:43.206Z
+- Generated At: 2026-12-04T04:48:52.413Z
 
 ## Authored
 ### Purpose
@@ -12,6 +12,8 @@ Client UI and browser host (`FileHost` + lazy `GrammarHost` over inlined gzipped
 
 ### Notes
 Created on `day/2026-11-25` (Turn 4, Track 4; see `2026-11-25.1.record.md`). Uses zero Node builtins, zero emoji, and only Explorer palette tokens.
+
+The leave-out screen is drawn while its walk of the folder goes (since 2026-12-03), and since 2026-12-04 nothing a person can press moves under their pointer while it does ([the day's record](../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/2026-12-04.1.record.md#turn-1)). Its lists are drawn into the rows already on screen (`drawInto`), so a button pressed or focused stays the same button across a part; each list remembers the order its rows were drawn in and keeps it while the walk goes and while the hand is on its column (the pointer over it, or the keyboard's focus in it), new rows coming after the rest; Will Be Read shows a folder's row from the moment its parent is listed, by name, its count filling in; a list takes its order by size once the walk has ended and the hand is away, its rows gliding there. A listener on a drawn node must depend only on what the node's key names, since the node kept is the first one drawn.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
@@ -65,7 +67,7 @@ read .yml files yet."), and the totals, which gather every such kind, say "these
 
 #### `createPageGrammars` {#symbol-createpagegrammars}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L460)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L525)
 - Returns: [`GrammarHost`](../../../engine/src/tooling/workspaceFiles.ts.mdmd.md#symbol-grammarhost)
 
 ##### `createPageGrammars` — Summary
@@ -73,7 +75,7 @@ Lazily inflates gzipped base64 tree-sitter `.wasm` payloads embedded in `<script
 
 #### `SCAN_WORDS` {#symbol-scan_words}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L983)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1054)
 
 ##### `SCAN_WORDS` — Summary
 The words the page says while it works, in one place. "Listing Files...", "Reading File Text..." and "Saving..." are
@@ -84,7 +86,7 @@ same words, as the first pass's did under the second's until 2026-12-03.
 
 #### `SCAN_BAR` {#symbol-scan_bar}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L997)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1068)
 
 ##### `SCAN_BAR` — Summary
 Where each stage of a scan starts and ends on the one bar, which runs once from empty to full across the whole scan.
@@ -94,7 +96,7 @@ owner's) with the processor slowed four times, 2026-12-03: listing 0.8 s, readin
 
 #### `formatScanProgress` {#symbol-formatscanprogress}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1011)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1082)
 - Parameters: `event`: [`ScanProgressEvent`](../../../generator/src/generatorCore.ts.mdmd.md#symbol-scanprogressevent)
 
 ##### `formatScanProgress` — Summary
@@ -102,14 +104,14 @@ Formats a {@link ScanProgressEvent} in the owner's plain phrases, with where the
 
 #### `NOT_LOOKED_INSIDE` {#symbol-not_looked_inside}
 - Type: const
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1026)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1097)
 
 ##### `NOT_LOOKED_INSIDE` — Summary
 The reason a scan's record gives for folders it left out whole without ever listing them, after the rule's own.
 
 #### `createScannerController` {#symbol-createscannercontroller}
 - Type: function
-- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1064)
+- Source: [source](../../../../../../packages/explorer/src/client/scanner-ui.ts#L1135)
 - Returns: [`ScannerController`](#symbol-scannercontroller)
 - Parameters: `options`: [`ScannerControllerOptions`](#symbol-scannercontrolleroptions)
 

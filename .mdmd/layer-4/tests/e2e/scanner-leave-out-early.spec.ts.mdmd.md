@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `tests/e2e/scanner-leave-out-early.spec.ts`
-- Generated At: 2026-12-03T22:53:48.689Z
+- Generated At: 2026-12-04T04:49:12.644Z
 
 ## Authored
 ### Purpose
@@ -29,7 +29,8 @@ _No public symbols detected_
 - `@live-documentation/stored-form` - `textOf`
 - `@playwright/test` - `Page`, `expect`, `test`
 - `node:fs` - `fs`
-- `node:path` - `path`
-- `node:url` - `pathToFileURL`
+- [`scanner-drop.SCANNER_HTML`](./scanner-drop.ts.mdmd.md#symbol-scanner_html)
+- [`scanner-drop.dropFolder`](./scanner-drop.ts.mdmd.md#symbol-dropfolder)
+- [`scanner-drop.openSlowed`](./scanner-drop.ts.mdmd.md#symbol-openslowed)
 - [`scanner-sample.makeScaleShapedSample`](./scanner-sample.ts.mdmd.md#symbol-makescaleshapedsample)
 <!-- LIVE-DOC:END Dependencies -->
