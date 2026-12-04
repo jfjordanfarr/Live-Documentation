@@ -5,7 +5,7 @@
 - Archetype: implementation
 - Code Path: `scripts/windows-proof/playwright.config.ts`
 - Entry: tooling
-- Generated At: 2026-12-04T04:34:15.391Z
+- Generated At: 2026-12-04T14:05:48.404Z
 
 ## Authored
 ### Purpose
@@ -15,13 +15,14 @@ The browser leg of the proof on Windows: the scanning page opened from disk with
 - Its own configuration, not the suite's (`tests/e2e/playwright.config.ts`), because the suite serves the built Explorer over a server and checks every sample bundle, which the page opened from disk needs none of.
 - Three files of cases: this folder's spec, the suite's walk of the page (`scanner-page.spec.ts`) and, in the first browser only, the engine in a page against Node (`page-scan.spec.ts`), which compares one engine with itself and gains nothing from a second browser of the same engine.
 - No traces and no video; a failing case keeps its screenshot and error text. One worker.
+- Each browser is two projects, one searching this folder and one the suite's, and the repository's root is never searched. As first written the root was the one `testDir`, and a folder named so is searched whole whatever `.gitignore` says: listing 64 cases took 58 s on 2026-12-04, with `node_modules`, `dist` and thirty-five builders' worktrees walked, and the owner's editor, whose Playwright extension lists again at each change it sees, held a core for forty-two minutes while builders wrote. Listing now takes 4 s. The project named for the browser is the one whose cases write digests under that name.
 
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `default` {#symbol-default}
 - Type: default (default)
-- Source: [source](../../../../scripts/windows-proof/playwright.config.ts#L25)
+- Source: [source](../../../../scripts/windows-proof/playwright.config.ts#L32)
 <!-- LIVE-DOC:END Public Symbols -->
 
 <!-- LIVE-DOC:BEGIN Dependencies -->
