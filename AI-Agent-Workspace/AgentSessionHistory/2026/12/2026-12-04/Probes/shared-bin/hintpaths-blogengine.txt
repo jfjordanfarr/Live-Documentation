@@ -1,0 +1,66 @@
+{
+ "corpus": "blogengine",
+ "projects": 3,
+ "solutions": 1,
+ "projectsWithHintPath": 3,
+ "hintPaths": 27,
+ "hintUsesProperty": 0,
+ "byPath": {
+  "one": 0,
+  "several": 0,
+  "none": 27
+ },
+ "byPathOneAmongSeveralByName": 0,
+ "pathNone": {
+  "nameOne": 0,
+  "nameSeveral": 0,
+  "nameNone": 27
+ },
+ "pathNoneNameOne": {
+  "inScan": 0,
+  "notInScan": 0
+ },
+ "pathNoneNameSeveral": {
+  "nearestOne": 0,
+  "solutionOne": 0,
+  "solutionNone": 0,
+  "solutionSeveral": 0
+ },
+ "nameNone": {
+  "inScan": 4,
+  "underPackages": 23,
+  "other": 0
+ },
+ "disagreements": {
+  "pathOneNearestElsewhere": 0,
+  "pathOneSolutionElsewhere": 0,
+  "pathOneOutsideItsSolutions": 0
+ }
+}
+NONE	BlogEngine/BlogEngine.Core/BlogEngine.Core.csproj	AjaxMin	..\..\lib\ajaxminify\AjaxMin.dll	lib/ajaxminify/AjaxMin.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	BlogEngine/BlogEngine.Core/BlogEngine.Core.csproj	BlogML	..\..\lib\blogml\BlogML.dll	lib/blogml/BlogML.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	BlogEngine/BlogEngine.Core/BlogEngine.Core.csproj	Dynamic	..\packages\DynamicQuery.1.0\lib\35\Dynamic.dll	BlogEngine/packages/DynamicQuery.1.0/lib/35/Dynamic.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	BlogEngine/BlogEngine.Core/BlogEngine.Core.csproj	ICSharpCode.SharpZipLib	..\..\lib\ICSharpCode.SharpZipLib.dll	lib/ICSharpCode.SharpZipLib.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	BlogEngine/BlogEngine.Core/BlogEngine.Core.csproj	Microsoft.Web.XmlTransform	..\packages\Microsoft.Web.Xdt.2.1.1\lib\net40\Microsoft.Web.XmlTransform.dll	BlogEngine/packages/Microsoft.Web.Xdt.2.1.1/lib/net40/Microsoft.Web.XmlTransform.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	BlogEngine/BlogEngine.Core/BlogEngine.Core.csproj	Newtonsoft.Json	..\packages\Newtonsoft.Json.6.0.8\lib\net45\Newtonsoft.Json.dll	BlogEngine/packages/Newtonsoft.Json.6.0.8/lib/net45/Newtonsoft.Json.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	BlogEngine/BlogEngine.Core/BlogEngine.Core.csproj	NuGet.Core	..\packages\NuGet.Core.2.8.2\lib\net40-Client\NuGet.Core.dll	BlogEngine/packages/NuGet.Core.2.8.2/lib/net40-Client/NuGet.Core.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	BlogEngine/BlogEngine.NET/BlogEngine.NET.csproj	ICSharpCode.SharpZipLib	..\..\lib\ICSharpCode.SharpZipLib.dll	lib/ICSharpCode.SharpZipLib.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	BlogEngine/BlogEngine.NET/BlogEngine.NET.csproj	Microsoft.Web.Infrastructure	..\packages\Microsoft.Web.Infrastructure.1.0.0.0\lib\net40\Microsoft.Web.Infrastructure.dll	BlogEngine/packages/Microsoft.Web.Infrastructure.1.0.0.0/lib/net40/Microsoft.Web.Infrastructure.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	BlogEngine/BlogEngine.NET/BlogEngine.NET.csproj	Newtonsoft.Json	..\packages\Newtonsoft.Json.7.0.1\lib\net45\Newtonsoft.Json.dll	BlogEngine/packages/Newtonsoft.Json.7.0.1/lib/net45/Newtonsoft.Json.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	BlogEngine/BlogEngine.NET/BlogEngine.NET.csproj	SimpleInjector	..\packages\SimpleInjector.3.1.0\lib\net45\SimpleInjector.dll	BlogEngine/packages/SimpleInjector.3.1.0/lib/net45/SimpleInjector.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	BlogEngine/BlogEngine.NET/BlogEngine.NET.csproj	SimpleInjector.Extensions.ExecutionContextScoping	..\packages\SimpleInjector.Extensions.ExecutionContextScoping.3.1.0\lib\net45\SimpleInjector.Extensions.ExecutionContextScoping.dll	BlogEngine/packages/SimpleInjector.Extensions.ExecutionContextScoping.3.1.0/lib/net45/SimpleInjector.Extensions.ExecutionContextScoping.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	BlogEngine/BlogEngine.NET/BlogEngine.NET.csproj	SimpleInjector.Integration.WebApi	..\packages\SimpleInjector.Integration.WebApi.3.1.0\lib\net45\SimpleInjector.Integration.WebApi.dll	BlogEngine/packages/SimpleInjector.Integration.WebApi.3.1.0/lib/net45/SimpleInjector.Integration.WebApi.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	BlogEngine/BlogEngine.NET/BlogEngine.NET.csproj	System.Net.Http.Formatting	..\packages\Microsoft.AspNet.WebApi.Client.5.2.3\lib\net45\System.Net.Http.Formatting.dll	BlogEngine/packages/Microsoft.AspNet.WebApi.Client.5.2.3/lib/net45/System.Net.Http.Formatting.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	BlogEngine/BlogEngine.NET/BlogEngine.NET.csproj	System.Web.Helpers	..\packages\Microsoft.AspNet.WebPages.3.2.3\lib\net45\System.Web.Helpers.dll	BlogEngine/packages/Microsoft.AspNet.WebPages.3.2.3/lib/net45/System.Web.Helpers.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	BlogEngine/BlogEngine.NET/BlogEngine.NET.csproj	System.Web.Http	..\packages\Microsoft.AspNet.WebApi.Core.5.2.3\lib\net45\System.Web.Http.dll	BlogEngine/packages/Microsoft.AspNet.WebApi.Core.5.2.3/lib/net45/System.Web.Http.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	BlogEngine/BlogEngine.NET/BlogEngine.NET.csproj	System.Web.Http.WebHost	..\packages\Microsoft.AspNet.WebApi.WebHost.5.2.3\lib\net45\System.Web.Http.WebHost.dll	BlogEngine/packages/Microsoft.AspNet.WebApi.WebHost.5.2.3/lib/net45/System.Web.Http.WebHost.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	BlogEngine/BlogEngine.NET/BlogEngine.NET.csproj	System.Web.Optimization	..\packages\Microsoft.AspNet.Web.Optimization.1.1.3\lib\net40\System.Web.Optimization.dll	BlogEngine/packages/Microsoft.AspNet.Web.Optimization.1.1.3/lib/net40/System.Web.Optimization.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	BlogEngine/BlogEngine.NET/BlogEngine.NET.csproj	System.Web.Razor	..\packages\Microsoft.AspNet.Razor.3.2.3\lib\net45\System.Web.Razor.dll	BlogEngine/packages/Microsoft.AspNet.Razor.3.2.3/lib/net45/System.Web.Razor.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	BlogEngine/BlogEngine.NET/BlogEngine.NET.csproj	System.Web.WebPages	..\packages\Microsoft.AspNet.WebPages.3.2.3\lib\net45\System.Web.WebPages.dll	BlogEngine/packages/Microsoft.AspNet.WebPages.3.2.3/lib/net45/System.Web.WebPages.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	BlogEngine/BlogEngine.NET/BlogEngine.NET.csproj	System.Web.WebPages.Deployment	..\packages\Microsoft.AspNet.WebPages.3.2.3\lib\net45\System.Web.WebPages.Deployment.dll	BlogEngine/packages/Microsoft.AspNet.WebPages.3.2.3/lib/net45/System.Web.WebPages.Deployment.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	BlogEngine/BlogEngine.NET/BlogEngine.NET.csproj	System.Web.WebPages.Razor	..\packages\Microsoft.AspNet.WebPages.3.2.3\lib\net45\System.Web.WebPages.Razor.dll	BlogEngine/packages/Microsoft.AspNet.WebPages.3.2.3/lib/net45/System.Web.WebPages.Razor.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	BlogEngine/BlogEngine.NET/BlogEngine.NET.csproj	WebGrease	..\packages\WebGrease.1.6.0\lib\WebGrease.dll	BlogEngine/packages/WebGrease.1.6.0/lib/WebGrease.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	BlogEngine/BlogEngine.Tests/BlogEngine.Tests.csproj	Newtonsoft.Json	..\packages\Newtonsoft.Json.6.0.8\lib\net45\Newtonsoft.Json.dll	BlogEngine/packages/Newtonsoft.Json.6.0.8/lib/net45/Newtonsoft.Json.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	BlogEngine/BlogEngine.Tests/BlogEngine.Tests.csproj	System.Net.Http.Formatting	..\packages\Microsoft.AspNet.WebApi.Client.5.2.3\lib\net45\System.Net.Http.Formatting.dll	BlogEngine/packages/Microsoft.AspNet.WebApi.Client.5.2.3/lib/net45/System.Net.Http.Formatting.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	BlogEngine/BlogEngine.Tests/BlogEngine.Tests.csproj	System.Web.Http	..\packages\Microsoft.AspNet.WebApi.Core.5.2.3\lib\net45\System.Web.Http.dll	BlogEngine/packages/Microsoft.AspNet.WebApi.Core.5.2.3/lib/net45/System.Web.Http.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	BlogEngine/BlogEngine.Tests/BlogEngine.Tests.csproj	System.Web.Http.WebHost	..\packages\Microsoft.AspNet.WebApi.WebHost.5.2.3\lib\net45\System.Web.Http.WebHost.dll	BlogEngine/packages/Microsoft.AspNet.WebApi.WebHost.5.2.3/lib/net45/System.Web.Http.WebHost.dll	absent	path=-	name=0	nearest=-	solution=-

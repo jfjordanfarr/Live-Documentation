@@ -1,6 +1,6 @@
 {
  "repository": "websitepanel-svn",
- "sampled": "lines from code to SQL read by hand on 2026-12-04 by builder sql, before any bound of a caller's product was built (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md): the whole export keeps Trunk beside seven Releases and three Branches, each a whole copy of the product with its own Database/install_db.sql; a line from Trunk's code is true to Trunk's script and false to any other copy's",
+ "sampled": "lines from code to SQL read by hand on 2026-12-04 by builder sql, before any bound of a caller's product was built (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-database-bounds/README.md): the whole export keeps Trunk beside seven Releases and three Branches, each a whole copy of the product with its own Database/install_db.sql; a line from Trunk's code is true to Trunk's script and false to any other copy's; then lines across a shared Bin folder read by hand by builder bin (Probes/shared-bin/README.md): a reference by HintPath is to the copy whose project builds the file the path names, and to no other copy",
  "lines": [
   {
    "from": "WebsitePanel/Trunk/Sources/WebsitePanel.EnterpriseServer/Code/Data/DataProvider.cs",
@@ -22,6 +22,47 @@
    "truth": "false",
    "at": "DataProvider.cs:2103 runs AddExchangeOrganization, which branch 1.2.0's own copy creates at install_db.sql:7137",
    "why": "another copy of the product"
+  },
+  {
+   "from": "WebsitePanel/Branches/1.2.0/Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/Code/Framework/ES.cs",
+   "to": "WebsitePanel/Branches/1.2.0/Sources/WebsitePanel.EnterpriseServer.Client/PackagesProxy.cs",
+   "truth": "true",
+   "at": "ES.cs:149 names the proxy type esPackages; read by hand on 2026-12-04 by builder bin (Probes/shared-bin): the branch's WebsitePanel.WebPortal.csproj references the proxies by a HintPath to ..\\..\\Bin\\WebsitePanel.EnterpriseServer.Client.dll, which is the file the branch's own WebsitePanel.EnterpriseServer.Client.csproj builds (OutputPath ..\\..\\Bin\\), and no other copy's; drawn since 2026-12-04 by the shared Bin rule, held on five copies side by side (Probes/shared-bin/copies.leave-out.txt), the whole export running out of heap"
+  },
+  {
+   "from": "WebsitePanel/Branches/1.2.0/Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/Code/Framework/ES.cs",
+   "to": "WebsitePanel/Trunk/Sources/WebsitePanel.EnterpriseServer.Client/PackagesProxy.cs",
+   "truth": "false",
+   "at": "ES.cs:149 names esPackages, which Trunk's copy of the proxies also declares; the branch's HintPath names the branch's own Bin folder (Probes/shared-bin)",
+   "why": "another copy of the product: eleven projects of the export build WebsitePanel.EnterpriseServer.Client.dll"
+  },
+  {
+   "from": "WebsitePanel/Trunk/Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/Code/Framework/ES.cs",
+   "to": "WebsitePanel/Branches/1.2.0/Sources/WebsitePanel.EnterpriseServer.Client/PackagesProxy.cs",
+   "truth": "false",
+   "at": "ES.cs:144 names esPackages; Trunk's HintPath names Trunk's own Bin folder (Probes/shared-bin)",
+   "why": "another copy of the product"
+  },
+  {
+   "from": "WebsitePanel/Branches/1.2.0/Sources/WebsitePanel.Providers.Virtualization.HyperVForPC/HyperVForPC.cs",
+   "to": "WebsitePanel/Branches/1.2.0/Sources/WebsitePanel.Providers.Base/Common/HostingServiceProviderBase.cs",
+   "truth": "expected",
+   "at": "HyperVForPC.cs:120 derives from HostingServiceProviderBase; its project's HintPath is ..\\WebsitePanel.Server\\bin\\WebsitePanel.Providers.Base.dll (line 51), a copy that the branch's WebsitePanel.Server project's build leaves in its own bin; WebsitePanel.Providers.Base.csproj builds to ..\\..\\Bin\\ (Probes/shared-bin)",
+   "why": "the path names a file no project of the scan builds there, and eleven projects build an assembly of that name: left unlinked and said, not guessed by nearness"
+  },
+  {
+   "from": "WebsitePanel.Installer/Releases/1.0/Sources/WebsitePanel.Setup/Common/ES.cs",
+   "to": "WebsitePanel/Releases/1.0/Sources/WebsitePanel.EnterpriseServer.Client/SystemProxy.cs",
+   "truth": "false",
+   "at": "ES.cs:119 names esSystem; WebsitePanel.Setup.csproj references the proxies by a HintPath to ..\\..\\Lib\\WebsitePanel.EnterpriseServer.Client.dll, a DLL kept in the installer's own Lib folder that no project of the scan builds (Probes/shared-bin)",
+   "why": "which copy of the source a checked-in DLL was built from, the text does not say"
+  },
+  {
+   "from": "WebsitePanel.Installer/Releases/1.0/Sources/WebsitePanel.Setup/Common/ES.cs",
+   "to": "WebsitePanel/Trunk/Sources/WebsitePanel.EnterpriseServer.Client/SystemProxy.cs",
+   "truth": "false",
+   "at": "ES.cs:119 names esSystem; the HintPath names a DLL in the installer's own Lib folder (Probes/shared-bin)",
+   "why": "which copy of the source a checked-in DLL was built from, the text does not say"
   }
  ]
 }

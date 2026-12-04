@@ -1,0 +1,25 @@
+file pairs before 50342, after 58365, added 8023, lost 0
+  into WebsitePanel/Branches: 4891
+  into WebsitePanel/Trunk: 1622
+  into WebsitePanel/Releases: 1510
+sample of 20 added, seed 20261204:
+WebsitePanel/Branches/1.1.1/Sources/Tools/WebsitePanel.Import.Enterprise/ConnectForm.cs -> WebsitePanel/Branches/1.1.1/Sources/WebsitePanel.EnterpriseServer/Code/Users/UserController.cs  [UserController]
+WebsitePanel/Branches/1.1.1/Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/DomainsAddDomainSelectType.ascx.cs -> WebsitePanel/Branches/1.1.1/Sources/WebsitePanel.EnterpriseServer.Base/Packages/Quotas.cs  [Quotas]
+WebsitePanel/Branches/1.1.1/Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/ExchangeServer/ExchangeMailboxMailFlowSettings.ascx.cs -> WebsitePanel/Branches/1.1.1/Sources/WebsitePanel.Providers.Base/HostedSolution/MailboxManagerActions.cs  [MailboxManagerActions]
+WebsitePanel/Branches/1.1.1/Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/SqlBackupDatabase.ascx.cs -> WebsitePanel/Branches/1.1.1/Sources/WebsitePanel.Providers.Base/Database/SqlDatabase.cs  [SqlDatabase]
+WebsitePanel/Branches/1.2.0/Sources/WebsitePanel.EnterpriseServer/esWebServers.asmx.cs -> WebsitePanel/Branches/1.2.0/Sources/WebsitePanel.Providers.Base/Web/WebSite.cs  [WebSite]
+WebsitePanel/Branches/1.2.0/Sources/WebsitePanel.WebPortal/DesktopModules/Ecommerce/Code/Framework/IPaymentMethod.cs -> WebsitePanel/Branches/1.2.0/Sources/WebsitePanel.EnterpriseServer.Base/Ecommerce/CheckoutDetails.cs  [CheckoutDetails]
+WebsitePanel/Branches/1.2.0/Sources/WebsitePanel.WebPortal/DesktopModules/Ecommerce/UserControls/PlanDomainOption.ascx.cs -> WebsitePanel/Branches/1.2.0/Sources/WebsitePanel.EnterpriseServer.Base/Ecommerce/Service.cs  [Service.DomainNameSvc]
+WebsitePanel/Branches/1.2.0/Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/MailAccountsEditAccount.ascx.cs -> WebsitePanel/Branches/1.2.0/Sources/WebsitePanel.EnterpriseServer.Base/Common/BusinessErrorCodes.cs  [BusinessErrorCodes]
+WebsitePanel/Branches/1.2.0/Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/VPSForPC/UserControls/ServerTabs.ascx.cs -> WebsitePanel/Branches/1.2.0/Sources/WebsitePanel.EnterpriseServer.Base/Packages/PackageContext.cs  [PackageContext]
+WebsitePanel/Branches/SSL Cert Management/Sources/WebsitePanel.EnterpriseServer.Client/FilesProxy.cs -> WebsitePanel/Branches/SSL Cert Management/Sources/WebsitePanel.Providers.Base/Common/ServiceProviderItem.cs  [ServiceProviderItem]
+WebsitePanel/Branches/SSL Cert Management/Sources/WebsitePanel.EnterpriseServer.Client/VirtualizationServerProxy.cs -> WebsitePanel/Branches/SSL Cert Management/Sources/WebsitePanel.Providers.Base/Virtualization/LibraryItem.cs  [LibraryItem]
+WebsitePanel/Branches/SSL Cert Management/Sources/WebsitePanel.EnterpriseServer/esBlackBerry.asmx.cs -> WebsitePanel/Branches/SSL Cert Management/Sources/WebsitePanel.Providers.Base/ResultObjects/ResultObject.cs  [ResultObject]
+WebsitePanel/Branches/SSL Cert Management/Sources/WebsitePanel.WebPortal/DesktopModules/Ecommerce/Code/EC.cs -> WebsitePanel/Branches/SSL Cert Management/Sources/WebsitePanel.EnterpriseServer.Client/ecServiceHandlerProxy.cs  [ecServiceHandlerProxy.ecServiceHandler]
+WebsitePanel/Branches/SSL Cert Management/Sources/WebsitePanel.WebPortal/DesktopModules/Ecommerce/UserControls/HostingPlanBillingCycles.ascx.cs -> WebsitePanel/Branches/SSL Cert Management/Sources/WebsitePanel.EnterpriseServer.Base/Ecommerce/BillingCycle.cs  [BillingCycle]
+WebsitePanel/Branches/SSL Cert Management/Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/DomainsEditDomain.ascx.cs -> WebsitePanel/Branches/SSL Cert Management/Sources/WebsitePanel.EnterpriseServer.Base/Servers/DomainInfo.cs  [DomainInfo]
+WebsitePanel/Releases/1.0/Sources/WebsitePanel.EnterpriseServer.Client/VirtualizationServerProxy.cs -> WebsitePanel/Releases/1.0/Sources/WebsitePanel.Providers.Base/Virtualization/VirtualMachine.cs  [VirtualMachine]
+WebsitePanel/Releases/1.0/Sources/WebsitePanel.EnterpriseServer/esExchangeServer.asmx.cs -> WebsitePanel/Releases/1.0/Sources/WebsitePanel.Providers.Base/HostedSolution/ExchangeItemStatistics.cs  [ExchangeItemStatistics]
+WebsitePanel/Trunk/Sources/WebsitePanel.EnterpriseServer.Client/ExchangeServerProxy.cs -> WebsitePanel/Trunk/Sources/WebsitePanel.Providers.Base/ResultObjects/ResultObject.cs  [ResultObject]
+WebsitePanel/Trunk/Sources/WebsitePanel.EnterpriseServer/Code/Virtualization/VirtualizationServerController.cs -> WebsitePanel/Trunk/Sources/WebsitePanel.Server.Client/VirtualizationServerProxy.cs  [VirtualizationServerProxy.VirtualizationServer]
+WebsitePanel/Trunk/Sources/WebsitePanel.WebPortal/DesktopModules/WebsitePanel/ProviderControls/hMailServer_EditForwarding.ascx.cs -> WebsitePanel/Trunk/Sources/WebsitePanel.Providers.Base/Mail/MailAlias.cs  [MailAlias]

@@ -1,0 +1,112 @@
+{
+ "corpus": "bugnet",
+ "projects": 23,
+ "solutions": 1,
+ "projectsWithHintPath": 22,
+ "hintPaths": 73,
+ "hintUsesProperty": 0,
+ "byPath": {
+  "one": 0,
+  "several": 0,
+  "none": 73
+ },
+ "byPathOneAmongSeveralByName": 0,
+ "pathNone": {
+  "nameOne": 0,
+  "nameSeveral": 0,
+  "nameNone": 73
+ },
+ "pathNoneNameOne": {
+  "inScan": 0,
+  "notInScan": 0
+ },
+ "pathNoneNameSeveral": {
+  "nearestOne": 0,
+  "solutionOne": 0,
+  "solutionNone": 0,
+  "solutionSeveral": 0
+ },
+ "nameNone": {
+  "inScan": 0,
+  "underPackages": 70,
+  "other": 3
+ },
+ "disagreements": {
+  "pathOneNearestElsewhere": 0,
+  "pathOneSolutionElsewhere": 0,
+  "pathOneOutsideItsSolutions": 0
+ }
+}
+NONE	src/BugNET.BLL/BugNET.BLL.csproj	log4net	..\packages\log4net.2.0.5\lib\net45-full\log4net.dll	src/packages/log4net.2.0.5/lib/net45-full/log4net.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET.Common/BugNET.Common.csproj	log4net	..\packages\log4net.2.0.5\lib\net45-full\log4net.dll	src/packages/log4net.2.0.5/lib/net45-full/log4net.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET.DAL/BugNET.DAL.csproj	log4net	..\packages\log4net.2.0.5\lib\net45-full\log4net.dll	src/packages/log4net.2.0.5/lib/net45-full/log4net.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET.DataAccess/BugNET.DataAccess.csproj	EntityFramework	..\packages\EntityFramework.6.1.3\lib\net45\EntityFramework.dll	src/packages/EntityFramework.6.1.3/lib/net45/EntityFramework.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET.DataAccess/BugNET.DataAccess.csproj	EntityFramework.SqlServer	..\packages\EntityFramework.6.1.3\lib\net45\EntityFramework.SqlServer.dll	src/packages/EntityFramework.6.1.3/lib/net45/EntityFramework.SqlServer.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET.Entities/BugNET.Entities.csproj	AutoMapper	..\packages\AutoMapper.3.2.1\lib\net40\AutoMapper.dll	src/packages/AutoMapper.3.2.1/lib/net40/AutoMapper.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET.Entities/BugNET.Entities.csproj	AutoMapper.Net4	..\packages\AutoMapper.3.2.1\lib\net40\AutoMapper.Net4.dll	src/packages/AutoMapper.3.2.1/lib/net40/AutoMapper.Net4.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET.Entities/BugNET.Entities.csproj	log4net	..\packages\log4net.2.0.5\lib\net45-full\log4net.dll	src/packages/log4net.2.0.5/lib/net45-full/log4net.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET.MailboxReader/BugNET.MailboxReader.csproj	HtmlAgilityPack	..\packages\HtmlAgilityPack.1.4.9\lib\Net45\HtmlAgilityPack.dll	src/packages/HtmlAgilityPack.1.4.9/lib/Net45/HtmlAgilityPack.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET.MailboxReader/BugNET.MailboxReader.csproj	log4net	..\packages\log4net.2.0.5\lib\net45-full\log4net.dll	src/packages/log4net.2.0.5/lib/net45-full/log4net.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET.MailboxReader.Tests/BugNET.MailboxReader.Tests.csproj	log4net	..\packages\log4net.2.0.5\lib\net45-full\log4net.dll	src/packages/log4net.2.0.5/lib/net45-full/log4net.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET.MailboxReader.Tests/BugNET.MailboxReader.Tests.csproj	nunit.framework	..\packages\NUnit.3.0.1\lib\net45\nunit.framework.dll	src/packages/NUnit.3.0.1/lib/net45/nunit.framework.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET.MercurialChangeGroupHook/BugNET.MercurialChangeGroupHook.csproj	log4net	..\packages\log4net.2.0.5\lib\net45-full\log4net.dll	src/packages/log4net.2.0.5/lib/net45-full/log4net.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET.MercurialChangeGroupHook/BugNET.MercurialChangeGroupHook.csproj	Mercurial.Net	..\packages\Mercurial.Net.1.1.1.607\lib\net35-Client\Mercurial.Net.dll	src/packages/Mercurial.Net.1.1.1.607/lib/net35-Client/Mercurial.Net.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET.Models/BugNET.Models.csproj	EntityFramework	..\packages\EntityFramework.6.1.3\lib\net45\EntityFramework.dll	src/packages/EntityFramework.6.1.3/lib/net45/EntityFramework.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET.Models/BugNET.Models.csproj	EntityFramework.SqlServer	..\packages\EntityFramework.6.1.3\lib\net45\EntityFramework.SqlServer.dll	src/packages/EntityFramework.6.1.3/lib/net45/EntityFramework.SqlServer.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET.SubversionHooks/BugNET.SubversionHooks.csproj	log4net	..\packages\log4net.2.0.5\lib\net45-full\log4net.dll	src/packages/log4net.2.0.5/lib/net45-full/log4net.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET.Tests/BugNET.Tests.csproj	log4net	..\packages\log4net.2.0.5\lib\net45-full\log4net.dll	src/packages/log4net.2.0.5/lib/net45-full/log4net.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET.Tests/BugNET.Tests.csproj	nunit.framework	..\packages\NUnit.3.0.1\lib\net45\nunit.framework.dll	src/packages/NUnit.3.0.1/lib/net45/nunit.framework.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	AjaxControlToolkit	..\packages\AjaxControlToolkit.15.1.4.0\lib\net40\AjaxControlToolkit.dll	src/packages/AjaxControlToolkit.15.1.4.0/lib/net40/AjaxControlToolkit.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	AjaxMin	..\packages\AjaxMin.5.14.5506.26202\lib\net40\AjaxMin.dll	src/packages/AjaxMin.5.14.5506.26202/lib/net40/AjaxMin.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	Antlr3.Runtime	..\packages\Antlr.3.5.0.2\lib\Antlr3.Runtime.dll	src/packages/Antlr.3.5.0.2/lib/Antlr3.Runtime.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	AspNet.ScriptManager.bootstrap	..\packages\AspNet.ScriptManager.bootstrap.3.3.6\lib\net45\AspNet.ScriptManager.bootstrap.dll	src/packages/AspNet.ScriptManager.bootstrap.3.3.6/lib/net45/AspNet.ScriptManager.bootstrap.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	AspNet.ScriptManager.jQuery	..\packages\AspNet.ScriptManager.jQuery.2.1.4\lib\net45\AspNet.ScriptManager.jQuery.dll	src/packages/AspNet.ScriptManager.jQuery.2.1.4/lib/net45/AspNet.ScriptManager.jQuery.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	AspNet.ScriptManager.jQuery.UI.Combined	..\packages\AspNet.ScriptManager.jQuery.UI.Combined.1.11.4\lib\net45\AspNet.ScriptManager.jQuery.UI.Combined.dll	src/packages/AspNet.ScriptManager.jQuery.UI.Combined.1.11.4/lib/net45/AspNet.ScriptManager.jQuery.UI.Combined.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	DotNetOpenAuth.AspNet	..\packages\DotNetOpenAuth.AspNet.4.3.4.13329\lib\net45-full\DotNetOpenAuth.AspNet.dll	src/packages/DotNetOpenAuth.AspNet.4.3.4.13329/lib/net45-full/DotNetOpenAuth.AspNet.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	DotNetOpenAuth.Core	..\packages\DotNetOpenAuth.Core.4.3.4.13329\lib\net45-full\DotNetOpenAuth.Core.dll	src/packages/DotNetOpenAuth.Core.4.3.4.13329/lib/net45-full/DotNetOpenAuth.Core.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	DotNetOpenAuth.GoogleOAuth2	..\packages\DotNetOpenAuth.GoogleOAuth2.1.1.2\lib\net40\DotNetOpenAuth.GoogleOAuth2.dll	src/packages/DotNetOpenAuth.GoogleOAuth2.1.1.2/lib/net40/DotNetOpenAuth.GoogleOAuth2.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	DotNetOpenAuth.OAuth	..\packages\DotNetOpenAuth.OAuth.Core.4.3.4.13329\lib\net45-full\DotNetOpenAuth.OAuth.dll	src/packages/DotNetOpenAuth.OAuth.Core.4.3.4.13329/lib/net45-full/DotNetOpenAuth.OAuth.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	DotNetOpenAuth.OAuth.Consumer	..\packages\DotNetOpenAuth.OAuth.Consumer.4.3.4.13329\lib\net45-full\DotNetOpenAuth.OAuth.Consumer.dll	src/packages/DotNetOpenAuth.OAuth.Consumer.4.3.4.13329/lib/net45-full/DotNetOpenAuth.OAuth.Consumer.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	DotNetOpenAuth.OpenId	..\packages\DotNetOpenAuth.OpenId.Core.4.3.4.13329\lib\net45-full\DotNetOpenAuth.OpenId.dll	src/packages/DotNetOpenAuth.OpenId.Core.4.3.4.13329/lib/net45-full/DotNetOpenAuth.OpenId.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	DotNetOpenAuth.OpenId.RelyingParty	..\packages\DotNetOpenAuth.OpenId.RelyingParty.4.3.4.13329\lib\net45-full\DotNetOpenAuth.OpenId.RelyingParty.dll	src/packages/DotNetOpenAuth.OpenId.RelyingParty.4.3.4.13329/lib/net45-full/DotNetOpenAuth.OpenId.RelyingParty.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	EntityFramework	..\packages\EntityFramework.6.1.3\lib\net45\EntityFramework.dll	src/packages/EntityFramework.6.1.3/lib/net45/EntityFramework.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	EntityFramework.SqlServer	..\packages\EntityFramework.6.1.3\lib\net45\EntityFramework.SqlServer.dll	src/packages/EntityFramework.6.1.3/lib/net45/EntityFramework.SqlServer.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	HtmlAgilityPack	..\packages\HtmlAgilityPack.1.4.9\lib\Net45\HtmlAgilityPack.dll	src/packages/HtmlAgilityPack.1.4.9/lib/Net45/HtmlAgilityPack.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	log4net	..\packages\log4net.2.0.5\lib\net45-full\log4net.dll	src/packages/log4net.2.0.5/lib/net45-full/log4net.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	Microsoft.AspNet.FriendlyUrls	..\packages\Microsoft.AspNet.FriendlyUrls.Core.1.0.2\lib\net45\Microsoft.AspNet.FriendlyUrls.dll	src/packages/Microsoft.AspNet.FriendlyUrls.Core.1.0.2/lib/net45/Microsoft.AspNet.FriendlyUrls.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	Microsoft.AspNet.Membership.OpenAuth	..\packages\Microsoft.AspNet.Membership.OpenAuth.2.0.1\lib\net45\Microsoft.AspNet.Membership.OpenAuth.dll	src/packages/Microsoft.AspNet.Membership.OpenAuth.2.0.1/lib/net45/Microsoft.AspNet.Membership.OpenAuth.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	Microsoft.AspNet.Web.Optimization.WebForms	..\packages\Microsoft.AspNet.Web.Optimization.WebForms.1.1.3\lib\net45\Microsoft.AspNet.Web.Optimization.WebForms.dll	src/packages/Microsoft.AspNet.Web.Optimization.WebForms.1.1.3/lib/net45/Microsoft.AspNet.Web.Optimization.WebForms.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	Microsoft.Azure.KeyVault.Core	..\packages\Microsoft.Azure.KeyVault.Core.1.0.0\lib\net40\Microsoft.Azure.KeyVault.Core.dll	src/packages/Microsoft.Azure.KeyVault.Core.1.0.0/lib/net40/Microsoft.Azure.KeyVault.Core.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	Microsoft.Data.Edm	..\packages\Microsoft.Data.Edm.5.7.0\lib\net40\Microsoft.Data.Edm.dll	src/packages/Microsoft.Data.Edm.5.7.0/lib/net40/Microsoft.Data.Edm.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	Microsoft.Data.OData	..\packages\Microsoft.Data.OData.5.7.0\lib\net40\Microsoft.Data.OData.dll	src/packages/Microsoft.Data.OData.5.7.0/lib/net40/Microsoft.Data.OData.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	Microsoft.Data.Services.Client	..\packages\Microsoft.Data.Services.Client.5.7.0\lib\net40\Microsoft.Data.Services.Client.dll	src/packages/Microsoft.Data.Services.Client.5.7.0/lib/net40/Microsoft.Data.Services.Client.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	Microsoft.ScriptManager.WebForms	..\packages\Microsoft.AspNet.ScriptManager.WebForms.5.0.0\lib\net45\Microsoft.ScriptManager.WebForms.dll	src/packages/Microsoft.AspNet.ScriptManager.WebForms.5.0.0/lib/net45/Microsoft.ScriptManager.WebForms.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	Microsoft.Web.Infrastructure	..\packages\Microsoft.Web.Infrastructure.1.0.0.0\lib\net40\Microsoft.Web.Infrastructure.dll	src/packages/Microsoft.Web.Infrastructure.1.0.0.0/lib/net40/Microsoft.Web.Infrastructure.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	Microsoft.WindowsAzure.Configuration	..\packages\Microsoft.WindowsAzure.ConfigurationManager.3.1.0\lib\net40\Microsoft.WindowsAzure.Configuration.dll	src/packages/Microsoft.WindowsAzure.ConfigurationManager.3.1.0/lib/net40/Microsoft.WindowsAzure.Configuration.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	Microsoft.WindowsAzure.Storage	..\packages\WindowsAzure.Storage.6.2.0\lib\net40\Microsoft.WindowsAzure.Storage.dll	src/packages/WindowsAzure.Storage.6.2.0/lib/net40/Microsoft.WindowsAzure.Storage.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	Newtonsoft.Json	..\packages\Newtonsoft.Json.7.0.1\lib\net45\Newtonsoft.Json.dll	src/packages/Newtonsoft.Json.7.0.1/lib/net45/Newtonsoft.Json.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	System.IO	..\packages\Microsoft.Bcl.1.1.6\lib\net45\System.IO.dll	src/packages/Microsoft.Bcl.1.1.6/lib/net45/System.IO.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	System.Net.Http.Extensions	..\packages\Microsoft.Net.Http.2.2.29\lib\net45\System.Net.Http.Extensions.dll	src/packages/Microsoft.Net.Http.2.2.29/lib/net45/System.Net.Http.Extensions.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	System.Net.Http.Primitives	..\packages\Microsoft.Net.Http.2.2.29\lib\net45\System.Net.Http.Primitives.dll	src/packages/Microsoft.Net.Http.2.2.29/lib/net45/System.Net.Http.Primitives.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	System.Runtime	..\packages\Microsoft.Bcl.1.1.6\lib\net45\System.Runtime.dll	src/packages/Microsoft.Bcl.1.1.6/lib/net45/System.Runtime.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	System.Spatial	..\packages\System.Spatial.5.7.0\lib\net40\System.Spatial.dll	src/packages/System.Spatial.5.7.0/lib/net40/System.Spatial.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	System.Threading.Tasks	..\packages\Microsoft.Bcl.1.1.6\lib\net45\System.Threading.Tasks.dll	src/packages/Microsoft.Bcl.1.1.6/lib/net45/System.Threading.Tasks.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	System.Web.Optimization	..\packages\Microsoft.AspNet.Web.Optimization.1.1.3\lib\net40\System.Web.Optimization.dll	src/packages/Microsoft.AspNet.Web.Optimization.1.1.3/lib/net40/System.Web.Optimization.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	System.Web.Providers	..\packages\Microsoft.AspNet.Providers.Core.2.0.0\lib\net40\System.Web.Providers.dll	src/packages/Microsoft.AspNet.Providers.Core.2.0.0/lib/net40/System.Web.Providers.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/BugNET_WAP/BugNET_WAP.csproj	WebGrease	..\packages\WebGrease.1.6.0\lib\WebGrease.dll	src/packages/WebGrease.1.6.0/lib/WebGrease.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/Library/HttpModules/Authentication/HttpModule.Authentication.csproj	log4net	..\..\..\packages\log4net.2.0.5\lib\net45-full\log4net.dll	src/packages/log4net.2.0.5/lib/net45-full/log4net.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/Library/HttpModules/Localization/HttpModule.Localization.csproj	log4net	..\..\..\packages\log4net.2.0.5\lib\net45-full\log4net.dll	src/packages/log4net.2.0.5/lib/net45-full/log4net.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/Library/HttpModules/MailBoxReader/HttpModule.MailBoxReader.csproj	log4net	..\..\..\packages\log4net.2.0.5\lib\net45-full\log4net.dll	src/packages/log4net.2.0.5/lib/net45-full/log4net.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/Library/Providers/DataProviders/SqlDataProvider/Provider.SqlDataProvider.csproj	log4net	..\..\..\..\packages\log4net.2.0.5\lib\net45-full\log4net.dll	src/packages/log4net.2.0.5/lib/net45-full/log4net.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/Library/Providers/HtmlEditorProviders/CkHtmlEditorProvider/Provider.CkHtmlEditorProvider.csproj	CKEditor.NET	..\..\..\..\packages\CkeditorForASP.NET.3.6.4.0\lib\CKEditor.NET.dll	src/packages/CkeditorForASP.NET.3.6.4.0/lib/CKEditor.NET.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/Library/Providers/HtmlEditorProviders/CkHtmlEditorProvider/Provider.CkHtmlEditorProvider.csproj	log4net	..\..\..\..\packages\log4net.2.0.5\lib\net45-full\log4net.dll	src/packages/log4net.2.0.5/lib/net45-full/log4net.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/Library/Providers/HtmlEditorProviders/HtmlEditorProvider/Provider.HtmlEditorProvider.csproj	log4net	..\..\..\..\packages\log4net.2.0.5\lib\net45-full\log4net.dll	src/packages/log4net.2.0.5/lib/net45-full/log4net.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/Library/Providers/HtmlEditorProviders/TextboxHtmlProvider/Provider.TextboxHtmlProvider.csproj	log4net	..\..\..\..\packages\log4net.2.0.5\lib\net45-full\log4net.dll	src/packages/log4net.2.0.5/lib/net45-full/log4net.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/Library/Providers/MembershipProviders/Provider.MembershipProviders.csproj	EntityFramework	..\..\..\packages\EntityFramework.6.1.3\lib\net45\EntityFramework.dll	src/packages/EntityFramework.6.1.3/lib/net45/EntityFramework.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/Library/Providers/MembershipProviders/Provider.MembershipProviders.csproj	EntityFramework.SqlServer	..\..\..\packages\EntityFramework.6.1.3\lib\net45\EntityFramework.SqlServer.dll	src/packages/EntityFramework.6.1.3/lib/net45/EntityFramework.SqlServer.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/Library/Providers/MembershipProviders/Provider.MembershipProviders.csproj	log4net	..\..\..\packages\log4net.2.0.5\lib\net45-full\log4net.dll	src/packages/log4net.2.0.5/lib/net45-full/log4net.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/Library/Providers/MembershipProviders/Provider.MembershipProviders.csproj	System.Web.Providers	..\..\..\packages\Microsoft.AspNet.Providers.Core.2.0.0\lib\net40\System.Web.Providers.dll	src/packages/Microsoft.AspNet.Providers.Core.2.0.0/lib/net40/System.Web.Providers.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/LumiSoft.Net/LumiSoft.Net.csproj	log4net	..\packages\log4net.2.0.5\lib\net40-full\log4net.dll	src/packages/log4net.2.0.5/lib/net40-full/log4net.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/UnitTests/UnitTests.csproj	log4net	..\..\lib\log4net.dll	lib/log4net.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/UnitTests/UnitTests.csproj	nunit.framework	..\..\lib\nunit.framework.dll	lib/nunit.framework.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/UnitTests/UnitTests.csproj	nunit.mocks	..\..\lib\nunit.mocks.dll	lib/nunit.mocks.dll	absent	path=-	name=0	nearest=-	solution=-

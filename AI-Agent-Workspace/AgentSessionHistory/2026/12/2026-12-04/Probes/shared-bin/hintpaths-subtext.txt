@@ -1,0 +1,94 @@
+{
+ "corpus": "subtext",
+ "projects": 11,
+ "solutions": 1,
+ "projectsWithHintPath": 7,
+ "hintPaths": 55,
+ "hintUsesProperty": 2,
+ "byPath": {
+  "one": 0,
+  "several": 0,
+  "none": 55
+ },
+ "byPathOneAmongSeveralByName": 0,
+ "pathNone": {
+  "nameOne": 0,
+  "nameSeveral": 0,
+  "nameNone": 55
+ },
+ "pathNoneNameOne": {
+  "inScan": 0,
+  "notInScan": 0
+ },
+ "pathNoneNameSeveral": {
+  "nearestOne": 0,
+  "solutionOne": 0,
+  "solutionNone": 0,
+  "solutionSeveral": 0
+ },
+ "nameNone": {
+  "inScan": 52,
+  "underPackages": 0,
+  "other": 3
+ },
+ "disagreements": {
+  "pathOneNearestElsewhere": 0,
+  "pathOneSolutionElsewhere": 0,
+  "pathOneOutsideItsSolutions": 0
+ }
+}
+NONE	src/Subtext.Framework/Infrastructure/Installation/Scripting/Subtext.Scripting.csproj	Microsoft.ApplicationBlocks.Data	..\Dependencies\Microsoft.ApplicationBlocks.Data.dll	src/Subtext.Framework/Infrastructure/Installation/Dependencies/Microsoft.ApplicationBlocks.Data.dll	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Framework/SubText.Framework.csproj	BlogML	..\packages\blogml.2.2.0\lib\BlogML.dll	src/packages/blogml.2.2.0/lib/BlogML.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Framework/SubText.Framework.csproj	blowery.Web.HttpCompress	..\Dependencies\blowery.Web.HttpCompress.dll	src/Dependencies/blowery.Web.HttpCompress.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Framework/SubText.Framework.csproj	CookComputing.XmlRpcV2	..\packages\xmlrpcnet.2.5.0\lib\net20\CookComputing.XmlRpcV2.dll	src/packages/xmlrpcnet.2.5.0/lib/net20/CookComputing.XmlRpcV2.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Framework/SubText.Framework.csproj	log4net	..\packages\log4net.1.2.10\lib\2.0\log4net.dll	src/packages/log4net.1.2.10/lib/2.0/log4net.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Framework/SubText.Framework.csproj	Lucene.Net	..\packages\Lucene.2.9.2.2\lib\Lucene.Net.dll	src/packages/Lucene.2.9.2.2/lib/Lucene.Net.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Framework/SubText.Framework.csproj	Microsoft.ApplicationBlocks.Data	..\Dependencies\Microsoft.ApplicationBlocks.Data.dll	src/Dependencies/Microsoft.ApplicationBlocks.Data.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Framework/SubText.Framework.csproj	Ninject	..\packages\Ninject.2.2.1.4\lib\net40-Full\Ninject.dll	src/packages/Ninject.2.2.1.4/lib/net40-Full/Ninject.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Framework/SubText.Framework.csproj	NuGet.Core	..\packages\NuGet.Core.1.3.20419.9005\lib\net40\NuGet.Core.dll	src/packages/NuGet.Core.1.3.20419.9005/lib/net40/NuGet.Core.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Framework/SubText.Framework.csproj	SgmlReaderDll	..\Dependencies\SgmlReaderDll.dll	src/Dependencies/SgmlReaderDll.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Framework/SubText.Framework.csproj	SimilarityNet	..\Dependencies\SimilarityNet.dll	src/Dependencies/SimilarityNet.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Framework/SubText.Framework.csproj	Snowball.Net	..\Dependencies\Snowball.Net.dll	src/Dependencies/Snowball.Net.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Framework/SubText.Framework.csproj	System.Web.Mvc	D:\dev\svn\subtext\trunk\src\Dependencies\System.Web.Mvc.dll	(unresolved)	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Framework/SubText.Framework.csproj	Velocit.RegularExpressions	..\Dependencies\Velocit.RegularExpressions.dll	src/Dependencies/Velocit.RegularExpressions.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Providers.BlogEntryEditor.FCKeditor/Subtext.Providers.BlogEntryEditor.FCKeditor.csproj	CookComputing.XmlRpcV2	..\packages\xmlrpcnet.2.5.0\lib\net20\CookComputing.XmlRpcV2.dll	src/packages/xmlrpcnet.2.5.0/lib/net20/CookComputing.XmlRpcV2.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Providers.BlogEntryEditor.FCKeditor/Subtext.Providers.BlogEntryEditor.FCKeditor.csproj	FredCK.FCKeditorV2	..\Dependencies\FredCK.FCKeditorV2.dll	src/Dependencies/FredCK.FCKeditorV2.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Providers.BlogEntryEditor.FCKeditor/Subtext.Providers.BlogEntryEditor.FCKeditor.csproj	Ninject	..\packages\Ninject.2.2.1.4\lib\net40-Full\Ninject.dll	src/packages/Ninject.2.2.1.4/lib/net40-Full/Ninject.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Web/SubText.Web.csproj	BlogML	..\packages\blogml.2.2.0\lib\BlogML.dll	src/packages/blogml.2.2.0/lib/BlogML.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Web/SubText.Web.csproj	CookComputing.XmlRpcV2	..\packages\xmlrpcnet.2.5.0\lib\net20\CookComputing.XmlRpcV2.dll	src/packages/xmlrpcnet.2.5.0/lib/net20/CookComputing.XmlRpcV2.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Web/SubText.Web.csproj	DotNetOpenAuth	..\packages\DotNetOpenAuth.3.4.7.11121\lib\DotNetOpenAuth.dll	src/packages/DotNetOpenAuth.3.4.7.11121/lib/DotNetOpenAuth.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Web/SubText.Web.csproj	freetextbox	..\Dependencies\freetextbox.dll	src/Dependencies/freetextbox.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Web/SubText.Web.csproj	HttpModuleMagic	..\packages\HttpModuleMagic.0.1\lib\net40\HttpModuleMagic.dll	src/packages/HttpModuleMagic.0.1/lib/net40/HttpModuleMagic.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Web/SubText.Web.csproj	Ionic.Zip	..\packages\DotNetZip.1.9.1.8\lib\net20\Ionic.Zip.dll	src/packages/DotNetZip.1.9.1.8/lib/net20/Ionic.Zip.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Web/SubText.Web.csproj	Jayrock	..\packages\jayrock.0.9.12915\lib\net4\Jayrock.dll	src/packages/jayrock.0.9.12915/lib/net4/Jayrock.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Web/SubText.Web.csproj	Jayrock.Json	..\packages\jayrock-json.0.9.12915\lib\net4\Jayrock.Json.dll	src/packages/jayrock-json.0.9.12915/lib/net4/Jayrock.Json.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Web/SubText.Web.csproj	log4net	..\packages\log4net.1.2.10\lib\2.0\log4net.dll	src/packages/log4net.1.2.10/lib/2.0/log4net.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Web/SubText.Web.csproj	Lucene.Net	..\packages\Lucene.2.9.2.2\lib\Lucene.Net.dll	src/packages/Lucene.2.9.2.2/lib/Lucene.Net.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Web/SubText.Web.csproj	Microsoft.ApplicationBlocks.Data	..\Dependencies\Microsoft.ApplicationBlocks.Data.dll	src/Dependencies/Microsoft.ApplicationBlocks.Data.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Web/SubText.Web.csproj	Microsoft.Web.Infrastructure	..\packages\Microsoft.Web.Infrastructure.1.0.0.0\lib\net40\Microsoft.Web.Infrastructure.dll	src/packages/Microsoft.Web.Infrastructure.1.0.0.0/lib/net40/Microsoft.Web.Infrastructure.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Web/SubText.Web.csproj	Ninject	..\packages\Ninject.2.2.1.4\lib\net40-Full\Ninject.dll	src/packages/Ninject.2.2.1.4/lib/net40-Full/Ninject.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Web/SubText.Web.csproj	Ninject.Web.Mvc	..\packages\Ninject.MVC3.2.2.2.0\lib\net40-Full\Ninject.Web.Mvc.dll	src/packages/Ninject.MVC3.2.2.2.0/lib/net40-Full/Ninject.Web.Mvc.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Web/SubText.Web.csproj	NuGet.Core	..\packages\NuGet.Core.1.3.20419.9005\lib\net40\NuGet.Core.dll	src/packages/NuGet.Core.1.3.20419.9005/lib/net40/NuGet.Core.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Web/SubText.Web.csproj	Snowball.Net	..\Dependencies\Snowball.Net.dll	src/Dependencies/Snowball.Net.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/Subtext.Web/SubText.Web.csproj	WebActivator	..\packages\WebActivator.1.5\lib\net40\WebActivator.dll	src/packages/WebActivator.1.5/lib/net40/WebActivator.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/SubtextUpgrader/SubtextUpgrader.csproj	Ionic.Zip	..\packages\DotNetZip.1.9.1.8\lib\net20\Ionic.Zip.dll	src/packages/DotNetZip.1.9.1.8/lib/net20/Ionic.Zip.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/SubtextUpgraderTests/SubtextUpgraderTests.csproj	MbUnit.Framework	..\..\tools\MbUnit\MbUnit.Framework.dll	tools/MbUnit/MbUnit.Framework.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/SubtextUpgraderTests/SubtextUpgraderTests.csproj	Moq	..\Dependencies\Moq.dll	src/Dependencies/Moq.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/UnitTests.Subtext/UnitTests.SubText.csproj	BlogML	..\packages\blogml.2.2.0\lib\BlogML.dll	src/packages/blogml.2.2.0/lib/BlogML.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/UnitTests.Subtext/UnitTests.SubText.csproj	CookComputing.XmlRpcV2	..\packages\xmlrpcnet.2.5.0\lib\net20\CookComputing.XmlRpcV2.dll	src/packages/xmlrpcnet.2.5.0/lib/net20/CookComputing.XmlRpcV2.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/UnitTests.Subtext/UnitTests.SubText.csproj	FredCK.FCKeditorV2	..\Dependencies\FredCK.FCKeditorV2.dll	src/Dependencies/FredCK.FCKeditorV2.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/UnitTests.Subtext/UnitTests.SubText.csproj	FreeTextBox	..\Dependencies\freetextbox.dll	src/Dependencies/freetextbox.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/UnitTests.Subtext/UnitTests.SubText.csproj	log4net	..\packages\log4net.1.2.10\lib\2.0\log4net.dll	src/packages/log4net.1.2.10/lib/2.0/log4net.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/UnitTests.Subtext/UnitTests.SubText.csproj	Lucene.Net	..\packages\Lucene.2.9.2.2\lib\Lucene.Net.dll	src/packages/Lucene.2.9.2.2/lib/Lucene.Net.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/UnitTests.Subtext/UnitTests.SubText.csproj	MbUnit.Framework	..\..\tools\MbUnit\MbUnit.Framework.dll	tools/MbUnit/MbUnit.Framework.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/UnitTests.Subtext/UnitTests.SubText.csproj	MbUnit.Framework.2.0	..\..\tools\MbUnit\MbUnit.Framework.2.0.dll	tools/MbUnit/MbUnit.Framework.2.0.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/UnitTests.Subtext/UnitTests.SubText.csproj	Microsoft.SqlServer.ConnectionInfo	..\Dependencies\Microsoft.SqlServer.ConnectionInfo.dll	src/Dependencies/Microsoft.SqlServer.ConnectionInfo.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/UnitTests.Subtext/UnitTests.SubText.csproj	Microsoft.SqlServer.Smo	..\Dependencies\Microsoft.SqlServer.Smo.dll	src/Dependencies/Microsoft.SqlServer.Smo.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/UnitTests.Subtext/UnitTests.SubText.csproj	Microsoft.SqlServer.SmoEnum	..\Dependencies\Microsoft.SqlServer.SmoEnum.dll	src/Dependencies/Microsoft.SqlServer.SmoEnum.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/UnitTests.Subtext/UnitTests.SubText.csproj	Microsoft.SqlServer.SqlEnum	..\Dependencies\Microsoft.SqlServer.SqlEnum.dll	src/Dependencies/Microsoft.SqlServer.SqlEnum.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/UnitTests.Subtext/UnitTests.SubText.csproj	Moq	..\Dependencies\Moq.dll	src/Dependencies/Moq.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/UnitTests.Subtext/UnitTests.SubText.csproj	Ninject	..\packages\Ninject.2.2.1.4\lib\net40-Full\Ninject.dll	src/packages/Ninject.2.2.1.4/lib/net40-Full/Ninject.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/UnitTests.Subtext/UnitTests.SubText.csproj	SgmlReaderDll	..\Dependencies\SgmlReaderDll.dll	src/Dependencies/SgmlReaderDll.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/UnitTests.Subtext/UnitTests.SubText.csproj	Snowball.Net	..\Dependencies\Snowball.Net.dll	src/Dependencies/Snowball.Net.dll	in-scan	path=-	name=0	nearest=-	solution=-
+NONE	src/UnitTests.Subtext/UnitTests.SubText.csproj	System.Web.Mvc	D:\dev\svn\subtext\trunk\src\Dependencies\System.Web.Mvc.dll	(unresolved)	absent	path=-	name=0	nearest=-	solution=-
+NONE	src/UnitTests.Subtext/UnitTests.SubText.csproj	Velocit.RegularExpressions	..\Dependencies\Velocit.RegularExpressions.dll	src/Dependencies/Velocit.RegularExpressions.dll	in-scan	path=-	name=0	nearest=-	solution=-
