@@ -1841,8 +1841,12 @@ function oneType(records: TypeRecord[], reach: ProjectReach): boolean {
   const byArity = new Map<number, TypeRecord[]>();
   for (const record of records) byArity.set(record.type.arity, [...(byArity.get(record.type.arity) ?? []), record]);
   const project = reach.projectOf(records[0].file);
+  // One file's declarations of one name are one type: C# allows two only in the branches of a conditional section
+  // (`#if NETCF` … `#else` …), which the reader reads both of (log4net's `PropertiesDictionary`, 2026-12-04).
   return Array.from(byArity.values()).every((group) =>
-    group.length === 1 || group.every((record) => record.type.partial && reach.projectOf(record.file) === project));
+    group.length === 1 ||
+    group.every((record) => record.file === group[0].file) ||
+    group.every((record) => record.type.partial && reach.projectOf(record.file) === project));
 }
 
 /**
