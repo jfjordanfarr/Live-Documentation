@@ -1,0 +1,7 @@
+#!/bin/bash
+# table.sh <picture> <cores>: one hold's run of the table probe, software drawing, the browser held to <cores>.
+D=/tmp/claude-1000/builder-cameras-1203
+cd /workspaces/Live-Documentation/.claude/worktrees/agent-a7fccff0590344686
+PICTURE="$1" LIVE_DOCS_BROWSER_CORES="$2" LIVE_DOCS_BROWSER_RENDERER=software npx playwright test --config $D/probe.config.ts table > $D/t.out 2>&1
+echo "== $1 at $2 cores" >> $D/table.txt
+grep -E "^TABLE|^OPEN|^ROW|Error:|passed|failed|Timeout" $D/t.out >> $D/table.txt

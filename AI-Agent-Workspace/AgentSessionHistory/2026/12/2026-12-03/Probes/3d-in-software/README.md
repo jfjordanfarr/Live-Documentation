@@ -1,6 +1,6 @@
 # Where a frame of the 3D map goes when WebGL is drawn in software
 
-Historical, of the evening of 2026-12-03: a measurement on the development machine, which is shared with other builders. Nothing in the product was changed for it. It is not kept current.
+Historical, of the evening of 2026-12-03, with [the table on two and four cores](#the-table-on-two-and-four-cores-the-night-of-2026-12-03-to-04) added that night: measurements on the development machine, which is shared with other builders. Nothing in the product was changed for them. It is not kept current.
 
 ## How it was read
 
@@ -64,6 +64,74 @@ No plain mend that changes no pixel on the card was found in this pass:
 
 Hold the gain by counts the page can report, not by the clock:
 - **Triangles a frame:** the renderer's `info.render.triangles`. For this repository's start in software, today 87,548; with an impostor about 13,400. Bound at twice the most measured.
-- **Draws at rest:** zero in five seconds with no pointer, on the estate and this repository. A case not yet written; it holds today.
+- **Draws at rest:** zero in five seconds with no pointer, on the estate and this repository. Written the same night as `tests/e2e/force-graph-rest-draws.spec.ts` (`b423d45b3`), on the estate's start, on the card and in software. It failed against a working copy that drew every frame: 45 draws on the card, 64 in software.
 
 A clock bound in frames a second would only stand beside them, set by the rule of at least twice the most measured, idle and beside load.
+
+## The table on two and four cores, the night of 2026-12-03 to 04
+
+Every software number above is twenty cores' software. Slowing the processor through the browser's own throttling slows the page's script and not SwiftShader's drawing threads, so it had never imitated a weak machine's 3D. Root asked for the browser itself held to two cores and to four, and for the two cheaper spheres tried in a working copy for their timing alone ([the evening's notes](../../2026-12-03.1.record.md#work-notes-after-turn-15-the-builder-corrects-its-own-sentence-and-roots-ruling-on-the-software-sphere-falls-with-it)). Other builders were at work, so the frames a second are soft; root keeps the absolute numbers for a quiet machine at the start of the next day, and the ratios below are what this night says.
+
+### How the table was read
+
+- **The probe:** [table-probe.spec.ts.txt](table-probe.spec.ts.txt), run by [table-hold.sh.txt](table-hold.sh.txt) inside one lane hold for each picture and number of cores, the holds taken in turn by [table-holds.sh.txt](table-holds.sh.txt). Its paths are those of the builder's worktree that night.
+- **The machine imitated:** WebGL in software (`LIVE_DOCS_BROWSER_RENDERER=software`), 1280×800, the browser held by `LIVE_DOCS_BROWSER_CORES` (`db249311d`). In every hold the probe listed the browser's processes: 8 with `Cpus_allowed_list` 0-1 (or 0-3), and 3 with every core, which are not this run's.
+- **A reading:** the page turns the camera a little at every frame, so that every frame is drawn, for 4 s; frames a second, the renderer's draws, and its draw calls and triangles.
+- **One hold, every variant, under the same load:** a page as built, read as a warm-up, as built, the empty scene (clear and present only), the half buffer, no free spheres, and as built again; a page with B (each free sphere an 8 by 8 ball, 112 triangles where today's has 264); a page with C (each free sphere a plain quad, no fog); and a page as built again. B and C are switched by the page's storage in a build with [the trial's lines](table-trial-spheres.py.txt), which change nothing unless asked; that build was never committed.
+- **A ratio** is against the mean of the first page's as-built readings in the same hold.
+
+Everything printed is in [table-printed.txt](table-printed.txt), twelve holds in the order run. The first was taken before the warm-up reading was added and is superseded by the second.
+
+### Triangles in each picture
+
+| Picture | Files shown | As built | B | C | No free spheres |
+| --- | --- | --- | --- | --- | --- |
+| Estate's 3D start | 1 of 36, in 2 groups | 4,342 | 4,038 | 3,818 | 3,814 |
+| Pin of `forceGraphCamera.ts`, one hop | 4 | 5,574 | 4,966 | 4,526 | 4,518 |
+| Pin of `forceGraphScope.ts`, one hop, tests hidden ("the dozen") | 25 | 16,004 | 12,204 | 9,454 | 9,404 |
+| This repository's 3D start | 235 | 78,060 | 42,340 | 16,490 | 16,018 |
+
+The pin root named, `forceGraphCamera.ts`, shows only four files, so `forceGraphScope.ts` (eleven files beside it) was added as the pin of about a dozen. Four to six draw calls in each.
+
+### The table
+
+As built in ms a frame; the rest as ratios to it.
+
+| Picture, cores | As built | Empty | Half buffer | No free spheres | B | C | Last page as built |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Estate, 2 | 78 | 0.33 | 0.67 | 1.05 | 1.03 | 1.00 | 71 to 80 |
+| Estate, 4 | 52 | 0.52 | 0.63 | 1.23 | 0.88 | 0.94 | 46 to 51 |
+| Pin of four, 2 | 73 | 0.25 | 0.81 | 1.33 | 0.86 | 0.85 | 62 to 65 |
+| Pin of four, 4 | 66 | 0.36 | 0.70 | 1.32 | 0.88 | 0.85 | 54 to 63 |
+| Dozen, 2 (second run) | 144 | 0.18 | 0.65 | 0.97 | 0.76 | 0.72 | 295 to 320 |
+| Dozen, 4 (two runs) | 83 and 96 | 0.20, 0.22 | 0.66, 0.65 | 1.02, 1.15 | 0.86, 0.82 | not read | 182 to 238 |
+| Repository, 2 | 282 | 0.09 | 0.82 | 0.56 | 1.00 | 0.49 to 0.62 | 247 to 271 |
+| Repository, 4 (first run) | 175 | 0.14 | 0.94 | 0.61 | 0.66 | 0.51 | 523 to 887 |
+
+Two cores against four, as built: the repository's start 282 ms against 175, the dozen 144 against 83 to 96, the estate 78 against 52. The empty scene costs 17 to 44 ms at either.
+
+**The loose holds,** whose last page as built moved far from its first:
+- **Dozen, 2 cores:** the last page read 2.2 times the first, in both runs (first run 142 to 322 in the first page, 313 to 343 in the last), at a load of only 18. Load does not explain it, and the reason was not found; the quiet machine should look again. B and C there are bounded loosely.
+- **Dozen, 4 cores:** in both runs C's page fell in a load spike (load 40 to 48; 212 to 312 ms), and so did the last page as built. C is not read there.
+- **Repository, 4 cores, first run:** the last page fell in a spike of load 47 (523 to 887 ms); the pages before it are used.
+- **Repository, 4 cores, second run:** 285 ms as built at first, 122 in the last page as the load fell from 37 to 19, so its B (0.55) and C (0.35) are not comparable with it and are not used.
+
+### What holds across the holds
+
+1. A software frame at this size costs about 20 to 30 ms before anything is drawn (the clear and the present), so it cannot pass about 40 to 50 frames a second.
+2. On small pictures the pixels cost more than the triangles: half the buffer gives 0.63 to 0.81. On the repository's start it gives only 0.82 to 0.95; there the triangles rule.
+3. On the repository's start the free spheres are four fifths of the triangles and about 40% of the frame (no free spheres 0.54 to 0.61). On the small pictures their absence saved nothing measurable; those readings came out higher, and so did the reading as built taken just after them in the same page.
+4. B, half the triangles, does not halve the cost: 1.00 on the repository at 2 cores and 0.66 at 4, 0.76 to 0.86 on the dozen, about nothing on the small pictures.
+5. C costs about what no free spheres at all cost on the repository's start (0.49 to 0.62 against 0.56 at 2 cores; 0.51 against 0.61 at 4), and 0.72 on the dozen at 2 cores.
+
+### One sentence for each kind of picture
+
+On a machine of two to four cores drawing in software, under this night's load:
+- **A small picture** (the estate's start, a pin of four files) draws at 13 to 20 frames a second. Its cost is the pixels and a frame's fixed cost, not the spheres, so neither cheaper sphere would be felt.
+- **A pin of about a dozen files** (25 shown) draws at about 7 frames a second on two cores and 10 to 12 on four. The spheres are about 40% of its triangles; either cheaper sphere gives back 15 to 30%, and half the buffer about a third.
+- **This repository's start** (235 files) draws at about 3.5 frames a second on two cores and 5.7 on four. The free spheres are most of its weight: the plain quad would bring it to about 7 and 11, and the coarser ball helps on four cores only.
+- **A still picture** costs nothing at any size: nothing is drawn again at rest (`b423d45b3`).
+
+### What the quiet machine should read
+
+The absolute numbers, with the same probe and holds; and the dozen at two cores again, whose last page read twice its first for a reason this night did not find.

@@ -1,0 +1,227 @@
+Printed by the table probe (table-probe.spec.ts.txt), each "==" one lane hold, in the order run on the night of 2026-12-03 to 04.
+The first six holds' rows below were copied from the runner's output before a rerun's script cleared its file; the later
+holds' rows are the file as written.
+
+== estate at 2 cores (the first try, before the warm-up reading was added; superseded by the next hold)
+TABLE estate | cores 2 | load 23.02 26.38 18.75 | browsers' cores: 8 Cpus_allowed_list: 0-1 3 Cpus_allowed_list: 0-19
+OPEN estate built in 7.0 s | 36 files, 100 references, 15 dependencies outside the scan · 1 of 36 files shown · 2 groups, 0 alone
+ROW estate 2 built today | 122 ms 8.2 fps | 32 draws 5 calls 4342 triangles
+ROW estate 2 built empty | 40 ms 25.0 fps | 100 draws 0 calls 0 triangles
+ROW estate 2 built half | 72 ms 14.0 fps | 55 draws 5 calls 4342 triangles
+ROW estate 2 built nospheres | 90 ms 11.1 fps | 44 draws 4 calls 3814 triangles
+OPEN estate ball8 in 5.7 s | 36 files, 100 references, 15 dependencies outside the scan · 1 of 36 files shown · 2 groups, 0 alone
+ROW estate 2 ball8 today | 88 ms 11.3 fps | 45 draws 5 calls 4038 triangles
+OPEN estate quad in 4.5 s | 36 files, 100 references, 15 dependencies outside the scan · 1 of 36 files shown · 2 groups, 0 alone
+ROW estate 2 quad today | 85 ms 11.7 fps | 47 draws 5 calls 3818 triangles
+OPEN estate built in 4.2 s | 36 files, 100 references, 15 dependencies outside the scan · 1 of 36 files shown · 2 groups, 0 alone
+ROW estate 2 built today | 82 ms 12.2 fps | 49 draws 5 calls 4342 triangles
+TABLE END estate | load 18.20 24.55 18.60
+== estate at 2 cores
+TABLE estate | cores 2 | load 7.83 18.93 17.21 | browsers' cores: 8 Cpus_allowed_list: 0-1 3 Cpus_allowed_list: 0-19
+OPEN estate built in 4.1 s | 36 files, 100 references, 15 dependencies outside the scan · 1 of 36 files shown · 2 groups, 0 alone
+ROW estate 2 built warm | 72 ms 13.9 fps | 55 draws 5 calls 4342 triangles
+ROW estate 2 built today | 71 ms 14.0 fps | 56 draws 5 calls 4342 triangles
+ROW estate 2 built empty | 26 ms 39.2 fps | 156 draws 0 calls 0 triangles
+ROW estate 2 built half | 52 ms 19.4 fps | 77 draws 5 calls 4342 triangles
+ROW estate 2 built nospheres | 82 ms 12.2 fps | 49 draws 4 calls 3814 triangles
+ROW estate 2 built today | 92 ms 10.9 fps | 43 draws 5 calls 4342 triangles
+OPEN estate ball8 in 4.0 s | 36 files, 100 references, 15 dependencies outside the scan · 1 of 36 files shown · 2 groups, 0 alone
+ROW estate 2 ball8 warm | 79 ms 12.6 fps | 50 draws 5 calls 4038 triangles
+ROW estate 2 ball8 today | 80 ms 12.4 fps | 50 draws 5 calls 4038 triangles
+OPEN estate quad in 4.1 s | 36 files, 100 references, 15 dependencies outside the scan · 1 of 36 files shown · 2 groups, 0 alone
+ROW estate 2 quad warm | 79 ms 12.7 fps | 51 draws 5 calls 3818 triangles
+ROW estate 2 quad today | 78 ms 12.8 fps | 51 draws 5 calls 3818 triangles
+OPEN estate built in 4.2 s | 36 files, 100 references, 15 dependencies outside the scan · 1 of 36 files shown · 2 groups, 0 alone
+ROW estate 2 built warm | 80 ms 12.5 fps | 49 draws 5 calls 4342 triangles
+ROW estate 2 built today | 71 ms 14.1 fps | 56 draws 5 calls 4342 triangles
+TABLE END estate | load 14.42 18.26 17.10
+== estate at 4 cores
+TABLE estate | cores 4 | load 8.72 16.21 16.46 | browsers' cores: 3 Cpus_allowed_list: 0-19 8 Cpus_allowed_list: 0-3
+OPEN estate built in 2.9 s | 36 files, 100 references, 15 dependencies outside the scan · 1 of 36 files shown · 2 groups, 0 alone
+ROW estate 4 built warm | 55 ms 18.3 fps | 73 draws 5 calls 4342 triangles
+ROW estate 4 built today | 50 ms 20.2 fps | 81 draws 5 calls 4342 triangles
+ROW estate 4 built empty | 27 ms 37.6 fps | 150 draws 0 calls 0 triangles
+ROW estate 4 built half | 33 ms 30.3 fps | 121 draws 5 calls 4342 triangles
+ROW estate 4 built nospheres | 64 ms 15.6 fps | 62 draws 4 calls 3814 triangles
+ROW estate 4 built today | 52 ms 19.4 fps | 77 draws 5 calls 4342 triangles
+OPEN estate ball8 in 3.5 s | 36 files, 100 references, 15 dependencies outside the scan · 1 of 36 files shown · 2 groups, 0 alone
+ROW estate 4 ball8 warm | 47 ms 21.3 fps | 85 draws 5 calls 4038 triangles
+ROW estate 4 ball8 today | 46 ms 21.6 fps | 86 draws 5 calls 4038 triangles
+OPEN estate quad in 2.8 s | 36 files, 100 references, 15 dependencies outside the scan · 1 of 36 files shown · 2 groups, 0 alone
+ROW estate 4 quad warm | 47 ms 21.3 fps | 85 draws 5 calls 3818 triangles
+ROW estate 4 quad today | 49 ms 20.5 fps | 82 draws 5 calls 3818 triangles
+OPEN estate built in 3.2 s | 36 files, 100 references, 15 dependencies outside the scan · 1 of 36 files shown · 2 groups, 0 alone
+ROW estate 4 built warm | 51 ms 19.5 fps | 78 draws 5 calls 4342 triangles
+ROW estate 4 built today | 46 ms 21.8 fps | 87 draws 5 calls 4342 triangles
+TABLE END estate | load 12.22 15.66 16.25
+== pin at 2 cores
+TABLE pin | cores 2 | load 7.11 12.96 15.21 | browsers' cores: 8 Cpus_allowed_list: 0-1 3 Cpus_allowed_list: 0-19
+OPEN pin built in 12.8 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 4 of 1,637 files shown
+ROW pin 2 built warm | 65 ms 15.4 fps | 61 draws 6 calls 5574 triangles
+ROW pin 2 built today | 69 ms 14.4 fps | 57 draws 6 calls 5574 triangles
+ROW pin 2 built empty | 18 ms 54.7 fps | 219 draws 0 calls 0 triangles
+ROW pin 2 built half | 59 ms 17.0 fps | 68 draws 6 calls 5574 triangles
+ROW pin 2 built nospheres | 97 ms 10.3 fps | 41 draws 5 calls 4518 triangles
+ROW pin 2 built today | 86 ms 11.6 fps | 46 draws 6 calls 5574 triangles
+OPEN pin ball8 in 12.3 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 4 of 1,637 files shown
+ROW pin 2 ball8 warm | 58 ms 17.3 fps | 69 draws 6 calls 4966 triangles
+ROW pin 2 ball8 today | 63 ms 15.9 fps | 63 draws 6 calls 4966 triangles
+OPEN pin quad in 11.8 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 4 of 1,637 files shown
+ROW pin 2 quad warm | 61 ms 16.5 fps | 66 draws 6 calls 4526 triangles
+ROW pin 2 quad today | 62 ms 16.0 fps | 64 draws 6 calls 4526 triangles
+OPEN pin built in 12.8 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 4 of 1,637 files shown
+ROW pin 2 built warm | 62 ms 16.0 fps | 64 draws 6 calls 5574 triangles
+ROW pin 2 built today | 65 ms 15.5 fps | 62 draws 6 calls 5574 triangles
+TABLE END pin | load 10.02 12.60 14.85
+== pin at 4 cores
+TABLE pin | cores 4 | load 3.28 8.54 12.95 | browsers' cores: 3 Cpus_allowed_list: 0-19 8 Cpus_allowed_list: 0-3
+OPEN pin built in 17.2 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 4 of 1,637 files shown
+ROW pin 4 built warm | 60 ms 16.8 fps | 67 draws 6 calls 5574 triangles
+ROW pin 4 built today | 63 ms 15.9 fps | 63 draws 6 calls 5574 triangles
+ROW pin 4 built empty | 24 ms 41.8 fps | 167 draws 0 calls 0 triangles
+ROW pin 4 built half | 46 ms 21.5 fps | 86 draws 6 calls 5574 triangles
+ROW pin 4 built nospheres | 87 ms 11.5 fps | 46 draws 5 calls 4518 triangles
+ROW pin 4 built today | 76 ms 13.1 fps | 52 draws 6 calls 5574 triangles
+OPEN pin ball8 in 11.2 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 4 of 1,637 files shown
+ROW pin 4 ball8 warm | 50 ms 20.0 fps | 80 draws 6 calls 4966 triangles
+ROW pin 4 ball8 today | 58 ms 17.2 fps | 69 draws 6 calls 4966 triangles
+OPEN pin quad in 11.5 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 4 of 1,637 files shown
+ROW pin 4 quad warm | 57 ms 17.4 fps | 69 draws 6 calls 4526 triangles
+ROW pin 4 quad today | 56 ms 17.9 fps | 71 draws 6 calls 4526 triangles
+OPEN pin built in 11.5 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 4 of 1,637 files shown
+ROW pin 4 built warm | 54 ms 18.4 fps | 73 draws 6 calls 5574 triangles
+ROW pin 4 built today | 63 ms 15.9 fps | 63 draws 6 calls 5574 triangles
+TABLE END pin | load 10.29 9.93 12.98
+== repo at 2 cores
+TABLE repo | cores 2 | load 10.03 9.88 12.95 | browsers' cores: 8 Cpus_allowed_list: 0-1 3 Cpus_allowed_list: 0-19
+OPEN repo built in 27.0 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 235 of 1,637 files shown · 90 groups, 145 alone
+ROW repo 2 built warm | 348 ms 2.9 fps | 11 draws 4 calls 78060 triangles
+ROW repo 2 built today | 290 ms 3.4 fps | 14 draws 4 calls 78060 triangles
+ROW repo 2 built empty | 25 ms 40.8 fps | 164 draws 0 calls 0 triangles
+ROW repo 2 built half | 230 ms 4.4 fps | 17 draws 3 calls 78058 triangles
+ROW repo 2 built nospheres | 157 ms 6.4 fps | 25 draws 2 calls 16018 triangles
+ROW repo 2 built today | 273 ms 3.7 fps | 15 draws 3 calls 78058 triangles
+OPEN repo ball8 in 21.4 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 235 of 1,637 files shown · 90 groups, 145 alone
+ROW repo 2 ball8 warm | 267 ms 3.7 fps | 15 draws 4 calls 42340 triangles
+ROW repo 2 ball8 today | 281 ms 3.6 fps | 14 draws 4 calls 42340 triangles
+OPEN repo quad in 22.3 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 235 of 1,637 files shown · 90 groups, 145 alone
+ROW repo 2 quad warm | 173 ms 5.8 fps | 23 draws 4 calls 16490 triangles
+ROW repo 2 quad today | 138 ms 7.2 fps | 29 draws 4 calls 16490 triangles
+OPEN repo built in 23.0 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 235 of 1,637 files shown · 90 groups, 145 alone
+ROW repo 2 built warm | 247 ms 4.0 fps | 16 draws 4 calls 78060 triangles
+ROW repo 2 built today | 271 ms 3.7 fps | 14 draws 4 calls 78060 triangles
+TABLE END repo | load 19.72 13.62 13.85
+== repo at 4 cores
+TABLE repo | cores 4 | load 27.72 17.57 15.21 | browsers' cores: 3 Cpus_allowed_list: 0-19 8 Cpus_allowed_list: 0-3
+OPEN repo built in 17.8 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 235 of 1,637 files shown · 90 groups, 145 alone
+ROW repo 4 built warm | 185 ms 5.4 fps | 21 draws 4 calls 78060 triangles
+ROW repo 4 built today | 175 ms 5.7 fps | 23 draws 4 calls 78060 triangles
+ROW repo 4 built empty | 24 ms 42.5 fps | 170 draws 0 calls 0 triangles
+ROW repo 4 built half | 164 ms 6.1 fps | 24 draws 3 calls 78058 triangles
+ROW repo 4 built nospheres | 107 ms 9.3 fps | 37 draws 2 calls 16018 triangles
+ROW repo 4 built today | 165 ms 6.1 fps | 24 draws 3 calls 78058 triangles
+OPEN repo ball8 in 12.7 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 235 of 1,637 files shown · 90 groups, 145 alone
+ROW repo 4 ball8 warm | 120 ms 8.4 fps | 33 draws 4 calls 42340 triangles
+ROW repo 4 ball8 today | 116 ms 8.6 fps | 34 draws 4 calls 42340 triangles
+OPEN repo quad in 9.7 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 235 of 1,637 files shown · 90 groups, 145 alone
+ROW repo 4 quad warm | 91 ms 10.9 fps | 43 draws 4 calls 16490 triangles
+ROW repo 4 quad today | 89 ms 11.2 fps | 44 draws 4 calls 16490 triangles
+OPEN repo built in 50.4 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 235 of 1,637 files shown · 90 groups, 145 alone
+ROW repo 4 built warm | 523 ms 1.9 fps | 7 draws 4 calls 78060 triangles
+ROW repo 4 built today | 887 ms 1.1 fps | 4 draws 4 calls 78060 triangles
+TABLE END repo | load 47.49 25.41 18.22
+== dozen at 2 cores
+TABLE dozen | cores 2 | load 6.00 17.95 17.62 | browsers' cores: 8 Cpus_allowed_list: 0-1 3 Cpus_allowed_list: 0-19
+OPEN dozen built in 40.2 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 25 of 1,637 files shown
+ROW dozen 2 built warm | 142 ms 7.0 fps | 28 draws 6 calls 16004 triangles
+ROW dozen 2 built today | 134 ms 7.4 fps | 30 draws 6 calls 16004 triangles
+ROW dozen 2 built empty | 28 ms 35.4 fps | 142 draws 0 calls 0 triangles
+ROW dozen 2 built half | 151 ms 6.6 fps | 26 draws 6 calls 16004 triangles
+ROW dozen 2 built nospheres | 309 ms 3.2 fps | 13 draws 5 calls 9404 triangles
+ROW dozen 2 built today | 322 ms 3.1 fps | 12 draws 6 calls 16004 triangles
+OPEN dozen ball8 in 35.7 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 25 of 1,637 files shown
+ROW dozen 2 ball8 warm | 120 ms 8.3 fps | 33 draws 6 calls 12204 triangles
+ROW dozen 2 ball8 today | 109 ms 9.1 fps | 36 draws 6 calls 12204 triangles
+OPEN dozen quad in 28.7 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 25 of 1,637 files shown
+ROW dozen 2 quad warm | 102 ms 9.8 fps | 39 draws 6 calls 9454 triangles
+ROW dozen 2 quad today | 103 ms 9.7 fps | 39 draws 6 calls 9454 triangles
+OPEN dozen built in 39.8 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 25 of 1,637 files shown
+ROW dozen 2 built warm | 343 ms 2.9 fps | 11 draws 6 calls 16004 triangles
+ROW dozen 2 built today | 313 ms 3.2 fps | 12 draws 6 calls 16004 triangles
+TABLE END dozen | load 28.41 20.90 18.73
+== dozen at 4 cores
+TABLE dozen | cores 4 | load 22.44 20.63 18.76 | browsers' cores: 3 Cpus_allowed_list: 0-19 8 Cpus_allowed_list: 0-3
+OPEN dozen built in 21.9 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 25 of 1,637 files shown
+ROW dozen 4 built warm | 94 ms 10.6 fps | 42 draws 6 calls 16004 triangles
+ROW dozen 4 built today | 92 ms 10.9 fps | 43 draws 6 calls 16004 triangles
+ROW dozen 4 built empty | 21 ms 47.4 fps | 190 draws 0 calls 0 triangles
+ROW dozen 4 built half | 62 ms 16.1 fps | 64 draws 6 calls 16006 triangles
+ROW dozen 4 built nospheres | 110 ms 9.1 fps | 36 draws 5 calls 9406 triangles
+ROW dozen 4 built today | 103 ms 9.7 fps | 39 draws 6 calls 16006 triangles
+OPEN dozen ball8 in 21.9 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 25 of 1,637 files shown
+ROW dozen 4 ball8 warm | 83 ms 12.0 fps | 48 draws 6 calls 12204 triangles
+ROW dozen 4 ball8 today | 79 ms 12.6 fps | 50 draws 6 calls 12204 triangles
+OPEN dozen quad in 91.2 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 25 of 1,637 files shown
+ROW dozen 4 quad warm | 280 ms 3.6 fps | 14 draws 6 calls 9454 triangles
+ROW dozen 4 quad today | 213 ms 4.7 fps | 18 draws 6 calls 9454 triangles
+OPEN dozen built in 54.4 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 25 of 1,637 files shown
+ROW dozen 4 built warm | 184 ms 5.4 fps | 21 draws 6 calls 16004 triangles
+ROW dozen 4 built today | 182 ms 5.5 fps | 22 draws 6 calls 16004 triangles
+TABLE END dozen | load 40.88 31.21 23.27
+== repo at 4 cores
+TABLE repo | cores 4 | load 37.20 30.74 23.20 | browsers' cores: 3 Cpus_allowed_list: 0-19 8 Cpus_allowed_list: 0-3
+OPEN repo built in 30.2 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 235 of 1,637 files shown · 90 groups, 145 alone
+ROW repo 4 built warm | 298 ms 3.4 fps | 13 draws 4 calls 78060 triangles
+ROW repo 4 built today | 285 ms 3.5 fps | 14 draws 4 calls 78060 triangles
+ROW repo 4 built empty | 44 ms 22.6 fps | 90 draws 0 calls 0 triangles
+ROW repo 4 built half | 270 ms 3.7 fps | 14 draws 4 calls 78060 triangles
+ROW repo 4 built nospheres | 155 ms 6.5 fps | 25 draws 2 calls 16018 triangles
+ROW repo 4 built today | 272 ms 3.7 fps | 14 draws 3 calls 78058 triangles
+OPEN repo ball8 in 18.3 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 235 of 1,637 files shown · 90 groups, 145 alone
+ROW repo 4 ball8 warm | 155 ms 6.5 fps | 25 draws 4 calls 42340 triangles
+ROW repo 4 ball8 today | 157 ms 6.4 fps | 25 draws 4 calls 42340 triangles
+OPEN repo quad in 12.3 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 235 of 1,637 files shown · 90 groups, 145 alone
+ROW repo 4 quad warm | 102 ms 9.8 fps | 39 draws 4 calls 16490 triangles
+ROW repo 4 quad today | 98 ms 10.2 fps | 40 draws 4 calls 16490 triangles
+OPEN repo built in 13.1 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 235 of 1,637 files shown · 90 groups, 145 alone
+ROW repo 4 built warm | 123 ms 8.1 fps | 32 draws 4 calls 78060 triangles
+ROW repo 4 built today | 122 ms 8.2 fps | 32 draws 4 calls 78060 triangles
+TABLE END repo | load 19.07 26.72 22.82
+== dozen at 2 cores
+TABLE dozen | cores 2 | load 5.12 19.11 20.50 | browsers' cores: 8 Cpus_allowed_list: 0-1 3 Cpus_allowed_list: 0-19
+OPEN dozen built in 30.9 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 25 of 1,637 files shown
+ROW dozen 2 built warm | 144 ms 6.9 fps | 27 draws 6 calls 16004 triangles
+ROW dozen 2 built today | 127 ms 7.9 fps | 31 draws 6 calls 16004 triangles
+ROW dozen 2 built empty | 26 ms 37.8 fps | 151 draws 0 calls 0 triangles
+ROW dozen 2 built half | 93 ms 10.8 fps | 43 draws 6 calls 16004 triangles
+ROW dozen 2 built nospheres | 139 ms 7.2 fps | 29 draws 5 calls 9404 triangles
+ROW dozen 2 built today | 162 ms 6.2 fps | 25 draws 6 calls 16004 triangles
+OPEN dozen ball8 in 34.5 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 25 of 1,637 files shown
+ROW dozen 2 ball8 warm | 127 ms 7.9 fps | 31 draws 6 calls 12204 triangles
+ROW dozen 2 ball8 today | 110 ms 9.1 fps | 36 draws 6 calls 12204 triangles
+OPEN dozen quad in 27.7 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 25 of 1,637 files shown
+ROW dozen 2 quad warm | 107 ms 9.3 fps | 37 draws 6 calls 9454 triangles
+ROW dozen 2 quad today | 103 ms 9.7 fps | 38 draws 6 calls 9454 triangles
+OPEN dozen built in 29.7 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 25 of 1,637 files shown
+ROW dozen 2 built warm | 295 ms 3.4 fps | 13 draws 6 calls 16004 triangles
+ROW dozen 2 built today | 320 ms 3.1 fps | 12 draws 6 calls 16004 triangles
+TABLE END dozen | load 18.41 17.93 19.71
+== dozen at 4 cores
+TABLE dozen | cores 4 | load 20.57 18.41 19.85 | browsers' cores: 3 Cpus_allowed_list: 0-19 8 Cpus_allowed_list: 0-3
+OPEN dozen built in 46.7 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 25 of 1,637 files shown
+ROW dozen 4 built warm | 80 ms 12.5 fps | 50 draws 6 calls 16004 triangles
+ROW dozen 4 built today | 74 ms 13.6 fps | 54 draws 6 calls 16004 triangles
+ROW dozen 4 built empty | 17 ms 58.8 fps | 235 draws 0 calls 0 triangles
+ROW dozen 4 built half | 55 ms 18.1 fps | 72 draws 6 calls 16006 triangles
+ROW dozen 4 built nospheres | 85 ms 11.8 fps | 47 draws 5 calls 9406 triangles
+ROW dozen 4 built today | 95 ms 10.5 fps | 42 draws 6 calls 16006 triangles
+OPEN dozen ball8 in 18.9 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 25 of 1,637 files shown
+ROW dozen 4 ball8 warm | 74 ms 13.4 fps | 53 draws 6 calls 12204 triangles
+ROW dozen 4 ball8 today | 71 ms 14.0 fps | 56 draws 6 calls 12204 triangles
+OPEN dozen quad in 18.6 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 25 of 1,637 files shown
+ROW dozen 4 quad warm | 212 ms 4.7 fps | 19 draws 6 calls 9454 triangles
+ROW dozen 4 quad today | 312 ms 3.2 fps | 12 draws 6 calls 9454 triangles
+OPEN dozen built in 87.6 s | 1,654 files, 9,723 references, 1,648 dependencies outside the scan · 25 of 1,637 files shown
+ROW dozen 4 built warm | 227 ms 4.4 fps | 18 draws 6 calls 16004 triangles
+ROW dozen 4 built today | 238 ms 4.2 fps | 16 draws 6 calls 16004 triangles
+TABLE END dozen | load 48.78 30.95 24.27

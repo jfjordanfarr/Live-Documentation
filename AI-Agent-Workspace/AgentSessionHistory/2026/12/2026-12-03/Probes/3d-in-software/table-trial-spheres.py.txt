@@ -1,0 +1,31 @@
+"""Working copy only, never committed: the free spheres as an 8x8 ball (B) or as the plain one-quad sphere (C), by localStorage "r3d"."""
+p = '/workspaces/Live-Documentation/.claude/worktrees/agent-a7fccff0590344686/packages/explorer/src/client/views/containedSphere.ts'
+s = open(p).read()
+def once(a, b):
+    global s
+    assert s.count(a) == 1, a
+    s = s.replace(a, b, 1)
+once("  constructor() {\n    const shader = { vertexShader: ShaderLib.lambert.vertexShader,",
+     "  constructor(perSample = true) { // TRIAL perSample\n    const shader = { vertexShader: ShaderLib.lambert.vertexShader,")
+once("vec3 sphereRay = normalize(interpolateAtSample(vSphereRay, gl_SampleID));",
+     "vec3 sphereRay = normalize(${perSample ? \"interpolateAtSample(vSphereRay, gl_SampleID)\" : \"vSphereRay\"});")
+once("      fragmentShader: `#extension GL_OES_sample_variables : require\n#extension GL_OES_shader_multisample_interpolation : require\nprecision highp float;",
+     "      fragmentShader: `${perSample ? \"#extension GL_OES_sample_variables : require\\n#extension GL_OES_shader_multisample_interpolation : require\\n\" : \"\"}precision highp float;")
+once('    this.customProgramCacheKey = () => "spatial-contained-sphere-per-sample-v6";',
+     '    this.customProgramCacheKey = () => perSample ? "spatial-contained-sphere-per-sample-v6" : "spatial-contained-sphere-plain-trial";')
+once("      if (!supportsContainedSphereSamples(renderer)) throw", "      if (perSample && !supportsContainedSphereSamples(renderer)) throw")
+open(p, 'w').write(s)
+
+q = '/workspaces/Live-Documentation/.claude/worktrees/agent-a7fccff0590344686/packages/explorer/src/client/views/forceGraphBatches.ts'
+t = open(q).read()
+a = '  const nodes = make<N>("nodes", new SphereGeometry(1, 12, 12), alphaMaterial(true, true, true), 10, true, true);'
+assert t.count(a) == 1
+t = t.replace(a, '''  const trialLook = ((): string => { try { return globalThis.localStorage?.getItem("r3d") ?? ""; } catch { return ""; } })(); // TRIAL
+  const trialQuad = trialLook.includes("quad") ? new ContainedSphereMaterial(false) : null; // TRIAL
+  if (trialQuad) Object.assign(trialQuad.uniforms, sphereColours); // TRIAL
+  const nodes = make<N>("nodes", trialQuad ? containedSphereGeometry() : new SphereGeometry(1, trialLook.includes("ball8") ? 8 : 12, trialLook.includes("ball8") ? 8 : 12), trialQuad ?? alphaMaterial(true, true, true), 10, true, true); // TRIAL''', 1)
+b = 'import { CHANGED_RIM_FRAGMENT, containedSpherePrimitive, ContainedSphereMaterial } from "./containedSphere";'
+assert t.count(b) == 1
+t = t.replace(b, 'import { CHANGED_RIM_FRAGMENT, containedSphereGeometry, containedSpherePrimitive, ContainedSphereMaterial } from "./containedSphere";', 1)
+open(q, 'w').write(t)
+print("ok")
