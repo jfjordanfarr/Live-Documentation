@@ -1,0 +1,13 @@
+{"folder":"dnn-platform","projects":82,"filesInNoProject":1,"linesToCs":21033,"contractLines":3,"unseen":3,"unbound":3,"within-reach-unbound":326,"within-reach-namesake":1}
+unbound	DNN Platform/DotNetNuke.Web.Client/ClientResourceSettings.cs -> DNN Platform/Library/Entities/Portals/PortalController.cs	[PortalController]
+unbound	DNN Platform/DotNetNuke.Web.Client/DependencyInjection.cs -> DNN Platform/Library/Common/Globals.cs	[Globals]
+unbound	DNN Platform/Tests/DotNetNuke.Tests.Web/InternalServices/SearchServiceControllerTests.cs -> DNN Platform/Modules/HTML/Components/HtmlTextController.cs	[HtmlTextController]
+within-reach-namesake	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/SiteSettingsController.cs -> DNN Platform/Library/Entities/Urls/BrowserTypes.cs	[BrowserTypes]	compiler: DNN Platform/DotNetNuke.Abstractions/Urls/BrowserTypes.cs
+within-reach-unbound	DNN Platform/DotNetNuke.Log4net/log4net/Layout/PatternLayout.cs -> DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetContextPatternConverter.cs	[AspNetContextPatternConverter]
+within-reach-unbound	DNN Platform/DotNetNuke.Web.Razor/RazorEngine.cs -> DNN Platform/DotNetNuke.Abstractions/DnnDeprecatedAttribute.cs	[DnnDeprecatedAttribute]
+within-reach-unbound	DNN Platform/DotNetNuke.Web.Razor/RazorHostControl.cs -> DNN Platform/DotNetNuke.Abstractions/DnnDeprecatedAttribute.cs	[DnnDeprecatedAttribute]
+within-reach-unbound	DNN Platform/DotNetNuke.Web/Api/PortalAliasRouteManager.cs -> DNN Platform/DotNetNuke.Abstractions/DnnDeprecatedAttribute.cs	[DnnDeprecatedAttribute]
+within-reach-unbound	DNN Platform/DotNetNuke.Web/Mvp/SettingsView.cs -> DNN Platform/DotNetNuke.Abstractions/DnnDeprecatedAttribute.cs	[DnnDeprecatedAttribute]
+within-reach-unbound	DNN Platform/HttpModules/Compression/CompressionModule.cs -> DNN Platform/DotNetNuke.Abstractions/DnnDeprecatedAttribute.cs	[DnnDeprecatedAttribute]
+within-reach-unbound	DNN Platform/Library/Entities/Modules/UserModuleBase.cs -> DNN Platform/DotNetNuke.Abstractions/DnnDeprecatedAttribute.cs	[DnnDeprecatedAttribute]
+within-reach-unbound	DNN Platform/Website/Default.aspx.cs -> DNN Platform/Website/admin/Skins/Text.ascx.cs	[Text]

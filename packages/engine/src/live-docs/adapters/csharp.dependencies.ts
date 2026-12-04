@@ -18,8 +18,10 @@ import type { WorkspaceFileIndex } from "./index";
 
 const APP_SETTINGS_PATTERN                  = /ConfigurationManager\.AppSettings\s*\[\s*"([^"]+)"\s*\]/g;
 const CONFIGURATION_INDEXER_PATTERN         = /\b([A-Za-z_][A-Za-z0-9_]*)\s*\[\s*"([^"]+)"\s*\]/g;
-const TYPE_GET_TYPE_PATTERN                 = /Type\.GetType\s*\(\s*"([^"]+)"\s*\)/g;
+const TYPE_GET_TYPE_PATTERN                 = /Type\.GetType\s*\(\s*"([^"]+)"\s*[,)]/g;
 const TYPE_NAME_LITERAL_PATTERN             = /"([A-Z][A-Za-z0-9_]*(?:\.[A-Z][A-Za-z0-9_]*)+)"/g;
+/** A type's full name qualified by its assembly, as reflection loads one from beside the program: `"Ns.Type, Assembly[, Version=…]"`. */
+const QUALIFIED_TYPE_LITERAL_PATTERN        = /"([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+)\s*,\s*([A-Za-z_][A-Za-z0-9_.]*)\s*(?:,[^"\n]*)?"/g;
 const HANGFIRE_GENERIC_CALL_PATTERN         = /\b(?:BackgroundJob|IBackgroundJobClient|RecurringJob|IRecurringJobManager)\s*\.\s*(?:Enqueue|Schedule|AddOrUpdate)\s*<\s*([^>\s]+)\s*>/g;
 const HANGFIRE_INSTANCE_GENERIC_CALL_PATTERN = /\b([A-Za-z_][A-Za-z0-9_]*)\s*\.\s*(Enqueue|Schedule|AddOrUpdate)\s*<\s*([^>\s]+)\s*>/g;
 
@@ -49,9 +51,13 @@ export function extractDynamicDependencies(params: {
   thisFile:         string;
   fileIndex:        WorkspaceFileIndex | undefined;
   configReferences: ConfigReference[];
+  /** A type named as text, which reflection loads by its full name (`"Ns.Type"`, `"Ns.Type, Assembly"`). */
   resolveType:      TypeResolver;
+  /** A type named in code (a job's type argument), bound as the compiler binds it; `resolveType` where not given. */
+  resolveCodeType?: TypeResolver;
 }): DependencyEntry[] {
   const { content, thisFile, fileIndex, configReferences, resolveType } = params;
+  const resolveCodeType = params.resolveCodeType ?? resolveType;
   const dependencies: DependencyEntry[] = [];
 
   const configNames = collectConfigKeys(APP_SETTINGS_PATTERN, content);
@@ -74,11 +80,19 @@ export function extractDynamicDependencies(params: {
   const typeNames = new Set<string>([
     ...collectConfigKeys(TYPE_GET_TYPE_PATTERN, content),
     ...collectTypeNameLiterals(content),
-    ...collectHangfireTargets(content)
+    ...collectQualifiedTypeLiterals(content)
   ]);
   dependencies.push(...resolveReflectionTargets(Array.from(typeNames), resolveType));
+  dependencies.push(...resolveReflectionTargets(Array.from(collectHangfireTargets(content)), resolveCodeType));
 
   return dependencies;
+}
+
+/** Type names qualified by their assembly in string literals (`"DotNetNuke.Common.Globals, DotNetNuke"`), written as `Name, Assembly`. */
+export function collectQualifiedTypeLiterals(content: string): Set<string> {
+  const results = new Set<string>();
+  for (const match of content.matchAll(QUALIFIED_TYPE_LITERAL_PATTERN)) results.add(`${match[1]}, ${match[2]}`);
+  return results;
 }
 
 /** Collects the first capture group of every match. */

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/engine/src/live-docs/adapters/csharp.ts`
-- Generated At: 2026-12-04T18:42:12.844Z
+- Generated At: 2026-12-04T19:57:16.039Z
 
 ## Authored
 ### Purpose
@@ -34,40 +34,51 @@ Harvests public symbols, XML doc comments, and dependency edges from C# sources,
 - Since 2026-12-04 a procedure named where the code says it runs one (not a constant) and created by nothing of the scan is kept as written, so that a scan of code without its database still says which procedures it calls ([the census, section 10](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-naming-census/README.md#10-a-procedures-name-kept-where-the-code-says-it-runs-one)); from a call that passes the type, only when it is the call's one plain string. A concatenation is read once, whole: an adversarial review found its strings read again one by one, so that `"EXEC dbo.usp_Report" + period` drew a line to `usp_Report` (section 11).
 - Since 2026-12-04 a controller's routes are read from its route attributes alone, by a rule measured against ASP.NET Web API 2 itself and three independent reviews ([the probe](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/web-api-routes/README.md), asked for in [the day's record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/2026-12-04.1.record.md#turn-1)): *an action's routes are its own `[Route]` templates (or ASP.NET Core's `[HttpGet("t")]`), or, with none, the class's `[Route]`; a bare verb attribute is no route; whose rules join them is the framework whose namespace the route attributes are read from (written on them, through an alias, or opened by a `using` in scope, a project's `global using`s among them), and where that is not one, a route is drawn only where every framework the text leaves open would give the same path, its method open* (`attributeRoutes`, `actionPaths`, `routeContext`). Until that day a bare `[HttpPut]` gave a route of an empty path (BlogEngine's `LookupsController` carried "PUT "), and a class `[Route]` under a `[RoutePrefix]` lost the prefix. Web API 2's convention routes (`MapHttpRoute`) were read for part of the day and taken out by the root's ruling, since what one serves depends on registrations the text may not show; the reading stays in history at commit `7456bfd8c`. Only a public, concrete, non-generic class whose enclosing types are public serves, and only its public instance actions; a part of a partial class draws no route unless it writes the class's route attributes itself, or no part does (Rock's dual-targeted `v2` controllers gave fifteen routes without their prefix). A call named like an `HttpClient` method is read only on something the file declares as an `HttpClient` (`clientOf`, `httpClientNames`), or on `new HttpClient()`; a URL with a host of its own is joined only away from the caller's home.
 
+- Since the evening of 2026-12-04 ([the record](../../../../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/what-a-file-sees/README.md), the lines a C# file draws held to the compiler on five corpora, and four independent reviews), two roads that went around a project's reach no longer do. A type named as text (a string reflection loads, `Type.GetType("…")` or a dotted name in a string literal; a configuration's `service name` or `contract`) is drawn only where the text places it (`nearestFor`): read by its full name, from the assembly it names where it names one (`"DotNetNuke.Common.Globals, DotNetNuke"`), else from the file's own project (for a configuration's type, also from the projects its output holds, where WCF loads it); one only another project declares is said, since where else a program loads a name from is not in the text. Until then such a name linked every declaration of the scan: in Microsoft's WCF samples 25,845 lines from each sample's generated resource class to the others', and 1,864 from configurations to every sample declaring their contract. And a name standing as a value (a member access's first name, an identifier anywhere but a type's place, `isTypePlace`) that the file also declares as a variable of any kind is said and not drawn ("names that may be the file's variable or a type, left unlinked"), unless the variable is typed by the name itself (C#'s "Color Color"): WebsitePanel's `site.Version = "7"` no longer runs to the CRM proxy's class `site`, nor mojoPortal's field `layout` to the page class `layout`. Two readings of each that went further, the compiler's tiers and the output for the first and the variable in scope for the second, were each broken twice by review; these are the stop rule's readings, and what each gives up is in the record: DNN's factories loaded by bare name from beside the library are said, not drawn.
+
 ## Generated
 <!-- LIVE-DOC:BEGIN Public Symbols -->
 ### Public Symbols
 #### `TYPE_NAME_REASONS` {#symbol-type_name_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2277)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2363)
 
 ##### `TYPE_NAME_REASONS` — Summary
 Why a type name has no link although the workspace declares it.
 
+#### `VARIABLE_OR_TYPE_REASON` {#symbol-variable_or_type_reason}
+- Type: const
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2373)
+
+##### `VARIABLE_OR_TYPE_REASON` — Summary
+Why a name with a type of its name in reach has no link: the file also declares a variable of that name, and the
+name stands where a value may (a review of 2026-12-04 broke two readings of which one C# takes; the reader does not
+work out a variable's scope).
+
 #### `SERVICE_CONTRACT_REASONS` {#symbol-service_contract_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3067)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3223)
 
 ##### `SERVICE_CONTRACT_REASONS` — Summary
 Why a service contract a proxy names has no link although the scan declares it.
 
 #### `AsmxService` {#symbol-asmxservice}
 - Type: interface
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3104)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3260)
 
 ##### `AsmxService` — Summary
 What one `.asmx` file's `WebService` directive names, and what the scan made of it ({@link asmxServicesOf}).
 
 #### `ASMX_REASONS` {#symbol-asmx_reasons}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3116)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3272)
 
 ##### `ASMX_REASONS` — Summary
 Why the class an `.asmx` names gives no door.
 
 #### `asmxServicesOf` {#symbol-asmxservicesof}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3204)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3360)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex)
 
 ##### `asmxServicesOf` — Summary
@@ -77,15 +88,17 @@ ASP.NET reader of the `.asmx` itself; read once per run, as the C# reader's own 
 
 #### `resolveWorkspaceTypes` {#symbol-resolveworkspacetypes}
 - Type: function
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3211)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3371)
 - Parameters: `fileIndex`: [`WorkspaceFileIndex`](./index.ts.mdmd.md#symbol-workspacefileindex)
 
 ##### `resolveWorkspaceTypes` — Summary
-The workspace files that declare a qualified type name, for adapters of other file kinds.
+The workspace files that declare a qualified type name a file of another kind names (a configuration file's `type`
+or `contract`), the declaration a running program loads from where that file stands ({@link nearestFor}); `reason`
+the notice's reason where the scan declares the name and none is given.
 
 #### `csharpAdapter` {#symbol-csharpadapter}
 - Type: const
-- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3222)
+- Source: [source](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3386)
 - Returns: [`LanguageAdapter`](./index.ts.mdmd.md#symbol-languageadapter)
 
 ##### `csharpAdapter` — Summary

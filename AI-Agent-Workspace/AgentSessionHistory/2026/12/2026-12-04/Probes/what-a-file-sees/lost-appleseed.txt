@@ -1,0 +1,2 @@
+file pairs before 3757, after 3756, added 0, lost 1
+COMPILER {"type":[],"member":["PageSettings.CustomSettings","PageSettings.GetPageCustomSettings","PageSettings.Modules","PageSettings.PageID"]}	Master/Appleseed/Projects/Appleseed.Framework.Core/UI/Page.cs -> Master/Appleseed/Projects/Appleseed.Framework.Core/Configuration/Settings/PageSettings.cs

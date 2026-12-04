@@ -130,6 +130,8 @@ One reviewer of this builder's tier was given the code, the three sentences and 
 
 `%XX` escapes in a path are decoded. Two project files of one folder building one file are left unjoined, as above. One round was run; a second, against the mends, was not.
 
+*Added the evening of the same day:* a second review broke the first sentence, the build as MSBuild chooses it, a second time by other means. By the stop rule the reading became the simplest that does not need it: every name and every folder the project file writes, the extension not asked. It joins, says and leaves the same on every corpus ([what a file sees](../what-a-file-sees/README.md#the-second-review-of-the-shared-bin-rule)).
+
 ## Instruments
 
 - [hintpaths.mjs](hintpaths.mjs) `<folder> [--rows]`: the plain-text census.

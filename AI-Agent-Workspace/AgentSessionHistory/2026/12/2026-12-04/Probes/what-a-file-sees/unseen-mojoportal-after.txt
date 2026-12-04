@@ -1,0 +1,9 @@
+{"folder":"mojoportal","projects":25,"filesInNoProject":2,"linesToCs":7388,"contractLines":7,"unseen":0,"within-reach-unbound":28}
+within-reach-unbound	Web/Admin/AdvancedTools.aspx.cs -> mojoPortal.Business.WebHelpers/ResourceFile.cs	[ResourceFile]
+within-reach-unbound	Web/Admin/PageSettings.aspx.cs -> Web/Controls/SkinSetting.ascx.designer.cs	[SkinSetting]
+within-reach-unbound	Web/Admin/SiteSettings.aspx.cs -> Web/Components/SMTP/SmtpSettings.cs	[SmtpSettings]
+within-reach-unbound	Web/Components/SiteUtils.cs -> Web/Components/SMTP/SmtpSettings.cs	[SmtpSettings]
+within-reach-unbound	Web/Components/SiteUtils.cs -> mojoPortal.Business/Comment/Comment.cs	[Comment]
+within-reach-unbound	Web/Components/WorkflowHelper.cs -> Web/Components/SMTP/SmtpSettings.cs	[SmtpSettings]
+within-reach-unbound	Web/Controls/CommentSystems/Controls/CommentEditor.ascx.cs -> Web/Components/SMTP/SmtpSettings.cs	[SmtpSettings]
+within-reach-unbound	mojoPortal.Features.UI/Forums/Components/ForumConfiguration.cs -> mojoPortal.Web.Framework/SmtpSettings.cs	[SmtpSettings]

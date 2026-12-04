@@ -1,6 +1,6 @@
 {
  "repository": "mojoportal",
- "sampled": "SQL lines the scan of 2026-12-04 drew between scripts that create objects of the same name, chosen by sql-rules.mts (seed 20261204) from each of its classes (a name the script creates itself; a name several other scripts create, for another engine; the same, for the same engine) and read by hand in the source (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/README.md)",
+ "sampled": "SQL lines the scan of 2026-12-04 drew between scripts that create objects of the same name, chosen by sql-rules.mts (seed 20261204) from each of its classes (a name the script creates itself; a name several other scripts create, for another engine; the same, for the same engine) and read by hand in the source (AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/sql-own-creations/README.md); then lines read by hand on 2026-12-04 by builder bin (Probes/what-a-file-sees), sampled by cause among the lines the scan drew from a file to a C# file its project cannot see, or to a variable's namesake, held to the C# compiler",
  "lines": [
   {
    "from": "mojoPortal.Data.MSSQL/legacyscripts/2CreateTables.sql",
@@ -113,6 +113,20 @@
    "truth": "expected",
    "at": "_BetterImageGallery.cshtml:181 GET @(siteRoot + siteFolderName)api/BetterImageGallery?moduleId=@Model.ModuleID, in the page's own <script> block",
    "why": "the URL is written after a base the server writes into the script (a Razor expression): a hole (read on 2026-12-04 by builder scripts, Probes/inline-scripts)"
+  },
+  {
+   "from": "Web/Controls/Google/GoogleTranslatePanel.cs",
+   "to": "Web/App_MasterPages/layout.Master.cs",
+   "truth": "false",
+   "at": "GoogleTranslatePanel.cs:101 returns layout, the field declared at line 94 (private string layout); layout.Master.cs:13 declares a page class named layout",
+   "why": "a variable of the file is what a name written where a value stands names, before any type"
+  },
+  {
+   "from": "mojoPortal.Features.UI/Forums/RSS.aspx.cs",
+   "to": "Web/channel.ashx.cs",
+   "truth": "false",
+   "at": "RSS.aspx.cs:83 channel.Generator, where channel is a local RssChannel (line 82); channel.ashx.cs:11 declares a handler class named channel",
+   "why": "a variable of the file is what the name names"
   }
  ]
 }
