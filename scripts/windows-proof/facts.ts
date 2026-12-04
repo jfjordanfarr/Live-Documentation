@@ -22,7 +22,7 @@ import { textOf } from "@live-documentation/stored-form";
 
 import { FIXTURES } from "../../tests/page-scan/fixtures";
 import { optionValue, runCommand, typedPath, UsageError } from "../live-docs/cli";
-import { copySample, type CopyKind } from "./copies";
+import { copySample, type CopyKind, type SampleCopy } from "./copies";
 import { say, sha256, writeDigests } from "./digests";
 
 const COMMAND = "windows-proof:facts";
@@ -97,7 +97,13 @@ async function main(): Promise<void> {
     const scans: Partial<Record<CopyKind, Awaited<ReturnType<typeof scan>>>> = {};
     const notes: string[] = [];
     for (const kind of ["lf", "crlf", "long"] as const) {
-      const copy = copySample(fixture.absolute, kind);
+      let copy: SampleCopy;
+      try {
+        copy = copySample(fixture.absolute, kind);
+      } catch (error) {
+        faults.push(`${fixture.name}: this proof's own step could not make the ${kind} copy, so it says nothing of the tool: ${error instanceof Error ? error.message : String(error)}`);
+        continue;
+      }
       try {
         scans[kind] = await scan(copy.folder);
         if (kind === "crlf") notes.push(`${copy.converted} files made CRLF`);

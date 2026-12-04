@@ -71,19 +71,23 @@ export function copySample(sample: string, kind: CopyKind, temporary: string = o
     while (path.join(deep, path.basename(sample)).length < LONG_PATH_LENGTH) deep = path.join(deep, `${LONG_SEGMENT} ${index++}`);
     folder = path.join(deep, path.basename(sample));
   }
-  fs.cpSync(sample, folder, { recursive: true, filter: (source) => !NOT_FIXTURE.has(path.basename(source)) });
   let converted = 0;
-  if (kind === "crlf") {
-    for (const entry of fs.readdirSync(folder, { recursive: true, withFileTypes: true })) {
-      if (!entry.isFile()) continue;
-      const file = path.join(entry.parentPath, entry.name);
-      const bytes = fs.readFileSync(file);
-      const made = withCrlf(bytes);
-      if (made !== bytes) {
-        fs.writeFileSync(file, made);
-        converted += 1;
+  // Copied a file at a time through Node's plain calls, which reach a path past 260 characters on Windows, rather than
+  // `fs.cpSync`, whose native copy is not known to; a harness that failed there would read as a fault of the tool's.
+  const copyFolder = (from: string, to: string): void => {
+    fs.mkdirSync(to, { recursive: true });
+    for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
+      if (NOT_FIXTURE.has(entry.name)) continue;
+      if (entry.isDirectory()) {
+        copyFolder(path.join(from, entry.name), path.join(to, entry.name));
+      } else if (entry.isFile()) {
+        const bytes = fs.readFileSync(path.join(from, entry.name));
+        const made = kind === "crlf" ? withCrlf(bytes) : bytes;
+        if (made !== bytes) converted += 1;
+        fs.writeFileSync(path.join(to, entry.name), made);
       }
     }
-  }
+  };
+  copyFolder(sample, folder);
   return { kind, folder, converted, remove: () => fs.rmSync(holder, { recursive: true, force: true }) };
 }

@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `scripts/windows-proof/facts.ts`
-- Generated At: 2026-12-04T04:34:15.385Z
+- Generated At: 2026-12-04T04:44:06.598Z
 
 ## Authored
 ### Purpose
@@ -12,7 +12,7 @@ The command line's leg of the proof on Windows: every sample folder of this repo
 
 ### Notes
 - The samples are the page check's set (`tests/page-scan/fixtures.ts`), which reaches every reader.
-- Run here on Linux before any Windows run, over all 55 samples: CRLF and LF copies gave the same facts line for line ([the builder's account](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/windows-proof/README.md)). So on Windows a difference would be Windows' own, not the line endings'.
+- Run here on Linux before any Windows run, over all 55 samples: the CRLF copy and the long copy each gave the LF copy's stored form, byte for byte ([the builder's account](../../../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/windows-proof/README.md)). So on Windows a difference would be Windows' own, not the line endings'.
 - It scans in its own process through `generateLiveDocs`, as `generate --stored-form-only` does, with a fixed scanner name, so that the digest names only the facts; the standing run's scans go through the command line itself.
 
 ## Generated
@@ -33,6 +33,7 @@ _No public symbols detected_
 - [`cli.runCommand`](../live-docs/cli.ts.mdmd.md#symbol-runcommand)
 - [`cli.typedPath`](../live-docs/cli.ts.mdmd.md#symbol-typedpath)
 - [`copies.CopyKind`](./copies.ts.mdmd.md#symbol-copykind) (type-only)
+- [`copies.SampleCopy`](./copies.ts.mdmd.md#symbol-samplecopy) (type-only)
 - [`copies.copySample`](./copies.ts.mdmd.md#symbol-copysample)
 - [`digests.say`](./digests.ts.mdmd.md#symbol-say)
 - [`digests.sha256`](./digests.ts.mdmd.md#symbol-sha256)
