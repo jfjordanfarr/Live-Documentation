@@ -117,6 +117,11 @@ export interface ExplorerNodePayload {
      * Absent for today's files, whose `publicSymbols` are named.
      */
     symbolCount?: number;
+    /**
+     * The lines of the file its reader could not read, in words (`3-40, 52`), as its doc's `Unread Lines` says; absent
+     * when it read every line. What the file's symbols and wires say holds for its other lines only (2026-12-04).
+     */
+    unreadLines?: string;
 }
 
 /**

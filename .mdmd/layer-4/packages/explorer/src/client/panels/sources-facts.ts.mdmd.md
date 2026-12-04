@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/client/panels/sources-facts.ts`
-- Generated At: 2026-12-04T12:46:44.545Z
+- Generated At: 2026-12-04T13:32:22.327Z
 
 ## Authored
 ### Purpose
@@ -119,23 +119,30 @@ The word for the kind: the search row's badge, the 2D legend's hollow mark, and 
 Knowledge Sources' heading for the files whose reader could not read some of their lines, beside "Unsupported", as
 `inspect --reachable` says "Partly read" (2026-12-04): a file of a kind a reader reads, so not unsupported.
 
-#### `NOT_READ` {#symbol-not_read}
+#### `UNREAD_LINES_LABEL` {#symbol-unread_lines_label}
 - Type: const
 - Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L289)
+
+##### `UNREAD_LINES_LABEL` — Summary
+The reader panel's label beside a file's unread lines, the doc's own words for them (`- Unread Lines:`).
+
+#### `NOT_READ` {#symbol-not_read}
+- Type: const
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L292)
 
 ##### `NOT_READ` — Summary
 The card's word, where a read file's card says what it offers.
 
 #### `NOT_READ_COUNT` {#symbol-not_read_count}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L292)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L295)
 
 ##### `NOT_READ_COUNT` — Summary
 The count's words: at the scan root's place for its undrawn unsupported files and in the picker it opens.
 
 #### `UNREAD_SENTENCE` {#symbol-unread_sentence}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L299)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L302)
 
 ##### `UNREAD_SENTENCE` — Summary
 The sentence under the pointer and for assistive technology, for a person who never saw the scan (a colleague handed
@@ -144,7 +151,7 @@ tool, to the owner's taste (2026-12-03, by root): the fault is the tool's, not t
 
 #### `SHOW_UNREAD_FILES` {#symbol-show_unread_files}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L305)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L308)
 
 ##### `SHOW_UNREAD_FILES` — Summary
 The Display switch that draws or takes away, in the 2D map, the unsupported files no pin holds and no link joins;
@@ -152,7 +159,7 @@ taken away, they are counted in their folder's cells.
 
 #### `unreadReason` {#symbol-unreadreason}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L316)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L319)
 
 ##### `unreadReason` — Summary
 Whether a file was read, and when it was not, why, in words: null for a file a reader read (or an image, a font or a
@@ -165,7 +172,7 @@ nor an asset, which says nothing of whether it was read (2026-12-03).
 
 #### `leftOutWords` {#symbol-leftoutwords}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L329)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L332)
 
 ##### `leftOutWords` — Summary
 The words for a count of connections to files the scan left out, which the file's reader and Knowledge Sources say
@@ -174,7 +181,7 @@ the owner, 2026-12-03).
 
 #### `scanLeftOutWords` {#symbol-scanleftoutwords}
 - Type: function
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L339)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L342)
 
 ##### `scanLeftOutWords` — Summary
 The words for one entry of a scan's own record of what it left out (`ScanHead.leftOut`), with the row it stands in:
@@ -184,7 +191,7 @@ reasons: "leave-out list", "version control", "own output", each optionally foll
 
 #### `symbolCount` {#symbol-symbolcount}
 - Type: const
-- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L353)
+- Source: [source](../../../../../../../packages/explorer/src/client/panels/sources-facts.ts#L356)
 
 ##### `symbolCount` — Summary
 How many symbols a list of files' classes holds in all.

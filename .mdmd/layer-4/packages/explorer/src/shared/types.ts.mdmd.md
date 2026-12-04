@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `packages/explorer/src/shared/types.ts`
-- Generated At: 2026-12-04T04:47:11.569Z
+- Generated At: 2026-12-04T13:32:30.068Z
 
 ## Authored
 ### Purpose
@@ -98,7 +98,7 @@ for type-reference navigation in the Local Map.
 
 #### `ExplorerLinkPayload` {#symbol-explorerlinkpayload}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L135)
+- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L140)
 
 ##### `ExplorerLinkPayload` — Summary
 A directed edge in the explorer graph, connecting two node IDs.
@@ -115,14 +115,14 @@ in the dependency columns rather than just file-level cards.
 
 #### `ExplorerGraphStats` {#symbol-explorergraphstats}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L146)
+- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L151)
 
 ##### `ExplorerGraphStats` — Summary
 Summary statistics for the explorer graph, which the sidebar's line prints.
 
 #### `ExplorerGraphPayload` {#symbol-explorergraphpayload}
 - Type: interface
-- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L165)
+- Source: [source](../../../../../../packages/explorer/src/shared/types.ts#L170)
 
 ##### `ExplorerGraphPayload` — Summary
 The node-and-link payload the Explorer views render.

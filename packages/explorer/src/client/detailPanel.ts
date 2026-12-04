@@ -16,7 +16,7 @@ import { requireElement, syncDetailDrawerState } from "./dom";
 import { escapeHtml } from "./graph-helpers";
 import type { HistoryMoment } from "./history/moment";
 import { renderMarkdown } from "./markdown";
-import { leftOutWords } from "./panels/sources-facts";
+import { leftOutWords, UNREAD_LINES_LABEL } from "./panels/sources-facts";
 import { createReaderLinkHandler, fileInspection, readerLink, resolveReaderTarget, type ReaderLinkContext } from "./reader-links";
 import { authoredSections, readerOrder, type AuthoredSection } from "./reader-sections";
 import type { InspectionTarget } from "./types";
@@ -584,6 +584,21 @@ function attachNodeLinkHandlers(
 }
 
 /**
+ * Where the file's reader stopped: the lines it could not read, as the doc's `Unread Lines` says, under the file's
+ * path, so that a person who opens the file knows what its symbols and wires leave out (2026-12-04). Nothing for a file
+ * read whole. The words are the doc's own, and the lines a monospaced value as the path is.
+ */
+function unreadLinesRow(node: ExplorerNodePayload): string {
+  if (!node.unreadLines) return "";
+  return `
+    <div class="metadata-row unread-lines-row">
+      <span class="path-label">${escapeHtml(UNREAD_LINES_LABEL)}</span>
+      <code class="unread-lines-value">${escapeHtml(node.unreadLines)}</code>
+    </div>
+  `;
+}
+
+/**
  * Render node metadata badges (archetype, paths, generated timestamp).
  */
 function renderNodeMetadata(node: ExplorerNodePayload, generatedAt?: string): string {
@@ -616,6 +631,7 @@ function renderNodeMetadata(node: ExplorerNodePayload, generatedAt?: string): st
       <span class="path-label">CODE:</span>
       <code class="path-value">${escapeHtml(node.codeRelativePath)}</code>
     </div>
+    ${unreadLinesRow(node)}
     ${generatedAtHtml}
   `;
 }
