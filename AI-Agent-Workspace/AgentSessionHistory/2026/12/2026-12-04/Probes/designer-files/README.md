@@ -46,7 +46,7 @@ Not found in time: a real typed DataSet whose commands are SQL text (Prime-World
 
 ## 4. The trail from a caller through generated code to the database
 
-Read on the scans with [`lines.mts`](lines.mts):
+Read on the scans with [`lines.mts`](lines.mts), as it stood at the first milestone; root ruled on the two breaks the same day and both were closed that evening ([section 8](#8-the-second-milestone)):
 
 - **Typed DataSet, Prime-World**: `API/BL/Service.cs` and `User.cs` link to `apids.Designer.cs` by type (its TableAdapters and DataTables); `apids.Designer.cs` already joined to 41 procedures before this work, since its generated code sets `CommandText` and `CommandType.StoredProcedure` (the C# by-name rule). So the trail **caller → generated class → procedure** runs, and does not pass through the `.xsd`, which now draws the same lines beside it.
 - **LINQ to SQL, Prime-World**: 17 files link to `Billing.designer.cs` by type (`BillingDataContext`, the entity classes); `Billing.designer.cs` draws no line to the database. It names each table in `[global::System.Data.Linq.Mapping.TableAttribute(Name="dbo.Accounts")]` and each procedure in `[Function(Name="dbo.sp_…")]`; the C# reader reads only Entity Framework's `[Table("X", Schema = "s")]`. **The trail breaks at the generated file.** The `.dbml` reaches the database, and nothing reaches the `.dbml`.
@@ -95,6 +95,42 @@ Not mended, said: a file in Windows-1251 with an XML encoding declaration and no
 - **NHibernate** (`.hbm.xml`): its 117 places in the census name no object of their scan (nhibernate-core creates its procedures inside the mappings' `<database-object>`). The registry reads a kind by its last extension, so `.hbm.xml` is `.xml`; reading it needs the registry, `hasReader`, the scan's kinds and the scanner page to know a compound extension. A second milestone.
 - The census's whole tally was not re-run on its 23 repositories: only the two that hold designer files changed, and their rows are in `tally-designers.json`.
 - `tally.mjs` now reads designer forms as read only with `DESIGNERS_READ=1`, so that the census's own numbers of that morning still come out of it unchanged.
+
+## 8. The second milestone
+
+The same evening, on root's rulings (merged as `7fb4525cb` first): the two breaks of section 4 closed, the configuration reader brought onto the one XML walker, and a second independent review.
+
+### LINQ to SQL's generated classes
+
+*A C# class is joined to the table its LINQ to SQL `Table` attribute names, and a method to the procedure its `Function` attribute names (the function where it is composable).* The attribute's `Name`, a string literal; LINQ to SQL's as the compiler binds it (below). Built in `csharp.ts` where `[Table]` was already read, the binding by kind beside it.
+
+- **Read by hand first**: Prime-World's `Billing.designer.cs` and `BillingSP.designer.cs` hold 33 `TableAttribute(Name=…)` and 20 `FunctionAttribute(Name=…)`, every one written `global::System.Data.Linq.Mapping.…`, none composable; their 53 names are the same 53 the two `.dbml` give, read in section 2, each created by the database script. mono's DbLinq examples write `[Table(Name = …)]` and `[Function(Name = …, IsComposable = …)]` under `using System.Data.Linq.Mapping;` in each file.
+- **Drawn**: `Billing.designer.cs` 25 lines and `BillingSP.designer.cs` 28, all to `Scripts/billing_database.sql`, as read. The trail **caller → `BillingDataContext` → table or procedure** now runs; 17 files link to `Billing.designer.cs` by type.
+- **The review's two false lines, mended**: an attribute was judged LINQ to SQL's by whether the file anywhere opened the namespace. A project's own `TableAttribute` in an enclosing namespace (C# finds it before a `using`'s) and a `using` in a sibling namespace block both drew a line. Now the judgment is made where the workspace's types are known: no line where a type of the workspace answers the attribute's name from where it stands, and the namespace must be opened in the attribute's own namespace, an enclosing one, the file, or the project's `global using`, or written (an alias of the namespace or of the attribute counts). The same review's misses closed with it: the two aliases, a `global using`, `IsComposable = (true)`.
+- **Still missed, said**: `[Table]` with no `Name`, which LINQ to SQL maps to the class's name (implied, not written); a `Name` given by a constant or a concatenation; an attribute chosen by `#if`.
+- **Lines to other engines**: on mono's DbLinq examples, 242 of the 295 lines from the mapping classes go to another engine's script that creates the same name (seven engines' Northwind side by side, no project files). The shared binding's, which builder `sql` is bringing under its one rule for every reader.
+
+### An Entity Framework connection string to its model
+
+Root's ruling: joined when exactly one `.edmx` answers, to none and said when several do; whether "one" is counted in the whole scan or in the configuration's project was mine to measure. Telerik's 15 configurations naming `res://*/Model.csdl`, against its two `Model.edmx`:
+
+| Counted in | Joined | Unlinked |
+| --- | ---: | ---: |
+| the whole scan | 0 | 15 (two answer) |
+| the configuration's own project | 2 (the two model projects' own `App.Config`) | 13 (none answers) |
+| **the configuration's project and every project it references** | **15**, each to the model its project references | 0 |
+
+The third is what Entity Framework does: `res://*/` searches the assemblies of the running program's output folder, which holds every referenced project's assembly, references of references included. It is built on the project graph the C# reader already reads (`dotnetProjects.ts`, a new `outputOf` beside `tiersOf`, since a classic project's compiler sees only its direct references while its output folder holds them all). *A configuration file's connection string is joined to the Entity Framework model its `metadata` names where exactly one `.edmx` answers that name in the configuration's own project or a project it references, directly or not.* Unlinked, it is said in the run's last lines ("Entity Framework models several .edmx files in reach answer" or "no .edmx file in reach answers").
+
+The review's three false lines, mended: `res://DataB/…` names one assembly, which is now searched alone (by the name the project file publishes); a quoted `metadata` value was read as a file path; `metadata=` inside another keyword's quoted value was read. The connection string is now read as ADO.NET's builder reads it (pairs, quotes, the last of a keyword winning). Its miss of the common layered case (Web → Business → Data in classic projects) closed with `outputOf`. Still missed, said: a model linked into a project from outside it (`<EntityDeploy Include="..\…"><Link>`), a web site with no project file, `res://*/` with several models (which Entity Framework loads together).
+
+### One XML walker
+
+`dotnetXml.ts` now holds the walker (`xmlElements`, `xmlText`, `xmlAncestor`, `xmlChild`) beside `withoutXmlComments`, and both the designer readers and the configuration reader use it; the configuration reader's own regex walker is gone. What the old one got wrong, each now a test: a `>` inside a quoted value ended its tag (WebsitePanel's `AWStats.Viewer/Web.config` loses a setting at line 10 in each of nine copies); tags inside a CDATA section were read; entities were left undecoded (`&quot;` in Entity Framework connection strings, `&amp;` in addresses). The review compared the two walkers on every fact the configuration reader takes over 567 real `.config` files: 28 differ, by those mends, and nothing else was lost or gained. Two differences it found and the commit had not named: a prefixed element (`<x:add>`) was read by the new walker, and is now skipped as .NET's configuration system would reject it; a malformed start tag (`<add … disabled />`, `<connectionStrings clear>`), which .NET refuses to load, is now passed over where the old walker read it.
+
+### The stop rule
+
+Each rule of this milestone was broken once by the second review and mended; none was reviewed again, so whether a mend holds against another means is not known. The standing run held after the mends on the corpora re-run (below).
 
 ## Commands
 

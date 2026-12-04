@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: implementation
 - Code Path: `tests/integration/programs/csharp/designers/expected/designer-edges.json`
-- Generated At: 2026-12-04T07:05:25.506Z
+- Generated At: 2026-12-04T08:31:04.364Z
 
 ## Authored
 ### Purpose
@@ -56,6 +56,51 @@ The fixture's expectations, written by hand from its files before the readers we
 - Type: key
 
 #### `files:Shop/Shop.dbml:names` {#symbol-filesshopshopdbmlnames}
+- Type: key
+
+#### `files:Shop/Shop.designer.cs` {#symbol-filesshopshopdesignercs}
+- Type: key
+
+#### `files:Shop/Shop.designer.cs:joins` {#symbol-filesshopshopdesignercsjoins}
+- Type: key
+
+#### `files:Shop/Shop.designer.cs:names` {#symbol-filesshopshopdesignercsnames}
+- Type: key
+
+#### `files:Shop/NotLinq.cs` {#symbol-filesshopnotlinqcs}
+- Type: key
+
+#### `files:Shop/NotLinq.cs:joins` {#symbol-filesshopnotlinqcsjoins}
+- Type: key
+
+#### `files:Shop/NotLinq.cs:names` {#symbol-filesshopnotlinqcsnames}
+- Type: key
+
+#### `files:Shop/Scopes.cs` {#symbol-filesshopscopescs}
+- Type: key
+
+#### `files:Shop/Scopes.cs:joins` {#symbol-filesshopscopescsjoins}
+- Type: key
+
+#### `files:Shop/Scopes.cs:names` {#symbol-filesshopscopescsnames}
+- Type: key
+
+#### `files:Shop/Siblings.cs` {#symbol-filesshopsiblingscs}
+- Type: key
+
+#### `files:Shop/Siblings.cs:joins` {#symbol-filesshopsiblingscsjoins}
+- Type: key
+
+#### `files:Shop/Siblings.cs:names` {#symbol-filesshopsiblingscsnames}
+- Type: key
+
+#### `files:Shop/UsesGlobal.cs` {#symbol-filesshopusesglobalcs}
+- Type: key
+
+#### `files:Shop/UsesGlobal.cs:joins` {#symbol-filesshopusesglobalcsjoins}
+- Type: key
+
+#### `files:Shop/UsesGlobal.cs:names` {#symbol-filesshopusesglobalcsnames}
 - Type: key
 
 #### `files:Model/Store.edmx` {#symbol-filesmodelstoreedmx}

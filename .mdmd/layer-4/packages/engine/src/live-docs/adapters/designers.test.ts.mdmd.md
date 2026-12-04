@@ -4,7 +4,7 @@
 - Layer: 4
 - Archetype: test
 - Code Path: `packages/engine/src/live-docs/adapters/designers.test.ts`
-- Generated At: 2026-12-04T07:04:43.739Z
+- Generated At: 2026-12-04T08:30:44.055Z
 
 ## Authored
 ### Purpose
@@ -30,8 +30,8 @@ _No public symbols detected_
 - [`designers.readLinqToSql`](./designers.ts.mdmd.md#symbol-readlinqtosql)
 - [`designers.readTypedDataSet`](./designers.ts.mdmd.md#symbol-readtypeddataset)
 - [`designers.typedDataSetAdapter`](./designers.ts.mdmd.md#symbol-typeddatasetadapter)
-- [`designers.xmlElements`](./designers.ts.mdmd.md#symbol-xmlelements)
-- [`designers.xmlText`](./designers.ts.mdmd.md#symbol-xmltext)
+- [`dotnetXml.xmlElements`](./dotnetXml.ts.mdmd.md#symbol-xmlelements)
+- [`dotnetXml.xmlText`](./dotnetXml.ts.mdmd.md#symbol-xmltext)
 - [`coreTypes.WorkspaceSymbolIndex`](../coreTypes.ts.mdmd.md#symbol-workspacesymbolindex) (type-only)
 - `vitest` - `afterEach`, `beforeEach`, `describe`, `expect`, `it`
 <!-- LIVE-DOC:END Dependencies -->
