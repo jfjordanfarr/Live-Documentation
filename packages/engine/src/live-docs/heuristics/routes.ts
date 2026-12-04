@@ -16,7 +16,7 @@ import ts from "typescript";
 import { compareText } from "../../tooling/compareText";
 import type { WorkspaceFileIndex } from "../adapters";
 import type { DependencyEntry, WorkspaceSymbolIndex } from "../coreTypes";
-import { chooseServers, isHttpMethod, matchRoute, routeSegments, routeSymbolName, type RoutePattern, type ServedRoute } from "../openings";
+import { chooseServers, homeOf, isHttpMethod, matchRoute, routeSegments, routeSymbolName, type RoutePattern, type ServedRoute } from "../openings";
 
 const AXIOS_VERBS: ReadonlySet<string> = new Set(["get", "post", "put", "delete", "patch", "head", "options"]);
 /** A Map, not an object literal: a name such as `hasOwnProperty` must not be found through a prototype (`$.hasOwnProperty(...)` in bootstrap.js). */
@@ -55,8 +55,14 @@ export function inferRouteDependencies(params: {
     if (pattern.segments.length === 0) {
       continue;
     }
+    // A URL with a host of its own is never this site's: it is joined only to a server away from the script's home (the
+    // independent review of 2026-12-04 found `https://partner.example.com/api/Legacy/5` joined to a local controller).
     const absolute = /^[a-z][a-z0-9+.-]*:\/\//iu.test(call.url);
-    const servers: ServedRoute[] = chooseServers(matchRoute(pattern, params.symbolIndex), params.sourcePath, params.fileIndex, !absolute);
+    const matches = matchRoute(pattern, params.symbolIndex);
+    const home = homeOf(params.sourcePath, params.fileIndex);
+    const servers: ServedRoute[] = absolute
+      ? matches.filter((route) => homeOf(route.location.sourcePath, params.fileIndex) !== home)
+      : chooseServers(matches, params.sourcePath, params.fileIndex, true);
     if (servers.length === 0) {
       if (!FILE_EXTENSION.test(pattern.segments[pattern.segments.length - 1])) {
         external.add(routeSymbolName(call.method, call.url));

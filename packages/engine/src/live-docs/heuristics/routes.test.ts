@@ -105,4 +105,13 @@ describe("inferRouteDependencies", () => {
       { specifier: "Gateway/Controllers/PaymentsController.cs", resolvedPath: "Gateway/Controllers/PaymentsController.cs", symbols: ["POST api/payments"], kind: "import", basis: "contract" }
     ]);
   });
+
+  // The independent review of 2026-12-04 found a partner's absolute URL joined to the script's own controller.
+  it("never joins an absolute URL to a server at the script's own home, and keeps it by its name", () => {
+    const sourceFile = parse("fetch(\"https://partner.example.com/api/payments/7\");");
+
+    expect(inferRouteDependencies({ sourceFile, sourcePath: "Portal/Scripts/portal.js", fileIndex, symbolIndex })).toEqual([
+      { specifier: "GET api/payments/7", symbols: [], kind: "import", basis: "contract" }
+    ]);
+  });
 });
